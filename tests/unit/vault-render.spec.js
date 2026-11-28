@@ -574,7 +574,8 @@ describe('VaultLockedSection', () => {
     expect(wrapper.find('section.banksia-locked').exists()).toBe(true)
     expect(wrapper.find('h2').text()).toBe('Members-only')
     expect(wrapper.text()).toContain('Join for')
-    expect(wrapper.text()).toContain('Already a member? Restore access')
+    expect(wrapper.text()).toContain('Already a member?')
+    expect(wrapper.text()).toContain('Sign in to restore')
     expect(wrapper.text()).toContain('Cancel anytime')
     expect(wrapper.text()).toContain('Powered by Hive')
     expect(wrapper.text()).not.toContain('TOP SECRET PREMIUM TEXT')
@@ -659,7 +660,7 @@ describe('VaultPaywall', () => {
     expect(wrapper.text()).toContain('Weekly essays')
     const labels = wrapper.findAll('button').map(button => button.text())
     expect(labels.some(label => label.includes('Join for'))).toBe(true)
-    expect(labels.some(label => label.includes('Restore access'))).toBe(true)
+    expect(labels.some(label => label.toLowerCase().includes('restore'))).toBe(true)
   })
 
   it('uses the plan recurrence for the price cadence', () => {

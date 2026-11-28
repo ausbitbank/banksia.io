@@ -328,6 +328,20 @@ async function mockHive (page, state) {
       case 'condenser_api.get_content_replies':
         result = state.replies[params[1]] || []
         break
+      case 'rc_api.find_rc_accounts': {
+        const rcParams = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
+          ? body.params
+          : {}
+        const names = Array.isArray(rcParams.accounts) ? rcParams.accounts : []
+        result = {
+          rc_accounts: names.map(name => ({
+            account: name,
+            max_rc: '10000000000',
+            rc_manabar: { current_mana: '10000000000', last_updated: 0 }
+          }))
+        }
+        break
+      }
       case 'condenser_api.get_account_history':
         result = state.histories[params[0]] || []
         break
@@ -483,10 +497,39 @@ test('the blog home advertises membership and labels locked posts', async ({ pag
   await expect(page.locator('.blog-membership')).toContainText('5.000 HBD')
   await expect(page.locator('.blog-membership')).toContainText('per month')
   await expect(page.getByRole('link', { name: 'Become a member' }))
-    .toHaveAttribute('href', /\/subscribe\?blog=alice&product=alice%2Fmembership/)
+    .toHaveAttribute('href', 'https://banksia.io/subscribe?blog=alice&product=alice%2Fmembership')
   await expect(page.locator('.blog-card__members').first()).toContainText('Members')
 
   await axeAtBothWidths(page, 'blog membership home')
+})
+
+test('the apex account page advertises the blog membership', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  await mockHive(page, state)
+
+  await page.goto('/@alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.account-membership')).toBeVisible()
+  await expect(page.locator('.account-membership')).toContainText('The Orchid Letter')
+  await expect(page.locator('.account-membership')).toContainText('5.000 HBD')
+  await expect(page.locator('.account-membership')).toContainText('every month')
+  await expect(page.getByRole('link', { name: 'Become a member' }))
+    .toHaveAttribute('href', '/subscribe?blog=alice&product=alice/membership')
+  await expect(page.getByRole('link', { name: 'See what’s included' }))
+    .toHaveAttribute('href', '/@alice/membership')
+  await axeAtBothWidths(page, 'account membership')
+})
+
+test('a logged-out reader is offered sign-in and account creation', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  await mockHive(page, state)
+
+  await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Create a free Hive account' }))
+    .toHaveAttribute('href', '/join')
+  await expect(page.getByRole('button', { name: /^Pay / })).toBeDisabled()
 })
 
 test('a subdomain blog is read-only and sends members to the apex', async ({ page }) => {

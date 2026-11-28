@@ -61,7 +61,7 @@
             :disabled="busy"
             @click="$emit('restore')"
           >
-            Restore access
+            {{ readerAccount ? 'Restore access' : 'Sign in to restore' }}
           </button>
           <template v-if="readerAccount">
             <span aria-hidden="true">·</span>

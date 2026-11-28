@@ -19,8 +19,12 @@
       <div v-if="!subject" class="subs-state">
         <q-icon name="login" size="28px" />
         <h2>Sign in to see your subscriptions</h2>
-        <p>Use the sign-in button in the top bar, or open a read-only view from a creator's cancel link.</p>
-        <q-btn outline no-caps color="primary" label="Browse blogs" to="/blogs" />
+        <p>Sign in with the account that pays for your memberships, or open a read-only view from a creator's cancel link.</p>
+        <div class="subs-actions">
+          <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
+          <q-btn outline no-caps color="primary" label="Create a free Hive account" to="/join" />
+          <q-btn flat no-caps label="Browse blogs" to="/blogs" />
+        </div>
       </div>
 
       <div v-else-if="loading" class="subs-grid" role="status" aria-busy="true" aria-label="Loading subscriptions">
@@ -57,8 +61,8 @@
           <h2 id="subs-memberships-title" class="subs-section-title">Memberships</h2>
 
           <div v-if="!plans.length" class="subs-state subs-state--compact">
-            <h3>No Vault memberships yet</h3>
-            <p>A membership appears after a payment whose memo contains a Banksia Vault reader key.</p>
+            <h3>No memberships yet</h3>
+            <p>Open a blog you enjoy and choose <strong>Become a member</strong>. Your memberships appear here after the first payment.</p>
             <q-btn outline no-caps color="primary" label="Find a blog to support" to="/blogs" />
           </div>
 
@@ -158,7 +162,7 @@
         </section>
 
         <section aria-labelledby="subs-keys-title">
-          <h2 id="subs-keys-title" class="subs-section-title">Reader keys and devices</h2>
+          <h2 id="subs-keys-title" class="subs-section-title">Devices and recovery</h2>
           <q-card flat bordered class="subs-card">
             <q-card-section>
               <p class="subs-muted">
@@ -176,7 +180,7 @@
                     <tr>
                       <th scope="col">Blog</th>
                       <th scope="col">Account</th>
-                      <th scope="col">Thumbprint</th>
+                      <th scope="col">Device key</th>
                       <th scope="col">Created</th>
                       <th scope="col">Actions</th>
                     </tr>
@@ -197,11 +201,11 @@
                             no-caps
                             size="sm"
                             color="warning"
-                            label="Remove account key"
+                            label="Remove from account"
                             :disable="readonly"
                             @click="confirmRemoveAccountKey(key)"
                           />
-                          <q-btn flat dense no-caps size="sm" color="warning" label="Forget this device key" :disable="readonly" @click="confirmForget(key)" />
+                          <q-btn flat dense no-caps size="sm" color="warning" label="Forget on this device" :disable="readonly" @click="confirmForget(key)" />
                         </div>
                       </td>
                     </tr>
@@ -515,6 +519,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 import { fetchAccount, fetchAccountHistoryFiltered } from 'src/services/chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
 import { hive } from 'src/services/hive'
@@ -748,6 +753,9 @@ export default {
     this.loadReaderKeys()
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     resolveSubject () {
       const requested = normalizeAccount(this.$route.query.account)
       if (requested && isValidHiveAccountName(requested)) return requested

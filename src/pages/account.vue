@@ -111,6 +111,49 @@
           </q-card-section>
         </q-card>
 
+        <q-card
+          v-if="vaultOffering"
+          flat
+          bordered
+          class="account-card account-membership"
+          :aria-label="'Membership from @' + username"
+        >
+          <q-card-section class="account-membership__body">
+            <div class="account-membership__copy">
+              <div class="account-card__eyebrow">
+                <q-icon name="lock" size="13px" aria-hidden="true" />
+                Membership
+              </div>
+              <h2 class="account-card__title account-membership__title">{{ vaultTitle }}</h2>
+              <p class="account-membership__lede">{{ vaultDescription }}</p>
+              <ul v-if="vaultBenefits.length" class="account-membership__benefits">
+                <li v-for="benefit in vaultBenefits" :key="benefit">
+                  <q-icon name="check" size="14px" aria-hidden="true" />
+                  {{ benefit }}
+                </li>
+              </ul>
+            </div>
+
+            <div class="account-membership__aside">
+              <p class="account-membership__price">
+                {{ vaultOffering.price }}
+                <span>{{ vaultCadence }}</span>
+              </p>
+              <q-btn
+                unelevated
+                no-caps
+                color="primary"
+                icon="lock_open"
+                label="Become a member"
+                :to="vaultSubscribeLocation"
+              />
+              <router-link v-if="vaultProductPath" :to="vaultProductPath" class="account-membership__link">
+                See what’s included
+              </router-link>
+            </div>
+          </q-card-section>
+        </q-card>
+
         <div class="account-grid">
           <section class="account-main" aria-label="Account activity">
             <q-card flat bordered class="account-card account-activity">
@@ -354,6 +397,92 @@
   background: color-mix(in srgb, var(--c-link) 8%, transparent);
   color: var(--c-link-soft);
   text-decoration: none;
+}
+
+.account-membership {
+  margin-bottom: var(--space-3);
+  border-color: color-mix(in srgb, var(--c-primary) 26%, var(--c-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--c-primary) 8%, var(--c-surface)), var(--c-surface) 66%);
+}
+
+.account-membership__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.account-membership__copy {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.account-membership .account-card__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-primary);
+}
+
+.account-membership__title {
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+}
+
+.account-membership__lede {
+  margin: 0.4rem 0 0;
+  max-width: 66ch;
+  color: var(--c-text-soft);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.account-membership__benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--c-text-muted);
+  font-size: 0.8rem;
+}
+
+.account-membership__benefits li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.account-membership__benefits .q-icon {
+  color: var(--c-primary);
+}
+
+.account-membership__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+}
+
+.account-membership__price {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.account-membership__price span {
+  display: block;
+  color: var(--c-text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.account-membership__link {
+  color: var(--c-link);
+  font-size: 0.8rem;
 }
 
 .account-stat-grid {
@@ -701,6 +830,8 @@ import { setPageMeta, stripHtml, BASE_URL } from 'src/utils/pageMeta'
 import { fetchAccount, fetchWitnessByAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { readBlogSettings } from 'src/services/blogSettings'
+import { readVaultSettings } from 'src/services/vaultSettings'
+import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { blogBaseUrl } from 'src/services/blogHost'
 import { metadataEditMode } from 'src/services/accountOnboarding'
 import { vestToHive } from 'src/services/wallet'
@@ -823,6 +954,43 @@ export default {
     },
     blogSiteUrl () {
       return blogBaseUrl(this.account && this.account.name)
+    },
+    vaultOffering () {
+      if (!this.account) return null
+      try {
+        const result = readVaultSettings(this.account)
+        return result.enabled ? result.settings : null
+      } catch {
+        return null
+      }
+    },
+    vaultCadence () {
+      return this.vaultOffering ? vaultRecurrencePhrase(this.vaultOffering.recurrence) : ''
+    },
+    vaultTitle () {
+      return (this.vaultOffering && this.vaultOffering.productTitle) || 'Support this blog'
+    },
+    vaultDescription () {
+      const offering = this.vaultOffering
+      if (!offering) return ''
+      if (offering.productDescription) return offering.productDescription
+      return 'Members get every members-only post and the full archive. Your payment goes directly to @' + this.username + '.'
+    },
+    vaultBenefits () {
+      const listed = this.vaultOffering && Array.isArray(this.vaultOffering.benefits)
+        ? this.vaultOffering.benefits
+        : []
+      const cleaned = listed.map(item => String(item || '').trim()).filter(Boolean).slice(0, 3)
+      return cleaned.length ? cleaned : ['Every members-only post', 'The full members-only archive']
+    },
+    vaultSubscribeLocation () {
+      const offering = this.vaultOffering
+      if (!offering || !offering.product) return { path: '/subscribe', query: { blog: this.username } }
+      return { path: '/subscribe', query: { blog: this.username, product: offering.product } }
+    },
+    vaultProductPath () {
+      const product = this.vaultOffering && this.vaultOffering.product
+      return product ? '/@' + product : ''
     },
     legacyJsonMeta: {
       get () { return this.visibleMetadata(this.account && this.account.json_metadata) }
@@ -1170,8 +1338,10 @@ export default {
           const res = await this.$hive.api.callAsync('condenser_api.get_account_history', [this.username, -1, 1])
           const rows = Array.isArray(res) ? res : []
           if (!rows.length) {
-            this.errorMessage = 'Account ' + this.username + ' not found'
-            this.error = true
+            // The account itself loaded successfully; a fresh account simply
+            // has no history yet. Do not turn that into “Account not found”.
+            this.accountOperations = []
+            this.filteredEmpty = true
           } else {
             this.error = false
             this.errorMessage = ''

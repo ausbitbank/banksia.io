@@ -60,7 +60,7 @@
             <div class="subscribe-next">
               <p class="subscribe-label">How it works</p>
               <ol class="subscribe-steps">
-                <li>Approve the payment in your Hive wallet or signing queue.</li>
+                <li>Approve the payment in your Hive wallet or signing queue. You’ll need HBD in that wallet.</li>
                 <li>@{{ plan.author }} confirms it and issues your access.</li>
                 <li>Your post unlocks here automatically when it arrives.</li>
               </ol>
@@ -102,7 +102,14 @@
 
             <q-banner v-if="!loggedInUser" rounded class="subscribe-note subscribe-note--warning">
               <template #avatar><q-icon name="login" /></template>
-              Sign in from the top bar to continue.
+              <p class="subscribe-signin__copy">
+                You need a Hive account to subscribe. Sign in with the account that
+                will hold the membership.
+              </p>
+              <div class="subscribe-signin__actions">
+                <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
+                <q-btn flat no-caps label="Create a free Hive account" to="/join" />
+              </div>
             </q-banner>
 
             <q-banner v-if="keyError" rounded class="subscribe-note subscribe-note--warning">
@@ -418,6 +425,17 @@
   border-color: var(--c-warning);
 }
 
+.subscribe-signin__copy {
+  margin: 0;
+}
+
+.subscribe-signin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
 .subscribe-terms {
   display: flex;
   gap: 0.4rem;
@@ -516,6 +534,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 import { fetchPostContent } from 'src/services/chainData'
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { parseProductRef } from 'src/services/shopOrders'
@@ -805,6 +824,9 @@ export default {
     this.stopPolling()
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     async load () {
       this.loading = true
       this.error = ''

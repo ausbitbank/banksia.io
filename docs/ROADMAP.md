@@ -223,12 +223,14 @@ principles that constrain it. Delivered work and its verification records live i
   [`docs/workstreams/W125-ignored-tags.md`](workstreams/W125-ignored-tags.md).
 - W126 is a public-promotion UX pass for Banksia Vault: reader paywall hierarchy
   and recurrence copy, a plain-language subscribe page, blog membership
-  discovery (nav link, callout and Members badge), a one-action creator setup
+  discovery (nav link, callout and Members badge), an apex account membership
+  card, in-context sign-in/account-creation paths, a one-action creator setup
   with advanced tools collapsed, a dashboard share-links card, and updated
-  `/blogs` and README messaging. Crypto, schemas, payment operations and
-  authority are unchanged. Local gate: lint clean, **264 files / 2,473 unit
-  tests**, build succeeded, **156 functional Chromium checks**, and **14/14
-  Vault checks** with axe at 390 and 1440. See
+  `/blogs` and README messaging. It also stops an account with no history from
+  being reported as “Account not found”. Crypto, schemas, payment operations
+  and authority are unchanged. Local gate: lint clean, **264 files / 2,473 unit
+  tests**, build succeeded, **156 functional Chromium checks**, and **16/16
+  Vault checks** with axe at 390 and 1440, and `bun run perf:check` passed. See
   [`docs/workstreams/W126-vault-public-ux.md`](workstreams/W126-vault-public-ux.md).
 - W127 makes vote history work in both directions: `/@:username/upvotes` joins
   the existing downvotes page on one shared view, either route can show received
@@ -486,8 +488,6 @@ container, AES-256-GCM/P-256/HKDF, 0% fee. Remaining work:
   still needs a testnet confirmation before promising every wallet/browser path.
 - W126 completed the reader/creator public-UX pass and axe checks for the main
   Vault surfaces. Full axe coverage for every theme/variant remains deferred.
-- `bun run perf:check` reports pre-existing route-budget drift (Home, Browse,
-  Block, Post, Wallet, Internal market, Compose, Search); re-baseline separately.
 
 Record: [`W89`](workstreams/W89-premium-memberships.md). Protocol:
 [`docs/integrations/vault-protocol.md`](integrations/vault-protocol.md).

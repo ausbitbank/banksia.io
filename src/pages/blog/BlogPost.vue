@@ -332,6 +332,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 import { useBlogStore } from 'src/stores/blog'
 import { useHiveStore } from 'src/stores/hive'
 import {
@@ -650,6 +651,7 @@ export default {
     async onVaultRestore () {
       if (!this.readerAccount) {
         this.$q.notify({ type: 'info', message: 'Sign in with the Hive account you subscribed with to restore access.' })
+        openLogin()
         return
       }
       const args = this.vaultUnlockArguments()

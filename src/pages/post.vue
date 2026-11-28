@@ -1138,6 +1138,7 @@
 </style>
 
 <script>
+import { openLogin } from 'src/utils/openLogin'
 import render from 'components/render.vue'
 import comments from 'components/comments.vue'
 import moment from 'src/utils/time'
@@ -1679,6 +1680,7 @@ export default {
     async onVaultRestore () {
       if (!this.readerAccount) {
         this.$q.notify({ type: 'info', message: 'Sign in with the Hive account you subscribed with to restore access.' })
+        openLogin()
         return
       }
       const args = this.vaultUnlockArguments()

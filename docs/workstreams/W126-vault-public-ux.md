@@ -32,6 +32,10 @@ was added.
 | Creator setup | A creator on a new device was shown a “create a new vault” passphrase form even when the blog already sold memberships. | A configured blog now says the vault is missing on this device and points to the encrypted backup import; creating a fresh vault is only offered for a new setup. |
 | Creator dashboard | The dashboard opened with relay, ring-key, bulletin and shard jargon. | Added a share-links card, plain-language overview, “Give access” wording, and moved relay/key tools under “Advanced tools”. |
 | Shop product | Membership detail talked about reader keys and billing every 730 hours. | Now explains account-bound access and uses the same human recurrence copy. |
+| Apex account | A blog membership was invisible on the owner's `/@account` page. | Added a membership card with the offer, price, benefits and a direct Subscribe action. |
+| Sign-in | A logged-out reader was told to “sign in from the top bar”, with no in-context action. | Restore, Subscribe and Subscriptions now open the real sign-in menu, and offer a “Create a free Hive account” link. |
+| Subscriptions | “Reader keys and devices”, raw “Thumbprint” and key-centric recovery copy. | Renamed to “Devices and recovery”, clarified the actions and added the signed-out sign-in path. |
+| Account page | An account with no history was reported as “Account not found”. | Empty history now renders an empty activity state instead of a false missing-account error. |
 | `/blogs` | The public landing page still said paid extras were “later”. | Updated to “Free forever. Memberships optional.” and added membership FAQ entries. |
 | README | Vault was absent from the feature tour. | Added the blog membership, `/subscribe`, `/subscriptions` and `/vault` dashboard surfaces. |
 
@@ -45,8 +49,10 @@ was added.
 | Shop product | `src/pages/blog/BlogProduct.vue` |
 | Creator setup | `src/components/blog/VaultSettings.vue` |
 | Creator dashboard | `src/pages/blogVault.vue` |
+| Apex account | `src/pages/account.vue` |
+| Sign-in and subscriptions | `src/utils/openLogin.js`, `src/pages/subscriptions.vue` |
 | Public story | `src/pages/blogs.vue`, `README.md` |
-| Tests | `tests/unit/blog-membership.spec.js`, `tests/unit/vault-settings-onboarding.spec.js`, `tests/unit/vault-render.spec.js`, `e2e/vault.spec.js`, `e2e/blog.spec.js` |
+| Tests | `tests/unit/blog-membership.spec.js`, `tests/unit/vault-settings-onboarding.spec.js`, `tests/unit/open-login.spec.js`, `tests/unit/vault-render.spec.js`, `e2e/vault.spec.js`, `e2e/blog.spec.js` |
 
 ## Spec conformance
 
@@ -76,22 +82,19 @@ Local, 2026-11-28:
 - `bun run build` — succeeded.
 - `bun run test:e2e` — **156 passed** in the functional Chromium suite. The
   shop membership detail assertion was updated for the new copy.
-- `e2e/vault.spec.js` — **14/14 passed**, including a new blog-home discovery
-  test, locked-post plaintext absence, signed-grant unlock, expiry, tamper,
-  subscribe, device authorization, dashboard, sharded bulletin, cancel and
-  composer checks.
+- `e2e/vault.spec.js` — **16/16 passed**, including new blog-home and apex
+  account discovery tests, a logged-out sign-in/account-creation path,
+  locked-post plaintext absence, signed-grant unlock, expiry, tamper, subscribe,
+  device authorization, dashboard, sharded bulletin, cancel and composer checks.
 - Axe — clean at 1440×900 and 390×844 for the locked premium post, the read-only
-  blog post, the blog membership home, the subscribe page, the dashboard and
-  `/subscriptions`.
+  blog post, the blog membership home, the apex account membership card, the
+  subscribe page, the dashboard and `/subscriptions`.
 - Manual mocked-browser review at 1440 and 390 for paywall, subscribe, blog home,
   settings and dashboard confirmed the new hierarchy and the fixed primary
   button on the Paper theme.
-- `bun run perf:check` — still reports the pre-existing budget drift on Home,
-  Browse, Block, Post, Wallet, Internal market, Compose and Search. The measured
-  Post route is a non-premium post that never loads the Vault chunk, and the
-  other failing routes are untouched by this workstream, so this is not a
-  Vault-only regression. Re-baseline separately rather than widening budgets
-  inside a UX pass.
+- `bun run perf:check` — passed after the separate route-budget refresh landed
+  on master. The Vault UX changes add no Vault chunk to the measured non-premium
+  post route.
 
 ## Remaining work
 
@@ -104,8 +107,6 @@ Local, 2026-11-28:
   paywall (unchanged from W89).
 - Images inside members-only posts still keep public URLs (unchanged).
 - Price changes still apply to new subscriptions only.
-- The account profile page on the apex has no dedicated membership CTA; the blog
-  host and locked posts are the discovery surfaces.
 - Full axe coverage for every blog theme/variant remains deferred.
 
 ## Promotion checklist
@@ -118,6 +119,7 @@ Before announcing the feature publicly:
    post, pay as a second account, receive access, cancel and restore.
 3. Open a claimed blog host on desktop and mobile and confirm the membership
    callout, Members badge and apex handoff.
-4. Check the Paper theme's filled buttons and the highest-contrast theme.
+4. Check the Paper theme's filled buttons, the highest-contrast theme and the
+   apex account membership card.
 5. Keep the public claim honest: text-only, direct HBD, 0% fee, manual access
    while the creator is offline, custom domains read-only.
