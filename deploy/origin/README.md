@@ -1,0 +1,123 @@
+# Origin metadata service
+
+`deploy/origin/` is the replacement for the retired Cloudflare metadata Worker.
+It is a small Node process behind nginx that fills link-preview and crawler
+metadata from the Hive chain for:
+
+- apex account and post URLs: `/@account`, `/@account/permlink`;
+- blog hosts on `*.banksia.io`: page HTML, `/rss.xml`, `/rss`, `/sitemap.xml`
+  and `/robots.txt`;
+- blog product pages and Hive Open Market `Product`/`Offer` JSON-LD;
+- CSP reports on `/csp-report`.
+
+The SPA still renders in the browser. Crawlers and link unfurlers do not run
+JavaScript, so the server has to supply the real title, description, image,
+canonical and JSON-LD before Vue mounts.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `metadata-core.mjs` | Routing, Hive RPC, HTML rewriting, RSS/sitemap/robots and the in-memory cache. Runtime-neutral and unit-tested. |
+| `metadata-server.mjs` | Node HTTP wrapper, reads `/var/www/banksia.io/index.html`, exposes `/health`. |
+| `Dockerfile` | `node:24-bookworm-slim`, non-root user, healthcheck. |
+
+nginx side:
+
+| File | Purpose |
+| --- | --- |
+| `deploy/nginx/banksia-metadata.conf` | `proxy_cache_path` and the `banksia_metadata` upstream (`127.0.0.1:8790`). Install as `/etc/nginx/conf.d/banksia-metadata.conf`. |
+| `deploy/nginx/snippets/banksia-metadata-proxy.conf` | Proxy/cache settings for HTML, RSS, sitemap and robots. |
+| `deploy/nginx/snippets/banksia-csp-proxy.conf` | Uncached CSP report proxy with a 204 fallback. |
+| `deploy/nginx/snippets/banksia-security-headers.conf` | Shared security headers for the blog-host vhost. |
+| `deploy/nginx/banksia.io.conf` | Apex routes plus the `*.banksia.io` vhost. |
+
+## Deploy
+
+```bash
+./scripts/deploy-metadata.sh
+```
+
+The script bundles `metadata-server.mjs`, uploads it to
+`hurgenburgen:~/banksia-metadata`, builds the container and restarts
+`banksia-metadata`. It waits for `/health` and prints the container log on
+failure.
+
+Initial server setup:
+
+```bash
+sudo mkdir -p /etc/nginx/snippets /var/cache/nginx/banksia-meta
+sudo chown -R www-data:www-data /var/cache/nginx/banksia-meta
+# install deploy/nginx/banksia-metadata.conf to /etc/nginx/conf.d/
+# install deploy/nginx/snippets/*.conf to /etc/nginx/snippets/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Docker publishes the service on `127.0.0.1:8790` only; the process listens on
+`0.0.0.0` inside the container. It mounts `/var/www/banksia.io` read-only and has
+`--restart unless-stopped`, so it survives a reboot without a systemd unit or
+additional sudo rights.
+
+## Cache and failure behaviour
+
+- rewritten HTML, RSS, sitemap and robots are cached in-process for 5 minutes;
+- nginx also caches 200 responses for 5 minutes with `proxy_cache_lock` and
+  stale-on-error;
+- a Hive RPC timeout (2.5 s) or a missing post returns the untouched shell with
+  `x-hive-meta: miss`/`error`, never a broken page;
+- browser HTML stays `no-cache`; only the origin cache and Cloudflare see the
+  5-minute TTL.
+
+The `x-hive-meta` response header reports what happened:
+
+| Value | Meaning |
+| --- | --- |
+| `hit` | Account or post metadata rewritten from chain data |
+| `miss` | Chain lookup failed; shell served unchanged |
+| `blog` | Blog page rewritten |
+| `blog-rss` / `blog-sitemap` / `blog-robots` | Generated feed or crawler file |
+| `blog-miss` / `blog-error` | Blog lookup failed; shell served unchanged |
+| `pass` | Reserved host or non-metadata request; shell served unchanged |
+| `csp-report` | CSP report accepted |
+
+## Wildcard certificate
+
+Blog hosts need a `*.banksia.io` origin certificate because Cloudflare proxies
+those hostnames to nginx. The certificate is a Let's Encrypt DNS-01 wildcard:
+
+```bash
+# one-off, using the existing Cloudflare DNS token
+docker run --rm \
+  -v /etc/letsencrypt:/etc/letsencrypt \
+  -v /var/lib/letsencrypt:/var/lib/letsencrypt \
+  -v /home/ausbitbank/pc.ausbit.dev/secrets/cloudflare.ini:/cloudflare.ini:ro \
+  certbot/dns-cloudflare:latest certonly \
+  --dns-cloudflare --dns-cloudflare-credentials /cloudflare.ini \
+  -d '*.banksia.io' -d banksia.io --cert-name banksia-wildcard \
+  --non-interactive --agree-tos --register-unsafely-without-email
+```
+
+Renewal is in `scripts/renew-wildcard-cert.sh`, installed as
+`~/bin/renew-wildcard-cert.sh` and run from the user crontab. The vhost reads
+`/etc/letsencrypt/live/banksia-wildcard/`, so renewal does not copy files.
+
+## Logs
+
+```bash
+ssh hurgenburgen 'docker logs --tail 100 banksia-metadata'
+ssh hurgenburgen 'docker logs -f banksia-metadata'
+ssh hurgenburgen 'tail -f /var/log/nginx/banksia.blog.access.log'
+```
+
+CSP reports are one compact JSON line each in the container log. Metadata
+requests log host, path, status, `x-hive-meta` tag and duration.
+
+## Tests
+
+```bash
+bunx vitest run tests/unit/metadata-server.spec.js tests/unit/blog-metadata.spec.js \
+  tests/unit/csp-report.spec.js tests/unit/hive-memo-xss.spec.js
+```
+
+The former Worker tests were moved to these files; `rewriteHead` and the
+untrusted-metadata escaping tests are unchanged.

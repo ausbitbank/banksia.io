@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { handleCspReport } from '../../deploy/cloudflare/metadata-worker.mjs'
+import { handleCspReport } from '../../deploy/origin/metadata-core.mjs'
 
 function post (body, type = 'application/csp-report') {
   return new Request('https://hive.ausbit.dev/csp-report', {

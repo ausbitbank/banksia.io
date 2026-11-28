@@ -5,7 +5,7 @@ import {
   normalizeImageUrl,
   rewriteHead,
   scriptJson
-} from '../../deploy/cloudflare/metadata-worker.mjs'
+} from '../../deploy/origin/metadata-core.mjs'
 import { safeJsonLd } from '../../scripts/lib/prerender-meta.mjs'
 
 // Transaction 3523249b18d4f361a8ca46bc872a2bd1070c6b91 (2026-11-25 00:55:21
@@ -47,7 +47,7 @@ describe('Hive memo XSS family', () => {
   })
 })
 
-describe('metadata worker JSON-LD', () => {
+describe('origin metadata JSON-LD', () => {
   it('escapes < so chain-controlled URLs cannot close the script block', () => {
     const json = scriptJson({ image: [BREAKOUT] })
 

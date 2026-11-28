@@ -226,7 +226,7 @@ The desktop numbers (LCP p75 9.27 s) are meaningless because they're produced by
 Worth stating plainly, because the report is otherwise negative:
 
 - **Cache is excellent.** 88.9% hit ratio by request, **98.8% by bytes** (458.6 GB served from edge vs 5.7 GB dynamic). Your origin is well protected.
-- **The metadata worker is healthy.** 96,262 requests in 7 days, **zero errors**, CPU p50 2.9 ms / p99 8.8 ms. 194k subrequests to `api.hive.blog`. Nothing to fix.
+- **The metadata worker is healthy.** 96,262 requests in 7 days, **zero errors**, CPU p50 2.9 ms / p99 8.8 ms. 194k subrequests to `api.hive.blog`. Nothing to fix. **Update (2026-11-29):** the Worker was retired; the same metadata routes now run in the origin service under `deploy/origin/`, proxied by nginx.
 - **HTTP/2 + TLS 1.3 is near-universal** (15.7M of 16M requests). HTTP/3 is only 167k — fine, not a priority.
 - **No evidence of an attack on the site.** The zone "threats" counter spikes (12.4M on Nov 20) are zone-wide and don't map to the site's own paths — treat them as an `rpc.ausbit.dev` / zone concern, not a `hive` one.
 

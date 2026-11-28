@@ -35,10 +35,11 @@ Notes:
   per-request bot-detection snippet; the pre-paint theme bootstrap lives in
   `/statics/boot-theme.js`. Once Cloudflare's inline injection is disabled,
   drop `'unsafe-inline'` from `script-src` to make the policy fully strict.
-- Violations are posted to `/csp-report` on the `banksia-metadata` Worker. It caps
+- Violations are posted to `/csp-report` on the origin metadata service. It caps
   bodies at 8 KB and logs one compact JSON line per report; read them with
-  `npx wrangler@4 tail banksia-metadata`. `Report-To` and `Reporting-Endpoints` are
-  both sent for browser coverage, with `report-uri` kept for older Safari.
+  `docker logs banksia-metadata` on the origin host. `Report-To` and
+  `Reporting-Endpoints` are both sent for browser coverage, with `report-uri`
+  kept for older Safari.
 - The vhost sets `server_tokens off;` and denies dotfiles (except
   `/.well-known`).
 - `style-src 'unsafe-inline'` is required by Vue/Quasar inline styles and by the
@@ -71,25 +72,25 @@ Notes:
 - **Caching → Configuration**: keep HTML uncached or with a short TTL so new
   deployments are picked up. Hashed JS/CSS assets can be cached for a long time.
 - **Blog hosts**: add a proxied `*.banksia.io` DNS record. Universal SSL covers
-  first-level subdomains at the edge. Blog HTML/assets are proxied to the apex
-  `banksia.io` origin, so the origin keeps its existing certificate in strict
-  mode; a `*.banksia.io` origin certificate is only needed for direct-origin or
-  custom-domain use.
+  first-level subdomains at the edge. The origin presents a `*.banksia.io`
+  Let's Encrypt wildcard certificate for Full (strict); the apex vhost keeps the
+  separate `banksia.io` / `www.banksia.io` / `hive.ausbit.dev` certificate.
 
 ## Blog hosts (`*.banksia.io`)
 
 - First-level subdomains are served by the same build and the same header
   policy. HSTS already uses `includeSubDomains`, so a blog host cannot fall back
   to HTTP.
-- The Worker proxies blog HTML and assets to the apex `banksia.io` origin. This
-  keeps Cloudflare's strict SSL mode and the existing apex certificate; a
-  per-blog origin certificate is not required for the free blog path.
+- Blog hosts terminate at the origin on a `*.banksia.io` wildcard certificate
+  and proxy page metadata, RSS, sitemap and robots to the metadata service.
+  Assets come straight from the shared `/var/www/banksia.io` docroot. Cloudflare
+  still provides Universal SSL at the edge.
 - A blog host is a **read-only** surface. It renders posts and deep-links
   voting, comments and tips to the apex Banksia post. It does not expose the
   signing queue, wallet, SmartLock or HiveAuth UI. This is deliberate: a future
   custom domain is controlled by the blog owner, and users must not sign on an
   origin the site does not control.
-- The metadata Worker validates the host label against the Hive account-name
+- The metadata service validates the host label against the Hive account-name
   shape and a reserved service list (`www`, `api`, `files`, `mail`, …).
   `files.banksia.io` keeps its own vhost and is never a blog.
 - Blog settings are public on-chain metadata written with the posting key

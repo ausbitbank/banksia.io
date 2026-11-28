@@ -8,8 +8,8 @@
 //   alice        -> alice.banksia.io
 //   hive.fund    -> hive--fund.banksia.io
 //
-// The same helper is imported by the SPA and by the Cloudflare metadata Worker,
-// so the browser and the edge always agree on which account a host serves.
+// The same helper is imported by the SPA and by the origin metadata service,
+// so the browser and the server always agree on which account a host serves.
 
 import { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH, RESERVED_BLOG_LABELS } from '../config/blog'
 

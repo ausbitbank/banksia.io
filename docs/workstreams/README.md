@@ -187,4 +187,5 @@ service.
 | [W126-vault-public-ux](W126-vault-public-ux.md) | Vault paywall, subscribe, discovery and creator onboarding UX |
 | [W127-upvote-history-feed](W127-upvote-history-feed.md) | Upvote and downvote direction parity, analytics and post feed |
 | [W128-blog-directory-removal](W128-blog-directory-removal.md) | Remove the KV-backed blog directory and the Worker's KV binding |
+| [W129-origin-metadata-service](W129-origin-metadata-service.md) | Retire the Cloudflare metadata Worker; serve account, post and blog metadata on the origin |
 | [W100-lightning-amount-links](W100-lightning-amount-links.md) | HIVE/HBD amount payment links with live sats conversion |

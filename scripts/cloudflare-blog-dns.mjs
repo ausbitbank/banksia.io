@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Create or update the proxied wildcard A record for account blogs.
 //
-// The Wrangler OAuth token can deploy Workers and routes but cannot edit DNS,
-// so this script takes a Cloudflare API token with Zone.DNS Edit:
+// The zone token used for deployment is read-only for DNS, so this script takes
+// a Cloudflare API token with Zone.DNS Edit:
 //
 //   CLOUDFLARE_API_TOKEN=... ORIGIN_IP=203.0.113.10 \
 //     bun run cf:blog-dns --dry-run

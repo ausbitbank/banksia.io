@@ -414,15 +414,19 @@ point at `banksia.io`. Install the vhost, then run
 `certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev` once on the
 host so the certificate covers all three names.
 
-Cloudflare sits in front of the origin. A metadata Worker
-([`deploy/cloudflare/metadata-worker.mjs`](deploy/cloudflare/metadata-worker.mjs),
-bound in [`wrangler.jsonc`](wrangler.jsonc)) rewrites link-preview metadata for
-account and post URLs, serves the appearance, themes, settings and Lightning
-shells at the edge, and accepts CSP violation reports on `/csp-report`. Deploy
-it separately with `npx wrangler@4 deploy`; the SPA deploy script
-does not touch it. Edge traffic-rule plans and the traffic analysis behind them
-live in [`deploy/cloudflare/RULES.md`](deploy/cloudflare/RULES.md) and
+Cloudflare sits in front of the origin. Chain-aware link-preview metadata,
+blog-host HTML/RSS/sitemap/robots and CSP reports are served by a small origin
+service ([`deploy/origin/`](deploy/origin/)), proxied by nginx on
+`127.0.0.1:8790` and cached for five minutes. It replaces the former Cloudflare
+Worker, so there is no separate edge script to deploy or monitor. Build and
+restart it with `./scripts/deploy-metadata.sh`; the SPA deploy script does not
+touch it. Edge traffic-rule plans and the traffic analysis behind them live in
+[`deploy/cloudflare/RULES.md`](deploy/cloudflare/RULES.md) and
 [`docs/analytics-review.md`](docs/analytics-review.md).
+
+The `*.banksia.io` origin certificate is a Let's Encrypt DNS-01 wildcard renewed
+by `~/bin/renew-wildcard-cert.sh`, installed from
+[`scripts/renew-wildcard-cert.sh`](scripts/renew-wildcard-cert.sh).
 
 ```bash
 ./scripts/deploy.sh
@@ -438,7 +442,8 @@ shared vhost stops serving both `banksia.io` and `hive.ausbit.dev`, if the docro
 moves, if the `/about` route is missing, if a second enabled vhost claims either
 host, or if a docroot directory named like a route (for example `join/`) would
 redirect `/join` to `/join/` and back. SPA deploys never write nginx config, so
-sync the vhost whenever a prerendered route creates a directory:
+sync the vhost whenever a prerendered route creates a directory. The same
+script installs the metadata proxy config and snippets:
 
 ```bash
 bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply
@@ -489,8 +494,10 @@ edited.
    Keep the certbot-managed `ssl_certificate` lines it writes.
 4. Deploy the SPA with `./scripts/deploy.sh`. The first run seeds
    `/var/www/banksia.io` from the old build and verifies both hosts.
-5. Deploy the metadata Worker with `npx wrangler@4 deploy`, verify the new routes,
-   then delete the old `hive-metadata` Worker.
+5. Deploy the origin metadata service with `./scripts/deploy-metadata.sh`, install
+   the `deploy/nginx/` conf.d and snippet files, issue the `*.banksia.io`
+   wildcard certificate, and remove any legacy Worker routes. The origin vhost
+   now handles account/post metadata, blog hosts, RSS, sitemap, robots and CSP.
 6. Confirm `https://banksia.io` and `https://hive.ausbit.dev` both return the app;
    canonical, Open Graph and JSON-LD URLs should always be `banksia.io`.
 7. Ask v4v.app to add `https://banksia.io` to its CORS allowlist and to register
@@ -536,7 +543,8 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/e2e.md`](docs/e2e.md) — Chromium functional/release suite split, optional Obscura lane and troubleshooting
 - [`docs/performance/`](docs/performance/) — performance dashboard, budgets and bundle analysis
 - [`docs/integrations/v4vapp-lightning.md`](docs/integrations/v4vapp-lightning.md) — Lightning bridge research and integration contract
-- [`deploy/cloudflare/`](deploy/cloudflare/) — metadata Worker, edge-rule plans and verification
+- [`deploy/origin/`](deploy/origin/) — metadata service, container image and origin deployment
+- [`deploy/cloudflare/`](deploy/cloudflare/) — edge WAF and traffic-rule plans
 - [`docs/DEVLOG.md`](docs/DEVLOG.md) — development-blog pipeline, editorial rules and screenshot recipes
 - [`docs/MODERNIZATION.md`](docs/MODERNIZATION.md) — 2026 migration notes
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, checks and review expectations

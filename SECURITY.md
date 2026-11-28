@@ -32,8 +32,8 @@ The highest-value targets are:
 - HiveAuth session handling, relay resume and signing intent.
 - Post, comment and profile HTML sanitisation, embed allowlists and JSON-LD
   generation.
-- CSP, response headers, the nginx origin configuration and the Cloudflare
-  metadata Worker.
+- CSP, response headers, the nginx origin configuration and the origin
+  metadata service.
 - Authority escalation or an action that broadcasts without explicit review.
 
 The detailed threat model and header policy live in

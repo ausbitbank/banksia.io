@@ -27,16 +27,23 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 SRC_CONF=deploy/nginx/banksia.io.conf
+SRC_META=deploy/nginx/banksia-metadata.conf
 [ -f "$SRC_CONF" ] || { echo "error: missing $SRC_CONF (run from the repo)" >&2; exit 1; }
+[ -f "$SRC_META" ] || { echo "error: missing $SRC_META (run from the repo)" >&2; exit 1; }
+[ -d deploy/nginx/snippets ] || { echo "error: missing deploy/nginx/snippets (run from the repo)" >&2; exit 1; }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-cp "$SRC_CONF" "$TMP/banksia-vhost.conf"
+mkdir -p "$TMP/staged/conf.d" "$TMP/staged/snippets"
+cp "$SRC_CONF" "$TMP/staged/banksia.io.conf"
+cp "$SRC_META" "$TMP/staged/conf.d/banksia-metadata.conf"
+cp deploy/nginx/snippets/*.conf "$TMP/staged/snippets/"
 
 cat > "$TMP/banksia-vhost-apply.sh" <<'REMOTE'
 set -euo pipefail
 MODE="${1:-dry-run}"
-STAGED="${2:?staged vhost path missing}"
+STAGE_DIR="${2:?staged config directory missing}"
+STAGED="$STAGE_DIR/banksia.io.conf"
 
 LIVE=/etc/nginx/sites-enabled/banksia.io
 if [ ! -e "$LIVE" ]; then
@@ -61,6 +68,11 @@ fi
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BAK="/etc/nginx/$(basename "$TARGET").bak-$STAMP"
 cp -a "$TARGET" "$BAK"
+
+install -d /etc/nginx/conf.d /etc/nginx/snippets /var/cache/nginx/banksia-meta
+install -m 644 "$STAGE_DIR/conf.d/banksia-metadata.conf" /etc/nginx/conf.d/banksia-metadata.conf
+install -m 644 "$STAGE_DIR"/snippets/*.conf /etc/nginx/snippets/
+chown -R www-data:www-data /var/cache/nginx/banksia-meta
 install -m 644 "$STAGED" "$TARGET"
 
 NGINX_BIN="$(command -v nginx || echo /usr/sbin/nginx)"
@@ -76,6 +88,6 @@ echo "backup: $BAK"
 REMOTE
 
 echo "==> $HOST ($MODE)"
-scp -q "$TMP/banksia-vhost.conf" "$HOST:/tmp/banksia-vhost.conf"
+scp -q -r "$TMP/staged" "$HOST:/tmp/banksia-nginx-stage"
 scp -q "$TMP/banksia-vhost-apply.sh" "$HOST:/tmp/banksia-vhost-apply.sh"
-ssh -t "$HOST" "sudo bash /tmp/banksia-vhost-apply.sh $MODE /tmp/banksia-vhost.conf; rc=\$?; rm -f /tmp/banksia-vhost-apply.sh /tmp/banksia-vhost.conf; exit \$rc"
+ssh -t "$HOST" "sudo bash /tmp/banksia-vhost-apply.sh $MODE /tmp/banksia-nginx-stage; rc=\$?; rm -rf /tmp/banksia-vhost-apply.sh /tmp/banksia-nginx-stage; exit \$rc"

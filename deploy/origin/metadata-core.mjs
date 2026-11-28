@@ -1,19 +1,16 @@
-// Cloudflare Worker: chain-aware metadata for shared account and post URLs.
+// Chain-aware metadata for shared account, post and blog URLs.
 //
 // The SPA origin can only describe a post/account from its URL. Link-preview
 // scrapers and crawlers that do not run JavaScript therefore see a permlink
-// slug and the app icon. This Worker sits in front of the origin and fills the
-// title, description, Open Graph image and JSON-LD from Hive before the origin
-// HTML is returned.
+// slug and the app icon. This module fills the title, description, Open Graph
+// image and JSON-LD from Hive before the origin HTML is returned.
 //
-// Deploy (example):
-//   npx wrangler@4 deploy deploy/cloudflare/metadata-worker.mjs \
-//     --name banksia-metadata --route "banksia.io/@*"
+// It is deliberately runtime-neutral: no Cloudflare APIs, no browser APIs and
+// no dependencies. `metadata-server.mjs` wraps it in a small Node HTTP server;
+// the unit tests call `handle` directly with a shell string.
 //
-// It is intentionally dependency-free and fails open: any timeout, missing
-// post or API error returns the untouched origin response.
-//
-// This file is not bundled into the SPA and is not deployed by scripts/deploy.sh.
+// It fails open: any timeout, missing post or API error returns the untouched
+// origin shell so a crawler never gets a broken page.
 
 import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js'
 import { readBlogSettings } from '../../src/services/blogSettings.js'
@@ -32,213 +29,10 @@ const CACHE_SECONDS = 300
 
 const POST_PATH = /^\/@([a-z0-9.-]+)\/([a-z0-9][a-z0-9._-]*)\/?$/i
 const ACCOUNT_PATH = /^\/@([a-z0-9.-]+)\/?$/i
-// Client-side theme surfaces. The origin serves these as a 404 shell because
-// the nginx vhost is intentionally explicit about routes; this Worker returns
-// the matching prerendered shell with a real 200 at the edge.
-const THEME_SHELLS = new Map([
-  ['/appearance', '/appearance.html'],
-  ['/themes', '/themes.html'],
-  ['/settings/skin', '/settings/skin.html'],
-  ['/settings/moderation', '/settings/moderation.html'],
-  // The blog settings page is a client route without a prerendered shell. Use
-  // the app shell so it works before the vhost gains an explicit location.
-  ['/settings/blog', '/index.html'],
-  ['/blogs', '/index.html'],
-  ['/pay', '/index.html'],
-  ['/cart', '/index.html'],
-  ['/checkout', '/index.html'],
-  ['/orders', '/index.html'],
-  ['/subscribe', '/index.html'],
-  ['/subscriptions', '/index.html'],
-  ['/settings/blog/vault', '/index.html']
-])
-const THEME_META = new Map([
-  ['/settings/blog', {
-    title: 'Blog settings — banksia.io',
-    description: 'Claim a free Hive blog at yourname.banksia.io and choose its theme, title and content.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/settings/blog',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Blog settings',
-      url: 'https://banksia.io/settings/blog'
-    }
-  }],
-  ['/blogs', {
-    title: 'Free Hive blogs — banksia.io',
-    description: 'Every Hive account has a clean reading page at username.banksia.io. All your posts, three themes, RSS and link previews. Claim it free.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/blogs',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Free Hive blogs on Banksia',
-      description: 'Every Hive account has a clean reading page at username.banksia.io. Claim it free.',
-      url: 'https://banksia.io/blogs'
-    }
-  }],
-  ['/pay', {
-    title: 'Pay for a Hive product — banksia.io',
-    description: 'Review a Hive Open Market product and queue a direct Hive payment.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/pay',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Pay for a Hive product',
-      url: 'https://banksia.io/pay'
-    }
-  }],
-  ['/cart', {
-    title: 'Cart — banksia.io',
-    description: 'Review Hive Open Market products before checkout.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/cart',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Cart',
-      url: 'https://banksia.io/cart'
-    }
-  }],
-  ['/checkout', {
-    title: 'Checkout — banksia.io',
-    description: 'Review Hive Open Market products and queue direct Hive payments.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/checkout',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Checkout',
-      url: 'https://banksia.io/checkout'
-    }
-  }],
-  ['/orders', {
-    title: 'Orders — banksia.io',
-    description: 'Hive Open Market purchases and sales from public account history.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/orders',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Orders',
-      url: 'https://banksia.io/orders'
-    }
-  }],
-  ['/subscribe', {
-    title: 'Subscribe to a Hive blog — banksia.io',
-    description: 'Join a Hive blog with a native HBD recurring transfer. The creator is paid directly and Banksia never holds your keys.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/subscribe',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Subscribe to a Hive blog',
-      url: 'https://banksia.io/subscribe'
-    }
-  }],
-  ['/subscriptions', {
-    title: 'Subscriptions — banksia.io',
-    description: 'Manage Hive blog memberships, recurring HBD payments and local reader keys.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/subscriptions',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Subscriptions',
-      url: 'https://banksia.io/subscriptions'
-    }
-  }],
-  ['/settings/blog/vault', {
-    title: 'Vault dashboard — banksia.io',
-    description: 'Issue members-only grants, manage subscriber keys and export Vault revenue.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/settings/blog/vault',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    noindex: true,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Vault dashboard',
-      url: 'https://banksia.io/settings/blog/vault'
-    }
-  }]
-])
 const RESERVED_SUBPATH = /^\/@[a-z0-9.-]+\/(?:wallet|lightning|delegations|transfers|followers|following|posts|blog|feed|replies|comments|communities|pos|upvotes|downvotes|tip)(?:\/|$)/i
-const LIGHTNING_PATH = /^\/lightning\/?$/i
-const ACCOUNT_LIGHTNING_PATH = /^\/@([a-z0-9.-]+)\/lightning\/?$/i
-
-// Known link-preview fetchers. X/Twitter's card crawler sends
-// `Accept: */*` rather than `text/html`, so matching on the Accept header
-// alone gave Discord rich cards while X got the generic URL shell.
-const PREVIEW_BOT_RE = /(Twitterbot|facebookexternalhit|Discordbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Bluesky|Mastodon|Pleroma|Misskey|Lemmy|Friendica|Akkoma|Kbin|mbin|Pinterest|RedditBot|Embedly|Iframely|SkypeUriPreview|vkShare)/i
-
-function hasHtml (request) {
-  if (request.method !== 'GET') return false
-  const accept = request.headers.get('accept') || ''
-  if (accept.includes('text/html')) return true
-  const userAgent = request.headers.get('user-agent') || ''
-  return PREVIEW_BOT_RE.test(userAgent)
-}
 
 
 
-async function themeShell (request) {
-  if (!hasHtml(request)) return null
-  const url = new URL(request.url)
-  const shell = THEME_SHELLS.get(url.pathname)
-  if (!shell) return null
-  const shellUrl = new URL(request.url)
-  shellUrl.pathname = shell
-  shellUrl.search = ''
-  const response = await fetch(shellUrl.toString(), {
-    headers: { accept: 'text/html' }
-  })
-  if (!response.ok) return null
-  const headers = new Headers(response.headers)
-  headers.set('content-type', 'text/html; charset=utf-8')
-  headers.set('cache-control', 'public, max-age=' + CACHE_SECONDS)
-  headers.set('x-hive-meta', 'theme-shell')
-  const meta = THEME_META.get(url.pathname)
-  if (!meta) return new Response(response.body, { status: 200, headers })
-  headers.delete('content-length')
-  headers.delete('content-encoding')
-  const html = rewriteHead(stripHomeSnapshot(await response.text()), meta)
-  return new Response(html, { status: 200, headers })
-}
 
 async function rpc (method, params) {
   for (const endpoint of HIVE_RPCS) {
@@ -426,36 +220,6 @@ export function stripHomeSnapshot (html) {
   )
 }
 
-function apexTarget (url) {
-  return APEX_ORIGIN + url.pathname + url.search
-}
-
-/**
- * Blog HTML is always built from the apex `index.html` shell. The SPA router
- * uses the browser URL, so the shell does not need to be the requested path;
- * this avoids apex 404s for `/<permlink>` and lets the origin keep its existing
- * `banksia.io` certificate in strict SSL mode.
- */
-async function fetchBlogShell (request) {
-  return fetch(APEX_ORIGIN + '/index.html', {
-    headers: {
-      accept: 'text/html',
-      'user-agent': request.headers.get('user-agent') || 'banksia-blog'
-    },
-    redirect: 'manual'
-  })
-}
-
-/** Static assets and non-HTML paths are proxied to the apex origin. */
-async function fetchApexAsset (request, url) {
-  const init = {
-    method: request.method,
-    headers: request.headers,
-    redirect: 'manual'
-  }
-  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body
-  return fetch(apexTarget(url), init)
-}
 
 async function getAccount (name) {
   const result = await rpc('condenser_api.get_accounts', [[name]])
@@ -744,56 +508,37 @@ async function blogRobots (url, tenant) {
   })
 }
 
-async function handleBlog (request, tenant) {
+async function handleBlog (request, tenant, { shell, cache } = {}) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
+  }
   const url = new URL(request.url)
-  if (request.method !== 'GET' && request.method !== 'HEAD') return fetchApexAsset(request, url)
+  const key = cacheKey(url)
+
   if (url.pathname === '/rss.xml' || url.pathname === '/rss') {
-    return blogRss(url, tenant).catch(() => fetchApexAsset(request, url))
+    return cachedResponse(cache, key, () => blogRss(url, tenant))
   }
   if (url.pathname === '/sitemap.xml') {
-    return blogSitemap(url, tenant).catch(() => fetchApexAsset(request, url))
+    return cachedResponse(cache, key, () => blogSitemap(url, tenant))
   }
   if (url.pathname === '/robots.txt') {
-    return blogRobots(url, tenant).catch(() => fetchApexAsset(request, url))
-  }
-  // Assets are shared with the main app and never need metadata. Blog page
-  // routes are exempt so a permlink containing a dot (or /p/<permlink>) still
-  // resolves as a post instead of being proxied as a file.
-  const blogPagePath = /^\/(?:p|@|shop)\//.test(url.pathname)
-  if (!blogPagePath && (/^\/(?:assets|statics)\//.test(url.pathname) || /\.(?:js|mjs|css|map|json|txt|xml|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|mp4|webm|pdf)$/i.test(url.pathname))) {
-    return fetchApexAsset(request, url)
+    return cachedResponse(cache, key, () => blogRobots(url, tenant))
   }
 
-  const cache = typeof caches !== 'undefined' ? caches.default : null
-  const cacheKey = new Request(url.toString(), request)
-  if (cache) {
-    const cached = await cache.match(cacheKey)
-    if (cached) return cached
+  if (request.method === 'GET') {
+    const hit = cacheGet(cache, key)
+    if (hit) return hit
   }
-
-  const originResponse = await fetchBlogShell(request)
-  if (!originResponse.ok || !(originResponse.headers.get('content-type') || '').includes('text/html')) {
-    return originResponse
-  }
-  const fallback = originResponse.clone()
 
   try {
     const meta = await blogMetadata(url, tenant)
-    if (!meta) return tagged(fallback, 'blog-miss')
-    const html = rewriteHead(stripHomeSnapshot(await originResponse.text()), meta)
-    const headers = new Headers(originResponse.headers)
-    headers.delete('content-length')
-    headers.delete('content-encoding')
-    headers.delete('etag')
-    headers.delete('last-modified')
-    const out = new Response(html, { status: 200, headers })
-    out.headers.set('content-type', 'text/html; charset=utf-8')
-    out.headers.set('cache-control', 'public, max-age=' + CACHE_SECONDS)
-    out.headers.set('x-hive-meta', 'blog')
-    if (cache) await cache.put(cacheKey, out.clone())
-    return out
+    if (!meta) return tagged(shellResponse(shell), 'blog-miss')
+    const html = rewriteHead(stripHomeSnapshot(shell), meta)
+    const response = htmlResponse(html, 'blog', { cacheable: request.method === 'GET' })
+    if (request.method === 'GET') cacheSet(cache, key, response)
+    return response
   } catch {
-    return tagged(fallback, 'blog-error')
+    return tagged(shellResponse(shell), 'blog-error')
   }
 }
 
@@ -843,51 +588,133 @@ export function rewriteHead (html, meta) {
   return next
 }
 
-async function lightningShell (request, account = '') {
-  const url = new URL(request.url)
-  const cache = typeof caches !== 'undefined' ? caches.default : null
-  const cacheKey = new Request('https://banksia.io/lightning.html?account=' + encodeURIComponent(account), { method: 'GET' })
-  if (cache) {
-    const cached = await cache.match(cacheKey)
-    if (cached) return cached
-  }
-
-  const response = await fetch(new URL('/lightning.html', url.origin), {
-    headers: { accept: 'text/html' }
-  })
-  if (!response.ok) return fetch(request)
-
-  let html = await response.text()
-  if (account) {
-    html = rewriteHead(html, {
-      title: '@' + account + ' Lightning — banksia.io',
-      description: 'Receive sats as HIVE or HBD, or pay a Lightning invoice with Hive for @' + account + '.',
-      image: 'https://images.hive.blog/u/' + account + '/avatar',
-      type: 'website',
-      path: '/@' + account + '/lightning',
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'WebPage',
-        name: '@' + account + ' Lightning',
-        url: 'https://banksia.io/@' + account + '/lightning'
+/**
+ * A small in-process TTL/LRU cache for rewritten HTML, feeds and sitemaps.
+ * The former edge Worker used `caches.default`; at the origin a Map is enough
+ * because every request is served by this one process.
+ */
+export function createMemoryCache ({ max = 2000, ttlMs = CACHE_SECONDS * 1000 } = {}) {
+  const entries = new Map()
+  return {
+    get (key) {
+      const item = entries.get(key)
+      if (!item) return null
+      if (item.expires <= Date.now()) {
+        entries.delete(key)
+        return null
       }
+      // Refresh insertion order so the eviction below is LRU, not FIFO.
+      entries.delete(key)
+      entries.set(key, item)
+      return new Response(item.body, {
+        status: item.status,
+        statusText: item.statusText,
+        headers: item.headers
+      })
+    },
+    set (key, responseEntry, ttl = ttlMs) {
+      if (!key) return
+      entries.delete(key)
+      entries.set(key, { ...responseEntry, expires: Date.now() + ttl })
+      while (entries.size > max) entries.delete(entries.keys().next().value)
+    },
+    get size () {
+      return entries.size
+    }
+  }
+}
+
+function cacheKey (url) {
+  return url.origin + url.pathname + url.search
+}
+
+function cacheGet (cache, key) {
+  return cache ? cache.get(key) : null
+}
+
+async function cacheSet (cache, key, response) {
+  if (!cache || response.status !== 200) return
+  const body = await response.clone().text()
+  cache.set(key, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: Object.fromEntries(response.headers),
+    body
+  })
+}
+
+async function cachedResponse (cache, key, producer) {
+  const hit = cacheGet(cache, key)
+  if (hit) return hit
+  const response = await producer()
+  await cacheSet(cache, key, response)
+  return response
+}
+
+function htmlResponse (html, tag, { cacheable = false } = {}) {
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': cacheable ? 'public, max-age=' + CACHE_SECONDS : 'no-cache',
+      'x-hive-meta': tag
+    }
+  })
+}
+
+function shellResponse (shell) {
+  return new Response(shell, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-cache'
+    }
+  })
+}
+
+async function handleApex (request, { shell, cache } = {}) {
+  const url = new URL(request.url)
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+
+  const post = RESERVED_SUBPATH.test(url.pathname) ? null : url.pathname.match(POST_PATH)
+  const account = !post && url.pathname.match(ACCOUNT_PATH)
+  if (!post && !account) return null
+
+  const key = cacheKey(url)
+  const hit = cacheGet(cache, key)
+  if (hit) return hit
+
+  try {
+    const meta = post
+      ? await postMetadata(post[1], post[2])
+      : await accountMetadata(account[1])
+    if (!meta) return tagged(shellResponse(shell), 'miss')
+    const response = htmlResponse(rewriteHead(shell, meta), 'hit', {
+      cacheable: request.method === 'GET'
     })
+    if (request.method === 'GET') await cacheSet(cache, key, response)
+    return response
+  } catch {
+    return tagged(shellResponse(shell), 'error')
+  }
+}
+
+/**
+ * Route one metadata request. Returns null when the request is not a metadata
+ * route; the server then serves the untouched shell.
+ */
+export async function handle (request, { shell = '', cache = null } = {}) {
+  const url = new URL(request.url)
+
+  // CSP reports are accepted on every host, including blog hosts.
+  if (url.pathname === '/csp-report' || url.pathname.startsWith('/csp-report/')) {
+    return handleCspReport(request)
   }
 
-  const headers = new Headers(response.headers)
-  headers.delete('content-length')
-  headers.delete('content-encoding')
-  headers.delete('etag')
-  headers.delete('last-modified')
-  const out = new Response(html, {
-    status: 200,
-    headers
-  })
-  out.headers.set('content-type', 'text/html; charset=utf-8')
-  out.headers.set('cache-control', 'public, max-age=' + CACHE_SECONDS)
-  out.headers.set('x-hive-meta', 'lightning')
-  if (cache) await cache.put(cacheKey, out.clone())
-  return out
+  const tenant = blogTenant(url)
+  if (tenant) return handleBlog(request, tenant, { shell, cache })
+
+  return handleApex(request, { shell, cache })
 }
 
 const CSP_REPORT_LIMIT = 8192
@@ -900,7 +727,7 @@ function clip (value, max) {
  * Accept CSP violation reports. Legacy `report-uri` posts a single
  * `application/csp-report` object; `report-to` posts a
  * `application/reports+json` array. Only a compact, whitespace-collapsed line
- * is logged so `wrangler tail` output stays readable and cannot be forged into
+ * is logged so `docker logs banksia-metadata` stays readable and cannot be forged into
  * multi-line entries.
  */
 export async function handleCspReport (request) {
@@ -949,63 +776,4 @@ export async function handleCspReport (request) {
   return new Response(null, { status: 204, headers })
 }
 
-export default {
-  async fetch (request) {
-    const url = new URL(request.url)
-    if (url.pathname === '/csp-report' || url.pathname.startsWith('/csp-report/')) {
-      return handleCspReport(request)
-    }
-
-    // Account blogs are served from the same build on a first-level subdomain.
-    // This runs before the apex metadata rules so a blog host never falls
-    // through to the explorer's account/post shells.
-    const tenant = blogTenant(url)
-    if (tenant) return handleBlog(request, tenant)
-
-    const theme = await themeShell(request).catch(() => null)
-    if (theme) return theme
-
-    const accountLightning = request.method === 'GET' ? url.pathname.match(ACCOUNT_LIGHTNING_PATH) : null
-    if (accountLightning) return lightningShell(request, accountLightning[1])
-    if (request.method === 'GET' && LIGHTNING_PATH.test(url.pathname)) return lightningShell(request)
-
-    if (!hasHtml(request)) return fetch(request)
-
-    const post = RESERVED_SUBPATH.test(url.pathname) ? null : url.pathname.match(POST_PATH)
-    const account = !post && url.pathname.match(ACCOUNT_PATH)
-    if (!post && !account) return fetch(request)
-
-    const cache = typeof caches !== 'undefined' ? caches.default : null
-    const cacheKey = new Request(url.toString(), request)
-    if (cache) {
-      const cached = await cache.match(cacheKey)
-      if (cached) return cached
-    }
-
-    const originResponse = await fetch(request)
-    if (!originResponse.ok || !(originResponse.headers.get('content-type') || '').includes('text/html')) {
-      return originResponse
-    }
-    const fallback = originResponse.clone()
-
-    try {
-      const meta = post
-        ? await postMetadata(post[1], post[2])
-        : await accountMetadata(account[1])
-      if (!meta) return tagged(fallback, 'miss')
-
-      const html = rewriteHead(await originResponse.text(), meta)
-      const response = new Response(html, {
-        status: originResponse.status,
-        headers: originResponse.headers
-      })
-      response.headers.set('content-type', 'text/html; charset=utf-8')
-      response.headers.set('cache-control', 'public, max-age=' + CACHE_SECONDS)
-      response.headers.set('x-hive-meta', 'hit')
-      if (cache) await cache.put(cacheKey, response.clone())
-      return response
-    } catch {
-      return tagged(fallback, 'error')
-    }
-  }
-}
+export default handle

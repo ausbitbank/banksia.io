@@ -16,12 +16,15 @@ principles that constrain it. Delivered work and its verification records live i
   reporting, vhost hardening, dependency updates, the repaired E2E suite, the
   profile metadata editor with image uploads (W83), and account blogs on
   `*.banksia.io` (W84).
-- W84 is deployed: `*.banksia.io` resolves, the `banksia-metadata` Worker
-  proxies the apex shell and serves blog metadata, RSS, sitemap, robots,
-  themed OG fallbacks and generated social cards, and the new SPA is live. A
-  real claim has been tested and works, and the blog axe suite passes; custom
-  domains remain. The KV-backed directory from this workstream was removed in
-  W128.
+- W84 is deployed: `*.banksia.io` resolves, the origin metadata service proxies
+  the apex shell and serves blog metadata, RSS, sitemap, robots, themed OG
+  fallbacks and generated social cards, and the new SPA is live. A real claim
+  has been tested and works, and the blog axe suite passes; custom domains
+  remain. The KV-backed directory from this workstream was removed in W128.
+- The Cloudflare metadata Worker was retired on 2026-11-29. Account/post
+  previews, blog-host HTML/RSS/sitemap/robots and CSP reports now run in the
+  origin metadata service (`deploy/origin/`) behind nginx, with the same
+  five-minute cache and fail-open behaviour.
 - W85 adds blog customisation parity and expansion: reader Light/Dark/System,
   five themes with opposite-mode variants, grid/list/magazine layouts, page
   width, typography, hero style, custom navigation, tags/reading-time toggles
@@ -91,7 +94,7 @@ principles that constrain it. Delivered work and its verification records live i
   signed-in owner, stops active actions from auto-sending or auto-retrying, and
   binds self-reblogs, deletes and Vault companions to that owner. See
   [`docs/workstreams/W98-queue-authority.md`](workstreams/W98-queue-authority.md).
-- W99 hardens the metadata Worker, blog CSS/navigation/routes, RSS escaping and
+- W99 hardens the metadata layer, blog CSS/navigation/routes, RSS escaping and
   Hive Open Market price/quantity handling. See
   [`docs/workstreams/W99-blog-shop-hardening.md`](workstreams/W99-blog-shop-hardening.md).
 - W100 adds amount-aware Lightning payment links: `amount` + `currency` on
@@ -205,9 +208,9 @@ principles that constrain it. Delivered work and its verification records live i
   removed the KV-backed directory. See
   [`docs/workstreams/W123-blog-directory-staleness.md`](workstreams/W123-blog-directory-staleness.md).
 - W128 removes the KV-backed blog directory and the Cloudflare KV binding.
-  The Worker no longer writes or deletes KV entries on blog requests, so the
-  free-tier delete storm stops; blog hosts, OG previews, RSS and sitemap are
-  unchanged. See
+  The metadata layer (then the Cloudflare Worker) no longer wrote or deleted KV
+  entries on blog requests, so the free-tier delete storm stopped; blog hosts,
+  OG previews, RSS and sitemap were unchanged. See
   [`docs/workstreams/W128-blog-directory-removal.md`](workstreams/W128-blog-directory-removal.md).
 - W124 re-checks batch creation: HP remains inside the single active creation
   transaction, RC remains a separate posting transaction only for confirmed
@@ -223,7 +226,8 @@ principles that constrain it. Delivered work and its verification records live i
   [`docs/workstreams/W125-ignored-tags.md`](workstreams/W125-ignored-tags.md).
 - W126 is a public-promotion UX pass for Banksia Vault: reader paywall hierarchy
   and recurrence copy, a plain-language subscribe page, blog membership
-  discovery (nav link, callout and Members badge), an apex account membership
+  discovery (nav link, callout and Members badges in blog cards, feeds and the
+  quick look), an apex account membership
   card, in-context sign-in/account-creation paths, a one-action creator setup
   with advanced tools collapsed, a dashboard share-links card, and updated
   `/blogs` and README messaging. It also stops an account with no history from

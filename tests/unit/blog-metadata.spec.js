@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import worker, { rewriteHead } from '../../deploy/cloudflare/metadata-worker.mjs'
+import { handle, rewriteHead } from '../../deploy/origin/metadata-core.mjs'
 
 const ORIGIN_HTML = [
   '<!doctype html><html><head>',
@@ -57,34 +57,28 @@ function jsonResponse (result) {
   })
 }
 
-function stubNetwork ({ account = ACCOUNT, profile = PROFILE, post = POST, posts = [POST], originHtml = ORIGIN_HTML } = {}) {
+function stubNetwork ({ account = ACCOUNT, profile = PROFILE, post = POST, posts = [POST] } = {}) {
   const methods = []
-  const urls = []
   vi.stubGlobal('fetch', vi.fn(async (input, init = {}) => {
-    if (init.method === 'POST') {
-      const body = JSON.parse(init.body)
-      methods.push(body.method)
-      return jsonResponse(
-        body.method === 'condenser_api.get_accounts'
-          ? [account]
-          : body.method === 'bridge.get_profile'
-            ? profile
-            : body.method === 'bridge.get_post'
-              ? post
-              : body.method === 'bridge.get_account_posts'
-                ? posts
-                : null
-      )
-    }
-    methods.push('origin')
-    urls.push(typeof input === 'string' ? input : input.url)
-    return new Response(originHtml, {
-      status: 200,
-      headers: { 'content-type': 'text/html; charset=utf-8' }
-    })
+    const body = JSON.parse(init.body)
+    methods.push(body.method)
+    return jsonResponse(
+      body.method === 'condenser_api.get_accounts'
+        ? [account]
+        : body.method === 'bridge.get_profile'
+          ? profile
+          : body.method === 'bridge.get_post'
+            ? post
+            : body.method === 'bridge.get_account_posts'
+              ? posts
+              : null
+    )
   }))
-  methods.urls = urls
   return methods
+}
+
+function metadata (request, shell = ORIGIN_HTML) {
+  return handle(request, { shell })
 }
 
 function blogRequest (path, { host = 'alice.banksia.io', userAgent = 'Twitterbot/1.0', accept = '*/*' } = {}) {
@@ -100,7 +94,7 @@ afterEach(() => {
 describe('blog host metadata', () => {
   it('describes the blog root from on-chain settings', async () => {
     const methods = stubNetwork()
-    const response = await worker.fetch(blogRequest('/'))
+    const response = await metadata(blogRequest('/'))
     const html = await response.text()
 
     expect(response.headers.get('x-hive-meta')).toBe('blog')
@@ -136,12 +130,12 @@ describe('blog host metadata', () => {
     }
     stubNetwork({ account })
 
-    const portfolio = await worker.fetch(blogRequest('/portfolio'))
+    const portfolio = await metadata(blogRequest('/portfolio'))
     const portfolioHtml = await portfolio.text()
     expect(portfolioHtml).toContain('<title>Portfolio — Alice writes</title>')
     expect(portfolioHtml).toContain('<link rel="canonical" href="https://alice.banksia.io/portfolio">')
 
-    const shop = await worker.fetch(blogRequest('/shop'))
+    const shop = await metadata(blogRequest('/shop'))
     const shopHtml = await shop.text()
     expect(shopHtml).toContain('<title>Shop — Alice writes</title>')
     expect(shopHtml).toContain('<link rel="canonical" href="https://alice.banksia.io/shop">')
@@ -173,7 +167,7 @@ describe('blog host metadata', () => {
         }
       }
     })
-    const response = await worker.fetch(blogRequest('/'))
+    const response = await metadata(blogRequest('/'))
     const html = await response.text()
 
     expect(html).toContain('property="og:image" content="https://images.hive.blog/social-card.png"')
@@ -182,19 +176,18 @@ describe('blog host metadata', () => {
   })
 
   it('gives a post its own canonical blog URL', async () => {
-    const methods = stubNetwork()
-    const response = await worker.fetch(blogRequest('/a-post'))
+    stubNetwork()
+    const response = await metadata(blogRequest('/a-post'))
     const html = await response.text()
 
     expect(html).toContain('<title>A real post — Alice writes</title>')
     expect(html).toContain('<link rel="canonical" href="https://alice.banksia.io/a-post">')
     expect(html).toContain('https://images.hive.blog/800x0/https://images.hive.blog/cover.png')
-    expect(methods.urls).toContain('https://banksia.io/index.html')
-  })
+      })
 
   it('serves blog metadata when the client does not advertise HTML', async () => {
     stubNetwork()
-    const response = await worker.fetch(blogRequest('/', { userAgent: 'curl/8.0', accept: '*/*' }))
+    const response = await metadata(blogRequest('/', { userAgent: 'curl/8.0', accept: '*/*' }))
     const html = await response.text()
 
     expect(response.headers.get('x-hive-meta')).toBe('blog')
@@ -203,7 +196,7 @@ describe('blog host metadata', () => {
 
   it('keeps a contributor post on the author path', async () => {
     stubNetwork({ post: { ...POST, author: 'bob' } })
-    const response = await worker.fetch(blogRequest('/@bob/a-post'))
+    const response = await metadata(blogRequest('/@bob/a-post'))
     const html = await response.text()
 
     expect(html).toContain('<link rel="canonical" href="https://alice.banksia.io/@bob/a-post">')
@@ -211,7 +204,7 @@ describe('blog host metadata', () => {
 
   it('canonicalises a reserved permlink to the /p/ fallback', async () => {
     stubNetwork({ post: { ...POST, permlink: 'about' } })
-    const response = await worker.fetch(blogRequest('/p/about'))
+    const response = await metadata(blogRequest('/p/about'))
     const html = await response.text()
 
     expect(html).toContain('<link rel="canonical" href="https://alice.banksia.io/p/about">')
@@ -219,7 +212,7 @@ describe('blog host metadata', () => {
 
   it('serves an RSS feed for the blog', async () => {
     stubNetwork()
-    const response = await worker.fetch(blogRequest('/rss.xml'))
+    const response = await metadata(blogRequest('/rss.xml'))
     const xml = await response.text()
 
     expect(response.headers.get('content-type')).toContain('application/rss+xml')
@@ -231,7 +224,7 @@ describe('blog host metadata', () => {
 
   it('serves a sitemap for the blog', async () => {
     stubNetwork()
-    const response = await worker.fetch(blogRequest('/sitemap.xml'))
+    const response = await metadata(blogRequest('/sitemap.xml'))
     const xml = await response.text()
 
     expect(response.headers.get('content-type')).toContain('application/xml')
@@ -243,7 +236,7 @@ describe('blog host metadata', () => {
 
   it('allows crawlers and points to the sitemap for a claimed blog', async () => {
     stubNetwork()
-    const response = await worker.fetch(blogRequest('/robots.txt'))
+    const response = await metadata(blogRequest('/robots.txt'))
     const text = await response.text()
 
     expect(response.headers.get('x-hive-meta')).toBe('blog-robots')
@@ -253,7 +246,7 @@ describe('blog host metadata', () => {
 
   it('disallows crawlers on an unclaimed preview', async () => {
     stubNetwork({ account: UNCLAIMED_ACCOUNT })
-    const response = await worker.fetch(blogRequest('/robots.txt'))
+    const response = await metadata(blogRequest('/robots.txt'))
     const text = await response.text()
 
     expect(text).toContain('Disallow: /')
@@ -262,7 +255,7 @@ describe('blog host metadata', () => {
 
   it('marks an unclaimed preview noindex and drops its canonical', async () => {
     stubNetwork({ account: UNCLAIMED_ACCOUNT })
-    const response = await worker.fetch(blogRequest('/'))
+    const response = await metadata(blogRequest('/'))
     const html = await response.text()
 
     expect(html).toContain('name="robots" content="noindex, follow"')
@@ -272,57 +265,43 @@ describe('blog host metadata', () => {
 
   it('keeps an unclaimed post noindex and does not advertise its feed or sitemap', async () => {
     stubNetwork({ account: UNCLAIMED_ACCOUNT })
-    const html = await (await worker.fetch(blogRequest('/a-post'))).text()
+    const html = await (await metadata(blogRequest('/a-post'))).text()
     expect(html).toContain('name="robots" content="noindex, follow"')
     expect(html).not.toContain('rel="canonical" href="https://alice.banksia.io/a-post"')
-    expect((await worker.fetch(blogRequest('/rss.xml'))).status).toBe(404)
-    expect((await worker.fetch(blogRequest('/sitemap.xml'))).status).toBe(404)
+    expect((await metadata(blogRequest('/rss.xml'))).status).toBe(404)
+    expect((await metadata(blogRequest('/sitemap.xml'))).status).toBe(404)
   })
 
   it('does not canonicalise a contributor the blog has not curated', async () => {
     stubNetwork({ post: { ...POST, author: 'carol', permlink: 'guest' } })
-    const html = await (await worker.fetch(blogRequest('/@carol/guest'))).text()
+    const html = await (await metadata(blogRequest('/@carol/guest'))).text()
     expect(html).not.toContain('rel="canonical" href="https://alice.banksia.io/@carol/guest"')
     expect(html).not.toContain('"@type":"Article"')
   })
 
   it('uses the /p fallback for reserved and dotted permlinks', async () => {
     stubNetwork({ post: { ...POST, permlink: 'rss' } })
-    const rssPost = await (await worker.fetch(blogRequest('/p/rss'))).text()
+    const rssPost = await (await metadata(blogRequest('/p/rss'))).text()
     expect(rssPost).toContain('rel="canonical" href="https://alice.banksia.io/p/rss"')
 
     stubNetwork({ post: { ...POST, permlink: 'report.pdf' } })
-    const dotted = await (await worker.fetch(blogRequest('/p/report.pdf'))).text()
+    const dotted = await (await metadata(blogRequest('/p/report.pdf'))).text()
     expect(dotted).toContain('rel="canonical" href="https://alice.banksia.io/p/report.pdf"')
   })
 
   it('drops the apex dashboard snapshot from the blog shell', async () => {
-    const originHtml = ORIGIN_HTML.replace(
+    const shell = ORIGIN_HTML.replace(
       '</head>',
       '<script type="application/json" id="home-snapshot">{"big":"payload"}</script></head>'
     )
-    stubNetwork({ originHtml })
-    const response = await worker.fetch(blogRequest('/'))
+    stubNetwork()
+    const response = await handle(blogRequest('/'), { shell })
     const html = await response.text()
 
     expect(html).not.toContain('home-snapshot')
     expect(html).not.toContain('payload')
   })
 
-  it('leaves reserved hosts and assets on the normal path', async () => {
-    const methods = stubNetwork()
-    const reserved = await worker.fetch(blogRequest('/', { host: 'files.banksia.io', userAgent: 'SomeScript/1.0' }))
-    expect(reserved.headers.get('x-hive-meta')).toBeNull()
-    expect([...methods]).toEqual(['origin'])
-
-    methods.length = 0
-    const asset = await worker.fetch(blogRequest('/assets/app.js', { userAgent: 'Mozilla/5.0' }))
-    expect(asset.status).toBe(200)
-    expect([...methods]).toEqual(['origin'])
-  })
-})
-
-describe('rewriteHead replacement safety', () => {
   it('treats dollar sequences in metadata as literal text', () => {
     const html = rewriteHead(ORIGIN_HTML, {
       title: "x$'y",
