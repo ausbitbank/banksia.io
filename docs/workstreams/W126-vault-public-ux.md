@@ -109,6 +109,14 @@ Local, 2026-11-28:
 - Price changes still apply to new subscriptions only.
 - Full axe coverage for every blog theme/variant remains deferred.
 
+## Promotion assets
+
+The public launch copy, announcement draft, social thread, reader/author FAQ,
+demo script, screenshot list and launch checklist live in
+[`docs/promotion/vault-launch.md`](../promotion/vault-launch.md). The `/blogs`
+feature list now advertises paid memberships alongside the free blog, and the
+public copy keeps the beta limits explicit.
+
 ## Promotion checklist
 
 Before announcing the feature publicly:

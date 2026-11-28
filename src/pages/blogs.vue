@@ -88,8 +88,15 @@
             Readers open the post on Banksia to interact; the blog stays clean and read-only.
           </li>
           <li>
+            <strong>Paid memberships, optional.</strong>
+            Sell members-only sections or whole posts with Banksia Vault. Readers
+            pay you directly in HBD, the content is encrypted in the browser, and
+            Banksia takes 0%.
+          </li>
+          <li>
             <strong>No account needed to read.</strong>
-            No sign-in wall, no site-wide ranking, no lock-in. The posts live on Hive.
+            No site-wide ranking and no lock-in. Public posts stay public; members
+            choose to support the writing they value.
           </li>
         </ul>
       </section>
