@@ -31,7 +31,7 @@ was added.
 | Creator setup | “Generate vault” flipped `enabled` before a product existed, which produced a validation error. | Vault creation no longer enables the feature; the one-action setup creates the vault, product and container together. |
 | Creator setup | A creator on a new device was shown a “create a new vault” passphrase form even when the blog already sold memberships. | A configured blog now says the vault is missing on this device and points to the encrypted backup import; creating a fresh vault is only offered for a new setup. |
 | Creator dashboard | The dashboard opened with relay, ring-key, bulletin and shard jargon. | Added a share-links card, plain-language overview, “Give access” wording, and moved relay/key tools under “Advanced tools”. |
-| Shop product | Membership detail talked about reader keys and billing every 730 hours. | Now explains account-bound access and uses the same human recurrence copy. |
+| Shop product | Membership detail talked about reader keys and billing every 730 hours, and had no share action. | Now explains account-bound access, uses the same human recurrence copy and offers a share menu. |
 | Apex account | A blog membership was invisible on the owner's `/@account` page. | Added a membership card with the offer, price, benefits and a direct Subscribe action. |
 | Sign-in | A logged-out reader was told to “sign in from the top bar”, with no in-context action. | Restore, Subscribe and Subscriptions now open the real sign-in menu, and offer a “Create a free Hive account” link. |
 | Subscriptions | “Reader keys and devices”, raw “Thumbprint” and key-centric recovery copy. | Renamed to “Devices and recovery”, clarified the actions and added the signed-out sign-in path. |

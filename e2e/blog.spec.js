@@ -433,6 +433,8 @@ test('membership detail explains account access and skips the cart', async ({ pa
   await expect(page.locator('.product-membership')).toContainText('Weekly orchid notes')
   await expect(page.getByRole('link', { name: 'Become a member' }))
     .toHaveAttribute('href', 'https://banksia.io/subscribe?blog=alice&product=alice%2Fmembership')
+  await page.getByRole('button', { name: 'Share The Orchid Letter' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Copy link' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add to cart' })).toHaveCount(0)
   await axeAtBothWidths(page, 'membership detail')
 })

@@ -63,7 +63,13 @@
 
       <header class="product-head">
         <p class="product-price">{{ product.priceLabel }}</p>
-        <h1 class="product-title">{{ product.title }}</h1>
+        <div class="product-title-row">
+          <h1 class="product-title">{{ product.title }}</h1>
+          <share-menu
+            :title="product.title"
+            :text="product.body ? product.body.slice(0, 140) : ''"
+          />
+        </div>
 
         <p class="product-meta">
           <span :class="'product-status product-status--' + product.status">{{ product.statusLabel }}</span>
@@ -310,6 +316,13 @@
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.03em;
+}
+
+.product-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .product-title {
@@ -654,6 +667,7 @@ import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { buildSellerTrust } from 'src/services/shopSeller'
 import { useBlogStore } from 'src/stores/blog'
 import { useCartStore } from 'src/stores/cart'
+import ShareMenu from 'components/ui/ShareMenu.vue'
 
 const MAX_QUANTITY = 99
 
@@ -695,6 +709,7 @@ function purchaseRecorded (author, permlink) {
 
 export default {
   name: 'BlogProduct',
+  components: { ShareMenu },
   data () {
     return {
       product: null,
