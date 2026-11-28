@@ -9,7 +9,11 @@ import {
   normalizeHistoryVotes,
   relationshipFor,
   summarizeDownvotes,
-  withDownvoteValues
+  summarizeVotes,
+  upvotesFor,
+  votesFor,
+  withDownvoteValues,
+  withVoteValues
 } from '../../src/services/downvotes'
 
 const now = Date.now()
@@ -47,6 +51,18 @@ describe('downvote history normalization', () => {
     ])
     expect(downvotesFor(rows, 'alice', 'received').map(row => row.voter)).toEqual(['bob'])
     expect(downvotesFor(rows, 'alice', 'given').map(row => row.author)).toEqual(['carol'])
+  })
+
+  it('splits received and given upvotes', () => {
+    const rows = normalizeHistoryVotes([
+      vote({ voter: 'bob', author: 'alice', weight: 1000 }),
+      vote({ voter: 'alice', author: 'carol', weight: 500 }),
+      vote({ voter: 'dave', author: 'alice', weight: -1000 })
+    ])
+    expect(upvotesFor(rows, 'alice', 'received').map(row => row.voter)).toEqual(['bob'])
+    expect(upvotesFor(rows, 'alice', 'given').map(row => row.author)).toEqual(['carol'])
+    expect(votesFor(rows, 'alice', 'received', 'up')).toStrictEqual(upvotesFor(rows, 'alice', 'received'))
+    expect(summarizeVotes(upvotesFor(rows, 'alice', 'received')).count).toBe(1)
   })
 
   it('summarizes counts, voters, targets and weight', () => {
@@ -107,6 +123,25 @@ describe('downvote history normalization', () => {
     const valued = withDownvoteValues(rows, { accounts: {}, rewardFund: null, medianHistory: null })
     expect(valued[0].valueUsd).toBe(0)
     expect(valued[0].valueRshares).toBe(0)
+  })
+
+  it('estimates upvote value from the voting manabar', () => {
+    const account = {
+      vesting_shares: '1000000.000000 VESTS',
+      voting_manabar: { current_mana: 1000000000000 },
+      downvote_manabar: { current_mana: 0 }
+    }
+    const rewardFund = { recent_claims: '1000000000000000', reward_balance: '50000.000 HIVE' }
+    const medianHistory = { base: '0.500 HBD', quote: '1.000 HIVE' }
+    const rows = normalizeHistoryVotes([vote({ voter: 'bob', weight: 1000 })])
+    const valued = withVoteValues(rows, {
+      accounts: { bob: account },
+      rewardFund,
+      medianHistory,
+      kind: 'up'
+    })
+    expect(valued[0].valueRshares).toBe(2e9)
+    expect(valued[0].valueUsd).toBeCloseTo(0.05, 6)
   })
 
   it('groups by voter, target and day', () => {

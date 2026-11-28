@@ -1,4 +1,4 @@
-// Saved downvote filter views.
+// Saved vote-history filter views.
 //
 // A view is just the query-string filter set, stored locally and scoped to the
 // signed-in account. Loading one is the same code path as opening a deep link.
@@ -9,7 +9,7 @@ const KEY_PREFIX = 'banksia:downvote-views:v1:'
 export const MAX_VIEWS = 20
 export const MAX_VIEW_NAME = 60
 
-const FILTER_KEYS = ['range', 'rel', 'weight', 'impact', 'group', 'voter', 'target', 'notes', 'ignored', 'watch', 'new']
+const FILTER_KEYS = ['range', 'rel', 'weight', 'impact', 'group', 'view', 'dir', 'voter', 'target', 'notes', 'ignored', 'watch', 'new']
 
 function keyFor (scope) {
   return KEY_PREFIX + String(scope || 'guest').toLowerCase()

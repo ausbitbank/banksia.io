@@ -22,6 +22,11 @@ describe('downvote saved views', () => {
     expect(loadViews('viewer')).toEqual([])
   })
 
+  it('keeps the view mode and direction in a saved view', () => {
+    saveView('viewer', 'Given feed', { range: '30', dir: 'given', view: 'feed' })
+    expect(loadViews('viewer')[0].filters).toEqual({ range: '30', dir: 'given', view: 'feed' })
+  })
+
   it('keeps scopes separate and caps the list', () => {
     saveView('alice', 'Mine', { range: '7' })
     expect(loadViews('bob')).toEqual([])

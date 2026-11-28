@@ -42,7 +42,7 @@
           aria-label="Account sections"
         >
           <template v-for="(tab, index) in navTabs" :key="tab.name">
-            <span v-if="index === tabsPerRow" class="account-tabs__break" aria-hidden="true" />
+            <span v-if="index > 0 && index % tabsPerRow === 0" class="account-tabs__break" aria-hidden="true" />
             <q-route-tab :name="tab.name" :label="tab.label" :icon="tab.icon" :exact="tab.exact" :to="tab.to" />
           </template>
         </q-tabs>
@@ -149,8 +149,9 @@
        sliding a row sideways out of the pill. */
     scroll-behavior: auto !important;
   }
-  /* Two rows of four, sized so the longest label ("communities") still fits
-     without the icons. Icons come back above this breakpoint. */
+  /* Rows of four, or five once the vote-history tabs are present, sized so
+     the longest label ("communities") still fits without the icons. Icons
+     come back above this breakpoint. */
   .account-tabs :deep(.q-tab) {
     flex: 0 1 24% !important;
     min-width: 0 !important;
@@ -159,6 +160,9 @@
   }
   .account-tabs--five :deep(.q-tab) {
     flex-basis: 19% !important;
+  }
+  .account-tabs--five :deep(.q-tab__label) {
+    font-size: 11px;
   }
   .account-tabs :deep(.q-tab__content) {
     padding: 0;
@@ -437,10 +441,9 @@ export default {
     avatarSrc: function () {
       return this.avatarFailed ? '/statics/member.webp' : this.getHiveAvatarUrl(this.account.name)
     },
-    // Kept just above the eight default tabs so the narrow-screen spacer
-    // lands before the fifth one; the extra tip tab only exists on /tip.
+    // Two rows of five once the vote-history tabs make the strip ten wide.
     tabsPerRow: function () {
-      return 4
+      return this.navTabs.length >= 10 ? 5 : 4
     },
     navTabs: function () {
       const name = this.account.name
@@ -450,6 +453,7 @@ export default {
         { name: 'feed', label: 'feed', icon: 'rss_feed', to: '/@' + name + '/feed' },
         { name: 'replies', label: 'replies', icon: 'comment', to: '/@' + name + '/replies' },
         { name: 'comments', label: 'comments', icon: 'message', to: '/@' + name + '/comments' },
+        { name: 'upvotes', label: 'upvotes', icon: 'thumb_up_alt', to: '/@' + name + '/upvotes' },
         { name: 'downvotes', label: 'downvotes', icon: 'thumb_down_alt', to: '/@' + name + '/downvotes' },
         { name: 'communities', label: 'communities', icon: 'forum', to: '/@' + name + '/communities' },
         { name: 'wallet', label: 'wallet', icon: 'account_balance', to: '/@' + name + '/wallet' },

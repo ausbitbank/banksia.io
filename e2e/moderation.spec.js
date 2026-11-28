@@ -757,6 +757,91 @@ test('downvotes tab shows voter evidence and local voter exclusion', async ({ pa
   await expect(page.locator('.dv-table tbody tr').filter({ hasText: '@bob' }).first()).toBeVisible()
 })
 
+test('upvotes tab shows received and given upvote analytics', async ({ page }) => {
+  test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura does not rewrite mocked API responses')
+  const now = new Date().toISOString()
+  const received = ['bob', 'carol', 'dave'].flatMap((voter, voterIndex) =>
+    ['one', 'two', 'three'].map((permlink, index) => [
+      voterIndex * 10 + index + 1,
+      {
+        op: ['vote', { voter, author: 'ausbitbank', permlink, weight: 1000 }],
+        timestamp: now,
+        trx_id: voter + '-' + permlink
+      }
+    ])
+  )
+  const given = [[99, {
+    op: ['vote', { voter: 'ausbitbank', author: 'dave', permlink: 'given', weight: 500 }],
+    timestamp: now,
+    trx_id: 'given-upvote'
+  }]]
+  const targetPost = permlink => ({
+    author: 'ausbitbank',
+    permlink,
+    title: 'Post ' + permlink,
+    body: 'A post body for the feed.',
+    json_metadata: '{}',
+    url: '/hive-1/@ausbitbank/' + permlink,
+    children: 0,
+    created: '2026-11-27T00:00:00',
+    cashout_time: '2026-12-04T00:00:00',
+    pending_payout_value: '10.000 HBD',
+    total_payout_value: '0.000 HBD',
+    curator_payout_value: '0.000 HBD',
+    net_rshares: 1000,
+    beneficiaries: [],
+    active_votes: [
+      { voter: 'bob', rshares: 100 },
+      { voter: 'carol', rshares: 100 },
+      { voter: 'dave', rshares: 100 }
+    ]
+  })
+  const upvotePosts = Object.fromEntries(
+    ['one', 'two', 'three'].map(permlink => ['ausbitbank/' + permlink, targetPost(permlink)])
+  )
+  await mockChain(page, {
+    voteHistory: [...received, ...given],
+    downvotePosts: upvotePosts,
+    voterComments: [],
+    accountOverride: {
+      reputation: 60,
+      posting_json_metadata: '{}',
+      balance: '0.000 HIVE',
+      hbd_balance: '0.000 HBD',
+      vesting_shares: '1000000.000000 VESTS',
+      voting_manabar: { current_mana: 1000000000000, last_update_time: 0 },
+      downvote_manabar: { current_mana: 250000000000, last_update_time: 0 },
+      post_count: 0,
+      created: '2020-01-01T00:00:00'
+    }
+  })
+
+  await page.goto('/@ausbitbank/upvotes')
+  await waitForApp(page)
+  await expect(page.getByRole('heading', { level: 1, name: '@ausbitbank upvotes' })).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.dv-summary')).toContainText('Upvotes received')
+  await expect(page.locator('.dv-summary')).toContainText('9')
+  await expect(page.locator('.dv-summary')).toContainText('$9.00')
+  await expect(page.locator('.dv-table thead').getByRole('columnheader', { name: 'Value' })).toBeVisible()
+  await expect(page.locator('.dv-table tbody tr')).toHaveCount(9)
+  await expect(page.locator('.dv-impact--exact').first()).toContainText('$1.00')
+
+  await page.getByRole('button', { name: 'Received' }).click()
+  await expect(page.locator('.dv-summary')).toContainText('Upvotes given')
+  await expect(page.locator('.dv-summary')).toContainText('1')
+  await expect(page.locator('.dv-table tbody tr')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Given', exact: true }).click()
+  await expect(page.locator('.dv-summary')).toContainText('Upvotes received')
+  await expect(page.locator('.dv-table tbody tr')).toHaveCount(9)
+
+  const viewSelect = page.locator('.dv-controls .q-select').filter({ hasText: 'View' })
+  await viewSelect.click()
+  await page.getByRole('option', { name: 'Post feed' }).click()
+  await expect(page.locator('.dv-feed')).toBeVisible()
+  await expect(page.locator('.dv-feed article').first()).toBeVisible()
+  expect(await runAxe(page)).toEqual([])
+})
+
 test('downvotes can keep loading older history without a page cap', async ({ page }) => {
   test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura does not rewrite mocked API responses')
   const voteRow = index => [index, {

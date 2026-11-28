@@ -28,6 +28,7 @@ const ROUTES = [
   '/@ausbitbank/pos',
   '/@ausbitbank/tip',
   '/@ausbitbank/delegations',
+  '/@ausbitbank/upvotes',
   '/@ausbitbank/downvotes',
   '/c/hive-174578',
   POST_ROUTE

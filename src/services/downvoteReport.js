@@ -109,6 +109,7 @@ function patternList (title, rows, render) {
 export function buildDownvoteReport ({
   username = '',
   direction = 'received',
+  kind = 'down',
   rangeLabel = '',
   generatedAt = new Date(),
   summary = {},
@@ -119,18 +120,19 @@ export function buildDownvoteReport ({
   rewardsComparison = null
 } = {}) {
   const list = Array.isArray(rows) ? rows : []
+  const noun = kind === 'up' ? 'Upvote' : 'Downvote'
   const lines = []
-  lines.push('# Downvote report for @' + (username || 'account'))
+  lines.push('# ' + noun + ' report for @' + (username || 'account'))
   lines.push('')
   lines.push('- Direction: ' + direction)
   lines.push('- Range: ' + (rangeLabel || 'loaded history'))
   lines.push('- Generated: ' + new Date(generatedAt).toISOString())
-  lines.push('- Base: banksia.io/@' + (username || '') + '/downvotes')
+  lines.push('- Base: banksia.io/@' + (username || '') + '/' + (kind === 'up' ? 'upvotes' : 'downvotes'))
   lines.push('')
   lines.push('## Financial summary')
   lines.push('')
-  lines.push('- Downvotes: **' + (summary.count || 0) + '** · targets: **' + (summary.distinctTargets || 0) + '** · voters: **' + (summary.distinctVoters || 0) + '**')
-  lines.push('- Estimated / exact deducted: **' + formatUsd(impact.totalUsd) + '**')
+  lines.push('- ' + noun + 's: **' + (summary.count || 0) + '** · targets: **' + (summary.distinctTargets || 0) + '** · voters: **' + (summary.distinctVoters || 0) + '**')
+  lines.push('- Estimated / exact ' + (kind === 'up' ? 'contributed' : 'deducted') + ': **' + formatUsd(impact.totalUsd) + '**')
   lines.push('- Finalized: **' + formatUsd(impact.finalizedUsd) + '** · pending: **' + formatUsd(impact.pendingUsd) + '**')
   lines.push('- Exact coverage: **' + Math.round((impact.exactCoverage || 0) * 100) + '%** (' + (impact.exactCount || 0) + ' of ' + (impact.effectiveCount || 0) + ' effective rows)')
   lines.push('- Post-payout signal votes: **' + (impact.afterPayoutCount || 0) + '** (no payout impact)')
@@ -140,8 +142,8 @@ export function buildDownvoteReport ({
     lines.push('### Same-period author rewards')
     lines.push('')
     lines.push('- Author rewards: **' + formatUsd(rewardsComparison.rewardsUsd) + '**')
-    lines.push('- Finalized downvote loss: **' + formatUsd(rewardsComparison.lossUsd) + '**')
-    lines.push('- Share of counterfactual author rewards: **' + (rewardsComparison.sharePercent === null ? '—' : rewardsComparison.sharePercent.toFixed(1) + '%') + '**')
+    lines.push('- Finalized ' + noun.toLowerCase() + ' value: **' + formatUsd(rewardsComparison.valueUsd ?? rewardsComparison.lossUsd) + '**')
+    lines.push('- Share of ' + (kind === 'up' ? 'author rewards' : 'counterfactual author rewards') + ': **' + (rewardsComparison.sharePercent === null ? '—' : rewardsComparison.sharePercent.toFixed(1) + '%') + '**')
     lines.push('')
   }
   lines.push('## Top voters')
@@ -168,7 +170,7 @@ export function buildDownvoteReport ({
   ))
   lines.push('')
   const patternLines = [
-    ...patternList('Repeat targeting', patterns.repeatTargeting, entry =>
+    ...patternList(kind === 'up' ? 'Repeat supporters' : 'Repeat targeting', patterns.repeatTargeting, entry =>
       '- @' + entry.key + ' — ' + entry.count + ' votes (' + Math.round((entry.share || 0) * 100) + '% of loaded), ' + formatUsd(entry.totalUsd)),
     ...patternList('Bursts on one target', patterns.targetBursts, entry =>
       '- ' + entry.target + ' — ' + entry.count + ' votes from ' + entry.voters.length + ' voters in ' + Math.round((entry.end - entry.start) / 60000) + 'm'),
@@ -179,7 +181,7 @@ export function buildDownvoteReport ({
     ...patternList('Weight escalation', patterns.weightEscalation, entry =>
       '- @' + entry.voter + ' — ' + (entry.firstWeight / 100).toFixed(1) + '% → ' + (entry.lastWeight / 100).toFixed(1) + '% across ' + entry.count + ' votes'),
     ...patternList('New accounts', patterns.newVoterAccounts, entry =>
-      '- @' + entry.voter + ' — account was ' + entry.ageDays.toFixed(1) + ' days old at first downvote'),
+      '- @' + entry.voter + ' — account was ' + entry.ageDays.toFixed(1) + ' days old at first ' + noun.toLowerCase()),
     ...patternList('Post-payout signal votes', patterns.postPayoutSignals?.rows, entry =>
       '- ' + entry.target + ' — @' + entry.voter + ' at ' + isoTime(entry))
   ]
@@ -198,7 +200,7 @@ export function buildDownvoteReport ({
     }
     lines.push('')
   }
-  lines.push('## Downvotes')
+  lines.push('## ' + noun + 's')
   lines.push('')
   lines.push(table(
     ['Time', 'Voter', 'Weight', 'Impact', 'Source', 'Post age', 'Payout', 'Target', 'Note'],
@@ -222,13 +224,19 @@ export function buildDownvoteReport ({
     lines.push('_Showing the first 500 of ' + list.length + ' filtered rows. Use the CSV export for the full set._')
   }
   lines.push('')
-  lines.push('> A downvote has no on-chain reason. Comments are context, not proof. Dollar figures use the post payout share and are labelled exact only when the target post and vote rshares are available.')
+  lines.push('> A ' + noun.toLowerCase() + ' has no on-chain reason. Comments are context, not proof. Dollar figures use the post payout share and are labelled exact only when the target post and vote rshares are available.')
   return lines.join('\n')
 }
 
 export function reportFilename (username, direction, extension = 'csv', now = new Date()) {
   const day = new Date(now).toISOString().slice(0, 10)
   return 'banksia-downvotes-' + String(username || 'account') + '-' + String(direction || 'received') + '-' + day + '.' + extension
+}
+
+export function voteReportFilename (username, direction, kind = 'down', extension = 'csv', now = new Date()) {
+  const day = new Date(now).toISOString().slice(0, 10)
+  const noun = kind === 'up' ? 'upvotes' : 'downvotes'
+  return 'banksia-' + noun + '-' + String(username || 'account') + '-' + String(direction || 'received') + '-' + day + '.' + extension
 }
 
 export { rowKey }

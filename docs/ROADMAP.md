@@ -230,6 +230,11 @@ principles that constrain it. Delivered work and its verification records live i
   tests**, build succeeded, **156 functional Chromium checks**, and **14/14
   Vault checks** with axe at 390 and 1440. See
   [`docs/workstreams/W126-vault-public-ux.md`](workstreams/W126-vault-public-ux.md).
+- W127 makes vote history work in both directions: `/@:username/upvotes` joins
+  the existing downvotes page on one shared view, either route can show received
+  or given votes for any account, and a new post-feed mode renders the filtered
+  targets as previews. See
+  [`docs/workstreams/W127-upvote-history-feed.md`](workstreams/W127-upvote-history-feed.md).
 - Local verification on 2026-11-28: `bun run lint` clean,
   `bun run test` green with **2,411 tests across 250 files**, `bun run build`
   succeeded, and the full Chromium suite passed **214 checks** (4 passed only

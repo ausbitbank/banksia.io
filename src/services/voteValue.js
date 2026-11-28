@@ -86,6 +86,16 @@ export function downvotePowerPercent (account, downvotePoolPercent = DOWNVOTE_PO
   return clamp((Math.max(0, ...candidates) / max) * 100, 0, 100)
 }
 
+/** Current upvote manabar percentage for an account. */
+export function upvotePowerPercent (account) {
+  const vests = accountEffectiveVests(account)
+  if (!vests) return 0
+  const max = vests * 1e6
+  const upMana = Number(account?.voting_manabar?.current_mana)
+  if (!Number.isFinite(upMana)) return 0
+  return clamp((Math.max(0, upMana) / max) * 100, 0, 100)
+}
+
 /**
  * Estimate a downvote's rshares and USD impact at the voter's current stake
  * and mana. History vote rows carry only the signed weight, so the mana at the
@@ -107,6 +117,42 @@ export function estimateDownvoteValueUsd ({
     rshares,
     usd: rsharesToUsd(rshares, rewardFund, medianHistory)
   }
+}
+
+/**
+ * Estimate an upvote's rshares and USD contribution at the voter's current
+ * stake and voting mana. Same caveat as the downvote estimate: the mana at the
+ * time of the vote is not stored in history.
+ */
+export function estimateUpvoteValueUsd ({
+  account,
+  rewardFund,
+  medianHistory,
+  weight = 10000
+} = {}) {
+  const rshares = estimateVoteRshares({
+    account,
+    votingPower: upvotePowerPercent(account),
+    weight: Math.abs(Number(weight) || 0)
+  })
+  return {
+    rshares,
+    usd: rsharesToUsd(rshares, rewardFund, medianHistory)
+  }
+}
+
+/** Direction-aware history value estimate. */
+export function estimateHistoryVoteValueUsd ({
+  kind = 'down',
+  account,
+  rewardFund,
+  medianHistory,
+  weight = 10000,
+  downvotePoolPercent = DOWNVOTE_POOL_PERCENT
+} = {}) {
+  return kind === 'up'
+    ? estimateUpvoteValueUsd({ account, rewardFund, medianHistory, weight })
+    : estimateDownvoteValueUsd({ account, rewardFund, medianHistory, weight, downvotePoolPercent })
 }
 
 /** Seconds until the voting bar reaches 100%. */

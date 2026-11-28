@@ -5,7 +5,7 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-describe('downvote last visit', () => {
+describe('vote-history last visit', () => {
   it('stores a per-scope and per-account timestamp', () => {
     expect(loadLastVisit('viewer', 'alice')).toBe(0)
     const saved = saveLastVisit('viewer', 'alice', 1760000000123)
@@ -13,6 +13,13 @@ describe('downvote last visit', () => {
     expect(loadLastVisit('viewer', 'alice')).toBe(1760000000123)
     expect(loadLastVisit('viewer', 'bob')).toBe(0)
     expect(loadLastVisit('guest', 'alice')).toBe(0)
+  })
+
+  it('keeps upvote and downvote markers separate', () => {
+    saveLastVisit('viewer', 'alice', 1760000000123)
+    saveLastVisit('viewer', 'alice', 1760000100456, 'up')
+    expect(loadLastVisit('viewer', 'alice')).toBe(1760000000123)
+    expect(loadLastVisit('viewer', 'alice', 'up')).toBe(1760000100456)
   })
 
   it('ignores invalid timestamps', () => {

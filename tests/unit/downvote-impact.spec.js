@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   annotateDownvoteImpact,
+  annotateUpvoteImpact,
   buildTimeline,
   compareLossToRewards,
+  compareVoteToRewards,
   detectBursts,
   hourBuckets,
   newVoterAccounts,
@@ -189,6 +191,46 @@ describe('downvote impact', () => {
     expect(summary.totalUsd).toBeCloseTo(4.5, 6)
     expect(summary.exactCoverage).toBe(1)
     expect(summary.topVoters[0].key).toBe('carol')
+  })
+})
+
+describe('upvote impact', () => {
+  function upRow (options = {}) {
+    return row({ weight: 10000, ...options })
+  }
+
+  it('uses the same payout share for an exact upvote contribution', () => {
+    const [annotated] = annotateUpvoteImpact([upRow()], {
+      'alice/post': post({ votes: [{ voter: 'bob', rshares: 200 }] })
+    }, { now: NOW })
+    expect(annotated.impactConfidence).toBe('exact')
+    expect(annotated.impactSource).toBe('chain')
+    expect(annotated.impactHbd).toBeCloseTo(2, 6)
+    expect(annotated.effective).toBe(true)
+  })
+
+  it('marks an upvote replaced by a later downvote as offset', () => {
+    const [annotated] = annotateUpvoteImpact([upRow()], {
+      'alice/post': post({ votes: [{ voter: 'bob', rshares: -200 }] })
+    }, { now: NOW })
+    expect(annotated.offset).toBe(true)
+    expect(annotated.impactSource).toBe('offset')
+    expect(annotated.impactReason).toContain('later downvote')
+  })
+
+  it('marks an upvote no longer on the post as inactive', () => {
+    const [annotated] = annotateUpvoteImpact([upRow()], {
+      'alice/post': post({ votes: [{ voter: 'carol', rshares: 100 }] })
+    }, { now: NOW })
+    expect(annotated.inactive).toBe(true)
+    expect(annotated.impactSource).toBe('inactive')
+  })
+
+  it('compares upvote value with author rewards as a positive share', () => {
+    const comparison = compareVoteToRewards({ finalizedUsd: 20 }, { authorUsd: 100 }, { kind: 'up' })
+    expect(comparison.sharePercent).toBeCloseTo(20, 6)
+    expect(comparison.valueUsd).toBe(20)
+    expect(comparison.rewardsUsd).toBe(100)
   })
 })
 

@@ -1,11 +1,12 @@
-// Pure downvote analysis.
+// Pure vote-history analysis.
 //
 // Hive history vote rows carry `weight` (signed basis points) but no rshares.
 // Active votes carry rshares/percent. This module keeps the two inputs
-// distinct and never turns a heuristic into an automatic hide.
+// distinct and never turns a heuristic into an automatic hide. The same
+// functions serve upvote and downvote history; `kind` only decides the sign.
 
 import { normalizeVotes, voteDirection } from './voteBreakdown'
-import { estimateDownvoteValueUsd } from './voteValue'
+import { estimateHistoryVoteValueUsd } from './voteValue'
 
 export const DOWNVOTE_WINDOW_HOURS = 72
 export const COORDINATION_MIN_VOTERS = 3
@@ -55,12 +56,26 @@ export function normalizeHistoryVotes (entries) {
     .filter(Boolean)
 }
 
-export function downvotesFor (rows, account, direction = 'received') {
+/**
+ * Rows for one account and direction. `kind` selects downvotes (weight < 0)
+ * or upvotes (weight > 0); `direction` selects votes received on the account's
+ * posts or votes given by the account.
+ */
+export function votesFor (rows, account, direction = 'received', kind = 'down') {
   const name = String(account || '').trim().toLowerCase()
   if (!name) return []
+  const sign = kind === 'up' ? 1 : -1
   return (Array.isArray(rows) ? rows : [])
-    .filter(row => row && row.weight < 0)
+    .filter(row => row && Math.sign(Number(row.weight) || 0) === sign)
     .filter(row => direction === 'given' ? row.voter === name : row.author === name)
+}
+
+export function downvotesFor (rows, account, direction = 'received') {
+  return votesFor(rows, account, direction, 'down')
+}
+
+export function upvotesFor (rows, account, direction = 'received') {
+  return votesFor(rows, account, direction, 'up')
 }
 
 /**
@@ -70,12 +85,13 @@ export function downvotesFor (rows, account, direction = 'received') {
  * op does not store rshares. Rows without a resolved voter account keep zero
  * values and the UI shows "—" rather than guessing.
  */
-export function withDownvoteValues (rows, { accounts = {}, rewardFund = null, medianHistory = null } = {}) {
+export function withVoteValues (rows, { accounts = {}, rewardFund = null, medianHistory = null, kind = 'down' } = {}) {
   return (Array.isArray(rows) ? rows : []).map(row => {
     const voter = String(row?.voter || '').trim().toLowerCase()
     const account = voter && accounts ? accounts[voter] : null
     if (!account) return { ...row, valueUsd: 0, valueRshares: 0 }
-    const estimate = estimateDownvoteValueUsd({
+    const estimate = estimateHistoryVoteValueUsd({
+      kind,
       account,
       rewardFund,
       medianHistory,
@@ -85,7 +101,11 @@ export function withDownvoteValues (rows, { accounts = {}, rewardFund = null, me
   })
 }
 
-export function summarizeDownvotes (rows) {
+export function withDownvoteValues (rows, options = {}) {
+  return withVoteValues(rows, { ...options, kind: 'down' })
+}
+
+export function summarizeVotes (rows) {
   const list = Array.isArray(rows) ? rows : []
   const voters = new Set()
   const targets = new Set()
@@ -132,6 +152,10 @@ export function summarizeDownvotes (rows) {
     latest,
     earliest
   }
+}
+
+export function summarizeDownvotes (rows) {
+  return summarizeVotes(rows)
 }
 
 export function groupDownvotes (rows, by = 'voter') {

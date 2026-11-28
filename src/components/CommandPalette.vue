@@ -298,6 +298,7 @@ function accountJumps (user, { subpages = false } = {}) {
     { path: prefix + '/following', label: 'Following · @' + user, description: 'Accounts this user follows', icon: 'group' },
     { path: prefix + '/communities', label: 'Communities · @' + user, description: 'Communities this user belongs to', icon: 'forum' },
     { path: prefix + '/delegations', label: 'Delegations · @' + user, description: 'Incoming and outgoing HP delegations', icon: 'handshake' },
+    { path: prefix + '/upvotes', label: 'Upvotes · @' + user, description: 'Upvote history, value and supporter analytics', icon: 'thumb_up' },
     { path: prefix + '/downvotes', label: 'Downvotes · @' + user, description: 'Downvote history and transparency', icon: 'thumb_down' },
     { path: prefix + '/tip', label: 'Tip · @' + user, description: 'Send a Lightning tip', icon: 'bolt' },
     { path: prefix + '/pos', label: 'Point of sale · @' + user, description: 'Tipping terminal for in-person payments', icon: 'point_of_sale' },

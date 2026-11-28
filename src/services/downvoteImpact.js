@@ -1,10 +1,10 @@
-// Financial impact, timing and pattern analysis for downvote history.
+// Financial impact, timing and pattern analysis for vote history.
 //
 // A history vote op stores only the signed weight. The exact reward impact is
 // recovered from the target post: `active_votes` keeps the voter's rshares and
-// the post keeps its HBD payout and net rshares. For a linear reward curve the
-// downvote's share of the final payout is `|rshares| / net_rshares`, so the
-// loss can be expressed in the post's own HBD instead of today's HIVE price.
+// the post keeps its HBD payout and net rshares. For a linear reward curve an
+// upvote contributes and a downvote removes the same `|rshares| / net_rshares`
+// share of the final payout.
 //
 // Everything here is pure. Network reads live in `downvoteSources.js` and the
 // page only hands the results in.
@@ -161,12 +161,16 @@ function emptyImpact (row) {
  * Rules:
  * - only the last row per voter+target can affect the current payout;
  * - votes after cashout are signals with no payout impact;
- * - a later upvote that replaced the downvote is "offset";
+ * - a later vote in the opposite direction is "offset";
  * - a vote that is no longer active is "inactive";
  * - when the post or rshares are unavailable, the pre-computed current-stake
  *   estimate is used and labelled `estimated`.
+ *
+ * `kind` does not change the payout math: an upvote contributes the same
+ * `|rshares| / net_rshares` share that a downvote removes. The row's own signed
+ * weight decides the direction; `annotateUpvoteImpact` is the named wrapper.
  */
-export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
+export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
   const list = Array.isArray(rows) ? rows : []
   const last = lastEffectiveRow(list, postsByTarget)
   return list.map(row => {
@@ -174,6 +178,9 @@ export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.n
     const target = String(row?.target || '')
     const groupKey = String(row?.voter || '').toLowerCase() + '|' + target
     const post = postFor(postsByTarget, target)
+    const rowKind = row?.direction === 'up' || row?.direction === 'down'
+      ? row.direction
+      : (Number(row?.weight) < 0 ? 'down' : 'up')
     out.postBeneficiaries = post
       ? (Array.isArray(post.beneficiaries) ? post.beneficiaries.length : 0)
       : 0
@@ -217,11 +224,14 @@ export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.n
     const vote = activeVote(post, row.voter)
     if (vote) {
       const rshares = Number(vote.rshares) || 0
+      const voteKind = rshares < 0 ? 'down' : 'up'
       out.activeRshares = rshares
-      if (rshares >= 0) {
+      if (voteKind !== rowKind) {
         out.offset = true
         out.impactSource = 'offset'
-        out.impactReason = 'Offset by a later upvote from the same voter.'
+        out.impactReason = rowKind === 'down'
+          ? 'Offset by a later upvote from the same voter.'
+          : 'Offset by a later downvote from the same voter.'
         return out
       }
       out.voteRshares = Math.abs(rshares)
@@ -240,7 +250,7 @@ export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.n
           : 'Exact share of the current pending payout.'
         return out
       }
-      // A downvote that zeroed the payout leaves no proportion to divide.
+      // A vote that zeroed the payout leaves no proportion to divide.
       // Fall back to the current-stake estimate rather than inventing a payout.
       const estimate = Math.abs(Number(row.valueUsd) || 0)
       out.impactHbd = estimate
@@ -272,6 +282,14 @@ export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.n
       : 'No target post or stake data available.'
     return out
   })
+}
+
+export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
+  return annotateVoteImpact(rows, postsByTarget, { now, kind: 'down' })
+}
+
+export function annotateUpvoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
+  return annotateVoteImpact(rows, postsByTarget, { now, kind: 'up' })
 }
 
 function groupImpactRows (rows, by) {
@@ -794,5 +812,35 @@ export function compareLossToRewards (impact, rewards, { finalOnly = true } = {}
     counterfactualUsd: counterfactual,
     sharePercent: counterfactual > 0 ? (lossUsd / counterfactual) * 100 : null,
     netUsd: rewardsUsd - lossUsd
+  }
+}
+
+/**
+ * Direction-aware comparison between the finalized vote value and the author
+ * rewards earned in the same period. For downvotes the share is against the
+ * counterfactual (rewards + loss); for upvotes it is the portion of actual
+ * author rewards attributable to the loaded votes.
+ */
+export function compareVoteToRewards (impact, rewards, { finalOnly = true, kind = 'down' } = {}) {
+  const valueUsd = finalOnly ? Math.abs(Number(impact?.finalizedUsd) || 0) : Math.abs(Number(impact?.totalUsd) || 0)
+  const rewardsUsd = Math.abs(Number(rewards?.authorUsd) || 0)
+  if (kind === 'up') {
+    return {
+      lossUsd: valueUsd,
+      valueUsd,
+      rewardsUsd,
+      counterfactualUsd: rewardsUsd,
+      sharePercent: rewardsUsd > 0 ? (valueUsd / rewardsUsd) * 100 : null,
+      netUsd: rewardsUsd - valueUsd
+    }
+  }
+  const counterfactual = rewardsUsd + valueUsd
+  return {
+    lossUsd: valueUsd,
+    valueUsd,
+    rewardsUsd,
+    counterfactualUsd: counterfactual,
+    sharePercent: counterfactual > 0 ? (valueUsd / counterfactual) * 100 : null,
+    netUsd: rewardsUsd - valueUsd
   }
 }

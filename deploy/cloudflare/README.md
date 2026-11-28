@@ -39,7 +39,7 @@ routes cannot shadow the new one.
 The Worker is named `banksia-metadata` and is bound to `banksia.io/@*`, the
 theme/settings routes and their subpaths. The legacy `hive.ausbit.dev` routes are
 kept so old shared links still get the same previews. It handles only `GET` requests that accept HTML; account subpages
-(`/wallet`, `/followers`, `/downvotes`, `/pos`, …) are left to the origin SSI
+(`/wallet`, `/followers`, `/upvotes`, `/downvotes`, `/pos`, …) are left to the origin SSI
 shell.
 
 Verify with a non-JS request:

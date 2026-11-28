@@ -1,4 +1,4 @@
-// Valuation inputs for the downvote transparency page.
+// Valuation inputs for the vote-history transparency pages.
 //
 // A vote history row carries only the signed weight, so a dollar estimate also
 // needs the voter's current stake/mana plus the post reward fund and price
@@ -54,3 +54,6 @@ export async function fetchDownvoteValuation (voters, { force = false } = {}) {
     priceUnavailable: medianResult.status !== 'fulfilled' || !medianResult.value
   }
 }
+
+/** Direction-neutral name for the same valuation inputs. */
+export const fetchVoteValuation = fetchDownvoteValuation

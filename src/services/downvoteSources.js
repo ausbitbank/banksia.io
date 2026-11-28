@@ -1,4 +1,4 @@
-// Network reads for the downvote deep-dive.
+// Network reads for the vote-history deep-dive.
 //
 // Target posts are read once per author/permlink and cached; the page can ask
 // for a bounded batch of them without turning a long history into hundreds of
@@ -118,19 +118,20 @@ export function fetchVoterComments (voter, { limit = 20, force = false } = {}) {
 
 /**
  * A small sample of the voter's own vote history, used to show how much of
- * their recent downvoting is aimed at this profile.
+ * their recent voting is aimed at this profile. `kind` selects the direction.
  */
-export async function fetchVoterRecentVotes (voter, { pages = 2, force = false } = {}) {
+export async function fetchVoterRecentVotes (voter, { pages = 2, force = false, kind = 'down' } = {}) {
   const name = String(voter || '').toLowerCase()
   const pageCount = Math.max(1, Math.min(5, Number(pages) || 2))
   if (!name) return { rows: [], scanned: 0, hasMore: false }
+  const sign = kind === 'up' ? 1 : -1
   const rows = []
   let cursor = -1
   let scanned = 0
   let hasMore = true
   for (let page = 0; page < pageCount && hasMore; page++) {
     const result = await fetchAccountVoteHistoryPage(name, { cursor, force })
-    rows.push(...result.rows.filter(row => row.weight < 0))
+    rows.push(...result.rows.filter(row => Math.sign(Number(row.weight) || 0) === sign))
     scanned += result.scanned
     cursor = result.nextCursor
     hasMore = Boolean(result.hasMore && cursor !== null)

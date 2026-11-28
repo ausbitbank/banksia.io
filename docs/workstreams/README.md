@@ -185,5 +185,6 @@ service.
 | [W124-batch-testnet-checklist](W124-batch-testnet-checklist.md) | Batch create ordering coverage and operator testnet smoke |
 | [W125-ignored-tags](W125-ignored-tags.md) | Local ignored-tag filters for feed listings |
 | [W126-vault-public-ux](W126-vault-public-ux.md) | Vault paywall, subscribe, discovery and creator onboarding UX |
+| [W127-upvote-history-feed](W127-upvote-history-feed.md) | Upvote and downvote direction parity, analytics and post feed |
 | [W128-blog-directory-removal](W128-blog-directory-removal.md) | Remove the KV-backed blog directory and the Worker's KV binding |
 | [W100-lightning-amount-links](W100-lightning-amount-links.md) | HIVE/HBD amount payment links with live sats conversion |
