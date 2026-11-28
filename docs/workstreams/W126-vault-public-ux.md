@@ -25,6 +25,7 @@ was added.
 | Blog host | The primary apex link was invisible on the Paper theme because the post-body link rule overrode the filled button colour. | Scoped the post-body link rule away from paywall buttons and raised the primary button specificity. |
 | Subscribe | Copy was developer-facing: “Queue 12 recurring payments”, “Memo shown in your wallet”, “HOM product”. | Plain “Pay … every month”, a three-step “How it works”, a price summary and collapsed payment details. |
 | Subscribe | The terms checkbox always described a recurring payment, even in one-time mode. | Terms and the CTA now follow the selected payment mode. |
+| Unlocked post | A member had no route from an unlocked post to manage or cancel the membership. | Added a “Manage membership” link to `/subscriptions`. |
 | Subscribe | The one-time option said “access for month”. | Singular/plural period copy is derived from the recurrence. |
 | Discovery | Premium posts appeared in the archive with no marker; a reader could not see that the blog sold memberships. | Added a “Members” badge to blog cards, feed cards, home rows and the quick look, a membership callout after the hero and on the About page, and a Membership nav link. |
 | Creator setup | The setup card was a wall of renewal hours, executions, grant containers, bulletins, keys and vault exports. | Added a two-step offer/passphrase setup with one “Turn on memberships” action; technical controls moved under “Advanced settings”. |
@@ -43,7 +44,7 @@ was added.
 
 | Area | Files |
 | --- | --- |
-| Reader paywall | `src/components/blog/VaultPaywall.vue`, `src/pages/blog/BlogPost.vue`, `src/pages/post.vue` |
+| Reader paywall | `src/components/blog/VaultPaywall.vue`, `src/components/blog/VaultLockedSection.vue`, `src/pages/blog/BlogPost.vue`, `src/pages/post.vue` |
 | Subscribe flow | `src/pages/subscribe.vue` |
 | Blog discovery | `src/components/blog/BlogMembershipCallout.vue`, `src/components/blog/BlogPostCard.vue`, `src/pages/blog/BlogHome.vue`, `src/pages/blog/BlogAbout.vue`, `src/layouts/BlogLayout.vue`, `src/stores/blog.js` |
 | Feed discovery | `src/utils/vaultSummary.js`, `src/components/postPreview.vue`, `src/components/HomePostRow.vue`, `src/components/PostPeek.vue` |

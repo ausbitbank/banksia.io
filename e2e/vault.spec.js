@@ -610,6 +610,7 @@ test('a valid grant unlocks once, persists across reloads and leaks nothing to s
   await expect(page.locator('.banksia-unlocked__watermark').first()).toContainText('Licensed to @bob')
   await expect(page.locator('.banksia-unlocked__watermark').first()).toContainText(PERIOD)
   await expect(page.locator('.banksia-unlocked__announce')).toHaveText('Members-only content unlocked.')
+  await expect(page.getByRole('link', { name: 'Manage membership' })).toHaveAttribute('href', '/subscriptions')
   await expect(page.locator('.banksia-unlocked')).toHaveAttribute('aria-live', 'polite')
   await expect(page.locator('.banksia-locked')).toHaveCount(0)
 

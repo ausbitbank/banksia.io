@@ -5,6 +5,7 @@
     <div class="banksia-unlocked__meta">
       <span class="banksia-unlocked__badge">Member</span>
       <span v-if="watermark" class="banksia-unlocked__watermark">{{ watermark }}</span>
+      <router-link to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
     </div>
 
     <render :input="plaintext" class="postbody banksia-unlocked__body" />
@@ -106,6 +107,12 @@ export default {
 .banksia-unlocked__watermark {
   color: var(--c-text-faint);
   font-size: 0.72rem;
+}
+
+.banksia-unlocked__manage {
+  margin-left: auto;
+  color: var(--c-link);
+  font-size: 0.76rem;
 }
 
 .banksia-unlocked__watermark--foot {

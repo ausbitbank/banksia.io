@@ -610,6 +610,8 @@ describe('VaultLockedSection', () => {
     expect(wrapper.find('.render-stub').text()).toContain('Hidden member body')
     expect(wrapper.text()).toContain('Member')
     expect(wrapper.text()).toContain('Licensed to @bob · 2026-11')
+    expect(wrapper.text()).toContain('Manage membership')
+    expect(wrapper.get('.banksia-unlocked__manage').attributes('to')).toBe('/subscriptions')
     expect(wrapper.find('[aria-live="polite"]').exists()).toBe(true)
     expect(wrapper.find('.banksia-locked').exists()).toBe(false)
   })
