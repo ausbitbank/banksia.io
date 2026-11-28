@@ -42,6 +42,10 @@ the filtered targets into readable post previews.
 - `Compare with earnings` uses `compareVoteToRewards()`: upvotes show the share
   of actual author rewards contributed, downvotes keep the counterfactual
   reduction.
+- A prominent segmented control row under the header selects Upvotes/Downvotes,
+  Received/Given and Table/Post feed. The active choice is filled and the
+  remaining choices are outlined, so the current direction is unambiguous. A
+  viewing line repeats the active combination in plain language.
 - A `View` selector switches between the audit table and a post feed. The feed
   hydrates filtered target posts through the existing bounded `get_content`
   cache, de-duplicates one card per target and orders by the newest matching

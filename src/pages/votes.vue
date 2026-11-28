@@ -17,9 +17,7 @@
         </div>
         <div class="dv-actions">
           <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="loading" @click="load({ force: true })" />
-          <q-btn flat dense no-caps :icon="direction === 'received' ? 'south' : 'north'" :label="direction === 'received' ? 'Received' : 'Given'" @click="toggleDirection" />
           <q-btn flat dense no-caps icon="person" label="Account" :to="'/@' + username" />
-          <q-btn flat dense no-caps :icon="isUp ? 'thumb_up_alt' : 'thumb_down_alt'" :label="isUp ? 'Downvotes' : 'Upvotes'" :to="'/@' + username + (isUp ? '/downvotes' : '/upvotes')" />
           <q-btn flat dense no-caps icon="bookmark" label="Views">
             <q-menu>
               <div class="dv-views">
@@ -44,6 +42,80 @@
           </q-btn>
         </div>
       </header>
+
+      <nav class="dv-vote-nav" aria-label="Vote history controls">
+        <div class="dv-segment" role="group" aria-label="Vote type">
+          <router-link
+            :to="'/@' + username + '/upvotes'"
+            class="dv-segment__item"
+            :class="{ 'dv-segment__item--active': isUp }"
+            :aria-current="isUp ? 'page' : undefined"
+          >
+            <q-icon name="thumb_up_alt" size="18px" aria-hidden="true" />
+            <span>Upvotes</span>
+          </router-link>
+          <router-link
+            :to="'/@' + username + '/downvotes'"
+            class="dv-segment__item"
+            :class="{ 'dv-segment__item--active': !isUp }"
+            :aria-current="!isUp ? 'page' : undefined"
+          >
+            <q-icon name="thumb_down_alt" size="18px" aria-hidden="true" />
+            <span>Downvotes</span>
+          </router-link>
+        </div>
+
+        <div class="dv-segment" role="group" aria-label="Vote flow">
+          <button
+            type="button"
+            class="dv-segment__item"
+            :class="{ 'dv-segment__item--active': direction === 'received' }"
+            :aria-pressed="direction === 'received'"
+            @click="setDirection('received')"
+          >
+            <q-icon name="call_received" size="18px" aria-hidden="true" />
+            <span>Received</span>
+          </button>
+          <button
+            type="button"
+            class="dv-segment__item"
+            :class="{ 'dv-segment__item--active': direction === 'given' }"
+            :aria-pressed="direction === 'given'"
+            @click="setDirection('given')"
+          >
+            <q-icon name="call_made" size="18px" aria-hidden="true" />
+            <span>Given</span>
+          </button>
+        </div>
+
+        <div class="dv-segment dv-segment--view" role="group" aria-label="Browse as">
+          <button
+            type="button"
+            class="dv-segment__item"
+            :class="{ 'dv-segment__item--active': viewMode === 'table' }"
+            :aria-pressed="viewMode === 'table'"
+            @click="viewMode = 'table'"
+          >
+            <q-icon name="table_rows" size="18px" aria-hidden="true" />
+            <span>Table</span>
+          </button>
+          <button
+            type="button"
+            class="dv-segment__item"
+            :class="{ 'dv-segment__item--active': viewMode === 'feed' }"
+            :aria-pressed="viewMode === 'feed'"
+            @click="viewMode = 'feed'"
+          >
+            <q-icon name="dynamic_feed" size="18px" aria-hidden="true" />
+            <span>Post feed</span>
+          </button>
+        </div>
+      </nav>
+
+      <p class="dv-viewing">
+        Viewing <strong>{{ voteNounPlural }} {{ direction }}</strong> · {{ voteScopeDescription }}
+        <span v-if="viewMode === 'feed'"> · posts are shown as a feed</span>
+      </p>
 
       <div v-if="error" class="dv-state dv-state--error" role="alert">
         <q-icon name="error_outline" size="1.4em" aria-hidden="true" />
@@ -105,7 +177,6 @@
           <q-select v-model="minWeight" :options="weightOptions" dense outlined emit-value map-options label="Minimum weight" class="dv-control" />
           <q-select v-model="impactFilter" :options="impactFilterOptions" dense outlined emit-value map-options label="Impact" class="dv-control" />
           <q-select v-model="groupBy" :options="groupOptions" dense outlined emit-value map-options label="Group by" class="dv-control" />
-          <q-select v-model="viewMode" :options="viewOptions" dense outlined emit-value map-options label="View" class="dv-control" />
           <q-input v-model="voterFilter" dense outlined clearable label="Voter" class="dv-control" />
           <q-input v-model="targetFilter" dense outlined clearable label="Target" class="dv-control" />
           <q-toggle v-model="showIgnored" label="Show locally ignored voters" dense class="dv-control" />
@@ -684,6 +755,20 @@
 .dv-title { margin: 0.2rem 0 0.35rem; font-size: clamp(1.4rem, 3vw, 1.9rem); overflow-wrap: anywhere; }
 .dv-intro { max-width: 760px; margin: 0; color: var(--c-text-muted); line-height: 1.55; }
 .dv-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.dv-vote-nav { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
+.dv-segment { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-pill); background: var(--c-surface-2); }
+.dv-segment__item { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.7rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--c-text-muted); font: inherit; font-size: 0.78rem; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.dv-segment__item:hover, .dv-segment__item:focus-visible { color: var(--c-text); background: color-mix(in srgb, var(--c-text) 8%, transparent); }
+.dv-segment__item--active, .dv-segment__item--active:hover, .dv-segment__item--active:focus-visible { background: var(--c-primary); color: var(--c-on-primary); font-weight: 600; }
+.dv-segment--view { margin-left: auto; }
+.dv-viewing { margin: var(--space-2) 0 0; color: var(--c-text-muted); font-size: 0.78rem; line-height: 1.5; }
+.dv-viewing strong { color: var(--c-text); }
+@media (max-width: 599px) {
+  .dv-vote-nav { gap: var(--space-1); }
+  .dv-segment { width: 100%; }
+  .dv-segment__item { flex: 1; justify-content: center; }
+  .dv-segment--view { margin-left: 0; }
+}
 .dv-views { min-width: 260px; padding: var(--space-1) 0; }
 .dv-views__row { display: flex; align-items: stretch; gap: 0.15rem; }
 .dv-views__item { flex: 1; display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 0.5rem 0.75rem; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }
@@ -982,10 +1067,6 @@ export default {
         { label: 'By voter', value: 'voter' },
         { label: 'By target', value: 'target' },
         { label: 'By day', value: 'day' }
-      ],
-      viewOptions: [
-        { label: 'Table', value: 'table' },
-        { label: 'Post feed', value: 'feed' }
       ]
     }
   },
@@ -1021,6 +1102,11 @@ export default {
       return this.isUp
         ? 'Public chain activity, grouped for review. An upvote is support, not a quality claim; local filters change this view, not the chain.'
         : 'Public chain activity, grouped for review. A downvote is a signal, not a verdict; a local ignored voter changes the view, not the chain.'
+    },
+    voteScopeDescription () {
+      return this.direction === 'given'
+        ? 'votes cast by @' + this.username
+        : 'votes on @' + this.username + '’s posts'
     },
     allVotes () {
       return votesFor(this.rows, this.username, this.direction, this.kind)
@@ -1997,8 +2083,8 @@ export default {
         if (requestId === this.valuationRequest) this.valuationLoading = false
       }
     },
-    toggleDirection () {
-      this.direction = this.direction === 'received' ? 'given' : 'received'
+    setDirection (value) {
+      this.direction = value === 'given' ? 'given' : 'received'
     },
     relationship (voter) {
       return relationshipFor(voter, this.moderation.context)
