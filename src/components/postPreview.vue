@@ -71,6 +71,9 @@
         <span class="post-card__dot">·</span>
         <time :datetime="post.created" :title="absoluteTime">{{ timeLabel }}</time>
         <span v-if="isPinned" class="post-card__badge">Pinned</span>
+        <span v-if="membersOnly" class="post-card__badge post-card__badge--members" title="Members-only post">
+          <q-icon name="lock" size="12px" aria-hidden="true" />Members
+        </span>
         <span v-if="isComment" class="post-card__badge post-card__badge--comment">Comment</span>
         <span v-if="hasAiDisclosure" class="post-card__badge post-card__badge--ai" :title="aiToolLabels.join(' · ')">
           <q-icon name="smart_toy" size="12px" aria-hidden="true" />AI
@@ -374,6 +377,16 @@
   color: var(--c-link-hover);
 }
 
+.post-card__badge--members {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border-color: color-mix(in srgb, var(--c-primary) 36%, var(--c-border));
+  background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+  color: var(--c-primary);
+  font-weight: 700;
+}
+
 .post-card__badge--countdown {
   background: color-mix(in srgb, var(--c-warning) 12%, transparent);
   color: var(--c-warning-soft);
@@ -644,6 +657,7 @@ import { defineAsyncComponent } from 'vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import moderation from 'src/mixins/moderation'
 import { localVoteFor, openPostPeek } from 'src/services/postPeek'
+import { vaultSummary } from 'src/utils/vaultSummary'
 
 export default {
   name: 'postPreview',
@@ -662,6 +676,9 @@ export default {
     }
   },
   computed: {
+    membersOnly () {
+      return Boolean(vaultSummary(this.post && this.post.json_metadata))
+    },
     moderation () {
       return this.moderationDecision({
         author: this.post.author,

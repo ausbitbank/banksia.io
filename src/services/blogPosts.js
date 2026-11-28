@@ -8,6 +8,8 @@ import { stripHtml } from '../utils/safeHtml'
 import { firstMarkdownImageUrl, stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import { blogPostPathFor as hostBlogPostPathFor } from './blogHost'
 import { isVaultContainer } from './vaultProduct'
+
+export { vaultSummary } from '../utils/vaultSummary'
 import {
   postCommentCount,
   postDisplayTitle,
@@ -175,26 +177,6 @@ export function sortBlogPosts (posts, pinned = []) {
     if (leftPin !== rightPin) return leftPin - rightPin
     return time(right) - time(left)
   })
-}
-
-/**
- * Lightweight Vault detection for the reader shell.
- *
- * The full crypto/metadata modules are lazy-loaded only when a post actually
- * carries `banksia_vault`. This helper parses the same JSON shape without
- * pulling WebCrypto into every post route.
- */
-export function vaultSummary (value) {
-  let root = value
-  if (typeof root === 'string') {
-    try { root = JSON.parse(root) } catch { return null }
-  }
-  if (!root || typeof root !== 'object' || Array.isArray(root)) return null
-  const meta = root.banksia_vault
-  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null
-  if (meta.v !== 1) return null
-  if (meta.mode !== 'section' && meta.mode !== 'post') return null
-  return { mode: meta.mode }
 }
 
 /** Public teaser before the raw lock marker, without importing the crypto chunk. */

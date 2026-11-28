@@ -18,6 +18,12 @@
         <router-link :to="'/@' + post.author">@{{ post.author }}</router-link>
         <span aria-hidden="true">·</span>
         <time :datetime="post.created" :title="absoluteTime">{{ timeLabel }}</time>
+        <template v-if="membersOnly">
+          <span aria-hidden="true">·</span>
+          <span class="home-post-row__members">
+            <q-icon name="lock" size="12px" aria-hidden="true" />Members
+          </span>
+        </template>
         <template v-if="communityTitle">
           <span aria-hidden="true">·</span>
           <span class="home-post-row__community">{{ communityTitle }}</span>
@@ -91,6 +97,14 @@
 
 .home-post-row__title:hover {
   color: var(--c-link-hover);
+}
+
+.home-post-row__members {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--c-primary);
+  font-weight: 700;
 }
 
 .home-post-row__meta {
@@ -194,6 +208,7 @@ import {
   postPayoutLabel,
   postVotes
 } from 'src/services/posts'
+import { vaultSummary } from 'src/utils/vaultSummary'
 
 export default {
   name: 'homePostRow',
@@ -205,6 +220,9 @@ export default {
     showBody: { type: Boolean, default: false }
   },
   computed: {
+    membersOnly () {
+      return Boolean(vaultSummary(this.post && this.post.json_metadata))
+    },
     bodyExcerpt () {
       if (!this.showBody) return ''
       const raw = stripMarkdownLinks(stripMarkdownImages(String(this.post.body || '')))

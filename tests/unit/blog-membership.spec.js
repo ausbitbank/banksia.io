@@ -4,7 +4,9 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import BlogMembershipCallout from '../../src/components/blog/BlogMembershipCallout.vue'
 import BlogPostCard from '../../src/components/blog/BlogPostCard.vue'
+import HomePostRow from '../../src/components/HomePostRow.vue'
 import { useBlogStore } from '../../src/stores/blog'
+import { vaultSummary } from '../../src/utils/vaultSummary'
 
 const ROUTER_STUB = {
   props: ['to'],
@@ -94,5 +96,52 @@ describe('blog membership discovery', () => {
     })
 
     expect(wrapper.find('.blog-card__members').exists()).toBe(false)
+  })
+})
+
+describe('feed membership badges', () => {
+  it('marks a members-only post in the compact home row', () => {
+    const wrapper = mount(HomePostRow, {
+      props: {
+        post: {
+          author: 'alice',
+          permlink: 'members-post',
+          title: 'The orchid notes',
+          body: 'A public teaser.',
+          created: '2026-11-20T10:00:00',
+          json_metadata: JSON.stringify({ banksia_vault: { v: 1, mode: 'section' } })
+        }
+      },
+      global: {
+        stubs: { 'q-icon': true, 'q-img': true, RouterLink: ROUTER_STUB },
+        mocks: { $hiveStore: { user: { username: '' } } }
+      }
+    })
+
+    expect(wrapper.get('.home-post-row__members').text()).toContain('Members')
+  })
+
+  it('does not mark ordinary posts and ignores malformed metadata', () => {
+    const wrapper = mount(HomePostRow, {
+      props: {
+        post: {
+          author: 'alice',
+          permlink: 'public-post',
+          title: 'A public note',
+          body: 'Everyone can read this.',
+          created: '2026-11-20T10:00:00',
+          json_metadata: '{}'
+        }
+      },
+      global: {
+        stubs: { 'q-icon': true, 'q-img': true, RouterLink: ROUTER_STUB },
+        mocks: { $hiveStore: { user: { username: '' } } }
+      }
+    })
+
+    expect(wrapper.find('.home-post-row__members').exists()).toBe(false)
+    expect(vaultSummary('{not json')).toBeNull()
+    expect(vaultSummary({ banksia_vault: { v: 1, mode: 'post' } })).toEqual({ mode: 'post' })
+    expect(vaultSummary({ banksia_vault: { v: 2, mode: 'post' } })).toBeNull()
   })
 })

@@ -27,6 +27,12 @@
               <span class="post-peek__dot" aria-hidden="true">·</span>
               <time :datetime="post.created">{{ createdLabel }}</time>
             </template>
+            <template v-if="membersOnly">
+              <span class="post-peek__dot" aria-hidden="true">·</span>
+              <span class="post-peek__members">
+                <q-icon name="lock" size="12px" aria-hidden="true" />Members
+              </span>
+            </template>
           </div>
         </div>
         <q-btn
@@ -208,6 +214,14 @@
   white-space: nowrap;
 }
 
+.post-peek__members {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--c-primary);
+  font-weight: 700;
+}
+
 .post-peek__dot {
   color: var(--c-text-faint);
 }
@@ -371,6 +385,7 @@
 </style>
 
 <script>
+import { vaultSummary } from 'src/utils/vaultSummary'
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
 import moderation from 'src/mixins/moderation'
@@ -414,6 +429,9 @@ export default {
     }
   },
   computed: {
+    membersOnly () {
+      return Boolean(vaultSummary(this.post && this.post.json_metadata))
+    },
     peek () {
       return postPeek
     },

@@ -26,7 +26,7 @@ was added.
 | Subscribe | Copy was developer-facing: “Queue 12 recurring payments”, “Memo shown in your wallet”, “HOM product”. | Plain “Pay … every month”, a three-step “How it works”, a price summary and collapsed payment details. |
 | Subscribe | The terms checkbox always described a recurring payment, even in one-time mode. | Terms and the CTA now follow the selected payment mode. |
 | Subscribe | The one-time option said “access for month”. | Singular/plural period copy is derived from the recurrence. |
-| Discovery | Premium posts appeared in the archive with no marker; a reader could not see that the blog sold memberships. | Added a “Members” badge to blog cards, a membership callout after the hero, and a Membership nav link. |
+| Discovery | Premium posts appeared in the archive with no marker; a reader could not see that the blog sold memberships. | Added a “Members” badge to blog cards, feed cards, home rows and the quick look, a membership callout after the hero, and a Membership nav link. |
 | Creator setup | The setup card was a wall of renewal hours, executions, grant containers, bulletins, keys and vault exports. | Added a two-step offer/passphrase setup with one “Turn on memberships” action; technical controls moved under “Advanced settings”. |
 | Creator setup | “Generate vault” flipped `enabled` before a product existed, which produced a validation error. | Vault creation no longer enables the feature; the one-action setup creates the vault, product and container together. |
 | Creator setup | A creator on a new device was shown a “create a new vault” passphrase form even when the blog already sold memberships. | A configured blog now says the vault is missing on this device and points to the encrypted backup import; creating a fresh vault is only offered for a new setup. |
@@ -46,6 +46,7 @@ was added.
 | Reader paywall | `src/components/blog/VaultPaywall.vue`, `src/pages/blog/BlogPost.vue`, `src/pages/post.vue` |
 | Subscribe flow | `src/pages/subscribe.vue` |
 | Blog discovery | `src/components/blog/BlogMembershipCallout.vue`, `src/components/blog/BlogPostCard.vue`, `src/pages/blog/BlogHome.vue`, `src/layouts/BlogLayout.vue`, `src/stores/blog.js` |
+| Feed discovery | `src/utils/vaultSummary.js`, `src/components/postPreview.vue`, `src/components/HomePostRow.vue`, `src/components/PostPeek.vue` |
 | Shop product | `src/pages/blog/BlogProduct.vue` |
 | Creator setup | `src/components/blog/VaultSettings.vue` |
 | Creator dashboard | `src/pages/blogVault.vue` |
