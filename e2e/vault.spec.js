@@ -500,6 +500,11 @@ test('the blog home advertises membership and labels locked posts', async ({ pag
     .toHaveAttribute('href', 'https://banksia.io/subscribe?blog=alice&product=alice%2Fmembership')
   await expect(page.locator('.blog-card__members').first()).toContainText('Members')
 
+  await page.goto('http://alice.localhost:4173/about', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-membership')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Become a member' }))
+    .toHaveAttribute('href', 'https://banksia.io/subscribe?blog=alice&product=alice%2Fmembership')
+
   await axeAtBothWidths(page, 'blog membership home')
 })
 

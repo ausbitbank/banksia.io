@@ -32,6 +32,15 @@
       </div>
     </div>
 
+    <blog-membership-callout
+      v-if="blog.vaultEnabled"
+      class="blog-about__membership"
+      :settings="blog.vault"
+      :blog="accountName"
+      :subscribe-url="blog.vaultSubscribeUrl"
+      :product-path="blog.vaultShopPath"
+    />
+
     <section class="blog-page__section">
       <h2>Find @{{ accountName }} on Hive</h2>
       <ul class="blog-page__links">
@@ -140,6 +149,10 @@
   color: var(--c-link);
 }
 
+.blog-about__membership {
+  margin: 2rem 0;
+}
+
 .blog-page__section {
   margin-top: 2.25rem;
   padding-top: 1.25rem;
@@ -185,9 +198,11 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useBlogStore } from 'src/stores/blog'
 import { formatBlogDate } from 'src/services/blogPosts'
+import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
 
 export default {
   name: 'BlogAbout',
+  components: { BlogMembershipCallout },
   computed: {
     blog () {
       return useBlogStore()

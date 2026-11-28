@@ -320,6 +320,15 @@ export const useBlogStore = defineStore('blog', {
       const product = this.vault && this.vault.product
       return product ? '/@' + product : ''
     },
+    vaultShopPath (state) {
+      const product = this.vault && this.vault.product
+      if (!product) return ''
+      const [author, permlink] = String(product).split('/')
+      if (!permlink) return ''
+      return author === state.accountName
+        ? '/shop/' + permlink
+        : '/shop/@' + author + '/' + permlink
+    },
     vaultSubscribeUrl (state) {
       const product = this.vault && this.vault.product
       if (!product || !state.accountName) return ''

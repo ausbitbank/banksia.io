@@ -504,11 +504,7 @@ export default {
       return this.blog.vaultSubscribeUrl
     },
     membershipProductPath () {
-      const product = this.blog.vault && this.blog.vault.product
-      if (!product) return ''
-      const [author, permlink] = String(product).split('/')
-      if (!permlink) return ''
-      return author === this.accountName ? '/shop/' + permlink : '/shop/@' + author + '/' + permlink
+      return this.blog.vaultShopPath
     }
   },
   watch: {
