@@ -75,9 +75,9 @@ describe('nginx blog hosts', () => {
     expect(CONFIG).toContain('set $page_path "/blogs";')
   })
 
-  it('has a metadata shell for the blog directory', () => {
+  it('redirects the removed blog directory to the landing page', () => {
     expect(CONFIG).toContain('location = /blogs/directory {')
-    expect(CONFIG).toContain('set $page_path "/blogs/directory";')
+    expect(CONFIG).toContain('return 301 /blogs;')
   })
 
   it('has a metadata shell for the product payment page', () => {

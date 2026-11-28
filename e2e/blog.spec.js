@@ -1,9 +1,8 @@
 import { test, expect } from './fixtures'
 import { loginAs, readQueue, runAxe } from './helpers'
 
-// The production build registers a service worker on loopback. Its navigation
-// fallback can answer the same-origin /api/blogs request before Playwright's
-// route mock, so keep service workers out of these network-mocked tests.
+// The production build registers a service worker on loopback. Keep it out of
+// these network-mocked tests so navigation is always served by the fixture.
 test.use({ serviceWorkers: 'block' })
 
 const ACCOUNT = {
@@ -255,20 +254,6 @@ test('/settings/blog social card layout is accessible', async ({ page }) => {  a
   await expect(page.getByRole('heading', { name: 'Page sections' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Custom CSS' })).toBeVisible()
   await axeAtBothWidths(page, '/settings/blog')
-})
-
-test('/blogs/directory lists opted-in blogs', async ({ page }) => {  await mockHive(page)
-  await page.route('**/api/blogs', route => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ accounts: ['alice'], configured: true })
-  }))
-
-  await page.goto('/blogs/directory', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.directory-card')).toHaveCount(1)
-  await expect(page.locator('.directory-card h2')).toHaveText('Alice writes')
-  await expect(page.locator('.directory-card__handle')).toHaveText('@alice')
-  await axeAtBothWidths(page, '/blogs/directory')
 })
 
 test('blog host renders a clean, accessible reading page', async ({ page }) => {

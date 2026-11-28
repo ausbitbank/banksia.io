@@ -95,10 +95,6 @@ Notes:
 - Blog settings are public on-chain metadata written with the posting key
   through `account_update2`; no server stores them and no key leaves the
   browser.
-- The opt-in directory stores only account names in Cloudflare KV. Registration
-  and every directory read re-verify the on-chain `claimed && directory` flags.
-  Opting out deletes the entry. The directory page also re-verifies before
-  rendering, so a stale KV entry cannot reveal a blog that has opted out.
 - A generated social card is uploaded through the existing images.hive.blog
   posting-key challenge. Only the returned https URL is stored in blog
   metadata; no image bytes or keys are sent to a Banksia server.

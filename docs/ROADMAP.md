@@ -17,10 +17,11 @@ principles that constrain it. Delivered work and its verification records live i
   profile metadata editor with image uploads (W83), and account blogs on
   `*.banksia.io` (W84).
 - W84 is deployed: `*.banksia.io` resolves, the `banksia-metadata` Worker
-  proxies the apex shell and serves blog metadata, RSS, sitemap, robots, the
-  opt-in directory API, themed OG fallbacks and generated social cards, and the
-  new SPA is live. A real claim has been tested and works, and the blog axe
-  suite passes; custom domains remain.
+  proxies the apex shell and serves blog metadata, RSS, sitemap, robots,
+  themed OG fallbacks and generated social cards, and the new SPA is live. A
+  real claim has been tested and works, and the blog axe suite passes; custom
+  domains remain. The KV-backed directory from this workstream was removed in
+  W128.
 - W85 adds blog customisation parity and expansion: reader Light/Dark/System,
   five themes with opposite-mode variants, grid/list/magazine layouts, page
   width, typography, hero style, custom navigation, tags/reading-time toggles
@@ -166,8 +167,9 @@ principles that constrain it. Delivered work and its verification records live i
   plumbing, reserved/dotted permlinks use `/p/`, and order rows require the
   recipient to be the product author. See
   [`docs/workstreams/W114-blog-shop-seo.md`](workstreams/W114-blog-shop-seo.md).
-- W115 re-verifies stale `/api/blogs` entries against the on-chain directory
-  flag, so an opted-out blog cannot remain visible through the public API. See
+- W115 re-verified stale `/api/blogs` entries against the on-chain directory
+  flag, so an opted-out blog could not remain visible through the public API.
+  Superseded by W128, which removed the KV-backed directory. See
   [`docs/workstreams/W115-blog-directory-optout.md`](workstreams/W115-blog-directory-optout.md).
 - W116 adds a Keychain-only owner-authority add/remove flow and keeps every
   other signer fail-closed; active/posting edits stay queued. See
@@ -198,10 +200,15 @@ principles that constrain it. Delivered work and its verification records live i
   explained fail-closed path; active/posting edits are unchanged. Owner key
   replacement and owner thresholds remain blocked. See
   [`docs/workstreams/W122-owner-authority-blocker.md`](workstreams/W122-owner-authority-blocker.md).
-- W123 shortens the public-directory re-verify window from six hours to 30
-  minutes and makes directory verification fail safe: a failed chain read now
-  keeps the entry instead of deleting it, and register returns `503`. See
+- W123 shortened the public-directory re-verify window from six hours to 30
+  minutes and made directory verification fail safe. Superseded by W128, which
+  removed the KV-backed directory. See
   [`docs/workstreams/W123-blog-directory-staleness.md`](workstreams/W123-blog-directory-staleness.md).
+- W128 removes the KV-backed blog directory and the Cloudflare KV binding.
+  The Worker no longer writes or deletes KV entries on blog requests, so the
+  free-tier delete storm stops; blog hosts, OG previews, RSS and sitemap are
+  unchanged. See
+  [`docs/workstreams/W128-blog-directory-removal.md`](workstreams/W128-blog-directory-removal.md).
 - W124 re-checks batch creation: HP remains inside the single active creation
   transaction, RC remains a separate posting transaction only for confirmed
   accounts, and failure states are now covered by 6 component tests. The
@@ -234,7 +241,7 @@ principles that constrain it. Delivered work and its verification records live i
   pre-W89 snapshot (badges shelf, login-key guide, header lockup, profile-skin
   scope) do not reproduce on this tree. The full Chromium suite remains the
   release gate.
-- The next free workstream number is **W127**. **W90** remains the separate
+- The next free workstream number is **W129**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

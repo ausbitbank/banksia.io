@@ -126,25 +126,16 @@ account feed, `sitemap.xml` lists the blog pages and latest posts, and
 `robots.txt` disallows an unclaimed preview. Reserved labels (`www`, `api`,
 `files`, `mail`, …) never resolve to a blog.
 
-### Directory and OG fallbacks
+### OG fallbacks
 
-- `banksia.io/blogs/directory` is the opt-in directory. The client calls
-  `GET /api/blogs`, which lists account names from the `BLOGS` KV namespace
-  (`d1d727cfe08b4b98b019d51972437847`, binding in `wrangler.jsonc`), then
-  re-verifies each account.
-- `POST /api/blogs/register` (body `{ "account": "name" }`) fetches the
-  account, requires `claimed && directory` in `posting_json_metadata`, then
-  writes or deletes the KV entry. Visiting a blog also refreshes its entry.
-- A directory entry stores only the account name; no keys, posts or profile
-  data are copied.
 - Blogs without a cover use one of three themed 1200×630 cards in
   `public/statics/og-blog-*.png` and emit `og:image:width/height/type`.
 - `/settings/blog` can generate a per-blog 1200×630 card from the title,
   description, account and theme. It uploads the PNG through the existing
   images.hive.blog posting-key flow and stores the returned URL in
   `blog.ogImage`; the Worker prefers it over the cover and themed fallback.
-- `e2e/blog.spec.js` covers `/blogs`, the settings page, the directory and a
-  blog host with axe at desktop and mobile widths.
+- `e2e/blog.spec.js` covers `/blogs`, the settings page and a blog host with axe
+  at desktop and mobile widths.
 
 ## Traffic and WAF rules
 

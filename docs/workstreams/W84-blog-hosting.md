@@ -2,6 +2,8 @@
 
 Date: 2026-11-27
 Status: deployed; claim flow verified by the operator on 2026-11-27
+Superseded in part by [W128](W128-blog-directory-removal.md): the KV-backed
+directory, its API and its page were removed.
 
 ## Scope
 

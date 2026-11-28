@@ -2,6 +2,8 @@
 
 Date: 2026-11-28
 Status: implemented and verified locally
+Superseded by [W128](W128-blog-directory-removal.md): the KV-backed directory
+was removed, so there is no entry to re-verify.
 
 ## Scope
 

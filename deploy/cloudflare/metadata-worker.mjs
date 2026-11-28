@@ -15,7 +15,7 @@
 //
 // This file is not bundled into the SPA and is not deployed by scripts/deploy.sh.
 
-import { resolveBlogHost, blogPostPathFor, isValidHiveAccountName } from '../../src/services/blogHost.js'
+import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js'
 import { readBlogSettings } from '../../src/services/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
@@ -44,7 +44,6 @@ const THEME_SHELLS = new Map([
   // the app shell so it works before the vhost gains an explicit location.
   ['/settings/blog', '/index.html'],
   ['/blogs', '/index.html'],
-  ['/blogs/directory', '/index.html'],
   ['/pay', '/index.html'],
   ['/cart', '/index.html'],
   ['/checkout', '/index.html'],
@@ -83,22 +82,6 @@ const THEME_META = new Map([
       name: 'Free Hive blogs on Banksia',
       description: 'Every Hive account has a clean reading page at username.banksia.io. Claim it free.',
       url: 'https://banksia.io/blogs'
-    }
-  }],
-  ['/blogs/directory', {
-    title: 'Blog directory — banksia.io',
-    description: 'Opt-in Hive blogs on banksia.io. Browse community, project and personal blogs at username.banksia.io.',
-    image: 'https://banksia.io/statics/og-banksia.png',
-    type: 'website',
-    path: '/blogs/directory',
-    origin: 'https://banksia.io',
-    siteName: 'Banksia',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: 'Hive blogs on Banksia',
-      description: 'Opt-in Hive blogs at username.banksia.io.',
-      url: 'https://banksia.io/blogs/directory'
     }
   }],
   ['/pay', {
@@ -284,38 +267,6 @@ async function rpc (method, params) {
     }
   }
   return null
-}
-
-/**
- * Like `rpc`, but throws when every endpoint fails so callers can tell "the
- * chain says no" from "the chain did not answer". An empty result (for example
- * no matching account) is still a successful answer.
- */
-async function rpcRequired (method, params) {
-  for (const endpoint of HIVE_RPCS) {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json',
-          'user-agent': 'banksia.io link-preview (+https://banksia.io)'
-        },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-        signal: controller.signal
-      })
-      if (!response.ok) continue
-      const json = await response.json()
-      if (json && json.result !== undefined && json.result !== null) return json.result
-    } catch {
-      // Try the next known node.
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-  throw new Error('Hive RPC unavailable')
 }
 
 function stripMarkdown (value, length = 160) {
@@ -793,138 +744,6 @@ async function blogRobots (url, tenant) {
   })
 }
 
-const DIRECTORY_PREFIX = 'blog:'
-// The directory is a cache of the on-chain opt-in, not the source of truth.
-// Re-verify quickly enough that an opt-out does not linger for most of a day
-// while keeping the first public read after the window bounded to five reads.
-const DIRECTORY_REVERIFY_MS = 30 * 60 * 1000
-
-async function mapLimit (items, limit, fn) {
-  const results = []
-  let index = 0
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (index < items.length) {
-      const current = index++
-      results[current] = await fn(items[current])
-    }
-  })
-  await Promise.all(workers)
-  return results
-}
-
-function jsonResponse (value, status = 200, cacheControl = 'no-store') {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': cacheControl,
-      'x-hive-meta': 'blog-directory'
-    }
-  })
-}
-
-async function listDirectory (env) {
-  if (!env?.BLOGS) return []
-  const result = await env.BLOGS.list({ prefix: DIRECTORY_PREFIX })
-  const keys = (result.keys || [])
-    .map(key => key.name.slice(DIRECTORY_PREFIX.length))
-    .filter(Boolean)
-  if (typeof env.BLOGS.get !== 'function') return keys
-
-  // KV entries are a cache of the on-chain opt-in. Re-verify stale entries and
-  // delete an account that has turned its directory flag off, so a consumer of
-  // /api/blogs cannot keep seeing an opted-out blog indefinitely.
-  const verified = await mapLimit(keys, 5, async account => {
-    const key = DIRECTORY_PREFIX + account
-    let updatedAt = 0
-    try {
-      const stored = await env.BLOGS.get(key)
-      const parsed = stored ? JSON.parse(stored) : null
-      updatedAt = Date.parse(parsed?.updatedAt || '') || 0
-    } catch {}
-    if (updatedAt && Date.now() - updatedAt < DIRECTORY_REVERIFY_MS) return account
-    try {
-      const verify = await verifyBlogDirectory(account)
-      if (!verify.listed) {
-        await env.BLOGS.delete(key)
-        return null
-      }
-      await env.BLOGS.put(key, JSON.stringify({ account, updatedAt: new Date().toISOString() }))
-      return account
-    } catch {
-      // A chain hiccup must not erase a valid opt-in entry.
-      return account
-    }
-  })
-  return verified.filter(Boolean)
-}
-
-async function verifyBlogDirectory (account) {
-  // `getAccount` returns null for both "account missing" and "every node
-  // failed". Directory writes must distinguish them, so use a strict read:
-  // an RPC failure throws and the caller keeps the existing entry.
-  const result = await rpcRequired('condenser_api.get_accounts', [[account]])
-  const data = Array.isArray(result) ? result[0] || null : null
-  if (!data) return { claimed: false, listed: false, settings: null }
-  const read = readBlogSettings(data)
-  return {
-    claimed: read.claimed,
-    listed: read.claimed && read.settings.directory === true,
-    settings: read.settings
-  }
-}
-
-async function syncDirectoryEntry (env, account, listed) {
-  if (!env?.BLOGS) return false
-  const key = DIRECTORY_PREFIX + account
-  if (listed) {
-    await env.BLOGS.put(key, JSON.stringify({ account, updatedAt: new Date().toISOString() }))
-  } else {
-    await env.BLOGS.delete(key)
-  }
-  return true
-}
-
-async function maybeIndexBlog (env, account) {
-  const verify = await verifyBlogDirectory(account)
-  await syncDirectoryEntry(env, account, verify.listed)
-}
-
-async function handleDirectoryApi (request, env, url) {
-  if (url.pathname === '/api/blogs' && request.method === 'GET') {
-    try {
-      const accounts = await listDirectory(env)
-      return jsonResponse({ accounts, configured: Boolean(env?.BLOGS) }, 200, 'public, max-age=60')
-    } catch {
-      return jsonResponse({ accounts: [], configured: false, error: 'The directory index is unavailable.' }, 503)
-    }
-  }
-
-  if (url.pathname === '/api/blogs/register' && request.method === 'POST') {
-    const body = await request.json().catch(() => null)
-    const account = String((body && body.account) || '').trim().toLowerCase()
-    if (!isValidHiveAccountName(account)) {
-      return jsonResponse({ ok: false, listed: false, error: 'A valid Hive account is required.' }, 400)
-    }
-    const verify = await verifyBlogDirectory(account).catch(() => null)
-    if (!verify) {
-      return jsonResponse({ ok: false, listed: false, error: 'The chain could not confirm the directory state yet.' }, 503)
-    }
-    const stored = await syncDirectoryEntry(env, account, verify.listed)
-    if (verify.listed && !stored) {
-      return jsonResponse({ ok: false, listed: false, error: 'The directory index is not configured.' }, 503)
-    }
-    return jsonResponse(
-      verify.listed
-        ? { ok: true, listed: true, error: '' }
-        : { ok: false, listed: false, error: 'The blog is not claimed with directory listing enabled.' },
-      verify.listed ? 200 : 409
-    )
-  }
-
-  return null
-}
-
 async function handleBlog (request, tenant) {
   const url = new URL(request.url)
   if (request.method !== 'GET' && request.method !== 'HEAD') return fetchApexAsset(request, url)
@@ -1131,27 +950,17 @@ export async function handleCspReport (request) {
 }
 
 export default {
-  async fetch (request, env, ctx) {
+  async fetch (request) {
     const url = new URL(request.url)
     if (url.pathname === '/csp-report' || url.pathname.startsWith('/csp-report/')) {
       return handleCspReport(request)
-    }
-
-    if (url.pathname === '/api/blogs' || url.pathname === '/api/blogs/register') {
-      const directory = await handleDirectoryApi(request, env, url)
-      if (directory) return directory
     }
 
     // Account blogs are served from the same build on a first-level subdomain.
     // This runs before the apex metadata rules so a blog host never falls
     // through to the explorer's account/post shells.
     const tenant = blogTenant(url)
-    if (tenant) {
-      if (env?.BLOGS && ctx?.waitUntil) {
-        ctx.waitUntil(maybeIndexBlog(env, tenant.account).catch(() => {}))
-      }
-      return handleBlog(request, tenant)
-    }
+    if (tenant) return handleBlog(request, tenant)
 
     const theme = await themeShell(request).catch(() => null)
     if (theme) return theme
