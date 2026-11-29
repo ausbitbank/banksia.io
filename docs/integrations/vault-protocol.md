@@ -1,10 +1,11 @@
 # Banksia Vault protocol (`banksia.vault@1`)
 
-**Status: final v1 specification with the v2 sharded-bulletin extension,
-2026-11-28.** The protocol is implemented, unit-tested, browser-tested and
-live-smoked in this repository. Relay/delegation
+**Status: final v1 specification with the v2 sharded-bulletin extension and
+pre-encryption compression, 2026-11-29.** The protocol is implemented,
+unit-tested, browser-tested and live-smoked in this repository. Relay/delegation
 is an optional companion extension (`banksia.vault.relay@1`, see
 [`vault-relay.md`](vault-relay.md)) and is not required by the base reader.
+Compression is additive (`comp: "gzip"`, `cbytes`) and keeps `v: 1`; see §9.5.1.
 Encrypted media, multi-tier and claim codes remain reserved; see §15. A
 security-audit checklist is in §17 and a frontend implementation checklist is in
 §18.
@@ -15,9 +16,18 @@ interop contract for any Hive frontend that wants to read a Banksia paywall, and
 the reference for the Banksia implementation in:
 
 - `src/services/vaultCrypto.js`
+- `src/services/vaultEnvelope.js`
+- `src/services/compression.js`
 - `src/services/vaultGrant.js`
 - `src/services/vaultPayload.js`
+- `src/services/vaultCompose.js`
+- `src/services/vaultUnlock.js`
 - `src/services/vaultKeys.js`
+- `src/services/vaultSettings.js`
+- `src/services/vaultProduct.js`
+- `src/services/vaultDevices.js`
+- `src/services/vaultBulletin.js`
+- `src/services/vaultRelay.js`
 
 The design rationale, threat model and product decisions live in
 [`docs/research/members-only-content.md`](../research/members-only-content.md).
@@ -40,9 +50,10 @@ normative. A conforming implementation falls into one or more classes:
 
 A reader that cannot verify a signature, AAD binding or expiry MUST fail closed:
 show the paywall or a generic error, never partial plaintext. Unknown optional
-fields MAY be ignored; unknown `v`, `alg`, `mode` or signature prefixes MUST be
-rejected. The protocol is deliberately small enough that a reader needs only
-Hive RPC reads and WebCrypto.
+fields MAY be ignored; unknown `v`, `alg`, `mode`, `comp` or signature prefixes
+MUST be rejected. A reader that cannot decompress a `comp: "gzip"` payload MUST
+fail closed rather than render undecoded bytes. The protocol is deliberately
+small enough that a reader needs only Hive RPC reads and WebCrypto.
 
 ---
 
@@ -70,9 +81,11 @@ without hiring a security guard or building a clubhouse.
 
 There is no Banksia server in the middle and no platform balance. The chain
 stores the locked box, the wrapped keys and your signature. The trade-off is
-that someone must issue the bulletin: in v1 that is your open dashboard (or an
-auto-issuing tab), with a relay reserved for later. It is not DRM: a subscriber
-can screenshot or re-share text, and media URLs are not encrypted.
+that someone must issue the bulletin: in the base v1 path that is your open
+dashboard (or an auto-issuing tab), while the optional `banksia.vault.relay@1`
+companion can publish the same signed bulletin from its own account while you
+are offline. It is not DRM: a subscriber can screenshot or re-share text, and
+media URLs are not encrypted.
 
 ---
 
@@ -118,6 +131,13 @@ server-side key custody.
 - Additive, backwards-compatible changes keep `v: 1`. Examples: a new optional
   display hint, a new optional bulletin field a reader may ignore, or a new
   `alg` that old readers reject while continuing to read old objects.
+- Content, keyring and passphrase payloads may carry the optional `comp: "gzip"`
+  field (and `cbytes`, the compressed byte length, on content payloads). This is
+  additive and keeps `v: 1` / `alg: "A256GCM"`. `bytes` and `hash` always
+  describe the **uncompressed** data. A reader that does not know `comp` decrypts
+  compressed bytes and then fails the UTF-8 or hash check; it cannot render an
+  empty or truncated post. Readers that know `comp` MUST bound decompression and
+  reject an unknown value. See §9.5.1.
 - A change that alters the meaning of a signed field, the AAD/HKDF input, the
   canonical-JSON rules, or the signature payload takes a new `v` **and** a new
   identifier (`banksia.vault@2`). Mixed-version readers must fail closed on the
@@ -182,7 +202,8 @@ Rules:
   retained so members can read the archive.
 - A reader key is scoped to an origin/device and, in the Banksia beta, to the
   Hive account that created it, so two accounts on one browser are separate
-  subscribers with separate grants. The key may also be registered without an
+  subscribers with separate grants. A reader may use a key locally without
+  signing in; registering it in the on-chain device directory requires a Hive
   account. The Banksia beta auto-unlocks only when a signed-in reader matches
   the key's account; otherwise the reader must use the explicit Restore action.
   Account scoping is a local privacy policy, not an on-chain entitlement check.
@@ -245,7 +266,10 @@ or a `CryptoKey`. Import is the on-curve validation: an off-curve point fails.
 ### 6.3 IVs and salts
 
 - AES-GCM IV: exactly **12 random bytes**, fresh for every encryption.
-- PBKDF2 salt: **16 random bytes** per envelope.
+- PBKDF2 salt: **16 random bytes** when an envelope is created. The creator
+  at-rest save path MAY reuse the stored salt for subsequent saves so the derived
+  key can be cached; every encryption still uses a fresh IV. Exports and relay
+  bundles use a fresh salt. See §8.1 and §15.17.
 - AES-GCM tag: 128 bits, appended to the ciphertext by WebCrypto.
 
 ### 6.4 Hashes
@@ -314,6 +338,8 @@ grants access and never contains keys.
     "kid": "2026-11",
     "iv": "base64url-12-bytes",
     "ct": "base64url-ciphertext",
+    "comp": "gzip",
+    "cbytes": 4096,
     "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
     "bytes": 18432,
     "tier": "member",
@@ -337,12 +363,25 @@ grants access and never contains keys.
 | `kid` | `YYYY-MM` with month `01`–`12`; selects `K_kid` from the keyring |
 | `iv` | required with `ct`; base64url of 12 bytes |
 | `ct` | base64url ciphertext (including the 16-byte tag) |
-| `parts` | array of companion-comment permlinks; mutually exclusive with `ct` |
-| `hash` | `sha256:<hex>` (base64url digest also accepted) of the plaintext |
-| `bytes` | plaintext UTF-8 byte length, non-negative integer |
-| `tier` | display hint, default `member` |
+| `comp` | optional; exactly `gzip`; only with inline `ct`, never with `parts` |
+| `cbytes` | compressed byte length; required with `comp`, non-negative integer |
+| `parts` | array of up to 32 companion-comment permlinks; mutually exclusive with `ct` |
+| `hash` | `sha256:<hex>` (base64url digest also accepted) of the **uncompressed** plaintext |
+| `bytes` | **uncompressed** plaintext UTF-8 byte length, non-negative integer |
+| `tier` | short display hint, default `member`; the grant header truncates it to 64 characters |
 | `price`, `product`, `container` | display/interop hints |
 | `paywall` | `title ≤ 80`, `body ≤ 240`, `benefits ≤ 6 × 80` characters |
+
+- The Banksia writer caps the whole premium plaintext at 500,000 bytes
+  (`MAX_PLAINTEXT_BYTES`); another writer MAY choose a lower cap. Readers MAY
+  accept a larger value from another writer if their own decompression bound
+  allows it (the Banksia reader caps at 1 MiB assembled).
+- `comp` is written only when gzip is strictly smaller. `cbytes` is the
+  pre-encryption compressed length, so a reader can reject a tampered length
+  before inflating the payload.
+- The inline form and the companion-comment form share the same `K_kid` and the
+  same content AAD. `comp`/`cbytes` belong to each actual ciphertext object: the
+  inline metadata when `ct` is used, or each companion part when `parts` is used.
 
 `mode: "section"`: the raw post body contains `<!--banksia:vault-->` where the
 decrypted payload is inserted. Detect the marker in the **raw body before
@@ -355,7 +394,8 @@ Explicit marker: `<!--banksia:vault-->` (ASCII, no attributes).
 
 For a companion-comment payload, `parts` lists permlinks on the **post author's**
 account. Part `N` is named `<post-permlink>-vault-N` (for example
-`field-notes-vault-1`). The post permlink prefix namespaces the parts per post,
+`field-notes-vault-1`), where `<post-permlink>` is truncated to 220 characters
+before the suffix. The post permlink prefix namespaces the parts per post,
 because a Hive permlink is unique per author and a bare `vault-payload-1` would
 collide across posts. Each companion is a reply to the premium post and carries:
 
@@ -363,9 +403,11 @@ collide across posts. Each companion is a reply to the premium post and carries:
 {
   "banksia_vault_payload": {
     "alg": "A256GCM",
+    "comp": "gzip",
     "iv": "base64url-12-bytes",
     "ct": "base64url-ciphertext",
     "bytes": 28000,
+    "cbytes": 9000,
     "hash": "sha256:...",
     "part": 1,
     "parts": 2
@@ -374,10 +416,13 @@ collide across posts. Each companion is a reply to the premium post and carries:
 ```
 
 Every part uses the same `K_kid` and the **same** content AAD as the whole post
-(§9.4). Readers MUST decrypt every listed part, verify every part hash, reject
-duplicate/out-of-range part indices, concatenate in canonical `part` order, and
-verify the post-level `hash` (hex or base64url) and `bytes`. Implementations MUST
-fail closed on a missing or extra part; partial plaintext is never rendered.
+(§9.4). `comp`/`cbytes` are optional per part; a part that does not shrink stays
+uncompressed. Readers MUST decrypt every listed part, decompress each part when
+`comp` is present, verify every part hash and byte count, reject duplicate or
+out-of-range part indices, concatenate in canonical `part` order, and verify the
+post-level `hash` (hex or base64url) and `bytes` over the complete plaintext.
+Implementations MUST fail closed on a missing, extra, duplicate or oversized
+part; partial plaintext is never rendered.
 
 Metadata size is measured as the UTF-8 byte length of the JSON object.
 
@@ -450,6 +495,7 @@ A comment under the hidden container. Deterministic permlink:
     "issued": "2026-11-27T12:00:00Z",
     "keyring": {
       "alg": "A256GCM",
+      "comp": "gzip",
       "iv": "base64url-12-bytes",
       "ct": "base64url-ciphertext"
     },
@@ -502,6 +548,8 @@ Validation:
 
 `keyring.ct` is the sealed keyring blob, stored **once per bulletin**, not once
 per reader. `entries[].ct` is the wrapped `K_ring` (≈200 bytes), not the keyring.
+`keyring.comp` is optional and is written only when gzip is strictly smaller; a
+reader that cannot decompress it MUST fail closed.
 
 Signature payload (UTF-8):
 
@@ -569,7 +617,7 @@ signed, incremental shard manifest. The manifest keeps the pointer permlink
     "period": "2026-11",
     "seq": 4,
     "issued": "2026-11-28T00:00:00Z",
-    "keyring": { "iv": "base64url-12-bytes", "ct": "base64url-ciphertext" },
+    "keyring": { "comp": "gzip", "iv": "base64url-12-bytes", "ct": "base64url-ciphertext" },
     "ringId": "base64url-32-byte-random-id",
     "shardCount": 64,
     "shards": [
@@ -711,8 +759,10 @@ moves funds.
 - `blog` and `delegate_account` are valid Hive accounts and MUST differ.
 - `delegate` is the relay account's `STM...` posting public key.
 - `scope` MUST include both `grant` and `bulletin` for relay issuance.
-- `notBefore`/`notAfter` are required ISO timestamps. A 90-day window is
-  recommended.
+- `notBefore`/`notAfter` are required ISO timestamps. The Banksia dashboard
+  issues a **365-day** window by default; a shorter window (for example 90 days)
+  is valid and reduces the blast radius of a leaked relay key. The certificate is
+  revocable at any time by rewriting `blog.vault` without `relay`.
 - `nonce` is 16-128 URL-safe base64url characters; `sig` is the 130-character
   recoverable posting signature.
 - The exact signed fields are the certificate without `sig`. Timestamps and
@@ -835,6 +885,10 @@ Plaintext:
 ```
 
 - KDF: PBKDF2-SHA256, 310,000 iterations, 256-bit AES-GCM key.
+- The store path generates a 16-byte salt on creation, then MAY reuse the stored
+  salt for subsequent saves so the non-extractable derived key can be cached
+  (the Banksia cache is five minutes and is cleared when the vault locks). The
+  IV is always fresh. Exports and relay bundles use a fresh salt.
 - `comp` is optional; `"gzip"` means the decrypted bytes are gzip and must be
   decompressed with a bounded output before JSON parsing. It is written only when
   gzip is strictly smaller.
@@ -928,9 +982,9 @@ non-extractable private key the caller MUST pass the public key (or a
 non-extractable key. The Banksia API accepts the public key as an optional fourth
 argument to `unwrapRingKey`.
 
-**Extractable keys.** The W89 reader stores an **extractable** P-256 private
-`CryptoKey` in IndexedDB so the reader can export a passphrase-wrapped recovery
-file. The key is therefore readable by any script running on the same origin
+**Extractable keys.** The current Banksia reader stores an **extractable** P-256
+private `CryptoKey` in IndexedDB so the reader can export a passphrase-wrapped
+recovery file. The key is therefore readable by any script running on the same origin
 while the page is open. The recovery export is the deliberate trade-off; see
 `docs/SECURITY.md`. A reader implementation MAY use non-extractable keys if it
 provides a different recovery path; it MUST then pass the public key alongside
@@ -972,8 +1026,8 @@ Decryption MUST:
 2. Recompute the AAD from the same header fields.
 3. Verify the AES-GCM tag (fail closed, no partial plaintext).
 4. If `comp` is `"gzip"`, decompress with a bounded output (default 1 MiB);
-   reject unknown `comp` values. If `cbytes` is present, compare it with the
-   decrypted compressed length before decompressing.
+   reject unknown `comp` values. `cbytes` is only valid with `comp`; when it is
+   present, compare it with the decrypted compressed length before decompressing.
 5. Decode UTF-8 strictly.
 6. Compare `bytes` (when present) with the decompressed UTF-8 length.
 7. Recompute SHA-256 over the uncompressed text and compare with `hash`;
@@ -1025,6 +1079,16 @@ compressed by HTTP or CDN transport. It is additive and uses the existing
 - A v1 reader that does not know `comp` will decrypt compressed bytes and then
   fail the UTF-8 or hash check. It cannot accidentally render an empty or
   truncated post. Deploy readers before publishing compressed content.
+- Compression changes capacity, not the security boundary. With the
+  40,000-character inline ciphertext cap, a gzip ratio above roughly **2.19×**
+  carries more text than a 65,535-byte plain post body in one transaction;
+  typical Markdown/HTML prose compresses 3–4×. Incompressible content carries
+  less and may need companion comments. A creator post is capped at 500,000
+  plaintext bytes across at most 32 parts.
+- Gzip output is implementation-dependent (zlib version, level and window), so
+  the protocol does not define a fixed compressed ciphertext vector. Interop
+  tests assert the `comp`/`cbytes` fields, the uncompressed `bytes`/`hash`, and a
+  successful round-trip, not the exact gzip bytes.
 
 ### 9.6 Signatures
 
@@ -1068,7 +1132,7 @@ posting public key for verification.
 | Companion parts per post | 32 | `MAX_PARTS` |
 | Decompressed payload | 1 MiB per part and 1 MiB assembled | `MAX_DECOMPRESSED_BYTES` |
 | Chunk size | 30,000 bytes default (`chunkVaultPayload`); composer starts at 80,000 | UTF-8 code-point boundaries |
-| Ciphertext estimate | `4 * ceil(bytes / 3)` | base64url overhead |
+| Ciphertext estimate | `4 * ceil(bytes / 3)` | conservative padded base64url upper bound |
 | AES-GCM IV | 12 bytes | fresh per encryption |
 | AES-GCM tag | 16 bytes | appended to `ct` |
 | PBKDF2 salt | 16 bytes | per envelope |
@@ -1087,8 +1151,15 @@ posting public key for verification.
 | v2 shard | ~60,000 bytes | one comment per changed shard |
 | v2 manifest | ~60,000 bytes | shard descriptors `[index, rev, hash]` |
 
-`estimateCiphertextLength(30000)` is exactly `40000`; 30,001 plaintext bytes
-therefore choose the companion-comment transport.
+`estimateCiphertextLength(30000)` is exactly `40,000` for the **legacy
+uncompressed** estimate. The composer no longer decides from plaintext length:
+it compresses the payload and uses the measured ciphertext length. A compressed
+payload can stay inline well above 30,000 plaintext bytes; an incompressible one
+can need companion comments below that. `chooseVaultTransport` keeps the legacy
+plaintext thresholds only as a fallback before compression is measured. The
+40,000/60,000 character caps are conservative relative to the 65,535-byte
+transaction budget because they leave room for the teaser, JSON metadata and
+signature.
 
 ---
 
@@ -1099,12 +1170,17 @@ the code to a friendly state and must never display partial plaintext.
 
 | Code | Meaning | Typical UI |
 | --- | --- | --- |
-| `VAULT_BAD_INPUT` | Malformed object, missing field, bad base64url, invalid mode/timestamp | "Could not read this content" |
+| `VAULT_BAD_INPUT` | Malformed object, missing field, bad base64url, invalid mode/timestamp, unknown `comp`, malformed compressed bytes | "Could not read this content" |
 | `VAULT_BAD_KEY` | Missing/off-curve reader key, wrong key length, non-extractable export | "Your reader key is not usable" |
 | `VAULT_TAG` | AES-GCM authentication failed (wrong key, wrong AAD, tampered ciphertext) | "This content could not be unlocked" |
-| `VAULT_HASH` | Decrypted plaintext does not match `hash` | "This content could not be unlocked" |
+| `VAULT_HASH` | Decrypted plaintext does not match `hash`, `bytes` or `cbytes` | "This content could not be unlocked" |
 | `VAULT_BAD_PASSPHRASE` | Vault/recovery envelope tag failed (wrong passphrase or corruption) | "Wrong passphrase" |
-| `VAULT_UNAVAILABLE` | WebCrypto is unavailable | "This browser cannot unlock Vault" |
+| `VAULT_UNAVAILABLE` | WebCrypto or the required decompression API is unavailable | "This browser cannot unlock Vault" |
+
+Compression failures use the same codes: a missing decompression API is
+`VAULT_UNAVAILABLE`; malformed, unknown or oversized compressed data is
+`VAULT_BAD_INPUT`. Implementations MAY add a more specific internal code as long
+as the reader stays fail-closed and never renders partial plaintext.
 
 `parseBulletin`, `parseVaultMetadata`, `verifyGrant`, `verifyDelegation` and
 `isGrantValid` return `null`/`false` instead of throwing for untrusted input.
@@ -1134,8 +1210,8 @@ account or server detail beyond what the reader already knows.
 
 ## 12. Read/unlock verification order
 
-1. Parse `json_metadata.banksia_vault`; reject unknown `v`/`alg` or a malformed
-   `kid`/mode/hash/ciphertext.
+1. Parse `json_metadata.banksia_vault`; reject unknown `v`/`alg`/`comp` or a
+   malformed `kid`/mode/hash/ciphertext/`cbytes`.
 2. Load the reader key for this blog/origin/account. A reader MAY auto-unlock
    only when the visitor is signed in as the key's recorded owner; otherwise
    require an explicit Restore action. A different account on the same origin
@@ -1160,8 +1236,9 @@ account or server detail beyond what the reader already knows.
 7. Find the entry whose `rkt` matches the reader key thumbprint; unwrap
    `K_ring`.
 8. Open the keyring; select `K_kid` for the post's `kid`.
-9. Decrypt the payload (or parts), verify every part hash/order, the post-level
-   `bytes` and hash, sanitise the HTML with DOMPurify via the normal renderer.
+9. Decrypt the payload (or parts), decompress when `comp` is present (bounded),
+   verify every part hash/byte count/order and the post-level `bytes` and hash,
+   then sanitise the HTML with DOMPurify via the normal renderer.
 10. Never cache plaintext or keys in localStorage, the service worker, analytics
    or logs. Keep them in memory only. Clear decrypted state on logout/account
    change.
@@ -1258,6 +1335,9 @@ HKDF `info` are the canonical header. A conforming unwrap with `readerPriv`,
 
 ### 13.6 Keyring seal vector
 
+This is the **uncompressed** form (`comp` absent); the fixed keyring is too small
+for gzip to help.
+
 ```text
 ringKey: ERERERERERERERERERERERERERERERERERERERERERE
 keyring: {"2026-11":"MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM"}
@@ -1297,6 +1377,31 @@ wrong ring key or wrong `period` raises `VAULT_TAG`.
 Grant header: exactly `blog`, `rkt`, `period`, `tier`, `expires`. Swapping the
 keyring or any entry invalidates the bulletin signature.
 
+### 13.9 Compression vectors
+
+Gzip output is not stable across zlib versions/levels, so these are structural
+assertions rather than fixed ciphertext bytes:
+
+```text
+plaintext:  "A compressible members-only paragraph. " repeated 2,000 times
+result:     comp = "gzip"
+            cbytes > 0 and cbytes < bytes
+            bytes = UTF-8 length of the plaintext
+            hash  = SHA-256 of the plaintext
+            decryptPayload(payload, K_kid, header) === plaintext
+
+tiny/incompressible plaintext:
+            comp is absent; the payload is byte-compatible with v1
+
+unknown comp ("brotli"), bad cbytes, or a gzip expansion above the 1 MiB
+reader limit:
+            fail closed with VAULT_BAD_INPUT and no plaintext
+```
+
+The corresponding tests live in `tests/unit/vault-crypto.spec.js`,
+`vault-payload.spec.js`, `vault-envelope.spec.js` and
+`relay-portal-compression.spec.js`.
+
 ---
 
 ## 14. Interop guidance for other Hive frontends
@@ -1332,6 +1437,10 @@ keyring or any entry invalidates the bulletin signature.
   invalid characters.
 - **AES-GCM.** The tag is WebCrypto's default 128-bit tag appended to the
   ciphertext. `ct` therefore includes the tag.
+- **Compression.** Handle `comp: "gzip"` with a bounded decompressor, reject an
+  unknown `comp`, and verify `bytes`/`hash` over the **uncompressed** text. When
+  `cbytes` is present, check it against the decrypted compressed length. A reader
+  without a decompressor MUST fail closed rather than render undecoded bytes.
 - **Reader key storage.** The Banksia beta stores an **extractable** P-256
   private `CryptoKey` in IndexedDB so recovery export is possible. Unwrapping
   requires the reader's public key alongside the private key. Any XSS on the
@@ -1356,9 +1465,10 @@ keyring or any entry invalidates the bulletin signature.
   advance.
 - **Relay.** A relay posts from its own Hive account under the creator's
   container, with a certificate signed by the creator's posting key. It needs
-  neither the creator's posting key nor funds. Relay/delegation is **not
-  implemented** in the W89 beta; readers reject a bulletin with a non-null
-  `delegation`.
+  neither the creator's posting key nor funds. The base v1 reader rejects a
+  bulletin with a non-null `delegation`; the optional relay-aware path in §7.6
+  and [`vault-relay.md`](vault-relay.md) verifies the certificate and accepts a
+  delegated bulletin. Relay support is not required by the base reader.
 - **Product copy and renewal labels.** Render the product post title/body and,
   when present, `banksia_vault_product.title/description/benefits`. Derive
   renewal wording from `subscription_recurrence`; do not label every plan
@@ -1368,7 +1478,8 @@ keyring or any entry invalidates the bulletin signature.
   a reply under the product to avoid the five-minute root-post interval.
 - **Auto-issue.** A self-sovereign client may issue while its dashboard is open
   and unlocked. A relay uses the same signed bulletin format and needs its own
-  delegation certificate; v1 readers reject delegated bulletins.
+  delegation certificate. The base v1 reader rejects delegated bulletins; a
+  relay-aware reader accepts them only after verifying §7.6.
 - **SEO.** The teaser is public and crawler-visible. Use
   `isAccessibleForFree: false` and a `hasPart` `WebPageElement` with
   `cssSelector: ".banksia-locked"`. Do not include ciphertext or plaintext in
@@ -1457,6 +1568,21 @@ keyring or any entry invalidates the bulletin signature.
     `parts[].entries` count. Readers default those fields, so the signed object
     stays verifiable and old bulletins remain readable. Other writers MAY emit
     the long form.
+16. **Compression (additive).** Content, keyrings and passphrase envelopes may
+    carry `comp: "gzip"`. Content payloads also carry `cbytes` (the compressed
+    byte length). `bytes` and `hash` remain over the uncompressed data, so
+    existing writers, readers and edit detection keep working. `comp` is only
+    written when gzip is strictly smaller; a v1 reader that does not know the
+    field fails closed on the UTF-8/hash check. The composer caps a post at
+    500,000 plaintext bytes and 32 companion parts, and readers bound
+    decompression at 1 MiB per part and 1 MiB assembled. See §9.5.1.
+17. **Creator vault salt reuse (client storage).** The at-rest save path
+    generates the 16-byte PBKDF2 salt on creation, then reuses the stored salt
+    for later saves so the non-extractable derived key can be cached (five
+    minutes, cleared on lock). This is a local storage optimisation, not a wire
+    change: every envelope still has a fresh 12-byte IV, and exports/relay
+    bundles use a fresh salt. A conforming reader or exporter MUST accept any
+    valid salt and iterations in the envelope.
 
 ---
 
@@ -1495,6 +1621,7 @@ but MUST reject an unknown `v` or `alg`.
     "executions": { "type": "integer", "minimum": 2, "maximum": 120 },
     "archive": { "enum": ["all", "current"] },
     "watermark": { "type": "boolean" },
+    "relay": { "type": ["object", "null"], "description": "Optional §7.6 delegation certificate." },
     "productTitle": { "type": "string", "maxLength": 80 },
     "productDescription": { "type": "string", "maxLength": 600 },
     "benefits": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
@@ -1527,10 +1654,12 @@ remains normative for payment.
     "kid": { "type": "string", "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$" },
     "iv": { "type": "string" },
     "ct": { "type": "string" },
-    "parts": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "comp": { "const": "gzip" },
+    "cbytes": { "type": "integer", "minimum": 0 },
+    "parts": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "type": "string", "minLength": 1 } },
     "hash": { "type": "string", "pattern": "^(?:sha256:[0-9a-f]{64}|[A-Za-z0-9_-]{43})$" },
     "bytes": { "type": "integer", "minimum": 0 },
-    "tier": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "tier": { "type": "string", "minLength": 1 },
     "price": { "type": "string", "maxLength": 32 },
     "product": { "type": "string", "pattern": "^[a-z][a-z0-9.-]{2,15}/[a-z0-9][a-z0-9._-]{0,255}$" },
     "container": { "type": "string", "maxLength": 256 },
@@ -1546,6 +1675,20 @@ remains normative for payment.
   "oneOf": [
     { "required": ["iv", "ct"], "not": { "required": ["parts"] } },
     { "required": ["parts"], "not": { "required": ["iv", "ct"] } }
+  ],
+  "allOf": [
+    {
+      "if": { "required": ["comp"] },
+      "then": { "required": ["cbytes", "iv", "ct"], "not": { "required": ["parts"] } }
+    },
+    {
+      "if": { "required": ["cbytes"] },
+      "then": { "required": ["comp"] }
+    },
+    {
+      "if": { "required": ["parts"] },
+      "then": { "not": { "anyOf": [{ "required": ["comp"] }, { "required": ["cbytes"] }] } }
+    }
   ]
 }
 ```
@@ -1608,6 +1751,7 @@ from bulletin entries for their own `rkt`, never from the memo.
       "required": ["iv", "ct"],
       "properties": {
         "alg": { "const": "A256GCM" },
+        "comp": { "const": "gzip" },
         "iv": { "type": "string" },
         "ct": { "type": "string" }
       }
@@ -1623,7 +1767,7 @@ from bulletin entries for their own `rkt`, never from the memo.
           "epk": { "type": "string" },
           "iv": { "type": "string" },
           "ct": { "type": "string" },
-          "tier": { "type": "string", "maxLength": 32 },
+          "tier": { "type": "string", "maxLength": 64 },
           "expires": { "type": "string", "format": "date-time" }
         }
       }
@@ -1696,7 +1840,7 @@ from bulletin entries for their own `rkt`, never from the memo.
         "rkt": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
         "alg": { "const": "P256-HKDF-SHA256-A256GCM" },
         "epk": { "type": "string" }, "iv": { "type": "string" }, "ct": { "type": "string" },
-        "tier": { "type": "string", "maxLength": 32 },
+        "tier": { "type": "string", "maxLength": 64 },
         "expires": { "type": "string", "format": "date-time" }
       }
     }
@@ -1755,6 +1899,7 @@ from bulletin entries for their own `rkt`, never from the memo.
       "required": ["iv", "ct"],
       "properties": {
         "alg": { "const": "A256GCM" },
+        "comp": { "const": "gzip" },
         "iv": { "type": "string", "minLength": 1 },
         "ct": { "type": "string", "minLength": 1 }
       }
@@ -1842,8 +1987,12 @@ document and the on-chain objects.
 - [ ] A ciphertext moved to another post/kid/mode fails the tag.
 - [ ] Plaintext hash and byte length are verified after decrypt; a one-bit flip
       fails closed with no partial output.
-- [ ] Multi-part post payloads verify every part hash, exact count, order and
-      the post-level hash/bytes; missing/duplicate/out-of-range parts fail closed.
+- [ ] `comp` is only `"gzip"`; `cbytes` matches the decrypted compressed length;
+      `bytes` and `hash` cover the uncompressed text; an unknown `comp`, a bad
+      `cbytes`, or an expansion above the reader's bound fails closed.
+- [ ] Multi-part post payloads verify every part hash, byte count, exact count,
+      order and the post-level hash/bytes; missing/duplicate/out-of-range or
+      oversized parts fail closed.
 - [ ] Multi-part bulletins verify the signed manifest hashes and merge parts in
       order; a missing/tampered part fails closed.
 - [ ] Canonical JSON sorts keys, rejects floats/non-finite/cycles/non-plain
@@ -1916,7 +2065,8 @@ document and the on-chain objects.
 - An extractable reader key can be exported by XSS on the origin.
 - Text-only: image/video URLs inside a premium payload remain public once known.
 - Self-sovereign issuing is manual/auto-while-open; a creator offline cannot
-  grant, and no relay exists in v1.
+  grant on the base v1 path. The optional `banksia.vault.relay@1` companion is
+  the offline path, and it adds a trusted relay account to the threat model.
 - On-chain data is permanent; GDPR erasure cannot delete ciphertext or memos.
 - Hive history is read in bounded pages; older payments need pagination/HAF.
 
@@ -1943,7 +2093,8 @@ document and the on-chain objects.
    with the named delegate key.
 5. Fetch/lookup the reader key, compute `rkt`, match an entry, check
    `expires > now`, unwrap `K_ring`, open the keyring, select `kid`.
-6. Decrypt the payload or parts, verify hash/bytes, sanitize, render.
+6. Decrypt the payload or parts, decompress when `comp` is present (bounded),
+   verify hash/bytes, sanitize, render.
 7. Cache only the bulletin and ciphertext in memory/HTTP cache; never plaintext
    or keys in persistent storage.
 
@@ -1952,7 +2103,9 @@ document and the on-chain objects.
 1. Create/passphrase-encrypt the creator vault (`K_kid`, keyring, `K_ring`).
 2. Publish the HOM product (`§7.7`) and the hidden container reply.
 3. For each verified payment, build the canonical grant header and wrap
-   `K_ring`; seal the keyring once; sign and publish the bulletin.
+   `K_ring`; seal the keyring once (gzip when smaller); sign and publish the
+   bulletin. Compress a content payload before encrypting it when gzip makes it
+   smaller, and keep `bytes`/`hash` over the uncompressed text.
 4. Publish/update `blog.vault.bulletin` with the deterministic permlink.
 5. Rotate `K_ring`/`K_kid` monthly (or on a leak); old keyring entries stay for
    the archive. Never reuse or overwrite an existing `kid`: overwriting the
@@ -1998,6 +2151,9 @@ document and the on-chain objects.
 | Wrong price/recipient/memo | payment rejected; no grant |
 | Duplicate txid | no second grant |
 | Missing/extra part | fail closed |
+| Compressed payload | `comp: "gzip"` + `cbytes`; plaintext restored; `bytes`/`hash` over plaintext |
+| Unknown `comp` or oversized gzip | fail closed, no plaintext |
+| Incompressible/tiny payload | no `comp`; v1-compatible |
 | Product republished | new price/copy used for new payments; existing plans keep their amount |
 
 ---
@@ -2021,8 +2177,9 @@ limitations. All three defects are fixed in this revision:
 
 The review's practical limitations are accurate and remain explicit in §17.5:
 
-- the creator must be online or have the dashboard/auto-issue tab open (no relay
-  in v1);
+- the base v1 path requires the creator to be online or have the
+  dashboard/auto-issue tab open; the optional `banksia.vault.relay@1` companion
+  is the offline alternative;
 - one bulletin **part** holds up to 300 entries; larger lists split into a signed
   manifest plus parts, at the cost of more comments/RC;
 - history scans use Hive's operation bitmask (transfer, recurrent transfer,
@@ -2032,6 +2189,10 @@ The review's practical limitations are accurate and remain explicit in §17.5:
 - text-only encryption does not protect image/video URLs;
 - losing the creator passphrase and export, or clearing a reader's browser
   without a recovery file, loses access.
+
+The **2026-11-29 revision** adds pre-encryption compression (§9.5.1), the
+`comp`/`cbytes` schema fields, the measured-compressed transport policy, and the
+creator-vault salt-reuse note (§15.17). These are additive and keep `v: 1`.
 
 The “Explain like I'm 5” section at §0.1 is a deliberately non-normative
 on-ramp; the normative requirements remain in §1–§18.
