@@ -241,7 +241,7 @@
 
 .account-header--compact .account-header__name {
   color: #fff;
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
 }
 
 .account-header--compact .account-tabs {
@@ -263,7 +263,7 @@
   }
 
   .account-header--compact .account-header__name {
-    font-size: 1.15rem;
+    font-size: var(--fs-md);
   }
   .account-header__balances {
     float: none;

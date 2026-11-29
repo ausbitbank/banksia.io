@@ -230,7 +230,7 @@ export default {
 .user-card__name {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
@@ -244,7 +244,7 @@ export default {
 
 .user-card__handle {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -255,7 +255,7 @@ export default {
   overflow: hidden;
   margin: 0.2rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -266,7 +266,7 @@ export default {
   flex-wrap: wrap;
   margin-top: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -284,7 +284,7 @@ export default {
   min-height: 24px;
   padding: 0 8px;
   border-radius: var(--radius-pill);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 </style>

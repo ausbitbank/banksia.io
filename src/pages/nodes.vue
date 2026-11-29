@@ -348,7 +348,7 @@
   flex: 1 1 320px;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -360,7 +360,7 @@
   padding-top: 0.55rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .node-prefs__status strong {
@@ -387,34 +387,34 @@
 
 .layer2-stat-grid span {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .layer2-stat-grid strong {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .layer2-stat-grid small {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
 .layer2-note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
 .layer2-note code {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 799px) {

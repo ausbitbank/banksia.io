@@ -64,7 +64,7 @@
   flex-direction: column;
   padding: 0.35rem 0;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-align: center;
 }
 
@@ -86,14 +86,14 @@
 
 .magi-account__rc-head span {
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .magi-account__rc-head strong {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -102,7 +102,7 @@
   display: block;
   margin-top: 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .magi-account__stats {
@@ -122,7 +122,7 @@
 
 .magi-account__stats dt {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -130,7 +130,7 @@
 .magi-account__stats dd {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -138,7 +138,7 @@
 .magi-account__stats dd small {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
 }
 
@@ -149,7 +149,7 @@
   margin-top: 0.55rem;
   padding-top: 0.45rem;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 

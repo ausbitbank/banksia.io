@@ -615,20 +615,20 @@ export default {
 
 .claim-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .claim-title {
   margin: 0.2rem 0 var(--space-2);
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
 }
 
 .claim-copy {
   margin: 0 0 var(--space-3);
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -642,7 +642,7 @@ export default {
 
 .claim-username {
   margin: 0.1rem 0 0.3rem;
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
 }
 
@@ -651,7 +651,7 @@ export default {
   gap: var(--space-3);
   flex-wrap: wrap;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .claim-meta code {
@@ -689,14 +689,14 @@ export default {
 
 .claim-key-row span {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .claim-key-row code {
   overflow: hidden;
   color: var(--c-text-subtle);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -724,7 +724,7 @@ export default {
 .claim-banner__copy {
   margin-top: 0.25rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -763,7 +763,7 @@ export default {
 .claim-signin p {
   margin: 0.2rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -801,7 +801,7 @@ export default {
 
 .claim-sponsor__balances span {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .claim-sponsor__balances strong {
@@ -832,14 +832,14 @@ export default {
 .claim-result p {
   margin: 0.25rem 0 0.6rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
 .claim-hint {
   margin: var(--space-2) 0 0;
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 

@@ -65,7 +65,7 @@
 
 .blog-page__kicker {
   margin: 0 0 0.9rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -109,7 +109,7 @@
 .blog-about__handle {
   margin: 0 0 0.6rem;
   color: var(--c-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-about__handle a {
@@ -120,7 +120,7 @@
 .blog-about__text {
   margin: 0;
   white-space: pre-line;
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   line-height: 1.7;
 }
 
@@ -133,7 +133,7 @@
   grid-template-columns: max-content 1fr;
   gap: 0.35rem 0.9rem;
   margin: 1rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-about__facts dt {
@@ -162,7 +162,7 @@
 .blog-page__section h2 {
   margin: 0 0 0.75rem;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--c-text-muted);
@@ -175,7 +175,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-page__links a {

@@ -371,7 +371,7 @@ export default {
   align-items: center;
   gap: 0.25rem;
   color: var(--c-warning);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -385,7 +385,7 @@ export default {
   gap: 0.3rem;
   margin: 0.45rem 0 0.2rem;
   color: var(--c-warning);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -412,7 +412,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -443,7 +443,7 @@ export default {
   justify-content: space-between;
   gap: 0.4rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-trade-panel__fee {
@@ -454,7 +454,7 @@ export default {
   flex-wrap: wrap;
   padding-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-trade-panel__fee strong {
@@ -467,7 +467,7 @@ export default {
   gap: 0.3rem;
   margin: 0;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -495,7 +495,7 @@ export default {
 .market-trade-panel__balances-head h3 {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -521,13 +521,13 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-trade-panel__balance-row dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;

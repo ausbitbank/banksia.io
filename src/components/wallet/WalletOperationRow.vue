@@ -115,7 +115,7 @@
   gap: 0.3rem;
   flex-wrap: wrap;
   color: var(--c-text-soft);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.35;
 }
 
@@ -139,7 +139,7 @@
 }
 
 .wallet-op__badge {
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-op__meta {
@@ -149,11 +149,11 @@
   flex-wrap: wrap;
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-op__link {
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-op__memo {
@@ -163,7 +163,7 @@
   flex-wrap: wrap;
   margin-top: 0.25rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-op__memo-text {
@@ -184,7 +184,7 @@
 
 .wallet-op__part {
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -200,7 +200,7 @@
 .wallet-op__usd {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-op__json-toggle {
@@ -236,7 +236,7 @@
   }
 
   .wallet-op__part {
-    font-size: 0.76rem;
+    font-size: var(--fs-xs);
     white-space: normal;
     overflow-wrap: anywhere;
   }

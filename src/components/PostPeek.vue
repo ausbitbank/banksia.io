@@ -175,7 +175,7 @@
 
 .post-peek__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -194,7 +194,7 @@
   flex-wrap: wrap;
   gap: 0.3rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .post-peek__author {
@@ -262,7 +262,7 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .post-peek__inline-error {
@@ -314,7 +314,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -339,7 +339,7 @@
   align-items: center;
   min-height: 30px;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .post-peek__hint .q-icon {
@@ -359,7 +359,7 @@
   gap: 0.15rem;
   margin-left: auto;
   color: var(--c-link);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }

@@ -192,7 +192,7 @@
 
 .wallet-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -210,7 +210,7 @@
 .wallet-card__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -222,7 +222,7 @@
   margin: 0;
   padding: 0.5rem 1rem 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-pending__clear {
@@ -231,7 +231,7 @@
   gap: 0.6rem;
   padding: 1.1rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-pending__clear strong {
@@ -279,7 +279,7 @@
   gap: 0.3rem;
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -294,7 +294,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.6rem;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-pending__facts span {
@@ -323,7 +323,7 @@
   gap: 0.4rem;
   padding-top: 0.3rem;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-pending__list li:first-child {
@@ -349,7 +349,7 @@
 
 .wallet-pending__link {
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -360,7 +360,7 @@
 
 .wallet-pending__value {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -379,7 +379,7 @@
 .wallet-pending__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 

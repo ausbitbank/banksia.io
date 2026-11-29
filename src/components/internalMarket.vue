@@ -376,14 +376,14 @@ export default {
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.2;
 }
 
 .market-ticker__pair-note {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -398,26 +398,26 @@ export default {
 
 .market-ticker__label {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .market-ticker__value {
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
 .market-ticker__value--small {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .market-ticker__sub {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -426,7 +426,7 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-ticker__meta span {
@@ -446,7 +446,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
   border-radius: var(--radius-sm);
   color: var(--c-warning);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-layout {
@@ -485,7 +485,7 @@ export default {
   margin: 0;
   padding-left: 1.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -498,7 +498,7 @@ export default {
   flex-wrap: wrap;
   gap: 0.4rem 1rem;
   margin: 0.8rem 0 0;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 

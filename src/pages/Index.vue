@@ -132,7 +132,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -149,7 +149,7 @@
   max-width: 680px;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -166,7 +166,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-decoration: none;
 }
 
@@ -184,7 +184,7 @@
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
@@ -205,7 +205,7 @@
   }
 
   .home-head__title {
-    font-size: 1.5rem;
+    font-size: var(--fs-xl);
   }
 
   .home-links {

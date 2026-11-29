@@ -79,7 +79,7 @@
 .skin-blocked__detail {
   margin: 0.15rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .skin-blocked__actions {

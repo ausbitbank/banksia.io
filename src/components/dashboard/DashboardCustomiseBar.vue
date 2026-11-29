@@ -311,7 +311,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.3;
 }
 
@@ -322,7 +322,7 @@
 
 .dw-bar__summary {
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-bar__tiling {
@@ -346,7 +346,7 @@
   background: transparent;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   cursor: pointer;
 }
 
@@ -362,7 +362,7 @@
 
 .dw-bar__empty {
   color: var(--c-text-faint);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .dw-bar__layout-actions {
@@ -392,7 +392,7 @@
 .dw-share__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -405,13 +405,13 @@
 .dw-share__hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
 .dw-share__text {
   font-family: monospace;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

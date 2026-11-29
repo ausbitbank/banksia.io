@@ -324,14 +324,14 @@
 .health-banner__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .health-banner__text p {
   margin: 0.15rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -340,13 +340,13 @@
   align-items: center;
   gap: 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
 .health-link {
   color: var(--c-link);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -390,7 +390,7 @@
 
 .health-chain__facts dt {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -400,7 +400,7 @@
   flex-direction: column;
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -417,7 +417,7 @@
 
 .health-chain__facts dd small {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
 }
 
@@ -433,7 +433,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 0.7rem;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -466,14 +466,14 @@
 
 .health-bridge__state {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .health-bridge__note {
   margin: 0.15rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -482,7 +482,7 @@
   align-items: center;
   gap: 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -506,7 +506,7 @@
 
 .health-bridge__facts dt {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -514,7 +514,7 @@
 .health-bridge__facts dd {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -523,7 +523,7 @@
   padding: 0.7rem 0.9rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 1023px) {

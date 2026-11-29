@@ -462,7 +462,7 @@ export default {
   max-width: 70ch;
   margin: 0.35rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 
 .sf-head__actions {
@@ -490,7 +490,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -532,7 +532,7 @@ export default {
   gap: 0.4rem;
   flex-wrap: wrap;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .sf-toolbar strong {
@@ -559,7 +559,7 @@ export default {
   align-items: center;
   gap: var(--space-2);
   color: var(--c-text-subtle);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .sf-composer__head {
@@ -574,13 +574,13 @@ export default {
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .sf-composer__count {
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -597,7 +597,7 @@ export default {
   background: color-mix(in srgb, var(--c-shadow) 25%, transparent);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   resize: vertical;
 }
@@ -618,7 +618,7 @@ export default {
 
 .sf-composer__hint {
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .sf-composer__actions {
@@ -650,7 +650,7 @@ export default {
 .sf-end {
   margin: var(--space-3) 0 0;
   color: var(--c-text-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -691,7 +691,7 @@ export default {
   gap: 0.4rem var(--space-3);
   margin: 0;
   padding: 0 1rem var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .sf-about__list dt {

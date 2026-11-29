@@ -84,7 +84,7 @@
 
 .portfolio-kicker {
   margin: 0 0 0.8rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -170,7 +170,7 @@
 .portfolio-item__copy h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   line-height: 1.3;
 }
 
@@ -189,7 +189,7 @@
   gap: 0.35rem;
   margin: 0.45rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .portfolio-item__more {
@@ -199,7 +199,7 @@
   background: none;
   color: var(--c-link);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -215,7 +215,7 @@
   margin: 0 0 0.35rem;
   color: var(--c-text);
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
 }
 
 .portfolio-state p {
@@ -239,7 +239,7 @@
   max-width: 1200px;
   background: var(--c-bg);
   color: var(--c-text);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 

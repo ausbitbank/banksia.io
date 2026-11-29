@@ -117,7 +117,7 @@ export default {
   height: 52px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-bg-deep);
 }
 
@@ -147,7 +147,7 @@ export default {
 
 .community-card__title {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -168,7 +168,7 @@ export default {
   flex-wrap: wrap;
   gap: 0.3rem;
   margin-top: 0.15rem;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .community-card__handle {
@@ -181,7 +181,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -207,7 +207,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-warning) 12%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -218,7 +218,7 @@ export default {
   gap: 0.1rem;
   flex: none;
   color: var(--c-link) !important;
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -235,7 +235,7 @@ export default {
   overflow: hidden;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -261,7 +261,7 @@ export default {
 
 .community-card__stat dt {
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -269,7 +269,7 @@ export default {
 .community-card__stat dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -288,7 +288,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted) !important;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-decoration: none;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;

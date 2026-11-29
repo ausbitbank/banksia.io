@@ -64,14 +64,14 @@
 
 .dw-network__label {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-network__value {
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
@@ -83,7 +83,7 @@ a.dw-network__value:hover {
 
 .dw-network__hint {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   text-transform: capitalize;
 }
 

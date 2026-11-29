@@ -510,7 +510,7 @@ export default {
 .community-feed__title {
   margin: 0.18rem 0 0.2rem;
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -519,7 +519,7 @@ export default {
   max-width: 70ch;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -565,7 +565,7 @@ export default {
   flex-wrap: wrap;
   margin-top: var(--space-3);
   color: var(--c-warning);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .community-feed__end {
@@ -573,7 +573,7 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .community-feed__more {
@@ -599,7 +599,7 @@ export default {
 .community-sources__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -630,12 +630,12 @@ export default {
 }
 
 .community-sources__mode strong {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .community-sources__mode small {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .community-sources__mode--active {
@@ -663,7 +663,7 @@ export default {
 .community-sources__empty {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .community-sources__bulk {
@@ -674,7 +674,7 @@ export default {
 .community-sources__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

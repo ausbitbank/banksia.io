@@ -199,7 +199,7 @@
   border-bottom: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--c-link) 7%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .post-card__reblog a {
@@ -261,7 +261,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-bg-deep) 82%, transparent);
   color: var(--c-text);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -322,7 +322,7 @@
   gap: 0.28rem 0.4rem;
   min-width: 0;
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .post-card__author {
@@ -347,7 +347,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .post-card__dot {
@@ -358,11 +358,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
-  padding: 0 0.32rem;
+  padding: 0.1rem 0.32rem;
   border-radius: 3px;
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.63rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -400,12 +400,12 @@
 
 .post-card__community-inline {
   color: var(--c-link);
-  font-size: 0.71rem;
+  font-size: var(--fs-2xs);
 }
 
 .post-card__title {
   margin: 0.05rem 0 0;
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.32;
   overflow-wrap: anywhere;
@@ -431,7 +431,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -452,7 +452,7 @@
   padding: 0.05rem 0.42rem;
   border-radius: var(--radius-pill);
   color: var(--c-text-subtle) !important;
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -502,7 +502,7 @@
   padding-top: 0.55rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.71rem;
+  font-size: var(--fs-2xs);
 }
 
 .post-card__peek.q-btn {
@@ -551,7 +551,7 @@
 
 .post-card__voted-label {
   margin-left: 0.1rem;
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;

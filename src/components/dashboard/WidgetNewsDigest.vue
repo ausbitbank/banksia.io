@@ -91,7 +91,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -102,7 +102,7 @@
   gap: 0.5rem;
   padding: 0.95rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -145,7 +145,7 @@
 .dw-news__title {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.35;
   text-decoration: none;
@@ -166,7 +166,7 @@
   flex-wrap: wrap;
   gap: 0.15rem 0.5rem;
   color: var(--c-text-faint);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -188,7 +188,7 @@
 .dw-news__sources {
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

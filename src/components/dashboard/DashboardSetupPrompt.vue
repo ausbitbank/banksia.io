@@ -59,14 +59,14 @@
 .dw-setup__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .dw-setup__body {
   margin: 0.15rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 

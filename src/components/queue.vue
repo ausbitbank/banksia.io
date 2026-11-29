@@ -828,7 +828,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -853,7 +853,7 @@ export default {
   gap: 0.2rem;
   margin-left: auto;
   color: var(--c-positive);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -874,7 +874,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-link) 30%, transparent);
   border-radius: var(--radius-sm);
   color: var(--c-link-hover);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -911,14 +911,14 @@ export default {
 
 .queue-item__title {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .queue-item__summary {
   margin-top: 0.1rem;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -930,7 +930,7 @@ export default {
   flex-wrap: wrap;
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .queue-item__error {
@@ -939,7 +939,7 @@ export default {
   gap: 0.25rem;
   margin-top: 0.2rem;
   color: var(--c-warning);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -950,7 +950,7 @@ export default {
 .queue-details {
   margin: 0.1rem 0 0 -0.4rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .queue-footer {

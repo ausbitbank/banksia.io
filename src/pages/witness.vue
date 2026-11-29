@@ -392,20 +392,20 @@
 .witness-edit__state-title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
 }
 
 .witness-edit__state p {
   max-width: 56ch;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
 .witness-edit__profile-link {
   color: var(--c-link);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -428,7 +428,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -459,7 +459,7 @@
 .witness-edit__notice p {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -472,7 +472,7 @@
 .witness-edit__subhead {
   margin: 0.2rem 0 0.6rem;
   color: var(--c-text-soft);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -490,7 +490,7 @@
   grid-column: 1 / -1;
   margin: -0.15rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -513,7 +513,7 @@
 .witness-edit__keys-title {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -521,7 +521,7 @@
 .witness-edit__keys-note {
   margin: 0.2rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -571,7 +571,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -579,7 +579,7 @@
 
 .witness-edit__key-apply code {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -596,14 +596,14 @@
 
 .witness-edit__key-preview span {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .witness-edit__key-preview code {
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -639,7 +639,7 @@
   border-radius: var(--radius-sm);
   background: var(--c-bg-deep);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -666,7 +666,7 @@
 .witness-edit__dialog p {
   margin: 0.5rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 

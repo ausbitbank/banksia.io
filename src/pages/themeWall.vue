@@ -209,7 +209,7 @@
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -226,7 +226,7 @@
   max-width: 72ch;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -249,7 +249,7 @@
 .wall-view-hint {
   margin: var(--space-2) 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -327,18 +327,18 @@
   gap: 0.3rem;
   margin-bottom: 0.15rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
 .wall-card__name {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 650;
 }
 
 .wall-card__mode {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -346,7 +346,7 @@
 
 .wall-card__mood {
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -355,7 +355,7 @@
   align-items: center;
   gap: 0.2rem;
   color: var(--c-positive);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 650;
 }
 
@@ -364,7 +364,7 @@
   align-items: flex-start;
   gap: 0.25rem;
   color: var(--c-warning);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -379,7 +379,7 @@
 }
 
 .wall-card__actions .q-btn {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .wall-card__action {
@@ -389,7 +389,7 @@
   margin-top: auto;
   padding-top: 0.3rem;
   color: var(--c-primary);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   text-decoration: none;
 }
@@ -416,7 +416,7 @@
 .wall-following__hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .wall-error {
@@ -426,7 +426,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-negative) 8%, transparent);
   color: var(--c-negative);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .wall-empty {
@@ -440,14 +440,14 @@
 
 .wall-empty h2 {
   margin: 0.35rem 0 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 
 .wall-empty p {
   max-width: 56ch;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -462,13 +462,13 @@
 
 .wall-dialog__title {
   margin: 0.2rem 0 0.4rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 
 .wall-dialog__text {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -482,7 +482,7 @@
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--c-warning) 10%, transparent);
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -513,7 +513,7 @@
 .wall-adopt-preview__meta {
   display: block;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

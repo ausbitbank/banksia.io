@@ -167,7 +167,7 @@
 
 .wallet-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -185,7 +185,7 @@
 .wallet-card__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -201,7 +201,7 @@
   max-width: 78ch;
   margin: 0.55rem 1rem 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -218,7 +218,7 @@
   gap: 0.45rem;
   padding: 1.2rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-magi__summary {
@@ -232,14 +232,14 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 2%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .wallet-magi__summary strong {
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -266,14 +266,14 @@
 
 .wallet-magi__cell span {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .wallet-magi__cell strong {
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -281,7 +281,7 @@
 
 .wallet-magi__cell small {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -297,14 +297,14 @@
   gap: 0.5rem;
   padding: 0.55rem 0 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .wallet-magi__subhead small {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -318,7 +318,7 @@
   margin-top: 0.45rem;
   padding: 0.45rem 0.55rem;
   border-radius: var(--radius-sm);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -338,7 +338,7 @@
 .wallet-magi__tokens-error {
   padding: 0.45rem 0.55rem;
   border-radius: var(--radius-sm);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -364,7 +364,7 @@
   flex: none;
   border: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--c-text) 4%, transparent);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -378,7 +378,7 @@
 .wallet-magi-token__symbol {
   overflow: hidden;
   color: var(--c-text-soft);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -393,7 +393,7 @@
 .wallet-magi-token__contract {
   color: var(--c-text-faint);
   font-family: monospace;
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -405,7 +405,7 @@
 .wallet-magi-token__amount {
   flex: none;
   color: var(--c-positive);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -458,19 +458,19 @@
 
 .wallet-magi-op__title {
   color: var(--c-text-soft);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.35;
 }
 
 .wallet-magi-op__meta {
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-magi-op__amount {
   flex: none;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;

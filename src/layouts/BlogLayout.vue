@@ -190,7 +190,7 @@ html[data-blog] body {
 
 .blog-brand__text strong {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -198,7 +198,7 @@ html[data-blog] body {
 
 .blog-brand__text small {
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-nav {
@@ -212,7 +212,7 @@ html[data-blog] body {
 .blog-action {
   color: var(--c-text-muted);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   padding: 0.2rem 0;
   border-bottom: 2px solid transparent;
 }
@@ -240,7 +240,7 @@ html[data-blog] body {
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .blog-mode__select {
@@ -279,7 +279,7 @@ html[data-blog] body {
 .blog-state__title {
   margin: 0 0 0.5rem;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
 }
 
 .blog-state__link {
@@ -306,7 +306,7 @@ html[data-blog] body {
   border-top: 1px solid var(--c-border);
   margin-top: 2rem;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-footer__inner {

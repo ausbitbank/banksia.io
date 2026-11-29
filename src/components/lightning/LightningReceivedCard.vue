@@ -95,7 +95,7 @@ export default {
 
 .lightning-received__total {
   color: var(--c-positive);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
@@ -113,7 +113,7 @@ export default {
 
 .lightning-received__list dt {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -121,14 +121,14 @@ export default {
 .lightning-received__list dd {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .lightning-received__note {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 </style>

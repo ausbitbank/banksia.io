@@ -99,7 +99,7 @@
   flex: none;
   width: 1.1rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-align: center;
 }
@@ -116,9 +116,11 @@
 
 .home-witness__name {
   display: block;
+  min-height: 24px;
+  line-height: 24px;
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.83rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -135,7 +137,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 16%, transparent);
   color: var(--c-link-hover);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -158,7 +160,7 @@
   gap: 0.25rem;
   margin-top: 0.05rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .home-witness-skeleton {

@@ -294,7 +294,7 @@ export default {
 }
 
 .proposal-people__receiver {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-muted);
 }
 
@@ -304,7 +304,7 @@ export default {
 
 .proposal-card__title {
   margin: 0;
-  font-size: 1.06rem;
+  font-size: var(--fs-base);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -313,7 +313,7 @@ export default {
   display: inline-block;
   margin-left: var(--space-2);
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   white-space: nowrap;
 }
@@ -322,7 +322,7 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   color: var(--c-text-soft);
 }
 
@@ -357,7 +357,7 @@ export default {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-accent) 8%, transparent);
   color: var(--c-accent-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -378,14 +378,14 @@ export default {
 }
 
 .proposal-stat__label {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--c-text-subtle);
 }
 
 .proposal-stat__value {
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -402,7 +402,7 @@ export default {
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-soft);
 }
 
@@ -422,12 +422,12 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--c-text-subtle);
 }
 
 .proposal-card__login {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 420px) {

@@ -691,7 +691,7 @@ export default {
 }
 
 .proposal-detail-state__title {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   margin: var(--space-2) 0 0;
 }
@@ -711,7 +711,7 @@ export default {
 }
 
 .proposal-detail-header__id {
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-subtle);
 }
 
@@ -734,7 +734,7 @@ export default {
 }
 
 .proposal-detail-person__label {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--c-text-subtle);
 }
 
@@ -742,7 +742,7 @@ export default {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   color: var(--c-text-soft);
 }
 
@@ -766,17 +766,17 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-subtle);
 }
 
 .proposal-detail-login {
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .proposal-detail-muted {
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .proposal-detail-layout {
@@ -802,17 +802,17 @@ export default {
 .proposal-detail-faq__title,
 .proposal-detail-sidebar__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .proposal-detail-faq__header {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .proposal-detail-faq__body {
   color: var(--c-text-soft);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -829,7 +829,7 @@ export default {
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   margin-bottom: var(--space-1);
 }
 

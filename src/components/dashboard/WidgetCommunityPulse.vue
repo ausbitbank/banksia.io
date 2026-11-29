@@ -136,7 +136,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-warning) 14%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -168,7 +168,7 @@
 
 .dw-pulse__tiles dt {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -177,7 +177,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
@@ -212,7 +212,7 @@
 
 .dw-pulse__post-label {
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -222,7 +222,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -234,7 +234,7 @@
   gap: 0.45rem;
   margin-top: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-pulse__post-meta span {
@@ -250,7 +250,7 @@
 .dw-pulse__post-payout {
   flex: none;
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -289,7 +289,7 @@
 
 .dw-pulse__card-title {
   overflow: hidden;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -298,7 +298,7 @@
 .dw-pulse__role {
   flex: none;
   color: var(--c-link-hover);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -310,7 +310,7 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -321,19 +321,19 @@
   overflow: hidden;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
 .dw-pulse__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {
   .dw-pulse__tiles dd {
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
   }
 
   .dw-pulse__about {

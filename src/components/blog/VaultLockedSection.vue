@@ -89,10 +89,10 @@ export default {
   margin: 0 0 0.7rem;
   padding: 0.45rem 0.7rem;
   border: 1px solid color-mix(in srgb, var(--c-primary) 34%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--c-primary) 9%, transparent);
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -112,7 +112,7 @@ export default {
   border-radius: 999px;
   background: color-mix(in srgb, var(--c-primary) 10%, transparent);
   color: var(--c-primary);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -120,7 +120,7 @@ export default {
 
 .banksia-unlocked__watermark {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .banksia-unlocked__access {
@@ -129,7 +129,7 @@ export default {
   border-radius: 999px;
   background: var(--c-surface-2);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -146,7 +146,7 @@ export default {
 .banksia-unlocked__manage {
   margin-left: auto;
   color: var(--c-link);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .banksia-unlocked__watermark--foot {

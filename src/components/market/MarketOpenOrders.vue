@@ -107,7 +107,7 @@ export default {
   align-items: center;
   gap: 0.25rem;
   color: var(--c-warning);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -126,14 +126,14 @@ export default {
 .market-orders__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
 .market-orders__table th {
   padding: 0.22rem 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-align: right;
@@ -156,7 +156,7 @@ export default {
 
 .market-orders__table time {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-orders__buy {

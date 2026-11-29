@@ -138,7 +138,7 @@
   align-items: center;
   margin-bottom: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .pay-crumb a {
@@ -160,7 +160,7 @@
 .pay-image {
   width: 120px;
   height: 120px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   object-fit: cover;
   border: 1px solid var(--c-border);
   background: var(--c-surface-2);
@@ -174,7 +174,7 @@
 .pay-kicker {
   margin: 0 0 0.3rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -189,7 +189,7 @@
 .pay-muted {
   margin: 0.35rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .pay-muted a {
@@ -199,13 +199,13 @@
 .pay-price {
   margin: 0.6rem 0 0;
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
 .pay-status {
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .pay-status--1 { color: var(--c-positive); }
@@ -229,12 +229,12 @@
   border-top: 1px solid var(--c-border-subtle);
   border-bottom: 1px solid var(--c-border-subtle);
   color: var(--c-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 
 .pay-total strong {
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .pay-banner {
@@ -242,7 +242,7 @@
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .pay-banner--warning {
@@ -264,7 +264,7 @@
 .pay-memo {
   margin: 1rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 

@@ -108,7 +108,7 @@ export default {
   max-width: 74ch;
   margin: 0.35rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .sfo-formats {
@@ -152,13 +152,13 @@ export default {
 
 .sfo-card__title {
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 700;
 }
 
 .sfo-card__app {
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .sfo-card__arrow {
@@ -167,7 +167,7 @@ export default {
 
 .sfo-card__desc {
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -191,7 +191,7 @@ export default {
 .sfo-card__placeholder {
   padding: var(--space-2);
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-align: center;
 }
 </style>

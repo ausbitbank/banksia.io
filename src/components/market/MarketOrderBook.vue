@@ -134,7 +134,7 @@ export default {
 <style scoped>
 .market-book__unit {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -156,7 +156,7 @@ export default {
   gap: 0.4rem;
   padding: 0.28rem 0.5rem;
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -172,14 +172,14 @@ export default {
 .market-book__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
 .market-book__table th {
   padding: 0.22rem 0.5rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-align: right;
@@ -238,7 +238,7 @@ export default {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-book__spread strong {

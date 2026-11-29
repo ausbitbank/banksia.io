@@ -153,13 +153,13 @@
 
 .node-row__url {
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .node-row__badge {
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
 }
 
 .node-row__meta {
@@ -169,7 +169,7 @@
   gap: 0.25rem 0.7rem;
   margin-top: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -199,7 +199,7 @@
   gap: 0.5rem;
   margin-top: 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
 }
 
 .node-row__spark {

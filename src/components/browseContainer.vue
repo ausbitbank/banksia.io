@@ -150,7 +150,7 @@
   gap: 0.6rem;
   flex-wrap: wrap;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .browse-toolbar__summary strong {
@@ -227,7 +227,7 @@
   flex-wrap: wrap;
   margin-top: var(--space-3);
   color: var(--c-warning);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .browse-more {
@@ -239,7 +239,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .browse-table-card {

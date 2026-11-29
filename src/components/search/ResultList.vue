@@ -157,7 +157,7 @@ export default {
 .result-row__title {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -166,7 +166,7 @@ export default {
 .result-row__description {
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 0.73rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -176,7 +176,7 @@ export default {
   align-items: center;
   gap: 0.2rem;
   color: var(--c-warning);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -186,7 +186,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 6%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -206,7 +206,7 @@ export default {
   color: var(--c-link);
   cursor: pointer;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -218,6 +218,6 @@ export default {
   margin: 0;
   padding: 0.6rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 </style>

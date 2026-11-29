@@ -179,7 +179,7 @@ export default {
   flex: none;
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
   color: var(--c-text-soft);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
@@ -192,7 +192,7 @@ export default {
 
 .sfc-author__name {
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   text-overflow: ellipsis;
 }
@@ -202,7 +202,7 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .sfc-format {
@@ -218,7 +218,7 @@ export default {
   background: none;
   color: var(--c-text-soft);
   font: inherit;
-  font-size: 0.94rem;
+  font-size: var(--fs-base);
   line-height: 1.55;
   text-align: left;
   white-space: pre-line;
@@ -264,7 +264,7 @@ export default {
   background: transparent;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;

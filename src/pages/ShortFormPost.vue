@@ -372,7 +372,7 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-link);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -416,13 +416,13 @@ export default {
 .sfp-author__time {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .sfp-post__body {
   margin-top: var(--space-3);
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   line-height: var(--line-body);
   overflow-wrap: anywhere;
 }
@@ -448,7 +448,7 @@ export default {
   background: transparent;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
@@ -473,7 +473,7 @@ export default {
 .sfp-container-note {
   margin: var(--space-2) 0 0;
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .sfp-reply__form,
@@ -486,7 +486,7 @@ export default {
   align-items: center;
   gap: var(--space-2);
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .sfp-reply__input {
@@ -498,7 +498,7 @@ export default {
   background: color-mix(in srgb, var(--c-shadow) 25%, transparent);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   resize: vertical;
 }
 
@@ -517,14 +517,14 @@ export default {
 
 .sfp-reply__count {
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
 .sfp-replies__title {
   margin: var(--space-2) 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -560,13 +560,13 @@ export default {
   align-items: center;
   gap: var(--space-2);
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .sfp-reply-item__body {
   margin-top: 0.35rem;
   color: var(--c-text-soft);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }

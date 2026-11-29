@@ -85,7 +85,7 @@
 .dw-action__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -93,7 +93,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -117,7 +117,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-action__ops {
@@ -129,7 +129,7 @@
 
 .dw-action__ops-label {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -139,7 +139,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 6%, transparent);
   color: var(--c-text-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-action__warning {
@@ -148,7 +148,7 @@
   gap: 0.35rem;
   margin: 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-action__warning .q-icon {

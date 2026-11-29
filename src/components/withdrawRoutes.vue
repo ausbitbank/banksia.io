@@ -108,7 +108,7 @@ export default {
   min-width: 0;
   padding: 0.35rem 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .withdraw-row:first-child {
@@ -141,7 +141,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -167,7 +167,7 @@ export default {
   gap: 0.35rem;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -187,7 +187,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -216,7 +216,7 @@ export default {
 
 .withdraw-editor__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -224,7 +224,7 @@ export default {
 .withdraw-editor__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -240,7 +240,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .withdraw-editor__slider-value {
@@ -250,7 +250,7 @@ export default {
 }
 
 .withdraw-editor__check {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .withdraw-editor__actions {

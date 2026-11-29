@@ -186,7 +186,7 @@ export default {
 
 .feed-filter-card__hint {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .feed-filter-list {

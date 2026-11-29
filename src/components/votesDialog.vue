@@ -263,7 +263,7 @@ export default {
 
 .votes-dialog__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -271,7 +271,7 @@ export default {
 .votes-dialog__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -296,7 +296,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -335,7 +335,7 @@ export default {
   gap: 0.35rem 0.9rem;
   padding: 0.45rem 0.75rem;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .votes-dialog__context strong {
@@ -358,7 +358,7 @@ export default {
 .votes-dialog__section-title {
   margin: 0 0 var(--space-2);
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -402,7 +402,7 @@ export default {
   min-width: 0;
   overflow: hidden;
   color: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -411,7 +411,7 @@ export default {
 .votes-grid__weight {
   flex: none;
   color: var(--c-positive);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -427,13 +427,13 @@ export default {
   gap: 0.5rem;
   padding: var(--space-6) var(--space-4);
   color: var(--c-text-subtle);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   text-align: center;
 }
 
 .votes-dialog__table {
   overflow-y: auto;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .votes-dialog__voter {

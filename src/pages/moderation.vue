@@ -464,7 +464,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -501,13 +501,13 @@
 
 .mod-section__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 
 .mod-section__hint {
   margin: 0.25rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -534,7 +534,7 @@
 
 .mod-preset span {
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -559,13 +559,13 @@
   padding: 0.3rem 0.4rem;
   border-bottom: 1px solid var(--c-border);
   text-align: left;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   vertical-align: middle;
 }
 
 .mod-table thead th {
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -590,18 +590,18 @@
   border-radius: var(--radius-card);
   background: var(--c-surface);
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .mod-list-card strong {
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .mod-list-card__label {
   color: var(--c-text);
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .mod-list-owner {
@@ -621,7 +621,7 @@
 .mod-discovery__group-title {
   margin: 0 0 var(--space-2);
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -652,13 +652,13 @@
 
 .mod-discovery__title {
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .mod-discovery__owner {
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -674,7 +674,7 @@
 .mod-discovery__caution {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -685,7 +685,7 @@
 
 .mod-discovery__caution {
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .mod-discovery__actions {
@@ -698,20 +698,20 @@
 
 .mod-discovery__subscribed {
   color: var(--c-positive);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .mod-discovery__unsupported {
   color: var(--c-warning);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .mod-discovery__unsupported-reason {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -735,7 +735,7 @@
 
 .mod-list__count {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .mod-tag-row {
@@ -762,7 +762,7 @@
 
 .mod-subtitle {
   margin: 0 0 0.35rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .mod-list {
@@ -772,7 +772,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .mod-list li {
@@ -793,13 +793,13 @@
 }
 
 .mod-option__label {
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .mod-option__hint {
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .mod-link {
@@ -814,7 +814,7 @@
 .mod-empty {
   margin-top: var(--space-3);
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .mod-overrides {

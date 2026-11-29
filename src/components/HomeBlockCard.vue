@@ -146,7 +146,7 @@
 .home-block__witness-text {
   min-width: 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .home-block__witness-text a {
@@ -161,37 +161,47 @@
   gap: 0.3rem;
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .home-block__metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
-  padding: 0 1rem;
+  gap: 0;
+  margin: 0 1rem;
+  padding: 0;
+  border-block: 1px solid var(--border-subtle);
 }
 
+/* Metrics are a hairline grid inside the panel, not cards inside a card. */
 .home-block__metric {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+  padding: 0.6rem 0;
+}
+
+.home-block__metric:nth-child(even) {
+  padding-inline-start: 0.8rem;
+  border-inline-start: 1px solid var(--border-subtle);
+}
+
+.home-block__metric:nth-child(n + 3) {
+  border-block-start: 1px solid var(--border-subtle);
 }
 
 .home-block__metric-label {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .home-block__metric-value {
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .home-block__mix {
@@ -205,7 +215,7 @@
 .home-block__mix-label {
   margin-right: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -215,7 +225,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 6%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .home-block-skeleton {

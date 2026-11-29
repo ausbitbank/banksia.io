@@ -331,7 +331,7 @@ export default {
   margin: 0.35rem 0 0;
   max-width: 72ch;
   color: var(--c-text-subtle);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .delegations-actions {
@@ -379,14 +379,14 @@ export default {
 
 .delegation-stat__label {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .delegation-stat__value {
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -398,7 +398,7 @@ export default {
 
 .delegation-stat small {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -427,7 +427,7 @@ export default {
 
 .delegations-card__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -435,7 +435,7 @@ export default {
 .delegations-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -445,7 +445,7 @@ export default {
   gap: 0.45rem;
   padding: 0.5rem 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -456,7 +456,7 @@ export default {
 .delegations-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .delegations-table th,
@@ -470,7 +470,7 @@ export default {
 .delegations-table thead th {
   border-top: 0;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -498,19 +498,19 @@ export default {
 .delegations-table__vests {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .delegations-table__time {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
 .delegations-note {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -541,7 +541,7 @@ export default {
   min-width: 3.1rem;
   padding: 0.08rem 0.35rem;
   border-radius: var(--radius-pill);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   text-align: center;
   text-transform: uppercase;
 }
@@ -567,7 +567,7 @@ export default {
 
 .delegations-timeline__title {
   color: var(--c-text-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .delegations-timeline__title a {
@@ -587,7 +587,7 @@ export default {
 
 .delegations-timeline__meta {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .delegations-timeline__meta a {

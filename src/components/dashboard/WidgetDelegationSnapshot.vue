@@ -114,7 +114,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -138,14 +138,14 @@
 
 .dw-delegations__label {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-delegations__value {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -154,7 +154,7 @@
 
 .dw-delegations__hint {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -172,7 +172,7 @@
 .dw-delegations__section-title {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -180,7 +180,7 @@
 
 .dw-delegations__count {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -207,7 +207,7 @@
   overflow: hidden;
   min-width: 0;
   color: var(--c-link);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -221,7 +221,7 @@
 .dw-delegations__amount {
   flex: none;
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -229,7 +229,7 @@
 .dw-delegations__empty {
   margin: 0.3rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -239,7 +239,7 @@
   gap: 0.3rem;
   margin: 0.45rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

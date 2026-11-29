@@ -327,7 +327,7 @@ export default {
 .props-editor__input :deep(textarea) {
   min-height: 140px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .props-editor__media {
@@ -348,13 +348,13 @@ export default {
 
 .props-editor__media-title {
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .props-editor__media-hint {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .props-editor__media-grid {
@@ -410,7 +410,7 @@ export default {
 
 .props-editor__media-label {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
 }
 
@@ -422,7 +422,7 @@ export default {
 }
 
 .props-editor__media-url :deep(input) {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .props-editor__actions {
@@ -439,7 +439,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -467,7 +467,7 @@ export default {
 .props-editor__tags-title {
   margin-bottom: 0.2rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -478,7 +478,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .props-editor__tags .q-chip.is-selected {
@@ -494,7 +494,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-shadow) 20%, transparent);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .props-editor__dialog {
@@ -512,7 +512,7 @@ export default {
 
 .props-editor__dialog-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -520,7 +520,7 @@ export default {
 .props-editor__dialog-title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 

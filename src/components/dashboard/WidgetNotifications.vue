@@ -70,7 +70,7 @@
   padding: 0.4rem 0.15rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.35;
   text-decoration: none;
 }
@@ -113,7 +113,7 @@
 .dw-notify__time {
   flex: none;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -121,7 +121,7 @@
   margin: 0;
   padding: 0.4rem 0;
   color: var(--c-text-faint);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .dw-notify__skeleton {

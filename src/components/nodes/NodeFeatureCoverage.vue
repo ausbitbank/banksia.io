@@ -64,7 +64,7 @@
   max-width: 640px;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -94,13 +94,13 @@
 
 .node-features__label {
   color: var(--c-text-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .node-features__count {
   color: var(--c-text-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -149,7 +149,7 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .node-features__host {
@@ -172,7 +172,7 @@
   gap: 0.4rem;
   padding: var(--space-4);
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 </style>

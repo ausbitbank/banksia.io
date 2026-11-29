@@ -327,7 +327,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
   border-radius: var(--radius-sm);
   color: var(--c-warning);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .stabilizer-section {
@@ -346,19 +346,19 @@ export default {
 .stabilizer-section__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1.08rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .stabilizer-section__hint {
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .stabilizer-link,
 .stabilizer-account-link {
   color: var(--c-link);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -389,7 +389,7 @@ export default {
 .stabilizer-history__empty {
   align-items: center;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 599px) {

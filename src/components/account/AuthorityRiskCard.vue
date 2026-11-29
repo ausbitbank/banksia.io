@@ -152,7 +152,7 @@ export default {
 
 .authority-risk__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -160,14 +160,14 @@ export default {
 .authority-risk__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .authority-risk__summary {
   margin: 0.35rem 0 0.6rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -208,13 +208,13 @@ export default {
 
 .authority-risk__finding-label {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .authority-risk__finding-detail {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -226,7 +226,7 @@ export default {
 
 .authority-risk__permissions-title {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -235,7 +235,7 @@ export default {
   width: 100%;
   margin-top: 0.25rem;
   border-collapse: collapse;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .authority-risk__permissions th,
@@ -249,7 +249,7 @@ export default {
 .authority-risk__permissions thead th {
   border-top: 0;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -271,7 +271,7 @@ export default {
   gap: 0.35rem;
   margin-top: 0.55rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .authority-risk__queued {
@@ -284,7 +284,7 @@ export default {
 
 .authority-risk__queued-title {
   color: var(--c-link-hover);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -292,7 +292,7 @@ export default {
 .authority-risk__queued-op {
   margin-top: 0.2rem;
   color: var(--c-text);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-family: monospace;
 }
 
@@ -300,14 +300,14 @@ export default {
   margin: 0.25rem 0 0;
   padding-left: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
 .authority-risk__note {
   margin: 0.65rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 </style>

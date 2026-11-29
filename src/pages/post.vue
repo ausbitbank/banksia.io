@@ -426,7 +426,7 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -461,7 +461,7 @@
   flex-wrap: wrap;
   gap: 0.35rem 0.5rem;
   color: var(--c-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .post-author {
@@ -480,7 +480,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
 }
 
@@ -516,7 +516,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -533,7 +533,7 @@
 .post-reply-to {
   margin-bottom: 0.7rem;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .post-crosspost {
@@ -547,7 +547,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 6%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .post-crosspost a {
@@ -572,7 +572,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 4%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -609,7 +609,7 @@
   padding: 0.12rem 0.5rem;
   border-radius: var(--radius-pill);
   color: var(--c-text-muted) !important;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -684,7 +684,7 @@
 .post-side-card__title {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   line-height: 1.3;
@@ -693,7 +693,7 @@
 
 .post-side-card__hint {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
   text-decoration: none;
   white-space: nowrap;
@@ -725,7 +725,7 @@
   display: block;
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
   text-decoration: none;
@@ -737,7 +737,7 @@
   display: block;
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -751,7 +751,7 @@
 
 .post-author-card__rep {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -767,7 +767,7 @@
   overflow: hidden;
   margin: 10px 0 0;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -788,7 +788,7 @@
   gap: var(--space-2);
   padding: 7px 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.35;
 }
 
@@ -803,7 +803,7 @@
   min-width: 0;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .post-fact dt .q-icon {
@@ -862,7 +862,7 @@
   gap: 6px;
   padding: 3px 0;
   color: var(--c-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -884,7 +884,7 @@
   border-radius: var(--radius-pill);
   border-color: color-mix(in srgb, var(--c-text) 14%, transparent);
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -910,7 +910,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -978,7 +978,7 @@
 
 .post-state-card__title {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
 }
 
 .post-state-card__text {
@@ -1012,7 +1012,7 @@
 
 .post-side-card__hint {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -1025,7 +1025,7 @@
 .post-delete-card__text {
   margin: 0.5rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -1084,7 +1084,7 @@
   }
 
   .post-hero__actions .q-btn {
-    font-size: 0.8rem;
+    font-size: var(--fs-xs);
   }
 
   .post-hero__meta {
@@ -1126,14 +1126,14 @@
 
 .post-similar__title {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.35;
 }
 
 .post-similar__meta {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 </style>
 

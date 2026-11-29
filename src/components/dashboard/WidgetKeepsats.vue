@@ -106,7 +106,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -115,7 +115,7 @@
   align-items: flex-start;
   gap: 0.55rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -144,7 +144,7 @@
 
 .dw-sats__balance strong {
   color: var(--c-text);
-  font-size: 1.6rem;
+  font-size: var(--fs-xl);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -152,7 +152,7 @@
 
 .dw-sats__fiat {
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .dw-sats__pending {
@@ -160,7 +160,7 @@
   align-items: center;
   gap: 0.2rem;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-sats__meta {
@@ -169,7 +169,7 @@
   gap: 0.4rem 0.9rem;
   padding-top: 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -177,7 +177,7 @@
   margin: 0;
   padding: 0 1rem 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

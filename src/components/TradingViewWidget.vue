@@ -150,7 +150,7 @@ export default {
   gap: 0.5rem;
   background: color-mix(in srgb, var(--c-bg-deep) 88%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 

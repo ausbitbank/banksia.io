@@ -152,7 +152,7 @@ export default {
   align-items: center;
   gap: 0.5rem;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .shortcut-keys {
@@ -164,7 +164,7 @@ export default {
   background: color-mix(in srgb, var(--c-text) 5%, transparent);
   color: var(--c-text);
   font-family: monospace;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-align: center;
 }
 </style>

@@ -90,7 +90,7 @@ export default {
 }
 
 .block-tx__index {
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   color: var(--c-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -98,7 +98,7 @@ export default {
 
 .block-tx__id {
   font-family: monospace;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--c-link);
   overflow-wrap: anywhere;
@@ -109,7 +109,7 @@ export default {
 }
 
 .block-tx__ops {
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .block-tx__ops-list {
@@ -122,7 +122,7 @@ export default {
   }
 
   .block-tx__id {
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
   }
 
   .block-tx__ops-list {

@@ -139,7 +139,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -150,7 +150,7 @@
   gap: 0.5rem;
   padding: 0.95rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -201,7 +201,7 @@
 
 .dw-cg__label {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -209,7 +209,7 @@
 .dw-cg__value {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -222,7 +222,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 7%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -245,7 +245,7 @@
 
 .dw-cg__hint {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -258,7 +258,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -284,7 +284,7 @@
   flex-wrap: wrap;
   padding: 0 1rem 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 

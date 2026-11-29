@@ -245,7 +245,7 @@ export default {
 
 .wallet-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -263,7 +263,7 @@ export default {
 .wallet-card__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -279,7 +279,7 @@ export default {
   max-width: 78ch;
   margin: 0.55rem 1rem 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -337,7 +337,7 @@ export default {
 
 .wallet-lightning__address-label {
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -347,7 +347,7 @@ export default {
   overflow: hidden;
   color: var(--c-text-soft);
   font-family: monospace;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -384,13 +384,13 @@ export default {
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-lightning__qr figcaption {
   max-width: 132px;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
   text-align: center;
 }
@@ -408,7 +408,7 @@ export default {
 .wallet-lightning__note {
   max-width: 78ch;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -445,7 +445,7 @@ export default {
   }
 
   .wallet-lightning__address-main code {
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
   }
 }
 </style>

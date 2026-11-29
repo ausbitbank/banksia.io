@@ -77,7 +77,7 @@
 
 .dw-mywitness__rank-number {
   color: var(--c-text);
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -85,7 +85,7 @@
 .dw-mywitness__rank-total {
   margin-left: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-mywitness__badge {
@@ -94,7 +94,7 @@
   gap: 0.25rem;
   padding: 0.16rem 0.5rem;
   border-radius: var(--radius-pill);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -131,7 +131,7 @@
 
 .dw-mywitness__stats dt {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -139,7 +139,7 @@
 .dw-mywitness__stats dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -160,7 +160,7 @@
 .dw-mywitness__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 </style>
 

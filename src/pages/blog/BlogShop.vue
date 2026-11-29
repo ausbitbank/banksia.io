@@ -174,7 +174,7 @@
 
 .shop-kicker {
   margin: 0 0 0.8rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -207,7 +207,7 @@
   border: 1px solid var(--c-border);
   border-radius: 10px;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -234,7 +234,7 @@
 
 .shop-control__label {
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -243,11 +243,11 @@
   width: 100%;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--c-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--c-surface);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 
 .shop-control__input:focus-visible {
@@ -261,7 +261,7 @@
   gap: 0.45rem;
   padding: 0.35rem 0;
   color: var(--c-text);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
@@ -288,7 +288,7 @@
   background: var(--c-surface);
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
@@ -305,7 +305,7 @@
 
 .shop-chip__count {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .shop-chip[aria-pressed='true'] .shop-chip__count {
@@ -315,7 +315,7 @@
 .shop-results {
   margin: 0 0 0.75rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .shop-grid {
@@ -386,7 +386,7 @@
 
 .shop-item__price {
   color: var(--c-primary);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -394,7 +394,7 @@
 .shop-item__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   line-height: 1.3;
 }
 
@@ -413,7 +413,7 @@
   gap: 0.3rem;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .shop-item__status--1 { color: var(--c-positive); }
@@ -433,7 +433,7 @@
   padding: 0;
   list-style: none;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .shop-item__actions {
@@ -452,7 +452,7 @@
   border-radius: 999px;
   background: var(--c-primary);
   color: var(--c-on-primary);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -463,12 +463,12 @@
 
 .shop-item__unavailable {
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .shop-item__read {
   color: var(--c-link);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .shop-more {
@@ -502,7 +502,7 @@
   margin: 0 0 0.35rem;
   color: var(--c-text);
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
 }
 
 .shop-state p {

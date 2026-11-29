@@ -46,7 +46,7 @@
 
 .blog-page__kicker {
   margin: 0 0 0.9rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -69,7 +69,7 @@
 
 .blog-page__lede {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   line-height: 1.7;
   color: var(--c-text-soft);
 }
@@ -87,7 +87,7 @@
 .blog-page__section h2 {
   margin: 0 0 0.75rem;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--c-text-muted);
@@ -100,7 +100,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
 }
 
 .blog-page__links a {
@@ -114,7 +114,7 @@
   border-radius: var(--skin-radius-card, 12px);
   background: var(--c-surface-2);
   color: var(--c-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 </style>
 

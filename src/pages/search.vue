@@ -512,7 +512,7 @@
   color: var(--c-text-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 
@@ -562,7 +562,7 @@
 
 .search-status {
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .search-lightning {
@@ -582,13 +582,13 @@
 .search-lightning__body p {
   margin: 0 0 0.25rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
 .search-lightning__body code {
   color: var(--c-warning-soft);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -608,7 +608,7 @@
   gap: 0.3rem;
   margin-top: 0.35rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .search-start__body,
@@ -638,7 +638,7 @@
   color: var(--c-text-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .search-chip:hover {
@@ -661,7 +661,7 @@
   margin: 0;
   padding-left: 1.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.6;
 }
 
@@ -671,7 +671,7 @@
 
 .search-analytics__window {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .search-stats {
@@ -690,7 +690,7 @@
 
 .search-stat dt {
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -698,7 +698,7 @@
 .search-stat dd {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -728,7 +728,7 @@
 .search-subhead {
   margin: 0 0 0.35rem;
   color: var(--c-text-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.03em;
 }
@@ -754,13 +754,13 @@
   color: var(--c-link-hover);
   cursor: pointer;
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   text-align: left;
 }
 
 .search-author span {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -783,7 +783,7 @@
   margin-bottom: 0.35rem;
   padding: 0;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -820,13 +820,13 @@
 }
 
 .search-option__label {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .search-option__hint {
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -841,7 +841,7 @@
 .search-smart__hint {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -853,13 +853,13 @@
   border: 1px solid color-mix(in srgb, var(--c-link) 35%, transparent);
   border-radius: var(--radius-pill);
   color: var(--c-link-hover);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
 .search-semantic-note {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -871,7 +871,7 @@
   color: var(--c-link-hover);
   cursor: pointer;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -893,7 +893,7 @@
 .search-authors__hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .search-keys {
@@ -912,13 +912,13 @@
 
 .search-keys dt {
   color: var(--c-text);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .search-keys dd {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-align: right;
 }
 
@@ -928,13 +928,13 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--c-text) 5%, transparent);
   font-family: monospace;
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .search-hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -969,7 +969,7 @@
   gap: 0.35rem;
   min-width: 0;
   color: var(--c-text) !important;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   text-decoration: none;
 }
@@ -988,7 +988,7 @@
 .search-saved__meta {
   margin-left: auto;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 

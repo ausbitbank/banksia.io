@@ -115,14 +115,14 @@
   border-collapse: collapse;
   min-width: 960px;
   color: var(--c-text-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .node-compare__caption {
   caption-side: top;
   padding: 0.6rem 0.9rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-align: left;
 }
 
@@ -133,7 +133,7 @@
   padding: 0.45rem 0.55rem;
   background: var(--c-surface-3);
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-align: left;
@@ -179,7 +179,7 @@
 }
 
 .node-compare__tags :deep(.q-badge) {
-  font-size: 0.55rem;
+  font-size: var(--fs-2xs);
 }
 
 .node-compare__status {
@@ -250,7 +250,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 

@@ -192,7 +192,7 @@ export default {
 .market-chart__placeholder p {
   max-width: 42ch;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 

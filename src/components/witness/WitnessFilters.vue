@@ -104,7 +104,7 @@
 .witness-filters__count {
   padding: 0 0.9rem 0.7rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 599px) {

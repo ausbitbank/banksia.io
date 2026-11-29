@@ -201,7 +201,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -233,7 +233,7 @@
   padding: 0.6rem 0.9rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .witness-skeleton {
@@ -262,7 +262,7 @@
 .witness-proxy-dialog__intro {
   margin: 0.4rem 0 0.8rem;
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -272,7 +272,7 @@
   gap: 0.35rem;
   margin-top: 0.65rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 </style>
 

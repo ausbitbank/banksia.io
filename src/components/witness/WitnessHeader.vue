@@ -100,7 +100,7 @@
 
 .witness-overview__stat strong {
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -109,7 +109,7 @@
 
 .witness-overview__stat > span:last-child {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 

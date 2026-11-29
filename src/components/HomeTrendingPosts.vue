@@ -145,6 +145,21 @@
   gap: var(--space-3);
 }
 
+/* The widget is already a panel; post tiles inside it must not draw a second
+   card frame. The grid still separates them by space, and the list/cards
+   setting keeps its meaning as a layout choice. */
+.home-post-cards :deep(.post-card) {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.home-post-cards :deep(.post-card:hover) {
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
 .home-panel__avatar {
   flex: none;
   margin-right: 0.1rem;

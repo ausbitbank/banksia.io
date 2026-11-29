@@ -118,6 +118,7 @@ export const THEMES = [
       '--c-text-strong': '#08141b',
       '--c-text-inverse': '#ffffff',
       '--c-focus': '#8a4b00',
+      '--c-field-border': 'color-mix(in srgb, var(--c-text) 55%, transparent)',
       '--c-code-bg': '#eef3f8',
       '--c-code-border': '#c9d6e0',
       '--c-code-text': '#132029',

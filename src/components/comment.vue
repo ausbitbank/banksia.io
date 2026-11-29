@@ -122,7 +122,7 @@ export default {
   flex-wrap: wrap;
   gap: 0.3rem;
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-subtle);
 }
 
@@ -132,7 +132,7 @@ export default {
 }
 
 .comment__author {
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-text);
 }
@@ -142,7 +142,7 @@ export default {
   border-radius: 3px;
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -163,16 +163,16 @@ export default {
 
 .comment__reply-count {
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .comment__flag {
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .comment__body {
   margin: 0.4rem 0 0.1rem 2.15rem;
-  font-size: 0.94rem;
+  font-size: var(--fs-base);
   line-height: 1.6;
   color: var(--c-text-soft);
 }
@@ -202,7 +202,7 @@ export default {
   .comment__body,
   .comment__footer {
     margin-left: 0;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
   }
 }
 </style>

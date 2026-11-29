@@ -464,21 +464,21 @@ export default {
 
 .create-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .create-title {
   margin: 0.2rem 0 var(--space-2);
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
 }
 
 .create-copy {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -494,7 +494,7 @@ export default {
   background: color-mix(in srgb, var(--c-warning) 9%, transparent);
   border: 1px solid color-mix(in srgb, var(--c-warning) 30%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -513,7 +513,7 @@ export default {
   gap: 0.4rem;
   flex-wrap: wrap;
   margin-top: var(--space-2);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .create-available a {
@@ -546,7 +546,7 @@ export default {
 }
 
 .create-keys-title {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   color: var(--c-warning);
 }
@@ -554,7 +554,7 @@ export default {
 .create-keys-copy {
   margin-top: 0.2rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -575,7 +575,7 @@ export default {
 .create-signin p {
   margin: 0.2rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .create-balance {
@@ -595,11 +595,11 @@ export default {
 
 .create-balance__label {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .create-balance strong {
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
 }
 
@@ -612,7 +612,7 @@ export default {
 
 .create-balance__hint {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {
@@ -621,7 +621,7 @@ export default {
   }
 
   .create-title {
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
   }
 }
 </style>

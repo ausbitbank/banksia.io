@@ -114,7 +114,7 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-he__body {
@@ -161,14 +161,14 @@
 
 .dw-he__symbol {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .dw-he__volume {
   color: var(--c-text-faint);
-  font-size: 0.63rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-he__market {
@@ -180,7 +180,7 @@
 
 .dw-he__price {
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -192,7 +192,7 @@
   gap: 0.14rem;
   padding: 0.1rem 0.4rem;
   border-radius: var(--radius-pill);
-  font-size: 0.63rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -227,7 +227,7 @@
   min-width: 0;
   padding-top: 0.2rem;
   border-top: 1px dashed var(--border-subtle);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-he__balance-amount {
@@ -245,7 +245,7 @@
 .dw-he__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

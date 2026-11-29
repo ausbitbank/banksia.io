@@ -64,7 +64,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 

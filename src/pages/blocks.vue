@@ -18,7 +18,7 @@
       </q-card-section>
       <q-separator />
 
-      <q-banner v-if="error" dense class="bg-red-1 text-red-9">
+      <q-banner v-if="error" dense class="state-banner state-banner--error">
         <q-icon name="error" class="q-mr-sm" />
         Could not load blocks: {{ error }}
         <template v-slot:action>

@@ -208,7 +208,7 @@
 
 .wallet-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -226,7 +226,7 @@
 .wallet-card__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -239,7 +239,7 @@
 }
 
 .wallet-tokens__filter {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-tokens__filter-card {
@@ -268,7 +268,7 @@
   flex-wrap: wrap;
   padding: 1.4rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -302,7 +302,7 @@
   flex: none;
   border: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--c-text) 4%, transparent);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -322,7 +322,7 @@
 .wallet-token__hint {
   max-width: 100%;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -343,14 +343,14 @@
 
 .wallet-token__amounts span {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .wallet-token__amounts strong {
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -365,14 +365,14 @@
 
 .wallet-token__value strong {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-token__value span {
   display: inline-flex;
   align-items: center;
   gap: 0.1rem;
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-token__value .is-up {
@@ -403,14 +403,14 @@
 .wallet-token__info-head span {
   flex-basis: 100%;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-token__info-body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-token__info-body > div {
@@ -472,7 +472,7 @@
   gap: 0.3rem;
   flex-wrap: wrap;
   color: var(--c-text-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .wallet-he-tx__title a {
@@ -490,7 +490,7 @@
   gap: 0.25rem;
   flex-wrap: wrap;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-he-tx__meta a {
@@ -503,7 +503,7 @@
   align-items: center;
   gap: 0.25rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-he-tx__memo span {
@@ -516,7 +516,7 @@
 .wallet-he-tx__amount {
   flex: none;
   text-align: right;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
@@ -533,7 +533,7 @@
 .wallet-he-tx__amount small {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
 }
 

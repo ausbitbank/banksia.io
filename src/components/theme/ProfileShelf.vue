@@ -40,7 +40,7 @@
 .skin-shelf__label {
   margin: 0 0 0.3rem;
   color: var(--skin-muted, var(--c-text-muted));
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
@@ -84,7 +84,7 @@
 }
 
 .skin-post__title {
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 650;
   line-height: 1.3;
 }
@@ -92,7 +92,7 @@
 .skin-post__excerpt {
   overflow: hidden;
   color: var(--skin-muted, var(--c-text-muted));
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-box-orient: vertical;

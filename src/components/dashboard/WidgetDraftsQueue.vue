@@ -105,7 +105,7 @@
   gap: 0.35rem;
   padding: 0.35rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-local__body {
@@ -131,7 +131,7 @@
 .dw-local__section-title {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -139,7 +139,7 @@
 
 .dw-local__section-meta {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-local__draft {
@@ -155,7 +155,7 @@
 .dw-local__big {
   flex: none;
   color: var(--c-text);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -171,7 +171,7 @@
 
 .dw-local__label {
   color: var(--c-text-soft);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -179,7 +179,7 @@
 .dw-local__oldest {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -193,7 +193,7 @@
 
 .dw-local__age {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-local__counts {
@@ -216,7 +216,7 @@
 
 .dw-local__counts dt {
   color: var(--c-text-subtle);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -224,7 +224,7 @@
 .dw-local__counts dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -242,19 +242,19 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-link) 7%, transparent);
   color: var(--c-text-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
 .dw-local__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-local__hint {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 479px) {

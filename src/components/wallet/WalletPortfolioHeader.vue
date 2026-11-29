@@ -79,7 +79,7 @@
 
 .wallet-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -96,7 +96,7 @@
 .wallet-portfolio__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -104,7 +104,7 @@
 .wallet-portfolio__sub {
   margin-top: 0.2rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -149,7 +149,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -186,7 +186,7 @@
   background: none;
   color: var(--c-link);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -209,7 +209,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {
@@ -225,7 +225,7 @@
   }
 
   .wallet-portfolio__total {
-    font-size: 1.9rem;
+    font-size: var(--fs-3xl);
   }
 }
 </style>

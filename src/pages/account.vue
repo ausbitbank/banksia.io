@@ -350,7 +350,7 @@
 
 .account-card__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -358,13 +358,13 @@
 .account-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
 
 .account-card__title--small {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .account-overview-actions {
@@ -386,7 +386,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--c-link-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   text-decoration: none;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
@@ -434,7 +434,7 @@
   margin: 0.4rem 0 0;
   max-width: 66ch;
   color: var(--c-text-soft);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -446,7 +446,7 @@
   padding: 0;
   list-style: none;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .account-membership__benefits li {
@@ -469,20 +469,20 @@
 
 .account-membership__price {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
 .account-membership__price span {
   display: block;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
 .account-membership__link {
   color: var(--c-link);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .account-stat-grid {
@@ -506,20 +506,20 @@
 
 .account-stat__label {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .account-stat__value {
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .account-stat__hint {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -542,18 +542,18 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 7%, transparent);
   color: var(--c-warning);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .account-powerdown__time {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .account-external {
   margin-top: 0.75rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .account-external a {
@@ -587,7 +587,7 @@
 
 .account-activity__actions .q-toggle {
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .account-filter-card {
@@ -604,7 +604,7 @@
 
 .account-filter-card__title {
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -623,7 +623,7 @@
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .account-activity__body {
@@ -648,12 +648,12 @@
 
 .account-activity__page {
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .account-muted {
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .account-muted--hint {
@@ -670,7 +670,7 @@
   align-items: center;
   gap: 0.3rem;
   margin-top: 0.35rem;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .account-muted--row .q-icon {
@@ -705,7 +705,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   text-decoration: none;
 }
@@ -733,7 +733,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -752,7 +752,7 @@
 .account-empty__btn {
   margin-top: 0.15rem;
   border-radius: var(--radius-pill);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -775,7 +775,7 @@
 
 .account-state__title {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
 }
 
 .account-loading {

@@ -252,7 +252,7 @@ export default {
   padding: 0.5rem 0.75rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .post-footer__author {
@@ -291,7 +291,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -315,7 +315,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .post-footer__chip--pinned.q-chip {
@@ -328,14 +328,14 @@ export default {
   min-width: 0;
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .post-footer__time {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -345,7 +345,7 @@ export default {
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -383,7 +383,7 @@ export default {
 .post-footer__menu .q-item {
   min-height: 38px;
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .post-footer__menu .q-item__section--avatar .q-icon {
@@ -397,7 +397,7 @@ export default {
 
 .post-footer__menu-hint {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -410,7 +410,7 @@ export default {
 .post-footer__confirm-text {
   margin: 0.5rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }

@@ -100,14 +100,14 @@
 
 .dw-whealth__title {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .dw-whealth__sub {
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-whealth__retry {
@@ -140,7 +140,7 @@
 
 .dw-whealth__stats dt {
   color: var(--c-text-subtle);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -148,7 +148,7 @@
 .dw-whealth__stats dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -175,7 +175,7 @@
 .dw-whealth__slate-count {
   flex: none;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -198,7 +198,7 @@
 .dw-whealth__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 479px) {

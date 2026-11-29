@@ -102,7 +102,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-warning) 14%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -113,7 +113,7 @@
   gap: 0.35rem;
   padding: 0.35rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-spot__body {
@@ -140,7 +140,7 @@
 
 .dw-spot__title {
   overflow: hidden;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -153,7 +153,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -175,7 +175,7 @@
 
 .dw-spot__stats dt {
   color: var(--c-text-faint);
-  font-size: 0.56rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -184,7 +184,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
@@ -197,13 +197,13 @@
   justify-content: flex-end;
   gap: 0.2rem;
   color: var(--c-link);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
 .dw-spot__hint {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 479px) {

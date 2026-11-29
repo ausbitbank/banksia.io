@@ -456,7 +456,7 @@ export default {
 
 .pos-eyebrow {
   color: var(--c-warning);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -464,7 +464,7 @@ export default {
 .pos-head__title {
   margin: 0.15rem 0 0;
   color: var(--c-text);
-  font-size: 1.8rem;
+  font-size: var(--fs-2xl);
   line-height: 1.1;
 }
 
@@ -472,7 +472,7 @@ export default {
   max-width: 56ch;
   margin: 0.4rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -507,7 +507,7 @@ export default {
 
 .pos-card__eyebrow {
   color: var(--c-warning);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -515,7 +515,7 @@ export default {
 .pos-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .pos-card__status {
@@ -523,7 +523,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -561,7 +561,7 @@ export default {
 
 .pos-amount__currency {
   color: var(--c-text-faint);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
 }
 
@@ -577,7 +577,7 @@ export default {
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--c-text) 4%, transparent);
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 650;
   cursor: pointer;
 }
@@ -596,7 +596,7 @@ export default {
   grid-column: 1 / -1;
   min-height: 40px;
   color: var(--c-warning-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .pos-memo {
@@ -613,14 +613,14 @@ export default {
 
 .pos-receive__label {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-hint,
 .pos-foot {
   margin: 0.6rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -640,7 +640,7 @@ export default {
   border-radius: 0.45rem;
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -654,13 +654,13 @@ export default {
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--c-positive) 7%, transparent);
   color: var(--c-positive-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .pos-paid p {
   margin: 0.2rem 0 0;
   color: var(--c-positive);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-invoice__actions {
@@ -673,7 +673,7 @@ export default {
 
 .pos-invoice__hint {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-empty {
@@ -686,7 +686,7 @@ export default {
   border-radius: 0.6rem;
   color: var(--c-text-faint);
   text-align: center;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-empty p {
@@ -707,7 +707,7 @@ export default {
   padding-top: 0.55rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-session strong {
@@ -716,7 +716,7 @@ export default {
 
 .pos-session small {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-foot {
@@ -727,7 +727,7 @@ export default {
   flex-wrap: wrap;
   margin-top: var(--space-4);
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .pos-foot a {
@@ -745,13 +745,13 @@ export default {
 
 .pos-invalid h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .pos-invalid p {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 899px) {
@@ -760,7 +760,7 @@ export default {
   }
 
   .pos-amount__value {
-    font-size: 1.8rem;
+    font-size: var(--fs-2xl);
   }
 }
 </style>

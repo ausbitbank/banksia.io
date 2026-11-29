@@ -107,7 +107,7 @@ export default {
 
 .ui-table__caption {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -126,7 +126,7 @@ export default {
 .ui-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -134,7 +134,7 @@ export default {
   padding: 0.48rem 0.75rem;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-align: left;
@@ -179,7 +179,7 @@ export default {
   gap: 0.35rem;
   padding: var(--space-5) var(--space-4);
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -187,7 +187,7 @@ export default {
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

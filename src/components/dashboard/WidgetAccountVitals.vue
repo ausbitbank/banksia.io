@@ -150,7 +150,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -187,14 +187,14 @@
 
 .dw-vitals__label {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-vitals__value {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -246,7 +246,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 7%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -273,7 +273,7 @@
 
 .dw-vitals__hint {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -300,13 +300,13 @@
 
 .dw-vitals__budget dt {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-vitals__budget dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -315,7 +315,7 @@
   flex-direction: column;
   gap: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 

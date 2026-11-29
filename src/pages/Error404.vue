@@ -93,7 +93,7 @@ export default {
 
 .not-found-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -109,7 +109,7 @@ export default {
   margin: 0 auto 1rem;
   max-width: 52ch;
   color: var(--c-text-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -127,13 +127,13 @@ export default {
 .not-found-hint {
   margin: 0.45rem 0 0;
   color: var(--c-warning);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .not-found-examples {
   margin: 0.5rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -148,7 +148,7 @@ export default {
   gap: 0.4rem 1rem;
   flex-wrap: wrap;
   margin-top: 1.1rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 

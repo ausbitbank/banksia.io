@@ -373,7 +373,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
   border-radius: var(--radius-sm);
   color: var(--c-warning);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .hbd-grid {
@@ -391,7 +391,7 @@ export default {
 .hbd-copy p {
   margin: 0 0 0.65rem;
   color: var(--c-text-subtle);
-  font-size: 0.81rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -401,7 +401,7 @@ export default {
 
 .hbd-apr {
   color: var(--c-positive);
-  font-size: 2rem;
+  font-size: var(--fs-3xl);
   font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -409,7 +409,7 @@ export default {
 
 .hbd-apr span {
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.05em;
 }
 
@@ -428,13 +428,13 @@ export default {
 
 .hbd-facts__row dt {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .hbd-facts__row dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -446,13 +446,13 @@ export default {
   gap: 0.3rem;
   margin: 0.7rem 0 0 !important;
   color: var(--c-text-faint) !important;
-  font-size: 0.72rem !important;
+  font-size: var(--fs-2xs) !important;
 }
 
 .hbd-link {
   display: inline-block;
   color: var(--c-link);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -475,21 +475,21 @@ export default {
 .hbd-get-item h3 {
   margin: 0 0 0.25rem;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .hbd-get-item p {
   margin: 0 0 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
 .hbd-get-item a {
   display: block;
   color: var(--c-link);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }

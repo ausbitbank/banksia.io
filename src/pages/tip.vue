@@ -276,14 +276,14 @@ export default {
 .tip-state__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
 }
 
 .tip-state__copy {
   max-width: 46ch;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -299,7 +299,7 @@ export default {
 .tip-eyebrow {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -342,7 +342,7 @@ export default {
   max-width: 62ch;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -364,7 +364,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -386,14 +386,14 @@ export default {
   min-height: 44px;
   padding: 0 1.2rem;
   border-radius: var(--radius-pill);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   box-shadow: var(--shadow-card);
 }
 
 .tip-hero__secondary {
   color: var(--c-warning-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -410,7 +410,7 @@ export default {
   max-width: 62ch;
   margin: 0.7rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -451,7 +451,7 @@ export default {
 .tip-lightning__title {
   margin: 0.2rem 0 0.45rem;
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -459,7 +459,7 @@ export default {
 .tip-lightning__lede {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -477,7 +477,7 @@ export default {
   align-items: flex-start;
   gap: 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -485,7 +485,7 @@ export default {
   flex: none;
   margin-top: 1px;
   color: var(--c-warning);
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .tip-lightning__facts strong {
@@ -520,7 +520,7 @@ export default {
 .tip-dialog-card__title {
   margin: 0.15rem 0 0;
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -533,7 +533,7 @@ export default {
 .tip-dialog-card__lede {
   margin: 0 0 0.55rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -543,7 +543,7 @@ export default {
   gap: 0.35rem;
   margin: 0 0 0.6rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -559,7 +559,7 @@ export default {
 
 .tip-dialog-card__body :deep(.q-item__label--caption) {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -585,7 +585,7 @@ export default {
   }
 
   .tip-hero__title {
-    font-size: 1.55rem;
+    font-size: var(--fs-xl);
   }
 
   .tip-cta.q-btn {

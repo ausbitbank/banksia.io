@@ -107,7 +107,7 @@
   background: color-mix(in srgb, var(--c-text) 5%, transparent);
   color: var(--c-text-subtle);
   font-family: monospace;
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
 }
 
 .command-palette__results {
@@ -119,7 +119,7 @@
 .command-palette__group {
   padding: 0.5rem 0.95rem 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -170,7 +170,7 @@
 .command-result__label {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -179,7 +179,7 @@
 .command-result__description {
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -199,7 +199,7 @@
   gap: 0.5rem;
   padding: 1.2rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .command-palette__footer {
@@ -209,7 +209,7 @@
   flex-wrap: wrap;
   padding: 0.5rem 0.95rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .command-palette__footer span {
@@ -369,6 +369,7 @@ export const COMMANDS = [
   { label: 'Muted posts', category: 'Explore', description: 'Posts hidden by your local moderation policy', icon: 'visibility_off', path: '/muted', keywords: 'muted hidden moderation filtered' },
   { label: 'Communities', category: 'Explore', featured: true, description: 'Discover Hive communities by topic and activity', icon: 'forum', path: '/communities', keywords: 'community communities discover browse directory join subscribe' },
   { label: 'Blogs', category: 'Explore', featured: true, description: 'Clean reading pages at username.banksia.io', icon: 'rss_feed', path: '/blogs', keywords: 'blogs blog reading pages claim host custom domain' },
+  { label: 'Vault relays', category: 'Explore', description: 'Run your own relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay relay node managed provider offline grants self-host' },
   { label: 'Short posts', category: 'Explore', featured: true, description: 'Snaps, Waves, Threads, D.Buzz and Moments', icon: 'bolt', path: '/shorts', keywords: 'microblog snaps waves threads dbuzz moments short' },
   { label: 'Snaps', category: 'Explore', description: 'PeakD image-first short posts', icon: 'bolt', path: '/shorts/snaps', keywords: 'snaps peakd images short' },
   { label: 'Waves', category: 'Explore', description: 'Ecency short-post timeline', icon: 'waves', path: '/shorts/waves', keywords: 'waves ecency short' },
@@ -413,6 +414,8 @@ export const COMMANDS = [
   { label: 'Moderation', category: 'Settings', description: 'Local moderation policy and overrides', icon: 'shield', path: '/settings/moderation', keywords: 'moderation muted blocked policy filters' },
   { label: 'Blog settings', category: 'Settings', description: 'Claim or customise your username.banksia.io page', icon: 'web', path: '/settings/blog', keywords: 'blog settings claim domain theme reading page' },
   { label: 'Vault dashboard', category: 'Settings', description: 'Membership payments, grants and reader keys', icon: 'lock', path: '/settings/blog/vault', keywords: 'vault dashboard membership payments grants creator' },
+  { label: 'Vault relays', category: 'Settings', description: 'Self-host a relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay self-host managed provider offline grants' },
+  { label: 'Offer a relay service', category: 'Settings', description: 'Publish a managed relay listing on Hive Open Market', icon: 'campaign', path: '/settings/relay-provider', keywords: 'relay provider listing operator service publish hom' },
   { label: 'About Banksia', category: 'Settings', description: 'Name, mark, source and credits', icon: 'help_outline', path: '/about', keywords: 'about info source credits license' }
 ]
 
@@ -745,6 +748,3 @@ export default {
   }
 }
 </script>
-  { label: 'Vault relays', category: 'Explore', description: 'Run your own relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay relay node managed provider offline grants self-host' },
-  { label: 'Vault relays', category: 'Settings', description: 'Self-host a relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay self-host managed provider offline grants' },
-  { label: 'Offer a relay service', category: 'Settings', description: 'Publish a managed relay listing on Hive Open Market', icon: 'campaign', path: '/settings/relay-provider', keywords: 'relay provider listing operator service publish hom' },

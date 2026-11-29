@@ -80,7 +80,7 @@
   width: 2rem;
   padding-top: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-align: right;
 }
@@ -105,7 +105,7 @@
 
 .health-witness__title a {
   color: var(--c-text);
-  font-size: 0.83rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -115,7 +115,7 @@
 }
 
 .health-witness__badge {
-  font-size: 0.56rem;
+  font-size: var(--fs-2xs);
 }
 
 .health-witness__meta {
@@ -123,7 +123,7 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.65rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .health-witness__warnings {
@@ -134,7 +134,7 @@
   padding: 0;
   list-style: none;
   color: var(--c-warning-soft);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .health-witness__warnings li::before {

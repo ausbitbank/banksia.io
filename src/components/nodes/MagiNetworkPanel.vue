@@ -101,7 +101,7 @@
 
 .magi-panel__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -109,7 +109,7 @@
 .magi-panel__title {
   margin: 0.2rem 0 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -117,7 +117,7 @@
   max-width: 70ch;
   margin: 0.25rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -147,14 +147,14 @@
 
 .magi-panel__stats span {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .magi-panel__stats strong {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -169,7 +169,7 @@
 
 .magi-panel__stats small {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -184,13 +184,13 @@
 .magi-panel__version {
   display: block;
   color: var(--c-text-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .magi-panel__peer {
   color: var(--c-text-muted);
   font-family: monospace;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .magi-panel__footer {

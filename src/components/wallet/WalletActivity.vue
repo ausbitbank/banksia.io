@@ -124,7 +124,7 @@
 
 .wallet-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -142,7 +142,7 @@
 .wallet-card__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -180,7 +180,7 @@
 .wallet-activity__count {
   margin-left: auto;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -202,7 +202,7 @@
   gap: 0.45rem;
   padding: 1.4rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -210,7 +210,7 @@
   margin: 0;
   padding: 0.5rem 0.8rem 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -229,7 +229,7 @@
   padding: 0.5rem 0.9rem 0.6rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-activity__more {

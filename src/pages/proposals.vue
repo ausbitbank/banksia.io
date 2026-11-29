@@ -469,27 +469,27 @@ export default {
 }
 
 .funding-stat__label {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--c-text-subtle);
 }
 
 .funding-stat__value {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .funding-stat__value span {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--c-text-muted);
 }
 
 .funding-stat__hint {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--c-text-faint);
 }
 
@@ -504,7 +504,7 @@ export default {
 .proposals-count {
   min-height: 1.4em;
   margin: var(--space-2) 0 var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-subtle);
   text-align: center;
 }
@@ -537,7 +537,7 @@ export default {
 .proposal-section__note {
   margin: 0 0 var(--space-3);
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .proposal-section__more {

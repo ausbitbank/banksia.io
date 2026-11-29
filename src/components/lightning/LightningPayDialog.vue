@@ -770,7 +770,7 @@ export default {
 
 .lightning-eyebrow {
   color: var(--c-warning);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -778,7 +778,7 @@ export default {
 .lightning-pay__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -793,7 +793,7 @@ export default {
 .lightning-pay__lede {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -802,7 +802,7 @@ export default {
   align-items: flex-start;
   gap: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -832,7 +832,7 @@ export default {
   border: 0;
   background: transparent;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   cursor: pointer;
 }
 
@@ -859,14 +859,14 @@ export default {
 
 .lightning-pay__invoice-label {
   color: var(--c-warning);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .lightning-pay__invoice-value {
   color: var(--c-warning-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -876,7 +876,7 @@ export default {
   justify-content: space-between;
   gap: 0.5rem;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-pay__summary-row strong {
@@ -886,7 +886,7 @@ export default {
 
 .lightning-pay__summary-row small {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-pay__summary-row--total {
@@ -903,7 +903,7 @@ export default {
   display: flex;
   gap: 0.5rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -934,14 +934,14 @@ export default {
 
 .lightning-pay__amount-label {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .lightning-pay__spend-hint {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-pay__spend-hint strong {
@@ -953,7 +953,7 @@ export default {
   align-items: flex-start;
   gap: 0.3rem;
   color: var(--c-warning-soft);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -978,14 +978,14 @@ export default {
 
 .lightning-pay__asset-label {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .lightning-pay__balance {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-pay__balance strong {
@@ -1001,7 +1001,7 @@ export default {
   border-radius: 0.45rem;
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -1010,7 +1010,7 @@ export default {
   align-items: flex-start;
   gap: 0.35rem;
   color: var(--c-warning);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -1023,13 +1023,13 @@ export default {
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--c-positive) 7%, transparent);
   color: var(--c-positive-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .lightning-pay__queued p {
   margin: 0.2rem 0 0;
   color: var(--c-positive);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -1038,7 +1038,7 @@ export default {
   flex-direction: column;
   gap: 0.2rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 </style>

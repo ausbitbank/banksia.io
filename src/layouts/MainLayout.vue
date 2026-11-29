@@ -206,7 +206,7 @@
   gap: 9px;
   max-width: 100%;
   color: var(--q-primary);
-  font-size: 1.22rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -261,7 +261,7 @@
   border-radius: 999px;
   background: var(--c-primary);
   color: var(--c-on-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
@@ -281,7 +281,7 @@
 }
 
 .site-toolbar__cta-label {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -351,14 +351,14 @@
   background: var(--c-overlay-weak);
   color: var(--c-text-faint);
   font-family: monospace;
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
 }
 
 .site-nav__heading {
   padding: var(--space-3) var(--space-4) var(--space-1);
   min-height: 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.07em;
   line-height: 1.3;
@@ -409,7 +409,7 @@
   margin-top: 1px;
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -424,7 +424,7 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -451,7 +451,7 @@
 
 .site-nav__footer-tag {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .command-trigger {
@@ -464,7 +464,7 @@
   border-radius: var(--radius-pill);
   background: var(--c-overlay-weak);
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-transform: none;
 }
 
@@ -486,9 +486,9 @@
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
   background: var(--c-overlay-weak);
-  color: var(--c-text-faint);
+  color: var(--c-text-subtle);
   font-family: monospace;
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

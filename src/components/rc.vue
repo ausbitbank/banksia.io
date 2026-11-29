@@ -214,7 +214,7 @@ export default {
 
 .rc__value {
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
@@ -228,7 +228,7 @@ export default {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -250,7 +250,7 @@ export default {
   align-items: center;
   gap: 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -276,7 +276,7 @@ export default {
 
 .rc__full-title {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -288,7 +288,7 @@ export default {
 .rc__full-legend {
   margin-top: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .rc__budget {
@@ -314,14 +314,14 @@ export default {
 
 .rc__budget-value {
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .rc__budget-label {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -329,7 +329,7 @@ export default {
 .rc__note {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -342,7 +342,7 @@ export default {
 
 .rc__action {
   border-radius: var(--radius-pill);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -370,7 +370,7 @@ export default {
 
 .rc-dialog__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -378,7 +378,7 @@ export default {
 .rc-dialog__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 

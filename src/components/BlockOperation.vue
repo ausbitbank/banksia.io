@@ -426,13 +426,13 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: monospace;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .block-op__weight,
 .block-op__amount {
   font-family: monospace;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .block-op__summary {
@@ -444,7 +444,7 @@ export default {
   gap: 0.25rem 0.35rem;
   line-height: 1.45;
   color: var(--c-text-soft);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .block-op__summary a {
@@ -476,11 +476,11 @@ export default {
 
   .block-op__type {
     max-width: 6.5rem;
-    font-size: 0.62rem;
+    font-size: var(--fs-2xs);
   }
 
   .block-op__summary {
-    font-size: 0.8rem;
+    font-size: var(--fs-xs);
   }
 }
 </style>

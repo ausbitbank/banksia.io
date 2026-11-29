@@ -207,7 +207,7 @@
   align-items: center;
   margin-bottom: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .subscribe-crumb a {
@@ -222,7 +222,7 @@
 .subscribe-kicker {
   margin: 0 0 0.45rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -234,7 +234,7 @@
   gap: 0.5rem;
   margin-bottom: 0.55rem;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .subscribe-author strong {
@@ -262,13 +262,13 @@
 
 .subscribe-subtitle {
   margin: 0 0 0.8rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 
 .subscribe-muted {
   margin: 0.4rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -295,7 +295,7 @@
 
 .subscribe-price {
   margin: 0;
-  font-size: 1.7rem;
+  font-size: var(--fs-2xl);
   font-weight: 700;
 }
 
@@ -304,7 +304,7 @@
   border: 1px solid var(--c-border);
   border-radius: 999px;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -312,7 +312,7 @@
 .subscribe-includes {
   margin: 1.2rem 0 0.5rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -325,7 +325,7 @@
   padding: 0;
   list-style: none;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -350,7 +350,7 @@
 .subscribe-label {
   margin: 0 0 0.5rem;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -358,7 +358,7 @@
   margin: 0;
   padding-left: 1.2rem;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -394,7 +394,7 @@
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .subscribe-mode__copy strong {
@@ -403,13 +403,13 @@
 
 .subscribe-mode__copy span {
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .subscribe-mode__price {
   margin-left: auto;
   flex: none;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -418,7 +418,7 @@
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .subscribe-note--warning {
@@ -442,7 +442,7 @@
   align-items: flex-start;
   margin-top: 0.9rem;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -461,13 +461,13 @@
 .subscribe-error {
   margin: 0.8rem 0 0;
   color: var(--c-warning);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .subscribe-details {
   margin-top: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .subscribe-details summary {
@@ -502,13 +502,13 @@
   border-radius: 4px;
   background: var(--c-surface-2);
   color: var(--c-text);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .subscribe-restore {
   margin-top: 1.2rem;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .subscribe-restore a {

@@ -61,7 +61,7 @@ export default {
   flex: none;
   max-width: 45%;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.01em;
   overflow-wrap: anywhere;
@@ -72,7 +72,7 @@ export default {
   min-width: 0;
   margin: 0;
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;

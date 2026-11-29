@@ -60,7 +60,7 @@ export default {
 .ui-empty__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -68,7 +68,7 @@ export default {
   max-width: 520px;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 </style>

@@ -82,7 +82,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 6%, transparent);
   color: var(--c-link-hover);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 

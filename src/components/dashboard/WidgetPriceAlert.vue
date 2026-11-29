@@ -107,7 +107,7 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-pa__body {
@@ -138,14 +138,14 @@
 
 .dw-pa__label {
   color: var(--c-text-subtle);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-pa__price {
   color: var(--c-text);
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -153,7 +153,7 @@
 
 .dw-pa__btc {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -162,7 +162,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -202,7 +202,7 @@
 
 .dw-pa__facts dt {
   color: var(--c-text-subtle);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -210,7 +210,7 @@
 .dw-pa__facts dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -218,7 +218,7 @@
 .dw-pa__hint {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
   line-height: 1.3;
 }
@@ -231,7 +231,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

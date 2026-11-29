@@ -84,14 +84,14 @@
 .dw-wallet__label {
   display: block;
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-wallet__total {
   color: var(--c-text);
-  font-size: 1.55rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -102,7 +102,7 @@
   gap: 0.15rem;
   padding: 0.16rem 0.5rem;
   border-radius: var(--radius-pill);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -141,7 +141,7 @@
 
 .dw-wallet__row dt {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -156,14 +156,14 @@
 
 .dw-wallet__amount {
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .dw-wallet__usd {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -181,12 +181,12 @@
   display: block;
   margin-top: 0.1rem;
   color: var(--c-text-soft);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-wallet__reward-usd {
   color: var(--c-link-hover);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -195,7 +195,7 @@
 .dw-wallet__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 </style>
 

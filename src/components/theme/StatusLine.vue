@@ -15,7 +15,7 @@
   margin: 0 auto;
   padding: 0.35rem 1rem 0;
   color: var(--skin-muted, var(--c-text-muted));
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   text-align: center;
 }

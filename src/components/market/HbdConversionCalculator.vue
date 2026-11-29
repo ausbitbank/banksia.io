@@ -214,14 +214,14 @@ export default {
 
 .hbd-converter__result-label {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .hbd-converter__result-value {
   color: var(--c-text);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -230,7 +230,7 @@ export default {
 
 .hbd-converter__result-usd {
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .hbd-converter__meta {
@@ -248,13 +248,13 @@ export default {
 
 .hbd-converter__meta-row dt {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .hbd-converter__meta-row dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
 }
@@ -265,7 +265,7 @@ export default {
   gap: 0.3rem;
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -278,7 +278,7 @@ export default {
   flex-wrap: wrap;
   gap: 0.4rem 0.9rem;
   margin-top: 0.7rem;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 

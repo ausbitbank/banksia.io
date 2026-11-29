@@ -295,7 +295,7 @@
 
 .home-market-row__symbol {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -306,7 +306,7 @@
 .home-market-row__coin {
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -340,7 +340,7 @@
 
 .home-market-row__price {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -349,7 +349,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.1rem;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -371,7 +371,7 @@
   flex-wrap: wrap;
   padding: 0.35rem 0.8rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .home-market__footer-links {
@@ -412,7 +412,7 @@
   justify-content: space-between;
   margin-top: 0.35rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -425,7 +425,7 @@
 
 .home-market-settings__note {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -462,7 +462,7 @@
   background: transparent;
   color: var(--c-text-soft);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -486,7 +486,7 @@
   width: 4.2rem;
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;

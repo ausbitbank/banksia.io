@@ -185,7 +185,7 @@
 .dw-settings__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -206,14 +206,14 @@
 .dw-settings__hint {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
 .dw-settings__empty {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .dw-settings__actions {

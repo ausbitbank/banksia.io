@@ -375,7 +375,7 @@
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -393,7 +393,7 @@
   max-width: 70ch;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.94rem;
+  font-size: var(--fs-base);
   line-height: 1.55;
 }
 
@@ -416,7 +416,7 @@
 
 .theme-section__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -424,7 +424,7 @@
   max-width: 70ch;
   margin: 0.2rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -536,7 +536,7 @@
 }
 
 .theme-card__name {
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -550,7 +550,7 @@
   border: 1px solid var(--c-border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -558,7 +558,7 @@
 
 .theme-card__mood {
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -587,7 +587,7 @@
   border-radius: var(--radius-pill);
   background: var(--c-primary);
   color: var(--c-on-primary);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
 }
 
@@ -613,14 +613,14 @@
 }
 
 .theme-option__label {
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .theme-option__hint {
   margin-top: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -680,7 +680,7 @@
 .theme-adopted__mood {
   display: block;
   color: var(--preview-muted, var(--c-text-muted));
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .theme-signin-hint {
@@ -688,7 +688,7 @@
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .theme-section--profile {

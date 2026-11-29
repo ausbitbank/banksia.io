@@ -1770,7 +1770,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -1796,7 +1796,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 8%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .compose-reminder {
@@ -1810,7 +1810,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-link) 8%, transparent);
   color: var(--c-link-hover);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .compose-reminder__body {
@@ -1823,12 +1823,12 @@
 
 .compose-reminder__body strong {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .compose-reminder__body span {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-reminder__actions {
@@ -1877,7 +1877,7 @@
 }
 
 .compose-title :deep(.q-field__control) {
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -1890,7 +1890,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-link) 6%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-write {
@@ -1932,7 +1932,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-link) 6%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -1948,7 +1948,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-editor-wrap {
@@ -1966,7 +1966,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-bg-deep) 88%, transparent);
   color: var(--c-link-hover);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   pointer-events: none;
 }
@@ -1979,7 +1979,7 @@
   flex: none;
   padding: 0 0.35rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-textarea {
@@ -1995,7 +1995,7 @@
   background: var(--c-drawer);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.94rem;
+  font-size: var(--fs-base);
   line-height: 1.65;
   tab-size: 2;
 }
@@ -2017,7 +2017,7 @@
 
 .compose-preview__title {
   margin: 0 0 0.6rem;
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   line-height: 1.3;
 }
 
@@ -2026,7 +2026,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .compose-editor__footer {
@@ -2038,7 +2038,7 @@
   padding: 0.55rem 1rem 0.7rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-guidance {
@@ -2078,7 +2078,7 @@
 .compose-pill {
   padding: 0.1rem 0.45rem;
   border-radius: var(--radius-pill);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2132,14 +2132,14 @@
 
 .compose-checklist__label {
   color: var(--c-text-soft);
-  font-size: 0.77rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.35;
 }
 
 .compose-checklist__detail {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2149,7 +2149,7 @@
   margin: 0.15rem 0 0 -0.35rem;
   padding: 0 0.35rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-checklist__dismiss:hover,
@@ -2164,7 +2164,7 @@
   gap: 0.4rem;
   margin: -0.35rem 0 0.7rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-publish {
@@ -2189,7 +2189,7 @@
 .compose-hint {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.69rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -2214,7 +2214,7 @@
   gap: 0.35rem;
   margin-top: 0.5rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -2231,7 +2231,7 @@
   gap: 0.3rem;
   margin-top: 0.55rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2258,7 +2258,7 @@
   border-left: 3px solid var(--c-warning);
   background: color-mix(in srgb, var(--c-warning) 8%, transparent);
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -2295,7 +2295,7 @@
 
 .compose-community-selected__name {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-community-card {
@@ -2331,13 +2331,13 @@
 
 .compose-community-card__title {
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .compose-community-card__name {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-community-card__meta {
@@ -2346,7 +2346,7 @@
   gap: 0.4rem;
   flex-wrap: wrap;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-community-pick__tag {
@@ -2354,7 +2354,7 @@
   border-radius: 999px;
   background: var(--c-primary);
   color: var(--c-on-primary);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2364,7 +2364,7 @@
   border: 1px solid color-mix(in srgb, var(--c-link) 35%, transparent);
   border-radius: 999px;
   color: var(--c-link-hover);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-community-card__about {
@@ -2372,7 +2372,7 @@
   margin: 0.15rem 0 0;
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -2384,7 +2384,7 @@
   gap: 0.2rem;
   flex: none;
   color: var(--c-link-hover);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -2435,7 +2435,7 @@
   align-items: center;
   gap: 0.15rem;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   text-align: center;
 }
 
@@ -2446,14 +2446,14 @@
 
 .compose-cover__label {
   color: var(--c-text-soft);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
 .compose-cover__meta {
   margin: 0.1rem 0 0.35rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -2479,7 +2479,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 7%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -2537,7 +2537,7 @@
 
 .compose-review__row dt {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2546,7 +2546,7 @@
 .compose-review__row dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2572,7 +2572,7 @@
   background: var(--c-code-bg);
   color: var(--c-text-soft);
   font-family: var(--font-mono, monospace);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -2613,14 +2613,14 @@
 
 .compose-setting__label {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .compose-setting__hint {
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.69rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -2653,7 +2653,7 @@
 
 .compose-help__list dt {
   color: var(--c-link-hover);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-help__list dt code {
@@ -2663,7 +2663,7 @@
 .compose-help__list dd {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -2766,13 +2766,13 @@
 .compose-topics-order__index {
   width: 1.2rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-align: right;
 }
 
 .compose-topics-order__tag {
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -2819,7 +2819,7 @@
   background: transparent;
   color: var(--c-text-soft);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -2833,7 +2833,7 @@
 .compose-outline__level {
   flex: none;
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
 }
 
@@ -2867,7 +2867,7 @@
 .compose-emoji__label {
   margin-bottom: 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -2884,7 +2884,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 2%, transparent);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   line-height: 1;
   cursor: pointer;
 }
@@ -2945,7 +2945,7 @@
 .compose-history__time {
   margin-top: 0.15rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-snippets__list,
@@ -2974,7 +2974,7 @@
 
 .compose-snippet__name {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -2983,7 +2983,7 @@
   overflow: hidden;
   margin-top: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.69rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
   white-space: pre-wrap;
   -webkit-line-clamp: 2;
@@ -2999,7 +2999,7 @@
 
 .compose-template-group__title {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -3008,7 +3008,7 @@
 .compose-published__text {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -3019,7 +3019,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   overflow-wrap: anywhere;
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-published__link a {
@@ -3056,7 +3056,7 @@
 
 .compose-upload-status {
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-upload-error {
@@ -3064,7 +3064,7 @@
   align-items: flex-start;
   gap: 0.35rem;
   color: var(--c-negative);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -3080,7 +3080,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -3136,7 +3136,7 @@
 .compose-upload-item__name {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3147,7 +3147,7 @@
   flex-wrap: wrap;
   gap: 0.15rem 0.45rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-upload-item__progress {
@@ -3194,7 +3194,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3202,14 +3202,14 @@
 .compose-upload-recent__meta {
   flex: none;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
 .compose-upload-recent__action {
   flex: none;
   color: var(--c-link);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -3237,7 +3237,7 @@
   color: var(--c-text-subtle);
   cursor: pointer;
   font: inherit;
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   text-align: left;
 }
 
@@ -3282,7 +3282,7 @@
 
 .compose-source__label {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-source__label--wrap {
@@ -3293,7 +3293,7 @@
   display: block;
   overflow: hidden;
   color: var(--c-link-hover);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3355,7 +3355,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-warning,
@@ -3363,7 +3363,7 @@
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.69rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-warning {
@@ -3455,7 +3455,7 @@
   display: block;
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3464,7 +3464,7 @@
 .compose-draft__meta {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .compose-drafts__actions {
@@ -3494,7 +3494,7 @@
 .compose-confirm__text {
   margin: 0.5rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 

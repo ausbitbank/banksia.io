@@ -193,7 +193,7 @@ export default {
   overflow: hidden;
   color: var(--c-text-faint);
   font-family: monospace;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -213,7 +213,7 @@ export default {
 .perf-panel__title {
   margin: 0 0 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -224,7 +224,7 @@ export default {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.22rem 0.7rem;
   margin: 0;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .perf-panel__facts div {
@@ -258,7 +258,7 @@ export default {
   gap: 0.4rem;
   min-width: 0;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .perf-panel__nodes li.is-active {
@@ -288,7 +288,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-link) 40%, transparent);
   border-radius: var(--radius-pill);
   color: var(--c-link-hover);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .perf-panel__chip--warn {
@@ -299,7 +299,7 @@ export default {
 .perf-panel__chunks summary {
   color: var(--c-text-subtle);
   cursor: pointer;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .perf-panel__chunks ol {
@@ -307,7 +307,7 @@ export default {
   padding-left: 1.1rem;
   color: var(--c-text-subtle);
   font-family: monospace;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .perf-panel__chunks li {
@@ -329,7 +329,7 @@ export default {
   gap: 0.4rem;
   flex-wrap: wrap;
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .perf-panel__foot code {

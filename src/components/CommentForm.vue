@@ -115,14 +115,14 @@
 }
 
 .comment-form__title {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .comment-form__context {
   margin-top: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -150,7 +150,7 @@
   margin-left: auto;
   padding: 0 0.3rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .comment-form__textarea {
@@ -166,7 +166,7 @@
   background: var(--c-drawer);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   line-height: 1.65;
 }
 
@@ -182,7 +182,7 @@
   flex-wrap: wrap;
   padding: 0.35rem 0.15rem 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .comment-form__preview {
@@ -208,7 +208,7 @@
 
 .comment-form__auth {
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

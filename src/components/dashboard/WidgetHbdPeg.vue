@@ -136,7 +136,7 @@
 
 .dw-hbd__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -144,7 +144,7 @@
 .dw-hbd__title {
   margin: 0.05rem 0 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -162,7 +162,7 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-hbd__peg {
@@ -180,14 +180,14 @@
 .dw-hbd__label {
   display: block;
   color: var(--c-text-subtle);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-hbd__peg-price {
   color: var(--c-text);
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -196,7 +196,7 @@
 .dw-hbd__peg-badge {
   padding: 0.14rem 0.5rem;
   border-radius: var(--radius-pill);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -241,7 +241,7 @@
 
 .dw-hbd__stats dt {
   color: var(--c-text-subtle);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -249,7 +249,7 @@
 .dw-hbd__stats dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -257,13 +257,13 @@
 .dw-hbd__hint {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
 .dw-hbd__status {
   display: block;
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -316,14 +316,14 @@
 
 .dw-hbd__projection-values strong {
   color: var(--c-positive);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .dw-hbd__projection-values span {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-hbd__haircut {
@@ -332,7 +332,7 @@
   gap: 0.3rem;
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 

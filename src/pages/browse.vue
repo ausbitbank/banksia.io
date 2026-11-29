@@ -104,7 +104,7 @@
 .browse-head__subtitle {
   margin: 0.35rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .browse-head__tag {
@@ -132,7 +132,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-decoration: none;
   white-space: nowrap;
 }

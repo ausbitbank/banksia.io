@@ -322,7 +322,7 @@ export default {
   background: transparent;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   cursor: pointer;
 }
 
@@ -385,7 +385,7 @@ export default {
 .connections-count {
   margin: 0.75rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-align: center;
 }
 

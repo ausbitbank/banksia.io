@@ -126,7 +126,7 @@
 .vote-calculator__intro p {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -165,21 +165,21 @@
 
 .vote-calculator__result > span {
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .vote-calculator__result strong {
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .vote-calculator__result small {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .vote-calculator__outcome {
@@ -191,7 +191,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 7%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -204,7 +204,7 @@
 .vote-calculator__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 

@@ -260,7 +260,7 @@
   align-items: center;
   margin-bottom: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .subs-crumb a {
@@ -275,7 +275,7 @@
 .subs-kicker {
   margin: 0 0 0.25rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -290,12 +290,12 @@
 .subs-muted {
   margin: 0.4rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
 .subs-muted--small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .subs-state {
@@ -304,7 +304,7 @@
   gap: 0.5rem;
   padding: 1.2rem;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
@@ -315,13 +315,13 @@
 .subs-state h2,
 .subs-state h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 
 .subs-state p {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .subs-banner {
@@ -329,7 +329,7 @@
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .subs-banner--ok {
@@ -342,7 +342,7 @@
 
 .subs-section-title {
   margin: 1.6rem 0 0.6rem;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .subs-list {
@@ -367,7 +367,7 @@
 
 .subs-item-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .subs-item-title a {
@@ -379,7 +379,7 @@
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
   border: 1px solid var(--c-border);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -402,9 +402,9 @@
   margin: 0.75rem 0 0;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--c-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--c-surface-2);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
@@ -435,20 +435,20 @@
 
 .subs-facts dt {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .subs-facts dd {
   margin: 0.2rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .subs-tx {
   margin: 0.7rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -471,7 +471,7 @@
 .subs-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .subs-table th,
@@ -485,7 +485,7 @@
 
 .subs-table th {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -523,19 +523,19 @@
 
 .subs-import-label {
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .subs-import input[type='file'] {
   max-width: 230px;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .subs-error {
   margin: 0.6rem 0 0;
   color: var(--c-warning);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .subs-visually-hidden {

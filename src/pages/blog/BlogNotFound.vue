@@ -19,7 +19,7 @@
 .blog-not-found__code {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   letter-spacing: 0.3em;
   color: var(--c-text-faint);
 }

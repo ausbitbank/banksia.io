@@ -31,7 +31,7 @@
   gap: 0.7rem;
   padding: 0.75rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 

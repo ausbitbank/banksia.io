@@ -681,14 +681,14 @@ export default {
 
 .community-index-stat__label {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .community-index-stat__value {
   color: var(--c-text);
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -696,7 +696,7 @@ export default {
 
 .community-index-stat__hint {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -724,7 +724,7 @@ export default {
 .community-index-shelf__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.98rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -765,13 +765,13 @@ export default {
 .community-index-filter__hint {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
 .community-index-filter__hint code {
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .community-index-chips {
@@ -790,7 +790,7 @@ export default {
   background: transparent;
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   cursor: pointer;
 }
 
@@ -821,7 +821,7 @@ export default {
   background: transparent;
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -855,7 +855,7 @@ export default {
 .community-index-section__title {
   margin: 0.15rem 0 0;
   color: var(--c-text);
-  font-size: 1.08rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -864,7 +864,7 @@ export default {
   display: block;
   margin-top: 0.15rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -921,7 +921,7 @@ export default {
 .community-index-state p {
   margin: 0;
   max-width: 52ch;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -932,7 +932,7 @@ export default {
 .community-index-state__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -946,7 +946,7 @@ export default {
 
 .community-index-end {
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 1023px) {

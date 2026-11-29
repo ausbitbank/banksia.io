@@ -269,7 +269,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -289,7 +289,7 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   color: var(--c-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .tx-hero__subtitle a {
@@ -314,7 +314,7 @@
 
 .tx-hero__id-label {
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -322,7 +322,7 @@
 .tx-hero__id code {
   min-width: 0;
   color: var(--c-text-soft);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -357,13 +357,13 @@
 
 .tx-metric__label {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .tx-metric__value {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -379,7 +379,7 @@ a.tx-metric__value:visited {
 
 .tx-metric__mono {
   font-family: monospace;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   color: var(--c-text-soft);
 }
@@ -413,7 +413,7 @@ a.tx-metric__value:visited {
 .tx-op__label {
   padding-top: 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -439,13 +439,13 @@ a.tx-metric__value:visited {
 }
 
 .tx-signatures__title {
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .tx-signatures__hint {
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .tx-signature {
@@ -460,7 +460,7 @@ a.tx-metric__value:visited {
   flex: 1;
   min-width: 0;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -474,13 +474,13 @@ a.tx-metric__value:visited {
 }
 
 .tx-raw__title {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .tx-raw__hint {
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .tx-empty,
@@ -496,7 +496,7 @@ a.tx-metric__value:visited {
 
 .tx-state__title {
   margin: var(--space-2) 0 0;
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   line-height: 1.25;
 }
 
@@ -508,7 +508,7 @@ a.tx-metric__value:visited {
 
 .tx-state__id {
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -556,11 +556,11 @@ a.tx-metric__value:visited {
   }
 
   .tx-metric__value {
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
   }
 
   .tx-footer-nav .q-btn {
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
   }
 }
 </style>

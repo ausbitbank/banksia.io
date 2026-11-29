@@ -108,7 +108,7 @@ export default {
   gap: 0.35rem;
   margin: 0 0 0.35rem;
   color: var(--c-primary);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -125,7 +125,7 @@ export default {
   margin: 0.5rem 0 0;
   max-width: 62ch;
   color: var(--c-text-soft);
-  font-size: 0.94rem;
+  font-size: var(--fs-base);
   line-height: 1.55;
 }
 
@@ -137,7 +137,7 @@ export default {
   padding: 0;
   list-style: none;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-membership__benefits li {
@@ -168,7 +168,7 @@ export default {
   border-radius: 999px;
   background: var(--c-primary);
   color: var(--c-on-primary);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -179,7 +179,7 @@ export default {
 
 .blog-membership__link {
   color: var(--c-link);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-membership__price-card {
@@ -197,20 +197,20 @@ export default {
 
 .blog-membership__price {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
 .blog-membership__cadence {
   margin-top: 0.15rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-membership__note {
   margin-top: 0.5rem;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 640px) {

@@ -347,7 +347,7 @@ export default {
 
 .lightning-hero__eyebrow {
   color: var(--c-warning);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -366,7 +366,7 @@ export default {
   max-width: 68ch;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -395,18 +395,18 @@ export default {
 .lightning-link-banner strong {
   display: block;
   color: var(--c-warning-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .lightning-link-banner p {
   margin: 0.15rem 0 0.3rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-link-banner code {
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -423,7 +423,7 @@ export default {
 
 .lightning-account-bar__label {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -446,7 +446,7 @@ export default {
 .lightning-section-title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -459,7 +459,7 @@ export default {
 
 .lightning-login-hint {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-card {
@@ -475,14 +475,14 @@ export default {
 .lightning-card__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .lightning-card__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -491,7 +491,7 @@ export default {
   margin: 0;
   padding-left: 1.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -525,12 +525,12 @@ export default {
 .lightning-empty h2 {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .lightning-empty p {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 900px) {

@@ -177,7 +177,7 @@
 
 .dw-gov__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -185,7 +185,7 @@
 .dw-gov__title {
   margin: 0.05rem 0 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -203,7 +203,7 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-gov__budget {
@@ -227,14 +227,14 @@
 .dw-gov__label {
   display: block;
   color: var(--c-text-subtle);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-gov__big {
   color: var(--c-text);
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -242,7 +242,7 @@
 
 .dw-gov__big small {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
 }
 
@@ -252,7 +252,7 @@
 
 .dw-gov__value {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -276,13 +276,13 @@
 
 .dw-gov__facts dt {
   color: var(--c-text-faint);
-  font-size: 0.63rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-gov__facts dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -308,7 +308,7 @@
 
 .dw-gov__counts dt {
   color: var(--c-text-subtle);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -316,7 +316,7 @@
 .dw-gov__counts dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -341,7 +341,7 @@
 .dw-gov__section-title {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -349,7 +349,7 @@
 
 .dw-gov__section-count {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-gov__list {
@@ -372,7 +372,7 @@
 .dw-gov__subject {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -387,7 +387,7 @@
   align-self: start;
   padding: 0.08rem 0.38rem;
   border-radius: var(--radius-pill);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -406,7 +406,7 @@
   grid-column: 1 / -1;
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
 }
@@ -418,7 +418,7 @@
 .dw-gov__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-gov__vote {
@@ -442,7 +442,7 @@
   flex-direction: column;
   gap: 0.2rem;
   min-width: 0;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -450,7 +450,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 

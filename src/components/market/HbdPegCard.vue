@@ -82,7 +82,7 @@ export default {
 .hbd-peg__intro {
   margin: 0 0 0.4rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -101,7 +101,7 @@ export default {
 
 .hbd-peg__row dt {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .hbd-peg__row dd {
@@ -110,14 +110,14 @@ export default {
   gap: 0.35rem;
   margin: 0;
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .hbd-peg__premium {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 

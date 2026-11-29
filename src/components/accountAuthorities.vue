@@ -346,7 +346,7 @@ export default {
 
 .authorities__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -354,7 +354,7 @@ export default {
 .authorities__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -385,7 +385,7 @@ export default {
 .authorities__section-title {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -397,7 +397,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -442,7 +442,7 @@ export default {
   background: color-mix(in srgb, var(--c-shadow) 22%, transparent);
   color: var(--c-text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -452,7 +452,7 @@ export default {
   min-width: 0;
   overflow: hidden;
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -467,7 +467,7 @@ export default {
   flex: none;
   min-width: 1.4rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -479,7 +479,7 @@ export default {
 .authorities__none {
   padding: 0.25rem 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-style: italic;
 }
 
@@ -496,7 +496,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-warning) 32%, transparent);
   border-radius: var(--radius-sm);
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -511,7 +511,7 @@ export default {
   border-radius: var(--radius-pill);
   padding: 0 0.6rem;
   color: var(--c-link);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -535,7 +535,7 @@ export default {
 .authorities__editor-title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -556,7 +556,7 @@ export default {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

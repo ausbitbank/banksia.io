@@ -319,7 +319,7 @@ export default {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--c-primary);
   background: color-mix(in srgb, var(--c-primary) 12%, transparent);
 }
@@ -327,21 +327,21 @@ export default {
 .join-path__eyebrow,
 .join-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .join-path__title {
   margin: 0.15rem 0 0.35rem;
-  font-size: 1.08rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .join-path__copy {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -360,13 +360,13 @@ export default {
 
 .join-title {
   margin: 0.2rem 0 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
 .join-verified {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -404,7 +404,7 @@ export default {
 
 .join-provider__name {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -412,14 +412,14 @@ export default {
   display: inline-block;
   margin-top: 2px;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .join-provider__price {
   margin: var(--space-3) 0 var(--space-2);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -428,7 +428,7 @@ export default {
   display: inline-block;
   margin-left: 0.35rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
   vertical-align: middle;
 }
@@ -436,7 +436,7 @@ export default {
 .join-provider__copy {
   margin: 0 0 var(--space-3);
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -444,7 +444,7 @@ export default {
   display: grid;
   gap: 0.35rem;
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .join-provider__facts div {
@@ -479,7 +479,7 @@ export default {
 .join-note {
   margin: var(--space-3) 0 0;
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -496,7 +496,7 @@ export default {
 .join-card__copy {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -519,14 +519,14 @@ export default {
 
 .join-explain h3 {
   margin: 0 0 0.3rem;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .join-explain p {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 

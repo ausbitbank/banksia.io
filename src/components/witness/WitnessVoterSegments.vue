@@ -259,7 +259,7 @@ export default {
 
 .voter-segments__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -267,7 +267,7 @@ export default {
 .voter-segments__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -275,7 +275,7 @@ export default {
   margin: 0.25rem 0 0;
   max-width: 62ch;
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .voter-segments__controls {
@@ -302,7 +302,7 @@ export default {
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .voter-segments__state--error {
@@ -328,14 +328,14 @@ export default {
 .voter-segments__metric-value {
   display: block;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .voter-segments__metric-label {
   display: block;
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 .voter-segments__grid {
@@ -347,7 +347,7 @@ export default {
 
 .voter-segments__band-title {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   margin-bottom: 0.35rem;
@@ -363,7 +363,7 @@ export default {
   gap: var(--space-2);
   margin-bottom: 0.15rem;
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .voter-segments__top {
@@ -376,7 +376,7 @@ export default {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .voter-segments__top li {
@@ -412,7 +412,7 @@ export default {
 .voter-segments__note {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

@@ -322,7 +322,7 @@
 .settings-section__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -330,7 +330,7 @@
 .settings-section__hint {
   margin: 0.15rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -350,7 +350,7 @@
 .settings-vote__value {
   min-width: 48px;
   color: var(--c-text-soft);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -395,7 +395,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--c-text-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -431,7 +431,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .settings-total,
@@ -440,7 +440,7 @@
   align-items: center;
   gap: 0.3rem;
   margin-top: 0.5rem;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .settings-total {
@@ -469,7 +469,7 @@
 
 .settings-footer__note {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .settings-footer__actions {

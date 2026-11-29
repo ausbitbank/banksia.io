@@ -105,7 +105,7 @@
 .dw-ops__filters {
   margin-top: 0.15rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -138,7 +138,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--c-accent) 16%, transparent);
   color: var(--c-link-visited);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -159,14 +159,14 @@
 
 .dw-ops__label {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .dw-ops__summary {
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -175,7 +175,7 @@
 .dw-ops__time {
   flex: none;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   white-space: nowrap;
@@ -194,7 +194,7 @@
   flex-wrap: wrap;
   padding: 1.1rem 0.9rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .dw-ops__skeleton {

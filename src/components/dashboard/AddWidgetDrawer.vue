@@ -100,7 +100,7 @@
 .dw-drawer__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -119,7 +119,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 8%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -132,7 +132,7 @@
 .dw-drawer__group-title {
   margin: 0 0 0.25rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -181,7 +181,7 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   color: var(--c-text);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -190,7 +190,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 14%, transparent);
   color: var(--c-link-hover);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -199,14 +199,14 @@
 .dw-drawer__desc {
   margin: 0.15rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
 .dw-drawer__reason {
   margin: 0.2rem 0 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-drawer__empty {
@@ -216,7 +216,7 @@
   gap: 0.4rem;
   padding: 2rem 1rem;
   color: var(--c-text-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -231,7 +231,7 @@
   gap: var(--space-2);
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (min-width: 600px) {

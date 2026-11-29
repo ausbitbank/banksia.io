@@ -106,7 +106,7 @@ export default {
 .community-mini__title {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -116,7 +116,7 @@ export default {
 .community-mini__meta {
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;

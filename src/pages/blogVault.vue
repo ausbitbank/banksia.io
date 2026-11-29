@@ -612,7 +612,7 @@
   align-items: center;
   margin-bottom: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-crumb a {
@@ -627,7 +627,7 @@
 .vault-kicker {
   margin: 0 0 0.25rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -642,12 +642,12 @@
 .vault-muted {
   margin: 0.4rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
 .vault-muted--small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-muted--flush {
@@ -664,19 +664,19 @@
   gap: 0.5rem;
   padding: 1.2rem;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
 .vault-state h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .vault-state p {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 
 .vault-banner {
@@ -684,7 +684,7 @@
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .vault-banner--ok {
@@ -724,7 +724,7 @@
   align-items: center;
   gap: 0.35rem;
   margin: 0.7rem 0 0;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -768,7 +768,7 @@
 .vault-next__kicker {
   margin: 0 0 0.25rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -776,7 +776,7 @@
 
 .vault-next__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
 }
 
 .vault-next__detail {
@@ -789,7 +789,7 @@
   gap: 0.4rem;
   margin: 0.6rem 0 0;
   color: var(--c-warning);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -808,7 +808,7 @@
 
 .vault-section-title {
   margin: 1.6rem 0 0.6rem;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .vault-grid {
@@ -829,20 +829,20 @@
 .vault-metric-label {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .vault-metric {
   margin: 0.3rem 0 0;
-  font-size: 1.5rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .vault-metric--small {
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -861,7 +861,7 @@
   border: 1px solid var(--c-border);
   border-radius: 7px;
   background: var(--c-surface-2);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -882,7 +882,7 @@
 .vault-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-table th,
@@ -896,7 +896,7 @@
 
 .vault-table th {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -924,7 +924,7 @@
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
   border: 1px solid var(--c-border);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .vault-pill--valid {
@@ -947,14 +947,14 @@
 
 .vault-facts dt {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .vault-facts dd {
   margin: 0.2rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
 
@@ -972,7 +972,7 @@
 
 .vault-subtitle {
   margin: 0 0 0.35rem;
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
 }
 
 .vault-inline-form {
@@ -998,14 +998,14 @@
 
 .vault-import-label {
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   align-self: center;
 }
 
 .vault-import input[type='file'] {
   max-width: 230px;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-actions {
@@ -1028,18 +1028,18 @@
   padding: 0.7rem 0.8rem;
   overflow-x: auto;
   border: 1px solid var(--c-code-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--c-code-bg);
   color: var(--c-code-text);
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
 .vault-relay-link {
   align-self: center;
   color: var(--c-link);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-advanced-tools {
@@ -1051,14 +1051,14 @@
 .vault-advanced-tools > summary {
   cursor: pointer;
   color: var(--c-link);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .vault-error {
   margin: 0.6rem 0 0;
   color: var(--c-warning);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-visually-hidden {

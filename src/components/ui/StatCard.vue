@@ -77,14 +77,14 @@ export default {
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .ui-stat__value {
   color: var(--c-text);
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -93,7 +93,7 @@ export default {
 
 .ui-stat__unit {
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
@@ -101,7 +101,7 @@ export default {
   margin-top: auto;
   padding-top: 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -110,7 +110,7 @@ export default {
   flex-wrap: wrap;
   gap: 0.35rem 0.7rem;
   margin-top: 0.25rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 

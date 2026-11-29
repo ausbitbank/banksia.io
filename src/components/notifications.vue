@@ -481,7 +481,7 @@ export default {
 .notifications-unread {
   flex: 0 0 auto;
   color: var(--c-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .notifications-scroll {
@@ -515,7 +515,7 @@ export default {
   gap: 0.4rem;
   padding: 1.5rem 1rem;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -528,7 +528,7 @@ export default {
   align-items: baseline;
   gap: 0.35rem;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -548,12 +548,12 @@ export default {
   gap: 0.3rem;
   margin-top: 0.1rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .notifications-end {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .notifications-queued {

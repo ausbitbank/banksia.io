@@ -104,7 +104,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 10%, transparent);
   color: var(--c-link-soft);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -116,7 +116,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -138,7 +138,7 @@
 
 .dw-round__label {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -149,7 +149,7 @@
   gap: 0.35rem;
   flex-wrap: wrap;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -175,7 +175,7 @@
 
 .dw-round__progress-label {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -199,7 +199,7 @@
   margin: 0;
   padding: 0.35rem 1rem 0;
   color: var(--c-link-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-round__list-wrap {
@@ -216,7 +216,7 @@
 .dw-round__section-title {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -224,7 +224,7 @@
 
 .dw-round__section-hint {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-round__list {
@@ -254,7 +254,7 @@
   flex: none;
   width: 1.35rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -264,7 +264,7 @@
   flex: 1;
   min-width: 0;
   color: var(--c-link);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -278,7 +278,7 @@
 .dw-round__missed {
   flex: none;
   color: var(--c-warning-soft);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -286,7 +286,7 @@
 .dw-round__eta {
   flex: none;
   color: var(--c-text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -297,7 +297,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 14%, transparent);
   color: var(--c-link-soft);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -306,7 +306,7 @@
 .dw-round__empty {
   margin: 0.3rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

@@ -279,14 +279,14 @@ export default {
   gap: 0.4rem;
   margin: 0 0 0.5rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .banksia-locked__lock {
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   line-height: 1;
 }
 
@@ -296,7 +296,7 @@ export default {
   gap: 0.5rem;
   margin-bottom: 0.7rem;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .banksia-locked__author strong {
@@ -323,7 +323,7 @@ export default {
 .banksia-locked__lede {
   margin: 0 0 1rem;
   color: var(--c-text-muted);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   line-height: 1.55;
 }
 
@@ -332,21 +332,21 @@ export default {
   padding: 0.7rem 0.85rem;
   border: 1px solid color-mix(in srgb, var(--c-warning) 55%, var(--c-border));
   border-left-width: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--c-warning) 8%, transparent);
 }
 
 .banksia-locked__ended-title {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .banksia-locked__ended-body {
   margin: 0.2rem 0 0;
   color: var(--c-text-soft);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -364,20 +364,20 @@ export default {
   flex-wrap: wrap;
   gap: 0.4rem;
   margin: 0 0 0.7rem;
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
 }
 
 .banksia-locked__usd,
 .banksia-locked__cadence {
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
 .banksia-locked__benefits-title {
   margin: 0 0 0.4rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -390,7 +390,7 @@ export default {
   padding: 0;
   list-style: none;
   color: var(--c-text-soft);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
@@ -409,10 +409,10 @@ export default {
 .banksia-locked__status {
   margin: 0 0 0.9rem;
   padding: 0.55rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--c-primary) 10%, transparent);
   color: var(--c-text);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
@@ -441,7 +441,7 @@ export default {
   background: transparent;
   color: var(--c-text);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-align: center;
   text-decoration: none;
@@ -480,11 +480,11 @@ export default {
   gap: 0.3rem;
   margin-top: 0.15rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .banksia-locked__helper .banksia-locked__button {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .banksia-locked__button:hover:not(:disabled) {
@@ -504,7 +504,7 @@ export default {
 .banksia-locked__notice {
   margin: 0.8rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -519,7 +519,7 @@ export default {
   gap: 0.35rem;
   margin: 1rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (prefers-reduced-motion: reduce) {

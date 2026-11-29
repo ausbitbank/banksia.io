@@ -521,7 +521,7 @@ export default {
 .keepsats-actions summary {
   cursor: pointer;
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -531,7 +531,7 @@ export default {
 .keepsats-actions__warn {
   margin: 0.5rem 0 0;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -559,7 +559,7 @@ export default {
 
 .keepsats-actions__suffix {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .keepsats-actions :deep(.q-btn) {

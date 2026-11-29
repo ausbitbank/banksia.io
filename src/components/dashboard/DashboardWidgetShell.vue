@@ -168,13 +168,13 @@
 
 .dw-widget__guest-title {
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .dw-widget__guest-text {
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -199,7 +199,7 @@
   background: transparent;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   cursor: grab;
   touch-action: none;
 }
@@ -249,7 +249,7 @@
 .dw-widget__width-label {
   min-width: 4.6rem;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;

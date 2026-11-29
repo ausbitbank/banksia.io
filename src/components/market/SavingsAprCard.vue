@@ -77,7 +77,7 @@ export default {
 
 .savings-apr__number {
   color: var(--c-positive);
-  font-size: 1.9rem;
+  font-size: var(--fs-3xl);
   font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -85,7 +85,7 @@ export default {
 
 .savings-apr__unit {
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -93,7 +93,7 @@ export default {
 .savings-apr__intro {
   margin: 0.4rem 0 0.55rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -112,13 +112,13 @@ export default {
 
 .savings-apr__row dt {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .savings-apr__row dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;

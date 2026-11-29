@@ -70,13 +70,13 @@
   gap: 0.35rem;
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .wallet-pending-strip__clear {
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-pending-strip__chips {
@@ -96,7 +96,7 @@
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.73rem;
+  font-size: var(--fs-2xs);
   cursor: pointer;
 }
 

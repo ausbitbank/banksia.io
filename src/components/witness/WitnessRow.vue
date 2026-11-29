@@ -170,7 +170,7 @@
 .witness-row__rank {
   padding-top: 0.45rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -195,7 +195,7 @@
 
 .witness-row__name {
   color: var(--c-text);
-  font-size: 0.93rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -205,7 +205,7 @@
 }
 
 .witness-row__badge {
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
 }
 
 .witness-row__meta {
@@ -215,7 +215,7 @@
   gap: 0.3rem 0.75rem;
   margin-top: 0.15rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .witness-row__meta span {
@@ -238,7 +238,7 @@
   align-items: flex-start;
   gap: 0.3rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -260,7 +260,7 @@
   gap: 0.3rem;
   margin-top: 0.4rem;
   color: var(--c-warning-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -273,12 +273,12 @@
 
 .witness-row__authority {
   margin-left: 0.3rem;
-  font-size: 0.55rem;
+  font-size: var(--fs-2xs);
 }
 
 .witness-row__login-hint {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -302,7 +302,7 @@
 
 .witness-row__facts dt {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -310,7 +310,7 @@
 .witness-row__facts dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -319,7 +319,7 @@
   flex-wrap: wrap;
   gap: 0.35rem 0.85rem;
   margin-bottom: 0.45rem;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -346,7 +346,7 @@
 
   .witness-row__rank {
     padding-top: 0.35rem;
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
   }
 }
 </style>

@@ -193,7 +193,7 @@ export default {
 
 .prop-analytics__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -201,7 +201,7 @@ export default {
 .prop-analytics__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -209,7 +209,7 @@ export default {
   margin: 0.3rem 0 0;
   max-width: 70ch;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .prop-analytics__grid {
@@ -232,7 +232,7 @@ export default {
 
 .prop-card__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -240,13 +240,13 @@ export default {
 .prop-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .prop-card__link {
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -265,19 +265,19 @@ export default {
 
 .prop-metric__value {
   color: var(--c-text);
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.1;
 }
 
 .prop-metric__unit {
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .prop-metric__hint {
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .prop-pairs {
@@ -293,7 +293,7 @@ export default {
 
 .prop-pairs dt {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -301,7 +301,7 @@ export default {
 .prop-pairs dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .prop-unfunded {
@@ -312,7 +312,7 @@ export default {
   padding-top: 0.55rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -353,13 +353,13 @@ export default {
 
 .prop-bar__label {
   color: var(--c-text-subtle);
-  font-size: 0.56rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
 .prop-bar__value {
   color: var(--c-text-soft);
-  font-size: 0.56rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -368,7 +368,7 @@ export default {
   margin: 0.5rem 0 0;
   padding: 0 0 0 1.1rem;
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .prop-rank li {
@@ -389,7 +389,7 @@ export default {
 .prop-rank__meta {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
 }
 
 .prop-chips {
@@ -407,7 +407,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-transform: capitalize;
 }
 
@@ -420,7 +420,7 @@ export default {
   margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .prop-receivers li {
@@ -442,13 +442,13 @@ export default {
 
 .prop-muted {
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .prop-footnote {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 

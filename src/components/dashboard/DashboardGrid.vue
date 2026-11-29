@@ -263,7 +263,7 @@
   background: transparent;
   color: var(--c-text-faint);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 

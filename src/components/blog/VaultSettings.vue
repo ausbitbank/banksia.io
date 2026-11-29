@@ -362,7 +362,7 @@
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .vault-status {
@@ -386,7 +386,7 @@
 .vault-status__copy {
   margin: 0.2rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .vault-status__copy--ok {
@@ -405,7 +405,7 @@
   align-items: center;
   gap: 0.45rem;
   margin: 0 0 0.35rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .vault-step__number {
@@ -417,7 +417,7 @@
   border: 1px solid var(--c-primary);
   border-radius: 50%;
   color: var(--c-primary);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -435,7 +435,7 @@
   border: 1px solid var(--c-border);
   border-radius: 10px;
   background: var(--c-surface-2);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .vault-settings__refs p {
@@ -464,7 +464,7 @@
 .vault-settings__error {
   margin: 0.5rem 0 0;
   color: var(--c-warning);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .vault-settings__save {
@@ -484,7 +484,7 @@
 .vault-advanced summary {
   cursor: pointer;
   color: var(--c-link);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 </style>

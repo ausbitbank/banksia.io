@@ -404,7 +404,7 @@ export default {
   align-items: center;
   gap: var(--space-2);
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -423,7 +423,7 @@ export default {
   flex-wrap: wrap;
   gap: 0.35rem;
   color: var(--c-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .block-hero__dot {
@@ -473,21 +473,21 @@ export default {
 }
 
 .block-metric__label {
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--c-text-subtle);
 }
 
 .block-metric__value {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .block-metric__mono {
   font-family: monospace;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   color: var(--c-text-soft);
   overflow-wrap: anywhere;
 }
@@ -518,7 +518,7 @@ export default {
 
 .block-state__title {
   margin: var(--space-2) 0 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
 }
 
 .block-state__text {
@@ -540,12 +540,12 @@ export default {
 }
 
 .block-raw__title {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .block-raw__hint {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-subtle);
 }
 
@@ -605,11 +605,11 @@ export default {
   }
 
   .block-metric__value {
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
   }
 
   .block-footer-nav .q-btn {
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
   }
 }
 </style>

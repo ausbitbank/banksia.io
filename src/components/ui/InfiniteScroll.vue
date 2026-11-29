@@ -186,7 +186,7 @@ export default {
 
 .infinite-scroll__label {
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .infinite-scroll__end {
@@ -206,7 +206,7 @@ export default {
   background: transparent;
   color: var(--c-link);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 

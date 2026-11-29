@@ -102,7 +102,7 @@
   align-items: center;
   gap: 0.35rem;
   color: var(--c-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 

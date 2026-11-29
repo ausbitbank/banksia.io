@@ -110,7 +110,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 7%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -122,7 +122,7 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-watch__body {
@@ -187,7 +187,7 @@
 .dw-watch__name {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -199,7 +199,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 12%, transparent);
   color: var(--c-link-soft);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -210,7 +210,7 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -226,7 +226,7 @@
 .dw-watch__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

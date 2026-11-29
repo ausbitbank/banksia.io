@@ -317,7 +317,7 @@ export default {
 
 .comments__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -327,7 +327,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 7%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .comments__controls {
@@ -338,7 +338,7 @@ export default {
 
 .comments__sort {
   width: 140px;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .comments__filter-card {
@@ -378,7 +378,7 @@ export default {
 
 .comments__login-hint {
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .comments__loading {
@@ -422,7 +422,7 @@ export default {
 
 .comments__progress {
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .comments__composer {

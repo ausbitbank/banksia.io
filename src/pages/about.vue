@@ -313,7 +313,7 @@ export default {
 .about-kicker {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -332,7 +332,7 @@ export default {
   max-width: 720px;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   line-height: 1.6;
 }
 
@@ -343,7 +343,7 @@ export default {
 .about-title {
   margin: 0 0 var(--space-3);
   color: var(--c-text);
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -355,7 +355,7 @@ export default {
 .about-pitch p {
   margin: 0 0 1rem;
   color: var(--c-text-soft);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   line-height: 1.75;
 }
 
@@ -421,7 +421,7 @@ export default {
   position: relative;
   z-index: 1;
   color: var(--c-secondary);
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
   text-align: center;
@@ -435,14 +435,14 @@ export default {
 .about-card__title {
   margin: 0.55rem 0 0.35rem;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .about-card__copy {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.65;
 }
 
@@ -459,7 +459,7 @@ export default {
   max-width: 760px;
   margin: 0 0 var(--space-3);
   color: var(--c-text-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.7;
 }
 

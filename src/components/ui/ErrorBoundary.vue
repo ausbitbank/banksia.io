@@ -76,7 +76,7 @@ export default {
 
 .error-boundary__title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -85,7 +85,7 @@ export default {
 .error-boundary__detail {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -96,7 +96,7 @@ export default {
   background: color-mix(in srgb, var(--c-shadow) 18%, transparent);
   color: var(--c-text-subtle);
   font-family: monospace;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   word-break: break-word;
 }
 

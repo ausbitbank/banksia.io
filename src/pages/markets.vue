@@ -303,7 +303,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
   border-radius: var(--radius-sm);
   color: var(--c-warning);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .markets-layout {
@@ -327,7 +327,7 @@ export default {
 .markets-cta__body p {
   margin: 0 0 0.6rem;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -359,21 +359,21 @@ export default {
 .markets-resources__item h3 {
   margin: 0 0 0.25rem;
   color: var(--c-text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .markets-resources__item p {
   margin: 0 0 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
 .markets-resources__item a {
   display: block;
   color: var(--c-link);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-decoration: none;
 }

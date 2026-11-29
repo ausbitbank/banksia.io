@@ -336,7 +336,7 @@ export default {
 
 .gov-analytics__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -344,7 +344,7 @@ export default {
 .gov-analytics__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -353,7 +353,7 @@ export default {
   margin: 0.3rem 0 0;
   max-width: 62ch;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .gov-analytics__actions {
@@ -365,7 +365,7 @@ export default {
 
 .gov-analytics__trend-note {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .gov-analytics__grid {
@@ -389,7 +389,7 @@ export default {
 
 .gov-card__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -397,7 +397,7 @@ export default {
 .gov-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -411,14 +411,14 @@ export default {
 
 .gov-metric__value {
   color: var(--c-text);
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.1;
 }
 
 .gov-metric__label {
   color: var(--c-text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .gov-bar {
@@ -431,7 +431,7 @@ export default {
   gap: var(--space-2);
   margin-bottom: 0.25rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .gov-pairs {
@@ -447,7 +447,7 @@ export default {
 
 .gov-pairs dt {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -455,7 +455,7 @@ export default {
 .gov-pairs dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .gov-feed-grid {
@@ -477,13 +477,13 @@ export default {
 
 .gov-feed-stat span {
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .gov-feed-stat small {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
 }
 
 .gov-feed-stat--fresh { border-color: color-mix(in srgb, var(--c-positive) 35%, transparent); }
@@ -504,7 +504,7 @@ export default {
   gap: var(--space-2);
   padding: 0.28rem 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .gov-list li:first-child {
@@ -527,7 +527,7 @@ export default {
 .gov-severity {
   padding: 0.08rem 0.35rem;
   border-radius: var(--radius-pill);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -539,7 +539,7 @@ export default {
 .gov-version {
   color: var(--c-text-soft);
   font-family: monospace;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .gov-drift {
@@ -550,7 +550,7 @@ export default {
 
 .gov-drift__title {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -570,7 +570,7 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   color: var(--c-link);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 
@@ -585,7 +585,7 @@ export default {
 .gov-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .gov-table th,
@@ -599,7 +599,7 @@ export default {
 .gov-table thead th {
   border-top: 0;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -630,7 +630,7 @@ export default {
 .gov-footnote {
   margin: 0.6rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 

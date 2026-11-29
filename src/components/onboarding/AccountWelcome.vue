@@ -231,21 +231,21 @@ export default {
 
 .welcome-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .welcome-title {
   margin: 0.2rem 0 0.35rem;
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
 }
 
 .welcome-copy {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 
@@ -277,14 +277,14 @@ export default {
 
 .welcome-step__title {
   margin: 0 0 0.2rem;
-  font-size: 0.98rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .welcome-step__copy {
   margin: 0 0 var(--space-2);
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 

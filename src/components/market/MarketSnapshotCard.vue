@@ -153,13 +153,13 @@ export default {
 
 .market-snapshot__row dt {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .market-snapshot__row dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -167,7 +167,7 @@ export default {
 
 .market-snapshot__unit {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
 }
 
@@ -180,7 +180,7 @@ export default {
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.65rem 0 0.15rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 

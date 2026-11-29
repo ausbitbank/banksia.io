@@ -181,7 +181,7 @@ export default {
 
 .lightning-eyebrow {
   color: var(--c-warning);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -189,7 +189,7 @@ export default {
 .lightning-address-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-warning-soft);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -197,7 +197,7 @@ export default {
 
 .lightning-address-card__badge {
   flex: none;
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-address-card__body {
@@ -221,7 +221,7 @@ export default {
 
 .lightning-address-card__address code {
   color: var(--c-warning-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
@@ -250,7 +250,7 @@ export default {
   border: 1px dashed var(--border-subtle);
   border-radius: 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-address-card__currencies {
@@ -260,7 +260,7 @@ export default {
 .lightning-address-card__hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

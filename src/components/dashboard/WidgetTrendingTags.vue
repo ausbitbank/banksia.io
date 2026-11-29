@@ -82,7 +82,7 @@
   gap: 0.35rem;
   padding: 0.35rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-tags__body {
@@ -120,7 +120,7 @@
 .dw-tags__name {
   flex: 1;
   overflow: hidden;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -132,7 +132,7 @@
   align-items: center;
   gap: 0.45rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -146,7 +146,7 @@
   flex: none;
   min-width: 4.5rem;
   color: var(--c-text-soft);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -154,7 +154,7 @@
 
 .dw-tags__source {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 479px) {
@@ -164,7 +164,7 @@
 
   .dw-tags__payout {
     min-width: 0;
-    font-size: 0.64rem;
+    font-size: var(--fs-2xs);
   }
 }
 </style>

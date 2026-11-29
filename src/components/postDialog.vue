@@ -50,7 +50,7 @@ export default {
 
 .post-dialog__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -58,7 +58,7 @@ export default {
 .post-dialog__title {
   margin: 0.15rem 0 0.4rem;
   color: var(--c-text);
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.3;
 }

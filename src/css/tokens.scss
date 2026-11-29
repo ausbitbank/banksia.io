@@ -49,6 +49,10 @@
   --c-border: #2a3942;
   --c-border-subtle: rgba(255, 255, 255, 0.09);
   --c-border-strong: rgba(255, 255, 255, 0.18);
+  /* Control boundaries need 3:1 against the surface they sit on (WCAG 1.4.11);
+     the hairline border is intentionally far below that, so fields carry their
+     own step derived from the theme's text colour. */
+  --c-field-border: color-mix(in srgb, var(--c-text) 45%, transparent);
   --c-focus: #ffd54f;
   --c-on-primary: #0b1d2a;
   --c-on-accent: #ffffff;
@@ -158,11 +162,15 @@ kbd,
 }
 
 .q-field--outlined .q-field__control:before {
-  border-color: var(--c-border);
+  border-color: var(--c-field-border);
 }
 
 .q-field--filled .q-field__control {
   background-color: var(--c-surface-2);
+}
+
+.q-field--filled .q-field__control:before {
+  border-bottom-color: var(--c-field-border);
 }
 
 .q-field__label,
@@ -472,7 +480,7 @@ html[data-motion='reduced'] .skin-scope::before {
 }
 
 .skin-scope[data-avatar-frame='ticket'] .account-header__avatar .q-avatar {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 2px dashed var(--skin-primary, var(--c-primary));
 }
 
@@ -578,7 +586,7 @@ html[data-motion='reduced'] .skin-scope::before {
   border-bottom: 1px solid var(--c-border-subtle);
   background: var(--c-surface-2);
   color: var(--c-text-subtle);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   position: relative;
   z-index: 2;
 }
@@ -638,7 +646,7 @@ html[data-motion='reduced'] .skin-scope::before {
 
 .skin-scope[data-skin-button='ticket'] .q-btn {
   border: 2px dashed var(--skin-primary, var(--c-primary)) !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-md) !important;
 }
 
 .skin-scope[data-skin-chip='square'] .q-chip,
@@ -657,7 +665,7 @@ html[data-motion='reduced'] .skin-scope::before {
 .skin-scope[data-skin-chip='ticket'] .q-chip,
 .skin-scope[data-skin-chip='ticket'] .skin-badge-chip {
   border: 2px dashed var(--skin-primary, var(--c-primary)) !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-md) !important;
 }
 
 .skin-scope[data-skin-divider='hairline'] hr,
@@ -689,7 +697,7 @@ html[data-motion='reduced'] .skin-scope::before {
 .skin-scope[data-skin-image='rounded'] .render img,
 .skin-scope[data-skin-image='rounded'] .postbody img,
 .skin-scope[data-skin-image='rounded'] .post-card__cover img {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .skin-scope[data-skin-image='polaroid'] .render img,
@@ -717,7 +725,7 @@ html[data-motion='reduced'] .skin-scope::before {
 .skin-shelf__label {
   margin: 0 0 0.3rem;
   color: var(--skin-muted, var(--c-text-muted));
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;

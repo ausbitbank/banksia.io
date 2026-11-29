@@ -224,7 +224,7 @@
 .blog-hero__handle {
   margin: 0.4rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-hero__handle a {
@@ -236,7 +236,7 @@
   margin: 0.75rem 0 0;
   max-width: 62ch;
   color: var(--c-text-soft);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   white-space: pre-line;
 }
 
@@ -245,7 +245,7 @@
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   margin-top: 0.9rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-hero__links a {
@@ -274,13 +274,13 @@
 .blog-claim__title {
   margin: 0 0 0.25rem;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 
 .blog-claim__text {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   max-width: 70ch;
 }
 
@@ -294,7 +294,7 @@
   border: 1px solid var(--c-primary);
   background: var(--c-primary);
   color: var(--c-on-primary);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -323,7 +323,7 @@
 .blog-section__head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--c-text-muted);
@@ -338,12 +338,12 @@
 
 .blog-custom-section__link {
   color: var(--c-link);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-section__count {
   color: var(--c-text-faint);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-grid {
@@ -390,7 +390,7 @@
   border: 1px dashed var(--c-border);
   border-radius: var(--skin-radius-card, 12px);
   color: var(--c-text-muted);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-error {

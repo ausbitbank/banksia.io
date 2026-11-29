@@ -200,7 +200,7 @@
   align-items: center;
   margin-bottom: 1rem;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .checkout-crumb a {
@@ -220,20 +220,20 @@
 .checkout-note {
   margin: 0.45rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.6;
 }
 
 .checkout-state {
   padding: 1.25rem;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
 .checkout-state h2 {
   margin: 0 0 0.4rem;
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
 }
 
 .checkout-state p {
@@ -247,7 +247,7 @@
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .checkout-banner--warning {
@@ -286,7 +286,7 @@
 .checkout-kicker {
   margin: 0 0 0.25rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -294,14 +294,14 @@
 
 .checkout-line__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   line-height: 1.3;
 }
 
 .checkout-line__meta {
   margin: 0.3rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -315,7 +315,7 @@
 
 .checkout-line__amount {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -330,7 +330,7 @@
 .checkout-detail {
   margin: 0.3rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -360,7 +360,7 @@
 .checkout-op-label {
   margin: 0.9rem 0 0.3rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -370,10 +370,10 @@
   margin: 0;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--c-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--c-surface-2);
   color: var(--c-text);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
   overflow-x: auto;
   white-space: pre-wrap;
@@ -389,21 +389,21 @@
   margin-top: 1.25rem;
   padding: 1rem;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
 .checkout-totals__label {
   margin: 0 0 0.3rem;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .checkout-totals__value {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -411,7 +411,7 @@
 .checkout-muted {
   margin: 0.4rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 

@@ -361,7 +361,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -448,7 +448,7 @@ export default {
 .vote-control__composer-label {
   overflow: hidden;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -457,7 +457,7 @@ export default {
 .vote-control__composer-value {
   min-width: 38px;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -479,7 +479,7 @@ export default {
 .vote-control__percent {
   min-width: 36px;
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -498,7 +498,7 @@ export default {
   background: transparent;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
@@ -525,7 +525,7 @@ export default {
   min-height: 26px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -547,7 +547,7 @@ export default {
   border: 1px solid color-mix(in srgb, var(--c-text) 20%, transparent);
   border-radius: var(--radius-pill);
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   transition: background 0.15s ease, border-color 0.15s ease;
 }

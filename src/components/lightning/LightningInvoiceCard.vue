@@ -235,14 +235,14 @@ export default {
 
 .lightning-invoice__sats {
   color: var(--c-warning-soft);
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 
 .lightning-invoice__fiat {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-invoice__status {
@@ -250,7 +250,7 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-invoice__timer {
@@ -259,7 +259,7 @@ export default {
 
 .lightning-invoice__memo {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -274,7 +274,7 @@ export default {
 
 .lightning-invoice__raw code {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -310,7 +310,7 @@ export default {
   padding: 0.55rem 0.85rem;
   border-top: 1px solid var(--border-subtle);
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-invoice__paid {

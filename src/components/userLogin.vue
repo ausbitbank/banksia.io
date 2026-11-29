@@ -273,7 +273,7 @@
 .account-trigger__name {
   max-width: 140px;
   overflow: hidden;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -324,7 +324,7 @@
 .account-menu__name {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
@@ -343,7 +343,7 @@ a.account-menu__name:hover {
   gap: 0.2rem;
   overflow: hidden;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -374,14 +374,14 @@ a.account-menu__name:hover {
   align-items: center;
   gap: 0.25rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .account-menu__voting-value {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -393,7 +393,7 @@ a.account-menu__name:hover {
   gap: 0.5rem;
   margin-top: 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -424,7 +424,7 @@ a.account-menu__name:hover {
   padding: 0.55rem 0.9rem 0.2rem;
   min-height: 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.07em;
   line-height: 1.3;
@@ -443,7 +443,7 @@ a.account-menu__name:hover {
   padding: 3px 6px;
   border-radius: 6px;
   color: var(--c-text-soft);
-  font-size: 0.83rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   text-decoration: none;
 }
@@ -524,7 +524,7 @@ a.account-menu__name:hover {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -545,7 +545,7 @@ a.account-menu__name:hover {
 .login-key-guide__title {
   margin-bottom: 0.35rem;
   color: var(--c-text-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -554,7 +554,7 @@ a.account-menu__name:hover {
   align-items: flex-start;
   gap: 0.35rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -589,14 +589,14 @@ a.account-menu__name:hover {
 }
 
 .login-smartlock-status :deep(.q-item__label:not(.q-item__label--caption)) {
-  font-size: 0.83rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
 }
 
 .login-smartlock-status :deep(.q-item__label--caption) {
   margin-top: 2px;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -609,7 +609,7 @@ a.account-menu__name:hover {
 
 .login-smartlock-card__title {
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   text-align: center;
 }
@@ -617,7 +617,7 @@ a.account-menu__name:hover {
 .login-smartlock-card__hint {
   margin: 0.35rem 0 0.6rem;
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
   text-align: center;
 }
@@ -630,7 +630,7 @@ a.account-menu__name:hover {
   margin: 0.5rem 0 0.6rem;
   padding: 0 0.3rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
   text-align: center;
 }
@@ -649,7 +649,7 @@ a.account-menu__name:hover {
 
 .account-menu__chip {
   color: var(--c-text-soft);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .login-hiveauth-card {
@@ -659,7 +659,7 @@ a.account-menu__name:hover {
 
 .login-hiveauth-title {
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   text-align: center;
 }
@@ -667,7 +667,7 @@ a.account-menu__name:hover {
 .login-hiveauth-subtitle {
   margin-top: 0.2rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   text-align: center;
 }
@@ -687,14 +687,14 @@ a.account-menu__name:hover {
   gap: 0.6rem;
   padding: 1.2rem 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .login-hiveauth-qr {
   width: 240px;
   height: 240px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: #fff;
 }
 
@@ -703,7 +703,7 @@ a.account-menu__name:hover {
 .login-hiveauth-hint {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -721,7 +721,7 @@ a.account-menu__name:hover {
   border-radius: 6px;
   background: color-mix(in srgb, var(--c-negative) 12%, transparent);
   color: var(--c-negative);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -741,7 +741,7 @@ a.account-menu__name:hover {
   border: 1px solid color-mix(in srgb, var(--c-text) 18%, transparent);
   border-radius: var(--radius-pill);
   color: var(--c-text);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   text-decoration: none;
 }
 

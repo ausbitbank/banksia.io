@@ -132,7 +132,7 @@
   gap: 0.28rem;
   padding: 0.18rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -163,7 +163,7 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-magi__body {
@@ -193,7 +193,7 @@
 
 .dw-magi__stats dt {
   color: var(--c-text-subtle);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -203,7 +203,7 @@
   flex-direction: column;
   margin: 0;
   color: var(--c-text);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -211,7 +211,7 @@
 
 .dw-magi__stats dd small {
   color: var(--c-text-faint);
-  font-size: 0.58rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
 }
 
@@ -234,7 +234,7 @@
 
 .dw-magi__label {
   color: var(--c-text-subtle);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -242,7 +242,7 @@
 .dw-magi__url {
   overflow-wrap: anywhere;
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -263,14 +263,14 @@
 
 .dw-magi__section-title {
   color: var(--c-text-subtle);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .dw-magi__section-meta {
   color: var(--c-text-faint);
-  font-size: 0.63rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -306,7 +306,7 @@
 
 .dw-magi__contract-name {
   overflow: hidden;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -318,7 +318,7 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -346,7 +346,7 @@
 .dw-magi__token-symbol {
   overflow: hidden;
   color: var(--c-text);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -354,7 +354,7 @@
 
 .dw-magi__token-price {
   color: var(--c-text-muted);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -362,7 +362,7 @@
 .dw-magi__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

@@ -104,13 +104,13 @@
 }
 
 .skin-badge-chip__title {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 650;
 }
 
 .skin-badge-chip__issuer {
   color: var(--skin-muted, var(--c-text-muted));
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
 }
 
 .skin-badge-dialog {
@@ -133,7 +133,7 @@
 
 .skin-badge-dialog__eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -141,7 +141,7 @@
 
 .skin-badge-dialog__title {
   margin: 0.15rem 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .skin-badge-dialog__verified {
@@ -150,21 +150,21 @@
   gap: 0.25rem;
   margin: 0;
   color: var(--c-positive);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
 .skin-badge-dialog__body p {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
 .skin-badge-dialog__link {
   margin-right: auto;
   color: var(--c-link);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 </style>

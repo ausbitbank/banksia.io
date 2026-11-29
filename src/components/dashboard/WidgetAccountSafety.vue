@@ -126,7 +126,7 @@
   margin: 0;
   padding: 0.45rem 1rem 0;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -136,7 +136,7 @@
   gap: 0.55rem;
   padding: 0.95rem 1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
@@ -193,13 +193,13 @@
   flex-direction: column;
   gap: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
 .dw-safety__verdict-copy strong {
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .dw-safety__matches {
@@ -230,20 +230,20 @@
 
 .dw-safety__match-title {
   color: var(--c-text);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .dw-safety__match-meta,
 .dw-safety__match-caution {
   color: var(--c-text-faint);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
 .dw-safety__link {
   color: var(--c-link);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -261,7 +261,7 @@
   padding: 0 1rem 0.35rem;
   list-style: none;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-safety__failures li {
@@ -277,7 +277,7 @@
   margin: 0;
   padding: 0 1rem 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.67rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 

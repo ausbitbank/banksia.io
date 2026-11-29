@@ -485,7 +485,7 @@ export default {
 
 .lightning-eyebrow {
   color: var(--c-warning);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -493,7 +493,7 @@ export default {
 .lightning-dialog__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -508,7 +508,7 @@ export default {
 .lightning-dialog__lede {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -538,7 +538,7 @@ export default {
 
 .lightning-dialog__suffix {
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-dialog__fee-note {
@@ -547,7 +547,7 @@ export default {
   gap: 0.25rem;
   flex: 1 1 220px;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -560,7 +560,7 @@ export default {
   border-radius: 0.45rem;
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -579,13 +579,13 @@ export default {
   align-items: center;
   gap: 0.3rem;
   color: var(--c-warning-soft);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-dialog__fallback p {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -607,13 +607,13 @@ export default {
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--c-positive) 7%, transparent);
   color: var(--c-positive-soft);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .lightning-dialog__success p {
   margin: 0.2rem 0 0;
   color: var(--c-positive);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 </style>

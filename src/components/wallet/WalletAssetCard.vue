@@ -93,7 +93,7 @@
 .wallet-asset__label h3 {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.25;
@@ -102,13 +102,13 @@
 
 .wallet-asset__badge {
   margin-top: 0.2rem;
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
 }
 
 .wallet-asset__balance {
   margin-top: 0.45rem;
   color: var(--c-text);
-  font-size: 1.18rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -117,20 +117,20 @@
 
 .wallet-asset__balance span {
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
 .wallet-asset__usd {
   color: var(--c-text-faint);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
 .wallet-asset__hint {
   margin: 0.25rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -145,11 +145,11 @@
   }
 
   .wallet-asset__balance {
-    font-size: 1.05rem;
+    font-size: var(--fs-base);
   }
 
   .wallet-asset__hint {
-    font-size: 0.64rem;
+    font-size: var(--fs-2xs);
   }
 }
 </style>

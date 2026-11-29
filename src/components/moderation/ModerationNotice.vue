@@ -74,7 +74,7 @@
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--c-warning) 7%, var(--c-surface-2));
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -140,7 +140,7 @@
 .mod-notice__evidence {
   display: block;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .mod-notice__actions {

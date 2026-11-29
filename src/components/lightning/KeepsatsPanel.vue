@@ -299,7 +299,7 @@ export default {
 
 .keepsats__eyebrow {
   color: var(--c-warning);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -311,12 +311,12 @@ export default {
   flex-wrap: wrap;
   margin: 0.1rem 0 0;
   color: var(--c-text);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .keepsats__badge {
-  font-size: 0.56rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.03em;
 }
 
@@ -329,7 +329,7 @@ export default {
 .keepsats__hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -359,7 +359,7 @@ export default {
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -373,13 +373,13 @@ export default {
 
 .keepsats__balance strong {
   color: var(--c-warning-soft);
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
 .keepsats__fiat {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .keepsats__pending {
@@ -388,7 +388,7 @@ export default {
   gap: 0.3rem;
   margin-top: 0.35rem;
   color: var(--c-warning-soft);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .keepsats__meta {
@@ -397,7 +397,7 @@ export default {
   gap: 0.15rem;
   margin-top: 0.45rem;
   color: var(--c-text-faint);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
 }
 
 .keepsats__actions {
@@ -411,7 +411,7 @@ export default {
 .keepsats__history {
   margin-top: 0.6rem;
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .keepsats__history summary {

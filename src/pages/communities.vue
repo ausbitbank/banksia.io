@@ -483,14 +483,14 @@ export default {
 
 .communities-stat__label {
   color: var(--c-text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .communities-stat__value {
   color: var(--c-text);
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -498,7 +498,7 @@ export default {
 
 .communities-stat__hint {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 
@@ -543,7 +543,7 @@ export default {
   background: transparent;
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   cursor: pointer;
 }
 
@@ -565,7 +565,7 @@ export default {
 
 .communities-chip__count {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -585,7 +585,7 @@ export default {
   background: transparent;
   color: var(--c-text-muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -620,14 +620,14 @@ export default {
 .communities-section__title {
   margin: 0.15rem 0 0;
   color: var(--c-text);
-  font-size: 1.08rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
 }
 
 .communities-section__hint {
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .communities-grid {
@@ -660,14 +660,14 @@ export default {
 .communities-state p {
   margin: 0;
   max-width: 52ch;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
 .communities-state__title {
   margin: 0;
   color: var(--c-text);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 

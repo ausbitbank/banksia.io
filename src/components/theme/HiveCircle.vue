@@ -36,7 +36,7 @@
   gap: 0.2rem;
   width: 68px;
   color: var(--skin-text, var(--c-text));
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   text-decoration: none;
 }
 

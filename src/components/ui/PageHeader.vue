@@ -50,7 +50,7 @@ export default {
   align-items: center;
   gap: 0.4rem;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -67,7 +67,7 @@ export default {
   max-width: 720px;
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -84,7 +84,7 @@ export default {
   }
 
   .ui-page-title {
-    font-size: 1.5rem;
+    font-size: var(--fs-xl);
   }
 }
 </style>

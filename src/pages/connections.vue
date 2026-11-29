@@ -174,7 +174,7 @@ export default {
 
 .connections-tab__count {
   margin-left: 0.3rem;
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

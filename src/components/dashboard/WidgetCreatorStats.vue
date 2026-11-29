@@ -122,7 +122,7 @@
 .dw-creator__window {
   flex: none;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -154,7 +154,7 @@
 
 .dw-creator__tiles dt {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -162,7 +162,7 @@
 .dw-creator__tiles dd {
   margin: 0;
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -170,7 +170,7 @@
 
 .dw-creator__tiles small {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   line-height: 1.3;
 }
 
@@ -188,7 +188,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-link) 9%, transparent);
   color: var(--c-link-hover);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -220,7 +220,7 @@
 
 .dw-creator__post-label {
   color: var(--c-text-faint);
-  font-size: 0.6rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -230,7 +230,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -241,7 +241,7 @@
   gap: 0.55rem;
   margin-top: 0.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .dw-creator__post-meta span {
@@ -261,7 +261,7 @@
 
 .dw-creator__post-amount {
   color: var(--c-text);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -269,7 +269,7 @@
 
 .dw-creator__post-state {
   color: var(--c-text-faint);
-  font-size: 0.64rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -277,7 +277,7 @@
 .dw-creator__note {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
@@ -287,7 +287,7 @@
   }
 
   .dw-creator__tiles dd {
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
   }
 }
 </style>

@@ -890,7 +890,7 @@ export default {
 .hivedex-banner__copy {
   margin-top: 0.25rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -916,20 +916,20 @@ export default {
   border-radius: 50%;
   background: color-mix(in srgb, var(--c-primary) 16%, transparent);
   color: var(--c-primary);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
 .hivedex-step__title {
   margin: 0 0 0.2rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .hivedex-step__copy {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -951,7 +951,7 @@ export default {
   gap: 0.35rem;
   flex-wrap: wrap;
   margin-top: var(--space-2);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .hivedex-status--ok {
@@ -984,7 +984,7 @@ export default {
 
 .hivedex-key-row__label {
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .hivedex-key-row__value {
@@ -992,7 +992,7 @@ export default {
   overflow: hidden;
   color: var(--c-text);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1005,13 +1005,13 @@ export default {
 
 .hivedex-confirm {
   margin-top: var(--space-3);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .hivedex-fingerprint {
   margin-top: var(--space-2);
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .hivedex-fingerprint code {
@@ -1022,7 +1022,7 @@ export default {
 .hivedex-hint {
   margin: var(--space-2) 0 0;
   color: var(--c-text-faint);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -1037,14 +1037,14 @@ export default {
 
 .hivedex-eyebrow {
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .hivedex-order-title {
   margin: 0.1rem 0 0.3rem;
-  font-size: 1.4rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
@@ -1053,7 +1053,7 @@ export default {
   gap: var(--space-3);
   flex-wrap: wrap;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .hivedex-order-meta code {
@@ -1080,7 +1080,7 @@ export default {
 
 .hivedex-pay-price {
   margin-top: 0.1rem;
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1088,7 +1088,7 @@ export default {
 .hivedex-pay-copy {
   margin-top: 0.2rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   max-width: 380px;
 }
@@ -1129,7 +1129,7 @@ export default {
 .hivedex-result p {
   margin: 0.25rem 0 0.6rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -1153,7 +1153,7 @@ export default {
   margin: var(--space-2) 0 0;
   padding-left: 1.1rem;
   color: var(--c-text-subtle);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   line-height: 1.55;
 }
 
@@ -1164,13 +1164,13 @@ export default {
 .hivedex-aside-copy {
   margin: var(--space-2) 0 var(--space-3);
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
 .hivedex-aside-price {
   margin: var(--space-2) 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1182,7 +1182,7 @@ export default {
 .hivedex-footnote {
   margin: var(--space-4) 0 0;
   color: var(--c-text-faint);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 

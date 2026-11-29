@@ -303,7 +303,7 @@
 .orders-kicker {
   margin: 0 0 0.35rem;
   color: var(--c-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -319,14 +319,14 @@
 .orders-note {
   margin: 0.6rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   line-height: 1.65;
 }
 
 .orders-state {
   padding: 2rem 1.25rem;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
   text-align: center;
 }
@@ -337,7 +337,7 @@
 
 .orders-state h2 {
   margin: 0.6rem 0 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .orders-state p {
@@ -385,7 +385,7 @@
 .orders-panel:focus-visible {
   outline: 2px solid var(--c-focus);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .orders-list {
@@ -403,7 +403,7 @@
   gap: 1rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
@@ -414,7 +414,7 @@
 
 .orders-item__title {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -435,7 +435,7 @@
   gap: 0.3rem 0.45rem;
   margin: 0.35rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .orders-item__meta a {
@@ -445,7 +445,7 @@
 .orders-item__ref {
   margin: 0.3rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -457,7 +457,7 @@
 .orders-item__amount strong {
   display: block;
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -473,14 +473,14 @@
 
 .orders-facts dt {
   color: var(--c-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .orders-facts dd {
   margin: 0.1rem 0 0;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
 
@@ -503,7 +503,7 @@
   max-width: 52ch;
   margin: 0;
   color: var(--c-warning);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -517,7 +517,7 @@
   border: 1px solid var(--c-border);
   background: var(--c-surface-2);
   color: var(--c-text);
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 

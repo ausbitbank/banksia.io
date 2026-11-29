@@ -135,7 +135,7 @@ export default {
 
 .voter-overlap__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
@@ -144,13 +144,13 @@ export default {
   align-items: center;
   gap: 0.45rem;
   color: var(--c-text-subtle);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .voter-overlap__lead {
   margin: 0.2rem 0 0.55rem;
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 
@@ -167,7 +167,7 @@ export default {
 
 .voter-overlap__pairs dt {
   color: var(--c-text-faint);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -175,7 +175,7 @@ export default {
 .voter-overlap__pairs dd {
   margin: 0;
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -189,13 +189,13 @@ export default {
 
 .voter-overlap__more {
   color: var(--c-text-subtle);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .voter-overlap__note {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 </style>

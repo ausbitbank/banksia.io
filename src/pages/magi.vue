@@ -252,7 +252,7 @@
 .magi-search__hint {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -288,13 +288,13 @@
 .magi-section__title {
   margin: 0.15rem 0 0;
   color: var(--c-text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .magi-section__hint {
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -321,14 +321,14 @@
 
 .magi-meta span {
   color: var(--c-text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .magi-meta strong {
   color: var(--c-text-soft);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -336,7 +336,7 @@
 .magi-description {
   padding-top: 0;
   color: var(--c-text-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -371,7 +371,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-warning) 8%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .magi-json {
@@ -381,7 +381,7 @@
   border-top: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--c-shadow) 18%, transparent);
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -389,7 +389,7 @@
 
 .magi-link {
   color: var(--c-link);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -412,7 +412,7 @@
   display: block;
   margin-top: 0.15rem;
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
 

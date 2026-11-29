@@ -39,7 +39,7 @@
   border-bottom: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-faint);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .account-operation__index {

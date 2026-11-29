@@ -682,7 +682,7 @@
   gap: 0.4rem;
   align-items: center;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   margin-bottom: 1rem;
 }
 
@@ -722,7 +722,7 @@
 
 .blog-settings__section-title {
   margin: 0 0 0.65rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -732,7 +732,7 @@
 .blog-settings__hint {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-settings__hint a {
@@ -775,7 +775,7 @@
   border: 1px solid var(--c-border);
   border-radius: 999px;
   color: var(--c-text-muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -803,7 +803,7 @@
 .blog-settings__errors {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-settings__link-button {
@@ -826,7 +826,7 @@
 
 .blog-settings__label {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--c-text-muted);
   margin-bottom: 0.3rem;
 }
@@ -897,7 +897,7 @@
 .blog-settings__hero-preview {
   width: 180px;
   height: 95px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   object-fit: cover;
   border: 1px solid var(--c-border);
 }
@@ -931,7 +931,7 @@
 
 .blog-settings__css :deep(textarea) {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-settings__actions {
@@ -944,13 +944,13 @@
 
 .blog-settings__size {
   color: var(--c-text-faint);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-settings__footnote {
   margin: 1.25rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   line-height: 1.6;
 }
 

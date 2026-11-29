@@ -174,7 +174,7 @@
 .product-fields__pill {
   padding: 0.15rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -199,7 +199,7 @@
 .product-fields__hint {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.5;
 }
 
@@ -225,7 +225,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.35rem;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
@@ -252,7 +252,7 @@
 
 .product-fields__preview-label {
   color: var(--c-text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -300,7 +300,7 @@
 
 .product-preview__price {
   color: var(--c-primary);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -309,7 +309,7 @@
   margin: 0;
   color: var(--c-text);
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   line-height: 1.3;
 }
 
@@ -319,7 +319,7 @@
   gap: 0.3rem;
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 
 .product-preview__status {
@@ -337,7 +337,7 @@
 
 .product-preview__tags li {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 @media (max-width: 599px) {

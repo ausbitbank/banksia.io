@@ -86,7 +86,7 @@
 
 .blog-post__kicker {
   margin: 0 0 0.9rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -134,12 +134,12 @@
   color: var(--c-text);
   text-decoration: none;
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-post__meta {
   color: var(--c-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-post__cover {
@@ -153,7 +153,7 @@
 }
 
 .blog-post__body {
-  font-size: 1.06rem;
+  font-size: var(--fs-base);
   line-height: 1.78;
   color: var(--c-text);
 }
@@ -195,7 +195,7 @@
   background: var(--c-code-bg);
   color: var(--c-code-text);
   font-family: var(--font-mono);
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-post__body :deep(code) {
@@ -236,7 +236,7 @@
   padding: 0;
   list-style: none;
   color: var(--c-text-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-post__actions {
@@ -253,7 +253,7 @@
   border-radius: 999px;
   color: var(--c-text);
   text-decoration: none;
-  font-size: 0.83rem;
+  font-size: var(--fs-sm);
 }
 
 .blog-post__action:hover {
@@ -275,7 +275,7 @@
 .blog-post__payout {
   margin: 1rem 0 0;
   color: var(--c-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .blog-post-state {
@@ -324,7 +324,7 @@
 
 @media (max-width: 640px) {
   .blog-post__body {
-    font-size: 1rem;
+    font-size: var(--fs-base);
   }
 }
 </style>

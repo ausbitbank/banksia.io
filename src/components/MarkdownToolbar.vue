@@ -208,7 +208,7 @@
 .md-toolbar__hint {
   margin: 0;
   color: var(--c-text-faint);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .md-toolbar__error {
@@ -216,7 +216,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--c-negative);
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
 }
 
 .md-toolbar__media {
@@ -238,13 +238,13 @@
 
 .md-toolbar__media-provider {
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .md-toolbar__media-kind {
   color: var(--c-text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
 }
 
 .md-toolbar__actions {

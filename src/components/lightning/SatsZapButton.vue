@@ -62,7 +62,7 @@ export default {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c-warning) 6%, transparent);
   color: var(--c-warning-soft);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -76,6 +76,6 @@ export default {
   width: auto;
   min-height: 30px;
   padding: 0 10px;
-  font-size: 0.74rem;
+  font-size: var(--fs-2xs);
 }
 </style>
