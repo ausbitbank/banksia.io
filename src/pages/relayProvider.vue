@@ -130,8 +130,8 @@
                     />
                   </li>
                   <li>
-                    Export the encrypted period bundle from the dashboard and give
-                    it to the provider through their onboarding channel.
+                    Export the encrypted period bundle from the dashboard and upload
+                    it with the one-time link your provider sends after payment.
                     <template v-if="provider.relay.uploadUrl">
                       <a
                         class="relay-provider-link"

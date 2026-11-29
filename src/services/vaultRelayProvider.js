@@ -222,7 +222,7 @@ export function buildRelayProviderProductOperation ({
     '',
     '1. Pay the relay subscription from your Hive account.',
     '2. Open your Vault dashboard and authorise `@' + relay + '`.',
-    '3. Export the encrypted period bundle and hand it to the operator through their onboarding channel.',
+    '3. The provider verifies the payment and sends a one-time upload link. Export the encrypted period bundle and upload it there.',
     '4. Keep your dashboard available until the first grant is confirmed.',
     '',
     '## Self-host instead',
