@@ -105,7 +105,7 @@
               />
             </div>
             <p class="vault-auto__status" :class="'vault-auto__status--' + autoIssueState.tone" role="status">
-              <q-icon :name="autoIssueState.running ? 'autorenew' : 'pause_circle_outline'" size="16px" />
+              <q-icon :name="autoIssueState.running ? 'autorenew' : 'pause_circle'" size="16px" />
               {{ autoIssueState.label }}
             </p>
             <p class="vault-muted vault-muted--small vault-auto__detail">{{ autoIssueState.detail }}</p>
