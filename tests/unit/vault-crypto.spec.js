@@ -402,6 +402,8 @@ describe('vault compressed payloads', () => {
 
     await expect(decryptPayload({ ...payload, cbytes: payload.cbytes + 1 }, key, HEADER))
       .rejects.toMatchObject({ code: 'VAULT_HASH' })
+    await expect(decryptPayload({ ...payload, comp: undefined }, key, HEADER))
+      .rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
     await expect(decryptPayload({ ...payload, comp: 'brotli' }, key, HEADER))
       .rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
   })

@@ -407,7 +407,8 @@ export async function loadVaultParts ({
     const part = isPlainObject(root.banksia_vault_payload) ? root.banksia_vault_payload : root
     if (!isPlainObject(part) || typeof part.iv !== 'string' || typeof part.ct !== 'string') return null
     if (part.comp !== undefined && part.comp !== null && part.comp !== COMPRESSION_GZIP) return null
-    if (part.cbytes !== undefined && (!Number.isInteger(part.cbytes) || part.cbytes < 0)) return null
+    if (part.cbytes !== undefined &&
+      (part.comp !== COMPRESSION_GZIP || !Number.isInteger(part.cbytes) || part.cbytes < 0)) return null
     if (part.part !== undefined && Number(part.part) !== index + 1) return null
     if (part.parts !== undefined && Number(part.parts) !== permlinks.length) return null
     parts.push(part)
