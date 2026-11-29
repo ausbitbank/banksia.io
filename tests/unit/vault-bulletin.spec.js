@@ -112,13 +112,19 @@ function reply (period, seq, permlink) {
 }
 
 describe('vault bulletin expiry and subscribers', () => {
-  it('adds a 24 hour grace to a recurring grant and 31 days to a one-time grant', () => {
+  it('grants the plan period plus a 24 hour grace for recurring and one-time payments', () => {
     const payment = { type: 'fill_recurrent_transfer', timestamp: '2026-01-01T00:00:00Z' }
-    const expected = new Date(Date.parse('2026-01-01T00:00:00Z') + (730 + 24) * 60 * 60 * 1000).toISOString()
-    expect(grantExpiry(payment, { recurrence: 730 })).toBe(expected)
+    const monthly = new Date(Date.parse('2026-01-01T00:00:00Z') + (730 + 24) * 60 * 60 * 1000).toISOString()
+    expect(grantExpiry(payment, { recurrence: 730 })).toBe(monthly)
 
     const oneTime = { type: 'transfer', timestamp: '2026-01-01T00:00:00Z' }
-    expect(grantExpiry(oneTime, { recurrence: 730 })).toBe('2026-02-01T00:00:00.000Z')
+    expect(grantExpiry(oneTime, { recurrence: 730 })).toBe(monthly)
+    const weekly = new Date(Date.parse('2026-01-01T00:00:00Z') + (168 + 24) * 60 * 60 * 1000).toISOString()
+    expect(grantExpiry(oneTime, { recurrence: 168 })).toBe(weekly)
+    expect(grantExpiry(oneTime, { recurrence: 8760 })).toBe(
+      new Date(Date.parse('2026-01-01T00:00:00Z') + (8760 + 24) * 60 * 60 * 1000).toISOString()
+    )
+    expect(grantExpiry(oneTime, {})).toBe('2026-02-01T00:00:00.000Z')
     expect(grantExpiry({ type: 'transfer', timestamp: '' }, { recurrence: 730 })).toBe('')
   })
 

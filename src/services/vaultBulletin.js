@@ -316,17 +316,22 @@ function seenSet (value) {
 /**
  * Expiry of a grant derived from one verified payment.
  *
- * Recurring payments get the plan recurrence plus a 24-hour grace window so a
- * slightly late renewal does not lock a reader out. One-time payments get 31
- * days. Returns an ISO timestamp, or '' when the payment timestamp is invalid.
+ * A paid period is the plan recurrence plus a 24-hour grace window so a
+ * slightly late renewal does not lock a reader out. A one-time payment buys the
+ * same period as one recurrence, not a fixed month: a weekly plan gets a week,
+ * an annual plan gets a year. If a legacy payment has no plan recurrence, fall
+ * back to 31 days. Returns an ISO timestamp, or '' when the timestamp is invalid.
  */
 export function grantExpiry (payment, plan, { now: _now = Date.now() } = {}) {
   if (!isPlainObject(payment)) return ''
   const time = timestampMs(payment.timestamp || payment.lastPayment)
   if (!time) return ''
-  if (payment.type === 'transfer') return new Date(time + ONE_TIME_GRACE_MS).toISOString()
   const recurrence = planRecurrence(plan, payment)
-  if (!recurrence) return ''
+  if (!recurrence) {
+    return payment.type === 'transfer'
+      ? new Date(time + ONE_TIME_GRACE_MS).toISOString()
+      : ''
+  }
   return new Date(time + recurrence * 60 * 60 * 1000 + GRACE_MS).toISOString()
 }
 
