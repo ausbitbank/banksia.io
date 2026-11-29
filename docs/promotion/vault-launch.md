@@ -105,8 +105,11 @@ Say this plainly in public:
 > **Try it**
 >
 > - Start a blog: https://banksia.io/settings/blog
-> - See the membership flow: https://banksia.io/blog
-> - Read the protocol and limits: https://banksia.io/docs
+> - See how memberships work: https://banksia.io/blogs
+> - Read the protocol and limits: https://github.com/ausbitbank/banksia.io/tree/master/docs
+>
+> Questions or a bug? Reply to this post or open an issue:
+> https://github.com/ausbitbank/banksia.io/issues
 >
 > If you already write on Hive, your archive is already there. Claim the blog,
 > turn on memberships, and keep writing.

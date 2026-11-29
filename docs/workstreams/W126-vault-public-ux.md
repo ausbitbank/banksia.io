@@ -37,6 +37,10 @@ was added.
 | Sign-in | A logged-out reader was told to “sign in from the top bar”, with no in-context action. | Restore, Subscribe and Subscriptions now open the real sign-in menu, and offer a “Create a free Hive account” link. |
 | Subscriptions | “Reader keys and devices”, raw “Thumbprint” and key-centric recovery copy. | Renamed to “Devices and recovery”, clarified the actions and added the signed-out sign-in path. |
 | Account page | An account with no history was reported as “Account not found”. | Empty history now renders an empty activity state instead of a false missing-account error. |
+| One-time grants | Any one-time payment received 31 days, regardless of the plan recurrence. | A one-time payment now grants the plan period plus the 24-hour grace, so weekly and annual one-offs match the offer. |
+| Reader lifecycle | Expiry, renewal and access-end dates were only raw dates or generic “membership ended” copy. | Unlocked posts show “Access ends …” / “Ends soon”; expired paywalls name the end date; `/subscriptions` explains renews/ends/ended and offers Renew or Rejoin. |
+| Creator dashboard | The next action, waiting time and auto-issue state were buried among dashboards cards. | Added a plain “Next step” card, oldest-waiting time, a 2-hour stale warning and an always-visible auto-issue status line. |
+| Creator operations | There was no runbook, refund template or reply library for the first paid members. | Added creator-runbook, refund-policy-template and support-replies docs under `docs/promotion/`. |
 | `/blogs` | The public landing page still said paid extras were “later”. | Updated to “Free forever. Memberships optional.” and added membership FAQ entries. |
 | README | Vault was absent from the feature tour. | Added the blog membership, `/subscribe`, `/subscriptions` and `/vault` dashboard surfaces. |
 
@@ -50,11 +54,12 @@ was added.
 | Feed discovery | `src/utils/vaultSummary.js`, `src/components/postPreview.vue`, `src/components/HomePostRow.vue`, `src/components/PostPeek.vue` |
 | Shop product | `src/pages/blog/BlogProduct.vue` |
 | Creator setup | `src/components/blog/VaultSettings.vue` |
-| Creator dashboard | `src/pages/blogVault.vue` |
+| Creator dashboard | `src/pages/blogVault.vue`, `src/services/vaultDashboard.js` |
 | Apex account | `src/pages/account.vue` |
 | Sign-in and subscriptions | `src/utils/openLogin.js`, `src/pages/subscriptions.vue` |
+| Creator operations docs | `docs/promotion/creator-runbook.md`, `docs/promotion/refund-policy-template.md`, `docs/promotion/support-replies.md` |
 | Public story | `src/pages/blogs.vue`, `README.md` |
-| Tests | `tests/unit/blog-membership.spec.js`, `tests/unit/vault-settings-onboarding.spec.js`, `tests/unit/open-login.spec.js`, `tests/unit/vault-render.spec.js`, `e2e/vault.spec.js`, `e2e/blog.spec.js` |
+| Tests | `tests/unit/blog-membership.spec.js`, `tests/unit/vault-settings-onboarding.spec.js`, `tests/unit/open-login.spec.js`, `tests/unit/vault-dashboard.spec.js`, `tests/unit/vault-membership-status.spec.js`, `tests/unit/vault-bulletin.spec.js`, `tests/unit/vault-render.spec.js`, `e2e/vault.spec.js`, `e2e/blog.spec.js` |
 
 ## Spec conformance
 
@@ -80,14 +85,17 @@ Against `docs/research/members-only-content.md` §6.1–6.2:
 Local, 2026-11-28:
 
 - `bun run lint` — clean (ESLint + theme-token check).
-- `bun run test` — **264 files / 2,473 tests passing**.
+- `bun run test` — **267 files / 2,524 tests passing**.
 - `bun run build` — succeeded.
 - `bun run test:e2e` — **156 passed** in the functional Chromium suite. The
   shop membership detail assertion was updated for the new copy.
 - `e2e/vault.spec.js` — **16/16 passed**, including new blog-home and apex
   account discovery tests, a logged-out sign-in/account-creation path,
-  locked-post plaintext absence, signed-grant unlock, expiry, tamper, subscribe,
-  device authorization, dashboard, sharded bulletin, cancel and composer checks.
+  lifecycle/renewal copy, locked-post plaintext absence, signed-grant unlock,
+  expiry, tamper, subscribe, device authorization, dashboard, sharded bulletin,
+  cancel and composer checks.
+- `e2e/blog.spec.js` plus the Vault spec — **33 passed** in the combined
+  membership/discovery run.
 - Axe — clean at 1440×900 and 390×844 for the locked premium post, the read-only
   blog post, the blog membership home, the apex account membership card, the
   subscribe page, the dashboard and `/subscriptions`.
@@ -101,8 +109,9 @@ Local, 2026-11-28:
 ## Remaining work
 
 - Custom domains remain read-only for premium reads; the apex link is explicit.
-- Access is issued manually unless the creator dashboard tab is open with
-  auto-issue enabled. A reader may wait while the creator is offline.
+- Access is still creator-issued unless the dashboard tab is open with
+  auto-issue enabled. The dashboard now names the next action and waiting time;
+  a relay remains optional for offline issuance.
 - A relay exists for offline issuance but is intentionally under “Advanced
   tools”; it is not part of the non-technical onboarding.
 - No multi-tier, trials, gifts, claim codes, annual/lifetime plans or metered
@@ -115,9 +124,14 @@ Local, 2026-11-28:
 
 The public launch copy, announcement draft, social thread, reader/author FAQ,
 demo script, screenshot list and launch checklist live in
-[`docs/promotion/vault-launch.md`](../promotion/vault-launch.md). The `/blogs`
-feature list now advertises paid memberships alongside the free blog, and the
-public copy keeps the beta limits explicit.
+[`docs/promotion/vault-launch.md`](../promotion/vault-launch.md). Creator
+operations live in
+[`creator-runbook.md`](../promotion/creator-runbook.md),
+[`refund-policy-template.md`](../promotion/refund-policy-template.md) and
+[`support-replies.md`](../promotion/support-replies.md). The `/blogs` feature
+list now advertises paid memberships alongside the free blog, and the public
+copy keeps the beta limits explicit. Replace the runbook's
+`[your support address]` placeholder before publishing.
 
 ## Promotion checklist
 

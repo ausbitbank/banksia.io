@@ -229,12 +229,15 @@ principles that constrain it. Delivered work and its verification records live i
   discovery (nav link, callout and Members badges in blog cards, feeds and the
   quick look), an apex account membership
   card, in-context sign-in/account-creation paths, a one-action creator setup
-  with advanced tools collapsed, a dashboard share-links card, and updated
-  `/blogs` and README messaging. It also stops an account with no history from
-  being reported as “Account not found”. Crypto, schemas, payment operations
-  and authority are unchanged. Local gate: lint clean, **264 files / 2,473 unit
-  tests**, build succeeded, **156 functional Chromium checks**, and **16/16
-  Vault checks** with axe at 390 and 1440, and `bun run perf:check` passed. See
+  with advanced tools collapsed, reader access-end/renewal states, a creator
+  next-step and waiting-time dashboard, a dashboard share-links card, and
+  updated `/blogs` and README messaging. It also stops an account with no
+  history from being reported as “Account not found”, fixes one-time grants to
+  use the plan period, and adds a creator runbook/refund/support kit. Crypto,
+  schemas, payment operations and authority are unchanged. Local gate: lint
+  clean, **267 files / 2,524 unit tests**, build succeeded, **156 functional
+  Chromium checks**, and **16/16 Vault checks** with axe at 390 and 1440, and
+  `bun run perf:check` passed. See
   [`docs/workstreams/W126-vault-public-ux.md`](workstreams/W126-vault-public-ux.md).
 - W127 makes vote history work in both directions: `/@:username/upvotes` joins
   the existing downvotes page on one shared view, either route can show received
