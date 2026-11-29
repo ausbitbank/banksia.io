@@ -49,7 +49,8 @@ Start with a deliberately simple managed relay:
 - **Plan:** one flat monthly price per blog, paid in HBD, with a small free trial
   or first-month discount.
 - **Included:** one relay account, one blog/product, delegated grants, device
-  keys, 30-second polling, standard support, daily backup.
+  keys, fast payment polling (5-second relay default), standard support, daily
+  backup.
 - **Limits:** one blog per tenant, text-only Vault, no custom relay domain, no
   SLA beyond a best-effort launch tier.
 - **Upsell later:** higher poll frequency, dedicated relay account/container,

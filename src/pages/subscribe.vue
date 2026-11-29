@@ -159,11 +159,17 @@
             </h2>
             <p class="subscribe-muted">
               <template v-if="granted">
-                Your membership is active. Return to the post; it will unlock automatically.
+                <template v-if="returnTo">
+                  Your membership is active. Taking you back to the post…
+                </template>
+                <template v-else>
+                  Your membership is active. Return to the post; it will unlock automatically.
+                </template>
               </template>
               <template v-else>
                 Approve the payment in your wallet or the signing queue (the clock icon at
-                the top of the page). This page checks for up to two minutes.
+                the top of the page). Keep this page open: it checks automatically and will
+                unlock the post as soon as the grant arrives.
               </template>
             </p>
             <p v-if="pollError" class="subscribe-error" role="alert">{{ pollError }}</p>
@@ -550,8 +556,11 @@ import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/
 import { bulletinFromReplies } from 'src/services/vaultBulletin'
 import { hive } from 'src/services/hive'
 
-const POLL_INTERVAL_MS = 8000
-const POLL_WINDOW_MS = 2 * 60 * 1000
+const POLL_INTERVAL_MS = 5000
+const POLL_SLOW_INTERVAL_MS = 30000
+const POLL_FAST_WINDOW_MS = 2 * 60 * 1000
+const POLL_MAX_MS = 30 * 60 * 1000
+const RETURN_DELAY_MS = 1500
 const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 const RETURN_BASE = 'https://banksia.invalid'
 
@@ -724,7 +733,8 @@ export default {
       checking: false,
       pollError: '',
       pollTimer: null,
-      pollDeadline: 0,
+      pollStartedAt: 0,
+      returnTimer: null,
       operationError: '',
       operation: null
     }
@@ -820,8 +830,15 @@ export default {
     this.updateMeta()
     this.load()
   },
+  mounted () {
+    document.addEventListener('visibilitychange', this.onVisibilityChange)
+    window.addEventListener('focus', this.onWindowFocus)
+  },
   beforeUnmount () {
     this.stopPolling()
+    this.stopReturn()
+    document.removeEventListener('visibilitychange', this.onVisibilityChange)
+    window.removeEventListener('focus', this.onWindowFocus)
   },
   methods: {
     signIn () {
@@ -902,24 +919,58 @@ export default {
     },
     startPolling () {
       this.stopPolling()
+      this.stopReturn()
       this.granted = false
       this.pollError = ''
-      this.pollDeadline = Date.now() + POLL_WINDOW_MS
+      this.pollStartedAt = Date.now()
       this.checkBulletin()
-      this.pollTimer = setInterval(() => {
-        if (Date.now() > this.pollDeadline) {
-          this.stopPolling()
-          this.pollError = 'Your access has not arrived yet. The payment may still be confirming; check again or open your subscriptions.'
-          return
-        }
-        this.checkBulletin()
-      }, POLL_INTERVAL_MS)
+      this.schedulePoll()
+    },
+    schedulePoll () {
+      if (this.pollTimer || this.granted) return
+      const elapsed = Date.now() - this.pollStartedAt
+      if (elapsed >= POLL_MAX_MS) {
+        this.pollError = 'Your access has not arrived yet. The payment may still be confirming; check again or open your subscriptions.'
+        return
+      }
+      // Check quickly at first, then back off. Keep checking for much longer
+      // than the payment window: a relay can publish a grant a minute or two
+      // after the HBD fill lands.
+      const delay = elapsed < POLL_FAST_WINDOW_MS ? POLL_INTERVAL_MS : POLL_SLOW_INTERVAL_MS
+      this.pollTimer = setTimeout(() => {
+        this.pollTimer = null
+        if (this.granted) return
+        this.checkBulletin().finally(() => {
+          if (!this.granted) this.schedulePoll()
+        })
+      }, delay)
     },
     stopPolling () {
       if (this.pollTimer) {
-        clearInterval(this.pollTimer)
+        clearTimeout(this.pollTimer)
         this.pollTimer = null
       }
+    },
+    stopReturn () {
+      if (this.returnTimer) {
+        clearTimeout(this.returnTimer)
+        this.returnTimer = null
+      }
+    },
+    scheduleReturn () {
+      this.stopReturn()
+      if (!this.returnTo) return
+      this.returnTimer = setTimeout(() => {
+        this.returnTimer = null
+        if (this.$route.path !== '/subscribe') return
+        this.$router.push(this.returnPath).catch(() => {})
+      }, RETURN_DELAY_MS)
+    },
+    onVisibilityChange () {
+      if (!document.hidden && this.queued && !this.granted && !this.checking) this.checkBulletin()
+    },
+    onWindowFocus () {
+      if (this.queued && !this.granted && !this.checking) this.checkBulletin()
     },
     async checkBulletin () {
       if (this.checking || !this.plan || !this.readerKey) return
@@ -927,32 +978,52 @@ export default {
       this.pollError = ''
       try {
         let bulletin = await this.resolveViaUnlockModule()
-        if (!bulletin || !Array.isArray(bulletin.entries)) {
+        if (!bulletin) {
           const replies = await hive.api.callAsync('condenser_api.get_content_replies', [
             this.plan.author,
             this.plan.container
           ])
           bulletin = bulletinFromReplies(replies)
         }
-        if (!bulletin || !Array.isArray(bulletin.entries)) return
-        // Never mark a payment as granted from an unverified bulletin: a
-        // third-party comment with a matching rkt and a future expiry is not
-        // an entitlement. Require the creator's signature over the payload.
-        if (String(bulletin.signer || '').toLowerCase() !== String(bulletin.blog || '').toLowerCase()) return
+        if (!bulletin) return
+        // Verification below accepts the creator's own bulletin or a
+        // certificate-gated relay bulletin. Do not reject a relay signer here:
+        // that signature is exactly what makes delegated issuance work.
         const verified = await this.verifyViaUnlockModule(bulletin)
         if (!verified) {
           this.pollError = 'Your access could not be verified yet. This page will retry automatically.'
           return
         }
-        const entry = bulletin.entries.find(item => item && item.rkt === this.readerKey.rkt)
+        const merged = await this.entriesViaUnlockModule(bulletin)
+        if (!merged) {
+          this.pollError = 'Your access could not be checked yet. This page will retry automatically.'
+          return
+        }
+        const entry = Array.isArray(merged.entries)
+          ? merged.entries.find(item => item && item.rkt === this.readerKey.rkt)
+          : null
         if (entry && Number.isFinite(Date.parse(entry.expires)) && Date.parse(entry.expires) > Date.now()) {
           this.granted = true
           this.stopPolling()
+          this.scheduleReturn()
         }
       } catch {
         this.pollError = 'Your access could not be checked yet. This page will retry automatically.'
       } finally {
         this.checking = false
+      }
+    },
+    /** Merge v1 parts or the reader's v2 shard before looking for the grant. */
+    async entriesViaUnlockModule (bulletin) {
+      const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vaultUnlock.js')
+      if (!module || typeof module.loadBulletinEntries !== 'function') return bulletin
+      try {
+        return await module.loadBulletinEntries({
+          bulletin,
+          readerRkt: this.readerKey && this.readerKey.rkt ? this.readerKey.rkt : ''
+        })
+      } catch {
+        return null
       }
     },
     async verifyViaUnlockModule (bulletin) {

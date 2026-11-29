@@ -179,7 +179,8 @@ Per blog:
 4. Poll filtered account history:
    `transfer` (2), `recurrent_transfer` (49), `fill_recurrent_transfer` (83),
    `failed_recurrent_transfer` (84), paginated with `from = oldestIndex - 1`.
-   Wait for the configured confirmations/irreversible block before granting.
+   Wait for the configured confirmation depth (one block by default) before
+   granting; the irreversible-block gate is opt-in.
 5. Verify payments with the v1 rules: recipient, HBD amount, product, reader
    key, `sub`, one-time 40-day window, `remaining_executions`, txid uniqueness.
 6. Persist `{txid, blog, reader_key, sub, period, seq, state}` **before** the
@@ -231,8 +232,9 @@ Provide:
 - Never issue a grant for a payment whose product/amount/recipient/memo does not
   match the chain product; never accept values from a URL/request.
 - Txid uniqueness and period/reader uniqueness in SQLite; no replay.
-- Wait for Hive irreversibility (default 20 confirmations, configurable) before
-  granting; expose the setting.
+- Grant after one block by default so a small membership follows the Hive block
+  time; expose the confirmation depth and an opt-in irreversible-block gate
+  (about 20 blocks, slower) for stricter deployments.
 - Admin surface binds to `127.0.0.1` by default, requires a bearer token, sends
   strict security headers, has no wildcard CORS and no write endpoints unless
   explicitly enabled.

@@ -313,7 +313,8 @@ sequence.
   grant for the new device key.
 - **Self-sovereign gap:** the creator must be online to issue a grant. A reader
   can pay while the creator is offline and will wait; the subscribe dialog says
-  so, the page polls for two minutes, and cancellation is available. The base
+  so, the page keeps checking while it is open (quickly at first, then with
+  backoff) and cancellation is available. The base
   W89 flow has no relay or automatic issuance; the optional W90 relay companion
   in [`integrations/vault-relay.md`](integrations/vault-relay.md) adds
   certificate-gated delegated signing, but it is not required for the base

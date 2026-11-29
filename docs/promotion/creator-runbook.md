@@ -289,8 +289,8 @@ it, and possessing it would let you read as them.
 Hive payments are fast, but three things can delay what you see:
 
 1. The reader has not approved the operation in their wallet or signing queue.
-   The subscribe page checks for up to two minutes; after that it stops and asks
-   them to return.
+   The subscribe page keeps checking while it stays open (quickly at first,
+   then with backoff) and forwards back to the post when the grant arrives.
 2. The payment is on chain but your dashboard has not refreshed. Use
    **Refresh**.
 3. The payment is on chain but you have not issued. This is the normal case

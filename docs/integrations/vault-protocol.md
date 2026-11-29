@@ -1293,8 +1293,9 @@ account or server detail beyond what the reader already knows.
    or logs. Keep them in memory only. Clear decrypted state on logout/account
    change.
 
-Failure states: no reader key → paywall; payment sent but no grant → poll for
-about two minutes; expired → renew; missing bulletin → "could not verify";
+Failure states: no reader key → paywall; payment sent but no grant → keep
+polling while the page is open (fast, then with backoff); expired → renew;
+missing bulletin → "could not verify";
 invalid signature → "could not be verified"; tag/hash failure → "could not be
 unlocked".
 

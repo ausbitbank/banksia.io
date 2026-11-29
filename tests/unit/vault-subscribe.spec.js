@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import {
+import SubscribePage, {
   buildSubscribeOperation,
   newSubscriptionId,
   parseSubscribeQuery,
   safeReturnPath,
   subscribePlanFromPost
 } from '../../src/pages/subscribe.vue'
-import { readerPlans } from '../../src/pages/subscriptions.vue'
+import { readerPayments, readerPlans } from '../../src/pages/subscriptions.vue'
 import { generateReaderKeyPair } from '../../src/services/vaultCrypto'
 import {
   buildCancelOperation,
@@ -251,6 +251,66 @@ describe('subscribe payment operations', () => {
     )
   })
 
+  it('links a virtual recurring fill to its block instead of an all-zero txid', async () => {
+    const reader = await generateReaderKeyPair()
+    const memo = buildVaultMemo({
+      product: 'alice/membership',
+      plan: 'member',
+      readerKey: reader.publicKeyB64,
+      sub: SUB
+    })
+    const history = [[1970, {
+      trx_id: '0'.repeat(40),
+      block: 112086680,
+      op_in_trx: 2,
+      virtual_op: true,
+      timestamp: '2026-11-29T12:57:39',
+      op: ['fill_recurrent_transfer', {
+        from: 'bob',
+        to: 'alice',
+        amount: '5.000 HBD',
+        memo,
+        remaining_executions: 4
+      }]
+    }]]
+    const now = Date.parse('2026-11-29T13:00:00Z')
+
+    const plan = readerPlans(history, [], 'bob', now)[0]
+    expect(plan.lastTxid).toBe('')
+    expect(plan.lastTxBlock).toBe(112086680)
+
+    const payment = readerPayments(history, 'bob')[0]
+    expect(payment.txid).toBe('')
+    expect(payment.block).toBe(112086680)
+  })
+
+  it('keeps a real transaction id when the latest payment was a transfer', async () => {
+    const reader = await generateReaderKeyPair()
+    const memo = buildVaultMemo({
+      product: 'alice/membership',
+      plan: 'member',
+      readerKey: reader.publicKeyB64,
+      sub: SUB
+    })
+    const history = [[1971, {
+      trx_id: 'a'.repeat(40),
+      block: 112086681,
+      timestamp: '2026-11-29T12:58:39',
+      op: ['transfer', {
+        from: 'bob',
+        to: 'alice',
+        amount: '5.000 HBD',
+        memo
+      }]
+    }]]
+    const now = Date.parse('2026-11-29T13:00:00Z')
+
+    const plan = readerPlans(history, [], 'bob', now)[0]
+    expect(plan.lastTxid).toBe('a'.repeat(40))
+    expect(plan.lastTxBlock).toBe(112086681)
+    expect(readerPayments(history, 'bob')[0].txid).toBe('a'.repeat(40))
+  })
+
   it('only marks a plan cancellable when find_recurrent_transfers has an open row', async () => {
     const reader = await generateReaderKeyPair()
     const memo = buildVaultMemo({
@@ -314,5 +374,63 @@ describe('subscribe payment operations', () => {
       id: 'banksia.vault.reader_key',
       json: JSON.stringify(registry)
     })
+  })
+})
+
+describe('subscribe grant polling', () => {
+  const expires = new Date(Date.now() + 86_400_000).toISOString()
+
+  function pollContext (bulletin, merged = bulletin) {
+    const ctx = {
+      checking: false,
+      plan: { author: 'alice', container: 'banksia-vault' },
+      readerKey: { rkt: 'b94c6bc24925c11e' },
+      pollError: '',
+      granted: false,
+      returnTo: '',
+      verified: 0,
+      resolveViaUnlockModule: async () => bulletin,
+      entriesViaUnlockModule: async () => merged,
+      stopPolling () {},
+      scheduleReturn () {}
+    }
+    ctx.verifyViaUnlockModule = async () => {
+      ctx.verified += 1
+      return true
+    }
+    return ctx
+  }
+
+  it('accepts a relay-signed bulletin instead of requiring the blog as signer', async () => {
+    const bulletin = {
+      v: 1,
+      blog: 'alice',
+      period: '2026-11',
+      seq: 2,
+      signer: 'alice-relay',
+      delegation: { certHash: 'sha256:abc', delegate_account: 'alice-relay', delegate: 'STM' },
+      entries: [{ rkt: 'b94c6bc24925c11e', expires }]
+    }
+    const ctx = pollContext(bulletin)
+    await SubscribePage.methods.checkBulletin.call(ctx)
+    expect(ctx.verified).toBe(1)
+    expect(ctx.granted).toBe(true)
+  })
+
+  it('merges a v2 shard before looking for the reader entry', async () => {
+    const manifest = {
+      v: 2,
+      blog: 'alice',
+      period: '2026-11',
+      seq: 3,
+      signer: 'alice-relay',
+      shards: [[0, 1, 'hash']]
+    }
+    const ctx = pollContext(manifest, {
+      ...manifest,
+      entries: [{ rkt: 'b94c6bc24925c11e', expires }]
+    })
+    await SubscribePage.methods.checkBulletin.call(ctx)
+    expect(ctx.granted).toBe(true)
   })
 })

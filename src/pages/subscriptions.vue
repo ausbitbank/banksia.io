@@ -102,6 +102,10 @@
                     Last transaction
                     <router-link :to="'/tx/' + plan.lastTxid">{{ plan.lastTxid }}</router-link>
                   </p>
+                  <p v-else-if="plan.lastTxBlock" class="subs-tx">
+                    Last payment included in
+                    <router-link :to="'/b/' + plan.lastTxBlock">block {{ tidyNumber(plan.lastTxBlock) }}</router-link>
+                  </p>
 
                   <div class="subs-actions">
                     <q-btn
@@ -160,6 +164,7 @@
                       <td>{{ payment.amount }}</td>
                       <td>
                         <router-link v-if="payment.txid" :to="'/tx/' + payment.txid">{{ shortTx(payment.txid) }}</router-link>
+                        <router-link v-else-if="payment.block" :to="'/b/' + payment.block">block {{ tidyNumber(payment.block) }}</router-link>
                         <span v-else>—</span>
                       </td>
                       <td>{{ payment.statusLabel }}</td>
@@ -728,11 +733,23 @@ export function membershipSummary (plan, now = Date.now()) {
   }
 }
 
+const ZERO_TXID_RE = /^0+$/
+
+// A virtual operation (a recurring fill) has an all-zero trx_id. Linking to
+// `/tx/000…` is meaningless, so keep the block and let the UI link there.
 function recordOf (row) {
   if (!Array.isArray(row) || row.length < 2 || !row[1] || typeof row[1] !== 'object') return null
   const record = row[1]
   if (!Array.isArray(record.op) || record.op.length < 2) return null
-  return { op: record.op, timestamp: record.timestamp || '', txid: record.trx_id || '', index: row[0] }
+  const rawTxid = record.trx_id ? String(record.trx_id) : ''
+  const block = Number(record.block)
+  return {
+    op: record.op,
+    timestamp: record.timestamp || '',
+    txid: rawTxid && !ZERO_TXID_RE.test(rawTxid) ? rawTxid : '',
+    block: Number.isInteger(block) && block > 0 ? block : 0,
+    index: row[0]
+  }
 }
 
 function productLabel (memo) {
@@ -783,6 +800,7 @@ export function readerPlans (history, openTransfers, account, now = Date.now()) 
       lastPayment: '',
       lastPaymentMs: 0,
       lastTxid: '',
+      lastTxBlock: 0,
       canceledAt: 0,
       oneTime: false,
       pairId: 0,
@@ -800,6 +818,7 @@ export function readerPlans (history, openTransfers, account, now = Date.now()) 
         current.lastPaymentMs = time
         current.lastPayment = record.timestamp
         current.lastTxid = record.txid
+        current.lastTxBlock = record.block
       }
     }
     plans.set(label, current)
@@ -878,6 +897,7 @@ export function readerPayments (history, account) {
       product: label,
       amount: amount.label,
       txid: record.txid,
+      block: record.block,
       statusLabel
     })
   }
@@ -1245,6 +1265,10 @@ export default {
     },
     shortTx (value) {
       return value.length > 14 ? value.slice(0, 8) + '…' + value.slice(-4) : value
+    },
+    tidyNumber (value) {
+      const number = Number(value)
+      return Number.isFinite(number) ? number.toLocaleString('en-US') : ''
     },
     summaryFor (plan) {
       if (!plan || !plan.product) return null
