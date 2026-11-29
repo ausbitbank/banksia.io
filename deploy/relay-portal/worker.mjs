@@ -11,6 +11,7 @@ import {
   isPlainObject,
   mergeRelayConfig,
   normalizeAccount,
+  openRelayBundle,
   parseEnvFile,
   tenantRecord,
   validateBundleEnvelope,
@@ -68,6 +69,7 @@ export async function processRequest ({
   const passphrase = String(request.passphrase || '')
   if (passphrase.length < 12 || passphrase.length > 1024 || /[\r\n]/.test(passphrase)) throw new Error('The bundle passphrase is invalid.')
   if (!WIF_RE.test(String(wif || ''))) throw new Error('The relay posting WIF is missing or invalid.')
+  await openRelayBundle(request.bundle, passphrase)
 
   const bundlePath = join(dataDir, 'relays', tenant.id, 'bundle.json')
   const secretPath = join(dataDir, 'secrets', tenant.id + '.env')

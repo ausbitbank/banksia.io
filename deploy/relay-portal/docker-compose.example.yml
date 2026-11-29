@@ -1,4 +1,4 @@
-# Full relay stack for https://relay.banksia.io
+# Full relay stack for https://relay.ausbit.dev
 #
 # Layout:
 #   /home/ausbitbank/relay/
@@ -6,10 +6,10 @@
 #     relay/                   # git clone of banksia-vault-relay
 #     portal/                  # deploy/relay-portal from the Banksia repo
 #     data/                    # runtime state, owned by 10001:10001
-#     relay.config.json        # created by the relay init command
+#     relay.config.json        # created by portal/bootstrap.sh
 #
 # The relay admin port is published only on host loopback. The portal is the
-# only public surface, proxied by nginx on relay.banksia.io.
+# only public surface, proxied by nginx on relay.ausbit.dev.
 
 services:
   relay:
@@ -54,7 +54,11 @@ services:
     environment:
       PORTAL_DATA_DIR: /data
       PORTAL_ACCOUNT: ausbit-relay
-      PORTAL_ORIGIN: https://relay.banksia.io
+      PORTAL_ORIGIN: https://relay.ausbit.dev
+      PORTAL_PROVIDER: ausbitbank
+      PORTAL_PRODUCT: ausbitbank/relay-service
+      PORTAL_MIN_AMOUNT: "3.000"
+      PORTAL_HIVE_NODE: https://api.hive.blog
     volumes:
       - ./data:/data
     ports:

@@ -98,6 +98,15 @@
     </p>
 
     <section class="card">
+      <h2>Already paid for relay hosting?</h2>
+      <p class="muted">Enter the Hive account that paid the relay subscription. We will find the payment and create a one-time upload link.</p>
+      <label for="claimAccount">Your Hive account</label>
+      <input id="claimAccount" type="text" autocomplete="username" spellcheck="false" placeholder="your-hive-account" />
+      <button id="claim" type="button">Find my payment</button>
+      <p id="claimStatus" class="status hidden" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
       <h2>1. Upload link</h2>
       <p class="muted">Use the one-time link from your relay provider. It is tied to this blog and period.</p>
       <label for="token">Upload token</label>
@@ -142,6 +151,9 @@
       const passphraseInput = document.getElementById('passphrase')
       const submit = document.getElementById('submit')
       const status = document.getElementById('status')
+      const claimAccount = document.getElementById('claimAccount')
+      const claimButton = document.getElementById('claim')
+      const claimStatus = document.getElementById('claimStatus')
 
       const pathToken = (function () {
         const match = location.pathname.match(/^\/u\/([A-Za-z0-9_-]{40,64})\/?$/)
@@ -150,6 +162,11 @@
       if (pathToken) {
         tokenInput.value = pathToken
         tokenInput.readOnly = true
+      } else {
+        const requestedBlog = new URLSearchParams(location.search).get('blog') || ''
+        if (/^[a-z][a-z0-9.-]{2,15}$/.test(requestedBlog)) {
+          claimAccount.value = requestedBlog
+        }
       }
 
       function show (message, tone) {
@@ -190,6 +207,35 @@
       tokenInput.addEventListener('change', loadToken)
       tokenInput.addEventListener('blur', loadToken)
       if (pathToken) loadToken()
+
+      function showClaim (message, tone) {
+        claimStatus.textContent = message
+        claimStatus.classList.remove('hidden', 'status--ok', 'status--error')
+        if (tone) claimStatus.classList.add('status--' + tone)
+      }
+
+      claimButton.addEventListener('click', async function () {
+        const blog = claimAccount.value.trim().replace(/^@/, '').toLowerCase()
+        if (!/^[a-z][a-z0-9.-]{2,15}$/.test(blog)) return showClaim('Enter a valid Hive account.', 'error')
+        claimButton.disabled = true
+        showClaim('Checking the provider payment history…')
+        try {
+          const response = await fetch('/api/claim', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ blog })
+          })
+          const body = await response.json()
+          if (!response.ok || !body.ok) throw new Error(body.error || 'No payment found yet.')
+          tokenInput.value = body.token
+          tokenInput.dispatchEvent(new Event('change'))
+          showClaim('Payment found. Upload link ready below.', 'ok')
+        } catch (error) {
+          showClaim(error.message || 'No payment found yet.', 'error')
+        } finally {
+          claimButton.disabled = false
+        }
+      })
 
       submit.addEventListener('click', async function () {
         hide()

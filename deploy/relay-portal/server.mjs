@@ -9,9 +9,14 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  createTokenRecord,
+  findRelayPayment,
+  isAccount,
   isPlainObject,
+  isProduct,
   isToken,
   normalizeAccount,
+  openRelayBundle,
   validateBundleEnvelope,
   writeFileAtomic
 } from './lib.mjs'
@@ -91,11 +96,56 @@ function rateLimit (state, ip) {
   return true
 }
 
+async function defaultFetchAccount (node, account) {
+  const response = await fetch(node, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'condenser_api.get_accounts',
+      params: [[account]]
+    }),
+    signal: AbortSignal.timeout(15000)
+  })
+  if (!response.ok) throw new Error('Hive account lookup returned HTTP ' + response.status)
+  const body = await response.json()
+  if (body?.error) throw new Error(body.error.message || 'Hive account lookup failed')
+  return Array.isArray(body?.result) ? body.result[0] || null : null
+}
+
+async function defaultFetchHistory (node, account, limit = 1000) {
+  const response = await fetch(node, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'condenser_api.get_account_history',
+      params: [account, -1, limit]
+    }),
+    signal: AbortSignal.timeout(15000)
+  })
+  if (!response.ok) throw new Error('Hive history returned HTTP ' + response.status)
+  const body = await response.json()
+  if (body?.error) throw new Error(body.error.message || 'Hive history failed')
+  return Array.isArray(body?.result) ? body.result : []
+}
+
 export function createPortalServer ({
   dataDir = process.env.PORTAL_DATA_DIR || join(ROOT, 'data'),
   relayAccount = process.env.PORTAL_ACCOUNT || 'ausbit-relay',
-  origin = process.env.PORTAL_ORIGIN || 'https://relay.banksia.io',
-  logger = console
+  providerAccount = process.env.PORTAL_PROVIDER || 'ausbitbank',
+  product = process.env.PORTAL_PRODUCT || 'ausbitbank/relay-service',
+  minAmount = Number(process.env.PORTAL_MIN_AMOUNT) || 0,
+  hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog',
+  origin = process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev',
+  allowedOrigins = (process.env.PORTAL_ALLOWED_ORIGINS ||
+    'https://banksia.io,https://www.banksia.io,http://localhost:8080,http://127.0.0.1:8080')
+    .split(',').map(value => value.trim()).filter(Boolean),
+  logger = console,
+  fetchAccount = defaultFetchAccount,
+  fetchHistory = defaultFetchHistory
 } = {}) {
   const root = resolve(dataDir)
   const limits = new Map()
@@ -103,9 +153,24 @@ export function createPortalServer ({
   return createServer(async (request, response) => {
     const ip = String(request.headers['cf-connecting-ip'] || request.socket.remoteAddress || '')
     try {
+      const method = String(request.method || '').toUpperCase()
+      const requestOrigin = String(request.headers.origin || '')
+      if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+        // The Banksia app uploads bundles directly so a creator never has to
+        // download a file and paste it back in. Tokens are the only credential.
+        response.setHeader('access-control-allow-origin', requestOrigin)
+        response.setHeader('vary', 'Origin')
+        response.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS')
+        response.setHeader('access-control-allow-headers', 'content-type')
+        response.setHeader('access-control-max-age', '600')
+      }
+      if (method === 'OPTIONS') {
+        response.writeHead(204)
+        response.end()
+        return
+      }
       if (!rateLimit(limits, ip)) return fail(response, 429, 'Too many requests. Try again in a minute.')
       const url = new URL(request.url || '/', origin)
-      const method = String(request.method || '').toUpperCase()
 
       if (method === 'GET' && (url.pathname === '/' || url.pathname.startsWith('/u/'))) {
         const html = await readFile(INDEX_PATH, 'utf8')
@@ -144,6 +209,90 @@ export function createPortalServer ({
         })
       }
 
+      if (method === 'POST' && url.pathname === '/api/claim') {
+        const body = await readBody(request)
+        const blog = normalizeAccount(body && body.blog)
+        if (!isAccount(blog)) return fail(response, 400, 'Enter your Hive account.')
+        let rows
+        try {
+          rows = await fetchHistory(hiveNode, providerAccount, 1000)
+        } catch (error) {
+          logger.error('relay portal claim history failed', { message: error?.message || 'history-failed' })
+          return fail(response, 502, 'Could not check payments right now. Try again in a minute.')
+        }
+        const payment = findRelayPayment(rows, {
+          provider: providerAccount,
+          blog,
+          product,
+          minAmount
+        })
+        if (!payment) return fail(response, 404, 'No relay payment found yet. If you just paid, wait a minute and try again.')
+        if (!payment.txid) return fail(response, 502, 'The payment could not be identified. Contact your provider.')
+        let account
+        try {
+          account = await fetchAccount(hiveNode, blog)
+        } catch {
+          return fail(response, 502, 'Could not read your blog settings. Try again in a minute.')
+        }
+        let blogVault = null
+        try {
+          const meta = JSON.parse(account?.posting_json_metadata || '{}')
+          blogVault = meta && meta['banksia.io'] && meta['banksia.io'].blog
+            ? meta['banksia.io'].blog.vault
+            : null
+        } catch {
+          blogVault = null
+        }
+        const blogProduct = blogVault && typeof blogVault.product === 'string'
+          ? String(blogVault.product).trim().toLowerCase()
+          : ''
+        if (!blogVault || blogVault.enabled !== true || !isProduct(blogProduct)) {
+          return fail(response, 409, 'Enable Vault and publish a membership product for your blog first.')
+        }
+        const claimPath = join(root, 'claims', payment.txid + '.json')
+        try {
+          const existing = JSON.parse(await readFile(claimPath, 'utf8'))
+          const record = existing && existing.token ? await loadToken(root, existing.token) : null
+          if (record && tokenState(record) === 'valid') {
+            // Reopening the page or retrying the request must not burn the link.
+            return json(response, 200, {
+              ok: true,
+              blog,
+              token: record.token,
+              uploadUrl: origin + '/u/' + record.token,
+              expiresAt: record.expiresAt
+            })
+          }
+        } catch {
+          // No claim yet.
+        }
+        const record = createTokenRecord({
+          blog,
+          product: blogProduct,
+          relayAccount,
+          hours: 24,
+          claimTxid: payment.txid
+        })
+        if (!record) return fail(response, 400, 'The relay product is not configured.')
+        await writeFileAtomic(tokenPath(root, record.token), JSON.stringify(record, null, 2), 0o600)
+        await writeFileAtomic(claimPath, JSON.stringify({
+          txid: payment.txid,
+          token: record.token,
+          blog,
+          product: blogProduct,
+          amount: payment.amountLabel,
+          claimedAt: new Date().toISOString()
+        }, null, 2), 0o600)
+        logger.info('relay portal claim accepted', { blog, txid: payment.txid })
+        return json(response, 200, {
+          ok: true,
+          blog,
+          token: record.token,
+          uploadUrl: origin + '/u/' + record.token,
+          expiresAt: record.expiresAt
+        })
+      }
+
       if (method === 'POST' && url.pathname === '/api/upload') {
         const body = await readBody(request)
         if (!isPlainObject(body)) return fail(response, 400, 'The upload request is invalid.')
@@ -163,6 +312,11 @@ export function createPortalServer ({
         const passphrase = String(body.passphrase || '')
         if (passphrase.length < 12 || passphrase.length > 1024 || /[\r\n]/.test(passphrase)) {
           return fail(response, 400, 'Use the bundle passphrase (at least 12 characters).')
+        }
+        try {
+          await openRelayBundle(bundle, passphrase)
+        } catch (error) {
+          return fail(response, 400, error?.message || 'The passphrase does not open this bundle.')
         }
 
         const requestId = Date.now() + '-' + record.blog
@@ -194,6 +348,7 @@ export function createPortalServer ({
 
 export async function ensurePortalDirs (dataDir) {
   await mkdir(join(dataDir, 'tokens'), { recursive: true, mode: 0o700 })
+  await mkdir(join(dataDir, 'claims'), { recursive: true, mode: 0o700 })
   await mkdir(join(dataDir, 'inbox'), { recursive: true, mode: 0o700 })
   await mkdir(join(dataDir, 'inbox', 'failed'), { recursive: true, mode: 0o700 })
   await mkdir(join(dataDir, 'status'), { recursive: true, mode: 0o700 })

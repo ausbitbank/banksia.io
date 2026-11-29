@@ -18,9 +18,11 @@ The current hurgenburgen deployment uses:
 - Provider account: `ausbitbank`
 - Relay account: `ausbit-relay`
 - First smoke tenant: `ausbit.vsc` / `ausbit.vsc/membership`
-- Portal origin: `https://relay.banksia.io`
+- Portal origin: `https://relay.ausbit.dev`
 - Relay admin: `127.0.0.1:8789`
 - Portal: `127.0.0.1:8792`
+- Provider listing product: `ausbitbank/relay-service`
+- Minimum claim amount: `3.000 HBD` (change it if you price differently)
 
 ## Server layout
 
@@ -34,7 +36,7 @@ The current hurgenburgen deployment uses:
   first-bundle.json           # temporary first tenant bundle
 ```
 
-The portal is public at **https://relay.banksia.io**; the relay admin stays on
+The portal is public at **https://relay.ausbit.dev**; the relay admin stays on
 `127.0.0.1:8789`.
 
 ## 1. Prepare the directories
@@ -50,7 +52,7 @@ chown -R 10001:10001 data
 ```
 
 Copy `docker-compose.example.yml` to `~/relay/docker-compose.yml` and
-`nginx.conf.example` to `/etc/nginx/sites-enabled/relay.banksia.io` when you get
+`nginx.conf.example` to `/etc/nginx/sites-enabled/relay.ausbit.dev` when you get
 to step 6.
 
 Build the images:
@@ -60,52 +62,58 @@ cd ~/relay
 docker compose build
 ```
 
-## 2. Create the first creator bundle
+## 2. Bootstrap the relay (no creator needed)
 
-Do this in the Banksia app as the creator:
+A managed relay starts empty. Tenants are added by the upload worker after each
+creator sends a bundle, so there is no first-bundle handoff and no per-creator
+operator work.
 
-1. Enable Vault and publish the membership product for the blog.
-2. Open **Vault dashboard → Advanced tools → Relay**.
-3. Enter `ausbit-relay` as the relay account and create the certificate.
-4. Export the relay bundle with a strong passphrase.
-5. Copy `banksia-relay-<blog>-<period>.json` to
-   `~/relay/first-bundle.json`.
-
-The certificate must be on chain before the relay starts. The relay checks it
-every cycle and stops issuing if it is missing, expired or revoked.
-
-## 3. Initialise the relay
-
-`init` asks for the relay posting WIF and the bundle passphrase. Run it in a
-TTY; never paste the WIF into chat or a ticket.
+Run the bootstrap script. It asks for the relay posting WIF once, writes the
+config and secrets, fixes ownership, starts the stack and prints both health
+checks:
 
 ```bash
 cd ~/relay
-touch relay.config.json
+./portal/bootstrap.sh
+```
 
-docker run --rm -it \
-  -v "$PWD/data:/app/data" \
-  -v "$PWD/relay.config.json:/app/relay.config.json" \
-  -v "$PWD/first-bundle.json:/app/first-bundle.json:ro" \
-  banksia-vault-relay:local init \
-  --blog <blog> \
-  --product <blog>/membership \
+Never paste the WIF into chat or a ticket. The underlying command, if you prefer
+to run it by hand:
+
+```bash
+cd ~/relay
+docker run --rm -it --user 0 \
+  -e RELAY_POSTING_WIF \
+  -v "$PWD:/app/t" \
+  --entrypoint node \
+  banksia-vault-relay:local dist/cli.js bootstrap \
+  --config /app/t/relay.config.json \
   --relay-account ausbit-relay \
-  --bundle /app/first-bundle.json \
   --admin-host 0.0.0.0 \
   --admin-port 8789
 
-chown -R 10001:10001 data relay.config.json
+docker run --rm --user 0 -v "$PWD:/app/t" --entrypoint chown \
+  banksia-vault-relay:local -R 10001:10001 /app/t/data /app/t/relay.config.json
 ```
 
 This writes:
 
-- `relay.config.json`
-- `data/relay-bundle.json`
-- `data/secrets.env` containing the relay WIF, bundle passphrase and admin token
+- `relay.config.json` (v2, `relays: []`)
+- `data/secrets.env` containing the relay WIF and admin token
 
-The worker reads the WIF from `data/secrets.env` and copies it only into the
-per-tenant secret files it creates.
+`bootstrap` enables `bulletin.allowStaleBundle`, so a creator-approved bundle
+keeps working across UTC month boundaries. Certificate lifetime defaults to 365
+days. Use `--require-current-bundle` if you want strict per-month rotation.
+
+## 3. Verify
+
+```bash
+docker run --rm --user 0 -v "$PWD:/app/t" --entrypoint node \
+  banksia-vault-relay:local dist/cli.js doctor --config /app/t/relay.config.json
+```
+
+`doctor` passes with zero tenants. The first tenant appears after a creator
+uploads a bundle.
 
 ## 4. Start the stack
 
@@ -116,7 +124,8 @@ docker compose ps
 curl -fsS http://127.0.0.1:8789/health
 ```
 
-The first relay can take a cycle to read the certificate, product and payments.
+With no tenants `/health` reports `relays: []` and `ok: true`. After the first
+creator uploads a bundle the worker writes the tenant and restarts the relay.
 Check logs:
 
 ```bash
@@ -137,18 +146,19 @@ The portal should return:
 
 ## 6. Nginx and TLS
 
-`relay.banksia.io` already resolves through the `*.banksia.io` wildcard and is
-covered by the existing `banksia-wildcard` certificate.
+`relay.ausbit.dev` needs a Cloudflare DNS record (proxied A to `185.130.44.77`
+or CNAME to `ausbit.dev`). The existing `*.ausbit.dev` certificate
+(`ausbit.dev-0001`) covers it.
 
 ```bash
-sudo cp ~/relay/portal/nginx.conf.example /etc/nginx/sites-enabled/relay.banksia.io
+sudo cp ~/relay/portal/nginx.conf.example /etc/nginx/sites-enabled/relay.ausbit.dev
 sudo nginx -t
 sudo systemctl reload nginx
-curl -fsS https://relay.banksia.io/api/health
+curl -fsS https://relay.ausbit.dev/api/health
 ```
 
-If Cloudflare has a `*.banksia.io` redirect or page rule, exclude
-`relay.banksia.io` or add a DNS record pointing at the origin.
+If Cloudflare has a redirect or page rule for `*.ausbit.dev`, exclude
+`relay.ausbit.dev`.
 
 ## 7. Auto-restart after an upload
 
@@ -174,9 +184,33 @@ Alternatively, restart manually after each upload:
 cd ~/relay && docker compose restart relay
 ```
 
-## 8. Issue an upload link after payment
+## 8. Creator onboarding (no operator action)
 
-After verifying a creator’s relay subscription payment:
+Once the provider listing is live, a creator never needs to contact the
+operator:
+
+1. They pay the relay subscription from the provider listing.
+2. They open the listing's **Authorise** handoff in Banksia. The Vault
+   dashboard is prefilled with the relay account and the provider upload URL.
+3. They click **Create certificate**, approve the posting update, then click
+   **Send bundle to relay**.
+
+The dashboard then:
+
+- calls `POST <upload_url>/api/claim` with the creator account,
+- the portal scans the provider's recent payment history for the configured
+  product and minimum amount,
+- returns a 24-hour upload token,
+- the dashboard encrypts the current period bundle and posts it with the token.
+
+The worker writes the tenant files and restarts the relay. The creator does not
+download a file, paste a passphrase, or wait for a human.
+
+The portal's own page is a fallback for self-hosters and for creators whose
+payment is outside the portal history window. They can open
+`https://relay.ausbit.dev`, enter the paying account, and upload manually.
+
+The manual operator fallback is still available:
 
 ```bash
 cd ~/relay
@@ -190,11 +224,19 @@ docker compose exec portal node issue-token.mjs \
 It prints a one-time link:
 
 ```text
-https://relay.banksia.io/u/<token>
+https://relay.ausbit.dev/u/<token>
 ```
 
-Send it to the creator. The link is valid for 24 hours and becomes used after a
-successful upload.
+The link becomes used after a successful upload.
+
+The portal matches `PORTAL_PROVIDER` / `PORTAL_PRODUCT` and requires at least
+`PORTAL_MIN_AMOUNT` HBD. Keep those in `docker-compose.yml` aligned with the
+provider listing and price.
+
+`PORTAL_ALLOWED_ORIGINS` is the comma-separated CORS allowlist for the in-app
+upload. It defaults to `https://banksia.io`, `https://www.banksia.io` and local
+development origins. Add any other Banksia deployment that should upload
+directly.
 
 ## 9. Publish the provider listing
 
@@ -202,7 +244,7 @@ In Banksia, sign in as the provider account and open
 `/settings/relay-provider`. Use:
 
 - Relay account: `ausbit-relay`
-- Upload URL: `https://relay.banksia.io`
+- Upload URL: `https://relay.ausbit.dev`
 - Onboarding: **Upload portal**
 - Support/docs: the real support channel and this runbook
 - Price and billing period: whatever you decide to charge
@@ -273,6 +315,10 @@ cp data/secrets.env /secure/relay-secrets-$(date -u +%Y%m%d).env
   archive or issue free grants, but cannot post as the creator or move funds.
 
 ## Troubleshooting
+
+**Portal says “No relay payment found yet.”**
+Wait for the payment to confirm. If it is older than the provider history window,
+use the manual `issue-token.mjs` fallback.
 
 **Portal says “This upload link is used.”**
 Issue a fresh token; the old link is one-time.

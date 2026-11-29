@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { webcrypto } from 'node:crypto'
 import {
+  findRelayPayment,
   mergeRelayConfig,
   tenantRecord,
   validateBundleEnvelope,
@@ -13,13 +15,61 @@ import { createPortalServer, ensurePortalDirs } from '../../deploy/relay-portal/
 
 const WIF = '5H' + '1'.repeat(49)
 const TOKEN = 'a'.repeat(43)
-const BUNDLE = {
-  v: 1,
-  type: 'banksia.vault.relay@1',
-  blog: 'alice',
-  relay_account: 'ausbit-relay',
-  kdf: { alg: 'PBKDF2-SHA256', iterations: 310000 }
+const PASSPHRASE = 'correct horse battery'
+
+function b64 (bytes) {
+  return Buffer.from(bytes).toString('base64url')
 }
+
+async function makeBundle ({
+  blog = 'alice',
+  relayAccount = 'ausbit-relay',
+  passphrase = PASSPHRASE
+} = {}) {
+  const keyringKey = webcrypto.getRandomValues(new Uint8Array(32))
+  const ringKey = webcrypto.getRandomValues(new Uint8Array(32))
+  const salt = webcrypto.getRandomValues(new Uint8Array(16))
+  const iv = webcrypto.getRandomValues(new Uint8Array(12))
+  const plaintext = {
+    keyring: { '2026-11': b64(keyringKey) },
+    ringKid: '2026-11',
+    ringKey: b64(ringKey),
+    period: '2026-11',
+    createdAt: '2026-11-29T00:00:00.000Z'
+  }
+  const aad = new TextEncoder().encode('banksia.vault.relay@1|' + blog + '|' + relayAccount)
+  const base = await webcrypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  )
+  const key = await webcrypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 10000, hash: 'SHA-256' },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt']
+  )
+  const ct = await webcrypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: aad },
+    key,
+    new TextEncoder().encode(JSON.stringify(plaintext))
+  )
+  return {
+    v: 1,
+    type: 'banksia.vault.relay@1',
+    blog,
+    relay_account: relayAccount,
+    alg: 'PBKDF2-SHA256-A256GCM',
+    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: 10000, salt: b64(salt) },
+    iv: b64(iv),
+    ct: b64(new Uint8Array(ct))
+  }
+}
+
+const BUNDLE = await makeBundle()
 
 const dirs = []
 async function tempDir () {
@@ -90,6 +140,40 @@ describe('relay portal config', () => {
   })
 })
 
+describe('relay payment claims', () => {
+  const row = {
+    trx_id: 'tx-claim-1',
+    timestamp: '2026-11-29T05:00:00',
+    op: ['transfer', {
+      from: 'alice',
+      to: 'ausbitbank',
+      amount: '3.000 HBD',
+      memo: JSON.stringify({ product: 'ausbitbank/relay-service', quantity: 1 })
+    }]
+  }
+
+  it('matches the provider product, payer and minimum amount', () => {
+    const match = findRelayPayment([[1, row]], {
+      provider: 'ausbitbank',
+      blog: 'alice',
+      product: 'ausbitbank/relay-service',
+      minAmount: 3
+    })
+    expect(match).toMatchObject({ txid: 'tx-claim-1', amount: 3 })
+    expect(findRelayPayment([[1, row]], {
+      provider: 'ausbitbank',
+      blog: 'alice',
+      product: 'ausbitbank/relay-service',
+      minAmount: 4
+    })).toBeNull()
+    expect(findRelayPayment([[1, row]], {
+      provider: 'ausbitbank',
+      blog: 'bob',
+      product: 'ausbitbank/relay-service'
+    })).toBeNull()
+  })
+})
+
 describe('relay portal worker', () => {
   it('writes the tenant bundle, secret, config, status and reload flag', async () => {
     const root = await tempDir()
@@ -110,7 +194,7 @@ describe('relay portal worker', () => {
         product: 'alice/membership',
         relayAccount: 'ausbit-relay',
         bundle: BUNDLE,
-        passphrase: 'correct horse battery'
+        passphrase: PASSPHRASE
       },
       dataDir,
       configPath,
@@ -135,6 +219,65 @@ describe('relay portal worker', () => {
 })
 
 describe('relay portal server', () => {
+  it('claims a paid provider subscription and issues one upload token', async () => {
+    const root = await tempDir()
+    await ensurePortalDirs(root)
+    const server = createPortalServer({
+      dataDir: root,
+      relayAccount: 'ausbit-relay',
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 3,
+      origin: 'https://relay.ausbit.dev',
+      logger: { info: vi.fn(), error: vi.fn() },
+      fetchAccount: async () => ({
+        name: 'alice',
+        posting_json_metadata: JSON.stringify({
+          'banksia.io': {
+            blog: {
+              vault: { v: 1, enabled: true, product: 'alice/membership', container: 'banksia-vault' }
+            }
+          }
+        })
+      }),
+      fetchHistory: async () => [[1, {
+        trx_id: 'tx-claim-2',
+        timestamp: '2026-11-29T05:00:00',
+        op: ['transfer', {
+          from: 'alice',
+          to: 'ausbitbank',
+          amount: '3.000 HBD',
+          memo: JSON.stringify({ product: 'ausbitbank/relay-service', quantity: 1 })
+        }]
+      }]]
+    })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address()
+    try {
+      const first = await fetch('http://127.0.0.1:' + port + '/api/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ blog: 'alice' })
+      })
+      expect(first.status).toBe(200)
+      const claimed = await first.json()
+      expect(claimed).toMatchObject({ ok: true, blog: 'alice' })
+      expect(claimed.uploadUrl).toMatch(/^https:\/\/relay\.ausbit\.dev\/u\//)
+
+      const second = await fetch('http://127.0.0.1:' + port + '/api/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://banksia.io' },
+        body: JSON.stringify({ blog: 'alice' })
+      })
+      expect(second.status).toBe(200)
+      expect(second.headers.get('access-control-allow-origin')).toBe('https://banksia.io')
+      const again = await second.json()
+      expect(again.token).toBe(claimed.token)
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
   it('accepts one upload for a valid token and writes it to the inbox', async () => {
     const root = await tempDir()
     await ensurePortalDirs(root)
@@ -156,10 +299,17 @@ describe('relay portal server', () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
     const { port } = server.address()
     try {
+      const wrong = await fetch('http://127.0.0.1:' + port + '/api/upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: TOKEN, bundle: BUNDLE, passphrase: 'wrong passphrase value' })
+      })
+      expect(wrong.status).toBe(400)
+
       const upload = await fetch('http://127.0.0.1:' + port + '/api/upload', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token: TOKEN, bundle: BUNDLE, passphrase: 'correct horse battery' })
+        body: JSON.stringify({ token: TOKEN, bundle: BUNDLE, passphrase: PASSPHRASE })
       })
       expect(upload.status).toBe(200)
       expect(await upload.json()).toMatchObject({ ok: true, blog: 'alice' })
@@ -167,7 +317,7 @@ describe('relay portal server', () => {
       const second = await fetch('http://127.0.0.1:' + port + '/api/upload', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token: TOKEN, bundle: BUNDLE, passphrase: 'correct horse battery' })
+        body: JSON.stringify({ token: TOKEN, bundle: BUNDLE, passphrase: PASSPHRASE })
       })
       expect(second.status).toBe(409)
       const inbox = await import('node:fs/promises').then(fs => fs.readdir(join(root, 'inbox')))

@@ -1,5 +1,6 @@
 // Shared helpers for the managed relay upload portal and its worker.
 
+import { randomBytes, webcrypto } from 'node:crypto'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
@@ -154,4 +155,148 @@ export function parseEnvFile (text) {
     out[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1)
   }
   return out
+}
+
+function parseHbd (value) {
+  const match = String(value || '').trim().match(/^(\d+(?:\.\d{1,3})?) HBD$/)
+  if (!match) return null
+  const amount = Number(match[1])
+  return Number.isFinite(amount) && amount > 0 ? amount : null
+}
+
+/**
+ * Find a relay subscription payment in provider account-history rows.
+ *
+ * The payment is a normal HOM transfer/recurrent transfer whose memo names the
+ * provider listing product. The payer must be the blog account and the
+ * recipient must be the provider account.
+ *
+ * @returns {{txid: string, amount: number, amountLabel: string, timestamp: string}|null}
+ */
+export function findRelayPayment (rows, { provider, blog, product, minAmount = 0 } = {}) {
+  const owner = normalizeAccount(blog)
+  const payee = normalizeAccount(provider)
+  const ref = String(product || '').trim().toLowerCase()
+  if (!isAccount(owner) || !isAccount(payee) || !isProduct(ref)) return null
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const record = Array.isArray(row) ? row[1] : row
+    if (!isPlainObject(record) || !Array.isArray(record.op) || record.op.length < 2) continue
+    const [name, body] = record.op
+    if (!['transfer', 'recurrent_transfer', 'fill_recurrent_transfer'].includes(name)) continue
+    if (!isPlainObject(body)) continue
+    if (normalizeAccount(body.from) !== owner || normalizeAccount(body.to) !== payee) continue
+    const amount = parseHbd(body.amount)
+    if (amount === null || amount < Number(minAmount || 0)) continue
+    let memo
+    try { memo = JSON.parse(String(body.memo || '')) } catch { continue }
+    if (!isPlainObject(memo) || String(memo.product || '').toLowerCase() !== ref) continue
+    return {
+      txid: String(record.trx_id || ''),
+      amount,
+      amountLabel: String(body.amount),
+      timestamp: String(record.timestamp || '')
+    }
+  }
+  return null
+}
+
+export function createTokenRecord ({ blog, product, relayAccount, hours = 24, claimTxid = '' }) {
+  const tenant = tenantRecord({ blog, product, relayAccount })
+  if (!tenant) return null
+  const now = Date.now()
+  return {
+    token: randomToken(),
+    blog: tenant.blog,
+    product: tenant.product,
+    relayAccount: tenant.relayAccount,
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + hours * 60 * 60 * 1000).toISOString(),
+    usedAt: null,
+    claimTxid: claimTxid || null
+  }
+}
+
+export function randomToken () {
+  return randomBytes(32).toString('base64url')
+}
+
+function base64UrlDecode (value) {
+  const text = String(value || '').replace(/-/g, '+').replace(/_/g, '/')
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text)) throw new Error('Invalid base64url value.')
+  const padded = text + '='.repeat((4 - text.length % 4) % 4)
+  return new Uint8Array(Buffer.from(padded, 'base64'))
+}
+
+function decodeKey (value) {
+  const bytes = base64UrlDecode(value)
+  if (bytes.length !== 32) throw new Error('The bundle contains an invalid 32-byte key.')
+  return bytes
+}
+
+/**
+ * Decrypt and validate a relay bundle before it is accepted.
+ *
+ * This prevents a wrong passphrase or malformed keyring from taking down a
+ * multi-tenant relay on restart.
+ */
+export async function openRelayBundle (bundle, passphrase) {
+  const problem = validateBundleEnvelope(bundle, {
+    blog: bundle && bundle.blog,
+    relayAccount: bundle && bundle.relay_account
+  })
+  if (problem) throw new Error(problem)
+  if (typeof passphrase !== 'string' || passphrase.length < 12) throw new Error('The bundle passphrase is invalid.')
+  const kdf = bundle.kdf
+  if (!isPlainObject(kdf) || kdf.name !== 'PBKDF2' || kdf.hash !== 'SHA-256') {
+    throw new Error('The bundle KDF is invalid.')
+  }
+  const iterations = Number(kdf.iterations)
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 5000000) {
+    throw new Error('The bundle KDF iteration count is out of range.')
+  }
+  const salt = base64UrlDecode(kdf.salt)
+  const iv = base64UrlDecode(bundle.iv)
+  if (iv.length !== 12) throw new Error('The bundle IV is invalid.')
+  const aad = new TextEncoder().encode('banksia.vault.relay@1|' +
+    normalizeAccount(bundle.blog) + '|' + normalizeAccount(bundle.relay_account))
+  try {
+    const base = await webcrypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(passphrase),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    )
+    const key = await webcrypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+      base,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    )
+    const plain = await webcrypto.subtle.decrypt(
+      { name: 'AES-GCM', iv, additionalData: aad },
+      key,
+      base64UrlDecode(bundle.ct)
+    )
+    const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain))
+    if (!isPlainObject(payload)) throw new Error('The bundle payload is invalid.')
+    if (!isPlainObject(payload.keyring)) throw new Error('The bundle keyring is missing.')
+    for (const [kid, value] of Object.entries(payload.keyring)) {
+      if (!PERIOD_RE.test(kid)) throw new Error('The bundle keyring has an invalid period.')
+      decodeKey(value)
+    }
+    if (!PERIOD_RE.test(String(payload.ringKid || ''))) throw new Error('The bundle ringKid is invalid.')
+    if (!PERIOD_RE.test(String(payload.period || ''))) throw new Error('The bundle period is invalid.')
+    decodeKey(payload.ringKey)
+    if (!Number.isFinite(Date.parse(String(payload.createdAt || '')))) {
+      throw new Error('The bundle creation time is invalid.')
+    }
+    return payload
+  } catch (error) {
+    if (/bundle|payload|keyring|ringKid|period|creation|KDF|IV|passphrase/i.test(String(error?.message || ''))) {
+      throw error
+    }
+    throw new Error('The passphrase does not open this bundle.', { cause: error })
+  }
 }

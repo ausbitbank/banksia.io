@@ -16,7 +16,7 @@ const relayAccount = normalizeAccount(arg('relay-account', process.env.PORTAL_AC
 const product = String(arg('product', blog ? blog + '/membership' : '')).trim().toLowerCase()
 const hours = Math.max(1, Math.min(168, Number(arg('hours', '24')) || 24))
 const dataDir = resolve(arg('data-dir', process.env.PORTAL_DATA_DIR || './data'))
-const origin = String(arg('origin', process.env.PORTAL_ORIGIN || 'https://relay.banksia.io')).replace(/\/$/, '')
+const origin = String(arg('origin', process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev')).replace(/\/$/, '')
 
 const tenant = tenantRecord({ blog, product, relayAccount })
 if (!tenant || !isProduct(product)) {

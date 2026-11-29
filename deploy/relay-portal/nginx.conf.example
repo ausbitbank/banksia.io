@@ -1,20 +1,21 @@
-# /etc/nginx/sites-enabled/relay.banksia.io
+# /etc/nginx/sites-enabled/relay.ausbit.dev
 #
-# `relay.banksia.io` is covered by the existing *.banksia.io wildcard DNS and
-# certificate. Install this as a separate server block before the wildcard block.
+# `relay.ausbit.dev` uses the existing *.ausbit.dev wildcard certificate. Add a
+# Cloudflare DNS record for `relay` first (proxied A -> the origin, or CNAME ->
+# ausbit.dev). Install this as a separate server block.
 
 server {
     listen 80;
-    server_name relay.banksia.io;
+    server_name relay.ausbit.dev;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name relay.banksia.io;
+    server_name relay.ausbit.dev;
 
-    ssl_certificate /etc/letsencrypt/live/banksia-wildcard/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/banksia-wildcard/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/ausbit.dev-0001/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ausbit.dev-0001/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 

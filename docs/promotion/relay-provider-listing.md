@@ -121,9 +121,10 @@ for the hosted control-plane design, tenant lifecycle and phased automation.
    - export the encrypted bundle
    - use the provider's upload portal or support channel
 5. `/orders` for the subscription and `/settings/blog/vault` for revocation.
-6. The provider verifies the payment and sends a one-time
-   `https://relay.banksia.io/u/...` upload link. The creator uploads the bundle
-   and passphrase; the worker adds or refreshes the tenant.
+6. The creator opens `https://relay.ausbit.dev`, enters the Hive account that
+   paid, and the portal finds the matching provider payment and creates a
+   one-time upload link automatically. The operator can still issue a manual
+   token if the payment is older than the portal's history window.
 
 ## Self-host first
 
