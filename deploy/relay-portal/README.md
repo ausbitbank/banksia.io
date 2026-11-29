@@ -13,6 +13,15 @@ surface:
 The relay account on chain is **`ausbit-relay`**. There is no
 `ausbitbank-relay` account; use `ausbit-relay` everywhere.
 
+The current hurgenburgen deployment uses:
+
+- Provider account: `ausbitbank`
+- Relay account: `ausbit-relay`
+- First smoke tenant: `ausbit.vsc` / `ausbit.vsc/membership`
+- Portal origin: `https://relay.banksia.io`
+- Relay admin: `127.0.0.1:8789`
+- Portal: `127.0.0.1:8792`
+
 ## Server layout
 
 ```text
