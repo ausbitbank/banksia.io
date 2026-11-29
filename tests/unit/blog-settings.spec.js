@@ -10,6 +10,7 @@ import {
   sanitizeBlogCss,
   updateBlog
 } from '../../src/services/blogSettings'
+import { encodeBlogCss } from '../../src/services/blogCss'
 
 const THEME = { id: 'paper', name: 'Paper', mode: 'light' }
 
@@ -281,6 +282,31 @@ describe('normalizeBlogSettings', () => {
     expect(result.settings.css).toContain('url("https://x.example/y.png")')
     expect(result.settings.css).toContain('url("https://ok.example/z.png")')
     expect(result.settings.css).toContain('url("about:blank")')
+  })
+
+  it('accepts a gzip-encoded stylesheet within the stored cap', async () => {
+    const css = '.blog-shell .hero{font-size:9rem}\n'.repeat(800)
+    const stored = await encodeBlogCss(css)
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      css: stored
+    })
+    expect(result.ok).toBe(true)
+    expect(result.settings.css).toBe(stored)
+    expect(result.settings.css.length).toBeLessThan(8000)
+  })
+
+  it('rejects an invalid compressed stylesheet', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      css: 'gz:not-base64!'
+    })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join(' ')).toContain('valid compressed stylesheet')
   })
 
   it('rejects duplicate fixed sections and unknown section types', () => {

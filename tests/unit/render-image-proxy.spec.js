@@ -46,6 +46,17 @@ describe('render image proxy', () => {
     expect(html).not.toContain('https://cdn.example.com/photo.png')
   })
 
+  it('falls back to the original when a proxied body image fails', async () => {
+    setImageProxyMode('hive')
+    const wrapper = await renderBody(UNKNOWN_HOST_BODY)
+    const image = wrapper.element.querySelector('img')
+    expect(image.getAttribute('src')).toContain('https://images.hive.blog/p/')
+    image.dispatchEvent(new Event('error'))
+    await wrapper.vm.$nextTick()
+    expect(image.getAttribute('src')).toBe('https://cdn.example.com/photo.png')
+    expect(image.getAttribute('srcset')).toBeNull()
+  })
+
   it('keeps the Ecency transform and its AVIF/WebP sources when selected', async () => {
     setImageProxyMode('ecency')
     const wrapper = await renderBody(BODY)

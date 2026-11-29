@@ -3,6 +3,10 @@
 Date: 2026-11-27
 Status: complete — implemented, tested and deployed
 
+> Update: W131 adds gzip storage for the `css` field. The editor now accepts up
+> to 48,000 decoded characters while the stored payload stays inside the same
+> 8 KB cap. See `W131-blog-css-ergonomics.md`.
+
 ## Scope
 
 Make the blog subdomain the one surface where the owner has final control over

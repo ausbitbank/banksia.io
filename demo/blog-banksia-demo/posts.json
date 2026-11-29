@@ -1,0 +1,138 @@
+{
+  "account": {
+    "name": "banksia-demo",
+    "created": "2019-04-12T00:00:00",
+    "reputation": "9876543210",
+    "post_count": 6,
+    "json_metadata": "",
+    "posting_json_metadata": ""
+  },
+  "profile": {
+    "name": "Banksia Demo",
+    "about": "A demonstration journal for Banksia blogs: wild places, slow craft and publishing in the open.",
+    "profile_image": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Banksia_coccinea_%28Illustrationes_Florae_Novae_Hollandiae_plate_3%29.jpg",
+    "cover_image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Banksia_menziesii_yellow_gnangarra_210721-3.jpg/1920px-Banksia_menziesii_yellow_gnangarra_210721-3.jpg",
+    "website": "https://banksia.io/blogs",
+    "location": "The open web"
+  },
+  "posts": [
+    {
+      "author": "banksia-demo",
+      "permlink": "field-notes-from-the-edge",
+      "title": "Field Notes from the Edge",
+      "created": "2026-11-27T08:00:00",
+      "last_update": "2026-11-27T08:00:00",
+      "depth": 0,
+      "category": "field-notes",
+      "json_metadata": "{\"app\":\"banksia.io/demo\",\"tags\":[\"field-notes\",\"coast\",\"banksia\",\"slow-web\"],\"image\":[\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Banksia_integrifolia_subsp._monticola_flower_%288667510515%29.jpg/1920px-Banksia_integrifolia_subsp._monticola_flower_%288667510515%29.jpg\"],\"description\":\"On coastal heaths, patient plants and keeping a record of the small things.\"}",
+      "body": "The first banksia opened this week, a day after the rain. It is a small event on a long coast, but the kind of event a journal exists to hold.\n\n![Banksia integrifolia in flower](https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Banksia_integrifolia_subsp._monticola_flower_%288667510515%29.jpg/1920px-Banksia_integrifolia_subsp._monticola_flower_%288667510515%29.jpg)\n\n## What the coast teaches\n\nA coastal heath is not a gentle landscape. It is wind, salt, thin soil and long waits. The plants that survive do so by growing slowly, holding water where they can, and flowering when the conditions are right rather than when a calendar says they should.\n\nThat is a useful model for publishing too.\n\n> A journal is a way of paying attention. The archive is not a performance; it is a record.\n\n### Three things worth keeping\n\n- **A place.** Name the beach, the ridge, the patch of scrub. Specificity is the beginning of care.\n- **A date.** The same walk in June and December can be two different worlds.\n- **A question.** Leave one open. The next entry can answer it.\n\nThis is a demonstration post inside **Wild Index**, the Banksia demo journal. The words, layout and images are all normal Hive content. The design around them is a custom stylesheet published with the blog settings.\n\n[Read more about Banksia blogs](https://banksia.io/blogs).",
+      "stats": {
+        "total_votes": 18,
+        "flag_weight": 0
+      },
+      "children": 0,
+      "pending_payout_value": "0.000 HBD",
+      "payout": 0
+    },
+    {
+      "author": "banksia-demo",
+      "permlink": "the-seed-pod-atlas",
+      "title": "The Seed Pod Atlas",
+      "created": "2026-11-23T09:30:00",
+      "last_update": "2026-11-23T09:30:00",
+      "depth": 0,
+      "category": "archive",
+      "json_metadata": "{\"app\":\"banksia.io/demo\",\"tags\":[\"archive\",\"botany\",\"collections\"],\"image\":[\"https://upload.wikimedia.org/wikipedia/commons/d/da/Banksia_cone_with_seed_pods_edgewater.jpg\"],\"description\":\"A small atlas of seed pods, opened follicles and the architecture of waiting.\"}",
+      "body": "Banksia seed pods are small architectures of patience. Some open only after fire. Others wait for a hot day, a dry wind, a sequence of conditions that may not arrive for years.\n\n![A banksia cone opening](https://upload.wikimedia.org/wikipedia/commons/d/da/Banksia_cone_with_seed_pods_edgewater.jpg)\n\n## A catalogue of openings\n\nThe archive is not a cupboard of dead things. It is a set of instructions for the future. Each follicle is a room with a door that knows when to open.\n\n| Specimen | Habit | Opening |\n| --- | --- | --- |\n| Banksia marginata | Shrub or small tree | Fire or heat |\n| Banksia integrifolia | Coastal tree | Dry heat |\n| Banksia speciosa | Tall shrub | Fire |\n\n### Why keep an atlas?\n\nBecause a collection makes patterns visible. One pod is a curiosity. Forty pods, dated and placed, become a record of weather, soil and time.\n\n> The archive is a promise that the future will have something to read.\n\nThis entry is part of the **Wild Index** demo. The portfolio page collects four of these entries into a visual field guide.",
+      "stats": {
+        "total_votes": 16,
+        "flag_weight": 0
+      },
+      "children": 0,
+      "pending_payout_value": "0.000 HBD",
+      "payout": 0
+    },
+    {
+      "author": "banksia-demo",
+      "permlink": "a-room-for-slow-things",
+      "title": "A Room for Slow Things",
+      "created": "2026-11-19T07:15:00",
+      "last_update": "2026-11-19T07:15:00",
+      "depth": 0,
+      "category": "studio",
+      "json_metadata": "{\"app\":\"banksia.io/demo\",\"tags\":[\"craft\",\"studio\",\"interiors\"],\"image\":[\"https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Botanical_Magazine_3052_Banksia_speciosa.jpeg/1920px-Botanical_Magazine_3052_Banksia_speciosa.jpeg\"],\"description\":\"On making a room, a page and a practice that can hold slow work.\"}",
+      "body": "A studio is less a room than a set of agreements with time. The phone stays outside. The table stays clear. The work in progress is allowed to be unfinished.\n\n![Banksia speciosa, a botanical plate](https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Botanical_Magazine_3052_Banksia_speciosa.jpeg/1920px-Botanical_Magazine_3052_Banksia_speciosa.jpeg)\n\n## The table\n\nThe best studio tables are slightly too large and slightly too scarred. They hold the evidence of previous attempts: a ring from a cup, a line from a knife, a burn from a soldering iron.\n\nA blog can be like that table. It does not need to look new. It needs to be strong enough to hold the work.\n\n### A practice, not a feed\n\nFeeds reward speed. A practice rewards return. The difference is visible in the archive: one is a sequence of reactions, the other is a body of work.\n\n> Make a room for the thing that takes longer than a day.\n\nThe custom CSS in this demo moves the navigation into a fixed rail, turns the archive into an asymmetric grid and gives the whole page a slower rhythm. None of that changes the content. It changes the room the content lives in.",
+      "stats": {
+        "total_votes": 14,
+        "flag_weight": 0
+      },
+      "children": 0,
+      "pending_payout_value": "0.000 HBD",
+      "payout": 0
+    },
+    {
+      "author": "banksia-demo",
+      "permlink": "building-with-the-bush",
+      "title": "Building with the Bush",
+      "created": "2026-11-15T11:00:00",
+      "last_update": "2026-11-15T11:00:00",
+      "depth": 0,
+      "category": "field-notes",
+      "json_metadata": "{\"app\":\"banksia.io/demo\",\"tags\":[\"architecture\",\"landscape\",\"materials\"],\"image\":[\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Botanical_Magazine_1947_Banksia_marginata.jpeg/1920px-Botanical_Magazine_1947_Banksia_marginata.jpeg\"],\"description\":\"Blackened timber, big windows and a house that lets the scrub come close.\"}",
+      "body": "The first rule of building in the bush is to spend a year watching the water move. The second is to build smaller than you think you need.\n\n![Curtis's Botanical Magazine plate](https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Botanical_Magazine_1947_Banksia_marginata.jpeg/1920px-Botanical_Magazine_1947_Banksia_marginata.jpeg)\n\n## Three materials\n\n1. **Blackened timber.** It disappears into the shadow line and asks nothing of the view.\n2. **Glass.** One large window is worth more than six small ones. Let the scrub be the artwork.\n3. **Stone underfoot.** Cold in summer, warm in winter, and honest about where it came from.\n\n### The view is the client\n\nA good building in a wild place does not compete with the view. It frames it, steps back from it and gives it somewhere to land.\n\n> The house should be a verb: a way of being in the landscape, not an object placed on top of it.\n\nThis demo uses the same principle at a smaller scale. The fixed rail is the structure; the full-bleed cover is the window; the archive is the view.",
+      "stats": {
+        "total_votes": 12,
+        "flag_weight": 0
+      },
+      "children": 0,
+      "pending_payout_value": "0.000 HBD",
+      "payout": 0
+    },
+    {
+      "author": "banksia-demo",
+      "permlink": "what-the-hive-remembers",
+      "title": "What the Hive Remembers",
+      "created": "2026-11-11T06:45:00",
+      "last_update": "2026-11-11T06:45:00",
+      "depth": 0,
+      "category": "open-web",
+      "json_metadata": "{\"app\":\"banksia.io/demo\",\"tags\":[\"hive\",\"open-web\",\"publishing\"],\"image\":[\"https://upload.wikimedia.org/wikipedia/commons/a/a8/Banksia_flower_red.jpg\"],\"description\":\"A short note on portable content, public archives and the long memory of a chain.\"}",
+      "body": "Most platforms remember what is useful to them. A chain remembers what was written.\n\n![Banksia flower, red](https://upload.wikimedia.org/wikipedia/commons/a/a8/Banksia_flower_red.jpg)\n\n## The archive is the product\n\nA post on Hive is not a row in someone else's database. It is a signed record that any reader can fetch, render and preserve. The interface can change. The record stays.\n\nThat changes the relationship between a writer and a tool:\n\n- The tool is replaceable.\n- The archive is portable.\n- The design is a layer, not a lock-in.\n\n### A blog is a reading surface\n\nBanksia's blog is deliberately not a second account. It is a reading surface for content that already lives on Hive. The theme, the layout and the custom CSS belong to the owner, but the words and the discussion stay in the public record.\n\n> The opposite of a feed is not a blog. It is a memory.\n\nThis demo journal is an argument in miniature: the same posts can be read on Banksia, PeakD or any other Hive front end. Here, they get a room of their own.",
+      "stats": {
+        "total_votes": 10,
+        "flag_weight": 0
+      },
+      "children": 0,
+      "pending_payout_value": "0.000 HBD",
+      "payout": 0
+    },
+    {
+      "author": "banksia-demo",
+      "permlink": "a-small-manifesto-for-open-publishing",
+      "title": "A Small Manifesto for Open Publishing",
+      "created": "2026-11-07T10:20:00",
+      "last_update": "2026-11-07T10:20:00",
+      "depth": 0,
+      "category": "manifesto",
+      "json_metadata": "{\"app\":\"banksia.io/demo\",\"tags\":[\"manifesto\",\"design\",\"open-web\"],\"image\":[\"https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Banksia_aemula_flower_01.jpg/1920px-Banksia_aemula_flower_01.jpg\"],\"description\":\"Six rules for a publishing surface that belongs to the person who writes on it.\"}",
+      "body": "1. **The words outlive the interface.** Design for export, for citation and for the reader who arrives in ten years.\n2. **The owner owns the look.** A theme is not a brand guideline imposed from above.\n3. **The reader owns their attention.** No infinite feed, no autoplay, no dark pattern at the end of the page.\n4. **The archive is public.** A post should be reachable without an account.\n5. **The tools are replaceable.** A good publishing system makes leaving possible.\n6. **Make it beautiful.** Utility is not an excuse for ugliness.\n\n![Banksia aemula in flower](https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Banksia_aemula_flower_01.jpg/1920px-Banksia_aemula_flower_01.jpg)\n\n> The web was supposed to be a place you could make your own. A blog is a small proof that it still can be.\n\n**Wild Index** is a demonstration of rule two. The content is ordinary Hive content. The design is a stylesheet published with the blog, stored on chain, and rendered by the reader's browser.",
+      "stats": {
+        "total_votes": 8,
+        "flag_weight": 0
+      },
+      "children": 0,
+      "pending_payout_value": "0.000 HBD",
+      "payout": 0
+    }
+  ],
+  "images": {
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Banksia_menziesii_yellow_gnangarra_210721-3.jpg/1920px-Banksia_menziesii_yellow_gnangarra_210721-3.jpg": "assets/hero.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Banksia_integrifolia_subsp._monticola_flower_%288667510515%29.jpg/1920px-Banksia_integrifolia_subsp._monticola_flower_%288667510515%29.jpg": "assets/hero2.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/d/da/Banksia_cone_with_seed_pods_edgewater.jpg": "assets/pod.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/a/a8/Banksia_flower_red.jpg": "assets/red.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Banksia_aemula_flower_01.jpg/1920px-Banksia_aemula_flower_01.jpg": "assets/aemula.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Botanical_Magazine_3052_Banksia_speciosa.jpeg/1920px-Botanical_Magazine_3052_Banksia_speciosa.jpeg": "assets/plate-speciosa.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Botanical_Magazine_1947_Banksia_marginata.jpeg/1920px-Botanical_Magazine_1947_Banksia_marginata.jpeg": "assets/plate-marginata.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/b/b2/Banksia_coccinea_%28Illustrationes_Florae_Novae_Hollandiae_plate_3%29.jpg": "assets/plate-coccinea.jpg"
+  }
+}

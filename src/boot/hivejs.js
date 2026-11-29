@@ -17,6 +17,10 @@ export default defineBoot(({ app }) => {
   setHiveNode(configuredNode)
   app.config.globalProperties.$hive = hive
 
+  // A relative node is a same-origin fixture (the local demo). Probing the
+  // public roster would leak traffic and compete with the fixture.
+  if (configuredNode.startsWith('/')) return
+
   const fastestOf = async (urls, probe) => {
     const results = await Promise.all([...new Set(urls.filter(Boolean))].map(url => probe(url)))
     return pickFastestHealthy(results)

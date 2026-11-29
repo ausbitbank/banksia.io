@@ -374,15 +374,22 @@
                 dense
                 type="textarea"
                 autogrow
-                maxlength="8000"
+                :maxlength="cssLimit"
                 counter
                 label="Custom CSS"
                 :disable="!canEdit"
                 class="blog-settings__css"
               />
               <p class="blog-settings__hint">
-                Keep the “Powered by Banksia” footer visible. Use https or /-relative image URLs.
-                Prefix selectors with <code>.blog-shell</code> to override the built-in styles.
+                Keep the “Powered by Banksia” footer visible. The stylesheet is
+                gzip-compressed before it is stored on chain, so the editor accepts up to
+                {{ cssLimit.toLocaleString() }} characters inside the
+                8 KB on-chain budget. Use https or /-relative image URLs and prefix
+                selectors with <code>.blog-shell</code> to override the built-in styles.
+                Stable hooks: <code>.blog-nav__custom</code>,
+                <code>.blog-nav__default</code>, <code>data-blog-page</code> and
+                <code>data-blog-layout</code>. Self-hosted font files live in
+                <code>/statics/fonts/</code>.
               </p>
             </q-card-section>
           </q-card>
@@ -964,10 +971,11 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { BLOG_MAX_BLOCKS, BLOG_MAX_BYTES } from 'src/config/blog'
+import { BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED } from 'src/config/blog'
 import { fetchAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
-import { claimBlog, defaultBlogBlocks, readBlogSettings, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
+import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
+import { claimBlog, defaultBlogBlocks, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
 import { defaultVaultSettings } from 'src/services/vaultSettings'
 import { blogBaseUrl, encodeBlogLabel } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
@@ -1034,6 +1042,7 @@ export default {
       ogMessage: '',
       error: '',
       errors: [],
+      unreadableCss: '',
       queued: false,
       queuedMessage: '',
       form: {
@@ -1184,10 +1193,22 @@ export default {
       ]
     },
     metadataBytes () {
-      return this.settings ? blogSettingsSize(this.formSettings()) : 0
+      if (!this.settings) return 0
+      const draft = this.formSettings()
+      // The stored CSS is gzip+base64. Estimate the stored size while the
+      // editor holds plain text, so the meter reflects what will be queued
+      // rather than the (much larger) source.
+      const source = draft.css || ''
+      draft.css = source
+        ? 'x'.repeat(Math.min(BLOG_MAX_CSS, Math.ceil(source.length * 0.4) + 8))
+        : (this.unreadableCss || '')
+      return blogSettingsSize(draft)
     },
     maxBlogBytes () {
       return BLOG_MAX_BYTES
+    },
+    cssLimit () {
+      return BLOG_MAX_CSS_DECODED
     },
     ogPreview () {
       if (this.form.ogImage) return this.form.ogImage
@@ -1240,10 +1261,21 @@ export default {
         }
         this.account = account
         const read = readBlogSettings(account)
-        this.settings = read.settings
+        let css = read.settings.css || ''
+        this.unreadableCss = ''
+        if (isEncodedBlogCss(css)) {
+          try {
+            css = sanitizeBlogCss(await decodeBlogCss(css), { max: BLOG_MAX_CSS_DECODED })
+          } catch {
+            this.unreadableCss = read.settings.css
+            css = ''
+            this.errors = ['The compressed custom CSS could not be read in this browser. Saving without editing will leave the stored stylesheet unchanged.']
+          }
+        }
+        this.settings = { ...read.settings, css }
         this.claimed = read.claimed
         if (read.error) this.error = read.error
-        this.populateForm(read.settings)
+        this.populateForm(this.settings)
       } catch (error) {
         this.error = error && error.message ? error.message : 'The blog settings could not be loaded.'
       } finally {
@@ -1347,15 +1379,31 @@ export default {
       this.queuedMessage = 'Vault operation queued with your posting key.'
       this.$hiveStore.addToQueue([this.accountName, 'posting', operation])
     },
-    submit () {
+    async submit () {
       if (!this.canEdit || !this.account) return
       this.errors = []
       this.queued = false
       this.saving = true
       try {
+        const candidate = this.formSettings()
+        const plainCss = sanitizeBlogCss(candidate.css || '', { max: BLOG_MAX_CSS_DECODED })
+        if (plainCss) {
+          try {
+            candidate.css = await encodeBlogCss(plainCss)
+          } catch {
+            if (plainCss.length <= BLOG_MAX_CSS) {
+              candidate.css = plainCss
+            } else {
+              this.errors = ['This browser cannot compress custom CSS. Shorten it to 8,000 characters or use a browser with CompressionStream.']
+              return
+            }
+          }
+        } else {
+          candidate.css = this.unreadableCss || ''
+        }
         const result = this.claimed
-          ? updateBlog(this.account, this.formSettings())
-          : claimBlog(this.account, this.formSettings())
+          ? updateBlog(this.account, candidate)
+          : claimBlog(this.account, candidate)
         if (!result.ok || !result.operation) {
           this.errors = [result.error || 'The blog settings are not valid.']
           return
@@ -1365,11 +1413,9 @@ export default {
         this.queuedMessage = this.claimed
           ? 'Blog update queued with your posting key.'
           : 'Blog claim queued with your posting key.'
-        this.settings = result.settings
-        if (result.settings) {
-          this.form.css = result.settings.css || ''
-          this.form.blocks = (result.settings.blocks || []).map(block => ({ ...block }))
-        }
+        this.settings = { ...result.settings, css: plainCss }
+        this.unreadableCss = ''
+        this.form.blocks = (result.settings.blocks || []).map(block => ({ ...block }))
         if (!this.claimed) this.claimed = true
       } finally {
         this.saving = false

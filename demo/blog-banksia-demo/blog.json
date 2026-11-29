@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "claimed": true,
+  "title": "Wild Index",
+  "description": "A field guide to wild places, slow craft and publishing in the open. The Banksia demo journal.",
+  "theme": "gallery",
+  "mode": "dark",
+  "accent": "#e4ad51",
+  "layout": "grid",
+  "width": "wide",
+  "typography": "serif",
+  "hero": "cover",
+  "showTags": false,
+  "showReadingTime": true,
+  "nav": [
+    {
+      "label": "Journal",
+      "href": "/"
+    },
+    {
+      "label": "Field Notes",
+      "href": "https://banksia.io/@banksia-demo"
+    },
+    {
+      "label": "Studio",
+      "href": "/contact"
+    },
+    {
+      "label": "Archive",
+      "href": "/portfolio"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "hero",
+      "visible": true
+    },
+    {
+      "type": "text",
+      "visible": true,
+      "title": "Editor's note",
+      "body": "**Wild Index** is a demonstration journal for the blog system at [banksia.io](https://banksia.io/blogs). Everything you see is published from one Hive account: a theme, a fixed navigation, five sections and a single custom stylesheet. Nothing here is a special build. Every rule is CSS an owner can edit."
+    },
+    {
+      "type": "pinned",
+      "visible": true,
+      "title": "Start here",
+      "layout": "grid"
+    },
+    {
+      "type": "archive",
+      "visible": true,
+      "title": "The Index",
+      "layout": "grid"
+    },
+    {
+      "type": "text",
+      "visible": true,
+      "title": "Colophon",
+      "body": "Set in **Fraunces** and **Instrument Sans**. Photography and botanical plates from Wikimedia Commons: [Banksia menziesii](https://commons.wikimedia.org/wiki/File:Banksia_menziesii_yellow_gnangarra_210721-3.jpg) \u00a9 Gnangarra (CC BY 2.5 AU), [Banksia integrifolia](https://commons.wikimedia.org/wiki/File:Banksia_integrifolia_subsp._monticola_flower_(8667510515).jpg) \u00a9 John Tann (CC BY 2.0), [Banksia aemula](https://commons.wikimedia.org/wiki/File:Banksia_aemula_flower_01.jpg) \u00a9 Allthingsnative (CC BY-SA 4.0), [Banksia seed pod](https://commons.wikimedia.org/wiki/File:Banksia_cone_with_seed_pods_edgewater.jpg) \u00a9 Leon Brooks (public domain), and Curtis's Botanical Magazine plates (public domain)."
+    }
+  ],
+  "css": "",
+  "logo": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Banksia_coccinea_%28Illustrationes_Florae_Novae_Hollandiae_plate_3%29.jpg",
+  "heroImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Banksia_menziesii_yellow_gnangarra_210721-3.jpg/1920px-Banksia_menziesii_yellow_gnangarra_210721-3.jpg",
+  "favicon": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Banksia_coccinea_%28Illustrationes_Florae_Novae_Hollandiae_plate_3%29.jpg",
+  "portfolio": {
+    "enabled": true,
+    "title": "Field Work",
+    "description": "Specimens, structures and small observations from the index.",
+    "layout": "masonry",
+    "items": [
+      "the-seed-pod-atlas",
+      "building-with-the-bush",
+      "a-room-for-slow-things",
+      "what-the-hive-remembers"
+    ]
+  },
+  "shop": {
+    "enabled": false,
+    "title": "Shop",
+    "description": "",
+    "source": "account",
+    "tag": "",
+    "featured": [],
+    "layout": "grid",
+    "showSoldOut": true,
+    "sort": "newest"
+  },
+  "pinned": [
+    "field-notes-from-the-edge"
+  ],
+  "authors": [],
+  "community": "",
+  "showPayout": false,
+  "showComments": true,
+  "directory": true,
+  "ogImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Banksia_menziesii_yellow_gnangarra_210721-3.jpg/1920px-Banksia_menziesii_yellow_gnangarra_210721-3.jpg",
+  "customDomain": ""
+}

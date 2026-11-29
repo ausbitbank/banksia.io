@@ -12,6 +12,7 @@ import DOMPurify from 'dompurify'
 import { EMBED_HOSTS } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import {
+  decodeProxiedImageUrl,
   getImageProxyMode,
   IMAGE_PROXY_DIRECT,
   IMAGE_PROXY_HIVE,
@@ -298,12 +299,36 @@ export default {
     this.render()
     this.$refs.root.addEventListener('click', this.handleClick)
     this.$refs.root.addEventListener('keydown', this.handleKeydown)
+    this.$refs.root.addEventListener('error', this.handleImageError, true)
   },
   beforeUnmount () {
     this.$refs.root?.removeEventListener('click', this.handleClick)
     this.$refs.root?.removeEventListener('keydown', this.handleKeydown)
+    this.$refs.root?.removeEventListener('error', this.handleImageError, true)
   },
   methods: {
+    /**
+     * A transform proxy can fail for a host it does not support. Fall back to
+     * the original image once instead of leaving a broken body image behind.
+     * The proxy is still preferred whenever it works, so this is only a repair.
+     */
+    handleImageError (event) {
+      const image = event.target
+      if (!image || image.tagName !== 'IMG') return
+      this.repairBrokenImage(image)
+    },
+    repairBrokenImage (image) {
+      if (!image || image.dataset?.proxyFallback === '1') return
+      const src = image.getAttribute('src') || ''
+      const decoded = decodeProxiedImageUrl(src)
+      if (!decoded || decoded === src) return
+      image.dataset.proxyFallback = '1'
+      image.removeAttribute('srcset')
+      image.removeAttribute('sizes')
+      const picture = typeof image.closest === 'function' ? image.closest('picture') : null
+      if (picture) picture.querySelectorAll('source').forEach(source => source.remove())
+      image.setAttribute('src', decoded)
+    },
     render () {
       const token = ++this.renderToken
       this.loading = !this.preload || !this.rendered
@@ -363,6 +388,7 @@ export default {
       const root = this.$refs.root
       if (!root || typeof root.querySelectorAll !== 'function') return
       for (const image of root.querySelectorAll('img')) {
+        if (image.complete && image.naturalWidth === 0) this.repairBrokenImage(image)
         if (image.hasAttribute('width') && image.hasAttribute('height')) continue
         const source = image.getAttribute('src') || ''
         const size = imageSizes.get(source) || imageSizes.get(decodedImageUrl(source))

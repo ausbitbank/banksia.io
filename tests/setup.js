@@ -2,6 +2,17 @@
 // worker. The vm sandbox does not always expose Node's WebCrypto, which the
 // hive-tx signing helpers rely on.
 import { webcrypto } from 'node:crypto'
+import { CompressionStream, DecompressionStream, ReadableStream } from 'node:stream/web'
+
+if (typeof globalThis.ReadableStream === 'undefined') {
+  globalThis.ReadableStream = ReadableStream
+}
+if (typeof globalThis.CompressionStream === 'undefined') {
+  globalThis.CompressionStream = CompressionStream
+}
+if (typeof globalThis.DecompressionStream === 'undefined') {
+  globalThis.DecompressionStream = DecompressionStream
+}
 
 if (typeof globalThis.crypto === 'undefined') {
   globalThis.crypto = webcrypto

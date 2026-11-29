@@ -4,6 +4,8 @@
     :class="['blog-shell--' + mode, 'blog-shell--' + blog.width]"
     :style="themeStyle"
     :data-blog-motion="blog.motion"
+    :data-blog-page="pageName"
+    :data-blog-layout="blog.layout"
   >
     <a class="blog-skip" href="#blog-main">Skip to content</a>
 
@@ -18,23 +20,23 @@
         </router-link>
 
         <nav class="blog-nav" aria-label="Blog">
-          <router-link to="/" exact-active-class="is-active">Blog</router-link>
-          <router-link to="/about" active-class="is-active">About</router-link>
-          <router-link to="/contact" active-class="is-active">Contact</router-link>
-          <router-link v-if="blog.portfolioEnabled" to="/portfolio" active-class="is-active">Portfolio</router-link>
-          <router-link v-if="blog.shopEnabled" to="/shop" active-class="is-active">Shop</router-link>
+          <router-link to="/" class="blog-nav__default" exact-active-class="is-active">Blog</router-link>
+          <router-link to="/about" class="blog-nav__default" active-class="is-active">About</router-link>
+          <router-link to="/contact" class="blog-nav__default" active-class="is-active">Contact</router-link>
+          <router-link v-if="blog.portfolioEnabled" to="/portfolio" class="blog-nav__default" active-class="is-active">Portfolio</router-link>
+          <router-link v-if="blog.shopEnabled" to="/shop" class="blog-nav__default" active-class="is-active">Shop</router-link>
           <router-link
             v-if="blog.vaultEnabled"
             :to="{ path: '/', hash: '#membership' }"
-            class="blog-nav__membership"
+            class="blog-nav__default blog-nav__membership"
           >
             Membership
           </router-link>
           <template v-for="link in blog.navLinks" :key="link.href">
-            <router-link v-if="!isExternal(link.href)" :to="link.href">{{ link.label }}</router-link>
-            <a v-else :href="link.href" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+            <router-link v-if="!isExternal(link.href)" :to="link.href" class="blog-nav__custom">{{ link.label }}</router-link>
+            <a v-else :href="link.href" target="_blank" rel="noopener noreferrer" class="blog-nav__custom">{{ link.label }}</a>
           </template>
-          <a :href="rssUrl" type="application/rss+xml">RSS</a>
+          <a :href="rssUrl" type="application/rss+xml" class="blog-nav__default blog-nav__rss">RSS</a>
         </nav>
 
         <div class="blog-header__actions">
@@ -42,6 +44,7 @@
             <span class="blog-mode__label">Reading mode</span>
             <select
               class="blog-mode__select"
+              aria-label="Reading mode"
               :value="blog.modePreference"
               @change="blog.setModePreference($event.target.value)"
             >
@@ -99,7 +102,7 @@
    so paint the document background from the blog's theme to avoid a flash at
    the edges of the shell. */
 html[data-blog] body {
-  background: var(--c-bg);
+  background: var(--wi-body, var(--c-bg));
 }
 </style>
 
@@ -360,13 +363,17 @@ html[data-blog] body {
 
 <script>
 import { useBlogStore } from 'src/stores/blog'
+import { BLOG_MAX_CSS_DECODED } from 'src/config/blog'
+import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
+import { sanitizeBlogCss } from 'src/services/blogSettings'
 
 export default {
   name: 'BlogLayout',
   data () {
     return {
       customCssEl: null,
-      faviconLinks: []
+      faviconLinks: [],
+      cssRequestId: 0
     }
   },
   computed: {
@@ -402,6 +409,17 @@ export default {
     mode () {
       return this.blog.mode
     },
+    pageName () {
+      const name = String(this.$route && this.$route.name || '')
+      if (name === 'blog-home') return 'home'
+      if (name === 'blog-post' || name === 'blog-post-author' || name === 'blog-post-fallback') return 'post'
+      if (name === 'blog-about') return 'about'
+      if (name === 'blog-contact') return 'contact'
+      if (name === 'blog-portfolio') return 'portfolio'
+      if (name === 'blog-shop' || name === 'blog-shop-product' || name === 'blog-shop-product-author') return 'shop'
+      if (name === 'blog-not-found') return 'not-found'
+      return 'page'
+    },
     themeStyle () {
       return this.blog.themeStyle
     }
@@ -427,7 +445,25 @@ export default {
       return /^https?:\/\//i.test(String(href || ''))
     },
     applyCustomCss (value) {
-      if (this.customCssEl) this.customCssEl.textContent = value || ''
+      const requestId = ++this.cssRequestId
+      const raw = value || ''
+      if (!isEncodedBlogCss(raw)) {
+        this.writeCustomCss(raw)
+        return Promise.resolve()
+      }
+      return decodeBlogCss(raw)
+        .then(decoded => {
+          if (requestId === this.cssRequestId) this.writeCustomCss(decoded)
+        })
+        .catch(() => {
+          // A malformed or unsupported compressed stylesheet must not take the
+          // page down or leave stale CSS behind.
+          if (requestId === this.cssRequestId) this.writeCustomCss('')
+        })
+    },
+    writeCustomCss (value) {
+      if (!this.customCssEl) return
+      this.customCssEl.textContent = sanitizeBlogCss(value, { max: BLOG_MAX_CSS_DECODED })
     },
     applyFavicon (value) {
       if (typeof document === 'undefined') return
@@ -456,6 +492,7 @@ export default {
   },
   beforeUnmount () {
     if (typeof document === 'undefined') return
+    this.cssRequestId += 1
     if (this.customCssEl) {
       this.customCssEl.remove()
       this.customCssEl = null

@@ -29,7 +29,7 @@
 
         <p class="blogs-example">
           Not sure yet?
-          <a href="https://asgarth.banksia.io" target="_blank" rel="noopener noreferrer">See a live blog</a>
+          <a href="https://banksia-demo.banksia.io" target="_blank" rel="noopener noreferrer">See a live blog</a>
           or
           <router-link to="/settings/blog">open the claim page</router-link>.
         </p>

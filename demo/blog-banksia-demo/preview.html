@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wild Index — Banksia blog demo</title>
+<style>
+  :root { color-scheme: dark; --ink:#0a0b09; --panel:#10120d; --bone:#f4ecdc; --muted:#b2a78f; --gold:#e4ad51; --line:rgb(244 236 220 / 18%); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1100px 600px at 85% -10%, rgb(228 173 81 / 9%), transparent 60%), var(--ink); color: var(--bone); font-family: "Instrument Sans", system-ui, sans-serif; }
+  header { max-width: 1400px; margin: 0 auto; padding: clamp(2rem, 5vw, 5rem) clamp(1.2rem, 4vw, 4rem) 1rem; }
+  .kicker { margin: 0 0 1rem; color: var(--gold); font: 400 .65rem/1.4 ui-monospace, monospace; letter-spacing: .28em; text-transform: uppercase; }
+  h1 { margin: 0; font: 300 clamp(2.6rem, 7vw, 6rem)/.9 Georgia, serif; letter-spacing: -.04em; text-transform: uppercase; }
+  .lede { max-width: 62ch; margin: 1.2rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.7; }
+  .lede code { color: var(--bone); }
+  main { max-width: 1400px; margin: 0 auto; padding: 2rem clamp(1.2rem, 4vw, 4rem) 5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+  figure { margin: 0; }
+  figure.wide { grid-column: 1 / -1; }
+  figure.phone { max-width: 360px; }
+  img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--panel); }
+  figcaption { margin-top: .7rem; color: var(--muted); font: 400 .66rem/1.5 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  figcaption strong { color: var(--gold); font-weight: 400; }
+  footer { max-width: 1400px; margin: 0 auto; padding: 0 clamp(1.2rem, 4vw, 4rem) 4rem; color: var(--muted); font: 400 .65rem/1.8 ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } figure.phone { max-width: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Banksia · @banksia-demo</p>
+    <h1>Wild Index</h1>
+    <p class="lede">A complete custom design for a Banksia subdomain blog. Fixed editorial rail, full-bleed cover, asymmetric archive, post and portfolio surfaces, and a light variant — all from one on-chain stylesheet, compressed to about 6 KB. Run <code>bun run blog:demo:open</code> for the live local blog.</p>
+  </header>
+  <main>
+    <figure class="wide">
+      <img src="screenshots/home-dark.webp" alt="Wild Index home page in dark mode">
+      <figcaption><strong>01 / Home</strong> — fixed rail, full-bleed cover, asymmetric index</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/home-light.webp" alt="Wild Index home page in light mode">
+      <figcaption><strong>02 / Light reader mode</strong> — the author's design flips to parchment</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/post.webp" alt="Wild Index post page">
+      <figcaption><strong>03 / Reading surface</strong> — the same stylesheet re-skins a post</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/portfolio.webp" alt="Wild Index portfolio page">
+      <figcaption><strong>04 / Portfolio</strong> — curated work in a masonry field guide</figcaption>
+    </figure>
+    <figure class="phone">
+      <img src="screenshots/home-mobile.webp" alt="Wild Index on a phone">
+      <figcaption><strong>05 / Phone</strong> — the rail becomes a masthead</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/about.webp" alt="Wild Index about page">
+      <figcaption><strong>06 / About</strong> — the editorial type system continues off the home page</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/home-tablet.webp" alt="Wild Index at tablet width with a masthead header">
+      <figcaption><strong>07 / Tablet</strong> — the rail becomes a masthead at 1024px and below</figcaption>
+    </figure>
+    <figure class="wide">
+      <img src="screenshots/archive-tablet.webp" alt="Wild Index archive at tablet width with two columns">
+      <figcaption><strong>08 / Tablet archive</strong> — two generous columns, and the last odd card closes the grid full-width</figcaption>
+    </figure>
+  </main>
+  <footer>Wild Index is a demonstration. Images from Wikimedia Commons; credits are in the blog colophon and demo README.</footer>
+</body>
+</html>

@@ -1,0 +1,133 @@
+{
+  "account": "banksia-demo",
+  "cssSourceLength": 18944,
+  "cssStoredLength": 6459,
+  "settings": {
+    "version": 1,
+    "claimed": true,
+    "title": "Wild Index",
+    "description": "A field guide to wild places, slow craft and publishing in the open. The Banksia demo journal.",
+    "theme": "gallery",
+    "mode": "dark",
+    "accent": "#e4ad51",
+    "layout": "grid",
+    "width": "wide",
+    "typography": "serif",
+    "hero": "cover",
+    "showTags": false,
+    "showReadingTime": true,
+    "nav": [
+      {
+        "label": "Journal",
+        "href": "/"
+      },
+      {
+        "label": "Field Notes",
+        "href": "https://banksia.io/@banksia-demo"
+      },
+      {
+        "label": "Studio",
+        "href": "/contact"
+      },
+      {
+        "label": "Archive",
+        "href": "/portfolio"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "hero",
+        "visible": true,
+        "title": "",
+        "body": "",
+        "layout": ""
+      },
+      {
+        "type": "text",
+        "visible": true,
+        "title": "Editor's note",
+        "body": "**Wild Index** is a demonstration journal for the blog system at [banksia.io](https://banksia.io/blogs). Everything you see is published from one Hive account: a theme, a fixed navigation, five sections and a single custom stylesheet. Nothing here is a special build. Every rule is CSS an owner can edit.",
+        "layout": ""
+      },
+      {
+        "type": "pinned",
+        "visible": true,
+        "title": "Start here",
+        "body": "",
+        "layout": "grid"
+      },
+      {
+        "type": "archive",
+        "visible": true,
+        "title": "The Index",
+        "body": "",
+        "layout": "grid"
+      },
+      {
+        "type": "text",
+        "visible": true,
+        "title": "Colophon",
+        "body": "Set in **Fraunces** and **Instrument Sans**. Photography and botanical plates from Wikimedia Commons: [Banksia menziesii](https://commons.wikimedia.org/wiki/File:Banksia_menziesii_yellow_gnangarra_210721-3.jpg) © Gnangarra (CC BY 2.5 AU), [Banksia integrifolia](https://commons.wikimedia.org/wiki/File:Banksia_integrifolia_subsp._monticola_flower_(8667510515).jpg) © John Tann (CC BY 2.0), [Banksia aemula](https://commons.wikimedia.org/wiki/File:Banksia_aemula_flower_01.jpg) © Allthingsnative (CC BY-SA 4.0), [Banksia seed pod](https://commons.wikimedia.org/wiki/File:Banksia_cone_with_seed_pods_edgewater.jpg) © Leon Brooks (public domain), and Curtis's Botanical Magazine plates (public domain).",
+        "layout": ""
+      }
+    ],
+    "css": "gz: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",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Banksia_coccinea_%28Illustrationes_Florae_Novae_Hollandiae_plate_3%29.jpg",
+    "heroImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Banksia_menziesii_yellow_gnangarra_210721-3.jpg/1920px-Banksia_menziesii_yellow_gnangarra_210721-3.jpg",
+    "favicon": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Banksia_coccinea_%28Illustrationes_Florae_Novae_Hollandiae_plate_3%29.jpg",
+    "portfolio": {
+      "enabled": true,
+      "title": "Field Work",
+      "description": "Specimens, structures and small observations from the index.",
+      "layout": "masonry",
+      "items": [
+        "the-seed-pod-atlas",
+        "building-with-the-bush",
+        "a-room-for-slow-things",
+        "what-the-hive-remembers"
+      ]
+    },
+    "shop": {
+      "enabled": false,
+      "title": "Shop",
+      "description": "",
+      "source": "account",
+      "tag": "",
+      "featured": [],
+      "layout": "grid",
+      "showSoldOut": true,
+      "sort": "newest"
+    },
+    "vault": {
+      "v": 1,
+      "enabled": false,
+      "product": "",
+      "container": "banksia-vault",
+      "bulletin": {
+        "author": "",
+        "permlink": ""
+      },
+      "price": "5.000 HBD",
+      "period": "month",
+      "recurrence": 730,
+      "executions": 12,
+      "archive": "all",
+      "watermark": true,
+      "productTitle": "",
+      "productDescription": "",
+      "benefits": [],
+      "updatedAt": "2026-11-29T08:22:38.613Z"
+    },
+    "pinned": [
+      "field-notes-from-the-edge"
+    ],
+    "authors": [],
+    "community": "",
+    "showPayout": false,
+    "showComments": true,
+    "directory": true,
+    "ogImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Banksia_menziesii_yellow_gnangarra_210721-3.jpg/1920px-Banksia_menziesii_yellow_gnangarra_210721-3.jpg",
+    "customDomain": "",
+    "updatedAt": ""
+  }
+}

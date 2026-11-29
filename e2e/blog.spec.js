@@ -1,5 +1,10 @@
+import { gzipSync } from 'node:zlib'
 import { test, expect } from './fixtures'
 import { loginAs, readQueue, runAxe } from './helpers'
+
+function encodedCss (css) {
+  return 'gz:' + gzipSync(Buffer.from(css)).toString('base64')
+}
 
 // The production build registers a service worker on loopback. Keep it out of
 // these network-mocked tests so navigation is always served by the fixture.
@@ -234,6 +239,8 @@ test('/blogs landing is accessible', async ({ page }) => {
   await expect(page.locator('.blogs-title')).toBeVisible()
   await expect(page.locator('.blogs-theme')).toHaveCount(5)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A blog that is already yours.')
+  await expect(page.getByRole('link', { name: 'See a live blog' }))
+    .toHaveAttribute('href', 'https://banksia-demo.banksia.io')
   await axeAtBothWidths(page, '/blogs')
 })
 
@@ -246,7 +253,38 @@ test('blog settings are discoverable from the account menu', async ({ page }) =>
   await expect(link).toHaveAttribute('href', '/settings/blog?account=ausbitbank')
 })
 
-test('/settings/blog social card layout is accessible', async ({ page }) => {  await mockHive(page)
+test('/settings/blog decodes a compressed stylesheet for editing', async ({ page }) => {
+  const account = accountWithBlog({
+    css: encodedCss('.blog-shell .demo { color: rgb(7, 8, 9); }')
+  })
+  await mockHive(page, { account })
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-settings__title')).toBeVisible()
+  await expect(page.locator('.blog-settings__css textarea')).toHaveValue('.blog-shell .demo { color: rgb(7, 8, 9); }')
+  await axeAtBothWidths(page, 'compressed CSS editor')
+})
+
+test('blog settings compress custom CSS before queueing', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page)
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-settings__title')).toBeVisible()
+  const css = '.blog-shell { color: rgb(9, 9, 9); }\n'.repeat(20)
+  await page.locator('.blog-settings__css textarea').fill(css)
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.locator('.blog-settings__banner--ok')).toBeVisible()
+  const queue = await readQueue(page)
+  expect(queue?.items?.length).toBe(1)
+  const operation = queue.items[0][2]
+  expect(operation[0]).toBe('account_update2')
+  const metadata = JSON.parse(operation[1].posting_json_metadata)
+  const stored = metadata['banksia.io'].blog.css
+  expect(stored.startsWith('gz:')).toBe(true)
+  expect(stored.length).toBeLessThan(css.length)
+})
+
+test('/settings/blog social card layout is accessible', async ({ page }) => {
+  await mockHive(page)
   await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__title')).toBeVisible()
   await expect(page.locator('.blog-settings__og')).toBeVisible()
@@ -263,6 +301,8 @@ test('blog host renders a clean, accessible reading page', async ({ page }) => {
   // hostname exactly as it does in production.
   await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-hero__title')).toHaveText('Alice writes')
+  await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-page', 'home')
+  await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-layout', 'grid')
   await expect(page.locator('.blog-card')).toHaveCount(2)
   await expect(page.locator('.blog-claim')).toHaveCount(0)
   await expect(page.locator('.site-footer')).toHaveCount(0)
@@ -321,6 +361,28 @@ test('blog host renders owner sections, custom CSS and branding', async ({ page 
     return page.locator('link[rel~="icon"]').first().getAttribute('href')
   }).toContain('brand-favicon.png')
   await axeAtBothWidths(page, 'owner-customised blog host')
+})
+
+test('blog host decodes a compressed custom stylesheet', async ({ page }) => {
+  const account = accountWithBlog({
+    blocks: [{ type: 'text', visible: true, title: 'Welcome', body: 'Hello **world**.' }],
+    css: encodedCss('.blog-shell .blog-custom-section__text { color: rgb(4, 5, 6); }')
+  })
+  await mockHive(page, { account })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-custom-section__text')).toContainText('Hello world.')
+  await expect.poll(async () => {
+    return page.locator('.blog-custom-section__text').evaluate(el => getComputedStyle(el).color)
+  }).toBe('rgb(4, 5, 6)')
+  await axeAtBothWidths(page, 'compressed custom CSS')
+})
+
+test('blog host exposes page hooks for custom CSS', async ({ page }) => {
+  await mockHive(page)
+  await page.goto('http://alice.localhost:4173/a-post', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-post__title')).toHaveText('A post')
+  await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-page', 'post')
+  await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-layout', 'grid')
 })
 
 test('portfolio renders curated images and a full-screen viewer', async ({ page }) => {

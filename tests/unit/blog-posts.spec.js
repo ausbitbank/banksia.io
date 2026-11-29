@@ -42,6 +42,13 @@ describe('blog post helpers', () => {
     expect(excerpt).toBe('Heading A link and with bold and code.')
   })
 
+  it('removes heading markers that follow an earlier sentence', () => {
+    const excerpt = blogPostExcerpt(post({
+      body: 'The first line.\n\n## What the coast teaches\n\n> A quote.\n\nBody text.'
+    }))
+    expect(excerpt).toBe('The first line. What the coast teaches A quote. Body text.')
+  })
+
   it('only accepts top-level posts', () => {
     expect(isBlogPost(post())).toBe(true)
     expect(isBlogPost(post({ parent_author: 'bob' }))).toBe(false)
