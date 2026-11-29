@@ -3,8 +3,11 @@
 import { randomBytes, webcrypto } from 'node:crypto'
 import { chmod, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 
 export const RELAY_BUNDLE_TYPE = 'banksia.vault.relay@1'
+export const COMPRESSION_GZIP = 'gzip'
+export const MAX_DECOMPRESSED_BYTES = 1024 * 1024
 export const TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/
 export const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 export const PRODUCT_RE = /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/
@@ -135,6 +138,9 @@ export function validateBundleEnvelope (bundle, { blog, relayAccount }) {
     return 'The bundle belongs to a different relay account.'
   }
   if (!isPlainObject(bundle.kdf)) return 'The bundle KDF is missing.'
+  if (bundle.comp !== undefined && bundle.comp !== null && bundle.comp !== COMPRESSION_GZIP) {
+    return 'The bundle compression is unsupported.'
+  }
   return ''
 }
 
@@ -299,7 +305,18 @@ export async function openRelayBundle (bundle, passphrase) {
       key,
       base64UrlDecode(bundle.ct)
     )
-    const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain))
+    let bytes = new Uint8Array(plain)
+    if (bundle.comp !== undefined && bundle.comp !== null) {
+      if (bundle.comp !== COMPRESSION_GZIP) {
+        throw new Error('The bundle compression is unsupported.')
+      }
+      try {
+        bytes = new Uint8Array(gunzipSync(bytes, { maxOutputLength: MAX_DECOMPRESSED_BYTES }))
+      } catch (error) {
+        throw new Error('The compressed bundle could not be read.', { cause: error })
+      }
+    }
+    const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
     if (!isPlainObject(payload)) throw new Error('The bundle payload is invalid.')
     if (!isPlainObject(payload.keyring)) throw new Error('The bundle keyring is missing.')
     for (const [kid, value] of Object.entries(payload.keyring)) {

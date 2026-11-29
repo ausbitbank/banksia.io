@@ -4,6 +4,7 @@
 // platform CompressionStream and falls back to plain JSON. Import always
 // validates before the caller is allowed to preview or apply it.
 
+import { gunzipBytes, maybeGzipBytes } from '../services/compression'
 import { MAX_THEME_BYTES, validateTheme } from './schema'
 
 export const CODE_PREFIX = 'hive-theme:1:'
@@ -26,21 +27,9 @@ function base64UrlToBytes (value) {
   return bytes
 }
 
-async function gzip (bytes) {
-  if (typeof CompressionStream !== 'function') return null
-  try {
-    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))
-    return new Uint8Array(await new Response(stream).arrayBuffer())
-  } catch {
-    return null
-  }
-}
-
 async function gunzip (bytes) {
-  if (typeof DecompressionStream !== 'function') return null
   try {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-    return new Uint8Array(await new Response(stream).arrayBuffer())
+    return await gunzipBytes(bytes, { limit: MAX_THEME_BYTES })
   } catch {
     return null
   }
@@ -55,10 +44,8 @@ export async function encodeThemeCode (theme) {
   const json = JSON.stringify(theme)
   if (json.length > MAX_THEME_BYTES) throw new Error('Theme is too large to share')
   const bytes = new TextEncoder().encode(json)
-  const compressed = await gzip(bytes)
-  if (compressed && compressed.length < bytes.length) {
-    return CODE_PREFIX + 'g:' + bytesToBase64Url(compressed)
-  }
+  const packed = await maybeGzipBytes(bytes)
+  if (packed.comp) return CODE_PREFIX + 'g:' + bytesToBase64Url(packed.bytes)
   return CODE_PREFIX + 'j:' + bytesToBase64Url(bytes)
 }
 

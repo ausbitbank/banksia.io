@@ -141,6 +141,17 @@ describe('creator vault storage', { tags: ['slow'] }, () => {
     expect(await loadCreatorVault('alice', PASS, storage)).toEqual(vault)
   })
 
+  it('reuses the KDF salt across saves but never the IV', async () => {
+    const vault = await vaultFixture()
+    const storage = memoryStorage()
+    const first = await saveCreatorVault('alice', vault, PASS, storage)
+    const second = await saveCreatorVault('alice', vault, PASS, storage)
+
+    expect(second.kdf.salt).toBe(first.kdf.salt)
+    expect(second.iv).not.toBe(first.iv)
+    expect(await loadCreatorVault('alice', PASS, storage)).toEqual(vault)
+  })
+
   it('returns null when no vault is stored and after deletion', async () => {
     const storage = memoryStorage()
     expect(hasCreatorVault('alice', storage)).toBe(false)

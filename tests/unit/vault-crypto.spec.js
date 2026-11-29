@@ -383,6 +383,58 @@ describe('vault ring key wrapping', () => {
   })
 })
 
+describe('vault compressed payloads', () => {
+  it('compresses before encryption and verifies the plaintext hash', async () => {
+    const key = randomKey()
+    const plaintext = 'Members-only text. '.repeat(1000)
+    const payload = await encryptPayload(plaintext, key, HEADER, { compress: true })
+
+    expect(payload.comp).toBe('gzip')
+    expect(payload.cbytes).toBeGreaterThan(0)
+    expect(payload.cbytes).toBeLessThan(payload.bytes)
+    expect(payload.bytes).toBe(new TextEncoder().encode(plaintext).length)
+    expect(await decryptPayload(payload, key, HEADER)).toBe(plaintext)
+  })
+
+  it('fails closed on a cbytes mismatch or unknown compression', async () => {
+    const key = randomKey()
+    const payload = await encryptPayload('Members-only text. '.repeat(200), key, HEADER, { compress: true })
+
+    await expect(decryptPayload({ ...payload, cbytes: payload.cbytes + 1 }, key, HEADER))
+      .rejects.toMatchObject({ code: 'VAULT_HASH' })
+    await expect(decryptPayload({ ...payload, comp: 'brotli' }, key, HEADER))
+      .rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
+  })
+
+  it('fails closed on a bytes mismatch after decompression', async () => {
+    const key = randomKey()
+    const payload = await encryptPayload('Members-only text. '.repeat(200), key, HEADER, { compress: true })
+    await expect(decryptPayload({ ...payload, bytes: payload.bytes + 1 }, key, HEADER))
+      .rejects.toMatchObject({ code: 'VAULT_HASH' })
+  })
+
+  it('keeps legacy uncompressed payloads readable', async () => {
+    const key = randomKey()
+    const payload = await encryptPayload('legacy plaintext', key, HEADER)
+    expect(payload.comp).toBeUndefined()
+    expect(await decryptPayload(payload, key, HEADER)).toBe('legacy plaintext')
+  })
+
+  it('compresses a highly repetitive sealed keyring', async () => {
+    const key = randomKey()
+    const ringKey = randomKey()
+    const keyring = {}
+    for (const year of [2026, 2027]) {
+      for (let month = 1; month <= 12; month += 1) {
+        keyring[`${year}-${String(month).padStart(2, '0')}`] = key
+      }
+    }
+    const sealed = await sealKeyring(keyring, ringKey, { blog: 'alice', period: '2027-12' })
+    expect(sealed.comp).toBe('gzip')
+    expect(await openKeyring(sealed, ringKey, { blog: 'alice', period: '2027-12' })).toEqual(keyring)
+  })
+})
+
 describe('vault keyring sealing', () => {
   const context = { blog: 'alice', period: '2026-11' }
 

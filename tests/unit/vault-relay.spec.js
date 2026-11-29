@@ -239,6 +239,34 @@ describe('relay bundle', () => {
     await expect(openRelayBundle({ bundle, passphrase: 'wrong', blog: BLOG, relayAccount: RELAY }))
       .rejects.toMatchObject({ code: 'VAULT_BAD_PASSPHRASE' })
   })
+
+  it('compresses a repetitive relay bundle and still opens it', async () => {
+    const contentKey = base64UrlEncode(randomBytes(32))
+    const keyring = {}
+    for (const year of [2026, 2027]) {
+      for (let month = 1; month <= 12; month += 1) {
+        keyring[`${year}-${String(month).padStart(2, '0')}`] = contentKey
+      }
+    }
+    const bundle = await createRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring,
+      ringKid: PERIOD,
+      ringKey: base64UrlEncode(randomBytes(32)),
+      period: PERIOD,
+      passphrase: 'a-long-bundle-passphrase',
+      iterations: 10000
+    })
+    expect(bundle.comp).toBe('gzip')
+    const opened = await openRelayBundle({
+      bundle,
+      passphrase: 'a-long-bundle-passphrase',
+      blog: BLOG,
+      relayAccount: RELAY
+    })
+    expect(opened.keyring).toEqual(keyring)
+  })
 })
 
 describe('delegated bulletin verification', () => {

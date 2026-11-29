@@ -479,6 +479,7 @@ Validation:
 - `period` matches `/^\d{4}-(?:0[1-9]|1[0-2])$/`.
 - `seq` is an integer `>= 1`.
 - `keyring` is an object with `iv` and `ct` strings; `alg` defaults to `A256GCM`.
+  `comp` may be `"gzip"`; unknown values are rejected.
 - `entries` is an array. Malformed entries are dropped; `rkt` is 16 lowercase hex
   characters in the canonical form.
 - `ringId` is an optional opaque, non-secret identifier for the ring key
@@ -806,6 +807,7 @@ Stored under `localStorage["banksia_vault_creator_<account>"]`, encrypted only.
   "v": 1,
   "account": "alice",
   "alg": "PBKDF2-SHA256-A256GCM",
+  "comp": "gzip",
   "kdf": {
     "name": "PBKDF2",
     "hash": "SHA-256",
@@ -833,6 +835,9 @@ Plaintext:
 ```
 
 - KDF: PBKDF2-SHA256, 310,000 iterations, 256-bit AES-GCM key.
+- `comp` is optional; `"gzip"` means the decrypted bytes are gzip and must be
+  decompressed with a bounded output before JSON parsing. It is written only when
+  gzip is strictly smaller.
 - AAD: `banksia.vault.store.v1|<account>`.
 - The `account` field is part of the envelope because it is needed to recompute
   the AAD at decrypt time. Copying a vault to another account fails closed.
@@ -854,6 +859,7 @@ The passphrase is never included. Import accepts the object or its JSON text.
   "v": 1,
   "type": "banksia.vault.recovery@1",
   "alg": "PBKDF2-SHA256-A256GCM",
+  "comp": "gzip",
   "kdf": { "name": "PBKDF2", "hash": "SHA-256", "iterations": 310000, "salt": "base64url" },
   "iv": "base64url",
   "ct": "base64url"
@@ -934,25 +940,30 @@ the private key at unwrap time.
 
 ```text
 plaintext = UTF8(canonicalJson(keyring))
+encoded   = gzip(plaintext) when strictly smaller, else plaintext
 AAD       = UTF8("banksia.vault.keyring.v1|" || blog || "|" || period)
 iv        = random 12 bytes
-blob      = AES-256-GCM(K_ring, iv, AAD, plaintext)
-sealed    = { alg: "A256GCM", iv, ct }
+blob      = AES-256-GCM(K_ring, iv, AAD, encoded)
+sealed    = { alg: "A256GCM", comp?: "gzip", iv, ct }
 ```
 
 The keyring is `{ "<kid>": "<base64url 32-byte key>" }`. It is sealed once per
-bulletin. The plaintext must decode to a JSON object.
+bulletin. The plaintext must decode to a JSON object. When `comp` is `"gzip"`,
+the decrypted blob is gzip and MUST be decompressed with a bounded output before
+JSON parsing. `comp` is only written when gzip is strictly smaller.
 
 ### 9.4 Payload encryption
 
 ```text
 AAD       = UTF8("banksia.vault.content.v1|" || blog || "|" || permlink || "|" || kid || "|" || mode)
 plaintext = UTF8(content)
+encoded   = gzip(plaintext) when strictly smaller, else plaintext
 iv        = random 12 bytes
-ct        = AES-256-GCM(K_kid, iv, AAD, plaintext)
-payload   = { alg: "A256GCM", iv, ct, bytes, hash }
-bytes     = UTF-8 byte length of plaintext
-hash      = "sha256:" || hex(SHA-256(plaintext))
+ct        = AES-256-GCM(K_kid, iv, AAD, encoded)
+payload   = { alg: "A256GCM", comp?: "gzip", iv, ct, bytes, cbytes?, hash }
+bytes     = UTF-8 byte length of the uncompressed plaintext
+cbytes    = compressed byte length, present only with comp
+hash      = "sha256:" || hex(SHA-256(uncompressed plaintext))
 ```
 
 Decryption MUST:
@@ -960,8 +971,13 @@ Decryption MUST:
 1. Check `alg` if present (`A256GCM`).
 2. Recompute the AAD from the same header fields.
 3. Verify the AES-GCM tag (fail closed, no partial plaintext).
-4. Decode UTF-8 strictly.
-5. Recompute SHA-256 and compare with `hash`; mismatch is `VAULT_HASH`.
+4. If `comp` is `"gzip"`, decompress with a bounded output (default 1 MiB);
+   reject unknown `comp` values. If `cbytes` is present, compare it with the
+   decrypted compressed length before decompressing.
+5. Decode UTF-8 strictly.
+6. Compare `bytes` (when present) with the decompressed UTF-8 length.
+7. Recompute SHA-256 over the uncompressed text and compare with `hash`;
+   mismatch is `VAULT_HASH`.
 
 ### 9.5 Multi-part companion payloads
 
@@ -970,24 +986,45 @@ boundaries** (never inside a multi-byte sequence or a surrogate pair) and encryp
 each part with the same `K_kid` and the **same base content AAD**. Each part adds:
 
 ```json
-{ "alg": "A256GCM", "iv": "...", "ct": "...", "bytes": 1234,
-  "hash": "sha256:...", "part": 1, "parts": 3 }
+{ "alg": "A256GCM", "comp": "gzip", "iv": "...", "ct": "...", "bytes": 1234,
+  "cbytes": 456, "hash": "sha256:...", "part": 1, "parts": 3 }
 ```
 
-The post metadata replaces `ct`/`iv` with `parts: ["<post>-vault-1", ...]` (see
-§7.2). Each companion comment is a reply to the post and carries the part object
-under `json_metadata.banksia_vault_payload`; the comment body is empty. Readers
-MUST decrypt each part, verify each part hash, reject duplicate or out-of-range
-`part` values, concatenate in `part` order, and verify the post-level `bytes` and
-`hash` (both `sha256:<hex>` and base64url forms) against the complete plaintext.
-A missing, malformed or duplicate part keeps the reader locked; partial plaintext
-is never rendered. The reader verifies every part hash, the exact part count and
-order, and the post-level `bytes` and SHA-256 (hex or base64url) over the
-concatenated plaintext.
+Each part's `bytes` and `hash` describe **that part's uncompressed text**, not
+the assembled post. The post metadata replaces `ct`/`iv` with
+`parts: ["<post>-vault-1", ...]` (see §7.2). Each companion comment is a reply to
+the post and carries the part object under
+`json_metadata.banksia_vault_payload`; the comment body is empty. Readers MUST
+decrypt each part, verify each part hash and byte count, reject duplicate or
+out-of-range `part` values, concatenate in `part` order, and verify the
+post-level `bytes` and `hash` (both `sha256:<hex>` and base64url forms) against
+the complete plaintext. A missing, malformed or duplicate part keeps the reader
+locked; partial plaintext is never rendered.
 
-The composer selects companion transport above 30,000 plaintext bytes and
-chunks at 28,000 bytes of plaintext per part (well below the 40,000-character
-inline budget and the 65,535-byte comment body).
+The composer measures the **compressed** ciphertext to choose the transport.
+Small payloads stay inline up to the 40,000-character ciphertext budget. Larger
+payloads are split on UTF-8 code-point boundaries, start at 80,000 plaintext
+bytes per part, and are halved again until each part's ciphertext is at most
+60,000 characters. A post is capped at 500,000 plaintext bytes and 32 parts.
+Readers cap decompression at 1 MiB per part and 1 MiB for the assembled text.
+
+### 9.5.1 Compression policy
+
+Compression is applied **before** encryption, because ciphertext cannot be
+compressed by HTTP or CDN transport. It is additive and uses the existing
+`v: 1` / `alg: "A256GCM"` values:
+
+- `comp` is optional. Its only recognised value is `"gzip"`. A reader MUST reject
+  any other value rather than guessing.
+- `comp` is written only when gzip is strictly smaller than the plaintext. Tiny
+  or incompressible payloads remain byte-for-byte compatible with v1.
+- `bytes` and `hash` always cover the uncompressed text. Edit detection,
+  integrity checks and the `parts` contract are unchanged.
+- Decompression MUST be bounded and MUST fail closed on malformed or oversized
+  output. Never render partial plaintext.
+- A v1 reader that does not know `comp` will decrypt compressed bytes and then
+  fail the UTF-8 or hash check. It cannot accidentally render an empty or
+  truncated post. Deploy readers before publishing compressed content.
 
 ### 9.6 Signatures
 
@@ -1024,9 +1061,13 @@ posting public key for verification.
 | --- | --- | --- |
 | Hive comment body | 65,535 bytes | `MAX_BODY_BYTES` |
 | Inline ciphertext | 40,000 base64url chars | `INLINE_CIPHERTEXT_MAX` |
-| Inline plaintext | 30,000 bytes | `MAX_PLAINTEXT_INLINE` |
-| Companion-comment plaintext | 90,000 bytes | `chooseVaultTransport` |
-| Chunk size | 30,000 bytes default (`chunkVaultPayload`); composer uses 28,000 | UTF-8 code-point boundaries |
+| Legacy inline plaintext | 30,000 bytes | `MAX_PLAINTEXT_INLINE`, used only before compression is measured |
+| Post plaintext ceiling | 500,000 bytes | `MAX_PLAINTEXT_BYTES` |
+| Companion part ciphertext | 60,000 base64url chars | `PART_CIPHERTEXT_MAX` |
+| Companion part plaintext start | 80,000 bytes | `CHUNK_PLAINTEXT_BYTES`, split further when compressed output is too large |
+| Companion parts per post | 32 | `MAX_PARTS` |
+| Decompressed payload | 1 MiB per part and 1 MiB assembled | `MAX_DECOMPRESSED_BYTES` |
+| Chunk size | 30,000 bytes default (`chunkVaultPayload`); composer starts at 80,000 | UTF-8 code-point boundaries |
 | Ciphertext estimate | `4 * ceil(bytes / 3)` | base64url overhead |
 | AES-GCM IV | 12 bytes | fresh per encryption |
 | AES-GCM tag | 16 bytes | appended to `ct` |

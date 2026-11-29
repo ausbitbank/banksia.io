@@ -8,6 +8,7 @@
 // Keeping this tiny module separate lets the composer and the creator dashboard
 // share one unlocked vault without either owning the other's component state.
 
+import { clearPassphraseKeyCache } from './vaultEnvelope'
 import { loadCreatorVault, hasCreatorVault } from './vaultKeys'
 
 let session = null // { account, vault }
@@ -78,7 +79,8 @@ export function currentCreatorContentKey (vault, now = new Date()) {
   return creatorContentKey(vault, currentVaultKid(now))
 }
 
-/** Drop the in-memory vault. */
+/** Drop the in-memory vault and any cached envelope keys. */
 export function lockCreatorVault () {
   session = null
+  clearPassphraseKeyCache()
 }

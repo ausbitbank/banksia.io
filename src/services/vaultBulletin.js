@@ -557,7 +557,9 @@ export async function buildVaultBulletinBundle ({
   if (!isValidHiveAccountName(signingAccount)) throw codedError('BULLETIN_BAD_SIGNER', 'The bulletin signer is invalid.')
   const list = Array.isArray(entries) ? entries : []
   const sealedFull = await sealKeyring(keyring, ringKey, { blog: owner, period })
-  const sealed = compact ? { iv: sealedFull.iv, ct: sealedFull.ct } : sealedFull
+  const sealed = compact
+    ? { ...(sealedFull.comp ? { comp: sealedFull.comp } : {}), iv: sealedFull.iv, ct: sealedFull.ct }
+    : sealedFull
   const body = compact
     ? {
         v: 1,
@@ -687,7 +689,9 @@ export async function buildVaultShardedBulletin ({
     return [index, rev, hash]
   })
   const sealedFull = await sealKeyring(keyring, ringKey, { blog: owner, period })
-  const sealed = compact ? { iv: sealedFull.iv, ct: sealedFull.ct } : sealedFull
+  const sealed = compact
+    ? { ...(sealedFull.comp ? { comp: sealedFull.comp } : {}), iv: sealedFull.iv, ct: sealedFull.ct }
+    : sealedFull
   const body = {
     v: BULLETIN_V2_VERSION,
     blog: owner,

@@ -15,6 +15,7 @@ import {
 } from '../../src/services/vaultCompose'
 import {
   INLINE_CIPHERTEXT_MAX,
+  MAX_PLAINTEXT_BYTES,
   VAULT_MARKER,
   chunkVaultPayload,
   decryptVaultParts,
@@ -66,6 +67,18 @@ function sectionDraft (premium) {
 
 function headerFor (kid, mode = 'section', permlink = PERMLINK) {
   return { blog: ACCOUNT, permlink, kid, mode }
+}
+
+// Deterministic printable text with enough entropy that gzip cannot shrink it
+// meaningfully. Used to exercise the companion-comment transport.
+function incompressibleText (length) {
+  let out = ''
+  let seed = 0x9e3779b9
+  while (out.length < length) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    out += String.fromCharCode(33 + (seed % 94))
+  }
+  return out
 }
 
 describe('normalizeVaultDraft', () => {
@@ -159,14 +172,26 @@ describe('describeVaultSize', () => {
     expect(small.tone).toBe('ok')
     expect(small.ciphertextChars).toBeGreaterThan(0)
 
-    const medium = describeVaultSize({ plaintext: 'x'.repeat(31000) })
+    const medium = describeVaultSize({ plaintext: 'x'.repeat(31000), ciphertext: 50000 })
     expect(medium.transport).toBe('comment')
     expect(medium.tone).toBe('warn')
 
-    const tooLarge = describeVaultSize({ plaintext: 'x'.repeat(90001) })
+    const compressed = describeVaultSize({ plaintext: 'x'.repeat(90000), compressedBytes: 200, comp: 'gzip' })
+    expect(compressed.transport).toBe('inline')
+    expect(compressed.tone).toBe('ok')
+    expect(compressed.message).toMatch(/compressed to about 200 bytes/)
+
+    const tooLarge = describeVaultSize({ plaintext: 'x'.repeat(MAX_PLAINTEXT_BYTES + 1) })
     expect(tooLarge.transport).toBe('too-large')
     expect(tooLarge.tone).toBe('error')
-    expect(tooLarge.message).toMatch(/90,000/)
+    expect(tooLarge.message).toMatch(/500,000/)
+  })
+
+  it('stays neutral while the compressed size is still being measured', () => {
+    const pending = describeVaultSize({ plaintext: 'x'.repeat(90000), measuring: true })
+    expect(pending.transport).toBe('inline')
+    expect(pending.tone).toBe('ok')
+    expect(pending.message).toMatch(/Measuring/)
   })
 
   it('handles empty and explicit ciphertext sizes', () => {
@@ -231,11 +256,7 @@ describe('prepareVaultPublish', () => {
     expect(meta.paywall.body).toContain('@alice')
 
     const key = creatorContentKey(vault, kid)
-    const plaintext = await decryptPayload(
-      { alg: meta.alg, iv: meta.iv, ct: meta.ct, hash: meta.hash },
-      key,
-      headerFor(kid)
-    )
+    const plaintext = await decryptPayload(meta, key, headerFor(kid))
     expect(plaintext).toBe(premium)
 
     // No private key material may reach the chain.
@@ -343,10 +364,33 @@ describe('prepareVaultPublish', () => {
     })).rejects.toThrow(/belongs to @alice/i)
   })
 
+  it('keeps highly compressible text inline past the old plaintext budget', async () => {
+    const vault = await makeVault()
+    const kid = currentVaultKid(NOW)
+    const premium = 'A compressible members-only paragraph. '.repeat(3000)
+    const prepared = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: 'compressed-post',
+      draft: sectionDraft(premium),
+      vault,
+      settings: SETTINGS,
+      now: NOW
+    })
+
+    const meta = parseVaultMetadata(prepared.vaultMetadata)
+    expect(prepared.transport).toBe('inline')
+    expect(meta.comp).toBe('gzip')
+    expect(meta.cbytes).toBeGreaterThan(0)
+    expect(meta.cbytes).toBeLessThan(meta.bytes)
+    expect(meta.bytes).toBe(new TextEncoder().encode(premium).length)
+    expect(await decryptPayload(meta, creatorContentKey(vault, kid), headerFor(kid, 'section', 'compressed-post')))
+      .toBe(premium)
+  })
+
   it('uses companion comments above the inline ciphertext budget', async () => {
     const vault = await makeVault()
     const kid = currentVaultKid(NOW)
-    const premium = 'x'.repeat(31000)
+    const premium = incompressibleText(100000)
     const prepared = await prepareVaultPublish({
       account: ACCOUNT,
       permlink: 'big-post',
@@ -378,16 +422,16 @@ describe('prepareVaultPublish', () => {
     expect(plaintext).toBe(premium)
   })
 
-  it('rejects payloads above the companion-comment limit', async () => {
+  it('rejects payloads above the hard plaintext limit', async () => {
     const vault = await makeVault()
     await expect(prepareVaultPublish({
       account: ACCOUNT,
       permlink: 'huge-post',
-      draft: sectionDraft('x'.repeat(90001)),
+      draft: sectionDraft('x'.repeat(MAX_PLAINTEXT_BYTES + 1)),
       vault,
       settings: SETTINGS,
       now: NOW
-    })).rejects.toThrow(/90,000/)
+    })).rejects.toThrow(/500,000/)
   })
 })
 

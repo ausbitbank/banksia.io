@@ -9,6 +9,7 @@
 // result in memory for the life of the page.
 
 import { normalizeHostname, resolveBlogHost } from './blogHost'
+import { COMPRESSION_GZIP } from './compression'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from './chainData'
 import {
   VaultCryptoError,
@@ -26,7 +27,7 @@ import {
   isGrantValid,
   parseBulletin
 } from './vaultGrant'
-import { decryptVaultParts } from './vaultPayload'
+import { MAX_PARTS, decryptVaultParts } from './vaultPayload'
 import {
   expandShardEntry,
   parseShard,
@@ -371,20 +372,28 @@ export async function loadVaultParts ({
   const name = normalizeBlog(blog)
   const permlinks = metadata && Array.isArray(metadata.parts) ? metadata.parts : null
   if (!name || !permlinks || !permlinks.length) return null
+  if (permlinks.length > MAX_PARTS) return null
 
-  const parts = []
   const seen = new Set()
-  for (let index = 0; index < permlinks.length; index++) {
-    const permlink = permlinks[index]
+  for (const permlink of permlinks) {
     if (typeof permlink !== 'string' || !permlink || seen.has(permlink)) return null
     seen.add(permlink)
-    let post
+  }
+
+  // Fetch with bounded concurrency. Large posts otherwise cost one round trip
+  // per part before the reader can decrypt anything.
+  const posts = await mapLimit(permlinks, 4, async permlink => {
     try {
-      post = await fetchPost(name, permlink)
+      return await fetchPost(name, permlink)
     } catch {
       return null
     }
-    if (!post) return null
+  })
+  if (posts.some(post => !post)) return null
+
+  const parts = []
+  for (let index = 0; index < posts.length; index++) {
+    const post = posts[index]
     if (post.author && String(post.author).toLowerCase() !== name) return null
     let root = post.json_metadata
     if (typeof root === 'string') {
@@ -397,6 +406,8 @@ export async function loadVaultParts ({
     if (!isPlainObject(root)) return null
     const part = isPlainObject(root.banksia_vault_payload) ? root.banksia_vault_payload : root
     if (!isPlainObject(part) || typeof part.iv !== 'string' || typeof part.ct !== 'string') return null
+    if (part.comp !== undefined && part.comp !== null && part.comp !== COMPRESSION_GZIP) return null
+    if (part.cbytes !== undefined && (!Number.isInteger(part.cbytes) || part.cbytes < 0)) return null
     if (part.part !== undefined && Number(part.part) !== index + 1) return null
     if (part.parts !== undefined && Number(part.parts) !== permlinks.length) return null
     parts.push(part)
@@ -478,29 +489,34 @@ export async function unlockWithGrant ({
       kid: metadata.kid,
       mode: metadata.mode
     }
-    const plaintext = Array.isArray(parts) && parts.length
+    const hasParts = Array.isArray(parts) && parts.length > 0
+    const plaintext = hasParts
       ? await decryptVaultParts(parts, contentKey, contentHeader)
       : await decryptPayload(metadata, contentKey, contentHeader)
 
-    // A multi-part post must supply exactly the parts named in metadata; a
-    // missing or substituted part is a tamper signal, not a partial read.
-    if (Array.isArray(parts) && parts.length && Array.isArray(metadata.parts) &&
-      parts.length !== metadata.parts.length) {
-      return fail('tampered')
-    }
+    // An inline payload's `bytes` and `hash` are the fields `decryptPayload`
+    // just verified, so only multi-part posts need the post-level checks over
+    // the joined plaintext.
+    if (hasParts) {
+      // A multi-part post must supply exactly the parts named in metadata; a
+      // missing or substituted part is a tamper signal, not a partial read.
+      if (!Array.isArray(metadata.parts) || parts.length !== metadata.parts.length) {
+        return fail('tampered')
+      }
 
-    // The post-level byte count and hash cover the whole plaintext, including
-    // every companion part.
-    if (Number.isInteger(metadata.bytes) && metadata.bytes >= 0) {
-      const actualBytes = new TextEncoder().encode(plaintext).length
-      if (actualBytes !== metadata.bytes) return fail('tampered')
-    }
-    if (typeof metadata.hash === 'string' && /^sha256:[0-9a-f]{64}$/.test(metadata.hash)) {
-      const actual = await sha256Hex(plaintext)
-      if (actual !== metadata.hash.slice('sha256:'.length)) return fail('tampered')
-    } else if (typeof metadata.hash === 'string' && /^[A-Za-z0-9_-]{43}$/.test(metadata.hash)) {
-      const actual = await sha256Base64Url(plaintext)
-      if (actual !== metadata.hash) return fail('tampered')
+      // The post-level byte count and hash cover the whole plaintext, including
+      // every companion part.
+      if (Number.isInteger(metadata.bytes) && metadata.bytes >= 0) {
+        const actualBytes = new TextEncoder().encode(plaintext).length
+        if (actualBytes !== metadata.bytes) return fail('tampered')
+      }
+      if (typeof metadata.hash === 'string' && /^sha256:[0-9a-f]{64}$/.test(metadata.hash)) {
+        const actual = await sha256Hex(plaintext)
+        if (actual !== metadata.hash.slice('sha256:'.length)) return fail('tampered')
+      } else if (typeof metadata.hash === 'string' && /^[A-Za-z0-9_-]{43}$/.test(metadata.hash)) {
+        const actual = await sha256Base64Url(plaintext)
+        if (actual !== metadata.hash) return fail('tampered')
+      }
     }
 
     return {

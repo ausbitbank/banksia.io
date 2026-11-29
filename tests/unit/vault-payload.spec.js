@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   INLINE_CIPHERTEXT_MAX,
   MAX_BODY_BYTES,
+  MAX_PLAINTEXT_BYTES,
   MAX_PLAINTEXT_INLINE,
+  PART_CIPHERTEXT_MAX,
   VAULT_MARKER,
   buildVaultMetadata,
   chooseVaultTransport,
@@ -33,6 +35,16 @@ function flipLastByte (value) {
   const bytes = base64UrlDecode(value)
   bytes[bytes.length - 1] ^= 0x01
   return base64UrlEncode(bytes)
+}
+
+function incompressibleText (length) {
+  let out = ''
+  let seed = 0x9e3779b9
+  while (out.length < length) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    out += String.fromCharCode(33 + (seed % 94))
+  }
+  return out
 }
 
 async function payloadFixture (plaintext = 'Premium text', header = HEADER) {
@@ -274,9 +286,116 @@ describe('vault size and transport policy', () => {
     expect(chooseVaultTransport(MAX_PLAINTEXT_INLINE)).toBe('inline')
     expect(chooseVaultTransport(MAX_PLAINTEXT_INLINE + 1)).toBe('comment')
     expect(chooseVaultTransport(90000)).toBe('comment')
-    expect(chooseVaultTransport(90001)).toBe('too-large')
+    expect(chooseVaultTransport(90001)).toBe('comment')
+    expect(chooseVaultTransport(MAX_PLAINTEXT_BYTES + 1)).toBe('too-large')
     expect(chooseVaultTransport(MAX_BODY_BYTES * 10)).toBe('too-large')
     expect(chooseVaultTransport(-1)).toBe('too-large')
+  })
+
+  it('uses the measured ciphertext size when compression changes the transport', () => {
+    expect(chooseVaultTransport(90000, { ciphertextChars: 200 })).toBe('inline')
+    expect(chooseVaultTransport(90000, { ciphertextChars: 50000 })).toBe('comment')
+    // The plaintext ceiling still wins over a tiny ciphertext.
+    expect(chooseVaultTransport(MAX_PLAINTEXT_BYTES + 1, { ciphertextChars: 10 })).toBe('too-large')
+  })
+})
+
+describe('compressed payloads', () => {
+  it('gzips before encryption and keeps bytes/hash over the plaintext', async () => {
+    const key = randomKey()
+    const plaintext = 'A members-only paragraph. '.repeat(2000)
+    const payload = await encryptPayload(plaintext, key, HEADER, { compress: true })
+    expect(payload.comp).toBe('gzip')
+    expect(payload.cbytes).toBeGreaterThan(0)
+    expect(payload.cbytes).toBeLessThan(payload.bytes)
+    expect(payload.bytes).toBe(new TextEncoder().encode(plaintext).length)
+    expect(await decryptPayload(payload, key, HEADER)).toBe(plaintext)
+  })
+
+  it('stays uncompressed when gzip would be larger', async () => {
+    const payload = await encryptPayload('tiny', randomKey(), HEADER, { compress: true })
+    expect(payload.comp).toBeUndefined()
+    expect(payload.cbytes).toBeUndefined()
+  })
+
+  it('round-trips comp and cbytes through metadata', async () => {
+    const key = randomKey()
+    const plaintext = 'x'.repeat(5000)
+    const encrypted = await encryptPayload(plaintext, key, HEADER, { compress: true })
+    const meta = buildVaultMetadata({
+      mode: 'section',
+      kid: HEADER.kid,
+      iv: encrypted.iv,
+      ct: encrypted.ct,
+      comp: encrypted.comp,
+      cbytes: encrypted.cbytes,
+      hash: encrypted.hash,
+      bytes: encrypted.bytes
+    })
+    expect(meta.comp).toBe('gzip')
+    expect(meta.cbytes).toBe(encrypted.cbytes)
+    expect(parseVaultMetadata(meta)).toEqual(meta)
+    expect(validateVaultMetadata(meta)).toEqual({ ok: true, errors: [] })
+    expect(await decryptPayload(parseVaultMetadata(meta), key, HEADER)).toBe(plaintext)
+  })
+
+  it('rejects unknown compression and cbytes without comp', async () => {
+    const { encrypted } = await payloadFixture()
+    const base = {
+      mode: 'section',
+      kid: HEADER.kid,
+      iv: encrypted.iv,
+      ct: encrypted.ct,
+      hash: encrypted.hash,
+      bytes: encrypted.bytes
+    }
+    expect(() => buildVaultMetadata({ ...base, comp: 'brotli', cbytes: 1 })).toThrow(/comp/)
+    expect(() => buildVaultMetadata({ ...base, cbytes: 1 })).toThrow(/cbytes/)
+    expect(parseVaultMetadata({ ...base, v: 1, alg: 'A256GCM', comp: 'brotli', cbytes: 1 })).toBeNull()
+    const errors = validateVaultMetadata({
+      ...base,
+      v: 1,
+      alg: 'A256GCM',
+      tier: 'member',
+      comp: 'brotli',
+      cbytes: 1
+    }).errors
+    expect(errors.some(message => message.includes('comp'))).toBe(true)
+  })
+
+  it('fails closed when a compressed payload exceeds the decompression limit', async () => {
+    const key = randomKey()
+    const payload = await encryptPayload('x'.repeat(5000), key, HEADER, { compress: true })
+    await expect(decryptPayload(payload, key, HEADER, { maxBytes: 10 }))
+      .rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
+  })
+
+  it('chunks compressible text and keeps per-part hashes over plaintext', async () => {
+    const key = randomKey()
+    const plaintext = 'A compressible line of members-only text. '.repeat(2000)
+    const parts = await chunkVaultPayload(plaintext, key, HEADER, {
+      chunkSize: 20000,
+      compress: true,
+      maxCiphertextChars: PART_CIPHERTEXT_MAX
+    })
+    expect(parts.length).toBeGreaterThan(1)
+    expect(parts.every(part => part.comp === 'gzip')).toBe(true)
+    expect(parts.every(part => part.cbytes < part.bytes)).toBe(true)
+    expect(await decryptVaultParts(parts, key, HEADER)).toBe(plaintext)
+  })
+
+  it('splits incompressible parts that exceed the companion budget', async () => {
+    const key = randomKey()
+    const text = incompressibleText(50000)
+    const budget = 20000
+    const parts = await chunkVaultPayload(text, key, HEADER, {
+      chunkSize: 50000,
+      compress: true,
+      maxCiphertextChars: budget
+    })
+    expect(parts.length).toBeGreaterThan(1)
+    expect(parts.every(part => part.ct.length <= budget)).toBe(true)
+    expect(await decryptVaultParts(parts, key, HEADER)).toBe(text)
   })
 })
 
@@ -318,6 +437,9 @@ describe('multi-part payloads', () => {
     const tampered = parts.map(part => ({ ...part }))
     tampered[1].ct = flipLastByte(tampered[1].ct)
     await expect(decryptVaultParts(tampered, key, HEADER)).rejects.toMatchObject({ code: 'VAULT_TAG' })
+
+    const duplicated = parts.map((part, index) => index === 1 ? { ...part, part: 1 } : part)
+    await expect(decryptVaultParts(duplicated, key, HEADER)).rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
 
     await expect(decryptVaultParts([], key, HEADER)).rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
     await expect(chunkVaultPayload('x', key, HEADER, { chunkSize: 0 }))

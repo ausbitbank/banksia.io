@@ -3750,6 +3750,7 @@ import {
   describeVaultSize,
   hasVaultMarker,
   joinVaultEditBody,
+  measureVaultPayload,
   normalizeVaultDraft,
   premiumMediaWarning,
   prepareVaultPublish,
@@ -3813,6 +3814,8 @@ export default {
     return {
       drafts: [],
       draft: null,
+      vaultMeasure: { body: '', ready: false, ciphertextChars: 0, plaintextBytes: 0, payloadBytes: 0, comp: null },
+      vaultMeasureTimer: null,
       draftSearch: '',
       draftSort: 'updated',
       draftSortOptions: [
@@ -4086,7 +4089,20 @@ export default {
       return Boolean(this.draft) && hasVaultMarker(this.draft.body)
     },
     vaultSize () {
-      return describeVaultSize({ plaintext: this.vaultSplit.premiumBody })
+      const body = this.vaultSplit.premiumBody
+      const measured = this.vaultMeasure && this.vaultMeasure.ready && this.vaultMeasure.body === body
+        ? this.vaultMeasure
+        : null
+      return describeVaultSize({
+        plaintext: body,
+        ...(measured
+          ? {
+              compressedBytes: measured.payloadBytes,
+              comp: measured.comp,
+              ciphertext: measured.ciphertextChars
+            }
+          : { measuring: true })
+      })
     },
     vaultMediaWarning () {
       return this.vaultDraft.enabled && premiumMediaWarning(this.vaultSplit.premiumBody)
@@ -4584,6 +4600,12 @@ export default {
     'draft.body' () {
       this.schedulePreview()
     },
+    'vaultSplit.premiumBody': {
+      immediate: true,
+      handler () {
+        this.scheduleVaultMeasure()
+      }
+    },
     'draft.community' (value) {
       const tag = normalizeTag(value)
       if (!tag) return
@@ -4649,6 +4671,7 @@ export default {
     this.flushAutosave()
     if (this.previewTimer) clearTimeout(this.previewTimer)
     if (this.imageProbeTimer) clearTimeout(this.imageProbeTimer)
+    if (this.vaultMeasureTimer) clearTimeout(this.vaultMeasureTimer)
     window.removeEventListener('keydown', this.onGlobalKeydown)
     window.removeEventListener('beforeunload', this.onBeforeUnload)
     window.removeEventListener('storage', this.onStorageChange)
@@ -5652,6 +5675,28 @@ export default {
         this.previewTimer = null
         this.refreshPreview()
       }, 320)
+    },
+    scheduleVaultMeasure () {
+      if (this.vaultMeasureTimer) clearTimeout(this.vaultMeasureTimer)
+      const body = this.vaultSplit.premiumBody
+      if (!body) {
+        this.vaultMeasure = { body: '', ready: true, ciphertextChars: 0, plaintextBytes: 0, payloadBytes: 0, comp: null }
+        return
+      }
+      this.vaultMeasure = { body, ready: false, ciphertextChars: 0, plaintextBytes: 0, payloadBytes: 0, comp: null }
+      this.vaultMeasureTimer = setTimeout(async () => {
+        this.vaultMeasureTimer = null
+        const measured = await measureVaultPayload(body)
+        if (this.vaultSplit.premiumBody !== body) return
+        this.vaultMeasure = {
+          body,
+          ready: true,
+          ciphertextChars: measured.ciphertextChars,
+          plaintextBytes: measured.plaintextBytes,
+          payloadBytes: measured.payloadBytes,
+          comp: measured.comp
+        }
+      }, 200)
     },
     vaultPublicPreviewBody (body) {
       if (!this.vaultDraft || !this.vaultDraft.enabled) return body

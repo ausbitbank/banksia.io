@@ -8,8 +8,12 @@
 //
 // This module never persists plaintext, keys or the passphrase.
 
+import { maybeGzipBytes } from './compression'
 import {
+  CHUNK_PLAINTEXT_BYTES,
   INLINE_CIPHERTEXT_MAX,
+  MAX_PLAINTEXT_BYTES,
+  PART_CIPHERTEXT_MAX,
   VAULT_MARKER,
   buildVaultMetadata,
   chooseVaultTransport,
@@ -27,7 +31,6 @@ const PAYWALL_BODY_MAX = 240
 const PAYWALL_BENEFITS_MAX = 6
 const PAYWALL_BENEFIT_MAX = 80
 const PAYWALL_TITLE = 'Members-only'
-const CHUNK_SIZE = 28000
 const PERIOD_RE = /^\d{4}-\d{2}$/
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const IMAGE_MARKDOWN_RE = /!\[[^\]]*\]\(\s*(?:<)?(?:https?:\/\/|\/)[^)\s>]+/i
@@ -172,22 +175,47 @@ export function buildVaultPaywall (settings) {
   }
 }
 
+function formatBytes (value) {
+  return Number(value).toLocaleString('en-US')
+}
+
+function compressionNote (compressedBytes, plaintextBytes) {
+  if (!Number.isFinite(compressedBytes) || compressedBytes <= 0 || plaintextBytes <= 0) return ''
+  if (compressedBytes >= plaintextBytes) return ''
+  return ', compressed to about ' + formatBytes(compressedBytes) + ' bytes'
+}
+
 /**
  * Describe the payload size and transport for the composer meter.
  *
  * `plaintext` may be a string or a byte count; `ciphertext` may be a
- * ciphertext string, a character count, or omitted to use the estimate.
+ * ciphertext string or a character count. Pass `compressedBytes` (the gzip
+ * length) to measure the real transport. `measuring` keeps the meter neutral
+ * while the debounced compression pass runs; publishing still re-measures and
+ * fails closed.
  */
-export function describeVaultSize ({ plaintext = '', ciphertext = '' } = {}) {
+export function describeVaultSize ({
+  plaintext = '',
+  ciphertext = '',
+  compressedBytes = null,
+  comp = null,
+  measuring = false
+} = {}) {
   const plaintextBytes = typeof plaintext === 'number'
     ? Math.max(0, Math.trunc(plaintext))
     : utf8ByteLength(plaintext)
-  const estimatedChars = estimateCiphertextLength(plaintextBytes)
-  const ciphertextChars = typeof ciphertext === 'number'
+  const hasCompressed = compressedBytes !== null && compressedBytes !== undefined && compressedBytes !== ''
+  const compressedValue = hasCompressed ? Number(compressedBytes) : null
+  const compressed = compressedValue !== null && Number.isFinite(compressedValue) && compressedValue >= 0
+    ? Math.trunc(compressedValue)
+    : null
+  const estimatedChars = estimateCiphertextLength((compressed === null ? plaintextBytes : compressed) + 16)
+  const explicitCiphertext = typeof ciphertext === 'number'
     ? Math.max(0, Math.trunc(ciphertext))
-    : asString(ciphertext).length || estimatedChars
+    : asString(ciphertext).length
+  const ciphertextChars = explicitCiphertext || (plaintextBytes ? estimatedChars : 0)
+  const measured = compressed !== null || explicitCiphertext > 0
 
-  const transport = chooseVaultTransport(plaintextBytes)
   if (plaintextBytes === 0) {
     return {
       plaintextBytes,
@@ -197,12 +225,27 @@ export function describeVaultSize ({ plaintext = '', ciphertext = '' } = {}) {
       tone: 'ok'
     }
   }
+  if (measuring && !measured) {
+    return {
+      plaintextBytes,
+      ciphertextChars: 0,
+      transport: 'inline',
+      message: 'Measuring the compressed members-only size…',
+      tone: 'ok'
+    }
+  }
+
+  const transport = measured
+    ? chooseVaultTransport(plaintextBytes, { ciphertextChars })
+    : chooseVaultTransport(plaintextBytes)
+  const note = comp === 'gzip' ? compressionNote(compressed, plaintextBytes) : ''
+
   if (transport === 'inline') {
     return {
       plaintextBytes,
       ciphertextChars,
       transport,
-      message: plaintextBytes + ' bytes of members-only text · about ' + ciphertextChars +
+      message: plaintextBytes + ' bytes of members-only text' + note + ' · about ' + ciphertextChars +
         ' ciphertext characters, fits inside the post.',
       tone: 'ok'
     }
@@ -212,7 +255,8 @@ export function describeVaultSize ({ plaintext = '', ciphertext = '' } = {}) {
       plaintextBytes,
       ciphertextChars,
       transport,
-      message: plaintextBytes + ' bytes of members-only text · above the inline budget, so it travels as companion comments.',
+      message: plaintextBytes + ' bytes of members-only text' + note +
+        ' · above the inline budget, so it travels as companion comments.',
       tone: 'warn'
     }
   }
@@ -220,8 +264,53 @@ export function describeVaultSize ({ plaintext = '', ciphertext = '' } = {}) {
     plaintextBytes,
     ciphertextChars,
     transport: 'too-large',
-    message: plaintextBytes + ' bytes of members-only text · over the 90,000-byte limit. Split the post or shorten the locked section.',
+    message: plaintextBytes + ' bytes of members-only text · over the ' + formatBytes(MAX_PLAINTEXT_BYTES) +
+      '-byte limit. Split the post or shorten the locked section.',
     tone: 'error'
+  }
+}
+
+/**
+ * Compress a members-only payload and report its real transport size.
+ *
+ * Returns the gzip bytes as `payload` so the publish path can encrypt them
+ * without a second compression pass. The bytes are never persisted; the meter
+ * only keeps the numbers.
+ */
+export async function measureVaultPayload (plaintext) {
+  const text = asString(plaintext)
+  const plaintextBytes = utf8ByteLength(text)
+  if (plaintextBytes === 0) {
+    return {
+      plaintextBytes: 0,
+      payloadBytes: 0,
+      payload: null,
+      comp: null,
+      ciphertextChars: 0,
+      transport: 'inline'
+    }
+  }
+  if (plaintextBytes > MAX_PLAINTEXT_BYTES) {
+    return {
+      plaintextBytes,
+      payloadBytes: 0,
+      payload: null,
+      comp: null,
+      ciphertextChars: 0,
+      transport: 'too-large'
+    }
+  }
+  const packed = await maybeGzipBytes(new TextEncoder().encode(text))
+  const payloadBytes = packed.bytes.length
+  // AES-GCM appends a 16-byte tag; base64url adds the usual 4/3 expansion.
+  const ciphertextChars = estimateCiphertextLength(payloadBytes + 16)
+  return {
+    plaintextBytes,
+    payloadBytes,
+    payload: packed.bytes,
+    comp: packed.comp,
+    ciphertextChars,
+    transport: chooseVaultTransport(plaintextBytes, { ciphertextChars })
   }
 }
 
@@ -285,9 +374,10 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
   const premiumBody = split.premiumBody
   if (!premiumBody.trim()) throw new Error('Add members-only content after the lock marker.')
 
-  const plaintextBytes = utf8ByteLength(premiumBody)
-  if (chooseVaultTransport(plaintextBytes) === 'too-large') {
-    throw new Error('Members-only content is ' + plaintextBytes + ' bytes; the companion-comment limit is 90,000 bytes. Split the post or shorten the locked section.')
+  const measured = await measureVaultPayload(premiumBody)
+  if (measured.transport === 'too-large') {
+    throw new Error('Members-only content is ' + measured.plaintextBytes + ' bytes; the limit is ' +
+      formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes. Split the post or shorten the locked section.')
   }
 
   const publicBody = vaultDraft.mode === 'section'
@@ -295,13 +385,10 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
     : split.publicBody
 
   const header = { blog, permlink: postPermlink, kid, mode: vaultDraft.mode }
-  const encrypted = await encryptPayload(premiumBody, key, header)
   const paywall = buildVaultPaywall({ ...settings, account: blog })
   const baseMetadata = {
     mode: vaultDraft.mode,
     kid,
-    hash: encrypted.hash,
-    bytes: encrypted.bytes,
     tier: 'member',
     paywall,
     price: typeof settings.price === 'string' && settings.price.trim() ? settings.price.trim() : undefined,
@@ -309,23 +396,40 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
     container: typeof settings.container === 'string' && settings.container.trim() ? settings.container.trim() : undefined
   }
 
-  if (encrypted.ct.length <= INLINE_CIPHERTEXT_MAX) {
-    return {
-      publicBody,
-      vaultMetadata: buildVaultMetadata({
-        ...baseMetadata,
-        iv: encrypted.iv,
-        ct: encrypted.ct
-      }),
-      companions: [],
-      plaintextBytes: encrypted.bytes,
-      ciphertextChars: encrypted.ct.length,
-      transport: 'inline',
-      premiumBody
+  if (measured.transport === 'inline') {
+    // Reuse the bytes that were just compressed for the size decision instead
+    // of encrypting the whole post once, then encrypting it again as parts.
+    const encrypted = await encryptPayload(premiumBody, key, header, {
+      prepared: { bytes: measured.payload, comp: measured.comp }
+    })
+    if (encrypted.ct.length <= INLINE_CIPHERTEXT_MAX) {
+      return {
+        publicBody,
+        vaultMetadata: buildVaultMetadata({
+          ...baseMetadata,
+          hash: encrypted.hash,
+          bytes: encrypted.bytes,
+          ...(encrypted.comp ? { comp: encrypted.comp, cbytes: encrypted.cbytes } : {}),
+          iv: encrypted.iv,
+          ct: encrypted.ct
+        }),
+        companions: [],
+        plaintextBytes: encrypted.bytes,
+        ciphertextChars: encrypted.ct.length,
+        transport: 'inline',
+        premiumBody
+      }
     }
+    // The estimate is conservative but if the real ciphertext is still over
+    // the inline budget, fall through to the companion transport.
   }
 
-  const chunks = await chunkVaultPayload(premiumBody, key, header, { chunkSize: CHUNK_SIZE })
+  const hash = `sha256:${await sha256Hex(premiumBody)}`
+  const chunks = await chunkVaultPayload(premiumBody, key, header, {
+    chunkSize: CHUNK_PLAINTEXT_BYTES,
+    compress: true,
+    maxCiphertextChars: PART_CIPHERTEXT_MAX
+  })
   // Hive permlinks are unique per author, so companion parts are namespaced by
   // the post permlink. A bare `vault-payload-1` would collide across posts.
   const namespace = postPermlink.slice(0, 220)
@@ -347,10 +451,12 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
     publicBody,
     vaultMetadata: buildVaultMetadata({
       ...baseMetadata,
+      hash,
+      bytes: measured.plaintextBytes,
       parts
     }),
     companions,
-    plaintextBytes: encrypted.bytes,
+    plaintextBytes: measured.plaintextBytes,
     ciphertextChars: chunks.reduce((total, chunk) => total + chunk.ct.length, 0),
     transport: 'comment',
     premiumBody
@@ -429,8 +535,9 @@ export async function decryptVaultForEditStatus ({
   const header = { blog, permlink, kid, mode: normalizeMode(previous.mode) }
 
   try {
+    const hasParts = Array.isArray(previous.parts) && previous.parts.length > 0
     let plaintext
-    if (Array.isArray(previous.parts) && previous.parts.length) {
+    if (hasParts) {
       if (typeof loadParts !== 'function') return { ok: false, code: 'no-parts' }
       const parts = await loadParts({ blog, metadata: previous })
       if (!Array.isArray(parts) || parts.length !== previous.parts.length) {
@@ -441,12 +548,17 @@ export async function decryptVaultForEditStatus ({
       plaintext = await decryptPayload(previous, key, header)
     }
 
-    if (Number.isInteger(previous.bytes) && utf8ByteLength(plaintext) !== previous.bytes) {
-      return { ok: false, code: 'verify' }
-    }
-    if (typeof previous.hash === 'string' && previous.hash &&
-      !await payloadHashMatches(previous.hash, plaintext)) {
-      return { ok: false, code: 'verify' }
+    // An inline payload's `bytes` and `hash` are the same fields
+    // `decryptPayload` just verified, so re-hashing it here would be wasted
+    // work. Parts still need the post-level checks over the joined text.
+    if (hasParts) {
+      if (Number.isInteger(previous.bytes) && utf8ByteLength(plaintext) !== previous.bytes) {
+        return { ok: false, code: 'verify' }
+      }
+      if (typeof previous.hash === 'string' && previous.hash &&
+        !await payloadHashMatches(previous.hash, plaintext)) {
+        return { ok: false, code: 'verify' }
+      }
     }
     return { ok: true, plaintext }
   } catch {

@@ -12,25 +12,23 @@
 import {
   VaultCryptoError,
   base64UrlDecode,
-  base64UrlEncode,
-  canonicalJson,
-  randomBytes,
   randomKey
 } from './vaultCrypto'
+import {
+  PASSPHRASE_ENVELOPE_ALG,
+  PBKDF2_ITERATIONS,
+  openPassphraseEnvelope,
+  sealPassphraseEnvelope
+} from './vaultEnvelope'
 
 export const VAULT_STORAGE_PREFIX = 'banksia_vault_creator_'
 export const READER_RECOVERY_TYPE = 'banksia.vault.recovery@1'
 export const CREATOR_EXPORT_TYPE = 'banksia.vault.creator@1'
 
-const STORE_ALG = 'PBKDF2-SHA256-A256GCM'
+const STORE_ALG = PASSPHRASE_ENVELOPE_ALG
 const STORE_AAD_PREFIX = 'banksia.vault.store.v1'
 const RECOVERY_AAD_PREFIX = 'banksia.vault.recovery.v1'
-const PBKDF2_ITERATIONS = 310000
-const PBKDF2_SALT_BYTES = 16
-const GCM_IV_BYTES = 12
 const AES_KEY_BYTES = 32
-const MIN_ITERATIONS = 10000
-const MAX_ITERATIONS = 5000000
 const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const PERIOD_RE = /^\d{4}-\d{2}$/
 
@@ -41,12 +39,6 @@ function isPlainObject (value) {
   // Cross-realm plain objects: proto is that realm's Object.prototype, whose
   // own prototype is null. Class instances have a deeper chain.
   return proto === null || Object.getPrototypeOf(proto) === null
-}
-
-function subtle () {
-  const api = globalThis.crypto && globalThis.crypto.subtle
-  if (!api) throw new VaultCryptoError('VAULT_UNAVAILABLE', 'WebCrypto is not available in this environment.')
-  return api
 }
 
 function normalizeAccount (account) {
@@ -126,89 +118,6 @@ function parseEnvelope (value, label) {
   return envelope
 }
 
-function envelopeKdf (envelope) {
-  const kdf = envelope.kdf
-  if (!isPlainObject(kdf) || kdf.name !== 'PBKDF2' || kdf.hash !== 'SHA-256') {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault KDF parameters are invalid.')
-  }
-  const iterations = Number(kdf.iterations)
-  if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault KDF iteration count is out of range.')
-  }
-  if (typeof kdf.salt !== 'string' || !kdf.salt) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault KDF salt is missing.')
-  }
-  return { iterations, salt: base64UrlDecode(kdf.salt) }
-}
-
-async function derivePassphraseKey (passphrase, salt, iterations) {
-  try {
-    const material = await subtle().importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-    return await subtle().deriveKey(
-      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
-      material,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
-    )
-  } catch (error) {
-    throw new VaultCryptoError('VAULT_BAD_PASSPHRASE', 'The vault key could not be derived.', { cause: error })
-  }
-}
-
-async function sealWithPassphrase (payload, passphrase, aadText) {
-  const salt = randomBytes(PBKDF2_SALT_BYTES)
-  const iv = randomBytes(GCM_IV_BYTES)
-  const key = await derivePassphraseKey(passphrase, salt, PBKDF2_ITERATIONS)
-  const plaintext = new TextEncoder().encode(canonicalJson(payload))
-  const aad = new TextEncoder().encode(aadText)
-  let ct
-  try {
-    ct = new Uint8Array(await subtle().encrypt(
-      { name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 },
-      key,
-      plaintext
-    ))
-  } catch (error) {
-    throw new VaultCryptoError('VAULT_TAG', 'The vault could not be encrypted.', { cause: error })
-  }
-  return {
-    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: PBKDF2_ITERATIONS, salt: base64UrlEncode(salt) },
-    iv: base64UrlEncode(iv),
-    ct: base64UrlEncode(ct)
-  }
-}
-
-async function openWithPassphrase (envelope, passphrase, aadText) {
-  const { iterations, salt } = envelopeKdf(envelope)
-  if (typeof envelope.iv !== 'string' || typeof envelope.ct !== 'string') {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault envelope is missing iv or ct.')
-  }
-  const iv = base64UrlDecode(envelope.iv)
-  if (iv.length !== GCM_IV_BYTES) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault IV must be 12 bytes.')
-  const key = await derivePassphraseKey(passphrase, salt, iterations)
-
-  let plain
-  try {
-    plain = await subtle().decrypt(
-      { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aadText), tagLength: 128 },
-      key,
-      base64UrlDecode(envelope.ct)
-    )
-  } catch (error) {
-    throw new VaultCryptoError('VAULT_BAD_PASSPHRASE', 'The passphrase is incorrect or the vault is corrupted.', { cause: error })
-  }
-
-  let payload
-  try {
-    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain))
-  } catch (error) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The decrypted vault is not valid JSON.', { cause: error })
-  }
-  if (!isPlainObject(payload)) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The decrypted vault must be an object.')
-  return payload
-}
-
 function storeAad (account) {
   return `${STORE_AAD_PREFIX}|${account}`
 }
@@ -250,19 +159,24 @@ export async function createCreatorVault ({ account, passphrase, now = new Date(
 /**
  * Encrypt a creator vault with a passphrase.
  *
- * Envelope: `{ v, account, alg, kdf, iv, ct }`. AAD binds the envelope to the
- * account (`banksia.vault.store.v1|account`), so copying a vault between
- * accounts fails closed.
+ * Envelope: `{ v, account, alg, comp?, kdf, iv, ct }`. AAD binds the envelope
+ * to the account (`banksia.vault.store.v1|account`), so copying a vault between
+ * accounts fails closed. `salt` may be reused across saves to hit the derived-key
+ * cache; a fresh IV is always generated.
  */
-export async function encryptVault (vault, passphrase) {
+export async function encryptVault (vault, passphrase, { salt = null } = {}) {
   assertVaultShape(vault)
   requirePassphrase(passphrase)
   const account = normalizeAccount(vault.account)
-  const sealed = await sealWithPassphrase(vault, passphrase, storeAad(account))
+  const sealed = await sealPassphraseEnvelope(vault, passphrase, storeAad(account), {
+    iterations: PBKDF2_ITERATIONS,
+    ...(salt ? { salt } : {})
+  })
   return {
     v: 1,
     account,
-    alg: STORE_ALG,
+    alg: sealed.alg,
+    ...(sealed.comp ? { comp: sealed.comp } : {}),
     kdf: sealed.kdf,
     iv: sealed.iv,
     ct: sealed.ct
@@ -279,7 +193,7 @@ export async function decryptVault (envelope, passphrase) {
   const parsed = parseEnvelope(envelope, 'vault')
   requirePassphrase(passphrase)
   const account = normalizeAccount(parsed.account)
-  const vault = await openWithPassphrase(parsed, passphrase, storeAad(account))
+  const vault = await openPassphraseEnvelope(parsed, passphrase, storeAad(account), { label: 'vault' })
   assertVaultShape(vault)
   if (vault.account !== account) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault account does not match its envelope.')
@@ -300,7 +214,22 @@ export async function saveCreatorVault (account, vault, passphrase, storage) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault does not belong to this account.')
   }
   const target = resolveStorage(storage)
-  const envelope = await encryptVault(vault, passphrase)
+  // Reuse the stored KDF salt for this vault so the derived key cache can
+  // serve repeated saves. A fresh salt is still generated on first creation and
+  // on export; AES-GCM continues to use a fresh IV for every envelope.
+  let salt = null
+  const existing = target.getItem(VAULT_STORAGE_PREFIX + accountName)
+  if (existing) {
+    try {
+      const parsed = JSON.parse(existing)
+      if (parsed && parsed.alg === STORE_ALG && parsed.kdf && typeof parsed.kdf.salt === 'string') {
+        salt = base64UrlDecode(parsed.kdf.salt)
+      }
+    } catch {
+      // A corrupt stored envelope is replaced below.
+    }
+  }
+  const envelope = await encryptVault(vault, passphrase, { salt })
   target.setItem(VAULT_STORAGE_PREFIX + accountName, JSON.stringify(envelope))
   return envelope
 }
@@ -428,12 +357,15 @@ export async function exportReaderRecovery ({ account, blog, privateJwk, publicK
     privateJwk,
     publicKeyB64
   }
-  const sealed = await sealWithPassphrase(payload, passphrase, RECOVERY_AAD_PREFIX)
+  const sealed = await sealPassphraseEnvelope(payload, passphrase, RECOVERY_AAD_PREFIX, {
+    iterations: PBKDF2_ITERATIONS
+  })
 
   return {
     v: 1,
     type: READER_RECOVERY_TYPE,
-    alg: STORE_ALG,
+    alg: sealed.alg,
+    ...(sealed.comp ? { comp: sealed.comp } : {}),
     kdf: sealed.kdf,
     iv: sealed.iv,
     ct: sealed.ct
@@ -457,7 +389,7 @@ export async function importReaderRecovery (textOrObject, passphrase) {
   const parsed = parseEnvelope(value, 'reader recovery')
   requirePassphrase(passphrase)
 
-  const payload = await openWithPassphrase(parsed, passphrase, RECOVERY_AAD_PREFIX)
+  const payload = await openPassphraseEnvelope(parsed, passphrase, RECOVERY_AAD_PREFIX, { label: 'reader recovery' })
   const account = normalizeAccount(payload.account)
   const blog = normalizeAccount(payload.blog)
   if (!isPlainObject(payload.privateJwk) || typeof payload.publicKeyB64 !== 'string') {

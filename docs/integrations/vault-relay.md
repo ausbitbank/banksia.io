@@ -96,7 +96,9 @@ opts in:
   bulletin;
 - export the encrypted `banksia.vault.relay@1` bundle with
   `{ keyring, ringKid, ringKey, period, createdAt }`, PBKDF2-SHA256 310k +
-  AES-256-GCM, AAD `banksia.vault.relay@1|<blog>|<relay_account>`;
+  AES-256-GCM, AAD `banksia.vault.relay@1|<blog>|<relay_account>`. The envelope
+  and sealed keyring may carry `comp: "gzip"` when gzip makes them smaller; the
+  relay applies the same bounded decompression rule as the website;
 - revoke by rewriting `blog.vault` without `relay`.
 
 The bundle passphrase is never included or stored.

@@ -8,6 +8,14 @@
 // API and no new dependency. Callers receive typed `VaultCryptoError`s so the UI
 // can render a safe error without ever exposing partial plaintext.
 
+import {
+  COMPRESSION_GZIP,
+  CompressionError,
+  DEFAULT_DECOMPRESSED_LIMIT,
+  gunzipBytes,
+  maybeGzipBytes
+} from './compression'
+
 export const VAULT_VERSION = 1
 export const VAULT_ALG = 'A256GCM'
 export const VAULT_WRAP_ALG = 'P256-HKDF-SHA256-A256GCM'
@@ -611,9 +619,14 @@ export async function sealKeyring (keyring, ringKeyB64, context) {
 
   const key = await importAesKey(ringKeyB64, 'ring key')
   const iv = randomBytes(GCM_IV_BYTES)
-  const plaintext = utf8(canonicalJson(keyringObject))
-  const ct = await aesGcmEncrypt(key, plaintext, iv, keyringContextAad(context))
-  return { alg: VAULT_ALG, iv: base64UrlEncode(iv), ct: base64UrlEncode(ct) }
+  const packed = await maybeGzipBytes(utf8(canonicalJson(keyringObject)))
+  const ct = await aesGcmEncrypt(key, packed.bytes, iv, keyringContextAad(context))
+  return {
+    alg: VAULT_ALG,
+    ...(packed.comp ? { comp: packed.comp } : {}),
+    iv: base64UrlEncode(iv),
+    ct: base64UrlEncode(ct)
+  }
 }
 
 /** Open a sealed keyring. Tag failure throws `VAULT_TAG`. */
@@ -628,7 +641,13 @@ export async function openKeyring (sealed, ringKeyB64, context) {
   const key = await importAesKey(ringKeyB64, 'ring key')
   const iv = base64UrlDecode(sealed.iv)
   if (iv.length !== GCM_IV_BYTES) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The keyring IV must be 12 bytes.')
-  const plain = await aesGcmDecrypt(key, base64UrlDecode(sealed.ct), iv, keyringContextAad(context))
+  let plain = await aesGcmDecrypt(key, base64UrlDecode(sealed.ct), iv, keyringContextAad(context))
+  if (sealed.comp !== undefined && sealed.comp !== null) {
+    if (sealed.comp !== COMPRESSION_GZIP) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `Unsupported keyring compression: ${sealed.comp}`)
+    }
+    plain = await decompressPayloadBytes(plain)
+  }
   let parsed
   try {
     parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain))
@@ -660,35 +679,80 @@ function normalizeSha256 (value) {
   }
 }
 
+async function decompressPayloadBytes (bytes, limit) {
+  try {
+    return await gunzipBytes(bytes, { limit: limit ?? DEFAULT_DECOMPRESSED_LIMIT })
+  } catch (error) {
+    if (error instanceof CompressionError && error.code === 'COMPRESSION_UNAVAILABLE') {
+      throw new VaultCryptoError('VAULT_UNAVAILABLE', 'This browser cannot read compressed Vault content.', { cause: error })
+    }
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The compressed payload could not be read.', { cause: error })
+  }
+}
+
 /**
  * Encrypt a premium payload with a content key.
  *
  * AAD is `banksia.vault.content.v1|blog|permlink|kid|mode`. The returned object
  * includes the plaintext byte length and a `sha256:<hex>` hash of the plaintext.
+ *
+ * Pass `{ compress: true }` to gzip the plaintext first when that makes it
+ * smaller. `cbytes` then records the compressed byte length. `bytes` and
+ * `hash` always describe the uncompressed text, so edit detection, integrity
+ * checks and the multi-part contract are unchanged.
+ *
+ * `{ prepared }` lets a caller reuse bytes it already compressed while sizing a
+ * post. It must be `{ bytes, comp }`, where `comp` is `'gzip'` or `null`.
  */
-export async function encryptPayload (plaintext, contentKeyB64, header) {
+export async function encryptPayload (plaintext, contentKeyB64, header, options = {}) {
   const aad = contentHeaderAad(header)
   const key = await importAesKey(contentKeyB64, 'content key')
   const plaintextBytes = typeof plaintext === 'string' ? utf8(plaintext) : toBytes(plaintext, 'plaintext')
+
+  let payloadBytes = plaintextBytes
+  let comp = null
+  const prepared = options && options.prepared
+  if (prepared && isBytesLike(prepared.bytes)) {
+    payloadBytes = toBytes(prepared.bytes, 'prepared payload')
+    comp = prepared.comp === COMPRESSION_GZIP ? COMPRESSION_GZIP : null
+  } else if (options && options.compress === true) {
+    const packed = await maybeGzipBytes(plaintextBytes)
+    payloadBytes = packed.bytes
+    comp = packed.comp
+  }
+
   const iv = randomBytes(GCM_IV_BYTES)
-  const ct = await aesGcmEncrypt(key, plaintextBytes, iv, aad)
-  const digest = new Uint8Array(await subtle().digest('SHA-256', plaintextBytes))
-  return {
+  const [ct, digest] = await Promise.all([
+    aesGcmEncrypt(key, payloadBytes, iv, aad),
+    subtle().digest('SHA-256', plaintextBytes).then(value => new Uint8Array(value))
+  ])
+  const payload = {
     alg: VAULT_ALG,
     iv: base64UrlEncode(iv),
     ct: base64UrlEncode(ct),
-    bytes: plaintextBytes.length,
-    hash: `sha256:${bytesToHex(digest)}`
+    bytes: plaintextBytes.length
   }
+  if (comp) {
+    payload.comp = comp
+    payload.cbytes = payloadBytes.length
+  }
+  payload.hash = `sha256:${bytesToHex(digest)}`
+  return payload
 }
 
 /**
- * Decrypt a payload and verify its plaintext hash.
+ * Decrypt a payload, decompress it when marked, and verify its plaintext hash.
  *
- * Throws `VAULT_TAG` when AES-GCM authentication fails and `VAULT_HASH` when
- * the plaintext does not match `payload.hash`.
+ * `comp: "gzip"` is rejected unless it is the exact known value. Unknown values
+ * fail closed instead of guessing. `cbytes` (when present) is checked against
+ * the decrypted compressed length, and `bytes` (when present) against the
+ * decompressed UTF-8 length.
+ *
+ * Throws `VAULT_TAG` when AES-GCM authentication fails, `VAULT_HASH` when the
+ * byte count or hash does not match, and `VAULT_UNAVAILABLE` when the browser
+ * cannot decompress the payload.
  */
-export async function decryptPayload (payload, contentKeyB64, header) {
+export async function decryptPayload (payload, contentKeyB64, header, options = {}) {
   assertHeaderObject(payload, 'payload')
   if (payload.alg !== undefined && payload.alg !== VAULT_ALG) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', `Unsupported payload algorithm: ${payload.alg}`)
@@ -700,13 +764,38 @@ export async function decryptPayload (payload, contentKeyB64, header) {
   const key = await importAesKey(contentKeyB64, 'content key')
   const iv = base64UrlDecode(payload.iv)
   if (iv.length !== GCM_IV_BYTES) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The payload IV must be 12 bytes.')
-  const plain = await aesGcmDecrypt(key, base64UrlDecode(payload.ct), iv, aad)
+  let plain = await aesGcmDecrypt(key, base64UrlDecode(payload.ct), iv, aad)
+
+  if (payload.cbytes !== undefined) {
+    if (!Number.isInteger(payload.cbytes) || payload.cbytes < 0) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The payload cbytes value must be a non-negative integer.')
+    }
+    if (plain.length !== payload.cbytes) {
+      throw new VaultCryptoError('VAULT_HASH', 'The decrypted payload does not match its compressed length.')
+    }
+  }
+
+  if (payload.comp !== undefined && payload.comp !== null) {
+    if (payload.comp !== COMPRESSION_GZIP) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `Unsupported payload compression: ${payload.comp}`)
+    }
+    plain = await decompressPayloadBytes(plain, options && options.maxBytes)
+  }
 
   let plaintext
   try {
     plaintext = new TextDecoder('utf-8', { fatal: true }).decode(plain)
   } catch (error) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The decrypted payload is not valid UTF-8.', { cause: error })
+  }
+
+  if (payload.bytes !== undefined) {
+    if (!Number.isInteger(payload.bytes) || payload.bytes < 0) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The payload bytes value must be a non-negative integer.')
+    }
+    if (plain.length !== payload.bytes) {
+      throw new VaultCryptoError('VAULT_HASH', 'The decrypted payload does not match its byte length.')
+    }
   }
 
   const expected = normalizeSha256(payload.hash)

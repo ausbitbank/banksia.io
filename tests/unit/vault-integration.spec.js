@@ -22,6 +22,7 @@ import {
 } from '../../src/services/vaultGrant'
 import {
   MAX_BODY_BYTES,
+  MAX_PLAINTEXT_BYTES,
   MAX_PLAINTEXT_INLINE,
   VAULT_MARKER,
   buildVaultMetadata,
@@ -59,6 +60,16 @@ const KID = '2026-11'
 const PRODUCT = 'alice/membership'
 const PREMIUM = 'Members-only secret: the orchid blooms at midnight and only members may read this sentence.'
 const SUB = 'abcdefghijklmnop'
+
+function incompressibleText (length) {
+  let out = ''
+  let seed = 0x9e3779b9
+  while (out.length < length) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    out += String.fromCharCode(33 + (seed % 94))
+  }
+  return out
+}
 const NOW = Date.parse('2026-11-25T00:00:00Z')
 
 const SETTINGS = {
@@ -279,7 +290,8 @@ describe('vault integration — canonical JSON and size policy', () => {
     expect(chooseVaultTransport(MAX_PLAINTEXT_INLINE)).toBe('inline')
     expect(chooseVaultTransport(MAX_PLAINTEXT_INLINE + 1)).toBe('comment')
     expect(chooseVaultTransport(90000)).toBe('comment')
-    expect(chooseVaultTransport(90001)).toBe('too-large')
+    expect(chooseVaultTransport(90001)).toBe('comment')
+    expect(chooseVaultTransport(MAX_PLAINTEXT_BYTES + 1)).toBe('too-large')
     expect(estimateCiphertextLength(3)).toBe(4)
     expect(estimateCiphertextLength(4)).toBe(8)
     expect(MAX_BODY_BYTES).toBe(65535)
@@ -343,7 +355,7 @@ describe('vault integration — canonical JSON and size policy', () => {
     const large = await prepareVaultPublish({
       account: BLOG,
       permlink: 'large-post',
-      draft: { title: 'Large', body: 'Teaser\n\n' + VAULT_MARKER + 'x'.repeat(31000), vault: { enabled: true, mode: 'section' } },
+      draft: { title: 'Large', body: 'Teaser\n\n' + VAULT_MARKER + incompressibleText(100000), vault: { enabled: true, mode: 'section' } },
       vault,
       settings,
       now
@@ -354,11 +366,11 @@ describe('vault integration — canonical JSON and size policy', () => {
     await expect(prepareVaultPublish({
       account: BLOG,
       permlink: 'huge-post',
-      draft: { title: 'Huge', body: 'Teaser\n\n' + VAULT_MARKER + 'x'.repeat(90001), vault: { enabled: true, mode: 'section' } },
+      draft: { title: 'Huge', body: 'Teaser\n\n' + VAULT_MARKER + 'x'.repeat(MAX_PLAINTEXT_BYTES + 1), vault: { enabled: true, mode: 'section' } },
       vault,
       settings,
       now
-    })).rejects.toThrow(/companion-comment limit is 90,000 bytes/)
+    })).rejects.toThrow(/500,000 bytes/)
   })
 })
 

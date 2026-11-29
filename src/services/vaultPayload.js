@@ -6,6 +6,7 @@
 // (`parts`). This module owns the marker, the metadata schema, size policy and
 // multi-part encryption glue. It never renders or stores plaintext.
 
+import { COMPRESSION_GZIP, DEFAULT_DECOMPRESSED_LIMIT } from './compression'
 import {
   CONTENT_AAD_PREFIX,
   VAULT_ALG,
@@ -20,8 +21,19 @@ export const VAULT_MARKER = '<!--banksia:vault-->'
 export const INLINE_CIPHERTEXT_MAX = 40000
 export const MAX_PLAINTEXT_INLINE = 30000
 export const MAX_BODY_BYTES = 65535
+// Hard limit for one post's members-only text before encryption. Compression
+// lets a post carry far more than the old 90,000-byte comment limit, but the
+// total is still bounded so a single post cannot exhaust a reader.
+export const MAX_PLAINTEXT_BYTES = 500000
+// A single companion comment must stay inside the Hive comment budget.
+export const PART_CIPHERTEXT_MAX = 60000
+// Starting plaintext size for one companion part; adaptive chunking halves a
+// part when its compressed ciphertext would still be too large.
+export const CHUNK_PLAINTEXT_BYTES = 80000
+// Readers cap decompression per part and for the whole post.
+export const MAX_DECOMPRESSED_BYTES = DEFAULT_DECOMPRESSED_LIMIT
+export const MAX_PARTS = 32
 
-const COMMENT_PLAINTEXT_MAX = 90000
 const MODES = new Set(['section', 'post'])
 const KID_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const PAYWALL_TITLE_MAX = 80
@@ -178,6 +190,8 @@ export function buildVaultMetadata ({
   kid,
   iv,
   ct,
+  comp,
+  cbytes,
   hash,
   bytes,
   tier = 'member',
@@ -206,12 +220,22 @@ export function buildVaultMetadata ({
 
   if (hasCt) {
     if (typeof iv !== 'string' || !iv) throw new Error('iv is required with inline ciphertext')
+    if (comp !== undefined && comp !== null) {
+      if (comp !== COMPRESSION_GZIP) throw new Error(`comp must be "${COMPRESSION_GZIP}"`)
+      if (!isPositiveInteger(cbytes)) throw new Error('cbytes must be a non-negative integer with comp')
+      metadata.comp = comp
+      metadata.cbytes = cbytes
+    } else if (cbytes !== undefined && cbytes !== null) {
+      throw new Error('cbytes requires comp')
+    }
     metadata.iv = iv
     metadata.ct = ct
   } else {
+    if (comp !== undefined && comp !== null) throw new Error('comp belongs on each part, not on parts metadata')
     if (!parts.every(part => typeof part === 'string' && part.length > 0)) {
       throw new Error('parts must be non-empty strings')
     }
+    if (parts.length > MAX_PARTS) throw new Error(`parts must contain at most ${MAX_PARTS} entries`)
     metadata.parts = [...parts]
   }
 
@@ -264,6 +288,12 @@ export function parseVaultMetadata (value) {
   if (hasCt === hasParts) return null
   if (hasCt && (typeof meta.iv !== 'string' || !meta.iv)) return null
   if (hasParts && !meta.parts.every(part => typeof part === 'string' && part.length > 0)) return null
+  if (hasParts && meta.parts.length > MAX_PARTS) return null
+
+  const hasComp = meta.comp !== undefined && meta.comp !== null
+  if (hasComp && meta.comp !== COMPRESSION_GZIP) return null
+  if (hasComp !== (meta.cbytes !== undefined && meta.cbytes !== null)) return null
+  if (hasComp && (!hasCt || !isPositiveInteger(meta.cbytes))) return null
 
   if (!isHashRef(meta.hash)) return null
   if (!isPositiveInteger(meta.bytes)) return null
@@ -275,6 +305,10 @@ export function parseVaultMetadata (value) {
     kid: meta.kid.trim()
   }
   if (hasCt) {
+    if (hasComp) {
+      normalized.comp = COMPRESSION_GZIP
+      normalized.cbytes = meta.cbytes
+    }
     normalized.iv = meta.iv
     normalized.ct = meta.ct
   } else {
@@ -327,6 +361,15 @@ export function validateVaultMetadata (meta) {
   if (hasParts && !value.parts.every(part => typeof part === 'string' && part.length > 0)) {
     errors.push('parts must be non-empty strings')
   }
+  if (hasParts && value.parts.length > MAX_PARTS) {
+    errors.push(`parts must contain at most ${MAX_PARTS} entries`)
+  }
+
+  const hasComp = value.comp !== undefined && value.comp !== null
+  if (hasComp && value.comp !== COMPRESSION_GZIP) errors.push(`comp must be "${COMPRESSION_GZIP}"`)
+  if (hasComp && !hasCt) errors.push('comp is only valid with inline ciphertext')
+  if (hasComp && !isPositiveInteger(value.cbytes)) errors.push('cbytes must be a non-negative integer with comp')
+  if (!hasComp && value.cbytes !== undefined && value.cbytes !== null) errors.push('cbytes requires comp')
 
   if (!isHashRef(value.hash)) errors.push('hash must be sha256:<hex> or a base64url SHA-256')
   if (!isPositiveInteger(value.bytes)) errors.push('bytes must be a non-negative integer')
@@ -384,16 +427,22 @@ export function estimateCiphertextLength (plaintextBytes) {
 }
 
 /**
- * Choose the transport for a payload:
- * `inline` up to 30,000 plaintext bytes, `comment` up to 90,000, else
- * `too-large`.
+ * Choose the transport for a payload.
+ *
+ * When `ciphertextChars` is supplied (the measured, compressed ciphertext), the
+ * inline decision uses that real size. Without it, the legacy plaintext
+ * thresholds keep the helper usable before compression finishes. In both
+ * cases, `MAX_PLAINTEXT_BYTES` is a hard ceiling.
  */
-export function chooseVaultTransport (plaintextBytes) {
+export function chooseVaultTransport (plaintextBytes, { ciphertextChars = null } = {}) {
   const bytes = Number(plaintextBytes)
   if (!Number.isFinite(bytes) || bytes < 0) return 'too-large'
+  if (bytes > MAX_PLAINTEXT_BYTES) return 'too-large'
+  if (Number.isFinite(ciphertextChars) && ciphertextChars >= 0) {
+    return ciphertextChars <= INLINE_CIPHERTEXT_MAX ? 'inline' : 'comment'
+  }
   if (bytes <= MAX_PLAINTEXT_INLINE) return 'inline'
-  if (bytes <= COMMENT_PLAINTEXT_MAX) return 'comment'
-  return 'too-large'
+  return 'comment'
 }
 
 function utf8Length (char) {
@@ -406,20 +455,32 @@ function utf8Length (char) {
 
 function splitUtf8 (plaintext, chunkSize) {
   const parts = []
-  let current = ''
+  let start = 0
+  let index = 0
   let bytes = 0
   for (const char of plaintext) {
     const size = utf8Length(char)
     if (bytes > 0 && bytes + size > chunkSize) {
-      parts.push(current)
-      current = ''
+      parts.push(plaintext.slice(start, index))
+      start = index
       bytes = 0
     }
-    current += char
     bytes += size
+    index += char.length
   }
-  parts.push(current)
+  parts.push(plaintext.slice(start))
   return parts
+}
+
+function utf8ByteLength (value) {
+  return new TextEncoder().encode(String(value)).length
+}
+
+function splitUtf8InHalf (text) {
+  if (typeof text !== 'string' || text.length < 2) return null
+  const halves = splitUtf8(text, Math.max(1, Math.floor(utf8ByteLength(text) / 2)))
+  if (halves.length < 2) return null
+  return [halves[0], halves.slice(1).join('')]
 }
 
 /**
@@ -428,18 +489,44 @@ function splitUtf8 (plaintext, chunkSize) {
  * Every part uses the same content key and the same AAD header, so callers can
  * decrypt parts independently with `decryptPayload`. Each returned object adds
  * `part` (1-based) and `parts` (total).
+ *
+ * `compress` (default true) gzips each part when that is smaller. When
+ * `maxCiphertextChars` is set, a part whose compressed ciphertext is still too
+ * large is split in half and retried, so incompressible text cannot exceed the
+ * companion-comment budget. Parts are encrypted in parallel.
  */
-export async function chunkVaultPayload (plaintext, contentKeyB64, header, { chunkSize = 30000 } = {}) {
+export async function chunkVaultPayload (plaintext, contentKeyB64, header, {
+  chunkSize = 30000,
+  compress = true,
+  maxCiphertextChars = 0,
+  maxParts = MAX_PARTS
+} = {}) {
   if (typeof plaintext !== 'string') throw new VaultCryptoError('VAULT_BAD_INPUT', 'chunkVaultPayload expects a string.')
   const size = Number(chunkSize)
   if (!Number.isInteger(size) || size < 1) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'chunkSize must be a positive integer.')
   }
+  const chars = Number(maxCiphertextChars)
+  const ciphertextLimit = Number.isFinite(chars) && chars > 0 ? Math.trunc(chars) : 0
+  const limitParts = Number(maxParts)
+  const partLimit = Number.isInteger(limitParts) && limitParts > 0 ? limitParts : MAX_PARTS
 
-  const textParts = splitUtf8(plaintext, size)
-  const encrypted = []
-  for (const text of textParts) {
-    encrypted.push(await encryptPayload(text, contentKeyB64, header))
+  async function encryptChunk (text) {
+    const encrypted = await encryptPayload(text, contentKeyB64, header, { compress })
+    if (ciphertextLimit > 0 && encrypted.ct.length > ciphertextLimit) {
+      const halves = splitUtf8InHalf(text)
+      if (halves) {
+        const [left, right] = await Promise.all([encryptChunk(halves[0]), encryptChunk(halves[1])])
+        return [...left, ...right]
+      }
+    }
+    return [encrypted]
+  }
+
+  const groups = await Promise.all(splitUtf8(plaintext, size).map(encryptChunk))
+  const encrypted = groups.flat()
+  if (encrypted.length > partLimit) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', `The payload needs more than ${partLimit} parts.`)
   }
   return encrypted.map((payload, index) => ({
     ...payload,
@@ -451,10 +538,12 @@ export async function chunkVaultPayload (plaintext, contentKeyB64, header, { chu
 /**
  * Decrypt multi-part payloads in order and concatenate them.
  *
- * Each part's hash is verified by `decryptPayload`; a tag or hash failure
- * throws the corresponding typed error and no partial plaintext is returned.
+ * Each part's hash and byte count are verified by `decryptPayload`; a tag or
+ * hash failure throws the corresponding typed error and no partial plaintext is
+ * returned. Parts are decrypted in parallel, and the assembled text is capped
+ * so a hostile post cannot force an unbounded buffer.
  */
-export async function decryptVaultParts (parts, contentKeyB64, header) {
+export async function decryptVaultParts (parts, contentKeyB64, header, { maxTotalBytes = MAX_DECOMPRESSED_BYTES } = {}) {
   if (!Array.isArray(parts) || !parts.length) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'decryptVaultParts expects a non-empty parts array.')
   }
@@ -467,11 +556,29 @@ export async function decryptVaultParts (parts, contentKeyB64, header) {
     })
     .map(item => item.payload)
 
-  let plaintext = ''
-  for (const payload of ordered) {
-    plaintext += await decryptPayload(payload, contentKeyB64, header)
+  const numbers = ordered.map((payload, index) => {
+    return Number.isInteger(payload && payload.part) ? payload.part : index + 1
+  })
+  if (new Set(numbers).size !== numbers.length) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The payload contains duplicate part numbers.')
   }
-  return plaintext
+  if (numbers.some(number => number < 1 || number > ordered.length)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'A payload part number is out of range.')
+  }
+
+  const limit = Number(maxTotalBytes)
+  const totalLimit = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : MAX_DECOMPRESSED_BYTES
+  const texts = await Promise.all(ordered.map(payload => {
+    return decryptPayload(payload, contentKeyB64, header, { maxBytes: totalLimit })
+  }))
+  let total = 0
+  for (const text of texts) {
+    total += utf8ByteLength(text)
+    if (total > totalLimit) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The assembled payload exceeds the allowed size.')
+    }
+  }
+  return texts.join('')
 }
 
 /** UTF-8 byte length of a metadata object when serialised as JSON. */

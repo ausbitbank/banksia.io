@@ -6,12 +6,12 @@
 
 import {
   VaultCryptoError,
-  base64UrlDecode,
   base64UrlEncode,
   canonicalJson,
   randomBytes,
   sha256Hex
 } from './vaultCrypto'
+import { openPassphraseEnvelope, sealPassphraseEnvelope } from './vaultEnvelope'
 import { buildBulletinSigningPayload, buildDelegationSigningPayload, signDelegation } from './vaultGrant'
 import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
 
@@ -31,12 +31,6 @@ function isPlainObject (value) {
     typeof value === 'object' &&
     !Array.isArray(value) &&
     (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function subtle () {
-  const api = globalThis.crypto && globalThis.crypto.subtle
-  if (!api) throw new VaultCryptoError('VAULT_UNAVAILABLE', 'WebCrypto is not available in this environment.')
-  return api
 }
 
 function normalizeAccount (value) {
@@ -277,17 +271,6 @@ export function relayBundleAad (blog, relayAccount) {
   return RELAY_BUNDLE_AAD_PREFIX + '|' + normalizeAccount(blog) + '|' + normalizeAccount(relayAccount)
 }
 
-async function deriveBundleKey (passphrase, salt, iterations) {
-  const material = await subtle().importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-  return subtle().deriveKey(
-    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
-    material,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  )
-}
-
 /**
  * Encrypt the relay bundle the operator imports into the relay. Plaintext is
  * `{ keyring, ringKid, ringKey, period, createdAt }`; the passphrase is never
@@ -317,9 +300,6 @@ export async function createRelayBundle ({
   if (typeof passphrase !== 'string' || passphrase.length < 12) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'Use a relay-bundle passphrase of at least 12 characters.')
   }
-  const salt = randomBytes(16)
-  const iv = randomBytes(12)
-  const key = await deriveBundleKey(passphrase, salt, iterations)
   if (ringId !== undefined && ringId !== null && typeof ringId !== 'string') {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle ringId must be a string.')
   }
@@ -331,20 +311,19 @@ export async function createRelayBundle ({
     createdAt: (now instanceof Date ? now : new Date(now)).toISOString(),
     ...(typeof ringId === 'string' && ringId.trim() ? { ringId: ringId.trim() } : {})
   }
-  const ct = new Uint8Array(await subtle().encrypt(
-    { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(relayBundleAad(owner, relay)), tagLength: 128 },
-    key,
-    new TextEncoder().encode(canonicalJson(plaintext))
-  ))
+  const sealed = await sealPassphraseEnvelope(plaintext, passphrase, relayBundleAad(owner, relay), {
+    iterations
+  })
   return {
     v: 1,
     type: RELAY_BUNDLE_TYPE,
     blog: owner,
     relay_account: relay,
-    alg: 'PBKDF2-SHA256-A256GCM',
-    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations, salt: base64UrlEncode(salt) },
-    iv: base64UrlEncode(iv),
-    ct: base64UrlEncode(ct)
+    alg: sealed.alg,
+    ...(sealed.comp ? { comp: sealed.comp } : {}),
+    kdf: sealed.kdf,
+    iv: sealed.iv,
+    ct: sealed.ct
   }
 }
 
@@ -360,26 +339,12 @@ export async function openRelayBundle ({ bundle, passphrase, blog, relayAccount 
   if (value.blog !== normalizeAccount(blog) || value.relay_account !== normalizeAccount(relayAccount)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle belongs to a different blog or relay account.')
   }
-  const kdf = value.kdf
-  if (!isPlainObject(kdf) || kdf.name !== 'PBKDF2' || kdf.hash !== 'SHA-256') {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle KDF is invalid.')
-  }
-  const iterations = Number(kdf.iterations)
-  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 5000000) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle KDF iterations are out of range.')
-  }
-  const key = await deriveBundleKey(passphrase, base64UrlDecode(kdf.salt), iterations)
-  let plain
-  try {
-    plain = await subtle().decrypt(
-      { name: 'AES-GCM', iv: base64UrlDecode(value.iv), additionalData: new TextEncoder().encode(relayBundleAad(blog, relayAccount)), tagLength: 128 },
-      key,
-      base64UrlDecode(value.ct)
-    )
-  } catch {
-    throw new VaultCryptoError('VAULT_BAD_PASSPHRASE', 'The passphrase is incorrect or the bundle is corrupted.')
-  }
-  const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain))
+  const payload = await openPassphraseEnvelope(
+    value,
+    passphrase,
+    relayBundleAad(blog, relayAccount),
+    { label: 'relay bundle' }
+  )
   if (!isPlainObject(payload) || !isPlainObject(payload.keyring) || !PERIOD_RE.test(String(payload.period || ''))) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle payload is invalid.')
   }
