@@ -35,6 +35,8 @@
         :blog="blogAccountName"
         :reader-account="readerAccount"
         :apex-url="vaultApexUrl"
+        :owner="isPostOwner"
+        :permlink="post ? post.permlink : ''"
         @subscribe="onVaultSubscribe"
         @use-device="onVaultUseDevice"
         @restore="onVaultRestore"
@@ -429,6 +431,11 @@ export default {
     readerAccount () {
       return useHiveStore().user.username || ''
     },
+    isPostOwner () {
+      const reader = String(this.readerAccount || '').trim().toLowerCase()
+      const blog = String(this.blogAccountName || '').trim().toLowerCase()
+      return Boolean(reader && blog && reader === blog)
+    },
     displayBody () {
       if (this.vaultMetadata) return this.publicBody
       return this.post ? this.post.body : ''
@@ -570,6 +577,30 @@ export default {
 
       const store = useVaultStore()
       this.vaultStoreRef = store
+
+      // The blog owner holds the content key in their creator vault. Show an
+      // owner preview instead of asking them to subscribe to themselves.
+      if (this.isPostOwner) {
+        const { getCreatorVault } = await import('src/services/vaultSession')
+        const vault = getCreatorVault(this.readerAccount)
+        if (!vault) {
+          this.vaultStateData = {
+            status: 'owner-locked',
+            message: 'Unlock your vault in the dashboard to preview the members-only section of your own post.'
+          }
+          return
+        }
+        await store.unlockAsOwner({
+          blog: this.blogAccountName,
+          permlink: post.permlink,
+          metadata,
+          vault
+        }).catch(() => {})
+        if (requestId !== this.requestId) return
+        this.vaultStateData = store.postState(this.blogAccountName, post.permlink)
+        return
+      }
+
       const existing = await store.readerKey(this.blogAccountName, this.readerAccount)
       if (!existing) return
       if (!mayAutoUnlock({ readerAccount: this.readerAccount, keyAccount: existing.account })) return

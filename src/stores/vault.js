@@ -18,6 +18,7 @@ import {
   vaultStatusMessage,
   verifyBulletin
 } from 'src/services/vaultUnlock'
+import { decryptVaultForEditStatus } from 'src/services/vaultCompose'
 import {
   forgetReaderKey as forgetStoredReaderKey,
   getReaderKey,
@@ -395,6 +396,52 @@ export const useVaultStore = defineStore('vault', {
     /** Same as unlock, but refresh the bulletin first. */
     restoreAccess (options = {}) {
       return this.unlockPost({ ...options, force: true })
+    },
+
+    /**
+     * Decrypt a post with the creator's unlocked vault for an owner preview.
+     *
+     * This is not a reader grant: no reader key, bulletin or payment is
+     * involved. It exists so the blog owner can verify their own post without
+     * subscribing to themselves or opening the composer.
+     */
+    async unlockAsOwner ({ blog, permlink, metadata, vault } = {}) {
+      const name = normalizeBlog(blog)
+      const key = postKey(name, permlink)
+      if (!name || !permlink || !metadata || !vault) {
+        return { ok: false, ...this.setPostState(key, { status: 'owner-error', code: 'no-key', message: 'This vault cannot preview this post.' }) }
+      }
+      this.setPostState(key, { status: 'checking', code: '', message: '', error: '' })
+      const result = await decryptVaultForEditStatus({
+        account: name,
+        permlink,
+        metadata: { banksia_vault: metadata },
+        vault,
+        loadParts: loadVaultParts
+      })
+      if (!result.ok) {
+        const message = result.code === 'no-key'
+          ? 'This vault has no content key for this post. Import the vault that was active when you published it, or edit the post and replace the section.'
+          : 'This vault cannot decrypt this post. Use the vault that was active when you published it, or edit the post and replace the section.'
+        const state = this.setPostState(key, {
+          status: 'owner-error',
+          code: result.code || 'decrypt',
+          message,
+          error: result.code || 'decrypt'
+        })
+        return { ok: false, ...state }
+      }
+      const state = this.setPostState(key, {
+        status: 'unlocked',
+        plaintext: result.plaintext,
+        period: metadata.kid || '',
+        expires: '',
+        reader: { account: name, label: 'Owner preview' },
+        code: '',
+        message: 'Owner preview.',
+        error: ''
+      })
+      return { ok: true, ...state }
     },
 
     startPoll ({ blog, author, permlink, metadata, settings, readerAccount, device = false, timeoutMs, intervalMs }) {

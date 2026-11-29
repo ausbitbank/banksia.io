@@ -71,8 +71,7 @@ function normalizeMode (value) {
   return MODES.has(value) ? value : 'section'
 }
 
-/**
- * Coerce a draft's `vault` object into `{ enabled, mode }`.
+/** Coerce a draft's `vault` object into `{ enabled, mode }`.
  *
  * Off by default, section mode by default. Unknown fields are dropped so the
  * local draft never accumulates stale security state.
@@ -83,6 +82,19 @@ export function normalizeVaultDraft (value) {
     enabled: source.enabled === true,
     mode: normalizeMode(source.mode)
   }
+}
+
+/**
+ * True when this vault can seal a bulletin's keyring.
+ *
+ * `ringId` is the non-secret fingerprint the issuer writes into the bulletin.
+ * When the bulletin carries one, the unlocked vault must carry the same one;
+ * otherwise new ciphertext would be unreadable by everyone holding a grant.
+ * Older bulletins without a ringId cannot be compared and are allowed.
+ */
+export function vaultMatchesBulletin (vault, bulletin) {
+  if (!bulletin || typeof bulletin.ringId !== 'string' || !bulletin.ringId) return true
+  return Boolean(vault && typeof vault.ringId === 'string' && vault.ringId === bulletin.ringId)
 }
 
 /** Character index of the first lock marker, or -1. */

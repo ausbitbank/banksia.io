@@ -3755,10 +3755,11 @@ import {
   prepareVaultPublish,
   vaultDraftSplit,
   vaultMarkerIndex,
+  vaultMatchesBulletin,
   vaultMetadataForEdit
 } from 'src/services/vaultCompose'
 import { insertVaultMarker, joinVaultBody, MAX_BODY_BYTES, removeVaultMarker, VAULT_MARKER } from 'src/services/vaultPayload'
-import { loadVaultParts } from 'src/services/vaultUnlock'
+import { loadVaultParts, resolveBulletin, verifyBulletin } from 'src/services/vaultUnlock'
 import {
   currentVaultKid,
   getCreatorVault,
@@ -4791,6 +4792,30 @@ export default {
       } finally {
         this.vaultUnlocking = false
       }
+    },
+    /** Block publishing when the unlocked vault does not match the access bulletin. */
+    async assertVaultMatchesBulletin (vault, settings) {
+      if (!vault) return
+      let resolved
+      try {
+        resolved = await resolveBulletin({
+          blog: this.loggedInUser,
+          settings,
+          allowRelay: true,
+          force: true
+        })
+      } catch {
+        return
+      }
+      const bulletin = resolved && resolved.bulletin
+      if (!bulletin || !bulletin.ringId) return
+      const verified = await verifyBulletin({ bulletin, allowDelegation: true })
+      if (!verified.ok) return
+      if (vaultMatchesBulletin(vault, bulletin)) return
+      const pointer = resolved.pointer && resolved.pointer.permlink
+        ? resolved.pointer.permlink
+        : 'the latest bulletin'
+      throw new Error('This vault does not match the current access bulletin (' + pointer + '). Readers would not be able to decrypt this post. Import the vault that matches the bulletin, or issue a new bulletin from the vault dashboard first.')
     },
     /** Bring the vault panel into view and focus the passphrase field. */
     focusVaultUnlock () {
@@ -6635,6 +6660,7 @@ export default {
             withDetails: true
           })
           if (!decision) throw new Error('Vault is not enabled for this draft.')
+          if (!decision.unchanged) await this.assertVaultMatchesBulletin(vault, info.settings)
           body = decision.publicBody
           vaultMetadata = decision.vaultMetadata
           companions = Array.isArray(decision.companions) ? decision.companions : []

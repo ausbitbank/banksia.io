@@ -457,6 +457,46 @@ describe('vault store', () => {
     expect(store.postState(blog, 'premium').status).toBe('no-key')
     expect(await getReaderKey(blog)).toBeNull()
   })
+
+  it('unlocks an owner preview from the creator vault without a reader key', async () => {
+    setActivePinia(createPinia())
+    const fixture = await makeRoundTripFixture()
+    const store = useVaultStore()
+
+    const result = await store.unlockAsOwner({
+      blog: fixture.blog,
+      permlink: fixture.permlink,
+      metadata: fixture.metadata,
+      vault: { keyring: { '2026-11': fixture.contentKey } }
+    })
+
+    expect(result.ok).toBe(true)
+    expect(result.plaintext).toBe(fixture.plaintext)
+    expect(store.postState(fixture.blog, fixture.permlink)).toMatchObject({
+      status: 'unlocked',
+      reader: { label: 'Owner preview' }
+    })
+    expect(await getReaderKey(fixture.blog, fixture.blog)).toBeNull()
+  })
+
+  it('reports an owner preview error when the vault lacks the period key', async () => {
+    setActivePinia(createPinia())
+    const fixture = await makeRoundTripFixture()
+    const store = useVaultStore()
+
+    const result = await store.unlockAsOwner({
+      blog: fixture.blog,
+      permlink: fixture.permlink,
+      metadata: fixture.metadata,
+      vault: { keyring: {} }
+    })
+
+    expect(result.ok).toBe(false)
+    expect(store.postState(fixture.blog, fixture.permlink)).toMatchObject({
+      status: 'owner-error',
+      code: 'no-key'
+    })
+  })
 })
 
 describe('reader key lifecycle', { tags: ['slow'] }, () => {
@@ -597,6 +637,57 @@ describe('VaultLockedSection', () => {
     expect(wrapper.text()).toContain('Cancel anytime')
     expect(wrapper.text()).toContain('Powered by Hive')
     expect(wrapper.text()).not.toContain('TOP SECRET PREMIUM TEXT')
+  })
+
+  it('renders an owner preview prompt instead of a membership paywall', () => {
+    const wrapper = mount(VaultLockedSection, {
+      props: {
+        metadata,
+        state: {
+          status: 'owner-locked',
+          message: 'Unlock your vault in the dashboard to preview this post.'
+        },
+        plan,
+        blog: 'alice',
+        readerAccount: 'alice',
+        owner: true,
+        permlink: 'members-post'
+      },
+      global: { stubs: { Render: true } }
+    })
+
+    expect(wrapper.find('section.banksia-owner').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Owner preview')
+    expect(wrapper.text()).toContain('Open vault dashboard')
+    expect(wrapper.text()).not.toContain('Join for')
+    expect(wrapper.get('a[href*="/settings/blog/vault"]').exists()).toBe(true)
+    expect(wrapper.get('a[href*="/compose?edit="]').exists()).toBe(true)
+  })
+
+  it('labels an unlocked owner preview without a member watermark or manage link', () => {
+    const wrapper = mount(VaultLockedSection, {
+      props: {
+        metadata,
+        plaintext: '<p>Owner can read this</p>',
+        state: {
+          status: 'unlocked',
+          plaintext: '<p>Owner can read this</p>',
+          period: '2026-11',
+          reader: { label: 'Owner preview' }
+        },
+        plan,
+        blog: 'alice',
+        readerAccount: 'alice',
+        owner: true
+      },
+      global: { stubs: { Render: true } }
+    })
+
+    expect(wrapper.find('.banksia-unlocked').exists()).toBe(true)
+    expect(wrapper.find('.banksia-unlocked__badge').text()).toBe('Owner preview')
+    expect(wrapper.find('.banksia-unlocked__watermark').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Manage membership')
+    expect(wrapper.get('.banksia-unlocked__manage').attributes('to')).toContain('/settings/blog/vault')
   })
 
   it('renders unlocked content through Render and announces the unlock', () => {

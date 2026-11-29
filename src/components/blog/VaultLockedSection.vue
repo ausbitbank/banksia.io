@@ -1,9 +1,11 @@
 <template>
   <section v-if="isUnlocked" class="banksia-unlocked" aria-live="polite">
-    <p class="banksia-unlocked__announce" role="status">Members-only content unlocked.</p>
+    <p class="banksia-unlocked__announce" role="status">
+      {{ isOwnerPreview ? 'Owner preview — members-only content.' : 'Members-only content unlocked.' }}
+    </p>
 
     <div class="banksia-unlocked__meta">
-      <span class="banksia-unlocked__badge">Member</span>
+      <span class="banksia-unlocked__badge">{{ badgeLabel }}</span>
       <span v-if="watermark" class="banksia-unlocked__watermark">{{ watermark }}</span>
       <span
         v-if="accessNote"
@@ -12,7 +14,8 @@
       >
         {{ accessNote.text }}
       </span>
-      <router-link to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
+      <router-link v-if="!isOwnerPreview" to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
+      <router-link v-else :to="dashboardUrl" class="banksia-unlocked__manage">Vault dashboard</router-link>
     </div>
 
     <render :input="plaintext" class="postbody banksia-unlocked__body" />
@@ -20,6 +23,16 @@
     <p v-if="watermark" class="banksia-unlocked__watermark banksia-unlocked__watermark--foot">
       {{ watermark }}
     </p>
+  </section>
+
+  <section v-else-if="owner" class="banksia-locked banksia-owner" aria-labelledby="banksia-owner-title">
+    <p class="banksia-locked__eyebrow">Owner preview</p>
+    <h2 id="banksia-owner-title" class="banksia-locked__title">Members-only content</h2>
+    <p class="banksia-locked__lede">{{ ownerMessage }}</p>
+    <div class="banksia-locked__actions">
+      <a :href="dashboardUrl" class="banksia-locked__button banksia-locked__button--primary">Open vault dashboard</a>
+      <a v-if="editUrl" :href="editUrl" class="banksia-locked__button banksia-locked__button--link">Edit this post</a>
+    </div>
   </section>
 
   <VaultPaywall
@@ -58,6 +71,8 @@ export default {
     blog: { type: String, default: '' },
     readerAccount: { type: String, default: '' },
     apexUrl: { type: String, default: '' },
+    owner: { type: Boolean, default: false },
+    permlink: { type: String, default: '' },
     // Injectable clock for tests; 0 means "use the current time".
     now: { type: Number, default: 0 }
   },
@@ -66,14 +81,31 @@ export default {
     isUnlocked () {
       return Boolean(this.state && this.state.status === 'unlocked' && this.plaintext)
     },
+    isOwnerPreview () {
+      return Boolean(this.isUnlocked && this.state.reader && this.state.reader.label === 'Owner preview')
+    },
+    badgeLabel () {
+      return this.isOwnerPreview ? 'Owner preview' : 'Member'
+    },
+    dashboardUrl () {
+      return '/settings/blog/vault?account=' + encodeURIComponent(this.blog)
+    },
+    editUrl () {
+      if (!this.blog || !this.permlink) return ''
+      return '/compose?edit=@' + encodeURIComponent(this.blog) + '/' + encodeURIComponent(this.permlink)
+    },
+    ownerMessage () {
+      const message = this.state && this.state.message
+      return message || 'Unlock your vault in the dashboard to preview the members-only section of your own post.'
+    },
     watermark () {
-      if (!this.isUnlocked) return ''
+      if (!this.isUnlocked || this.isOwnerPreview) return ''
       const label = this.state.reader && this.state.reader.label
       if (label) return label
       return watermarkLabel(this.readerAccount, this.state.period)
     },
     accessNote () {
-      if (!this.isUnlocked) return null
+      if (!this.isUnlocked || this.isOwnerPreview) return null
       return grantAccessLabel(this.state.expires, this.now || Date.now())
     }
   }

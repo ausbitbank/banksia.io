@@ -10,6 +10,7 @@ import {
   prepareVaultPublish,
   vaultDraftSplit,
   vaultMarkerIndex,
+  vaultMatchesBulletin,
   vaultMetadataForEdit
 } from '../../src/services/vaultCompose'
 import {
@@ -80,6 +81,25 @@ describe('normalizeVaultDraft', () => {
       .toEqual({ enabled: true, mode: 'post' })
     expect(normalizeVaultDraft({ enabled: true, mode: 'section', kid: '2026-11' }))
       .toEqual({ enabled: true, mode: 'section' })
+  })
+})
+
+describe('vaultMatchesBulletin', () => {
+  const bulletin = { ringId: 'ring-a' }
+
+  it('accepts the matching ring fingerprint', () => {
+    expect(vaultMatchesBulletin({ ringId: 'ring-a' }, bulletin)).toBe(true)
+  })
+
+  it('rejects a different or missing ring fingerprint', () => {
+    expect(vaultMatchesBulletin({ ringId: 'ring-b' }, bulletin)).toBe(false)
+    expect(vaultMatchesBulletin({}, bulletin)).toBe(false)
+    expect(vaultMatchesBulletin(null, bulletin)).toBe(false)
+  })
+
+  it('allows older bulletins without a ring fingerprint', () => {
+    expect(vaultMatchesBulletin({ ringId: 'ring-b' }, {})).toBe(true)
+    expect(vaultMatchesBulletin(null, { ringId: '' })).toBe(true)
   })
 })
 
