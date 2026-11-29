@@ -3737,7 +3737,7 @@ import {
 } from 'src/services/productDraft'
 import { isOnline } from 'src/services/connectivity'
 import {
-  decryptVaultForEdit,
+  decryptVaultForEditStatus,
   describeVaultSize,
   hasVaultMarker,
   joinVaultEditBody,
@@ -3910,6 +3910,7 @@ export default {
       vaultPreviewInfo: null,
       vaultEditPrefillKey: '',
       vaultEditPrefillState: '',
+      vaultEditPrefillCode: '',
       settingsOpen: false,
       helpOpen: false,
       fullscreenEditor: false,
@@ -4080,15 +4081,27 @@ export default {
     vaultMediaWarning () {
       return this.vaultDraft.enabled && premiumMediaWarning(this.vaultSplit.premiumBody)
     },
+    vaultEditFailureText () {
+      const metadata = this.vaultEditPayloadMetadata()
+      const kid = metadata && metadata.kid ? metadata.kid : 'this period'
+      if (this.vaultEditPrefillCode === 'no-key') {
+        return 'This vault has no ' + kid + ' content key. Import the vault backup used to publish this post, or edit on the device that published it.'
+      }
+      if (this.vaultEditPrefillCode === 'verify') {
+        return 'The decrypted text failed verification, so it was not loaded. The encrypted section is unchanged.'
+      }
+      if (this.vaultEditPrefillCode === 'no-parts') {
+        return 'The companion payload comments could not be loaded. The encrypted section is unchanged.'
+      }
+      return 'This vault\'s ' + kid + ' key does not match this post. The vault was rotated or replaced after publishing; use the original vault backup or the device that published it.'
+    },
     vaultEditPrefillHint () {
       if (!this.draft || !this.draft.editing || !this.vaultDraft.enabled) return ''
       if (this.vaultEditPrefillState === 'loading') return 'Decrypting members-only content…'
       if (this.vaultEditPrefillState === 'locked') {
         return 'This post has encrypted members-only content. Unlock the vault to load and edit it; leaving it locked keeps the existing section unchanged.'
       }
-      if (this.vaultEditPrefillState === 'failed') {
-        return 'The encrypted section could not be decrypted with this vault. You can still edit the public teaser; the existing members-only section stays unchanged.'
-      }
+      if (this.vaultEditPrefillState === 'failed') return this.vaultEditFailureText
       return ''
     },
     vaultEditNotice () {
@@ -4097,9 +4110,7 @@ export default {
       if (this.vaultEditPrefillState === 'locked') {
         return 'Members-only content is encrypted. Unlock your vault to load and edit it.'
       }
-      if (this.vaultEditPrefillState === 'failed') {
-        return 'Members-only content could not be decrypted with this vault. The teaser is editable and the encrypted section will be preserved.'
-      }
+      if (this.vaultEditPrefillState === 'failed') return this.vaultEditFailureText
       return ''
     },
     countdownLocal: {
@@ -4820,7 +4831,8 @@ export default {
       }
 
       this.vaultEditPrefillState = 'loading'
-      const plaintext = await decryptVaultForEdit({
+      this.vaultEditPrefillCode = ''
+      const result = await decryptVaultForEditStatus({
         account: this.loggedInUser,
         permlink: editing.permlink,
         metadata: editing.previousMetadata,
@@ -4829,16 +4841,19 @@ export default {
       })
       // The writer may have switched drafts while a large payload was fetching.
       if (this.draft !== draft) return
-      if (typeof plaintext !== 'string') {
+      if (!result.ok) {
         this.vaultEditPrefillKey = key
         this.vaultEditPrefillState = 'failed'
+        this.vaultEditPrefillCode = result.code || 'decrypt'
         return
       }
+      const plaintext = result.plaintext
       if (!this.vaultSplit.premiumBody.trim()) {
         this.draft.body = joinVaultEditBody(this.draft.body, plaintext)
       }
       this.vaultEditPrefillKey = key
       this.vaultEditPrefillState = 'loaded'
+      this.vaultEditPrefillCode = ''
     },
     setVaultEnabled (value) {
       this.vaultEnabled = value === true
@@ -6137,6 +6152,7 @@ export default {
       this.uploadError = ''
       this.vaultEditPrefillKey = ''
       this.vaultEditPrefillState = ''
+      this.vaultEditPrefillCode = ''
       this.mode = 'write'
       this.previewBody = this.vaultPublicPreviewBody(this.draft.body)
       if (this.previewTimer) {

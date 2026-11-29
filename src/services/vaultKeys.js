@@ -72,6 +72,13 @@ function periodFor (date) {
   return `${String(date.getUTCFullYear()).padStart(4, '0')}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
+/** The calendar period after `kid`, e.g. `2026-11` -> `2026-12`. */
+function addPeriod (kid) {
+  const match = String(kid || '').match(/^(\d{4})-(0[1-9]|1[0-2])$/)
+  if (!match) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The current period must be YYYY-MM.')
+  return periodFor(new Date(Date.UTC(Number(match[1]), Number(match[2]), 1)))
+}
+
 function isRawKey (value) {
   if (typeof value !== 'string' || !value) return false
   try {
@@ -363,15 +370,28 @@ export async function importCreatorVault (textOrObject, passphrase) {
 /**
  * Rotate to a new period: a fresh content key, a fresh ring key and a new kid,
  * while keeping every older keyring entry for the archive.
+ *
+ * A rotation must never overwrite an existing period key. Overwriting the
+ * current period would make every post published with that key undecryptable.
+ * The default target is the next period after the vault's current period,
+ * catching up to the current month when the vault is behind.
  */
-export function rotatePeriod (vault, { kid, now } = {}) {
+export function rotatePeriod (vault, { kid, now, force = false } = {}) {
   assertVaultShape(vault)
   let nextKid = kid
   if (nextKid === undefined || nextKid === null) {
-    nextKid = periodFor(normalizeDate(now === undefined ? new Date() : now))
+    const current = periodFor(normalizeDate(now === undefined ? new Date() : now))
+    const afterVault = addPeriod(vault.kid || current)
+    nextKid = afterVault > current ? afterVault : current
   }
   if (typeof nextKid !== 'string' || !PERIOD_RE.test(nextKid)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The new kid must be YYYY-MM.')
+  }
+  if (!force && vault.keyring && typeof vault.keyring[nextKid] === 'string') {
+    throw new VaultCryptoError(
+      'VAULT_BAD_INPUT',
+      'The ' + nextKid + ' key already exists. Rotate to a later period instead of overwriting it.'
+    )
   }
 
   const contentKey = randomKey()

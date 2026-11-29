@@ -374,8 +374,9 @@ items remain.
 - **Manual grant issuance.** The creator must unlock the vault and publish a
   bulletin; readers can pay while the creator is offline and wait.
 - **Rotation is manual.** The dashboard's Rotate action creates the next
-  period's `K_kid`/`K_ring`; publishing fails if the current period's content key
-  is missing. There is no scheduled rotation.
+  period's `K_kid`/`K_ring`; it refuses to overwrite an existing period key so a
+  current-month rotate cannot orphan posts. Publishing fails if the current
+  period's content key is missing. There is no scheduled rotation.
 - **Post-edit plaintext prefill.** Editing a premium post appends the decrypted
   members-only text after the lock marker when the creator's vault is unlocked,
   so the payload can be seen and edited. If the vault stays locked or decryption

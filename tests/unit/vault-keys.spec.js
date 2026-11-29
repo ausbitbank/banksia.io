@@ -213,6 +213,19 @@ describe('period rotation', () => {
     })
   })
 
+  it('rotates to the next period instead of overwriting the current key', async () => {
+    const vault = await vaultFixture()
+    const rotated = rotatePeriod(vault, { now: FIXED_NOW })
+    expect(rotated.kid).toBe('2026-12')
+    expect(rotated.keyring['2026-11']).toBe(vault.keyring['2026-11'])
+    expect(rotated.keyring['2026-12']).toBeDefined()
+  })
+
+  it('refuses to overwrite an existing period key', async () => {
+    const vault = await vaultFixture()
+    expect(() => rotatePeriod(vault, { kid: '2026-11' })).toThrow(/already exists/)
+  })
+
   it('rejects an invalid kid', async () => {
     const vault = await vaultFixture()
     expect(() => rotatePeriod(vault, { kid: 'December' })).toThrow(/kid/)

@@ -381,7 +381,18 @@ export function joinVaultEditBody (body, premiumBody) {
  * editor stays locked and can still preserve the previous ciphertext on a
  * teaser-only edit.
  */
-export async function decryptVaultForEdit ({
+export async function decryptVaultForEdit (options) {
+  const result = await decryptVaultForEditStatus(options)
+  return result.ok ? result.plaintext : null
+}
+
+/**
+ * Like `decryptVaultForEdit`, but keeps the failure reason so the editor can
+ * tell a missing period key from a ciphertext that belongs to another vault.
+ *
+ * @returns {Promise<{ ok: true, plaintext: string }|{ ok: false, code: string }>}
+ */
+export async function decryptVaultForEditStatus ({
   account,
   permlink,
   metadata,
@@ -389,8 +400,8 @@ export async function decryptVaultForEdit ({
   loadParts = null
 } = {}) {
   const blog = normalizeAccount(account)
-  if (!ACCOUNT_RE.test(blog)) return null
-  if (typeof permlink !== 'string' || !permlink) return null
+  if (!ACCOUNT_RE.test(blog)) return { ok: false, code: 'bad-input' }
+  if (typeof permlink !== 'string' || !permlink) return { ok: false, code: 'bad-input' }
   const previous = metadata &&
     typeof metadata === 'object' &&
     metadata.banksia_vault &&
@@ -398,30 +409,38 @@ export async function decryptVaultForEdit ({
     !Array.isArray(metadata.banksia_vault)
     ? metadata.banksia_vault
     : null
-  if (!previous) return null
+  if (!previous) return { ok: false, code: 'no-metadata' }
 
   const kid = typeof previous.kid === 'string' ? previous.kid : ''
   const key = creatorContentKey(vault, kid)
-  if (!key) return null
+  if (!key) return { ok: false, code: 'no-key' }
   const header = { blog, permlink, kid, mode: normalizeMode(previous.mode) }
 
   try {
     let plaintext
     if (Array.isArray(previous.parts) && previous.parts.length) {
-      if (typeof loadParts !== 'function') return null
+      if (typeof loadParts !== 'function') return { ok: false, code: 'no-parts' }
       const parts = await loadParts({ blog, metadata: previous })
-      if (!Array.isArray(parts) || parts.length !== previous.parts.length) return null
+      if (!Array.isArray(parts) || parts.length !== previous.parts.length) {
+        return { ok: false, code: 'no-parts' }
+      }
       plaintext = await decryptVaultParts(parts, key, header)
     } else {
       plaintext = await decryptPayload(previous, key, header)
     }
 
-    if (Number.isInteger(previous.bytes) && utf8ByteLength(plaintext) !== previous.bytes) return null
+    if (Number.isInteger(previous.bytes) && utf8ByteLength(plaintext) !== previous.bytes) {
+      return { ok: false, code: 'verify' }
+    }
     if (typeof previous.hash === 'string' && previous.hash &&
-      !await payloadHashMatches(previous.hash, plaintext)) return null
-    return plaintext
+      !await payloadHashMatches(previous.hash, plaintext)) {
+      return { ok: false, code: 'verify' }
+    }
+    return { ok: true, plaintext }
   } catch {
-    return null
+    // AES-GCM tag failure means the vault key is not the key this post was
+    // encrypted with; it is not a reason to discard the ciphertext.
+    return { ok: false, code: 'decrypt' }
   }
 }
 

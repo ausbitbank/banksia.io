@@ -1914,7 +1914,9 @@ document and the on-chain objects.
    `K_ring`; seal the keyring once; sign and publish the bulletin.
 4. Publish/update `blog.vault.bulletin` with the deterministic permlink.
 5. Rotate `K_ring`/`K_kid` monthly (or on a leak); old keyring entries stay for
-   the archive. Omitting a reader from the next bulletin is the v1 revocation.
+   the archive. Never reuse or overwrite an existing `kid`: overwriting the
+   current period makes every post encrypted with that key undecryptable.
+   Omitting a reader from the next bulletin is the v1 revocation.
 
 ### 18.3 RPC and data sources
 
