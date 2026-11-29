@@ -77,83 +77,97 @@
 
             <q-card flat bordered class="relay-provider-card">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Start the service</h2>
+                <h2 class="relay-provider-subtitle">{{ paymentState === 'paid' ? 'Payment confirmed' : 'Start the service' }}</h2>
                 <q-banner v-if="!loggedInUser" rounded class="relay-provider-banner relay-provider-banner--warning">
                   <template #avatar><q-icon name="login" /></template>
                   Sign in with the Hive account that owns the blog so the payment
                   and the relay certificate use the same account.
                 </q-banner>
 
-                <p class="relay-provider-muted">
-                  The payment is a direct recurrent HBD transfer to
-                  @{{ provider.author }}. Nothing is broadcast until you approve it
-                  in the signing queue.
-                </p>
+                <template v-if="paymentState === 'paid'">
+                  <p class="relay-provider-muted">
+                    We found your relay payment. Continue to create the certificate
+                    and send this period's bundle.
+                  </p>
+                </template>
 
-                <label class="relay-provider-terms">
-                  <q-checkbox v-model="accepted" color="primary" aria-label="I understand the relay subscription terms" />
-                  <span>
-                    I understand this is a recurring payment of
-                    {{ provider.priceLabel }} {{ recurrencePhrase }} to
-                    @{{ provider.author }} for 12 payments, and that I can cancel it
-                    from <router-link to="/orders">Orders</router-link>.
-                  </span>
-                </label>
+                <template v-else>
+                  <p class="relay-provider-muted">
+                    The payment is a direct recurrent HBD transfer to
+                    @{{ provider.author }}. Nothing is broadcast until you approve it
+                    in the signing queue.
+                  </p>
 
-                <div class="relay-provider-actions">
-                  <q-btn
-                    unelevated
-                    no-caps
-                    color="primary"
-                    :label="'Pay ' + provider.priceLabel + ' ' + recurrencePhrase"
-                    :disable="!canPay || queued"
-                    @click="pay"
-                  />
-                  <q-btn flat no-caps label="Manage subscriptions" to="/orders" />
-                </div>
+                  <label class="relay-provider-terms">
+                    <q-checkbox v-model="accepted" color="primary" aria-label="I understand the relay subscription terms" />
+                    <span>
+                      I understand this is a recurring payment of
+                      {{ provider.priceLabel }} {{ recurrencePhrase }} to
+                      @{{ provider.author }} for 12 payments, and that I can cancel it
+                      from <router-link to="/orders">Orders</router-link>.
+                    </span>
+                  </label>
 
+                  <div class="relay-provider-actions">
+                    <q-btn
+                      unelevated
+                      no-caps
+                      color="primary"
+                      :label="'Pay ' + provider.priceLabel + ' ' + recurrencePhrase"
+                      :disable="!canPay || queued"
+                      @click="pay"
+                    />
+                    <q-btn
+                      flat
+                      no-caps
+                      label="Already paid? Check now"
+                      :loading="checkingPayment"
+                      :disable="!loggedInUser || !portalReady"
+                      @click="checkPayment()"
+                    />
+                    <q-btn flat no-caps label="Manage subscriptions" to="/orders" />
+                  </div>
+                </template>
+
+                <p v-if="claimError" class="relay-provider-error" role="alert">{{ claimError }}</p>
                 <p v-if="operationError" class="relay-provider-error" role="alert">{{ operationError }}</p>
               </q-card-section>
             </q-card>
 
-            <q-card v-if="queued" flat bordered class="relay-provider-card relay-provider-status" aria-live="polite">
+            <q-card v-if="paymentState === 'paid' || queued || paymentState === 'pending'" flat bordered class="relay-provider-card relay-provider-status" aria-live="polite">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Payment queued — next steps</h2>
+                <h2 class="relay-provider-subtitle">Relay setup</h2>
                 <ol class="relay-provider-steps">
-                  <li>Approve the payment in your Hive wallet or signing queue.</li>
-                  <li>
-                    Authorise <strong>@{{ provider.relay.relayAccount }}</strong> in your
-                    Vault dashboard.
-                    <q-btn
-                      v-if="authorizePath"
-                      unelevated
-                      no-caps
-                      color="primary"
-                      class="q-mt-sm"
-                      :label="'Connect @' + provider.relay.relayAccount"
-                      :to="authorizePath"
-                    />
+                  <li :class="{ 'relay-provider-step--done': paymentState === 'paid' }">
+                    <strong>Payment</strong> —
+                    <span v-if="paymentState === 'paid'">confirmed.</span>
+                    <span v-else>waiting for confirmation. This page checks automatically.</span>
+                  </li>
+                  <li :class="{ 'relay-provider-step--done': false }">
+                    <strong>Certificate</strong> — authorise
+                    <strong>@{{ provider.relay.relayAccount }}</strong> from your Vault
+                    dashboard.
                   </li>
                   <li>
-                    Back in the Vault dashboard, click
-                    <strong>Send bundle to relay</strong>. The relay finds your payment
-                    and accepts the bundle automatically — no email or waiting on the
-                    operator.
-                    <template v-if="portalReady">
-                      <a
-                        class="relay-provider-link"
-                        :href="providerUploadUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open upload portal
-                      </a>
-                    </template>
+                    <strong>Bundle</strong> — send this period's encrypted bundle.
+                    The relay finds the payment and accepts it automatically.
                   </li>
                 </ol>
-                <p class="relay-provider-note">
-                  The provider cannot issue a grant until the certificate and bundle
-                  arrive. Keep your dashboard available for the first access grant.
+                <div v-if="paymentState === 'paid'" class="relay-provider-actions">
+                  <q-btn
+                    v-if="authorizePath"
+                    unelevated
+                    no-caps
+                    color="primary"
+                    :to="authorizePath"
+                    :label="'Continue with @' + provider.relay.relayAccount"
+                  />
+                  <q-btn flat no-caps label="Check payment again" :loading="checkingPayment" @click="checkPayment()" />
+                  <q-btn flat no-caps label="Manage subscriptions" to="/orders" />
+                </div>
+                <p v-else class="relay-provider-note">
+                  Missed the confirmation? Wait for the transfer to confirm, then
+                  press <strong>Check now</strong> above.
                 </p>
               </q-card-section>
             </q-card>
@@ -515,7 +529,12 @@ export default {
       accepted: false,
       queued: false,
       operationError: '',
-      status: null
+      status: null,
+      paymentState: 'unknown',
+      checkingPayment: false,
+      claimError: '',
+      paymentTimer: null,
+      paymentPolls: 0
     }
   },
   computed: {
@@ -549,13 +568,17 @@ export default {
       return buildPaymentOperation(this.provider, 1, this.loggedInUser, { executions: 12 })
     },
     canPay () {
-      return Boolean(this.loggedInUser && this.provider && this.portalReady && this.accepted && this.operation && !this.queued)
+      return Boolean(this.loggedInUser && this.provider && this.portalReady && this.accepted && this.operation && !this.queued && this.paymentState !== 'paid')
     },
     authorizePath () {
       return relayProviderAuthorizePath(this.effectiveProvider, this.loggedInUser)
     },
     statusLabel () {
       return relayProviderStatusLabel(this.status)
+    },
+    claimUrl () {
+      const portal = relayProviderPortal(this.effectiveProvider)
+      return portal ? portal + '/api/claim' : ''
     },
     relayUptime () {
       const seconds = Number(this.status && this.status.uptimeSeconds) || 0
@@ -575,6 +598,9 @@ export default {
   created () {
     this.load()
   },
+  beforeUnmount () {
+    this.stopPaymentPoll()
+  },
   methods: {
     relayProviderBilling,
     async load () {
@@ -592,6 +618,7 @@ export default {
         this.provider = provider
         fetchAccount(provider.relay.relayAccount).then(account => {
           this.status = parseRelayAccountStatus(account)
+          this.checkPayment({ silent: true })
         }).catch(() => {})
         try {
           this.providerAccount = await fetchAccount(provider.author)
@@ -610,6 +637,63 @@ export default {
       if (!this.canPay) return
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', this.operation])
       this.queued = true
+      this.paymentState = 'pending'
+      this.startPaymentPoll()
+    },
+    async checkPayment ({ silent = false } = {}) {
+      if (this.checkingPayment) return this.paymentState
+      if (!this.loggedInUser || !this.claimUrl) return this.paymentState
+      this.checkingPayment = true
+      if (!silent) this.claimError = ''
+      try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+        const timer = controller ? setTimeout(() => controller.abort(), 8000) : null
+        let response
+        try {
+          response = await fetch(this.claimUrl, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ blog: this.loggedInUser }),
+            signal: controller ? controller.signal : undefined
+          })
+        } finally {
+          if (timer) clearTimeout(timer)
+        }
+        if (response.ok) {
+          this.paymentState = 'paid'
+          this.claimError = ''
+          this.stopPaymentPoll()
+          return this.paymentState
+        }
+        const body = await response.json().catch(() => ({}))
+        if (response.status === 404) {
+          if (this.paymentState !== 'paid') this.paymentState = 'unpaid'
+          if (!silent) this.claimError = body.error || 'No relay payment found yet.'
+          return this.paymentState
+        }
+        this.claimError = body.error || 'The relay could not confirm the payment.'
+        if (this.paymentState !== 'paid') this.paymentState = 'unpaid'
+        return this.paymentState
+      } catch {
+        if (!silent) this.claimError = 'Could not reach the relay portal. Try again in a minute.'
+        return this.paymentState
+      } finally {
+        this.checkingPayment = false
+      }
+    },
+    startPaymentPoll () {
+      this.stopPaymentPoll()
+      this.paymentPolls = 0
+      if (typeof window === 'undefined') return
+      this.paymentTimer = setInterval(async () => {
+        this.paymentPolls += 1
+        await this.checkPayment({ silent: true })
+        if (this.paymentState === 'paid' || this.paymentPolls >= 36) this.stopPaymentPoll()
+      }, 5000)
+    },
+    stopPaymentPoll () {
+      if (this.paymentTimer) clearInterval(this.paymentTimer)
+      this.paymentTimer = null
     },
     compactRc (value) {
       const number = Number(value) || 0

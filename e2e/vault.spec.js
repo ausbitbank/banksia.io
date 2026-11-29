@@ -766,7 +766,6 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   ]
   loginAs(page, 'alice', 'keychain')
   await mockHive(page, state)
-
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.vault-title')).toContainText('Creator dashboard')
   await expect(page.locator('.vault-next__title')).toContainText('Unlock or import your vault')
@@ -780,6 +779,8 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(2)
   await expect(page.locator('.vault-table').first().locator('tbody tr').first().locator('code')).toContainText('…')
   await expect(page.getByRole('button', { name: 'Download payments CSV' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Premium content' })).toBeVisible()
+  await expect(page.locator('.vault-error')).toHaveCount(0)
 
   const html = await page.content()
   expect(html).not.toContain(fixture.wif)

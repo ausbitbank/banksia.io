@@ -387,6 +387,20 @@
                 A managed relay can use the same certificate and bundle flow.
                 <router-link to="/relays" class="vault-relay-link">Compare relay providers</router-link>
               </p>
+              <ol class="vault-relay-steps" aria-label="Relay setup progress">
+                <li :class="{ 'vault-relay-step--done': !!relaySettings }">
+                  <span class="vault-relay-step__num">1</span>
+                  Authorise the relay account
+                </li>
+                <li :class="{ 'vault-relay-step--done': relaySent }">
+                  <span class="vault-relay-step__num">2</span>
+                  Send this period's bundle
+                </li>
+                <li :class="{ 'vault-relay-step--done': !!relayLatest }">
+                  <span class="vault-relay-step__num">3</span>
+                  Grants start automatically
+                </li>
+              </ol>
               <dl class="vault-facts">
                 <div><dt>Status</dt><dd>{{ relayCertStatus.state }}</dd></div>
                 <div><dt>Relay account</dt><dd>{{ relayAccount ? '@' + relayAccount : 'not configured' }}</dd></div>
@@ -438,14 +452,17 @@
                     autocomplete="new-password"
                     class="vault-input"
                   />
-                  <q-btn type="submit" unelevated no-caps color="primary" label="Send bundle to relay" :disable="!vault || !isOwner" :loading="busy === 'relay'" />
+                  <q-btn type="submit" unelevated no-caps color="primary" :label="connectMode ? 'Send bundle and finish' : 'Send bundle to relay'" :disable="!vault || !isOwner" :loading="busy === 'relay'" />
                 </form>
                 <p class="vault-muted vault-muted--small">
                   The relay checks your subscription payment, accepts the bundle, adds your
                   blog as a tenant and starts issuing grants. No operator action is needed.
                 </p>
+                <p v-if="!vault" class="vault-muted vault-muted--small">
+                  Unlock the vault above first; the bundle is encrypted in this browser.
+                </p>
                 <div class="vault-actions">
-                  <q-btn flat no-caps label="Download bundle instead" :disable="!vault || !isOwner" @click="exportRelayBundle" />
+                  <q-btn v-if="!connectMode" flat no-caps label="Download bundle instead" :disable="!vault || !isOwner" @click="exportRelayBundle" />
                   <q-btn flat no-caps label="Re-issue certificate" :disable="!isOwner || busy === 'relay'" @click="generateRelayCertificate" />
                   <q-btn flat no-caps color="negative" label="Revoke relay" :disable="!isOwner || busy === 'relay'" @click="revokeRelayCertificate" />
                 </div>
@@ -453,7 +470,7 @@
               <p v-if="relayNotice" class="vault-muted vault-auto__ok" role="status">{{ relayNotice }}</p>
               <p v-if="relayError" class="vault-error" role="alert">{{ relayError }}</p>
 
-              <div v-if="relaySettings" class="vault-relay-handoff">
+              <div v-if="relaySettings && !connectMode" class="vault-relay-handoff">
                 <h3 class="vault-subtitle">Relay operator setup</h3>
                 <p class="vault-muted">
                   Send the downloaded bundle and its passphrase to your operator over a
@@ -563,7 +580,7 @@
                   </tbody>
                 </table>
               </div>
-              <p id="vault-reencrypt-note" class="vault-muted vault-muted--small">
+              <p v-if="!contentError" id="vault-reencrypt-note" class="vault-muted vault-muted--small">
                 Re-encrypting published posts is post-MVP. Rotate the period and publish new posts instead.
               </p>
             </q-card-section>
@@ -1048,6 +1065,43 @@
   line-height: 1.5;
 }
 
+.vault-relay-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.vault-relay-steps li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.vault-relay-step__num {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 50%;
+  font-size: var(--fs-2xs);
+}
+
+.vault-relay-step--done {
+  color: var(--c-primary);
+}
+
+.vault-relay-step--done .vault-relay-step__num {
+  border-color: var(--c-primary);
+  background: color-mix(in srgb, var(--c-primary) 16%, transparent);
+}
+
 .vault-relay-link {
   align-self: center;
   color: var(--c-link);
@@ -1235,7 +1289,9 @@ export default {
       relayCertificate: null,
       relayLatest: null,
       relayNotice: '',
-      relayError: ''
+      relayError: '',
+      relaySent: false,
+      connectMode: false
     }
   },
   computed: {
@@ -1450,7 +1506,10 @@ export default {
     }
     const uploadPrefill = String(this.$route.query.upload || '').trim()
     if (/^https:\/\//.test(uploadPrefill)) this.relayUploadUrl = uploadPrefill
-    if (this.$route.query.connect === '1') this.advancedOpen = true
+    if (this.$route.query.connect === '1') {
+      this.advancedOpen = true
+      this.connectMode = true
+    }
     if (this.$route.hash === '#vault-relay-title') this.advancedOpen = true
     this.autoIssue = readAutoIssuePreference(this.accountName)
     this.autoIssueBatch = readAutoIssueBatch(this.accountName)
@@ -1730,8 +1789,29 @@ export default {
       this.contentLoading = true
       this.contentError = ''
       try {
-        const posts = await fetchAccountPosts({ account: this.accountName, sort: 'posts', limit: 50 })
-        this.premiumPosts = (Array.isArray(posts) ? posts : [])
+        // Hivemind caps get_account_posts at 20 per page.
+        const posts = []
+        const seen = new Set()
+        let cursor = null
+        for (let page = 0; page < 5; page++) {
+          const params = { account: this.accountName, sort: 'posts', limit: 20 }
+          if (cursor) {
+            params.start_author = cursor.author
+            params.start_permlink = cursor.permlink
+          }
+          const rows = await fetchAccountPosts(params)
+          const list = Array.isArray(rows) ? rows : []
+          for (const post of list) {
+            if (!post || !post.permlink || seen.has(post.permlink)) continue
+            seen.add(post.permlink)
+            posts.push(post)
+          }
+          if (list.length < 20) break
+          const last = list[list.length - 1]
+          if (!last || !last.author || !last.permlink) break
+          cursor = { author: last.author, permlink: last.permlink }
+        }
+        this.premiumPosts = posts
           .map(post => {
             const meta = parseVaultMetadata(post && post.json_metadata)
             if (!meta) return null
@@ -2280,6 +2360,7 @@ export default {
           throw new Error(uploaded.error || 'The relay rejected the bundle.')
         }
         this.relayPassphrase = ''
+        this.relaySent = true
         this.relayNotice = 'Relay accepted the bundle for @' + this.accountName +
           '. Grants start after its next payment check, usually within a minute.'
       } catch (error) {

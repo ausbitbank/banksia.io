@@ -147,7 +147,29 @@ test('the relay directory puts self-hosting first and lists managed providers', 
 })
 
 test('a missing relay tag is an empty directory, not an error', async ({ page }) => {
-  await mockHive(page, { noTag: true })
+  await page.route('**/*', async route => {
+    const request = route.request()
+    if (request.method() !== 'POST') return route.continue()
+    let body
+    try {
+      body = JSON.parse(request.postData() || '{}')
+    } catch {
+      return route.continue()
+    }
+    if (body.method === 'bridge.get_ranked_posts') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: body.id || 1,
+          error: { code: -32603, message: 'Assert Exception:Tag vault-relay does not exist' }
+        })
+      })
+    }
+    if (!request.url().startsWith('https://api.hive.blog')) return route.abort()
+    return route.continue()
+  })
   await page.goto('/relays', { waitUntil: 'domcontentloaded' })
 
   await expect(page.locator('.relays-empty')).toContainText('No managed providers listed yet')
@@ -158,6 +180,26 @@ test('a missing relay tag is an empty directory, not an error', async ({ page })
 test('a creator can buy a relay subscription and gets the onboarding handoff', async ({ page }) => {
   loginAs(page, 'bob', 'keychain')
   await mockHive(page)
+  let paid = false
+  await page.route('https://relay.example/api/claim', async route => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'POST, OPTIONS',
+          'access-control-allow-headers': 'content-type'
+        }
+      })
+    }
+    return route.fulfill({
+      status: paid ? 200 : 404,
+      headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+      body: JSON.stringify(paid
+        ? { ok: true, token: 'a'.repeat(43) }
+        : { ok: false, error: 'No relay payment found yet.' })
+    })
+  })
   await page.goto('/relays/relayco/managed-relay', { waitUntil: 'domcontentloaded' })
 
   await expect(page.locator('.relay-provider-title')).toHaveText('Managed Vault relay')
@@ -188,8 +230,13 @@ test('a creator can buy a relay subscription and gets the onboarding handoff', a
     }
   ])
 
-  await expect(page.locator('.relay-provider-status')).toContainText('Payment queued')
-  await expect(page.getByRole('link', { name: 'Connect @relayco-node' }))
+  await expect(page.locator('.relay-provider-status')).toContainText('Relay setup')
+  await expect(page.locator('.relay-provider-status')).toContainText('waiting for confirmation')
+
+  paid = true
+  await page.getByRole('button', { name: 'Already paid? Check now' }).click()
+  await expect(page.locator('.relay-provider-page')).toContainText('Payment confirmed')
+  await expect(page.getByRole('link', { name: 'Continue with @relayco-node' }))
     .toHaveAttribute(
       'href',
       '/settings/blog/vault?account=bob&relay=relayco-node' +
