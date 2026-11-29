@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import Queue from '../../src/components/queue.vue'
 import {
   QUEUE_STATUS,
   canBroadcast,
@@ -287,5 +288,51 @@ describe('comment broadcast mode', () => {
 
   it('defaults non-comment operations to raw', () => {
     expect(commentBroadcastMode(['transfer', { from: 'alice' }])).toBe('raw')
+  })
+})
+
+describe('Keychain transfer memo encryption', () => {
+  afterEach(() => {
+    delete window.hive_keychain
+    localStorage.removeItem('hasKeychain')
+  })
+
+  function installKeychain (calls) {
+    window.hive_keychain = {
+      requestHandshake: callback => callback({ success: true }),
+      requestTransfer: (...args) => {
+        calls.push({ method: 'requestTransfer', args: args.slice(0, -1) })
+        args[args.length - 1]({ success: true, result: { id: 'tx-transfer' } })
+      },
+      requestBroadcast: (...args) => {
+        calls.push({ method: 'requestBroadcast', args: args.slice(0, -1) })
+        args[args.length - 1]({ success: true, result: { id: 'tx-broadcast' } })
+      }
+    }
+  }
+
+  const context = { normalizeKeychainResult: Queue.methods.normalizeKeychainResult }
+
+  it('uses requestTransfer so Keychain encrypts a # memo', async () => {
+    const calls = []
+    installKeychain(calls)
+    const result = await Queue.methods.sendWithKeychain.call(context, 'alice', 'active', [
+      'transfer',
+      { from: 'alice', to: 'bob', amount: '1.500 HBD', memo: '#private note' }
+    ])
+    expect(result).toEqual({ success: true, txId: 'tx-transfer' })
+    expect(calls).toEqual([{
+      method: 'requestTransfer',
+      args: ['alice', 'bob', '1.500', '#private note', 'HBD']
+    }])
+  })
+
+  it('keeps requestBroadcast for a public memo', async () => {
+    const calls = []
+    installKeychain(calls)
+    const operation = ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: 'public' }]
+    const result = await Queue.methods.sendWithKeychain.call(context, 'alice', 'active', operation)
+    expect(result).toEqual({ success: true, txId: 'tx-broadcast' })
+    expect(calls[0]).toEqual({ method: 'requestBroadcast', args: ['alice', [operation], 'active'] })
   })
 })

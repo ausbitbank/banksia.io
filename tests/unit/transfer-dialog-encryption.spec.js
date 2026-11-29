@@ -17,10 +17,10 @@ function context ({ network = 'hive', recurrent = false, loginType = 'smartlock'
 }
 
 describe('transfer memo encryption', () => {
-  it('is offered only for a SmartLock Hive transfer to a normal account', () => {
+  it('is offered for SmartLock and Keychain Hive transfers to a normal account', () => {
     const canEncrypt = TransferDialog.computed.canEncryptMemo
     expect(canEncrypt.call(context())).toBe(true)
-    expect(canEncrypt.call(context({ loginType: 'keychain' }))).toBe(false)
+    expect(canEncrypt.call(context({ loginType: 'keychain' }))).toBe(true)
     expect(canEncrypt.call(context({ loginType: 'hiveauth' }))).toBe(false)
     expect(canEncrypt.call(context({ network: 'hiveEngine' }))).toBe(false)
     expect(canEncrypt.call(context({ recurrent: true }))).toBe(false)
@@ -35,14 +35,16 @@ describe('transfer memo encryption', () => {
   })
 
   it('explains why encryption is unavailable instead of silently disabling it', () => {
-    expect(memoEncryptionUnavailableReason({ loginType: 'keychain' })).toMatch(/SmartLock/)
+    expect(memoEncryptionUnavailableReason({ loginType: 'hiveauth' })).toMatch(/HiveAuth/)
     expect(memoEncryptionUnavailableReason({ recurrent: true })).toMatch(/Recurring/)
     expect(memoEncryptionUnavailableReason({ isExchange: true })).toMatch(/Exchange/)
     expect(memoEncryptionUnavailableReason({ network: 'hiveEngine' })).toMatch(/Hive transfers/)
   })
 
-  it('only treats the exact available states as encryptable', () => {
+  it('treats SmartLock and Keychain as memo-encrypting signers', () => {
     expect(memoEncryptionAvailable({ loginType: 'smartlock' })).toBe(true)
+    expect(memoEncryptionAvailable({ loginType: 'keychain' })).toBe(true)
+    expect(memoEncryptionAvailable({ loginType: 'hiveauth' })).toBe(false)
     expect(memoEncryptionAvailable({ loginType: 'smartlock', isExchange: true })).toBe(false)
   })
 

@@ -1,9 +1,13 @@
 // Memo encryption rules for direct Hive transfers.
 //
-// SmartLock encrypts a transfer memo when it starts with `#`; Keychain and
-// HiveAuth broadcast the memo literally, and exchanges need to read the memo to
-// credit a deposit. Keeping the decision here stops each dialog from inventing
-// its own rule.
+// SmartLock encrypts a transfer memo when it starts with `#`. Hive Keychain
+// does the same when the transfer goes through requestTransfer. HiveAuth
+// broadcasts operations verbatim and its PKSA does not expose the memo key, so
+// it cannot encrypt a transfer memo. Exchanges need to read the memo to credit
+// a deposit. Keeping the decision here stops each dialog from inventing its own
+// rule.
+
+export const MEMO_ENCRYPTING_LOGIN_TYPES = new Set(['smartlock', 'keychain'])
 
 export function memoEncryptionAvailable ({
   network = 'hive',
@@ -13,7 +17,7 @@ export function memoEncryptionAvailable ({
 } = {}) {
   return network === 'hive' &&
     !recurrent &&
-    loginType === 'smartlock' &&
+    MEMO_ENCRYPTING_LOGIN_TYPES.has(loginType) &&
     !isExchange
 }
 
@@ -26,8 +30,8 @@ export function memoEncryptionUnavailableReason ({
   if (network !== 'hive') return 'Encrypted memos are available on Hive transfers only.'
   if (recurrent) return 'Recurring payments cannot carry an encrypted memo.'
   if (isExchange) return 'Exchange deposits need a readable memo, so encryption is disabled.'
-  if (loginType !== 'smartlock') return 'Sign in with SmartLock to encrypt memos. This memo will be public.'
-  return 'This memo will be public on chain.'
+  if (loginType === 'hiveauth') return 'HiveAuth wallets do not encrypt transfer memos. This memo will be public.'
+  return 'Sign in with SmartLock or Hive Keychain to encrypt memos. This memo will be public.'
 }
 
 export function hasMemoEncryptionPrefix (memo) {

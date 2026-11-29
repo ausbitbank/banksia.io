@@ -976,41 +976,43 @@ test.describe('action flows', () => {
     }).toBe(true)
   })
 
-  test('wallet transfer dialog encrypts a SmartLock memo', async ({ page }) => {
-    test.setTimeout(120000)
-    await loginAs(page, 'ausbitbank', 'smartlock')
-    await mockLiquidBalances(page)
-    await page.goto('/@ausbitbank/wallet')
-    await waitForApp(page)
-    const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
-    await expect(manage).toBeVisible({ timeout: 30000 })
-    await manage.click()
-    await page.getByText('Transfer HIVE', { exact: true }).click()
+  for (const loginType of ['keychain', 'smartlock']) {
+    test(`wallet transfer dialog encrypts a ${loginType} memo`, async ({ page }) => {
+      test.setTimeout(120000)
+      await loginAs(page, 'ausbitbank', loginType)
+      await mockLiquidBalances(page)
+      await page.goto('/@ausbitbank/wallet')
+      await waitForApp(page)
+      const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
+      await expect(manage).toBeVisible({ timeout: 30000 })
+      await manage.click()
+      await page.getByText('Transfer HIVE', { exact: true }).click()
 
-    const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
-    await expect(dialog).toBeVisible()
-    const to = dialog.locator('.q-select input').first()
-    await to.fill('alice')
-    await to.press('Enter')
-    await dialog.locator('.q-field', { hasText: 'Amount' }).locator('input').fill('0.001')
+      const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
+      await expect(dialog).toBeVisible()
+      const to = dialog.locator('.q-select input').first()
+      await to.fill('alice')
+      await to.press('Enter')
+      await dialog.locator('.q-field', { hasText: 'Amount' }).locator('input').fill('0.001')
 
-    const memo = dialog.locator('.q-field', { hasText: 'Memo' }).locator('textarea')
-    await memo.fill('private note')
-    const encrypt = dialog.getByLabel('Encrypt memo with the recipient memo key')
-    await expect(encrypt).toBeEnabled()
-    await encrypt.click()
-    await expect(memo).toHaveValue('#private note')
+      const memo = dialog.locator('.q-field', { hasText: 'Memo' }).locator('textarea')
+      await memo.fill('private note')
+      const encrypt = dialog.getByLabel('Encrypt memo with the recipient memo key')
+      await expect(encrypt).toBeEnabled()
+      await encrypt.click()
+      await expect(memo).toHaveValue('#private note')
 
-    await dialog.getByRole('button', { name: 'Send', exact: true }).click()
-    await expect.poll(async () => {
-      const queue = await readQueue(page)
-      return queue?.items?.some(item =>
-        item[2]?.[0] === 'transfer' &&
-        item[1] === 'active' &&
-        item[2]?.[1]?.memo === '#private note'
-      )
-    }).toBe(true)
-  })
+      await dialog.getByRole('button', { name: 'Send', exact: true }).click()
+      await expect.poll(async () => {
+        const queue = await readQueue(page)
+        return queue?.items?.some(item =>
+          item[2]?.[0] === 'transfer' &&
+          item[1] === 'active' &&
+          item[2]?.[1]?.memo === '#private note'
+        )
+      }).toBe(true)
+    })
+  }
 
   test('a failed active transfer already in history is marked sent without retrying', async ({ page }) => {
     const attemptedAt = Date.now() - 5 * 60 * 1000

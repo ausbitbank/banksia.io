@@ -33,10 +33,11 @@ follow-ups.
    `JSON.stringify`. A memo containing `"` can no longer inject a second `to`,
    `quantity` or `symbol` and redirect a transfer. Transfer, stake, unstake,
    trade and cancel all use it.
-6. **Encrypt Memo no longer lies for Keychain/HiveAuth.** Only SmartLock turns a
-   leading `#` into a real encrypted memo. The checkbox is disabled (with an
-   explicit “this memo will be public” note) for Keychain/HiveAuth and for
-   Hive-Engine or recurrent transfers, where no encryption step exists.
+6. **Encrypt Memo only lies when no signer can encrypt.** SmartLock encrypts a
+   leading `#` at broadcast time, and Hive Keychain does the same through
+   `requestTransfer`. HiveAuth broadcasts operations verbatim and does not expose
+   the memo key, so the checkbox stays disabled there with an explicit “this memo
+   will be public” note. Hive-Engine and recurrent transfers remain public too.
 
 ## Amounts, IDs and dialogs
 

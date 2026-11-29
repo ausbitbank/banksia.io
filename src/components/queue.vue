@@ -672,6 +672,12 @@ export default {
           operation[1].permlink,
           commentOptions ? JSON.stringify(commentOptions) : null
         )
+      } else if (operation[0] === 'transfer' && String(operation[1].memo || '').startsWith('#')) {
+        // Keychain's requestTransfer encrypts a `#` memo with the memo key and
+        // automatically enforces the signed-in account. requestBroadcast would
+        // publish the `#` text literally.
+        const [amount, currency] = String(operation[1].amount || '').split(/\s+/)
+        result = await keychain(window, 'requestTransfer', user, operation[1].to, amount, operation[1].memo, currency)
       } else {
         result = await keychain(window, 'requestBroadcast', user, [operation], keyType)
       }
