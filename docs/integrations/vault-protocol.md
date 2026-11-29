@@ -424,6 +424,14 @@ post-level `hash` (hex or base64url) and `bytes` over the complete plaintext.
 Implementations MUST fail closed on a missing, extra, duplicate or oversized
 part; partial plaintext is never rendered.
 
+Companion permlinks are deterministic for a post. When an edit still uses
+companion transport, the writer reuses the same `<post>-vault-N` permlinks and
+the `comment` operation **edits those comments in place** rather than creating
+new ones. If the new payload needs fewer parts, the extra comments are no longer
+listed in `parts` and readers ignore them; a writer MAY delete them. If it needs
+more parts, the additional comments are new. This keeps the common re-encrypt
+path from accumulating duplicate companion comments.
+
 Metadata size is measured as the UTF-8 byte length of the JSON object.
 
 ### 7.3 Payment memo
@@ -567,7 +575,13 @@ keyring and entries are covered directly, swapping either invalidates the
 signature.
 
 A v1 new subscriber creates a new `seq` with the full entry list (idempotent,
-easy to audit). The dashboard splits the list into parts when it exceeds 300
+easy to audit). Bulletins are append-only by design: a new grant produces a new
+`seq` rather than editing the previous bulletin, which preserves a visible grant
+history and lets a reader resolve the newest signed bulletin by permlink. v2
+already avoids re-posting unchanged shards; the remaining per-issuance cost is
+the manifest plus any changed shard. A stable-permlink revision mode is a
+reserved extension (§15.18) because it changes discovery and audit semantics,
+not just the cost. The dashboard splits the list into parts when it exceeds 300
 entries or the ~60 KB part budget; v2 uses the sharded manifest below. The **manifest** keeps the base permlink
 `vault-<period>-<seq>` and contains the sealed keyring, an empty `entries` array,
 and:
@@ -1583,6 +1597,17 @@ The corresponding tests live in `tests/unit/vault-crypto.spec.js`,
     change: every envelope still has a fresh 12-byte IV, and exports/relay
     bundles use a fresh salt. A conforming reader or exporter MUST accept any
     valid salt and iterations in the envelope.
+18. **Stable-permlink bulletin revisions (reserved).** A future version may keep
+    a stable manifest permlink (for example `vault-<period>`) and stable shard
+    permlinks (`vault-<period>-s<index>`) and carry a signed, monotonically
+    increasing `rev`/`seq` inside each object. An issuer would edit the manifest
+    and only the changed shard comments in place instead of posting new
+    permlink revisions. This reduces comment count and chain state growth, but
+    the serialized payload bytes are unchanged, the edit still costs RC, the
+    visible append-only grant history is lost, and readers must re-fetch the
+    stable permlink and pin the highest signed revision to prevent rollback. It
+    therefore requires a versioned capability and must not be inferred by v1/v2
+    readers.
 
 ---
 
