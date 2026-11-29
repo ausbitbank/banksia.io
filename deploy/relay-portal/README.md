@@ -260,29 +260,129 @@ In Banksia, sign in as the provider account and open
 
 The listing appears at `/relays/<provider>/<permlink>` once indexed.
 
-## 10. First end-to-end tenant test
+## 10. Manual end-to-end test
 
-Use a test blog you control:
+Do this before advertising the service. It uses a real payment, so it also
+proves the billing path.
 
-1. Pay the relay subscription from the creator account.
-2. Open the Vault dashboard, authorise `ausbit-relay`, and export the bundle.
-3. Issue an upload token and open the link.
-4. Upload the bundle and passphrase.
-5. Watch the worker:
+Preconditions:
 
-   ```bash
-   docker compose logs -f worker
-   ```
+- relay, portal and worker are healthy
+- the provider listing is published (step 9) at the same price as
+  `PORTAL_MIN_AMOUNT`
+- the creator account has Vault enabled and a membership product
+- the relay has capacity for one more tenant (`/api/status` ->
+  `capacity.max`)
 
-6. Watch the relay restart and become healthy:
+### 10.1 Check the public surface
 
-   ```bash
-   docker compose logs -f relay
-   curl -fsS http://127.0.0.1:8789/health
-   ```
+```bash
+curl -fsS http://127.0.0.1:8789/health
+curl -fsS http://127.0.0.1:8792/api/status
+curl -fsS https://relay.ausbit.dev/api/health
+curl -fsS https://relay.ausbit.dev/api/status
+```
 
-7. Publish a membership payment from a second account and confirm the relay
-   issues the grant.
+The relay should report `ok: true`, the portal the tenant counts and a positive
+`capacity.max`.
+
+### 10.2 Publish the listing
+
+Sign in as the provider account and open `/settings/relay-provider`:
+
+- price `5.000 HBD`, monthly
+- relay account `ausbit-relay`
+- onboarding **Upload portal**
+- service and upload URL `https://relay.ausbit.dev`
+- permlink `relay-service`
+- capacity `25` (the on-chain status reports the real RC-derived number)
+
+Approve the posting update and confirm the listing at
+`/relays/<provider>/relay-service`.
+
+### 10.3 Pay as the creator
+
+1. Sign in as the test creator.
+2. Open the listing and pay the 5 HBD recurrent subscription.
+3. Approve it in the signing queue.
+4. Wait for the payment to confirm, then open the listing again.
+
+### 10.4 Connect the relay
+
+1. Click **Connect @ausbit-relay**.
+2. Unlock the vault.
+3. Click **Create certificate** and approve the posting update.
+4. Wait for the certificate to confirm.
+5. Click **Send bundle to relay**.
+
+If the app is not handy, the portal fallback is `https://relay.ausbit.dev`:
+enter the paying account, then upload the bundle.
+
+### 10.5 Verify the tenant
+
+```bash
+cd ~/relay
+docker compose logs --tail=40 worker
+docker compose logs --tail=40 relay
+curl -fsS http://127.0.0.1:8789/health
+```
+
+Then read the on-chain snapshot:
+
+```bash
+python3 - <<'PY'
+import json, urllib.request
+req = urllib.request.Request(
+    'https://api.hive.blog',
+    data=json.dumps({
+        'jsonrpc': '2.0', 'id': 1,
+        'method': 'condenser_api.get_accounts',
+        'params': [['ausbit-relay']]
+    }).encode(),
+    headers={'content-type': 'application/json'}
+)
+account = json.load(urllib.request.urlopen(req))['result'][0]
+status = json.loads(account['posting_json_metadata'])['banksia.io']['vault_relay']
+print(json.dumps(status, indent=2))
+PY
+```
+
+Expected:
+
+- worker logs `tenant ready`
+- relay restarts and `/health` lists the tenant
+- the on-chain snapshot shows `tenants: 1`, the blog in `relays`, and a capacity
+
+### 10.6 Verify a grant
+
+1. As a second account, subscribe to the creator's membership product.
+2. Wait for the payment confirmation.
+3. Watch the relay publish a bulletin:
+
+```bash
+docker compose logs -f relay | grep -i bulletin
+```
+
+4. Open the creator's membership page as the subscriber; the content unlocks
+   without the creator dashboard being online.
+
+### 10.7 Verify the audit
+
+The worker audits payments every six hours. To run one cycle immediately:
+
+```bash
+cd ~/relay
+docker compose run --rm worker node worker.mjs --once
+docker compose logs --tail=20 worker
+```
+
+### 10.8 Clean up the test
+
+- Revoke the relay certificate in the creator dashboard.
+- Cancel the recurrent payment in `/orders`.
+- To remove the tenant from the relay, remove its entry from
+  `relay.config.json`, `data/relays/<blog>/` and `data/secrets/<blog>.env`, then
+  restart the relay.
 
 ## 11. Live status
 
