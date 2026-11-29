@@ -12,6 +12,7 @@ import {
   removeRelayTenant,
   tenantRecord,
   validateBundleEnvelope,
+  writeConfigFile,
   writeFileAtomic
 } from '../../deploy/relay-portal/lib.mjs'
 import { auditTenants, processRequest } from '../../deploy/relay-portal/worker.mjs'
@@ -190,6 +191,15 @@ describe('relay payment claims', () => {
       blog: 'bob',
       product: 'ausbitbank/relay-service'
     })).toBeNull()
+  })
+})
+
+describe('relay config writes', () => {
+  it('writes the config and leaves readable JSON', async () => {
+    const dir = await tempDir()
+    const path = join(dir, 'relay.config.json')
+    await writeConfigFile(path, JSON.stringify({ v: 2, relays: [] }) + '\n')
+    expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ v: 2, relays: [] })
   })
 })
 

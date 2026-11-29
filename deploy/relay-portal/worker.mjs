@@ -19,6 +19,7 @@ import {
   removeRelayTenant,
   tenantRecord,
   validateBundleEnvelope,
+  writeConfigFile,
   writeFileAtomic
 } from './lib.mjs'
 
@@ -138,7 +139,7 @@ export async function processRequest ({
 
   const config = await readJson(configPath)
   const next = mergeRelayConfig(config, tenant)
-  await writeFileAtomic(configPath, JSON.stringify(next, null, 2) + '\n', 0o600)
+  await writeConfigFile(configPath, JSON.stringify(next, null, 2) + '\n', 0o600)
   await writeFileAtomic(reloadPath, String(Date.now()), 0o600)
   const previous = await readTenantState(dataDir, tenant.blog)
   await writeTenantState(dataDir, {
@@ -245,7 +246,7 @@ export async function auditTenants ({
   }
 
   if (changed) {
-    await writeFileAtomic(configPath, JSON.stringify(config, null, 2) + '\n', 0o600)
+    await writeConfigFile(configPath, JSON.stringify(config, null, 2) + '\n', 0o600)
     await writeFileAtomic(reloadPath, String(Date.now()), 0o600)
   }
   return { checked: states.length, suspended, restored, overdue }

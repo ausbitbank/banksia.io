@@ -1,7 +1,7 @@
 // Shared helpers for the managed relay upload portal and its worker.
 
 import { randomBytes, webcrypto } from 'node:crypto'
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 export const RELAY_BUNDLE_TYPE = 'banksia.vault.relay@1'
@@ -136,6 +136,24 @@ export function validateBundleEnvelope (bundle, { blog, relayAccount }) {
   }
   if (!isPlainObject(bundle.kdf)) return 'The bundle KDF is missing.'
   return ''
+}
+
+/**
+ * Atomic write with an in-place fallback for file bind mounts.
+ *
+ * A container with `read_only: true` can write a mounted config file in place,
+ * but cannot create the sibling temp file an atomic rename needs. The config is
+ * read once at startup and the reload happens after the write, so an in-place
+ * write is safe there.
+ */
+export async function writeConfigFile (path, data, mode = 0o600) {
+  try {
+    await writeFileAtomic(path, data, mode)
+  } catch (error) {
+    if (!['EROFS', 'EXDEV', 'EACCES', 'EPERM'].includes(error?.code)) throw error
+    await writeFile(path, data, { encoding: 'utf8', mode })
+    try { await chmod(path, mode) } catch { /* bind mounts may reject chmod */ }
+  }
 }
 
 export async function writeFileAtomic (path, data, mode = 0o600) {
