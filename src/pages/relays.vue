@@ -607,12 +607,12 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchRankedPosts } from 'src/services/chainData'
+import { fetchAccounts, fetchRankedPosts } from 'src/services/chainData'
 import { useHiveStore } from 'src/stores/hive'
 import {
   RELAY_PROVIDER_TAG,
-  fetchRelayProviderStatus,
   isRelayProviderAvailable,
+  parseRelayAccountStatus,
   parseRelayProvider,
   relayProviderBilling,
   relayProviderStatusLabel
@@ -733,13 +733,24 @@ export default {
       }
     },
     async loadStatuses () {
-      const results = await Promise.allSettled(this.providers.map(provider => fetchRelayProviderStatus(provider)))
+      if (!this.providers.length) {
+        this.statuses = {}
+        return
+      }
+      const names = [...new Set(this.providers.map(provider => provider.relay.relayAccount))]
+      let accounts
+      try {
+        accounts = await fetchAccounts(names)
+      } catch {
+        accounts = []
+      }
+      const byName = new Map((accounts || []).map(account => [String(account.name || '').toLowerCase(), account]))
       const statuses = {}
-      results.forEach((result, index) => {
-        if (result.status !== 'fulfilled' || !result.value) return
-        const provider = this.providers[index]
-        if (provider) statuses[provider.author + '/' + provider.permlink] = result.value
-      })
+      for (const provider of this.providers) {
+        const account = byName.get(provider.relay.relayAccount)
+        const status = parseRelayAccountStatus(account)
+        if (status) statuses[provider.author + '/' + provider.permlink] = status
+      }
       this.statuses = statuses
     },
     async loadCapacityInputs () {
@@ -760,7 +771,7 @@ export default {
     },
     relayHealthy (provider) {
       const status = this.statusFor(provider)
-      return Boolean(status && status.relay && status.relay.ok)
+      return Boolean(status && status.ok)
     },
     compactRc (value) {
       const number = Number(value) || 0

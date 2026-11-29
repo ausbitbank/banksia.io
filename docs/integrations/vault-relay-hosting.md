@@ -201,9 +201,13 @@ public key.
 
 ### Phase 2.5 — self-reporting and billing (shipped)
 
-- The portal publishes `GET /api/status`: uptime, relay version and health,
-  active/overdue/suspended tenant counts and advertised capacity. The directory
-  and provider page read it cross-origin.
+- The relay publishes uptime, version, tenant count and derived capacity into
+  its own `posting_json_metadata` (`banksia.io.vault_relay`). The directory and
+  provider page read that account field from chain; they do not call provider
+  URLs. The portal keeps `GET /api/status` for operators.
+- Capacity is derived from the relay account's `max_rc`, so stake and
+  delegations raise it automatically; claims stop when the derived capacity is
+  full.
 - The worker audits provider payments every six hours, marks tenants overdue
   inside a grace window and suspends them after it. A later payment restores
   the tenant from the stored bundle without a new upload.

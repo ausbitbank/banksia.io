@@ -405,3 +405,37 @@ export async function readTenantStates (dataDir) {
   }
   return states
 }
+
+export const RC_REGEN_DAYS = 5
+export const DEFAULT_COMMENT_COST = 1_150_000_000
+export const BULLETIN_OVERHEAD = 1.4
+
+/**
+ * Estimate how many tenants the relay account can sustain from its current RC
+ * capacity. Capacity follows stake and delegations automatically because it is
+ * derived from `max_rc`, not from a configured limit.
+ */
+export function estimateCapacity ({
+  maxRc = 0,
+  commentCost = DEFAULT_COMMENT_COST,
+  statusPublishMs = 6 * 60 * 60 * 1000,
+  shards = 1,
+  safety = 1.5,
+  bulletinsPerTenantPerDay = 1
+} = {}) {
+  const rc = Math.max(0, Number(maxRc) || 0)
+  const cost = Math.max(1, Number(commentCost) || DEFAULT_COMMENT_COST)
+  const sustainable = rc / RC_REGEN_DAYS
+  const perBulletin = cost * (1 + Math.max(0, shards) + BULLETIN_OVERHEAD)
+  const heartbeat = statusPublishMs > 0
+    ? cost * Math.max(0, 86_400_000 / Math.max(900_000, statusPublishMs))
+    : 0
+  const budget = Math.max(0, sustainable - heartbeat)
+  const perTenant = perBulletin * Math.max(1, bulletinsPerTenantPerDay) * Math.max(1, safety)
+  return {
+    maxTenants: Math.floor(budget / perTenant),
+    maxRc: Math.round(rc),
+    rcPerDay: Math.round(sustainable),
+    bulletinCost: Math.round(perBulletin)
+  }
+}

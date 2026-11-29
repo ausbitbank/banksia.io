@@ -63,7 +63,8 @@ services:
       PORTAL_HISTORY_PAGES: "5"
       PORTAL_RECURRENCE_HOURS: "730"
       PORTAL_RELAY_ADMIN_URL: http://relay:8789
-      PORTAL_MAX_TENANTS: "25"
+      PORTAL_MAX_TENANTS: "0"
+      PORTAL_STATUS_PUBLISH_MS: "21600000"
       PORTAL_VERSION: "1.1.0"
     volumes:
       - ./data:/data
@@ -100,6 +101,7 @@ services:
       PORTAL_HISTORY_PAGES: "5"
       PORTAL_HIVE_NODE: https://api.hive.blog
       AUDIT_MS: "21600000"
+      PORTAL_STATUS_PUBLISH_MS: "21600000"
     volumes:
       - ./data:/data
       - ./relay.config.json:/relay.config.json

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { webcrypto } from 'node:crypto'
 import {
+  estimateCapacity,
   findRelayPayment,
   latestRelayPayments,
   mergeRelayConfig,
@@ -236,6 +237,16 @@ describe('relay portal worker', () => {
   })
 })
 
+describe('relay account capacity', () => {
+  it('raises capacity with staked or delegated RC', () => {
+    const small = estimateCapacity({ maxRc: 85_000_000_000, commentCost: 1_150_000_000 })
+    const large = estimateCapacity({ maxRc: 850_000_000_000, commentCost: 1_150_000_000 })
+    expect(small.maxTenants).toBeGreaterThan(0)
+    expect(large.maxTenants).toBeGreaterThan(small.maxTenants)
+    expect(small.rcPerDay).toBe(17_000_000_000)
+  })
+})
+
 describe('relay portal server', () => {
   it('claims a paid provider subscription and issues one upload token', async () => {
     const root = await tempDir()
@@ -248,6 +259,7 @@ describe('relay portal server', () => {
       minAmount: 3,
       origin: 'https://relay.ausbit.dev',
       logger: { info: vi.fn(), error: vi.fn() },
+      fetchCapacity: async () => ({ maxTenants: 10, hp: 100, maxRc: 160000000000, rcPerDay: 32000000000, bulletinCost: 1600000000 }),
       fetchAccount: async () => ({
         name: 'alice',
         posting_json_metadata: JSON.stringify({
@@ -309,6 +321,7 @@ describe('relay portal server', () => {
       historyPages: 3,
       origin: 'https://relay.ausbit.dev',
       logger: { info: vi.fn(), error: vi.fn() },
+      fetchCapacity: async () => ({ maxTenants: 10, hp: 100, maxRc: 160000000000, rcPerDay: 32000000000, bulletinCost: 1600000000 }),
       fetchAccount: async () => ({
         name: 'alice',
         posting_json_metadata: JSON.stringify({
@@ -363,6 +376,7 @@ describe('relay portal server', () => {
       maxTenants: 25,
       origin: 'https://relay.ausbit.dev',
       logger: { info: vi.fn(), error: vi.fn() },
+      fetchCapacity: async () => ({ maxTenants: 10, hp: 100, maxRc: 160000000000, rcPerDay: 32000000000, bulletinCost: 1600000000 }),
       fetchRelayHealth: async () => ({ ok: true, version: '0.2.0', uptimeSeconds: 120, relays: 2, warnings: [] })
     })
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -375,10 +389,56 @@ describe('relay portal server', () => {
         ok: true,
         relayAccount: 'ausbit-relay',
         tenants: { total: 3, active: 2, overdue: 1, suspended: 1 },
-        capacity: { max: 25, used: 2 },
+        capacity: { max: 10, used: 2 },
         price: '5.000 HBD',
         relay: { ok: true, relays: 2 }
       })
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
+  it('refuses a new tenant when the relay is at capacity', async () => {
+    const root = await tempDir()
+    await ensurePortalDirs(root)
+    await mkdir(join(root, 'tenants'), { recursive: true })
+    await writeFile(join(root, 'tenants', 'bob.json'), JSON.stringify({ blog: 'bob', status: 'active' }))
+    const server = createPortalServer({
+      dataDir: root,
+      relayAccount: 'ausbit-relay',
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 3,
+      origin: 'https://relay.ausbit.dev',
+      logger: { info: vi.fn(), error: vi.fn() },
+      fetchCapacity: async () => ({ maxTenants: 1, hp: 50, maxRc: 85000000000, rcPerDay: 17000000000, bulletinCost: 1600000000 }),
+      fetchAccount: async () => ({
+        name: 'alice',
+        posting_json_metadata: JSON.stringify({
+          'banksia.io': { blog: { vault: { v: 1, enabled: true, product: 'alice/membership' } } }
+        })
+      }),
+      fetchHistory: async () => [[1, {
+        trx_id: 'tx-cap',
+        timestamp: '2026-11-29T05:00:00',
+        op: ['transfer', {
+          from: 'alice',
+          to: 'ausbitbank',
+          amount: '3.000 HBD',
+          memo: JSON.stringify({ product: 'ausbitbank/relay-service' })
+        }]
+      }]]
+    })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address()
+    try {
+      const response = await fetch('http://127.0.0.1:' + port + '/api/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ blog: 'alice' })
+      })
+      expect(response.status).toBe(409)
+      expect((await response.json()).error).toMatch(/at capacity/)
     } finally {
       await new Promise(resolve => server.close(resolve))
     }

@@ -48,7 +48,7 @@
                   </p>
                   <span class="relay-provider-pill">{{ provider.relay.relayAccount }}</span>
                   <p v-if="status" class="relay-provider-live">
-                    <span class="relay-provider-dot" :class="{ 'relay-provider-dot--warn': !(status.relay && status.relay.ok) }" aria-hidden="true"></span>
+                    <span class="relay-provider-dot" :class="{ 'relay-provider-dot--warn': !status.ok }" aria-hidden="true"></span>
                     {{ statusLabel }}
                   </p>
                 </div>
@@ -66,8 +66,9 @@
                   <div><dt>Capacity</dt><dd>{{ provider.relay.maxBlogs }} blog{{ provider.relay.maxBlogs === 1 ? '' : 's' }}</dd></div>
                   <div v-if="provider.relay.endpoint"><dt>Service</dt><dd><a :href="provider.relay.endpoint" target="_blank" rel="noopener noreferrer">{{ provider.relay.endpoint }}</a></dd></div>
                   <template v-if="status">
-                    <div><dt>Tenants</dt><dd>{{ status.tenants.active }} active<template v-if="status.tenants.suspended"> · {{ status.tenants.suspended }} suspended</template></dd></div>
-                    <div v-if="status.relay"><dt>Relay uptime</dt><dd>{{ relayUptime }} · v{{ status.relay.version }}</dd></div>
+                    <div><dt>Tenants</dt><dd>{{ status.tenants }}<template v-if="status.capacity.maxTenants"> / {{ status.capacity.maxTenants }} capacity</template></dd></div>
+                    <div><dt>Relay uptime</dt><dd>{{ relayUptime }} · v{{ status.version }}</dd></div>
+                    <div><dt>Relay resources</dt><dd>{{ Math.round(status.capacity.hp) }} HP · {{ status.capacity.maxRc ? compactRc(status.capacity.maxRc) + ' RC' : 'RC unavailable' }}</dd></div>
                   </template>
                 </dl>
 
@@ -524,8 +525,8 @@ import { productJsonLd } from 'src/services/hiveMarket'
 import { useHiveStore } from 'src/stores/hive'
 import { VAULT_RELAY_REPO_URL } from 'src/config/relay'
 import {
-  fetchRelayProviderStatus,
   isRelayProviderAvailable,
+  parseRelayAccountStatus,
   parseRelayProvider,
   relayProviderAuthorizePath,
   relayProviderBilling,
@@ -579,7 +580,7 @@ export default {
       return relayProviderStatusLabel(this.status)
     },
     relayUptime () {
-      const seconds = Number(this.status && this.status.relay && this.status.relay.uptimeSeconds) || 0
+      const seconds = Number(this.status && this.status.uptimeSeconds) || 0
       if (seconds < 3600) return Math.max(1, Math.round(seconds / 60)) + 'm'
       if (seconds < 86400) return Math.round(seconds / 3600) + 'h'
       return Math.round(seconds / 86400) + 'd'
@@ -610,7 +611,9 @@ export default {
           throw new Error('This relay listing is not currently accepting new creators.')
         }
         this.provider = provider
-        fetchRelayProviderStatus(provider).then(status => { this.status = status }).catch(() => {})
+        fetchAccount(provider.relay.relayAccount).then(account => {
+          this.status = parseRelayAccountStatus(account)
+        }).catch(() => {})
         try {
           this.providerAccount = await fetchAccount(provider.author)
         } catch {
@@ -628,6 +631,13 @@ export default {
       if (!this.canPay) return
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', this.operation])
       this.queued = true
+    },
+    compactRc (value) {
+      const number = Number(value) || 0
+      if (number >= 1e12) return (number / 1e12).toFixed(1) + 'T'
+      if (number >= 1e9) return (number / 1e9).toFixed(1) + 'B'
+      if (number >= 1e6) return (number / 1e6).toFixed(1) + 'M'
+      return String(Math.round(number))
     },
     shortDate (value) {
       if (!value) return '—'

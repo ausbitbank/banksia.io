@@ -278,43 +278,78 @@ export function buildRelayProviderProductOperation ({
   }]
 }
 
-/** Public status endpoint for a provider, derived from its upload URL. */
-export function relayProviderStatusUrl (provider) {
-  const upload = provider && provider.relay && provider.relay.uploadUrl
-  if (typeof upload !== 'string' || !/^https:\/\//.test(upload)) return ''
-  return upload.replace(/\/+$/, '') + '/api/status'
-}
-
-/** Fetch a provider's self-reported status. Returns null when unreachable. */
-export async function fetchRelayProviderStatus (provider, { fetchImpl = fetch, timeoutMs = 4000 } = {}) {
-  const url = relayProviderStatusUrl(provider)
-  if (!url) return null
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null
-  try {
-    const response = await fetchImpl(url, {
-      headers: { accept: 'application/json' },
-      signal: controller ? controller.signal : undefined
-    })
-    if (!response.ok) return null
-    const body = await response.json()
-    if (!body || typeof body !== 'object' || body.ok !== true) return null
-    return body
-  } catch {
-    return null
-  } finally {
-    if (timer) clearTimeout(timer)
+/**
+ * Read the relay account's self-published status from its on-chain posting
+ * metadata (`banksia.io.vault_relay`). The app never contacts the provider's
+ * URL; the relay account is the source of truth.
+ */
+export function parseRelayAccountStatus (account) {
+  if (!account || typeof account !== 'object') return null
+  let metadata = account.posting_json_metadata
+  if (typeof metadata === 'string') {
+    try { metadata = JSON.parse(metadata) } catch { return null }
+  }
+  if (!isPlainObject(metadata)) return null
+  const banksia = metadata['banksia.io']
+  if (!isPlainObject(banksia) || !isPlainObject(banksia.vault_relay)) return null
+  const status = banksia.vault_relay
+  if (status.v !== 1 || status.service !== 'banksia-vault-relay') return null
+  if (normalizeAccount(status.relay_account) !== normalizeAccount(account.name)) return null
+  const updated = Date.parse(String(status.updated_at || ''))
+  const started = Date.parse(String(status.started_at || ''))
+  if (!Number.isFinite(updated)) return null
+  const capacity = isPlainObject(status.capacity) ? status.capacity : {}
+  const tenants = Number(status.tenants)
+  const relays = Array.isArray(status.relays) ? status.relays : []
+  return {
+    v: 1,
+    relayAccount: normalizeAccount(status.relay_account),
+    portal: typeof status.portal === 'string' ? status.portal : '',
+    version: String(status.version || ''),
+    startedAt: Number.isFinite(started) ? new Date(started).toISOString() : '',
+    updatedAt: new Date(updated).toISOString(),
+    updatedAtMs: updated,
+    uptimeSeconds: Number(status.uptime_seconds) || 0,
+    tenants: Number.isFinite(tenants) ? tenants : relays.length,
+    capacity: {
+      maxTenants: Number(capacity.max_tenants) || 0,
+      hp: Number(capacity.hp) || 0,
+      maxRc: Number(capacity.max_rc) || 0,
+      rcPerDay: Number(capacity.rc_per_day) || 0,
+      bulletinCost: Number(capacity.bulletin_cost) || 0
+    },
+    relays,
+    ok: status.ok === true || (relays.length > 0 && relays.every(relay => relay && relay.ok === true)),
+    stale: false
   }
 }
 
-/** Short human summary for a provider status payload. */
-export function relayProviderStatusLabel (status) {
+export function relayStatusAge (status, now = Date.now()) {
+  if (!status || !Number.isFinite(status.updatedAtMs)) return Infinity
+  return Math.max(0, now - status.updatedAtMs)
+}
+
+export function relayStatusFresh (status, { now = Date.now(), maxAgeMs = 12 * 60 * 60 * 1000 } = {}) {
+  return relayStatusAge(status, now) <= maxAgeMs
+}
+
+function relativeAge (ms) {
+  const minutes = Math.round(ms / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return minutes + 'm ago'
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return hours + 'h ago'
+  return Math.round(hours / 24) + 'd ago'
+}
+
+/** Short human summary for a relay account status. */
+export function relayProviderStatusLabel (status, { now = Date.now(), maxAgeMs = 12 * 60 * 60 * 1000 } = {}) {
   if (!status) return ''
-  const tenants = Number(status.tenants?.active) || 0
-  const max = Number(status.capacity?.max) || 0
-  const capacity = max > 0 ? ' · ' + tenants + '/' + max + ' tenants' : ' · ' + tenants + ' tenants'
-  const suspended = Number(status.tenants?.suspended) || 0
-  const suffix = suspended > 0 ? ' · ' + suspended + ' suspended' : ''
-  if (!status.relay) return 'Portal online · relay offline' + capacity + suffix
-  return 'Live · relay healthy' + capacity + suffix
+  const age = relayStatusAge(status, now)
+  const tenants = Number(status.tenants) || 0
+  const max = Number(status.capacity.maxTenants) || 0
+  const capacity = max > 0 ? tenants + '/' + max + ' tenants' : tenants + ' tenants'
+  if (age > maxAgeMs) return 'Last report ' + relativeAge(age) + ' · ' + capacity
+  if (!status.ok) return 'Reported unhealthy ' + relativeAge(age) + ' · ' + capacity
+  return 'Live · ' + capacity + ' · updated ' + relativeAge(age)
 }

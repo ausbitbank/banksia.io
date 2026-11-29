@@ -16,6 +16,7 @@ import {
   isProduct,
   isToken,
   normalizeAccount,
+  estimateCapacity,
   openRelayBundle,
   readTenantStates,
   validateBundleEnvelope,
@@ -110,6 +111,42 @@ async function defaultFetchRelayHealth (url) {
   }
 }
 
+async function defaultFetchCapacity (node, account, { statusPublishMs = 6 * 60 * 60 * 1000 } = {}) {
+  const call = async (method, params) => {
+    const response = await fetch(node, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      signal: AbortSignal.timeout(15000)
+    })
+    if (!response.ok) throw new Error('Hive returned HTTP ' + response.status)
+    const body = await response.json()
+    if (body?.error) throw new Error(body.error.message || 'Hive request failed')
+    return body?.result
+  }
+  const [globals, accounts, rcRows, stats] = await Promise.all([
+    call('condenser_api.get_dynamic_global_properties', []),
+    call('condenser_api.get_accounts', [[account]]),
+    call('rc_api.find_rc_accounts', { accounts: [account] }),
+    call('rc_api.get_rc_stats', {})
+  ])
+  const row = (Array.isArray(accounts) && accounts[0]) || {}
+  const owned = Number(String(row.vesting_shares || '').split(' ')[0]) || 0
+  const received = Number(String(row.received_vesting_shares || '').split(' ')[0]) || 0
+  const delegated = Number(String(row.delegated_vesting_shares || '').split(' ')[0]) || 0
+  const vests = Math.max(0, owned + received - delegated)
+  const fund = Number(String(globals?.total_vesting_fund_hive || '').split(' ')[0]) || 0
+  const shares = Number(String(globals?.total_vesting_shares || '').split(' ')[0]) || 0
+  const hp = vests && fund && shares ? vests * (fund / shares) : 0
+  const rcList = Array.isArray(rcRows) ? rcRows : (Array.isArray(rcRows?.rc_accounts) ? rcRows.rc_accounts : [])
+  const maxRc = Number((rcList[0] && rcList[0].max_rc) || 0)
+  const commentCost = Number(stats?.rc_stats?.comment) || 0
+  return {
+    ...estimateCapacity({ maxRc, commentCost, statusPublishMs }),
+    hp: Math.round(hp * 10) / 10
+  }
+}
+
 async function defaultFetchAccount (node, account) {
   const response = await fetch(node, {
     method: 'POST',
@@ -156,13 +193,15 @@ export function createPortalServer ({
   hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog',
   origin = process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev',
   relayAdminUrl = process.env.PORTAL_RELAY_ADMIN_URL || 'http://relay:8789',
-  maxTenants = Number(process.env.PORTAL_MAX_TENANTS) || 25,
+  maxTenants = Number(process.env.PORTAL_MAX_TENANTS) || 0,
+  statusPublishMs = Number(process.env.PORTAL_STATUS_PUBLISH_MS) || 6 * 60 * 60 * 1000,
   version = process.env.PORTAL_VERSION || '0.1.0',
   allowedOrigins = (process.env.PORTAL_ALLOWED_ORIGINS ||
     'https://banksia.io,https://www.banksia.io,http://localhost:8080,http://127.0.0.1:8080')
     .split(',').map(value => value.trim()).filter(Boolean),
   logger = console,
   fetchRelayHealth = defaultFetchRelayHealth,
+  fetchCapacity = defaultFetchCapacity,
   fetchAccount = defaultFetchAccount,
   fetchHistory = defaultFetchHistory
 } = {}) {
@@ -170,6 +209,23 @@ export function createPortalServer ({
   const limits = new Map()
   const startedAt = Date.now()
   let statusCache = { at: 0, body: null }
+  let capacityCache = { at: 0, account: '', body: null }
+
+  const capacityFor = async () => {
+    if (capacityCache.body && Date.now() - capacityCache.at < 60_000 && capacityCache.account === relayAccount) {
+      return capacityCache.body
+    }
+    let capacity = null
+    try {
+      capacity = await fetchCapacity(hiveNode, relayAccount, { statusPublishMs })
+    } catch {
+      capacity = null
+    }
+    const body = capacity || { maxTenants: 0, maxRc: 0, rcPerDay: 0, bulletinCost: 0 }
+    if (maxTenants > 0) body.maxTenants = Math.min(body.maxTenants, maxTenants)
+    capacityCache = { at: Date.now(), account: relayAccount, body }
+    return body
+  }
 
   return createServer(async (request, response) => {
     const ip = String(request.headers['cf-connecting-ip'] || request.socket.remoteAddress || '')
@@ -216,6 +272,7 @@ export function createPortalServer ({
         const active = states.filter(state => state.status !== 'suspended').length
         const overdue = states.filter(state => state.status === 'overdue').length
         const suspended = states.filter(state => state.status === 'suspended').length
+        const capacity = await capacityFor()
         let relay = null
         try {
           relay = await fetchRelayHealth(relayAdminUrl)
@@ -230,7 +287,14 @@ export function createPortalServer ({
           relayAccount,
           uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
           tenants: { total: states.length, active, overdue, suspended },
-          capacity: { max: Math.max(0, maxTenants), used: active },
+          capacity: {
+            max: Math.max(0, capacity.maxTenants),
+            used: active,
+            hp: capacity.hp || 0,
+            maxRc: capacity.maxRc || 0,
+            rcPerDay: capacity.rcPerDay || 0,
+            bulletinCost: capacity.bulletinCost || 0
+          },
           relay,
           product,
           price: minAmount > 0 ? minAmount.toFixed(3) + ' HBD' : '',
@@ -309,6 +373,15 @@ export function createPortalServer ({
           : ''
         if (!blogVault || blogVault.enabled !== true || !isProduct(blogProduct)) {
           return fail(response, 409, 'Enable Vault and publish a membership product for your blog first.')
+        }
+        const capacity = await capacityFor()
+        if (capacity.maxTenants > 0) {
+          const states = await readTenantStates(root)
+          const active = states.filter(state => state.status !== 'suspended').length
+          const already = states.some(state => normalizeAccount(state.blog) === blog)
+          if (!already && active >= capacity.maxTenants) {
+            return fail(response, 409, 'This relay is at capacity right now. Try again after it adds resources.')
+          }
         }
         const claimPath = join(root, 'claims', payment.txid + '.json')
         try {

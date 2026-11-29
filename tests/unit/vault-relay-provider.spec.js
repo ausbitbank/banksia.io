@@ -3,11 +3,10 @@ import {
   buildRelayProviderProductOperation,
   isRelayProviderAvailable,
   parseRelayProvider,
-  fetchRelayProviderStatus,
+  parseRelayAccountStatus,
   relayProviderAuthorizePath,
   relayProviderBilling,
-  relayProviderStatusLabel,
-  relayProviderStatusUrl
+  relayProviderStatusLabel
 } from '../../src/services/vaultRelayProvider'
 
 function providerPost () {
@@ -104,27 +103,39 @@ describe('relay provider listings', () => {
     )
   })
 
-  it('derives and fetches a provider status endpoint', async () => {
-    const provider = {
-      author: 'relayco',
-      relay: { uploadUrl: 'https://relay.example.com' }
-    }
-    expect(relayProviderStatusUrl(provider)).toBe('https://relay.example.com/api/status')
-    const status = await fetchRelayProviderStatus(provider, {
-      fetchImpl: async () => ({
-        ok: true,
-        json: async () => ({
-          ok: true,
-          relay: { ok: true, version: '0.2.0' },
-          tenants: { active: 3, overdue: 0, suspended: 0 },
-          capacity: { max: 25, used: 3 }
-        })
+  it('reads the relay status from the relay account metadata', () => {
+    const status = parseRelayAccountStatus({
+      name: 'ausbit-relay',
+      posting_json_metadata: JSON.stringify({
+        'banksia.io': {
+          vault_relay: {
+            v: 1,
+            service: 'banksia-vault-relay',
+            relay_account: 'ausbit-relay',
+            portal: 'https://relay.ausbit.dev',
+            version: '0.2.0-rc.6',
+            started_at: '2026-11-29T00:00:00.000Z',
+            updated_at: '2026-11-29T06:00:00.000Z',
+            uptime_seconds: 21600,
+            tenants: 3,
+            capacity: { max_tenants: 7, hp: 52.4, max_rc: 85000000000 },
+            relays: [{ blog: 'alice', ok: true }]
+          }
+        }
       })
     })
-    expect(relayProviderStatusLabel(status)).toBe('Live · relay healthy · 3/25 tenants')
-    expect(await fetchRelayProviderStatus(provider, {
-      fetchImpl: async () => ({ ok: false })
-    })).toBeNull()
+    expect(status).toMatchObject({
+      relayAccount: 'ausbit-relay',
+      portal: 'https://relay.ausbit.dev',
+      tenants: 3,
+      ok: true,
+      capacity: { maxTenants: 7, hp: 52.4 }
+    })
+    expect(relayProviderStatusLabel(status, { now: Date.parse('2026-11-29T06:05:00.000Z') }))
+      .toBe('Live · 3/7 tenants · updated 5m ago')
+    expect(relayProviderStatusLabel(status, { now: Date.parse('2026-11-30T06:05:00.000Z') }))
+      .toBe('Last report 1d ago · 3/7 tenants')
+    expect(parseRelayAccountStatus({ name: 'other-relay', posting_json_metadata: '{}' })).toBeNull()
   })
 
   it('carries the provider upload URL into the creator handoff', () => {

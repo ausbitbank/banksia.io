@@ -286,8 +286,14 @@ Use a test blog you control:
 
 ## 11. Live status
 
-`GET /api/status` is a public, CORS-enabled summary for the relay directory and
-the provider page:
+The relay also writes a snapshot into its own on-chain posting metadata, at
+`posting_json_metadata["banksia.io"].vault_relay`. The Banksia directory reads
+that account field; it never contacts the provider URL. The snapshot refreshes
+every six hours (`statusPublishMs` in `relay.config.json`) and reserves its own
+RC cost in the capacity estimate.
+
+`GET /api/status` remains a CORS-enabled summary for operators and the portal
+page:
 
 ```json
 {
@@ -306,8 +312,10 @@ The portal reads the relay admin `/health` over the compose network and the
 tenant states written by the worker. It caches for 10 seconds and still answers
 when the relay is down (`relay: null`).
 
-`PORTAL_MAX_TENANTS` sets the advertised capacity. Keep it aligned with the
-listing's `max_blogs`.
+Capacity is derived from the relay account's current `max_rc`, so stake and
+delegations raise it automatically. `PORTAL_MAX_TENANTS` is an optional ceiling
+(0 means no ceiling). The claim endpoint refuses a new tenant when the active
+count reaches the derived capacity.
 
 ## 12. Payment checks and suspension
 
@@ -322,6 +330,8 @@ The worker audits tenants every six hours (`AUDIT_MS`):
   relay restarts. The bundle and passphrase stay on disk.
 - A fresh payment restores the tenant automatically from the stored bundle, so
   the creator does not upload again.
+- The same derived capacity gates new claims, so a full relay asks the creator
+  to retry once the operator adds HP or delegations.
 
 The creator-facing claim endpoint still issues a token for a new upload; a
 creator who pays after suspension can also just click **Send bundle to relay**.
