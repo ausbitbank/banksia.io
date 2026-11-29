@@ -108,6 +108,28 @@ Local, 2026-11-28:
   on master. The Vault UX changes add no Vault chunk to the measured non-premium
   post route.
 
+## Deploy status
+
+The clean release candidate at `9dc4947` was built and prerendered in
+`/home/a/.local/share/opencode/worktree/d54f29/vault-rc` on 2026-11-29. A
+production SPA deploy was attempted from that worktree and stopped **before
+activation** in `check-nginx-host.sh`:
+
+```text
+error: vhost is missing the normalized $uri trailing-slash rule
+```
+
+The live SPA remains at `20261128T182912Z-d1fa52846ff1`; `verify:deploy` still
+passes. The blocker is the nginx vhost sync from the origin-metadata migration,
+not the Vault build. Applying it needs a sudo password:
+
+```bash
+bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply
+./scripts/deploy.sh
+```
+
+Run those from a privileged session, then repeat the two-account smoke.
+
 ## Remaining work
 
 - Custom domains remain read-only for premium reads; the apex link is explicit.
