@@ -15,6 +15,7 @@ import {
 } from '../src/services/vaultGrant.js'
 import { buildVaultProductMetadata } from '../src/services/vaultProduct.js'
 import { buildVaultShardedBulletin, planShardUpdates } from '../src/services/vaultBulletin.js'
+import { VAULT_STORAGE_PREFIX, createCreatorVault, encryptVault } from '../src/services/vaultKeys.js'
 
 // The production build registers a service worker on loopback. Its navigation
 // fallback can answer the same-origin requests before Playwright's route mock,
@@ -32,6 +33,7 @@ const PREMIUM_TEXT = 'Members-only secret: the orchid blooms at midnight, and on
 const PREMIUM_TOKEN = 'orchid blooms at midnight'
 const EXPIRES = '2026-12-27T12:00:00Z'
 const BULLETIN_PERMLINK = 'vault-2026-11-1'
+const CREATOR_PASSPHRASE = 'correct horse battery staple'
 
 const VAULT_SETTINGS = {
   v: 1,
@@ -102,6 +104,16 @@ async function makeVaultFixture ({ tamperCiphertext = false } = {}) {
   const ringKey = randomKey()
   const keyring = { [KID]: contentKey }
 
+  // A real creator vault whose period key matches the fixture ciphertext, so
+  // edit-prefill tests can unlock it in the page.
+  const creatorVault = await createCreatorVault({
+    account: BLOG,
+    passphrase: CREATOR_PASSPHRASE,
+    now: new Date('2026-11-27T09:00:00Z')
+  })
+  creatorVault.keyring[KID] = contentKey
+  const creatorEnvelope = await encryptVault(creatorVault, CREATOR_PASSPHRASE)
+
   const encrypted = await encryptPayload(PREMIUM_TEXT, contentKey, {
     blog: BLOG,
     permlink: 'members-post',
@@ -167,6 +179,8 @@ async function makeVaultFixture ({ tamperCiphertext = false } = {}) {
     vaultMetadata,
     premiumPost,
     productPost,
+    creatorEnvelope,
+    creatorVault,
     account: accountFor(postingKey)
   }
 }
@@ -945,4 +959,35 @@ test('composer exposes the membership marker, lock controls and size meter', asy
   const body = await page.getByLabel('Post body in Markdown').inputValue()
   expect(body).toContain('<!--banksia:vault-->')
   expect(body).toContain(PREMIUM_TOKEN)
+})
+
+test('editing a premium post loads the decrypted members-only text after unlock', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  loginAs(page, 'alice', 'keychain')
+  await page.addInitScript(({ key, envelope }) => {
+    localStorage.setItem(key, envelope)
+  }, {
+    key: VAULT_STORAGE_PREFIX + BLOG,
+    envelope: JSON.stringify(fixture.creatorEnvelope)
+  })
+  await mockHive(page, state)
+
+  await page.goto('/compose?edit=@' + BLOG + '/members-post', { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  await expect(page.getByText(/encrypted members-only content/i)).toBeVisible()
+  const lockedBody = await page.getByLabel('Post body in Markdown').inputValue()
+  expect(lockedBody).toContain('<!--banksia:vault-->')
+  expect(lockedBody).not.toContain(PREMIUM_TEXT)
+
+  await page.getByLabel('Vault passphrase').fill(CREATOR_PASSPHRASE)
+  await page.getByRole('button', { name: 'Unlock vault' }).click()
+  await expect(page.locator('.compose-vault__status')).toContainText('Vault unlocked')
+
+  await expect.poll(async () => page.getByLabel('Post body in Markdown').inputValue())
+    .toContain(PREMIUM_TEXT)
+  const body = await page.getByLabel('Post body in Markdown').inputValue()
+  expect(body).toContain(TEASER)
+  expect(body.indexOf('<!--banksia:vault-->')).toBeLessThan(body.indexOf(PREMIUM_TEXT))
 })

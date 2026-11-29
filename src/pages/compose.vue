@@ -318,6 +318,7 @@
                   <q-icon :name="vaultUnlocked ? 'lock_open' : 'lock'" size="16px" aria-hidden="true" />
                   <span>{{ vaultUnlocked ? 'Vault unlocked for ' + vaultKid : 'Vault locked — unlock to encrypt this post.' }}</span>
                 </div>
+                <p v-if="vaultEditPrefillHint" class="compose-hint" role="status">{{ vaultEditPrefillHint }}</p>
                 <div v-if="!vaultUnlocked" class="compose-vault__unlock">
                   <q-input
                     v-model="vaultPassphrase"
@@ -3703,8 +3704,10 @@ import {
 } from 'src/services/productDraft'
 import { isOnline } from 'src/services/connectivity'
 import {
+  decryptVaultForEdit,
   describeVaultSize,
   hasVaultMarker,
+  joinVaultEditBody,
   normalizeVaultDraft,
   premiumMediaWarning,
   prepareVaultPublish,
@@ -3713,6 +3716,7 @@ import {
   vaultMetadataForEdit
 } from 'src/services/vaultCompose'
 import { insertVaultMarker, joinVaultBody, MAX_BODY_BYTES, removeVaultMarker, VAULT_MARKER } from 'src/services/vaultPayload'
+import { loadVaultParts } from 'src/services/vaultUnlock'
 import {
   currentVaultKid,
   getCreatorVault,
@@ -3871,6 +3875,8 @@ export default {
       vaultPreviewOpen: false,
       vaultPreviewBody: '',
       vaultPreviewInfo: null,
+      vaultEditPrefillKey: '',
+      vaultEditPrefillState: '',
       settingsOpen: false,
       helpOpen: false,
       fullscreenEditor: false,
@@ -4040,6 +4046,17 @@ export default {
     },
     vaultMediaWarning () {
       return this.vaultDraft.enabled && premiumMediaWarning(this.vaultSplit.premiumBody)
+    },
+    vaultEditPrefillHint () {
+      if (!this.draft || !this.draft.editing || !this.vaultDraft.enabled) return ''
+      if (this.vaultEditPrefillState === 'loading') return 'Decrypting members-only content…'
+      if (this.vaultEditPrefillState === 'locked') {
+        return 'This post has encrypted members-only content. Unlock the vault to load and edit it; leaving it locked keeps the existing section unchanged.'
+      }
+      if (this.vaultEditPrefillState === 'failed') {
+        return 'The encrypted section could not be decrypted with this vault. You can still edit the public teaser; the existing members-only section stays unchanged.'
+      }
+      return ''
     },
     countdownLocal: {
       get () {
@@ -4699,6 +4716,7 @@ export default {
       this.vaultUnlocking = true
       try {
         await this.ensureVaultUnlocked()
+        await this.hydrateVaultEditPlaintext()
         this.$q.notify({
           type: 'positive',
           message: 'Vault unlocked',
@@ -4709,6 +4727,63 @@ export default {
       } finally {
         this.vaultUnlocking = false
       }
+    },
+    /** The `banksia_vault` block of the post this draft is editing, if any. */
+    vaultEditPayloadMetadata () {
+      const editing = this.draft && this.draft.editing
+      const previous = editing && editing.previousMetadata
+      const metadata = previous && previous.banksia_vault
+      return metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : null
+    },
+    /**
+     * Pull the decrypted members-only text back into the editor.
+     *
+     * The published body stops at the lock marker, so an edit starts with only
+     * the teaser. When the creator's vault is unlocked we append the plaintext
+     * after the marker; when it is locked we leave the body alone and the
+     * publish path preserves the existing ciphertext.
+     */
+    async hydrateVaultEditPlaintext () {
+      const draft = this.draft
+      const editing = draft && draft.editing
+      if (!editing || !this.loggedInUser) return
+      if (!this.vaultEditPayloadMetadata()) return
+
+      const key = editing.author + '/' + editing.permlink
+      if (this.vaultEditPrefillKey === key && this.vaultEditPrefillState === 'loaded') return
+      // Never overwrite text the writer already typed after the marker.
+      if (this.vaultSplit.premiumBody.trim()) {
+        this.vaultEditPrefillKey = key
+        this.vaultEditPrefillState = 'loaded'
+        return
+      }
+
+      const vault = getCreatorVault(this.loggedInUser)
+      if (!vault) {
+        this.vaultEditPrefillState = 'locked'
+        return
+      }
+
+      this.vaultEditPrefillState = 'loading'
+      const plaintext = await decryptVaultForEdit({
+        account: this.loggedInUser,
+        permlink: editing.permlink,
+        metadata: editing.previousMetadata,
+        vault,
+        loadParts: loadVaultParts
+      })
+      // The writer may have switched drafts while a large payload was fetching.
+      if (this.draft !== draft) return
+      if (typeof plaintext !== 'string') {
+        this.vaultEditPrefillKey = key
+        this.vaultEditPrefillState = 'failed'
+        return
+      }
+      if (!this.vaultSplit.premiumBody.trim()) {
+        this.draft.body = joinVaultEditBody(this.draft.body, plaintext)
+      }
+      this.vaultEditPrefillKey = key
+      this.vaultEditPrefillState = 'loaded'
     },
     setVaultEnabled (value) {
       this.vaultEnabled = value === true
@@ -5982,6 +6057,7 @@ export default {
         })
         this.setActiveDraft(draft)
         this.mode = 'write'
+        await this.hydrateVaultEditPlaintext()
       } catch (error) {
         console.error('Failed to load post for editing', error)
         this.$q.notify({ type: 'negative', message: 'Could not load that post', caption: error.message })
@@ -6004,6 +6080,8 @@ export default {
       this.uploadAbort = null
       this.uploadRunCancelled = false
       this.uploadError = ''
+      this.vaultEditPrefillKey = ''
+      this.vaultEditPrefillState = ''
       this.mode = 'write'
       this.previewBody = this.vaultPublicPreviewBody(this.draft.body)
       if (this.previewTimer) {

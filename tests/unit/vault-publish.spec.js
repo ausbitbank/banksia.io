@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildVaultPaywall,
+  decryptVaultForEdit,
   describeVaultSize,
   hasVaultMarker,
+  joinVaultEditBody,
   normalizeVaultDraft,
   premiumMediaWarning,
   prepareVaultPublish,
@@ -13,10 +15,11 @@ import {
 import {
   INLINE_CIPHERTEXT_MAX,
   VAULT_MARKER,
+  chunkVaultPayload,
   decryptVaultParts,
   parseVaultMetadata
 } from '../../src/services/vaultPayload'
-import { decryptPayload } from '../../src/services/vaultCrypto'
+import { decryptPayload, sha256Hex } from '../../src/services/vaultCrypto'
 import { createCreatorVault } from '../../src/services/vaultKeys'
 import { creatorContentKey, currentVaultKid } from '../../src/services/vaultSession'
 import {
@@ -506,6 +509,182 @@ describe('vaultMetadataForEdit', () => {
       now: NOW
     })
     expect(result).toBe(original.vaultMetadata)
+  })
+})
+
+describe('decryptVaultForEdit', () => {
+  it('returns the premium plaintext for an unlocked creator vault', async () => {
+    const vault = await makeVault()
+    const prepared = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      draft: sectionDraft('The members-only orchid notes.'),
+      vault,
+      settings: SETTINGS,
+      now: NOW
+    })
+    const plaintext = await decryptVaultForEdit({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      metadata: { banksia_vault: prepared.vaultMetadata },
+      vault
+    })
+    expect(plaintext).toBe('The members-only orchid notes.')
+  })
+
+  it('returns null when the payload is tampered with or the key is missing', async () => {
+    const vault = await makeVault()
+    const prepared = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      draft: sectionDraft('A protected paragraph.'),
+      vault,
+      settings: SETTINGS,
+      now: NOW
+    })
+    const tampered = { ...prepared.vaultMetadata, bytes: 1 }
+    expect(await decryptVaultForEdit({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      metadata: { banksia_vault: tampered },
+      vault
+    })).toBeNull()
+
+    expect(await decryptVaultForEdit({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      metadata: { banksia_vault: prepared.vaultMetadata },
+      vault: { keyring: {} }
+    })).toBeNull()
+  })
+
+  it('loads companion-comment parts through the injected fetch', async () => {
+    const vault = await makeVault()
+    const kid = currentVaultKid(NOW)
+    const header = headerFor(kid)
+    const key = creatorContentKey(vault, kid)
+    const chunks = await chunkVaultPayload('x'.repeat(40), key, header, { chunkSize: 10 })
+    const vaultMetadata = {
+      v: 1,
+      mode: 'section',
+      alg: 'A256GCM',
+      kid,
+      parts: ['post-vault-1', 'post-vault-2', 'post-vault-3', 'post-vault-4'],
+      hash: 'sha256:' + await sha256Hex('x'.repeat(40)),
+      bytes: 40
+    }
+    let calls = 0
+    const plaintext = await decryptVaultForEdit({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      metadata: { banksia_vault: vaultMetadata },
+      vault,
+      loadParts: async () => {
+        calls += 1
+        return chunks
+      }
+    })
+    expect(calls).toBe(1)
+    expect(plaintext).toBe('x'.repeat(40))
+  })
+
+  it('frames the decrypted text after the lock marker for the editor', () => {
+    expect(joinVaultEditBody('Public teaser\n\n' + VAULT_MARKER, 'Members only'))
+      .toBe('Public teaser\n\n' + VAULT_MARKER + 'Members only')
+    expect(joinVaultEditBody('Public teaser', 'Members only'))
+      .toBe('Public teaser' + VAULT_MARKER + 'Members only')
+  })
+
+  it('keeps a whole-post teaser when the edit preserves the ciphertext', async () => {
+    const vault = await makeVault()
+    const original = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: 'whole-post-edit',
+      draft: { title: 'W', body: 'The locked body', vault: { enabled: true, mode: 'post' } },
+      vault,
+      settings: SETTINGS,
+      now: NOW
+    })
+    const decision = await vaultMetadataForEdit({
+      draft: {
+        title: 'W',
+        body: 'A newly written public teaser',
+        tags: ['hive'],
+        vault: { enabled: true, mode: 'post' },
+        editing: { author: ACCOUNT, permlink: 'whole-post-edit' }
+      },
+      previousMetadata: { banksia_vault: original.vaultMetadata },
+      vault,
+      settings: SETTINGS,
+      account: ACCOUNT,
+      permlink: 'whole-post-edit',
+      now: NOW,
+      withDetails: true
+    })
+    expect(decision.publicBody).toBe('A newly written public teaser')
+
+    const item = postQueueItem({
+      username: ACCOUNT,
+      draft: {
+        title: 'W',
+        body: decision.publicBody,
+        tags: ['hive'],
+        vault: { enabled: true, mode: 'post' },
+        editing: { author: ACCOUNT, permlink: 'whole-post-edit' }
+      },
+      permlink: 'whole-post-edit',
+      previousMetadata: { banksia_vault: original.vaultMetadata },
+      commentOptions: false,
+      vaultMetadata: decision.vaultMetadata
+    })
+    expect(item[2][1].body).toBe('A newly written public teaser')
+  })
+
+  it('strips prefilled plaintext again when an edited section is republished', async () => {
+    const vault = await makeVault()
+    const prepared = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      draft: sectionDraft('Still secret'),
+      vault,
+      settings: SETTINGS,
+      now: NOW
+    })
+    const prefilled = joinVaultEditBody('Public teaser\n\n' + VAULT_MARKER, 'Still secret')
+    const decision = await vaultMetadataForEdit({
+      draft: {
+        title: 'A members post',
+        body: prefilled,
+        tags: ['hive'],
+        vault: { enabled: true, mode: 'section' },
+        editing: { author: ACCOUNT, permlink: PERMLINK }
+      },
+      previousMetadata: { banksia_vault: prepared.vaultMetadata },
+      vault,
+      settings: SETTINGS,
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      now: NOW,
+      withDetails: true
+    })
+    expect(decision.unchanged).toBe(true)
+
+    const operation = buildPostOperation({
+      username: ACCOUNT,
+      draft: {
+        title: 'A members post',
+        body: decision.publicBody,
+        tags: ['hive'],
+        vault: { enabled: true, mode: 'section' },
+        editing: { author: ACCOUNT, permlink: PERMLINK }
+      },
+      permlink: PERMLINK,
+      previousMetadata: { banksia_vault: prepared.vaultMetadata },
+      commentOptions: false,
+      vaultMetadata: decision.vaultMetadata
+    })
+    expect(operation[1].body).toBe('Public teaser\n\n' + VAULT_MARKER)
+    expect(operation[1].body).not.toContain('Still secret')
   })
 })
 

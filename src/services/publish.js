@@ -286,13 +286,17 @@ export function buildPostMetadata (draft, { vaultMetadata } = {}) {
 }
 
 /** Drop hidden Vault payload text before a body reaches the chain. */
-function vaultPublicBodyForPublish (body, vaultMetadata) {
+function vaultPublicBodyForPublish (body, vaultMetadata, draft) {
   if (!vaultMetadata || typeof vaultMetadata !== 'object' || Array.isArray(vaultMetadata)) return body
   const source = String(body || '')
   const marker = '<!--banksia:vault-->'
   const index = source.indexOf(marker)
   if (index !== -1) return source.slice(0, index + marker.length)
-  return vaultMetadata.mode === 'post' ? '' : source
+  // A whole-post payload normally has an empty public body. On an edit the
+  // editor has already resolved the public teaser, so preserve it instead of
+  // erasing the post while the ciphertext stays unchanged.
+  if (vaultMetadata.mode === 'post') return draft && draft.editing ? source : ''
+  return source
 }
 
 /** Drop the keys this composer owns before merging in a fresh set. */
@@ -381,7 +385,7 @@ export function buildPostOperation ({ username, draft, permlink, now = new Date(
     author,
     permlink: postPermlink,
     title: isComment ? '' : String(draft && draft.title || '').trim(),
-    body: isComment ? String(draft && draft.body || '') : vaultPublicBodyForPublish(draft && draft.body, vaultMetadata),
+    body: isComment ? String(draft && draft.body || '') : vaultPublicBodyForPublish(draft && draft.body, vaultMetadata, draft),
     json_metadata: JSON.stringify(metadata)
   }
 

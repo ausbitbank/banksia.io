@@ -14,11 +14,12 @@ import {
   buildVaultMetadata,
   chooseVaultTransport,
   chunkVaultPayload,
+  decryptVaultParts,
   estimateCiphertextLength,
   joinVaultBody,
   splitVaultBody
 } from './vaultPayload'
-import { encryptPayload, sha256Hex } from './vaultCrypto'
+import { decryptPayload, encryptPayload, sha256Base64Url, sha256Hex } from './vaultCrypto'
 import { creatorContentKey, currentVaultKid } from './vaultSession'
 
 const MODES = new Set(['section', 'post'])
@@ -344,6 +345,86 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
   }
 }
 
+/**
+ * True when a stored payload hash matches the plaintext.
+ *
+ * Readers accept both `sha256:<hex>` (which this app writes) and the base64url
+ * digest, so an edit must accept both too. Otherwise a post written by another
+ * Vault client would be needlessly re-encrypted on every edit.
+ */
+async function payloadHashMatches (hash, plaintext) {
+  if (typeof hash !== 'string' || !hash) return false
+  const expected = hash.startsWith('sha256:') ? hash.slice('sha256:'.length).toLowerCase() : hash
+  if (expected === await sha256Hex(plaintext)) return true
+  return expected === await sha256Base64Url(plaintext)
+}
+
+/**
+ * Merge decrypted premium text back into a body for the editor.
+ *
+ * Both modes use an explicit marker in the editor so the writer sees where the
+ * public teaser ends. `prepareVaultPublish` removes it from a whole-post
+ * payload again, so the on-chain shape does not change.
+ */
+export function joinVaultEditBody (body, premiumBody) {
+  const source = asString(body)
+  const index = source.indexOf(VAULT_MARKER)
+  const publicBody = index === -1 ? source : source.slice(0, index)
+  return joinVaultBody(publicBody, 'section') + asString(premiumBody)
+}
+
+/**
+ * Decrypt the members-only payload of a post that is being edited.
+ *
+ * Returns the plaintext when the unlocked creator vault holds the content key
+ * and the payload verifies, otherwise `null`. A failure never throws: the
+ * editor stays locked and can still preserve the previous ciphertext on a
+ * teaser-only edit.
+ */
+export async function decryptVaultForEdit ({
+  account,
+  permlink,
+  metadata,
+  vault,
+  loadParts = null
+} = {}) {
+  const blog = normalizeAccount(account)
+  if (!ACCOUNT_RE.test(blog)) return null
+  if (typeof permlink !== 'string' || !permlink) return null
+  const previous = metadata &&
+    typeof metadata === 'object' &&
+    metadata.banksia_vault &&
+    typeof metadata.banksia_vault === 'object' &&
+    !Array.isArray(metadata.banksia_vault)
+    ? metadata.banksia_vault
+    : null
+  if (!previous) return null
+
+  const kid = typeof previous.kid === 'string' ? previous.kid : ''
+  const key = creatorContentKey(vault, kid)
+  if (!key) return null
+  const header = { blog, permlink, kid, mode: normalizeMode(previous.mode) }
+
+  try {
+    let plaintext
+    if (Array.isArray(previous.parts) && previous.parts.length) {
+      if (typeof loadParts !== 'function') return null
+      const parts = await loadParts({ blog, metadata: previous })
+      if (!Array.isArray(parts) || parts.length !== previous.parts.length) return null
+      plaintext = await decryptVaultParts(parts, key, header)
+    } else {
+      plaintext = await decryptPayload(previous, key, header)
+    }
+
+    if (Number.isInteger(previous.bytes) && utf8ByteLength(plaintext) !== previous.bytes) return null
+    if (typeof previous.hash === 'string' && previous.hash &&
+      !await payloadHashMatches(previous.hash, plaintext)) return null
+    return plaintext
+  } catch {
+    return null
+  }
+}
+
 async function premiumUnchanged (draft, previous, vaultDraft, split) {
   if (!previous || previous.mode !== vaultDraft.mode) return false
   const requestedKid = draft && draft.vault && typeof draft.vault.kid === 'string'
@@ -355,8 +436,7 @@ async function premiumUnchanged (draft, previous, vaultDraft, split) {
   // previous ciphertext instead of re-encrypting the teaser.
   if (draft && draft.editing && vaultDraft.mode === 'post' && !split.hasMarker) return true
   if (!split.premiumBody.trim()) return true
-  const digest = 'sha256:' + await sha256Hex(split.premiumBody)
-  return digest === previous.hash
+  return payloadHashMatches(previous.hash, split.premiumBody)
 }
 
 /**
@@ -390,9 +470,14 @@ export async function vaultMetadataForEdit ({
   const split = vaultDraftSplit({ body: draft && draft.body, mode: vaultDraft.mode })
   if (await premiumUnchanged(draft, previous, vaultDraft, split)) {
     if (!withDetails) return previous
+    // Whole-post edits load the published teaser with no marker, so the draft
+    // body itself is the public part. Section edits keep the marker.
+    const publicBody = vaultDraft.mode === 'section'
+      ? joinVaultBody(split.publicBody, 'section')
+      : (split.hasMarker ? split.publicBody : asString(draft && draft.body))
     return {
       unchanged: true,
-      publicBody: asString(draft && draft.body),
+      publicBody,
       vaultMetadata: previous,
       companions: [],
       plaintextBytes: Number.isInteger(previous.bytes) ? previous.bytes : 0,

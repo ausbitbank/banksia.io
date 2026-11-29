@@ -376,9 +376,11 @@ items remain.
 - **Rotation is manual.** The dashboard's Rotate action creates the next
   period's `K_kid`/`K_ring`; publishing fails if the current period's content key
   is missing. There is no scheduled rotation.
-- **No post-edit plaintext prefill.** Editing a premium post loads the public
-  body only; the creator cannot see or edit the encrypted payload in the editor.
-  An unchanged premium hash preserves the old ciphertext.
+- **Post-edit plaintext prefill.** Editing a premium post appends the decrypted
+  members-only text after the lock marker when the creator's vault is unlocked,
+  so the payload can be seen and edited. If the vault stays locked or decryption
+  fails, only the public teaser is shown; an unchanged premium hash preserves
+  the old ciphertext.
 - **Companion parts are namespaced per post** (`<post>-vault-N`), not the bare
   `vault-payload-N` sketched in the research doc.
 - **The product author must equal the blog account.** A product published by a
