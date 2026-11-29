@@ -59,6 +59,7 @@ services:
       PORTAL_PRODUCT: ausbitbank/relay-service
       PORTAL_MIN_AMOUNT: "3.000"
       PORTAL_HIVE_NODE: https://api.hive.blog
+      PORTAL_HISTORY_PAGES: "5"
     volumes:
       - ./data:/data
     ports:

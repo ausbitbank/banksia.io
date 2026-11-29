@@ -278,6 +278,57 @@ describe('relay portal server', () => {
     }
   })
 
+  it('pages back through provider history to find an older payment', async () => {
+    const root = await tempDir()
+    await ensurePortalDirs(root)
+    const starts = []
+    const server = createPortalServer({
+      dataDir: root,
+      relayAccount: 'ausbit-relay',
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 3,
+      historyPages: 3,
+      origin: 'https://relay.ausbit.dev',
+      logger: { info: vi.fn(), error: vi.fn() },
+      fetchAccount: async () => ({
+        name: 'alice',
+        posting_json_metadata: JSON.stringify({
+          'banksia.io': { blog: { vault: { v: 1, enabled: true, product: 'alice/membership' } } }
+        })
+      }),
+      fetchHistory: async (_node, _account, _limit, start) => {
+        starts.push(start)
+        if (starts.length === 1) {
+          return [[900, { trx_id: 'older', op: ['vote', { author: 'alice' }] }]]
+        }
+        return [[10, {
+          trx_id: 'tx-claim-old',
+          timestamp: '2026-11-20T05:00:00',
+          op: ['transfer', {
+            from: 'alice',
+            to: 'ausbitbank',
+            amount: '3.000 HBD',
+            memo: JSON.stringify({ product: 'ausbitbank/relay-service' })
+          }]
+        }]]
+      }
+    })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address()
+    try {
+      const response = await fetch('http://127.0.0.1:' + port + '/api/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ blog: 'alice' })
+      })
+      expect(response.status).toBe(200)
+      expect(starts).toEqual([-1, 899])
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
   it('accepts one upload for a valid token and writes it to the inbox', async () => {
     const root = await tempDir()
     await ensurePortalDirs(root)

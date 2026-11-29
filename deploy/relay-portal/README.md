@@ -233,6 +233,10 @@ The portal matches `PORTAL_PROVIDER` / `PORTAL_PRODUCT` and requires at least
 `PORTAL_MIN_AMOUNT` HBD. Keep those in `docker-compose.yml` aligned with the
 provider listing and price.
 
+`PORTAL_HISTORY_PAGES` is how many 1000-entry pages of provider history the
+claim endpoint scans (default 5). Raise it if the provider is very active and
+creators wait longer than that to claim.
+
 `PORTAL_ALLOWED_ORIGINS` is the comma-separated CORS allowlist for the in-app
 upload. It defaults to `https://banksia.io`, `https://www.banksia.io` and local
 development origins. Add any other Banksia deployment that should upload

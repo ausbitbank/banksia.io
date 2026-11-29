@@ -114,7 +114,7 @@ async function defaultFetchAccount (node, account) {
   return Array.isArray(body?.result) ? body.result[0] || null : null
 }
 
-async function defaultFetchHistory (node, account, limit = 1000) {
+async function defaultFetchHistory (node, account, limit = 1000, start = -1) {
   const response = await fetch(node, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -122,7 +122,7 @@ async function defaultFetchHistory (node, account, limit = 1000) {
       jsonrpc: '2.0',
       id: 1,
       method: 'condenser_api.get_account_history',
-      params: [account, -1, limit]
+      params: [account, start, limit]
     }),
     signal: AbortSignal.timeout(15000)
   })
@@ -138,6 +138,7 @@ export function createPortalServer ({
   providerAccount = process.env.PORTAL_PROVIDER || 'ausbitbank',
   product = process.env.PORTAL_PRODUCT || 'ausbitbank/relay-service',
   minAmount = Number(process.env.PORTAL_MIN_AMOUNT) || 0,
+  historyPages = Number(process.env.PORTAL_HISTORY_PAGES) || 5,
   hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog',
   origin = process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev',
   allowedOrigins = (process.env.PORTAL_ALLOWED_ORIGINS ||
@@ -213,19 +214,26 @@ export function createPortalServer ({
         const body = await readBody(request)
         const blog = normalizeAccount(body && body.blog)
         if (!isAccount(blog)) return fail(response, 400, 'Enter your Hive account.')
-        let rows
+        let payment = null
+        let start = -1
         try {
-          rows = await fetchHistory(hiveNode, providerAccount, 1000)
+          for (let page = 0; page < historyPages && !payment; page++) {
+            const rows = await fetchHistory(hiveNode, providerAccount, 1000, start)
+            if (!Array.isArray(rows) || !rows.length) break
+            payment = findRelayPayment(rows, {
+              provider: providerAccount,
+              blog,
+              product,
+              minAmount
+            })
+            const first = Array.isArray(rows[0]) ? rows[0][0] : null
+            if (!Number.isInteger(first) || first <= 0) break
+            start = first - 1
+          }
         } catch (error) {
           logger.error('relay portal claim history failed', { message: error?.message || 'history-failed' })
           return fail(response, 502, 'Could not check payments right now. Try again in a minute.')
         }
-        const payment = findRelayPayment(rows, {
-          provider: providerAccount,
-          blog,
-          product,
-          minAmount
-        })
         if (!payment) return fail(response, 404, 'No relay payment found yet. If you just paid, wait a minute and try again.')
         if (!payment.txid) return fail(response, 502, 'The payment could not be identified. Contact your provider.')
         let account
