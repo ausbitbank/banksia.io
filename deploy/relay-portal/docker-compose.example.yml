@@ -1,0 +1,85 @@
+# Full relay stack for https://relay.banksia.io
+#
+# Layout:
+#   /home/ausbitbank/relay/
+#     docker-compose.yml       # this file
+#     relay/                   # git clone of banksia-vault-relay
+#     portal/                  # deploy/relay-portal from the Banksia repo
+#     data/                    # runtime state, owned by 10001:10001
+#     relay.config.json        # created by the relay init command
+#
+# The relay admin port is published only on host loopback. The portal is the
+# only public surface, proxied by nginx on relay.banksia.io.
+
+services:
+  relay:
+    build: ./relay
+    image: banksia-vault-relay:local
+    container_name: banksia-vault-relay
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    volumes:
+      - ./data:/app/data
+      - ./relay.config.json:/app/relay.config.json:ro
+    env_file:
+      - ./data/secrets.env
+    command: ["run", "--config", "/app/relay.config.json"]
+    ports:
+      - "127.0.0.1:8789:8789"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8789/health').then(r=>r.json()).then(b=>process.exit(b.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  portal:
+    build: ./portal
+    image: banksia-relay-portal:local
+    container_name: banksia-relay-portal
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    environment:
+      PORTAL_DATA_DIR: /data
+      PORTAL_ACCOUNT: ausbit-relay
+      PORTAL_ORIGIN: https://relay.banksia.io
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:8792:8792"
+
+  worker:
+    build: ./portal
+    image: banksia-relay-portal:local
+    container_name: banksia-relay-worker
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    environment:
+      PORTAL_DATA_DIR: /data
+      PORTAL_ACCOUNT: ausbit-relay
+      RELAY_CONFIG_PATH: /relay.config.json
+      RELAY_SECRET_FILE: /data/secrets.env
+      RELAY_RELOAD_FILE: /data/reload
+      POLL_MS: "2000"
+    volumes:
+      - ./data:/data
+      - ./relay.config.json:/relay.config.json
+    command: ["node", "worker.mjs"]

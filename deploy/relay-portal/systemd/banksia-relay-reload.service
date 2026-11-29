@@ -1,0 +1,7 @@
+[Unit]
+Description=Restart Banksia Vault relay after an upload
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ausbitbank/relay
+ExecStart=/usr/bin/docker compose restart relay

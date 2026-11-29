@@ -6,7 +6,9 @@ A managed relay is a normal **Hive Open Market subscription product** with a
 Vault dashboard and hand over the encrypted bundle.
 
 The listing is not the relay itself. Running the relay is separate:
-<https://github.com/ausbitbank/banksia-vault-relay>.
+<https://github.com/ausbitbank/banksia-vault-relay>. The reference managed
+portal and worker are in
+[`deploy/relay-portal/`](../../deploy/relay-portal/).
 
 ## Publish from the app
 
@@ -119,6 +121,9 @@ for the hosted control-plane design, tenant lifecycle and phased automation.
    - export the encrypted bundle
    - use the provider's upload portal or support channel
 5. `/orders` for the subscription and `/settings/blog/vault` for revocation.
+6. The provider verifies the payment and sends a one-time
+   `https://relay.banksia.io/u/...` upload link. The creator uploads the bundle
+   and passphrase; the worker adds or refreshes the tenant.
 
 ## Self-host first
 

@@ -173,8 +173,12 @@ public key.
 
 ### Phase 1 — upload portal
 
-- Control plane with tenant records and encrypted bundle storage.
-- Web form: upload bundle + passphrase, see validation and status.
+- Reference implementation lives in
+  [`deploy/relay-portal/`](../../deploy/relay-portal/): a tokenised upload page,
+  a worker that writes tenant bundle/secret/config files, and a systemd reload
+  trigger.
+- Tokens are one-time and issued by the operator after verifying the relay
+  payment. The portal never sees the relay posting WIF; the worker does.
 - Operator approves new tenants; no app change yet.
 - Daily backups, alerting for stale bundle/cert/RC.
 

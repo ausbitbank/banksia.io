@@ -40,6 +40,10 @@ into a copyable operator handoff.
     through the normal posting queue.
 - Added `docs/promotion/relay-provider-listing.md` with the schema and an
   ausbitbank listing template.
+- Added `deploy/relay-portal/`: a tokenised upload portal and worker for a
+  managed relay. The portal accepts a bundle with a one-time token; the worker
+  writes the tenant config/secrets and triggers a relay restart. It never gives
+  the portal the relay posting WIF.
 - Added `docs/integrations/vault-relay-hosting.md`:
   - current relay capabilities and gaps;
   - recommended paid plan shape;
@@ -63,9 +67,10 @@ into a copyable operator handoff.
 | Operator handoff | `src/services/vaultRelaySetup.js`, `src/pages/blogVault.vue` |
 | Provider marketplace | `src/services/vaultRelayProvider.js`, `src/pages/relays.vue`, `src/pages/relayProvider.vue`, `src/pages/relayProviderSettings.vue`, `src/router/routes.js`, `src/components/CommandPalette.vue` |
 | Provider listing guide | `docs/promotion/relay-provider-listing.md` |
+| Managed upload portal | `deploy/relay-portal/` |
 | Integration docs | `docs/integrations/vault-relay.md`, `docs/integrations/vault-relay-hosting.md` |
 | Discovery | `AGENTS.md`, `README.md`, `docs/prompts/W90-vault-relay-prompt.md`, `docs/promotion/creator-runbook.md`, `docs/promotion/vault-launch.md` |
-| Tests | `tests/unit/vault-relay-setup.spec.js`, `tests/unit/vault-relay-provider.spec.js`, `e2e/relays.spec.js` |
+| Tests | `tests/unit/vault-relay-setup.spec.js`, `tests/unit/vault-relay-provider.spec.js`, `tests/unit/relay-portal.spec.js`, `e2e/relays.spec.js` |
 
 ## Verification
 

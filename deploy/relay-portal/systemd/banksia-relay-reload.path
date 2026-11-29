@@ -1,0 +1,9 @@
+[Unit]
+Description=Restart Banksia Vault relay when the portal accepts a new bundle
+
+[Path]
+PathModified=/home/ausbitbank/relay/data/reload
+Unit=banksia-relay-reload.service
+
+[Install]
+WantedBy=default.target
