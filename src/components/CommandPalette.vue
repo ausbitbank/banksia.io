@@ -745,3 +745,6 @@ export default {
   }
 }
 </script>
+  { label: 'Vault relays', category: 'Explore', description: 'Run your own relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay relay node managed provider offline grants self-host' },
+  { label: 'Vault relays', category: 'Settings', description: 'Self-host a relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay self-host managed provider offline grants' },
+  { label: 'Offer a relay service', category: 'Settings', description: 'Publish a managed relay listing on Hive Open Market', icon: 'campaign', path: '/settings/relay-provider', keywords: 'relay provider listing operator service publish hom' },

@@ -364,7 +364,7 @@
           </q-card>
         </section>
 
-        <details class="vault-advanced-tools">
+        <details class="vault-advanced-tools" :open="advancedOpen" @toggle="advancedOpen = $event.target.open">
           <summary>Advanced tools</summary>
           <p class="vault-muted vault-muted--small">
             Relay uptime, key rotation and encrypted backups. You do not need any of
@@ -385,6 +385,7 @@
                 Self-host the open-source relay:
                 <a :href="relayRepoUrl" target="_blank" rel="noopener noreferrer">github.com/ausbitbank/banksia-vault-relay</a>.
                 A managed relay can use the same certificate and bundle flow.
+                <router-link to="/relays" class="vault-relay-link">Compare relay providers</router-link>
               </p>
               <dl class="vault-facts">
                 <div><dt>Status</dt><dd>{{ relayCertStatus.state }}</dd></div>
@@ -1216,6 +1217,7 @@ export default {
       relayPublicKey: '',
       relayPassphrase: '',
       relayBundleName: '',
+      advancedOpen: false,
       relayCertificate: null,
       relayLatest: null,
       relayNotice: '',
@@ -1427,6 +1429,12 @@ export default {
   },
   created () {
     this.accountName = this.resolveAccount()
+    const relayPrefill = normalizeAccount(this.$route.query.relay)
+    if (relayPrefill && isValidHiveAccountName(relayPrefill)) {
+      this.relayAccount = relayPrefill
+      this.advancedOpen = true
+    }
+    if (this.$route.hash === '#vault-relay-title') this.advancedOpen = true
     this.autoIssue = readAutoIssuePreference(this.accountName)
     this.autoIssueBatch = readAutoIssueBatch(this.accountName)
     this.updateMeta()

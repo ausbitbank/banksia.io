@@ -1,0 +1,636 @@
+<template>
+  <q-page class="relays-page">
+    <div class="relays-shell">
+      <nav class="relays-crumb" aria-label="Breadcrumb">
+        <router-link to="/">Banksia</router-link>
+        <span aria-hidden="true">/</span>
+        <span>Vault relays</span>
+      </nav>
+
+      <header class="relays-head">
+        <p class="relays-kicker">Banksia Vault</p>
+        <h1 class="relays-title">Run your own relay — or let someone run it for you.</h1>
+        <p class="relays-lede">
+          A relay issues access while your dashboard is offline. The open-source
+          relay is the self-custody path. Managed providers are ordinary Hive
+          Open Market subscriptions you can compare and pay for from this page.
+        </p>
+      </header>
+
+      <section class="relays-selfhost" aria-labelledby="relays-selfhost-title">
+        <div class="relays-selfhost__copy">
+          <p class="relays-selfhost__kicker">Recommended for technical creators</p>
+          <h2 id="relays-selfhost-title" class="relays-selfhost__title">Self-host the open-source relay</h2>
+          <p class="relays-selfhost__lede">
+            You keep the encrypted bundle, the SQLite state and the relay account.
+            Banksia never needs to hold your content keys. Node or Docker is enough.
+          </p>
+          <ul class="relays-selfhost__list">
+            <li>Dedicated Hive posting account; no creator keys and no funds.</li>
+            <li>Certificate revocation, sharded bulletins and reader-device keys.</li>
+            <li>The dashboard generates the exact <code>init</code> / <code>doctor</code> / <code>run</code> commands.</li>
+          </ul>
+        </div>
+        <div class="relays-selfhost__actions">
+          <a
+            class="relays-button relays-button--primary"
+            :href="selfHostUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View the relay repository
+          </a>
+          <a
+            class="relays-button"
+            :href="opsUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Operator guide
+          </a>
+          <p class="relays-selfhost__hint">
+            Already self-hosting? Open your Vault dashboard to authorise the relay
+            account and export the bundle.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="relays-providers-title">
+        <div class="relays-section-head">
+          <div>
+            <h2 id="relays-providers-title" class="relays-section-title">Managed providers</h2>
+            <p class="relays-muted">
+              Hive Open Market subscriptions from independent operators. Each
+              listing names the relay account you authorise and how to hand over
+              the encrypted bundle.
+            </p>
+          </div>
+          <div class="relays-section-actions">
+            <q-btn v-if="loggedInUser" flat no-caps color="primary" label="Offer a relay service" to="/settings/relay-provider" />
+            <q-btn flat no-caps color="primary" icon="refresh" label="Refresh" :loading="loading" @click="load(true)" />
+          </div>
+        </div>
+
+        <div v-if="loading" class="relays-grid" aria-busy="true" aria-label="Loading relay providers">
+          <q-card v-for="n in 2" :key="n" flat bordered class="relays-card">
+            <q-card-section>
+              <q-skeleton type="rect" height="20px" width="45%" />
+              <q-skeleton type="rect" height="14px" class="q-mt-md" />
+              <q-skeleton type="rect" height="14px" width="65%" class="q-mt-sm" />
+            </q-card-section>
+          </q-card>
+        </div>
+
+        <q-banner v-else-if="error" rounded class="relays-banner relays-banner--warning" role="alert">
+          <template #avatar><q-icon name="error_outline" /></template>
+          {{ error }}
+        </q-banner>
+
+        <div v-else-if="!providers.length" class="relays-empty">
+          <h3>No managed providers listed yet</h3>
+          <p>
+            The self-hosted relay is available today. A provider listing is a
+            normal Hive Open Market product tagged <code>vault-relay</code>; it
+            will appear here when an operator publishes one.
+          </p>
+          <a class="relays-button" :href="selfHostUrl" target="_blank" rel="noopener noreferrer">
+            Start with the open-source relay
+          </a>
+        </div>
+
+        <div v-else class="relays-grid">
+          <article
+            v-for="provider in providers"
+            :key="provider.author + '/' + provider.permlink"
+            class="relays-card"
+          >
+            <div class="relays-card__head">
+              <div>
+                <p class="relays-card__eyebrow">Managed relay</p>
+                <h3 class="relays-card__title">
+                  <router-link :to="providerPath(provider)">{{ provider.title }}</router-link>
+                </h3>
+                <p class="relays-card__author">
+                  by <router-link :to="'/@' + provider.author">@{{ provider.author }}</router-link>
+                  <template v-if="provider.relay.region">
+                    <span aria-hidden="true"> · </span>{{ provider.relay.region }}
+                  </template>
+                </p>
+              </div>
+              <p class="relays-card__price">
+                {{ provider.priceLabel }}
+                <span>{{ cadence(provider) }}</span>
+              </p>
+            </div>
+
+            <p v-if="provider.relay.features.length" class="relays-card__features">
+              <span v-for="feature in provider.relay.features.slice(0, 3)" :key="feature">{{ feature }}</span>
+            </p>
+
+            <dl class="relays-card__facts">
+              <div><dt>Relay account</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
+              <div><dt>Onboarding</dt><dd>{{ onboardingLabel(provider) }}</dd></div>
+              <div><dt>Capacity</dt><dd>{{ provider.relay.maxBlogs }} blog{{ provider.relay.maxBlogs === 1 ? '' : 's' }}</dd></div>
+            </dl>
+
+            <div class="relays-card__actions">
+              <router-link class="relays-button relays-button--primary" :to="providerPath(provider)">
+                View relay plan
+              </router-link>
+              <a
+                v-if="provider.relay.support"
+                class="relays-link"
+                :href="provider.relay.support"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Support
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="relays-how" aria-labelledby="relays-how-title">
+        <h2 id="relays-how-title" class="relays-section-title">How a managed relay works</h2>
+        <ol class="relays-steps">
+          <li>
+            <strong>Pay the provider.</strong>
+            The listing is a Hive Open Market subscription, paid directly in HBD
+            with the same signing queue as any other purchase.
+          </li>
+          <li>
+            <strong>Authorise their relay account.</strong>
+            Your dashboard reads the relay account's on-chain posting key and
+            signs a 90-day certificate. You never share a Hive key.
+          </li>
+          <li>
+            <strong>Hand over this period's bundle.</strong>
+            The bundle is encrypted; the provider uses it to issue grants. You can
+            revoke the certificate at any time.
+          </li>
+          <li>
+            <strong>Keep the escape hatch.</strong>
+            The relay is optional. If the provider disappears, revoke the
+            certificate and the normal paywall/manual issuance still works.
+          </li>
+        </ol>
+      </section>
+    </div>
+  </q-page>
+</template>
+
+<style scoped>
+.relays-page {
+  background: var(--c-bg);
+}
+
+.relays-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.relays-crumb {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.relays-crumb a {
+  color: var(--c-link);
+  text-decoration: none;
+}
+
+.relays-head {
+  margin-bottom: 1.4rem;
+}
+
+.relays-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--c-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.relays-title {
+  margin: 0;
+  max-width: 24ch;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.relays-lede {
+  margin: 0.7rem 0 0;
+  max-width: 70ch;
+  color: var(--c-text-muted);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+
+.relays-selfhost {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: center;
+  margin: 1.5rem 0 2rem;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 28%, var(--c-border));
+  border-radius: var(--skin-radius-card, 12px);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--c-primary) 9%, var(--c-surface)), var(--c-surface) 62%);
+}
+
+.relays-selfhost__kicker {
+  margin: 0 0 0.35rem;
+  color: var(--c-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.relays-selfhost__title {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.6vw, 1.8rem);
+}
+
+.relays-selfhost__lede {
+  margin: 0.5rem 0 0;
+  max-width: 62ch;
+  color: var(--c-text-soft);
+  font-size: var(--fs-base);
+  line-height: 1.55;
+}
+
+.relays-selfhost__list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.8rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.relays-selfhost__list code {
+  padding: 0.05rem 0.2rem;
+  border-radius: 4px;
+  background: var(--c-surface-2);
+}
+
+.relays-selfhost__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 220px;
+}
+
+.relays-selfhost__hint {
+  margin: 0.2rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.relays-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.relays-section-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.relays-section-title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.relays-muted {
+  margin: 0.35rem 0 0;
+  max-width: 70ch;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.relays-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.relays-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--skin-radius-card, 12px);
+  background: var(--c-surface);
+}
+
+.relays-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.relays-card__eyebrow {
+  margin: 0 0 0.2rem;
+  color: var(--c-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.relays-card__title {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.3;
+}
+
+.relays-card__title a {
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.relays-card__title a:hover {
+  color: var(--c-link);
+}
+
+.relays-card__author {
+  margin: 0.25rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.relays-card__author a {
+  color: var(--c-link);
+}
+
+.relays-card__price {
+  flex: none;
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+
+.relays-card__price span {
+  display: block;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+}
+
+.relays-card__features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0;
+}
+
+.relays-card__features span {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.relays-card__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0 0;
+}
+
+.relays-card__facts dt {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.relays-card__facts dd {
+  margin: 0.15rem 0 0;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.relays-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.relays-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.relays-button--primary {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+
+.relays-button:hover {
+  filter: brightness(1.05);
+}
+
+.relays-link {
+  color: var(--c-link);
+  font-size: var(--fs-xs);
+}
+
+.relays-banner {
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+
+.relays-banner--warning {
+  border-color: var(--c-warning);
+}
+
+.relays-empty {
+  padding: 1.2rem;
+  border: 1px dashed var(--c-border);
+  border-radius: var(--skin-radius-card, 12px);
+  color: var(--c-text-muted);
+}
+
+.relays-empty h3 {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-base);
+}
+
+.relays-empty p {
+  margin: 0.4rem 0 0;
+  max-width: 70ch;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.relays-empty code {
+  padding: 0.05rem 0.2rem;
+  border-radius: 4px;
+  background: var(--c-surface-2);
+}
+
+.relays-empty .relays-button {
+  margin-top: 0.8rem;
+}
+
+.relays-how {
+  margin-top: 2rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.relays-steps {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0.8rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.relays-steps strong {
+  color: var(--c-text);
+}
+
+@media (max-width: 700px) {
+  .relays-selfhost {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .relays-selfhost__actions {
+    min-width: 0;
+  }
+
+  .relays-card__head {
+    flex-direction: column;
+  }
+
+  .relays-card__price {
+    text-align: left;
+  }
+}
+</style>
+
+<script>
+import { setPageMeta } from 'src/utils/pageMeta'
+import { fetchRankedPosts } from 'src/services/chainData'
+import { useHiveStore } from 'src/stores/hive'
+import {
+  RELAY_PROVIDER_TAG,
+  isRelayProviderAvailable,
+  parseRelayProvider,
+  relayProviderBilling
+} from 'src/services/vaultRelayProvider'
+import { VAULT_RELAY_OPS_URL, VAULT_RELAY_REPO_URL } from 'src/config/relay'
+
+export default {
+  name: 'RelayDirectory',
+  data () {
+    return {
+      loading: true,
+      error: '',
+      providers: []
+    }
+  },
+  computed: {
+    loggedInUser () {
+      return useHiveStore().user.username || ''
+    },
+    selfHostUrl () {
+      return VAULT_RELAY_REPO_URL
+    },
+    opsUrl () {
+      return VAULT_RELAY_OPS_URL
+    }
+  },
+  created () {
+    this.updateMeta()
+    this.load()
+  },
+  methods: {
+    async load (force = false) {
+      this.loading = true
+      this.error = ''
+      try {
+        const posts = await fetchRankedPosts({
+          sort: 'created',
+          tag: RELAY_PROVIDER_TAG,
+          observer: useHiveStore().user.username || '',
+          limit: 50
+        }, { force })
+        const seen = new Set()
+        const providers = []
+        for (const post of Array.isArray(posts) ? posts : []) {
+          const provider = parseRelayProvider(post)
+          if (!provider || !isRelayProviderAvailable(provider)) continue
+          const key = provider.author + '/' + provider.permlink
+          if (seen.has(key)) continue
+          seen.add(key)
+          providers.push(provider)
+        }
+        this.providers = providers
+      } catch (error) {
+        this.error = error && error.message ? error.message : 'Relay providers could not be loaded.'
+      } finally {
+        this.loading = false
+      }
+    },
+    providerPath (provider) {
+      return '/relays/' + encodeURIComponent(provider.author) + '/' + encodeURIComponent(provider.permlink)
+    },
+    cadence (provider) {
+      return relayProviderBilling(provider).replace(provider.priceLabel + ' ', '')
+    },
+    onboardingLabel (provider) {
+      return provider.relay.onboarding === 'upload' ? 'Upload portal' : 'Operator handoff'
+    },
+    updateMeta () {
+      setPageMeta({
+        title: 'Vault relays — Banksia',
+        description: 'Run your own Banksia Vault relay or compare managed relay providers paid through Hive Open Market.',
+        url: '/relays',
+        type: 'website',
+        noindex: false
+      })
+    }
+  }
+}
+</script>

@@ -544,6 +544,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/performance/`](docs/performance/) — performance dashboard, budgets and bundle analysis
 - [`docs/integrations/vault-relay.md`](docs/integrations/vault-relay.md) — optional Vault relay companion; self-hosted relay at <https://github.com/ausbitbank/banksia-vault-relay>
 - [`docs/integrations/vault-relay-hosting.md`](docs/integrations/vault-relay-hosting.md) — managed relay design, pricing, tenant lifecycle and operator automation
+- [`docs/promotion/relay-provider-listing.md`](docs/promotion/relay-provider-listing.md) — publish a managed relay listing on Hive Open Market
 - [`docs/integrations/v4vapp-lightning.md`](docs/integrations/v4vapp-lightning.md) — Lightning bridge research and integration contract
 - [`deploy/origin/`](deploy/origin/) — metadata service, container image and origin deployment
 - [`deploy/cloudflare/`](deploy/cloudflare/) — edge WAF and traffic-rule plans

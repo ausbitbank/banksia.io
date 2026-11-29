@@ -28,6 +28,18 @@ into a copyable operator handoff.
   - shows the real exported bundle filename;
   - renders the operator command block with a copy button;
   - says that a managed relay can use the same certificate and bundle flow.
+- Added a managed-provider marketplace:
+  - `src/services/vaultRelayProvider.js` parses HOM subscription products with a
+    `banksia_vault_relay` extension and builds provider listings.
+  - `/relays` puts self-hosting first and lists active managed providers.
+  - `/relays/:author/:permlink` explains the plan, provider trust signals and
+    queues the existing recurring HBD payment.
+  - Post-payment handoff links to the Vault dashboard with the relay account
+    prefilled, then to the provider's upload/support channel.
+  - `/settings/relay-provider` lets any Hive account publish a provider listing
+    through the normal posting queue.
+- Added `docs/promotion/relay-provider-listing.md` with the schema and an
+  ausbitbank listing template.
 - Added `docs/integrations/vault-relay-hosting.md`:
   - current relay capabilities and gaps;
   - recommended paid plan shape;
@@ -49,9 +61,11 @@ into a copyable operator handoff.
 | --- | --- |
 | Relay links | `src/config/relay.js` |
 | Operator handoff | `src/services/vaultRelaySetup.js`, `src/pages/blogVault.vue` |
+| Provider marketplace | `src/services/vaultRelayProvider.js`, `src/pages/relays.vue`, `src/pages/relayProvider.vue`, `src/pages/relayProviderSettings.vue`, `src/router/routes.js`, `src/components/CommandPalette.vue` |
+| Provider listing guide | `docs/promotion/relay-provider-listing.md` |
 | Integration docs | `docs/integrations/vault-relay.md`, `docs/integrations/vault-relay-hosting.md` |
 | Discovery | `AGENTS.md`, `README.md`, `docs/prompts/W90-vault-relay-prompt.md`, `docs/promotion/creator-runbook.md`, `docs/promotion/vault-launch.md` |
-| Tests | `tests/unit/vault-relay-setup.spec.js` |
+| Tests | `tests/unit/vault-relay-setup.spec.js`, `tests/unit/vault-relay-provider.spec.js`, `e2e/relays.spec.js` |
 
 ## Verification
 
@@ -60,6 +74,11 @@ into a copyable operator handoff.
 - `bun run lint` — clean.
 - `bun run build` — succeeded.
 - `e2e/vault.spec.js` — full Vault suite passes with the new dashboard card.
+- `e2e/relays.spec.js` — 3 passed: directory, provider purchase queue and
+  operator listing queue, with axe on the public pages.
+- `bun run test` — full unit suite passes.
+- `bun run build` — succeeded.
+- `bun run perf:check` — passed.
 
 ## Remaining work
 
