@@ -32,24 +32,20 @@ if [[ ! -s relay.config.json ]]; then
     --config /app/t/relay.config.json \
     --relay-account "$RELAY_ACCOUNT" \
     --admin-host 0.0.0.0 \
-    --admin-port "$ADMIN_PORT"
+    --admin-port "$ADMIN_PORT" \
+    --force "$@"
 
   unset RELAY_POSTING_WIF
 else
   echo "relay.config.json already exists; keeping it."
 fi
 
-# Files are written by the container's root; hand them to the relay UID.
+# Files are written by the container's root; hand them to the relay UID. The
+# portal creates its own inbox/token directories on startup.
 docker run --rm --user 0 \
   -v "$ROOT:/app/t" \
   --entrypoint chown \
   "$IMAGE" -R 10001:10001 /app/t/data /app/t/relay.config.json
-
-mkdir -p data/inbox data/inbox/failed data/status data/tokens data/claims
-docker run --rm --user 0 \
-  -v "$ROOT:/app/t" \
-  --entrypoint chown \
-  "$IMAGE" -R 10001:10001 /app/t/data
 
 docker compose up -d
 echo
