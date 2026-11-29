@@ -84,6 +84,15 @@
             label="Unlock"
             @click="focusVaultUnlock"
           />
+          <q-btn
+            v-if="vaultEditPrefillState === 'failed'"
+            flat
+            dense
+            no-caps
+            color="primary"
+            label="Write replacement"
+            @click="focusVaultReplacement"
+          />
         </div>
 
         <div class="compose-editor">
@@ -4085,15 +4094,15 @@ export default {
       const metadata = this.vaultEditPayloadMetadata()
       const kid = metadata && metadata.kid ? metadata.kid : 'this period'
       if (this.vaultEditPrefillCode === 'no-key') {
-        return 'This vault has no ' + kid + ' content key. Import the vault backup used to publish this post, or edit on the device that published it.'
+        return 'This vault has no ' + kid + ' content key. Import the original vault backup or use the device that published it. To start fresh, type new members-only text after the marker and publish; the section will be re-encrypted with the current key.'
       }
       if (this.vaultEditPrefillCode === 'verify') {
-        return 'The decrypted text failed verification, so it was not loaded. The encrypted section is unchanged.'
+        return 'The decrypted text failed verification, so it was not loaded. The encrypted section is unchanged; you can type new members-only text after the marker to replace it with the current key.'
       }
       if (this.vaultEditPrefillCode === 'no-parts') {
-        return 'The companion payload comments could not be loaded. The encrypted section is unchanged.'
+        return 'The companion payload comments could not be loaded. To start fresh, type new members-only text after the marker and publish; the section will be re-encrypted with the current key.'
       }
-      return 'This vault\'s ' + kid + ' key does not match this post. The vault was rotated or replaced after publishing; use the original vault backup or the device that published it.'
+      return 'This vault\'s ' + kid + ' key does not match this post, so the old section cannot be shown. Use the original vault backup or the device that published it, or type new members-only text after the marker and publish to replace the section with the current key.'
     },
     vaultEditPrefillHint () {
       if (!this.draft || !this.draft.editing || !this.vaultDraft.enabled) return ''
@@ -4793,6 +4802,17 @@ export default {
       }
       const input = this.$refs.vaultPassphraseInput
       if (input && typeof input.focus === 'function') input.focus()
+    },
+    /** Put the cursor at the end of the body so a replacement section starts after the marker. */
+    focusVaultReplacement () {
+      const textarea = this.$refs.body
+      if (!textarea || !this.draft) return
+      const end = this.draft.body.length
+      textarea.focus()
+      if (typeof textarea.setSelectionRange === 'function') textarea.setSelectionRange(end, end)
+      if (typeof textarea.scrollIntoView === 'function') {
+        textarea.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
     },
     /** The `banksia_vault` block of the post this draft is editing, if any. */
     vaultEditPayloadMetadata () {
