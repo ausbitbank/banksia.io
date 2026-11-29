@@ -74,13 +74,16 @@ into a copyable operator handoff.
 - `bun run lint` — clean.
 - `bun run build` — succeeded.
 - `e2e/vault.spec.js` — full Vault suite passes with the new dashboard card.
-- `e2e/relays.spec.js` — 3 passed: directory, provider purchase queue and
-  operator listing queue, with axe on the public pages.
+- `e2e/relays.spec.js` — 4 passed: directory, empty untagged directory,
+  provider purchase queue and operator listing queue, with axe on the public
+  pages. The directory pages Hivemind at 20 posts per request and treats a
+  missing tag as an empty directory.
 - `bun run test` — **269 files / 2,533 tests** passing.
 - `bun run test:e2e:full` — **226 passed** in the clean release-gate worktree.
 - `bun run perf:check` — passed.
-- Deployed on 2026-11-29 at `20261129T034739Z-3ec50b715b51`; live
-  `/relays` and `/settings/relay-provider` load with no page errors.
+- Deployed on 2026-11-29 at `20261129T041123Z-b6a5d9f53bd8`; live `/relays`
+  shows the self-host path and the empty-provider state when no listing exists,
+  and `/settings/relay-provider` loads with no page errors.
 
 ## Remaining work
 
