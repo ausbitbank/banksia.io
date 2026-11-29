@@ -248,11 +248,14 @@ principles that constrain it. Delivered work and its verification records live i
   targets as previews. See
   [`docs/workstreams/W127-upvote-history-feed.md`](workstreams/W127-upvote-history-feed.md).
 - W130 makes the optional Vault relay discoverable and gives creators a copyable
-  operator handoff. The open-source relay lives at
-  <https://github.com/ausbitbank/banksia-vault-relay>; the managed-hosting
-  design, tenant lifecycle and phased automation plan live in
+  operator handoff. It also adds a managed-relay marketplace: `/relays` puts
+  self-hosting first, lists providers published as Hive Open Market
+  subscriptions, and reuses the existing recurring HBD payment queue. Operators
+  can publish a listing at `/settings/relay-provider`. The open-source relay is
+  at <https://github.com/ausbitbank/banksia-vault-relay>; the managed-hosting
+  design and phases are in
   [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md).
-  See
+  Deployed on 2026-11-29 at `20261129T034739Z-3ec50b715b51`. See
   [`docs/workstreams/W130-vault-relay-discovery.md`](workstreams/W130-vault-relay-discovery.md).
 - Local verification on 2026-11-28: `bun run lint` clean,
   `bun run test` green with **2,411 tests across 250 files**, `bun run build`

@@ -76,9 +76,11 @@ into a copyable operator handoff.
 - `e2e/vault.spec.js` — full Vault suite passes with the new dashboard card.
 - `e2e/relays.spec.js` — 3 passed: directory, provider purchase queue and
   operator listing queue, with axe on the public pages.
-- `bun run test` — full unit suite passes.
-- `bun run build` — succeeded.
+- `bun run test` — **269 files / 2,533 tests** passing.
+- `bun run test:e2e:full` — **226 passed** in the clean release-gate worktree.
 - `bun run perf:check` — passed.
+- Deployed on 2026-11-29 at `20261129T034739Z-3ec50b715b51`; live
+  `/relays` and `/settings/relay-provider` load with no page errors.
 
 ## Remaining work
 
