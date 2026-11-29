@@ -1,8 +1,8 @@
 // Shared helpers for the managed relay upload portal and its worker.
 
 import { randomBytes, webcrypto } from 'node:crypto'
-import { mkdir, rename, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 
 export const RELAY_BUNDLE_TYPE = 'banksia.vault.relay@1'
 export const TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/
@@ -178,7 +178,9 @@ export function findRelayPayment (rows, { provider, blog, product, minAmount = 0
   const payee = normalizeAccount(provider)
   const ref = String(product || '').trim().toLowerCase()
   if (!isAccount(owner) || !isAccount(payee) || !isProduct(ref)) return null
-  for (const row of Array.isArray(rows) ? rows : []) {
+  const list = Array.isArray(rows) ? rows : []
+  for (let index = list.length - 1; index >= 0; index--) {
+    const row = list[index]
     const record = Array.isArray(row) ? row[1] : row
     if (!isPlainObject(record) || !Array.isArray(record.op) || record.op.length < 2) continue
     const [name, body] = record.op
@@ -299,4 +301,107 @@ export async function openRelayBundle (bundle, passphrase) {
     }
     throw new Error('The passphrase does not open this bundle.', { cause: error })
   }
+}
+
+/**
+ * Remove a tenant from a v1 or v2 relay config. Returns the next config and
+ * whether anything changed.
+ */
+export function removeRelayTenant (config, blog) {
+  if (!isPlainObject(config)) throw new Error('The relay config must be an object.')
+  const owner = normalizeAccount(blog)
+  if (config.v === 1) {
+    if (normalizeAccount(config.blog) !== owner) return { config, changed: false }
+    return {
+      config: {
+        v: 2,
+        dataDir: config.dataDir || 'data',
+        secretFile: config.secretFile || 'data/secrets.env',
+        hive: config.hive,
+        bulletin: config.bulletin,
+        admin: config.admin,
+        dryRun: Boolean(config.dryRun),
+        relays: []
+      },
+      changed: true
+    }
+  }
+  if (config.v !== 2) throw new Error('Unsupported relay config version.')
+  const relays = Array.isArray(config.relays) ? config.relays : []
+  const next = relays.filter(entry =>
+    normalizeAccount(entry.blog) !== owner && String(entry.id || '').toLowerCase() !== owner
+  )
+  if (next.length === relays.length) return { config, changed: false }
+  return { config: { ...config, relays: next }, changed: true }
+}
+
+/**
+ * Resolve a subscription window from the latest relay payment.
+ *
+ * `paidThrough` is the moment the paid period ends. A tenant is overdue inside
+ * the grace window and suspended after it.
+ */
+export function paymentWindow ({ lastPaymentAt, recurrenceHours = 730, graceHours = 72, now = Date.now() } = {}) {
+  const paidAt = Date.parse(String(lastPaymentAt || ''))
+  if (!Number.isFinite(paidAt)) {
+    return { paidAt: null, paidThrough: null, overdue: false, suspend: false }
+  }
+  const periodMs = Math.max(1, Number(recurrenceHours) || 730) * 60 * 60 * 1000
+  const graceMs = Math.max(0, Number(graceHours) || 0) * 60 * 60 * 1000
+  const paidThrough = paidAt + periodMs
+  return {
+    paidAt,
+    paidThrough,
+    overdue: now > paidThrough,
+    suspend: now > paidThrough + graceMs
+  }
+}
+
+/** Latest relay payment per payer from provider account-history rows. */
+export function latestRelayPayments (rows, { provider, product, minAmount = 0 } = {}) {
+  const payee = normalizeAccount(provider)
+  const ref = String(product || '').trim().toLowerCase()
+  if (!isAccount(payee) || !isProduct(ref)) return new Map()
+  const payments = new Map()
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const record = Array.isArray(row) ? row[1] : row
+    if (!isPlainObject(record) || !Array.isArray(record.op) || record.op.length < 2) continue
+    const [name, body] = record.op
+    if (!['transfer', 'recurrent_transfer', 'fill_recurrent_transfer'].includes(name)) continue
+    if (!isPlainObject(body)) continue
+    if (normalizeAccount(body.to) !== payee) continue
+    const payer = normalizeAccount(body.from)
+    if (!isAccount(payer)) continue
+    const amount = parseHbd(body.amount)
+    if (amount === null || amount < Number(minAmount || 0)) continue
+    let memo
+    try { memo = JSON.parse(String(body.memo || '')) } catch { continue }
+    if (!isPlainObject(memo) || String(memo.product || '').toLowerCase() !== ref) continue
+    const current = payments.get(payer)
+    const timestamp = String(record.timestamp || '')
+    if (!current || Date.parse(timestamp) > Date.parse(current.timestamp)) {
+      payments.set(payer, { txid: String(record.trx_id || ''), amount, amountLabel: String(body.amount), timestamp })
+    }
+  }
+  return payments
+}
+
+/** Read every tenant state file. Missing or corrupt files are skipped. */
+export async function readTenantStates (dataDir) {
+  let names
+  try {
+    names = (await readdir(join(dataDir, 'tenants'))).filter(name => name.endsWith('.json')).sort()
+  } catch {
+    return []
+  }
+  const states = []
+  for (const name of names) {
+    try {
+      const state = JSON.parse(await readFile(join(dataDir, 'tenants', name), 'utf8'))
+      if (isPlainObject(state) && isAccount(state.blog)) states.push(state)
+    } catch {
+      // A corrupt state file is treated as an absent tenant.
+    }
+  }
+  return states
 }

@@ -9,10 +9,14 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   isPlainObject,
+  latestRelayPayments,
   mergeRelayConfig,
   normalizeAccount,
   openRelayBundle,
   parseEnvFile,
+  paymentWindow,
+  readTenantStates,
+  removeRelayTenant,
   tenantRecord,
   validateBundleEnvelope,
   writeFileAtomic
@@ -35,6 +39,57 @@ async function writeStatus (dataDir, blog, payload) {
     at: new Date().toISOString(),
     ...payload
   }), 0o600)
+}
+
+async function readTenantState (dataDir, blog) {
+  try {
+    const state = JSON.parse(await readFile(join(dataDir, 'tenants', blog + '.json'), 'utf8'))
+    return isPlainObject(state) ? state : null
+  } catch {
+    return null
+  }
+}
+
+async function writeTenantState (dataDir, state) {
+  const blog = normalizeAccount(state.blog)
+  if (!blog) throw new Error('A tenant state needs a blog.')
+  await writeFileAtomic(join(dataDir, 'tenants', blog + '.json'), JSON.stringify({
+    ...state,
+    blog,
+    updatedAt: new Date().toISOString()
+  }, null, 2), 0o600)
+}
+
+async function defaultFetchHistory (node, account, limit = 1000, start = -1) {
+  const response = await fetch(node, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'condenser_api.get_account_history',
+      params: [account, start, limit]
+    }),
+    signal: AbortSignal.timeout(15000)
+  })
+  if (!response.ok) throw new Error('Hive history returned HTTP ' + response.status)
+  const body = await response.json()
+  if (body?.error) throw new Error(body.error.message || 'Hive history failed')
+  return Array.isArray(body?.result) ? body.result : []
+}
+
+async function providerPayments ({ hiveNode, providerAccount, product, minAmount, pages, fetchHistory }) {
+  const rows = []
+  let start = -1
+  for (let page = 0; page < pages; page++) {
+    const batch = await fetchHistory(hiveNode, providerAccount, 1000, start)
+    if (!Array.isArray(batch) || !batch.length) break
+    rows.push(...batch)
+    const first = Array.isArray(batch[0]) ? batch[0][0] : null
+    if (!Number.isInteger(first) || first <= 0) break
+    start = first - 1
+  }
+  return latestRelayPayments(rows, { provider: providerAccount, product, minAmount })
 }
 
 /**
@@ -85,6 +140,18 @@ export async function processRequest ({
   const next = mergeRelayConfig(config, tenant)
   await writeFileAtomic(configPath, JSON.stringify(next, null, 2) + '\n', 0o600)
   await writeFileAtomic(reloadPath, String(Date.now()), 0o600)
+  const previous = await readTenantState(dataDir, tenant.blog)
+  await writeTenantState(dataDir, {
+    blog: tenant.blog,
+    product: tenant.product,
+    relayAccount: tenant.relayAccount,
+    container: tenant.container,
+    status: 'active',
+    addedAt: previous?.addedAt || new Date().toISOString(),
+    period: request.bundle?.period || previous?.period || '',
+    lastPaymentAt: previous?.lastPaymentAt || null,
+    paidThrough: previous?.paidThrough || null
+  })
   await writeStatus(dataDir, tenant.blog, {
     ok: true,
     product: tenant.product,
@@ -92,6 +159,96 @@ export async function processRequest ({
     period: request.bundle?.period || ''
   })
   return { ok: true, blog: tenant.blog }
+}
+
+/**
+ * Reconcile tenants with the provider's relay payments.
+ *
+ * Active tenants whose paid period and grace have elapsed are removed from the
+ * relay config; suspended tenants with a fresh payment are added back from the
+ * bundle the worker already stores. The creator does not have to re-upload.
+ */
+export async function auditTenants ({
+  dataDir,
+  configPath,
+  reloadPath,
+  providerAccount,
+  product,
+  minAmount = 0,
+  recurrenceHours = 730,
+  graceHours = 72,
+  historyPages = 5,
+  hiveNode = 'https://api.hive.blog',
+  fetchHistory = defaultFetchHistory,
+  now = Date.now(),
+  logger = console
+}) {
+  const states = await readTenantStates(dataDir)
+  if (!states.length) return { checked: 0, suspended: 0, restored: 0, overdue: 0 }
+
+  const payments = await providerPayments({
+    hiveNode,
+    providerAccount,
+    product,
+    minAmount,
+    pages: Math.max(1, Number(historyPages) || 5),
+    fetchHistory
+  })
+
+  let config = await readJson(configPath)
+  let changed = false
+  let suspended = 0
+  let restored = 0
+  let overdue = 0
+
+  for (const state of states) {
+    const blog = normalizeAccount(state.blog)
+    const payment = payments.get(blog)
+    const window = paymentWindow({
+      lastPaymentAt: payment?.timestamp,
+      recurrenceHours,
+      graceHours,
+      now
+    })
+    const wasSuspended = state.status === 'suspended'
+    let status = 'active'
+    if (payment && window.overdue) status = window.suspend ? 'suspended' : 'overdue'
+    else if (!payment && wasSuspended) status = 'suspended'
+    if (status === 'overdue') overdue++
+
+    const inConfig = (Array.isArray(config.relays) ? config.relays : []).some(entry =>
+      normalizeAccount(entry.blog) === blog
+    )
+
+    if (status === 'suspended' && inConfig) {
+      config = removeRelayTenant(config, blog).config
+      changed = true
+      suspended++
+      logger.warn?.('tenant suspended for unpaid relay fee', { blog })
+    } else if (status !== 'suspended' && !inConfig) {
+      const tenant = tenantRecord(state)
+      if (!tenant) continue
+      config = mergeRelayConfig(config, tenant)
+      changed = true
+      restored++
+      logger.info?.('tenant restored after payment', { blog })
+    }
+
+    await writeTenantState(dataDir, {
+      ...state,
+      status,
+      lastPaymentAt: payment?.timestamp || state.lastPaymentAt || null,
+      lastTxid: payment?.txid || state.lastTxid || null,
+      paidThrough: window.paidThrough ? new Date(window.paidThrough).toISOString() : state.paidThrough || null,
+      lastCheckedAt: new Date(now).toISOString()
+    })
+  }
+
+  if (changed) {
+    await writeFileAtomic(configPath, JSON.stringify(config, null, 2) + '\n', 0o600)
+    await writeFileAtomic(reloadPath, String(Date.now()), 0o600)
+  }
+  return { checked: states.length, suspended, restored, overdue }
 }
 
 export async function processInbox ({
@@ -160,6 +317,14 @@ async function main () {
   const secretFile = resolve(process.env.RELAY_SECRET_FILE || join(dataDir, 'secrets.env'))
   const reloadPath = resolve(process.env.RELAY_RELOAD_FILE || join(dataDir, 'reload'))
   const relayAccount = normalizeAccount(process.env.PORTAL_ACCOUNT || 'ausbit-relay')
+  const providerAccount = normalizeAccount(process.env.PORTAL_PROVIDER || 'ausbitbank')
+  const product = String(process.env.PORTAL_PRODUCT || 'ausbitbank/relay-service').trim().toLowerCase()
+  const minAmount = Number(process.env.PORTAL_MIN_AMOUNT) || 0
+  const recurrenceHours = Number(process.env.PORTAL_RECURRENCE_HOURS) || 730
+  const graceHours = Number(process.env.PORTAL_GRACE_HOURS) || 72
+  const historyPages = Number(process.env.PORTAL_HISTORY_PAGES) || 5
+  const hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog'
+  const auditEvery = Math.max(60_000, Number(process.env.AUDIT_MS) || 6 * 60 * 60 * 1000)
   const wif = await loadWif(secretFile, process.env)
   const once = process.argv.includes('--once')
   const interval = Math.max(1000, Number(process.env.POLL_MS) || 2000)
@@ -167,6 +332,25 @@ async function main () {
   if (!WIF_RE.test(wif)) {
     console.error('[relay-worker] RELAY_POSTING_WIF is missing from the relay secret file.')
     process.exit(2)
+  }
+
+  let lastAudit = 0
+  const audit = async () => {
+    const result = await auditTenants({
+      dataDir,
+      configPath,
+      reloadPath,
+      providerAccount,
+      product,
+      minAmount,
+      recurrenceHours,
+      graceHours,
+      historyPages,
+      hiveNode
+    })
+    lastAudit = Date.now()
+    if (result.checked || result.suspended || result.restored) log('audit complete', result)
+    return result
   }
 
   const run = async () => {
@@ -178,6 +362,9 @@ async function main () {
       reloadPath
     })
     if (result.processed || result.failed) log('cycle complete', result)
+    if (Date.now() - lastAudit >= auditEvery) {
+      await audit().catch(error => log('audit failed', { message: error?.message || 'audit-failed' }))
+    }
     return result
   }
 

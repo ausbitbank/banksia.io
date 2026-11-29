@@ -1450,6 +1450,7 @@ export default {
     }
     const uploadPrefill = String(this.$route.query.upload || '').trim()
     if (/^https:\/\//.test(uploadPrefill)) this.relayUploadUrl = uploadPrefill
+    if (this.$route.query.connect === '1') this.advancedOpen = true
     if (this.$route.hash === '#vault-relay-title') this.advancedOpen = true
     this.autoIssue = readAutoIssuePreference(this.accountName)
     this.autoIssueBatch = readAutoIssueBatch(this.accountName)

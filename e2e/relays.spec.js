@@ -118,6 +118,7 @@ test('the relay directory puts self-hosting first and lists managed providers', 
   await expect(page.locator('.relays-card')).toContainText('3.000 HBD')
   await expect(page.locator('.relays-card')).toContainText('@relayco-node')
   await expect(page.getByRole('link', { name: 'View relay plan' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Relay resources at scale' })).toBeVisible()
 
   await axeAtBothWidths(page, 'relay directory')
 })
@@ -163,8 +164,8 @@ test('a creator can buy a relay subscription and gets the onboarding handoff', a
   ])
 
   await expect(page.locator('.relay-provider-status')).toContainText('Payment queued')
-  await expect(page.getByRole('link', { name: 'Authorise @relayco-node' }))
-    .toHaveAttribute('href', '/settings/blog/vault?account=bob&relay=relayco-node#vault-relay-title')
+  await expect(page.getByRole('link', { name: 'Connect @relayco-node' }))
+    .toHaveAttribute('href', '/settings/blog/vault?account=bob&relay=relayco-node&connect=1#vault-relay-title')
   await expect(page.getByRole('link', { name: 'Manage subscriptions' }))
     .toHaveAttribute('href', '/orders')
 

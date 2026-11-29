@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Banksia Vault relay release check
+
+[Timer]
+OnCalendar=*-*-* 04:17:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

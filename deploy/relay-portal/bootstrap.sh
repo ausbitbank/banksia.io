@@ -12,6 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 RELAY_ACCOUNT="${RELAY_ACCOUNT:-ausbit-relay}"
+PORTAL_URL="${PORTAL_URL:-https://relay.ausbit.dev}"
 IMAGE="${RELAY_IMAGE:-banksia-vault-relay:local}"
 ADMIN_PORT="${RELAY_ADMIN_PORT:-8789}"
 
@@ -31,6 +32,7 @@ if [[ ! -s relay.config.json ]]; then
     "$IMAGE" dist/cli.js bootstrap \
     --config /app/t/relay.config.json \
     --relay-account "$RELAY_ACCOUNT" \
+    --portal-url "$PORTAL_URL" \
     --admin-host 0.0.0.0 \
     --admin-port "$ADMIN_PORT" \
     --force "$@"

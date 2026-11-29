@@ -5,12 +5,15 @@ import { join } from 'node:path'
 import { webcrypto } from 'node:crypto'
 import {
   findRelayPayment,
+  latestRelayPayments,
   mergeRelayConfig,
+  paymentWindow,
+  removeRelayTenant,
   tenantRecord,
   validateBundleEnvelope,
   writeFileAtomic
 } from '../../deploy/relay-portal/lib.mjs'
-import { processRequest } from '../../deploy/relay-portal/worker.mjs'
+import { auditTenants, processRequest } from '../../deploy/relay-portal/worker.mjs'
 import { createPortalServer, ensurePortalDirs } from '../../deploy/relay-portal/server.mjs'
 
 const WIF = '5H' + '1'.repeat(49)
@@ -344,6 +347,43 @@ describe('relay portal server', () => {
     }
   })
 
+  it('reports uptime, tenant counts and relay health', async () => {
+    const root = await tempDir()
+    await ensurePortalDirs(root)
+    await mkdir(join(root, 'tenants'), { recursive: true })
+    await writeFile(join(root, 'tenants', 'alice.json'), JSON.stringify({ blog: 'alice', status: 'active' }))
+    await writeFile(join(root, 'tenants', 'bob.json'), JSON.stringify({ blog: 'bob', status: 'overdue' }))
+    await writeFile(join(root, 'tenants', 'carol.json'), JSON.stringify({ blog: 'carol', status: 'suspended' }))
+    const server = createPortalServer({
+      dataDir: root,
+      relayAccount: 'ausbit-relay',
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 5,
+      maxTenants: 25,
+      origin: 'https://relay.ausbit.dev',
+      logger: { info: vi.fn(), error: vi.fn() },
+      fetchRelayHealth: async () => ({ ok: true, version: '0.2.0', uptimeSeconds: 120, relays: 2, warnings: [] })
+    })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address()
+    try {
+      const response = await fetch('http://127.0.0.1:' + port + '/api/status')
+      expect(response.status).toBe(200)
+      const body = await response.json()
+      expect(body).toMatchObject({
+        ok: true,
+        relayAccount: 'ausbit-relay',
+        tenants: { total: 3, active: 2, overdue: 1, suspended: 1 },
+        capacity: { max: 25, used: 2 },
+        price: '5.000 HBD',
+        relay: { ok: true, relays: 2 }
+      })
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
   it('accepts one upload for a valid token and writes it to the inbox', async () => {
     const root = await tempDir()
     await ensurePortalDirs(root)
@@ -391,5 +431,112 @@ describe('relay portal server', () => {
     } finally {
       await new Promise(resolve => server.close(resolve))
     }
+  })
+})
+
+describe('relay subscription lifecycle', () => {
+  it('uses the newest matching payment and resolves the paid window', () => {
+    const rows = [
+      [1, {
+        trx_id: 'old',
+        timestamp: '2026-09-01T00:00:00',
+        op: ['transfer', { from: 'alice', to: 'ausbitbank', amount: '5.000 HBD', memo: '{"product":"ausbitbank/relay-service"}' }]
+      }],
+      [2, {
+        trx_id: 'new',
+        timestamp: '2026-11-01T00:00:00',
+        op: ['transfer', { from: 'alice', to: 'ausbitbank', amount: '5.000 HBD', memo: '{"product":"ausbitbank/relay-service"}' }]
+      }]
+    ]
+    const payments = latestRelayPayments(rows, { provider: 'ausbitbank', product: 'ausbitbank/relay-service', minAmount: 5 })
+    expect(payments.get('alice').txid).toBe('new')
+
+    const current = paymentWindow({ lastPaymentAt: '2026-11-01T00:00:00', recurrenceHours: 730, graceHours: 72, now: Date.parse('2026-11-20T00:00:00') })
+    expect(current.overdue).toBe(false)
+    const overdue = paymentWindow({ lastPaymentAt: '2026-11-01T00:00:00', recurrenceHours: 730, graceHours: 72, now: Date.parse('2026-12-02T00:00:00') })
+    expect(overdue).toMatchObject({ overdue: true, suspend: false })
+    const suspended = paymentWindow({ lastPaymentAt: '2026-11-01T00:00:00', recurrenceHours: 730, graceHours: 72, now: Date.parse('2026-12-06T00:00:00') })
+    expect(suspended.suspend).toBe(true)
+  })
+
+  it('removes a tenant from v1 and v2 configs', () => {
+    const v1 = removeRelayTenant({
+      v: 1,
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'ausbit-relay',
+      dataDir: 'data',
+      secretFile: 'data/secrets.env'
+    }, 'alice')
+    expect(v1.changed).toBe(true)
+    expect(v1.config).toMatchObject({ v: 2, relays: [] })
+
+    const v2 = removeRelayTenant({
+      v: 2,
+      relays: [{ id: 'alice', blog: 'alice' }, { id: 'bob', blog: 'bob' }]
+    }, 'alice')
+    expect(v2.config.relays).toHaveLength(1)
+    expect(v2.config.relays[0].blog).toBe('bob')
+  })
+
+  it('suspends an unpaid tenant and restores it after a payment', async () => {
+    const root = await tempDir()
+    const configPath = join(root, 'relay.config.json')
+    const reloadPath = join(root, 'reload')
+    await writeFile(configPath, JSON.stringify({
+      v: 2,
+      dataDir: 'data',
+      secretFile: 'data/secrets.env',
+      relays: [{ id: 'alice', blog: 'alice', product: 'alice/membership', relayAccount: 'ausbit-relay' }]
+    }))
+    await mkdir(join(root, 'tenants'), { recursive: true })
+    await writeFile(join(root, 'tenants', 'alice.json'), JSON.stringify({
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'ausbit-relay',
+      status: 'active',
+      addedAt: '2026-09-01T00:00:00'
+    }))
+    const history = timestamp => [[1, {
+      trx_id: 'tx-' + timestamp,
+      timestamp,
+      op: ['transfer', { from: 'alice', to: 'ausbitbank', amount: '5.000 HBD', memo: '{"product":"ausbitbank/relay-service"}' }]
+    }]]
+
+    const suspended = await auditTenants({
+      dataDir: root,
+      configPath,
+      reloadPath,
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 5,
+      recurrenceHours: 730,
+      graceHours: 72,
+      now: Date.parse('2026-12-10T00:00:00'),
+      fetchHistory: async () => history('2026-09-01T00:00:00'),
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    })
+    expect(suspended).toMatchObject({ checked: 1, suspended: 1 })
+    const afterSuspend = JSON.parse(await readFile(configPath, 'utf8'))
+    expect(afterSuspend.relays).toHaveLength(0)
+    expect(JSON.parse(await readFile(join(root, 'tenants', 'alice.json'), 'utf8')).status).toBe('suspended')
+
+    const restored = await auditTenants({
+      dataDir: root,
+      configPath,
+      reloadPath,
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 5,
+      recurrenceHours: 730,
+      graceHours: 72,
+      now: Date.parse('2026-12-11T00:00:00'),
+      fetchHistory: async () => history('2026-12-10T00:00:00'),
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    })
+    expect(restored).toMatchObject({ checked: 1, restored: 1 })
+    const afterRestore = JSON.parse(await readFile(configPath, 'utf8'))
+    expect(afterRestore.relays).toHaveLength(1)
+    expect(afterRestore.relays[0].blog).toBe('alice')
   })
 })

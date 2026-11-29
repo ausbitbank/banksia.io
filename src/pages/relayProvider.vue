@@ -47,6 +47,10 @@
                     {{ relayProviderBilling(provider) }} · 12 payments
                   </p>
                   <span class="relay-provider-pill">{{ provider.relay.relayAccount }}</span>
+                  <p v-if="status" class="relay-provider-live">
+                    <span class="relay-provider-dot" :class="{ 'relay-provider-dot--warn': !(status.relay && status.relay.ok) }" aria-hidden="true"></span>
+                    {{ statusLabel }}
+                  </p>
                 </div>
 
                 <ul v-if="provider.relay.features.length" class="relay-provider-benefits">
@@ -61,6 +65,10 @@
                   <div><dt>Onboarding</dt><dd>{{ onboardingLabel }}</dd></div>
                   <div><dt>Capacity</dt><dd>{{ provider.relay.maxBlogs }} blog{{ provider.relay.maxBlogs === 1 ? '' : 's' }}</dd></div>
                   <div v-if="provider.relay.endpoint"><dt>Service</dt><dd><a :href="provider.relay.endpoint" target="_blank" rel="noopener noreferrer">{{ provider.relay.endpoint }}</a></dd></div>
+                  <template v-if="status">
+                    <div><dt>Tenants</dt><dd>{{ status.tenants.active }} active<template v-if="status.tenants.suspended"> · {{ status.tenants.suspended }} suspended</template></dd></div>
+                    <div v-if="status.relay"><dt>Relay uptime</dt><dd>{{ relayUptime }} · v{{ status.relay.version }}</dd></div>
+                  </template>
                 </dl>
 
                 <p class="relay-provider-note">
@@ -125,7 +133,7 @@
                       no-caps
                       color="primary"
                       class="q-mt-sm"
-                      :label="'Authorise @' + provider.relay.relayAccount"
+                      :label="'Connect @' + provider.relay.relayAccount"
                       :to="authorizePath"
                     />
                   </li>
@@ -516,11 +524,13 @@ import { productJsonLd } from 'src/services/hiveMarket'
 import { useHiveStore } from 'src/stores/hive'
 import { VAULT_RELAY_REPO_URL } from 'src/config/relay'
 import {
+  fetchRelayProviderStatus,
   isRelayProviderAvailable,
   parseRelayProvider,
   relayProviderAuthorizePath,
   relayProviderBilling,
-  relayProviderPeriod
+  relayProviderPeriod,
+  relayProviderStatusLabel
 } from 'src/services/vaultRelayProvider'
 
 export default {
@@ -533,7 +543,8 @@ export default {
       providerAccount: null,
       accepted: false,
       queued: false,
-      operationError: ''
+      operationError: '',
+      status: null
     }
   },
   computed: {
@@ -564,6 +575,15 @@ export default {
     authorizePath () {
       return relayProviderAuthorizePath(this.provider, this.loggedInUser)
     },
+    statusLabel () {
+      return relayProviderStatusLabel(this.status)
+    },
+    relayUptime () {
+      const seconds = Number(this.status && this.status.relay && this.status.relay.uptimeSeconds) || 0
+      if (seconds < 3600) return Math.max(1, Math.round(seconds / 60)) + 'm'
+      if (seconds < 86400) return Math.round(seconds / 3600) + 'h'
+      return Math.round(seconds / 86400) + 'd'
+    },
     providerUploadUrl () {
       if (!this.provider || !this.provider.relay.uploadUrl) return ''
       if (!this.loggedInUser) return this.provider.relay.uploadUrl
@@ -590,6 +610,7 @@ export default {
           throw new Error('This relay listing is not currently accepting new creators.')
         }
         this.provider = provider
+        fetchRelayProviderStatus(provider).then(status => { this.status = status }).catch(() => {})
         try {
           this.providerAccount = await fetchAccount(provider.author)
         } catch {
@@ -629,3 +650,27 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.relay-provider-live {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.45rem 0 0;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+}
+
+.relay-provider-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--c-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 18%, transparent);
+}
+
+.relay-provider-dot--warn {
+  background: var(--c-warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-warning) 18%, transparent);
+}
+</style>

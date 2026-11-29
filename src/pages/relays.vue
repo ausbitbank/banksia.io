@@ -116,6 +116,10 @@
                     <span aria-hidden="true"> · </span>{{ provider.relay.region }}
                   </template>
                 </p>
+                <p v-if="statusFor(provider)" class="relays-card__live">
+                  <span class="relays-live-dot" :class="{ 'relays-live-dot--warn': !relayHealthy(provider) }" aria-hidden="true"></span>
+                  {{ statusLabel(provider) }}
+                </p>
               </div>
               <p class="relays-card__price">
                 {{ provider.priceLabel }}
@@ -148,6 +152,58 @@
               </a>
             </div>
           </article>
+        </div>
+      </section>
+
+      <section class="relays-resources" aria-labelledby="relays-resources-title">
+        <div class="relays-section-head">
+          <div>
+            <h2 id="relays-resources-title" class="relays-section-title">Relay resources at scale</h2>
+            <p class="relays-muted">
+              A relay spends RC only when it publishes a grant bulletin, not per
+              subscriber. Estimates use the chain's current comment cost and the
+              five-day RC regeneration window.
+            </p>
+          </div>
+        </div>
+        <div class="relays-resources__grid">
+          <div class="relays-resources__form">
+            <label for="capacity-tenants">Blogs</label>
+            <input id="capacity-tenants" v-model.number="capacity.tenants" type="number" min="1" max="1000" />
+            <label for="capacity-bulletins">Bulletins per blog per day</label>
+            <input id="capacity-bulletins" v-model.number="capacity.bulletinsPerTenantPerDay" type="number" min="1" max="48" />
+            <label for="capacity-shards">Shards per bulletin</label>
+            <input id="capacity-shards" v-model.number="capacity.shardsPerBulletin" type="number" min="1" max="10" />
+            <label for="capacity-hp">Relay HP</label>
+            <input id="capacity-hp" v-model.number="capacity.hp" type="number" min="1" max="10000000" />
+            <p class="relays-resources__result" aria-live="polite">
+              <strong>{{ Math.ceil(capacityEstimate.hpNeeded) }} HP</strong>
+              for {{ capacity.tenants }} blog{{ capacity.tenants === 1 ? '' : 's' }},
+              about {{ compactRc(capacityEstimate.rcPerDay) }} RC/day.
+              Your {{ capacity.hp }} HP supports about
+              <strong>{{ capacityEstimate.maxTenants }}</strong> blogs at this rate.
+            </p>
+            <p class="relays-resources__source">
+              <template v-if="capacityInputs">
+                Live chain data: {{ compactRc(capacityInputs.commentCost) }} RC per comment,
+                {{ compactRc(capacityInputs.rcPerHp) }} RC per HP.
+              </template>
+              <template v-else>Using conservative defaults; live chain data unavailable.</template>
+            </p>
+          </div>
+          <table class="relays-resources__table">
+            <caption>HP needed at {{ capacity.bulletinsPerTenantPerDay }} bulletin(s) per blog per day</caption>
+            <thead>
+              <tr><th scope="col">Blogs</th><th scope="col">HP</th><th scope="col">RC/day</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in capacityScales" :key="row.tenants">
+                <th scope="row">{{ row.tenants }}</th>
+                <td>{{ Math.ceil(row.estimate.hpNeeded) }}</td>
+                <td>{{ compactRc(row.estimate.rcPerDay) }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -555,10 +611,16 @@ import { fetchRankedPosts } from 'src/services/chainData'
 import { useHiveStore } from 'src/stores/hive'
 import {
   RELAY_PROVIDER_TAG,
+  fetchRelayProviderStatus,
   isRelayProviderAvailable,
   parseRelayProvider,
-  relayProviderBilling
+  relayProviderBilling,
+  relayProviderStatusLabel
 } from 'src/services/vaultRelayProvider'
+import {
+  estimateRelayCapacity,
+  fetchRelayCapacityInputs
+} from 'src/services/relayCapacity'
 import { VAULT_RELAY_OPS_URL, VAULT_RELAY_REPO_URL } from 'src/config/relay'
 
 export default {
@@ -567,7 +629,15 @@ export default {
     return {
       loading: true,
       error: '',
-      providers: []
+      providers: [],
+      statuses: {},
+      capacityInputs: null,
+      capacity: {
+        hp: 100,
+        tenants: 25,
+        bulletinsPerTenantPerDay: 1,
+        shardsPerBulletin: 1
+      }
     }
   },
   computed: {
@@ -579,11 +649,35 @@ export default {
     },
     opsUrl () {
       return VAULT_RELAY_OPS_URL
+    },
+    capacityEstimate () {
+      return estimateRelayCapacity({
+        hp: this.capacity.hp,
+        tenants: this.capacity.tenants,
+        bulletinsPerTenantPerDay: this.capacity.bulletinsPerTenantPerDay,
+        shardsPerBulletin: this.capacity.shardsPerBulletin,
+        commentCost: this.capacityInputs ? this.capacityInputs.commentCost : undefined,
+        rcPerHp: this.capacityInputs ? this.capacityInputs.rcPerHp : undefined
+      })
+    },
+    capacityScales () {
+      return [1, 10, 25, 100].map(tenants => ({
+        tenants,
+        estimate: estimateRelayCapacity({
+          hp: this.capacity.hp,
+          tenants,
+          bulletinsPerTenantPerDay: this.capacity.bulletinsPerTenantPerDay,
+          shardsPerBulletin: this.capacity.shardsPerBulletin,
+          commentCost: this.capacityInputs ? this.capacityInputs.commentCost : undefined,
+          rcPerHp: this.capacityInputs ? this.capacityInputs.rcPerHp : undefined
+        })
+      }))
     }
   },
   created () {
     this.updateMeta()
     this.load()
+    this.loadCapacityInputs()
   },
   methods: {
     async load (force = false) {
@@ -623,6 +717,7 @@ export default {
           cursor = { author: last.author, permlink: last.permlink }
         }
         this.providers = providers
+        this.loadStatuses()
       } catch (error) {
         const message = error && error.message ? error.message : ''
         // Hivemind refuses get_ranked_posts for a tag that no post has used
@@ -636,6 +731,43 @@ export default {
       } finally {
         this.loading = false
       }
+    },
+    async loadStatuses () {
+      const results = await Promise.allSettled(this.providers.map(provider => fetchRelayProviderStatus(provider)))
+      const statuses = {}
+      results.forEach((result, index) => {
+        if (result.status !== 'fulfilled' || !result.value) return
+        const provider = this.providers[index]
+        if (provider) statuses[provider.author + '/' + provider.permlink] = result.value
+      })
+      this.statuses = statuses
+    },
+    async loadCapacityInputs () {
+      try {
+        this.capacityInputs = await fetchRelayCapacityInputs()
+      } catch {
+        this.capacityInputs = null
+      }
+    },
+    providerKey (provider) {
+      return provider.author + '/' + provider.permlink
+    },
+    statusFor (provider) {
+      return this.statuses[this.providerKey(provider)] || null
+    },
+    statusLabel (provider) {
+      return relayProviderStatusLabel(this.statusFor(provider))
+    },
+    relayHealthy (provider) {
+      const status = this.statusFor(provider)
+      return Boolean(status && status.relay && status.relay.ok)
+    },
+    compactRc (value) {
+      const number = Number(value) || 0
+      if (number >= 1e12) return (number / 1e12).toFixed(1) + 'T'
+      if (number >= 1e9) return (number / 1e9).toFixed(1) + 'B'
+      if (number >= 1e6) return (number / 1e6).toFixed(1) + 'M'
+      return String(Math.round(number))
     },
     providerPath (provider) {
       return '/relays/' + encodeURIComponent(provider.author) + '/' + encodeURIComponent(provider.permlink)
@@ -658,3 +790,113 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.relays-card__live {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.35rem 0 0;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+}
+
+.relays-live-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--c-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 18%, transparent);
+}
+
+.relays-live-dot--warn {
+  background: var(--c-warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-warning) 18%, transparent);
+}
+
+.relays-resources {
+  margin-top: 2rem;
+}
+
+.relays-resources__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.8rem;
+}
+
+.relays-resources__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: 0.5rem 0.8rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.relays-resources__form label {
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+}
+
+.relays-resources__form input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.relays-resources__result {
+  grid-column: 1 / -1;
+  margin: 0.4rem 0 0;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.relays-resources__source {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.relays-resources__table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-surface);
+  font-size: var(--fs-sm);
+}
+
+.relays-resources__table caption {
+  padding: 0.8rem 0.8rem 0.4rem;
+  color: var(--c-text-muted);
+  text-align: left;
+  font-size: var(--fs-xs);
+}
+
+.relays-resources__table th,
+.relays-resources__table td {
+  padding: 0.5rem 0.8rem;
+  border-top: 1px solid var(--c-border);
+  text-align: left;
+}
+
+.relays-resources__table td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .relays-resources__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

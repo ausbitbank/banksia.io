@@ -35,7 +35,7 @@ Use these as a starting point, then adjust to the real host and support address:
 ```json
 {
   "title": "Ausbitbank managed Vault relay",
-  "price": "3.000 HBD",
+  "price": "5.000 HBD",
   "recurrence": 730,
   "relayAccount": "your-relay-account",
   "region": "Global",
@@ -121,6 +121,8 @@ for the hosted control-plane design, tenant lifecycle and phased automation.
    - export the encrypted bundle
    - use the provider's upload portal or support channel
 5. `/orders` for the subscription and `/settings/blog/vault` for revocation.
+   The provider page shows the provider's self-reported status: relay health,
+   tenant count and capacity.
 6. The creator opens `https://relay.ausbit.dev`, enters the Hive account that
    paid, and the portal finds the matching provider payment and creates a
    one-time upload link automatically. The operator can still issue a manual

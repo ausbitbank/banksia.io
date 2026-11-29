@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the Banksia Vault relay to the newest tagged release
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/relay
+ExecStart=%h/relay/portal/update.sh
+TimeoutStartSec=1800

@@ -58,9 +58,13 @@ services:
       PORTAL_ORIGIN: https://relay.ausbit.dev
       PORTAL_PROVIDER: ausbitbank
       PORTAL_PRODUCT: ausbitbank/relay-service
-      PORTAL_MIN_AMOUNT: "3.000"
+      PORTAL_MIN_AMOUNT: "5.000"
       PORTAL_HIVE_NODE: https://api.hive.blog
       PORTAL_HISTORY_PAGES: "5"
+      PORTAL_RECURRENCE_HOURS: "730"
+      PORTAL_RELAY_ADMIN_URL: http://relay:8789
+      PORTAL_MAX_TENANTS: "25"
+      PORTAL_VERSION: "1.1.0"
     volumes:
       - ./data:/data
     ports:
@@ -88,6 +92,14 @@ services:
       RELAY_SECRET_FILE: /data/secrets.env
       RELAY_RELOAD_FILE: /data/reload
       POLL_MS: "2000"
+      PORTAL_PROVIDER: ausbitbank
+      PORTAL_PRODUCT: ausbitbank/relay-service
+      PORTAL_MIN_AMOUNT: "5.000"
+      PORTAL_RECURRENCE_HOURS: "730"
+      PORTAL_GRACE_HOURS: "72"
+      PORTAL_HISTORY_PAGES: "5"
+      PORTAL_HIVE_NODE: https://api.hive.blog
+      AUDIT_MS: "21600000"
     volumes:
       - ./data:/data
       - ./relay.config.json:/relay.config.json

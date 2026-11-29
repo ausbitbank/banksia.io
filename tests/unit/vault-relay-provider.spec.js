@@ -3,8 +3,11 @@ import {
   buildRelayProviderProductOperation,
   isRelayProviderAvailable,
   parseRelayProvider,
+  fetchRelayProviderStatus,
   relayProviderAuthorizePath,
-  relayProviderBilling
+  relayProviderBilling,
+  relayProviderStatusLabel,
+  relayProviderStatusUrl
 } from '../../src/services/vaultRelayProvider'
 
 function providerPost () {
@@ -97,8 +100,31 @@ describe('relay provider listings', () => {
     }))
     expect(isRelayProviderAvailable(paused)).toBe(false)
     expect(relayProviderAuthorizePath(provider, 'alice')).toBe(
-      '/settings/blog/vault?account=alice&relay=relayco-node#vault-relay-title'
+      '/settings/blog/vault?account=alice&relay=relayco-node&connect=1#vault-relay-title'
     )
+  })
+
+  it('derives and fetches a provider status endpoint', async () => {
+    const provider = {
+      author: 'relayco',
+      relay: { uploadUrl: 'https://relay.example.com' }
+    }
+    expect(relayProviderStatusUrl(provider)).toBe('https://relay.example.com/api/status')
+    const status = await fetchRelayProviderStatus(provider, {
+      fetchImpl: async url => ({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          relay: { ok: true, version: '0.2.0' },
+          tenants: { active: 3, overdue: 0, suspended: 0 },
+          capacity: { max: 25, used: 3 }
+        })
+      })
+    })
+    expect(relayProviderStatusLabel(status)).toBe('Live · relay healthy · 3/25 tenants')
+    expect(await fetchRelayProviderStatus(provider, {
+      fetchImpl: async () => ({ ok: false })
+    })).toBeNull()
   })
 
   it('carries the provider upload URL into the creator handoff', () => {
@@ -119,7 +145,7 @@ describe('relay provider listings', () => {
     })
     expect(relayProviderAuthorizePath(provider, 'alice')).toBe(
       '/settings/blog/vault?account=alice&relay=relayco-node' +
-      '&upload=https%3A%2F%2Frelay.ausbit.dev#vault-relay-title'
+      '&upload=https%3A%2F%2Frelay.ausbit.dev&connect=1#vault-relay-title'
     )
   })
 })

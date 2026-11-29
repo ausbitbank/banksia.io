@@ -199,6 +199,21 @@ public key.
 - Billing via a HBD recurrent transfer to the relay operator, or Stripe if the
   operator prefers fiat.
 
+### Phase 2.5 — self-reporting and billing (shipped)
+
+- The portal publishes `GET /api/status`: uptime, relay version and health,
+  active/overdue/suspended tenant counts and advertised capacity. The directory
+  and provider page read it cross-origin.
+- The worker audits provider payments every six hours, marks tenants overdue
+  inside a grace window and suspends them after it. A later payment restores
+  the tenant from the stored bundle without a new upload.
+- A public portal URL is required in `relay.config.json`; `run` refuses without
+  it and `doctor` fails the check.
+- Tagged relay releases auto-update through `deploy/relay-portal/update.sh` and
+  a daily user timer, with a rebuild + health check and rollback.
+- Capacity estimates use live `rc_api.get_rc_stats` comment costs and the
+  five-day RC regeneration window, so HP requirements track chain conditions.
+
 ### Phase 3 — multi-tenant operations
 
 - Per-tenant containers or namespaces.

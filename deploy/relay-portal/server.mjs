@@ -17,6 +17,7 @@ import {
   isToken,
   normalizeAccount,
   openRelayBundle,
+  readTenantStates,
   validateBundleEnvelope,
   writeFileAtomic
 } from './lib.mjs'
@@ -96,6 +97,19 @@ function rateLimit (state, ip) {
   return true
 }
 
+async function defaultFetchRelayHealth (url) {
+  const health = await fetch(url + '/health', { signal: AbortSignal.timeout(2500) })
+  const body = await health.json().catch(() => null)
+  if (!body || typeof body !== 'object') return null
+  return {
+    ok: body.ok === true,
+    version: String(body.version || ''),
+    uptimeSeconds: Number(body.uptimeSeconds) || 0,
+    relays: Array.isArray(body.relays) ? body.relays.length : (body.relayId ? 1 : 0),
+    warnings: Array.isArray(body.warnings) ? body.warnings.slice(0, 8) : []
+  }
+}
+
 async function defaultFetchAccount (node, account) {
   const response = await fetch(node, {
     method: 'POST',
@@ -141,15 +155,21 @@ export function createPortalServer ({
   historyPages = Number(process.env.PORTAL_HISTORY_PAGES) || 5,
   hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog',
   origin = process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev',
+  relayAdminUrl = process.env.PORTAL_RELAY_ADMIN_URL || 'http://relay:8789',
+  maxTenants = Number(process.env.PORTAL_MAX_TENANTS) || 25,
+  version = process.env.PORTAL_VERSION || '0.1.0',
   allowedOrigins = (process.env.PORTAL_ALLOWED_ORIGINS ||
     'https://banksia.io,https://www.banksia.io,http://localhost:8080,http://127.0.0.1:8080')
     .split(',').map(value => value.trim()).filter(Boolean),
   logger = console,
+  fetchRelayHealth = defaultFetchRelayHealth,
   fetchAccount = defaultFetchAccount,
   fetchHistory = defaultFetchHistory
 } = {}) {
   const root = resolve(dataDir)
   const limits = new Map()
+  const startedAt = Date.now()
+  let statusCache = { at: 0, body: null }
 
   return createServer(async (request, response) => {
     const ip = String(request.headers['cf-connecting-ip'] || request.socket.remoteAddress || '')
@@ -186,6 +206,39 @@ export function createPortalServer ({
         })
         response.end(html)
         return
+      }
+
+      if (method === 'GET' && url.pathname === '/api/status') {
+        if (Date.now() - statusCache.at < 10_000 && statusCache.body) {
+          return json(response, 200, statusCache.body)
+        }
+        const states = await readTenantStates(root)
+        const active = states.filter(state => state.status !== 'suspended').length
+        const overdue = states.filter(state => state.status === 'overdue').length
+        const suspended = states.filter(state => state.status === 'suspended').length
+        let relay = null
+        try {
+          relay = await fetchRelayHealth(relayAdminUrl)
+        } catch {
+          // A status page must still answer when the relay is down.
+        }
+        const body = {
+          ok: true,
+          service: 'banksia-vault-relay-portal',
+          version,
+          provider: providerAccount,
+          relayAccount,
+          uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+          tenants: { total: states.length, active, overdue, suspended },
+          capacity: { max: Math.max(0, maxTenants), used: active },
+          relay,
+          product,
+          price: minAmount > 0 ? minAmount.toFixed(3) + ' HBD' : '',
+          recurrenceHours: Number(process.env.PORTAL_RECURRENCE_HOURS) || 730,
+          updatedAt: new Date().toISOString()
+        }
+        statusCache = { at: Date.now(), body }
+        return json(response, 200, body)
       }
 
       if (method === 'GET' && url.pathname === '/api/health') {
@@ -360,6 +413,7 @@ export async function ensurePortalDirs (dataDir) {
   await mkdir(join(dataDir, 'inbox'), { recursive: true, mode: 0o700 })
   await mkdir(join(dataDir, 'inbox', 'failed'), { recursive: true, mode: 0o700 })
   await mkdir(join(dataDir, 'status'), { recursive: true, mode: 0o700 })
+  await mkdir(join(dataDir, 'tenants'), { recursive: true, mode: 0o700 })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

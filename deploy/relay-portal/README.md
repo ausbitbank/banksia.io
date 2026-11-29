@@ -22,7 +22,7 @@ The current hurgenburgen deployment uses:
 - Relay admin: `127.0.0.1:8789`
 - Portal: `127.0.0.1:8792`
 - Provider listing product: `ausbitbank/relay-service`
-- Minimum claim amount: `3.000 HBD` (change it if you price differently)
+- Minimum claim amount: `5.000 HBD` (the ausbit-relay price)
 
 ## Server layout
 
@@ -89,6 +89,7 @@ docker run --rm -it --user 0 \
   banksia-vault-relay:local dist/cli.js bootstrap \
   --config /app/t/relay.config.json \
   --relay-account ausbit-relay \
+  --portal-url https://relay.ausbit.dev \
   --admin-host 0.0.0.0 \
   --admin-port 8789
 
@@ -98,8 +99,12 @@ docker run --rm --user 0 -v "$PWD:/app/t" --entrypoint chown \
 
 This writes:
 
-- `relay.config.json` (v2, `relays: []`)
+- `relay.config.json` (v2, `relays: []`, `portal` set)
 - `data/secrets.env` containing the relay WIF and admin token
+
+The portal URL is required. `run` refuses to start without it and `doctor`
+reports `relay-portal` as a failed check. Set `PORTAL_URL` to use a different
+origin with `bootstrap.sh`.
 
 `bootstrap` enables `bulletin.allowStaleBundle`, so a creator-approved bundle
 keeps working across UTC month boundaries. Certificate lifetime defaults to 365
@@ -278,6 +283,63 @@ Use a test blog you control:
 
 7. Publish a membership payment from a second account and confirm the relay
    issues the grant.
+
+## 11. Live status
+
+`GET /api/status` is a public, CORS-enabled summary for the relay directory and
+the provider page:
+
+```json
+{
+  "ok": true,
+  "provider": "ausbitbank",
+  "relayAccount": "ausbit-relay",
+  "version": "1.1.0",
+  "uptimeSeconds": 3600,
+  "tenants": { "total": 3, "active": 3, "overdue": 0, "suspended": 0 },
+  "capacity": { "max": 25, "used": 3 },
+  "relay": { "ok": true, "version": "0.2.0-rc.3", "uptimeSeconds": 3500 }
+}
+```
+
+The portal reads the relay admin `/health` over the compose network and the
+tenant states written by the worker. It caches for 10 seconds and still answers
+when the relay is down (`relay: null`).
+
+`PORTAL_MAX_TENANTS` sets the advertised capacity. Keep it aligned with the
+listing's `max_blogs`.
+
+## 12. Payment checks and suspension
+
+The worker audits tenants every six hours (`AUDIT_MS`):
+
+- It reads the provider account history once and keeps the newest relay product
+  payment per payer.
+- `paidThrough` is the payment time plus `PORTAL_RECURRENCE_HOURS`.
+- Inside `PORTAL_GRACE_HOURS` (default 72) the tenant is reported `overdue` but
+  stays active.
+- After the grace window the tenant is removed from the relay config and the
+  relay restarts. The bundle and passphrase stay on disk.
+- A fresh payment restores the tenant automatically from the stored bundle, so
+  the creator does not upload again.
+
+The creator-facing claim endpoint still issues a token for a new upload; a
+creator who pays after suspension can also just click **Send bundle to relay**.
+
+## 13. Auto-update
+
+`portal/update.sh` checks the newest `v*` tag on GitHub, checks it out, rebuilds
+the relay image, restarts it and verifies `/health`. It rolls back to the
+previous commit when the new release does not become healthy.
+
+```bash
+cd ~/relay
+./portal/update.sh --check
+./portal/update.sh
+./portal/install-update-timer.sh   # daily at 04:17 with jitter
+```
+
+The applied tag is stored in `~/relay/relay.version`.
 
 ## Operations
 

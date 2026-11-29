@@ -272,7 +272,7 @@ export default {
     return {
       form: {
         title: 'Managed Vault relay',
-        price: '3.000 HBD',
+        price: '5.000 HBD',
         recurrence: 730,
         maxBlogs: 1,
         relayAccount: '',

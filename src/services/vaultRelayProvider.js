@@ -144,7 +144,7 @@ export function relayProviderAuthorizePath (provider, blog = '') {
   let path = '/settings/blog/vault?account=' + encodeURIComponent(owner) +
     '&relay=' + encodeURIComponent(provider.relay.relayAccount)
   if (/^https:\/\//.test(upload)) path += '&upload=' + encodeURIComponent(upload)
-  return path + '#vault-relay-title'
+  return path + '&connect=1#vault-relay-title'
 }
 
 /** Human billing line, e.g. `3.000 HBD every month`. */
@@ -276,4 +276,44 @@ export function buildRelayProviderProductOperation ({
       format: 'markdown'
     })
   }]
+}
+
+/** Public status endpoint for a provider, derived from its upload URL. */
+export function relayProviderStatusUrl (provider) {
+  const upload = provider && provider.relay && provider.relay.uploadUrl
+  if (typeof upload !== 'string' || !/^https:\/\//.test(upload)) return ''
+  return upload.replace(/\/+$/, '') + '/api/status'
+}
+
+/** Fetch a provider's self-reported status. Returns null when unreachable. */
+export async function fetchRelayProviderStatus (provider, { fetchImpl = fetch, timeoutMs = 4000 } = {}) {
+  const url = relayProviderStatusUrl(provider)
+  if (!url) return null
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null
+  try {
+    const response = await fetchImpl(url, {
+      headers: { accept: 'application/json' },
+      signal: controller ? controller.signal : undefined
+    })
+    if (!response.ok) return null
+    const body = await response.json()
+    if (!body || typeof body !== 'object' || body.ok !== true) return null
+    return body
+  } catch {
+    return null
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+/** Short human summary for a provider status payload. */
+export function relayProviderStatusLabel (status) {
+  if (!status) return ''
+  const tenants = Number(status.tenants?.active) || 0
+  const max = Number(status.capacity?.max) || 0
+  const capacity = max > 0 ? ' · ' + tenants + '/' + max + ' tenants' : ' · ' + tenants + ' tenants'
+  if (!status.relay) return 'Portal online · relay offline' + capacity
+  if (status.tenants?.suspended) return 'Live · relay healthy' + capacity
+  return 'Live · relay healthy' + capacity
 }
