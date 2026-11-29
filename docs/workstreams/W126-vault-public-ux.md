@@ -89,6 +89,8 @@ Local, 2026-11-28:
 - `bun run build` — succeeded.
 - `bun run test:e2e` — **156 passed** in the functional Chromium suite. The
   shop membership detail assertion was updated for the new copy.
+- `bun run test:e2e:full` — **223 passed** in the full Chromium release gate,
+  including live-data, PWA, resilience, performance and the Vault axe checks.
 - `e2e/vault.spec.js` — **16/16 passed**, including new blog-home and apex
   account discovery tests, a logged-out sign-in/account-creation path,
   lifecycle/renewal copy, locked-post plaintext absence, signed-grant unlock,
