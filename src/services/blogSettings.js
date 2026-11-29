@@ -13,13 +13,11 @@ import {
   BLOG_MAX_BLOCKS,
   BLOG_MAX_BYTES,
   BLOG_MAX_CSS,
-  BLOG_MAX_CSS_DECODED,
   BLOG_MAX_NAV,
   BLOG_MAX_PINNED,
   BLOG_MAX_SHOP_FEATURED,
   BLOG_SCHEMA_VERSION
 } from '../config/blog'
-import { isEncodedBlogCss, isValidEncodedBlogCss } from './blogCss'
 import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../config/brand'
 import { isHexColor } from '../themes/color'
 import {
@@ -363,7 +361,7 @@ function normalizeShop (value, errors, warnings) {
  * execute script-era CSS. HTML injection is impossible because the layout sets
  * the CSS through a `<style>` element's textContent.
  */
-export function sanitizeBlogCss (value, { max = BLOG_MAX_CSS } = {}) {
+export function sanitizeBlogCss (value) {
   if (typeof value !== 'string' || !value) return ''
   let css = value
   // CSS escapes can spell `@import`, `expression` or a scheme without matching
@@ -384,7 +382,7 @@ export function sanitizeBlogCss (value, { max = BLOG_MAX_CSS } = {}) {
     if (/^http:\/\//i.test(url)) return 'url("' + url.replace(/^http:/i, 'https:') + '")'
     return 'url("about:blank")'
   })
-  return css.slice(0, max)
+  return css.slice(0, BLOG_MAX_CSS)
 }
 
 /** Defaults derived from the Hive profile. Never throws on partial accounts. */
@@ -474,26 +472,12 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
   if (input.showReadingTime !== undefined && typeof input.showReadingTime !== 'boolean') errors.push('showReadingTime must be a boolean')
 
   const blocks = normalizeBlocks(input.blocks, errors, warnings)
-  const encodedCss = isEncodedBlogCss(input.css)
-  const cssInputMax = encodedCss ? BLOG_MAX_CSS + 100 : BLOG_MAX_CSS_DECODED + 100
   const rawCss = input.css === undefined || input.css === null
     ? ''
-    : readableText(input.css, { max: cssInputMax }, 'css', errors)
-  let css = ''
-  if (encodedCss) {
-    if (!isValidEncodedBlogCss(rawCss)) {
-      errors.push('css is not a valid compressed stylesheet')
-    } else {
-      css = rawCss
-    }
-  } else {
-    if (rawCss.length > BLOG_MAX_CSS) {
-      errors.push('css must be ' + BLOG_MAX_CSS + ' characters or fewer, or compressed before saving')
-    }
-    css = sanitizeBlogCss(rawCss)
-    if (rawCss && css !== rawCss) {
-      warnings.push('Some custom CSS rules were removed for safety (imports, non-https URLs or script-era expressions).')
-    }
+    : readableText(input.css, { max: BLOG_MAX_CSS + 100 }, 'css', errors)
+  const css = sanitizeBlogCss(rawCss)
+  if (rawCss && css !== rawCss) {
+    warnings.push('Some custom CSS rules were removed for safety (imports, non-https URLs or script-era expressions).')
   }
   const logo = normalizeHttpsUrl(input.logo, 'logo', errors)
   const heroImage = normalizeHttpsUrl(input.heroImage, 'heroImage', errors)

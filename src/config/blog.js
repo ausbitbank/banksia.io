@@ -15,14 +15,7 @@ export const BLOG_SCHEMA_VERSION = 1
 // larger share than the original bounded theme object.
 export const BLOG_MAX_BYTES = 12000
 export const BLOG_MAX_BLOCKS = 10
-// `BLOG_MAX_CSS` is the stored (on-chain) budget. The settings editor compresses
-// CSS to gzip+base64 before saving, so a stylesheet can be much larger in the
-// editor than the value it occupies in posting metadata. Plain CSS from older
-// clients is still accepted up to the same stored cap.
 export const BLOG_MAX_CSS = 8000
-// Hard ceiling for a decompressed stylesheet. This bounds both an accidental
-// paste and a hostile gzip payload read from chain.
-export const BLOG_MAX_CSS_DECODED = 48000
 export const BLOG_MAX_NAV = 6
 export const BLOG_MAX_PINNED = 5
 export const BLOG_MAX_AUTHORS = 20
