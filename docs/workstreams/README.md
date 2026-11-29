@@ -190,3 +190,5 @@ service.
 | [W129-origin-metadata-service](W129-origin-metadata-service.md) | Retire the Cloudflare metadata Worker; serve account, post and blog metadata on the origin |
 | [W130-vault-relay-discovery](W130-vault-relay-discovery.md) | Relay repository discovery, operator handoff and managed-hosting design |
 | [W100-lightning-amount-links](W100-lightning-amount-links.md) | HIVE/HBD amount payment links with live sats conversion |
+| [W131-blog-css-ergonomics](W131-blog-css-ergonomics.md) | Compressed blog CSS, stable nav/page hooks and the Wild Index demo |
+| [W132-vault-compression](W132-vault-compression.md) | gzip before encryption for Vault content, keyrings and envelopes; relay parity |
