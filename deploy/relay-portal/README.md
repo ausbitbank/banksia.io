@@ -288,9 +288,10 @@ Use a test blog you control:
 
 The relay also writes a snapshot into its own on-chain posting metadata, at
 `posting_json_metadata["banksia.io"].vault_relay`. The Banksia directory reads
-that account field; it never contacts the provider URL. The snapshot refreshes
-every six hours (`statusPublishMs` in `relay.config.json`) and reserves its own
-RC cost in the capacity estimate.
+that account field; it never contacts the provider URL. The relay checks HP/RC
+every 15 minutes (`statusCheckMs`) and writes only when the meaningful state
+changes: version, restart, tenant count, capacity or health. This keeps capacity
+current when stake or delegations move without a periodic broadcast.
 
 `GET /api/status` remains a CORS-enabled summary for operators and the portal
 page:

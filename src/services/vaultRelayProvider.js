@@ -329,7 +329,7 @@ export function relayStatusAge (status, now = Date.now()) {
   return Math.max(0, now - status.updatedAtMs)
 }
 
-export function relayStatusFresh (status, { now = Date.now(), maxAgeMs = 12 * 60 * 60 * 1000 } = {}) {
+export function relayStatusFresh (status, { now = Date.now(), maxAgeMs = 7 * 24 * 60 * 60 * 1000 } = {}) {
   return relayStatusAge(status, now) <= maxAgeMs
 }
 
@@ -343,7 +343,7 @@ function relativeAge (ms) {
 }
 
 /** Short human summary for a relay account status. */
-export function relayProviderStatusLabel (status, { now = Date.now(), maxAgeMs = 12 * 60 * 60 * 1000 } = {}) {
+export function relayProviderStatusLabel (status, { now = Date.now(), maxAgeMs = 7 * 24 * 60 * 60 * 1000 } = {}) {
   if (!status) return ''
   const age = relayStatusAge(status, now)
   const tenants = Number(status.tenants) || 0

@@ -418,7 +418,6 @@ export const BULLETIN_OVERHEAD = 1.4
 export function estimateCapacity ({
   maxRc = 0,
   commentCost = DEFAULT_COMMENT_COST,
-  statusPublishMs = 6 * 60 * 60 * 1000,
   shards = 1,
   safety = 1.5,
   bulletinsPerTenantPerDay = 1
@@ -427,10 +426,8 @@ export function estimateCapacity ({
   const cost = Math.max(1, Number(commentCost) || DEFAULT_COMMENT_COST)
   const sustainable = rc / RC_REGEN_DAYS
   const perBulletin = cost * (1 + Math.max(0, shards) + BULLETIN_OVERHEAD)
-  const heartbeat = statusPublishMs > 0
-    ? cost * Math.max(0, 86_400_000 / Math.max(900_000, statusPublishMs))
-    : 0
-  const budget = Math.max(0, sustainable - heartbeat)
+  // Event-driven status writes; reserve one per day.
+  const budget = Math.max(0, sustainable - cost)
   const perTenant = perBulletin * Math.max(1, bulletinsPerTenantPerDay) * Math.max(1, safety)
   return {
     maxTenants: Math.floor(budget / perTenant),

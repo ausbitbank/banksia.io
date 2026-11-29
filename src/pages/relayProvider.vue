@@ -67,7 +67,7 @@
                   <div v-if="provider.relay.endpoint"><dt>Service</dt><dd><a :href="provider.relay.endpoint" target="_blank" rel="noopener noreferrer">{{ provider.relay.endpoint }}</a></dd></div>
                   <template v-if="status">
                     <div><dt>Tenants</dt><dd>{{ status.tenants }}<template v-if="status.capacity.maxTenants"> / {{ status.capacity.maxTenants }} capacity</template></dd></div>
-                    <div><dt>Relay uptime</dt><dd>{{ relayUptime }} · v{{ status.version }}</dd></div>
+                    <div><dt>Uptime at report</dt><dd>{{ relayUptime }} · v{{ status.version }}</dd></div>
                     <div><dt>Relay resources</dt><dd>{{ Math.round(status.capacity.hp) }} HP · {{ status.capacity.maxRc ? compactRc(status.capacity.maxRc) + ' RC' : 'RC unavailable' }}</dd></div>
                   </template>
                 </dl>

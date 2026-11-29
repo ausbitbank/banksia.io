@@ -111,7 +111,7 @@ async function defaultFetchRelayHealth (url) {
   }
 }
 
-async function defaultFetchCapacity (node, account, { statusPublishMs = 6 * 60 * 60 * 1000 } = {}) {
+async function defaultFetchCapacity (node, account) {
   const call = async (method, params) => {
     const response = await fetch(node, {
       method: 'POST',
@@ -142,7 +142,7 @@ async function defaultFetchCapacity (node, account, { statusPublishMs = 6 * 60 *
   const maxRc = Number((rcList[0] && rcList[0].max_rc) || 0)
   const commentCost = Number(stats?.rc_stats?.comment) || 0
   return {
-    ...estimateCapacity({ maxRc, commentCost, statusPublishMs }),
+    ...estimateCapacity({ maxRc, commentCost }),
     hp: Math.round(hp * 10) / 10
   }
 }
@@ -194,7 +194,6 @@ export function createPortalServer ({
   origin = process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev',
   relayAdminUrl = process.env.PORTAL_RELAY_ADMIN_URL || 'http://relay:8789',
   maxTenants = Number(process.env.PORTAL_MAX_TENANTS) || 0,
-  statusPublishMs = Number(process.env.PORTAL_STATUS_PUBLISH_MS) || 6 * 60 * 60 * 1000,
   version = process.env.PORTAL_VERSION || '0.1.0',
   allowedOrigins = (process.env.PORTAL_ALLOWED_ORIGINS ||
     'https://banksia.io,https://www.banksia.io,http://localhost:8080,http://127.0.0.1:8080')
@@ -215,9 +214,9 @@ export function createPortalServer ({
     if (capacityCache.body && Date.now() - capacityCache.at < 60_000 && capacityCache.account === relayAccount) {
       return capacityCache.body
     }
-    let capacity = null
+    let capacity
     try {
-      capacity = await fetchCapacity(hiveNode, relayAccount, { statusPublishMs })
+      capacity = await fetchCapacity(hiveNode, relayAccount)
     } catch {
       capacity = null
     }

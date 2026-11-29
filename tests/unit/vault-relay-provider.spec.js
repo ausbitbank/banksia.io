@@ -134,7 +134,9 @@ describe('relay provider listings', () => {
     expect(relayProviderStatusLabel(status, { now: Date.parse('2026-11-29T06:05:00.000Z') }))
       .toBe('Live · 3/7 tenants · updated 5m ago')
     expect(relayProviderStatusLabel(status, { now: Date.parse('2026-11-30T06:05:00.000Z') }))
-      .toBe('Last report 1d ago · 3/7 tenants')
+      .toBe('Live · 3/7 tenants · updated 1d ago')
+    expect(relayProviderStatusLabel(status, { now: Date.parse('2026-12-08T06:05:00.000Z') }))
+      .toBe('Last report 9d ago · 3/7 tenants')
     expect(parseRelayAccountStatus({ name: 'other-relay', posting_json_metadata: '{}' })).toBeNull()
   })
 
