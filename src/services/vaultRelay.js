@@ -118,7 +118,7 @@ export function buildRelayCertificate ({
   notBefore,
   notAfter,
   now = Date.now(),
-  days = 90,
+  days = 365,
   nonce
 } = {}) {
   const owner = normalizeAccount(blog)
@@ -425,4 +425,15 @@ export function latestDelegatedBulletin (replies, { blog, relayAccount = '' } = 
     }
   }
   return best
+}
+
+/** Random hex passphrase for a relay bundle. */
+export function randomPassphrase (bytes = 24) {
+  const buffer = new Uint8Array(bytes)
+  const webcrypto = globalThis.crypto
+  if (!webcrypto || typeof webcrypto.getRandomValues !== 'function') {
+    throw new Error('Secure random is unavailable in this browser.')
+  }
+  webcrypto.getRandomValues(buffer)
+  return Array.from(buffer, value => value.toString(16).padStart(2, '0')).join('')
 }

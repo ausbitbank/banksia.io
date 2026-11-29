@@ -100,4 +100,26 @@ describe('relay provider listings', () => {
       '/settings/blog/vault?account=alice&relay=relayco-node#vault-relay-title'
     )
   })
+
+  it('carries the provider upload URL into the creator handoff', () => {
+    const [, operation] = buildRelayProviderProductOperation({
+      account: 'relayco',
+      relayAccount: 'relayco-node',
+      price: '3.000 HBD',
+      onboarding: 'upload',
+      uploadUrl: 'https://relay.ausbit.dev'
+    })
+    const provider = parseRelayProvider({
+      author: operation.author,
+      permlink: operation.permlink,
+      title: operation.title,
+      body: operation.body,
+      created: '2026-11-20T10:00:00',
+      json_metadata: operation.json_metadata
+    })
+    expect(relayProviderAuthorizePath(provider, 'alice')).toBe(
+      '/settings/blog/vault?account=alice&relay=relayco-node' +
+      '&upload=https%3A%2F%2Frelay.ausbit.dev#vault-relay-title'
+    )
+  })
 })

@@ -416,24 +416,36 @@
               <div v-else class="vault-subsection">
                 <h3 class="vault-subtitle">Relay bundle</h3>
                 <p class="vault-muted">
-                  Export one encrypted file containing this period's keyring and ring key.
-                  The operator imports it with the passphrase below. Anyone with both can
-                  read the archive and issue free grants, so treat the file and passphrase
-                  as creator-level secrets.
+                  The bundle is one encrypted file with this period's keyring and ring key.
+                  Anyone holding it and its passphrase can read the archive, so it is a
+                  creator-level secret. Send it only to a relay you trust.
                 </p>
-                <form class="vault-inline-form" @submit.prevent="exportRelayBundle">
+                <form class="vault-inline-form" @submit.prevent="connectRelay">
+                  <q-input
+                    v-model="relayUploadUrl"
+                    outlined
+                    dense
+                    label="Managed relay upload URL"
+                    hint="Leave the default for the ausbitbank relay, or paste your provider's URL."
+                    class="vault-input"
+                  />
                   <q-input
                     v-model="relayPassphrase"
                     type="password"
                     outlined
                     dense
-                    label="Relay-bundle passphrase (12+ characters)"
+                    label="Bundle passphrase (leave blank to generate)"
                     autocomplete="new-password"
                     class="vault-input"
                   />
-                  <q-btn type="submit" outline no-caps color="primary" label="Export relay bundle" :disable="!vault || !isOwner" :loading="busy === 'relay'" />
+                  <q-btn type="submit" unelevated no-caps color="primary" label="Send bundle to relay" :disable="!vault || !isOwner" :loading="busy === 'relay'" />
                 </form>
+                <p class="vault-muted vault-muted--small">
+                  The relay checks your subscription payment, accepts the bundle, adds your
+                  blog as a tenant and starts issuing grants. No operator action is needed.
+                </p>
                 <div class="vault-actions">
+                  <q-btn flat no-caps label="Download bundle instead" :disable="!vault || !isOwner" @click="exportRelayBundle" />
                   <q-btn flat no-caps label="Re-issue certificate" :disable="!isOwner || busy === 'relay'" @click="generateRelayCertificate" />
                   <q-btn flat no-caps color="negative" label="Revoke relay" :disable="!isOwner || busy === 'relay'" @click="revokeRelayCertificate" />
                 </div>
@@ -1136,6 +1148,7 @@ import {
   buildRelayCertificate,
   createRelayBundle,
   latestDelegatedBulletin,
+  randomPassphrase,
   relayCertificateFromAccount,
   relayCertificateStatus,
   signRelayCertificate,
@@ -1216,6 +1229,7 @@ export default {
       relayAccount: '',
       relayPublicKey: '',
       relayPassphrase: '',
+      relayUploadUrl: 'https://relay.ausbit.dev',
       relayBundleName: '',
       advancedOpen: false,
       relayCertificate: null,
@@ -1434,6 +1448,8 @@ export default {
       this.relayAccount = relayPrefill
       this.advancedOpen = true
     }
+    const uploadPrefill = String(this.$route.query.upload || '').trim()
+    if (/^https:\/\//.test(uploadPrefill)) this.relayUploadUrl = uploadPrefill
     if (this.$route.hash === '#vault-relay-title') this.advancedOpen = true
     this.autoIssue = readAutoIssuePreference(this.accountName)
     this.autoIssueBatch = readAutoIssueBatch(this.accountName)
@@ -2112,7 +2128,7 @@ export default {
           blog: this.accountName,
           delegateAccount: relay,
           delegatePublicKey: keys[0],
-          days: 90
+          days: 365
         })
         const signed = await signRelayCertificate(unsigned, {
           sign: payload => signVaultPayload({
@@ -2171,6 +2187,22 @@ export default {
       this.relayLatest = null
       this.relayNotice = 'Revocation queued. The relay stops at its next certificate check; readers hide delegated bulletins.'
     },
+    async relayBundleFile (passphrase) {
+      const bundle = await createRelayBundle({
+        blog: this.accountName,
+        relayAccount: this.relaySettings.delegate_account,
+        keyring: this.vault.keyring,
+        ringKid: this.vault.ringKid,
+        ringKey: this.vault.ringKey,
+        period: this.vault.ringKid,
+        ringId: await this.vaultRingId(),
+        passphrase
+      })
+      return {
+        bundle,
+        name: 'banksia-relay-' + this.accountName + '-' + this.vault.ringKid + '.json'
+      }
+    },
     async exportRelayBundle () {
       this.relayError = ''
       this.relayNotice = ''
@@ -2188,23 +2220,69 @@ export default {
       }
       this.busy = 'relay'
       try {
-        const bundle = await createRelayBundle({
-          blog: this.accountName,
-          relayAccount: this.relaySettings.delegate_account,
-          keyring: this.vault.keyring,
-          ringKid: this.vault.ringKid,
-          ringKey: this.vault.ringKey,
-          period: this.vault.ringKid,
-          ringId: await this.vaultRingId(),
-          passphrase: this.relayPassphrase
-        })
-        const bundleName = 'banksia-relay-' + this.accountName + '-' + this.vault.ringKid + '.json'
-        download(bundleName, JSON.stringify(bundle, null, 2))
-        this.relayBundleName = bundleName
+        const { bundle, name } = await this.relayBundleFile(this.relayPassphrase)
+        download(name, JSON.stringify(bundle, null, 2))
+        this.relayBundleName = name
         this.relayPassphrase = ''
         this.relayNotice = 'Encrypted relay bundle downloaded. Send it and its passphrase to your relay operator over a secure channel.'
       } catch (error) {
         this.relayError = error && error.message ? error.message : 'The relay bundle could not be exported.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    async connectRelay () {
+      this.relayError = ''
+      this.relayNotice = ''
+      if (!this.vault) {
+        this.relayError = 'Unlock the vault before sending the relay bundle.'
+        return
+      }
+      if (!this.relaySettings) {
+        this.relayError = 'Create a relay certificate before sending a bundle.'
+        return
+      }
+      const base = String(this.relayUploadUrl || '').trim().replace(/\/+$/, '')
+      let parsed
+      try {
+        parsed = new URL(base)
+      } catch {
+        this.relayError = 'Enter the provider upload URL, for example https://relay.ausbit.dev.'
+        return
+      }
+      if (parsed.protocol !== 'https:') {
+        this.relayError = 'The relay upload URL must use HTTPS.'
+        return
+      }
+      const passphrase = this.relayPassphrase && this.relayPassphrase.length >= 12
+        ? this.relayPassphrase
+        : randomPassphrase()
+      this.busy = 'relay'
+      try {
+        const claimResponse = await fetch(base + '/api/claim', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ blog: this.accountName })
+        })
+        const claim = await claimResponse.json().catch(() => ({}))
+        if (!claimResponse.ok || !claim.ok) {
+          throw new Error(claim.error || 'No paid relay subscription was found for @' + this.accountName + '.')
+        }
+        const { bundle } = await this.relayBundleFile(passphrase)
+        const uploadResponse = await fetch(base + '/api/upload', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ token: claim.token, bundle, passphrase })
+        })
+        const uploaded = await uploadResponse.json().catch(() => ({}))
+        if (!uploadResponse.ok || !uploaded.ok) {
+          throw new Error(uploaded.error || 'The relay rejected the bundle.')
+        }
+        this.relayPassphrase = ''
+        this.relayNotice = 'Relay accepted the bundle for @' + this.accountName +
+          '. Grants start after its next payment check, usually within a minute.'
+      } catch (error) {
+        this.relayError = error && error.message ? error.message : 'The bundle could not be sent to the relay.'
       } finally {
         this.busy = ''
       }

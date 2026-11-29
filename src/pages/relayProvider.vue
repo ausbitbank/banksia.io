@@ -130,12 +130,14 @@
                     />
                   </li>
                   <li>
-                    Export the encrypted period bundle from the dashboard and upload
-                    it with the one-time link your provider sends after payment.
+                    Back in the Vault dashboard, click
+                    <strong>Send bundle to relay</strong>. The relay finds your payment
+                    and accepts the bundle automatically — no email or waiting on the
+                    operator.
                     <template v-if="provider.relay.uploadUrl">
                       <a
                         class="relay-provider-link"
-                        :href="provider.relay.uploadUrl"
+                        :href="providerUploadUrl"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -561,6 +563,13 @@ export default {
     },
     authorizePath () {
       return relayProviderAuthorizePath(this.provider, this.loggedInUser)
+    },
+    providerUploadUrl () {
+      if (!this.provider || !this.provider.relay.uploadUrl) return ''
+      if (!this.loggedInUser) return this.provider.relay.uploadUrl
+      const url = new URL(this.provider.relay.uploadUrl)
+      url.searchParams.set('blog', this.loggedInUser)
+      return url.toString()
     }
   },
   created () {

@@ -140,9 +140,11 @@ export function relayProviderAuthorizePath (provider, blog = '') {
   if (!provider || !provider.relay || !provider.relay.relayAccount) return ''
   const owner = normalizeAccount(blog) || normalizeAccount(provider.author)
   if (!isValidHiveAccountName(owner)) return ''
-  return '/settings/blog/vault?account=' + encodeURIComponent(owner) +
-    '&relay=' + encodeURIComponent(provider.relay.relayAccount) +
-    '#vault-relay-title'
+  const upload = typeof provider.relay.uploadUrl === 'string' ? provider.relay.uploadUrl.trim() : ''
+  let path = '/settings/blog/vault?account=' + encodeURIComponent(owner) +
+    '&relay=' + encodeURIComponent(provider.relay.relayAccount)
+  if (/^https:\/\//.test(upload)) path += '&upload=' + encodeURIComponent(upload)
+  return path + '#vault-relay-title'
 }
 
 /** Human billing line, e.g. `3.000 HBD every month`. */

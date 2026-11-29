@@ -182,12 +182,20 @@ public key.
 - Operator approves new tenants; no app change yet.
 - Daily backups, alerting for stale bundle/cert/RC.
 
-### Phase 2 — Banksia dashboard integration
+### Phase 2 — Banksia dashboard integration (shipped)
 
-- Relay card gains **Managed relay** with plan selection and status.
-- One-click **Send bundle** and **Rotate bundle**.
-- Dashboard shows certificate expiry, bundle period, pending grants and last
-  bulletin from the control plane.
+- Relay card gains **Managed relay** with an upload URL prefilled from the
+  provider listing.
+- The dashboard claims an upload token from the provider itself
+  (`POST /api/claim`), encrypts the current period bundle in the browser and
+  posts it to `/api/upload`. The creator never downloads a file or waits for an
+  operator.
+- Certificate lifetime defaults to 365 days; a managed relay can keep a creator
+  -approved bundle across period boundaries with `bulletin.allowStaleBundle`,
+  so routine rotation does not pause grants.
+- Remaining: dashboard status from the control plane (tenant state, pending
+  grants, last bulletin) and automatic re-upload when the creator rotates the
+  period.
 - Billing via a HBD recurrent transfer to the relay operator, or Stripe if the
   operator prefers fiat.
 

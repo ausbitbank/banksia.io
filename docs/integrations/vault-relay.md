@@ -90,7 +90,7 @@ opts in:
 
 `src/pages/blogVault.vue` adds a Relay card:
 
-- create/re-issue a 90-day certificate from the relay account's on-chain posting
+- create/re-issue a 365-day certificate by default (revocable at any time) from the relay account's on-chain posting
   key (the creator never types a private key);
 - show certificate state, expiry, relay account/key and latest delegated
   bulletin;
