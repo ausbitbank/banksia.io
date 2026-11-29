@@ -111,7 +111,7 @@ describe('relay provider listings', () => {
     }
     expect(relayProviderStatusUrl(provider)).toBe('https://relay.example.com/api/status')
     const status = await fetchRelayProviderStatus(provider, {
-      fetchImpl: async url => ({
+      fetchImpl: async () => ({
         ok: true,
         json: async () => ({
           ok: true,
