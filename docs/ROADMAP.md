@@ -237,7 +237,10 @@ principles that constrain it. Delivered work and its verification records live i
   schemas, payment operations and authority are unchanged. Local gate: lint
   clean, **267 files / 2,524 unit tests**, build succeeded, **156 functional
   Chromium checks**, **223 full release-gate checks**, and **16/16 Vault checks**
-  with axe at 390 and 1440, and `bun run perf:check` passed. See
+  with axe at 390 and 1440, and `bun run perf:check` passed. Deployed on
+  2026-11-29 at `20261129T023010Z-584598553373`; edge verification and a
+  read-only live route smoke passed. The paid two-account live smoke remains.
+  See
   [`docs/workstreams/W126-vault-public-ux.md`](workstreams/W126-vault-public-ux.md).
 - W127 makes vote history work in both directions: `/@:username/upvotes` joins
   the existing downvotes page on one shared view, either route can show received

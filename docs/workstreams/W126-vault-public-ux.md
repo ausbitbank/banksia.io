@@ -110,25 +110,22 @@ Local, 2026-11-28:
 
 ## Deploy status
 
-The clean release candidate at `9dc4947` was built and prerendered in
-`/home/a/.local/share/opencode/worktree/d54f29/vault-rc` on 2026-11-29. A
-production SPA deploy was attempted from that worktree and stopped **before
-activation** in `check-nginx-host.sh`:
+Deployed on 2026-11-29 from commit `5845985` after the operator applied the
+origin-metadata nginx vhost. Live stamp:
+`20261129T023010Z-584598553373`.
 
-```text
-error: vhost is missing the normalized $uri trailing-slash rule
-```
+Post-deploy checks:
 
-The live SPA remains at `20261128T182912Z-d1fa52846ff1`; `verify:deploy` still
-passes. The blocker is the nginx vhost sync from the origin-metadata migration,
-not the Vault build. Applying it needs a sudo password:
-
-```bash
-bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply
-./scripts/deploy.sh
-```
-
-Run those from a privileged session, then repeat the two-account smoke.
+- `node scripts/verify-deploy.mjs` — passed at the edge (security headers,
+  prerendered routes, metadata proxy).
+- Read-only live smoke at 1440:
+  - `/blogs` renders “Paid memberships, optional.”
+  - `/subscriptions` renders the signed-out sign-in/account-creation path.
+  - `/settings/blog/vault` renders the signed-out dashboard state.
+  - `/subscribe?blog=…` renders without a page error.
+  - `/@ausbit.vsc` renders the account page.
+- The live paid two-account smoke is still pending: it needs the creator and
+  reader keys and a fresh demo membership. Follow the launch-kit demo script.
 
 ## Remaining work
 
