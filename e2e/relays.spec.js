@@ -52,7 +52,7 @@ const PROVIDER_ACCOUNT = {
   posting_json_metadata: JSON.stringify({ profile: { name: 'Relay Co' } })
 }
 
-async function mockHive (page) {
+async function mockHive (page, { noTag = false } = {}) {
   await page.route(/^https:\/\/api\.hive\.blog(?:\/.*)?$/, async route => {
     const request = route.request()
     if (request.method() !== 'POST') return route.continue()
@@ -61,6 +61,18 @@ async function mockHive (page) {
       body = JSON.parse(request.postData() || '{}')
     } catch {
       return route.continue()
+    }
+    if (noTag && body.method === 'bridge.get_ranked_posts') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: body.id || 1,
+          error: { code: -32603, message: 'Assert Exception:Tag vault-relay does not exist' }
+        })
+      })
+      return
     }
     const result = (() => {
       switch (body.method) {
@@ -108,6 +120,15 @@ test('the relay directory puts self-hosting first and lists managed providers', 
   await expect(page.getByRole('link', { name: 'View relay plan' })).toBeVisible()
 
   await axeAtBothWidths(page, 'relay directory')
+})
+
+test('a missing relay tag is an empty directory, not an error', async ({ page }) => {
+  await mockHive(page, { noTag: true })
+  await page.goto('/relays', { waitUntil: 'domcontentloaded' })
+
+  await expect(page.locator('.relays-empty')).toContainText('No managed providers listed yet')
+  await expect(page.locator('.relays-page')).not.toContainText('Assert Exception')
+  await expect(page.locator('.relays-page')).not.toContainText('outside valid range')
 })
 
 test('a creator can buy a relay subscription and gets the onboarding handoff', async ({ page }) => {

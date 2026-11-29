@@ -624,7 +624,15 @@ export default {
         }
         this.providers = providers
       } catch (error) {
-        this.error = error && error.message ? error.message : 'Relay providers could not be loaded.'
+        const message = error && error.message ? error.message : ''
+        // Hivemind refuses get_ranked_posts for a tag that no post has used
+        // yet. That is an empty directory, not a broken page.
+        if (/tag .* does not exist/i.test(message)) {
+          this.providers = []
+          this.error = ''
+        } else {
+          this.error = message || 'Relay providers could not be loaded.'
+        }
       } finally {
         this.loading = false
       }
