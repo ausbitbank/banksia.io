@@ -354,11 +354,23 @@
                   @click="issueGrants"
                 />
                 <q-btn flat no-caps label="Refresh bulletins" :loading="busy === 'refresh'" @click="load" />
+                <q-btn
+                  flat
+                  no-caps
+                  color="primary"
+                  label="Delete old bulletin comments"
+                  :disable="!isOwner || cleanupBusy === 'cleanup'"
+                  :loading="cleanupBusy === 'cleanup'"
+                  @click="cleanupBulletins"
+                />
               </div>
+              <p v-if="cleanupNotice" class="vault-muted vault-muted--small" role="status">{{ cleanupNotice }}</p>
+              <p v-if="cleanupError" class="vault-error" role="alert">{{ cleanupError }}</p>
               <p class="vault-muted vault-muted--small">
-                Issuing writes one signed <code>comment</code> under
-                <code>@{{ accountName }}/{{ vaultSettings.container }}</code> and queues an
-                <code>account_update2</code> for the bulletin pointer. Both use the posting key.
+                Issuing reuses the current bulletin comment when this account authored it, so the
+                sequence advances by editing that comment instead of posting another one. A new
+                comment and an <code>account_update2</code> pointer write are used only when the
+                current bulletin belongs to another signer (for example a relay).
               </p>
             </q-card-section>
           </q-card>
@@ -1158,6 +1170,8 @@ import { hive } from 'src/services/hive'
 import { readBlogSettings, updateBlog } from 'src/services/blogSettings'
 import { readVaultSettings, vaultIsConfigured } from 'src/services/vaultSettings'
 import { isValidHiveAccountName } from 'src/services/blogHost'
+import { deleteCommentQueueItem } from 'src/services/comments'
+import { planVaultCleanup } from 'src/services/vaultCleanup'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
 import { collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
@@ -1251,9 +1265,14 @@ export default {
       nextSequence: 1,
       latestBulletin: null,
       currentBulletin: null,
+      currentBulletinPermlink: '',
+      currentBulletinAuthor: '',
       currentShards: [],
       currentBulletinRingId: '',
       bulletinError: '',
+      cleanupBusy: '',
+      cleanupNotice: '',
+      cleanupError: '',
       premiumPosts: [],
       contentLoading: false,
       contentError: '',
@@ -1275,6 +1294,7 @@ export default {
       autoIssueBatch: 30,
       autoIssueTimer: null,
       autoIssueLastAt: 0,
+      autoIssueHoldUntil: 0,
       autoIssueNotice: '',
       autoIssueError: '',
       tabVisible: true,
@@ -1636,14 +1656,14 @@ export default {
           this.vaultSettings.container
         ])
         const list = Array.isArray(replies) ? replies : []
-        this.nextSequence = nextSeq(list, this.period)
         this.latestBulletin = bulletinFromReplies(list)
         const parsed = list
-          .map(reply => parseBulletin(reply && reply.json_metadata))
-          .filter(Boolean)
-        let current = parsed
-          .filter(bulletin => bulletin.period === this.period)
-          .sort((a, b) => b.seq - a.seq)[0] || null
+          .map(reply => ({ reply, bulletin: parseBulletin(reply && reply.json_metadata) }))
+          .filter(entry => entry.bulletin)
+        const currentEntry = parsed
+          .filter(entry => entry.bulletin.period === this.period)
+          .sort((a, b) => b.bulletin.seq - a.bulletin.seq)[0] || null
+        let current = currentEntry ? currentEntry.bulletin : null
         if (current && (current.v === 2 || (Array.isArray(current.parts) && current.parts.length))) {
           // The manifest carries the signed part/shard hashes; merge them so the
           // dashboard sees every grant rather than treating a split bulletin as
@@ -1657,9 +1677,17 @@ export default {
             this.bulletinError = 'The current bulletin could not be verified.'
           }
         }
+        this.nextSequence = Math.max(
+          Number(nextSeq(list, this.period)) || 1,
+          current ? Number(current.seq) + 1 : 1
+        )
         this.currentShards = Array.isArray(current && current.shards) ? current.shards : []
         this.currentBulletinRingId = current && typeof current.ringId === 'string' ? current.ringId : ''
         this.currentBulletin = current
+        this.currentBulletinPermlink = currentEntry ? String(currentEntry.reply.permlink || '') : ''
+        this.currentBulletinAuthor = currentEntry
+          ? String(currentEntry.reply.author || '').trim().replace(/^@/, '').toLowerCase()
+          : ''
         const certificate = relayCertificateFromAccount(this.account)
         this.relayCertificate = certificate
         this.relayAccount = certificate ? certificate.delegate_account : (this.vaultSettings.relay ? this.vaultSettings.relay.delegate_account : '')
@@ -1892,6 +1920,7 @@ export default {
         pendingCount: this.pendingCount,
         queuedBulletin,
         lastAttemptAt: this.autoIssueLastAt,
+        holdUntil: this.autoIssueHoldUntil,
         intervalMs: this.autoIssueInterval()
       })) return
       this.autoIssueLastAt = Date.now()
@@ -2067,7 +2096,14 @@ export default {
           // re-wraps once so every tuple has the canonical expiry string.
           existingEntries: canReuseEntries ? this.bulletinEntries : []
         })
-        const seq = this.nextSequence
+        const currentSeq = Number(this.currentBulletin && this.currentBulletin.seq) || 0
+        const seq = Math.max(Number(this.nextSequence) || 1, currentSeq + 1)
+        const reusePermlink = this.currentBulletinAuthor === this.accountName &&
+          this.currentBulletin &&
+          this.currentBulletin.period === this.period &&
+          /^[a-z0-9][a-z0-9._-]{0,255}$/.test(this.currentBulletinPermlink)
+          ? this.currentBulletinPermlink
+          : ''
         let bulletin
         let partOperations = []
         let shardOperations = []
@@ -2134,37 +2170,44 @@ export default {
         const operation = buildVaultBulletinOperation({
           bulletin,
           containerAuthor: this.accountName,
-          containerPermlink: this.vaultSettings.container
+          containerPermlink: this.vaultSettings.container,
+          permlink: reusePermlink
         })
         if (!operation) throw new Error('The bulletin operation could not be built.')
         this.$hiveStore.addToQueue([this.accountName, 'posting', operation])
 
-        const permlink = bulletinPermlink(this.period, seq)
-        const update = updateBlog(this.account, {
-          ...this.blogSettings,
-          vault: {
-            ...this.vaultSettings,
-            bulletin: { author: this.accountName, permlink }
+        const permlink = reusePermlink || bulletinPermlink(this.period, seq)
+        if (!reusePermlink) {
+          const update = updateBlog(this.account, {
+            ...this.blogSettings,
+            vault: {
+              ...this.vaultSettings,
+              bulletin: { author: this.accountName, permlink }
+            }
+          })
+          if (update.ok && update.operation) {
+            this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
+          } else {
+            this.actionError = update.error || 'The bulletin was queued but the blog pointer could not be updated.'
           }
-        })
-        if (update.ok && update.operation) {
-          this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
-        } else {
-          this.actionError = update.error || 'The bulletin was queued but the blog pointer could not be updated.'
         }
 
         this.nextSequence = seq + 1
         this.currentShards = currentShards
         this.currentBulletinRingId = ringId
         this.currentBulletin = { ...bulletin, entries }
+        this.currentBulletinPermlink = permlink
+        this.currentBulletinAuthor = this.accountName
         this.latestBulletin = bulletin
         this.selected = []
         this.rows = await this.enrichRows(this.rows, Date.now())
+        this.autoIssueHoldUntil = Date.now() + Math.max(60000, this.autoIssueInterval() * 2)
         const shardNote = useShards
           ? ' across ' + currentShards.length + ' shard' + (currentShards.length === 1 ? '' : 's') +
             ' (' + shardOperations.length + ' updated)'
           : (partOperations.length ? ' across ' + partOperations.length + ' parts' : '')
-        this.actionNotice = 'Bulletin ' + permlink + ' queued with ' + entries.length + ' grant' +
+        this.actionNotice = (reusePermlink ? 'Updated bulletin ' : 'Bulletin ') + permlink +
+          ' queued with ' + entries.length + ' grant' +
           (entries.length === 1 ? '' : 's') + shardNote +
           '. Approve all posting operations in your signing queue.'
         return true
@@ -2174,6 +2217,58 @@ export default {
         return false
       } finally {
         this.busy = ''
+      }
+    },
+    async cleanupBulletins () {
+      if (!this.isOwner || this.cleanupBusy) return
+      this.cleanupBusy = 'cleanup'
+      this.cleanupNotice = ''
+      this.cleanupError = ''
+      try {
+        const replies = await hive.api.callAsync('condenser_api.get_content_replies', [
+          this.accountName,
+          this.vaultSettings.container
+        ])
+        const pointerPermlink = this.vaultSettings &&
+          this.vaultSettings.bulletin &&
+          this.vaultSettings.bulletin.permlink
+        const plan = planVaultCleanup({
+          replies: Array.isArray(replies) ? replies : [],
+          current: this.currentBulletin,
+          currentPermlink: this.currentBulletinPermlink,
+          blog: this.accountName,
+          period: this.period,
+          signer: this.accountName,
+          keepPermlinks: pointerPermlink ? [pointerPermlink] : []
+        })
+        if (!plan.deletions.length) {
+          this.cleanupNotice = 'No old bulletin comments to delete.'
+          return
+        }
+        const confirmed = await new Promise(resolve => {
+          this.$q.dialog({
+            title: 'Delete old bulletin comments?',
+            message: 'Queue ' + plan.deletions.length + ' delete operation(s)? The current bulletin, comments with replies or votes, and other periods are kept.',
+            cancel: true,
+            ok: 'Delete',
+            persistent: true
+          }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+        })
+        if (!confirmed) return
+        for (const item of plan.deletions) {
+          this.$hiveStore.addToQueue(deleteCommentQueueItem({
+            username: this.accountName,
+            author: item.author,
+            permlink: item.permlink
+          }))
+        }
+        this.cleanupNotice = 'Queued ' + plan.deletions.length +
+          ' delete operation(s). Approve them in the signing queue.'
+        this.actionNotice = this.cleanupNotice
+      } catch (error) {
+        this.cleanupError = error && error.message ? error.message : 'Cleanup failed.'
+      } finally {
+        this.cleanupBusy = ''
       }
     },
     promptSmartlockPassword () {

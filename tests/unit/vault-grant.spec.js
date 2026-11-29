@@ -271,6 +271,15 @@ describe('bulletin sequencing and permlinks', () => {
     expect(nextBulletinSequence(replies, '2026-12')).toBe(1)
   })
 
+  it('prefers the signed sequence inside a reused permlink', () => {
+    const reused = [{
+      permlink: 'vault-2026-11-1',
+      json_metadata: { banksia_vault_bulletin: { ...bulletinFixture(), seq: 7 } }
+    }]
+    expect(nextBulletinSequence(reused, PERIOD)).toBe(8)
+    expect(nextBulletinSequence([{ permlink: 'vault-2026-11-1' }, ...reused], PERIOD)).toBe(8)
+  })
+
   it('builds deterministic permlinks', () => {
     expect(bulletinPermlink(PERIOD, 3)).toBe('vault-2026-11-3')
     expect(bulletinPermlink(PERIOD, 3, 2)).toBe('vault-2026-11-3-2')

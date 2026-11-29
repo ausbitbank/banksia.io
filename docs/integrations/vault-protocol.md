@@ -574,15 +574,21 @@ keyring is present. `entries` are included verbatim. Verifiers MUST recompute
 keyring and entries are covered directly, swapping either invalidates the
 signature.
 
-A v1 new subscriber creates a new `seq` with the full entry list (idempotent,
-easy to audit). Bulletins are append-only by design: a new grant produces a new
-`seq` rather than editing the previous bulletin, which preserves a visible grant
-history and lets a reader resolve the newest signed bulletin by permlink. v2
-already avoids re-posting unchanged shards; the remaining per-issuance cost is
-the manifest plus any changed shard. A stable-permlink revision mode is a
-reserved extension (§15.18) because it changes discovery and audit semantics,
-not just the cost. The dashboard splits the list into parts when it exceeds 300
-entries or the ~60 KB part budget; v2 uses the sharded manifest below. The **manifest** keeps the base permlink
+A v1 new subscriber normally advances `seq`. The Banksia dashboard **reuses the
+current bulletin permlink** when the current bulletin was authored by the same
+signer: it edits that comment with the higher signed `seq` and skips the
+`account_update2` pointer write. When the current bulletin belongs to another
+signer (for example a relay), the client posts a new comment and updates the
+pointer. The relay keeps append-only manifests for now. The signed inner `seq`
+is authoritative; the `-<seq>` suffix in a permlink is only a hint and may not
+match after an in-place edit. A reader MUST therefore rank bulletins by the
+inner `seq` (and period), never by the permlink suffix alone.
+
+v2 already avoids re-posting unchanged shards; the remaining per-issuance cost
+is the manifest plus any changed shard. Superseded comments are deleted after a
+newer manifest is published (§7.4.2). The dashboard splits the list into parts
+when it exceeds 300 entries or the ~60 KB part budget; v2 uses the sharded
+manifest below. The **manifest** keeps the base permlink
 `vault-<period>-<seq>` and contains the sealed keyring, an empty `entries` array,
 and:
 
@@ -705,6 +711,36 @@ Incremental issuance:
 A v1 reader rejects a v2 manifest (unknown `v`) and stays locked. A v2 reader
 continues to accept v1 single and part bulletins. Deploy v2 only when the client
 population supports it; the base reader supports both.
+
+#### 7.4.2 Bulletin reuse and cleanup
+
+The protocol permits both append-only and in-place-reuse writers, as long as the
+inner `seq` is authoritative:
+
+- **Reuse.** When the current manifest was authored by the same signing account,
+  the writer MAY edit that comment in place with a higher signed `seq` instead of
+  posting a new permlink. The pointer can stay unchanged; readers still verify
+  the new signature and entries. v1 parts and v2 shards may still need new
+  comments when their content changes.
+- **Cleanup.** After a newer manifest is confirmed, the signer MAY delete its own
+  superseded comments: older same-period manifests, old v1 parts and shard
+  revisions not listed by the current manifest. Do **not** delete other periods;
+  they carry the archive keyring and grants. Do not delete comments that have
+  replies or votes; Hive will refuse or weaken those deletes. Do not delete the
+  current manifest or a current part/shard.
+- `delete_comment` is a soft delete. The block history remains; the comment
+  disappears from the normal reply list. Missing old bulletins are not an error:
+  readers pick the newest valid manifest and verify it.
+- The Banksia dashboard exposes a **Delete old bulletin comments** action and
+  reuses the current creator-authored manifest. The relay runs the same cleanup
+  for its own comments after publishing and on an hourly cycle, and exposes
+  `banksia-vault-relay cleanup` for an operator-triggered pass.
+- A relay cleanup may delete its own latest comment when a creator-authored
+  manifest has a higher inner `seq`; the creator's bulletin is then authoritative.
+  A creator cleanup never attempts to delete relay-authored comments.
+- Automatic relay cleanup uses a 15-minute age grace so a reader with the
+  five-minute bulletin cache can refresh. The manual dashboard action applies no
+  grace but skips the pointer target.
 
 ### 7.5 Reader key registry
 
@@ -1233,11 +1269,11 @@ account or server detail beyond what the reader already knows.
    register its public key in the reader's account metadata and wait for the
    creator to wrap the next bulletin to it.
 3. Fetch the newest valid bulletin for `blog` + `period`: read the
-   `blog.vault.bulletin` pointer, then scan the container replies matching
-   `vault-<period>-<seq>` and pick the newest valid candidate. The pointer is a
-   hint and may lag behind the container if a metadata write was lost. A
-   relay-aware reader may also consider replies authored by the certified relay
-   account.
+   `blog.vault.bulletin` pointer, then scan container replies and pick the
+   newest valid candidate by the **inner signed `seq`**, not by the permlink
+   suffix. The pointer is a hint and may lag. Old bulletins may have been deleted
+   by their signer; a missing old comment is not corruption. A relay-aware reader
+   may also consider replies authored by the certified relay account.
 4. Verify the bulletin signature with the v1 or v2 prefix. For self-signed
    bulletins, `signer` MUST equal `blog` and `delegation` MUST be null. For a
    relay-authored bulletin, verify the §7.6 certificate and current relay
@@ -1463,6 +1499,11 @@ The corresponding tests live in `tests/unit/vault-crypto.spec.js`,
   only that shard and verifies its hash against the signed manifest. It MUST NOT
   trust a shard that is not listed, wrong-author, wrong-period or hash-mismatched.
   A v1 reader fetches every part and fails closed on a missing or extra part.
+- **Bulletin lifecycle.** Rank bulletins by the inner signed `seq`, not the
+  permlink suffix; a creator may edit the current permlink in place. Superseded
+  comments may be soft-deleted by their signer, so a missing old bulletin is
+  normal. Re-fetch the pointer/container when the sequence advances; do not
+  treat the permlink as the immutable identity of a grant.
 - **Multi-device.** A reader MAY register an additional public key in the
   account-metadata directory described in §7.5. The creator wraps the ring key
   to every registered key for an active subscription. This does not transfer the
@@ -1597,17 +1638,21 @@ The corresponding tests live in `tests/unit/vault-crypto.spec.js`,
     change: every envelope still has a fresh 12-byte IV, and exports/relay
     bundles use a fresh salt. A conforming reader or exporter MUST accept any
     valid salt and iterations in the envelope.
-18. **Stable-permlink bulletin revisions (reserved).** A future version may keep
-    a stable manifest permlink (for example `vault-<period>`) and stable shard
-    permlinks (`vault-<period>-s<index>`) and carry a signed, monotonically
-    increasing `rev`/`seq` inside each object. An issuer would edit the manifest
-    and only the changed shard comments in place instead of posting new
-    permlink revisions. This reduces comment count and chain state growth, but
-    the serialized payload bytes are unchanged, the edit still costs RC, the
-    visible append-only grant history is lost, and readers must re-fetch the
-    stable permlink and pin the highest signed revision to prevent rollback. It
-    therefore requires a versioned capability and must not be inferred by v1/v2
-    readers.
+18. **Stable-permlink bulletin revisions (partially implemented).** The
+    dashboard reuses the current creator-authored manifest permlink and edits it
+    in place with a higher inner `seq`, skipping the pointer write. The relay
+    remains append-only for now. Readers MUST rank by the inner `seq`; the
+    permlink suffix is only a hint after an edit. A full stable shard-permlink
+    mode for the relay (stable `vault-<period>-s<index>` comments with a signed
+    `rev`) remains reserved. The serialized payload bytes are unchanged by an
+    edit; the saving is the avoided comment object and pointer write, plus less
+    chain state.
+19. **Bulletin cleanup.** Superseded same-period manifests, parts and shards may
+    be soft-deleted by their signer after a newer manifest is confirmed. Old
+    periods, the current manifest, current parts/shards, and comments with
+    replies or votes are kept. The dashboard exposes a manual action; the relay
+    cleans its own comments after publish and hourly. Readers must not treat a
+    missing old bulletin as corruption.
 
 ---
 
@@ -2038,6 +2083,10 @@ document and the on-chain objects.
 - [ ] `keyringHash` is recomputed from the received keyring; an inbound
       `keyringHash` is ignored.
 - [ ] Signature covers keyring hash and every entry; swapping either invalidates.
+- [ ] A reused bulletin permlink is ranked by its inner signed `seq`, and a
+      reader never prefers a stale copy because its permlink suffix is higher.
+- [ ] Cleanup only deletes signer-owned, same-period, non-current comments with
+      no replies or votes; old periods and current parts/shards are kept.
 - [ ] Expiry is checked before any unwrap/decrypt; an expired grant shows the
       paywall.
 - [ ] Payment verification checks recipient, HBD amount, memo product, reader
@@ -2131,8 +2180,13 @@ document and the on-chain objects.
    `K_ring`; seal the keyring once (gzip when smaller); sign and publish the
    bulletin. Compress a content payload before encrypting it when gzip makes it
    smaller, and keep `bytes`/`hash` over the uncompressed text.
-4. Publish/update `blog.vault.bulletin` with the deterministic permlink.
-5. Rotate `K_ring`/`K_kid` monthly (or on a leak); old keyring entries stay for
+4. Publish/update `blog.vault.bulletin`. If the current manifest is owned by the
+   same signer, edit that permlink with the higher inner `seq` and skip the
+   pointer write; otherwise post a new comment and update the pointer.
+5. Delete superseded same-period comments authored by the signer after the new
+   manifest is confirmed. Keep the current manifest, current parts/shards, other
+   periods, and any comment with replies or votes.
+6. Rotate `K_ring`/`K_kid` monthly (or on a leak); old keyring entries stay for
    the archive. Never reuse or overwrite an existing `kid`: overwriting the
    current period makes every post encrypted with that key undecryptable.
    Omitting a reader from the next bulletin is the v1 revocation.
@@ -2217,7 +2271,9 @@ The review's practical limitations are accurate and remain explicit in §17.5:
 
 The **2026-11-29 revision** adds pre-encryption compression (§9.5.1), the
 `comp`/`cbytes` schema fields, the measured-compressed transport policy, and the
-creator-vault salt-reuse note (§15.17). These are additive and keep `v: 1`.
+creator-vault salt-reuse note (§15.17). It also documents in-place bulletin reuse
+and soft cleanup (§7.4.2, §15.18–§15.19). These are additive and keep `v: 1`;
+readers rank by the inner signed `seq` and tolerate missing superseded comments.
 
 The “Explain like I'm 5” section at §0.1 is a deliberately non-normative
 on-ramp; the normative requirements remain in §1–§18.

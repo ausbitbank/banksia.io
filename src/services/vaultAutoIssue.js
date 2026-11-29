@@ -87,12 +87,17 @@ export function shouldAutoIssue ({
   pendingCount = 0,
   queuedBulletin = false,
   lastAttemptAt = 0,
+  holdUntil = 0,
   now = Date.now(),
   intervalMs = AUTO_ISSUE_INTERVAL_MS
 } = {}) {
   if (!enabled || !visible || !hasVault || !isOwner || !hasPlan || busy) return false
   if (!Number.isFinite(pendingCount) || pendingCount <= 0) return false
   if (queuedBulletin) return false
+  // After a successful issue the on-chain bulletin is not visible to the
+  // payment scan immediately. Hold off so the same pending rows do not produce
+  // another full bulletin before the first one indexes.
+  if (Number(holdUntil) > now) return false
   const last = Number(lastAttemptAt) || 0
   if (last && now - last < intervalMs) return false
   return true

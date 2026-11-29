@@ -376,6 +376,13 @@ export function parseBulletin (jsonMetadata) {
 export function nextBulletinSequence (replies, period = null) {
   let max = 0
   for (const reply of Array.isArray(replies) ? replies : []) {
+    // A reused bulletin permlink keeps its old `seq` suffix while the signed
+    // object inside carries the new sequence. Prefer the inner value so an
+    // edited bulletin advances the next sequence instead of colliding with it.
+    const bulletin = typeof reply === 'string' ? null : parseBulletin(reply && reply.json_metadata)
+    if (bulletin && (typeof period !== 'string' || bulletin.period === period)) {
+      max = Math.max(max, Number(bulletin.seq))
+    }
     const permlink = typeof reply === 'string' ? reply : (reply && reply.permlink)
     if (typeof permlink !== 'string') continue
     const match = permlink.match(BULLETIN_PERMLINK_RE)

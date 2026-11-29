@@ -471,6 +471,15 @@ describe('vault bulletin construction', () => {
     const metadata = JSON.parse(operation[1].json_metadata)
     expect(metadata.app).toBe('banksia.io')
     expect(metadata.banksia_vault_bulletin).toEqual(bulletin)
+
+    const reused = buildVaultBulletinOperation({
+      bulletin: { ...bulletin, seq: 4 },
+      containerAuthor: BLOG,
+      containerPermlink: 'banksia-vault',
+      permlink: 'vault-2026-11-3'
+    })
+    expect(reused[1].permlink).toBe('vault-2026-11-3')
+    expect(JSON.parse(reused[1].json_metadata).banksia_vault_bulletin.seq).toBe(4)
     expect(buildVaultBulletinOperation({ bulletin: null })).toBeNull()
   })
 })

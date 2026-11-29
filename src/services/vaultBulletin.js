@@ -753,7 +753,12 @@ export function buildVaultShardOperation ({ shard, author, containerAuthor, cont
 }
 
 /** `comment` operation that publishes a bulletin under the hidden container. */
-export function buildVaultBulletinOperation ({ bulletin, containerAuthor, containerPermlink } = {}) {
+export function buildVaultBulletinOperation ({
+  bulletin,
+  containerAuthor,
+  containerPermlink,
+  permlink: requestedPermlink = ''
+} = {}) {
   if (!isPlainObject(bulletin)) return null
   const author = normalizeAccount(containerAuthor || bulletin.blog)
   const parent = String(containerPermlink || '').trim().toLowerCase()
@@ -761,7 +766,10 @@ export function buildVaultBulletinOperation ({ bulletin, containerAuthor, contai
   if (typeof bulletin.period !== 'string' || !/^\d{4}-\d{2}$/.test(bulletin.period)) return null
   const seq = Number(bulletin.seq)
   if (!Number.isInteger(seq) || seq < 1) return null
-  const permlink = bulletinPermlink(bulletin.period, seq)
+  const override = String(requestedPermlink || '').trim().toLowerCase()
+  const permlink = /^[a-z0-9][a-z0-9._-]{0,255}$/.test(override)
+    ? override
+    : bulletinPermlink(bulletin.period, seq)
   return ['comment', {
     parent_author: author,
     parent_permlink: parent,
