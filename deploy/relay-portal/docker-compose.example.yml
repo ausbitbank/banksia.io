@@ -27,8 +27,9 @@ services:
     volumes:
       - ./data:/app/data
       - ./relay.config.json:/app/relay.config.json:ro
-    env_file:
-      - ./data/secrets.env
+    # The relay reads data/secrets.env itself as UID 10001. Do not add it as a
+    # compose env_file: compose parses that file as the host user, who cannot
+    # read the 0600 secret after the ownership fix.
     command: ["run", "--config", "/app/relay.config.json"]
     ports:
       - "127.0.0.1:8789:8789"
@@ -77,6 +78,9 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp:size=16m,noexec,nosuid,nodev
+    # The worker is not an HTTP server; the image healthcheck targets the portal.
+    healthcheck:
+      disable: true
     environment:
       PORTAL_DATA_DIR: /data
       PORTAL_ACCOUNT: ausbit-relay
