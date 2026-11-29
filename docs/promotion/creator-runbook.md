@@ -386,8 +386,9 @@ Collect from your side:
 - Whether auto-issue was on, and whether the tab stayed open and unlocked.
 - The last payment and last grant txids.
 
-Send these to `[your support address]`. Do not send passphrases, private keys,
-recovery files or vault exports.
+Choose a support channel before launch (your blog contact page, a public post,
+or a dedicated email) and send these there. Do not send passphrases, private
+keys, recovery files or vault exports.
 
 ## Support boundaries and safety
 

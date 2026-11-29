@@ -132,8 +132,8 @@ operations live in
 [`refund-policy-template.md`](../promotion/refund-policy-template.md) and
 [`support-replies.md`](../promotion/support-replies.md). The `/blogs` feature
 list now advertises paid memberships alongside the free blog, and the public
-copy keeps the beta limits explicit. Replace the runbook's
-`[your support address]` placeholder before publishing.
+copy keeps the beta limits explicit. The runbook tells creators to publish a
+support channel before the first paid member.
 
 ## Promotion checklist
 

@@ -4,7 +4,7 @@ Date: 2026-11-29
 Audience: creators answering reader messages
 
 Short, friendly, copy-paste replies for the cases that come up most. Replace the
-`[bracketed]` parts. Send from your own support address; there is no Banksia
+`[bracketed]` parts. Send from the support channel you publish for your blog; there is no Banksia
 help desk in the middle.
 
 Read [`creator-runbook.md`](creator-runbook.md) before using these. The runbook

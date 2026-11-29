@@ -225,6 +225,7 @@ Do not show real reader keys, wallet balances or a real account's private data.
 - [ ] Check mobile paywall, subscribe, blog home, account card, dashboard and
       subscriptions.
 - [ ] Verify paywall JSON-LD and the teaser on a premium post.
+- [ ] Choose a support channel and link it from the blog About/Contact pages.
 - [ ] Confirm the public copy matches the shipped limits.
 - [ ] Publish the announcement and pin it.
 - [ ] Share the thread and one live example blog.
