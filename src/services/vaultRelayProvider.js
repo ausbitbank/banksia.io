@@ -313,7 +313,8 @@ export function relayProviderStatusLabel (status) {
   const tenants = Number(status.tenants?.active) || 0
   const max = Number(status.capacity?.max) || 0
   const capacity = max > 0 ? ' · ' + tenants + '/' + max + ' tenants' : ' · ' + tenants + ' tenants'
-  if (!status.relay) return 'Portal online · relay offline' + capacity
-  if (status.tenants?.suspended) return 'Live · relay healthy' + capacity
-  return 'Live · relay healthy' + capacity
+  const suspended = Number(status.tenants?.suspended) || 0
+  const suffix = suspended > 0 ? ' · ' + suspended + ' suspended' : ''
+  if (!status.relay) return 'Portal online · relay offline' + capacity + suffix
+  return 'Live · relay healthy' + capacity + suffix
 }
