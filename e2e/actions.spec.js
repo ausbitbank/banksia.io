@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
 
 // Keep the production service worker from answering mocked reads.
 test.use({ serviceWorkers: 'block' })
@@ -12,6 +12,27 @@ const QUEUE_META = [
   { status: 'sent', error: '', txId: 'abc123def456', addedAt: Date.now() - 60000, updatedAt: Date.now() - 50000 },
   { status: 'failed', error: 'Keychain is unavailable.', txId: '', addedAt: Date.now() - 30000, updatedAt: Date.now() - 20000 }
 ]
+
+/** The live account may currently hold no liquid balance, which correctly
+ * disables Send. Give the mocked account enough to exercise the dialog. */
+async function mockLiquidBalances (page) {
+  for (const host of HIVE_API_HOSTS) {
+    await page.route(host + '/**', async route => {
+      const payload = route.request().postDataJSON?.() || {}
+      if (payload.method !== 'condenser_api.get_accounts') return route.continue()
+      const response = await route.fetch()
+      const json = await response.json()
+      if (Array.isArray(json.result)) {
+        for (const account of json.result) {
+          if (account?.name !== 'ausbitbank') continue
+          account.balance = '10.000 HIVE'
+          account.hbd_balance = '10.000 HBD'
+        }
+      }
+      await route.fulfill({ response, json })
+    })
+  }
+}
 
 test.describe('action flows', () => {
   test('compose autosaves and restores a local draft', async ({ page }) => {
@@ -933,6 +954,7 @@ test.describe('action flows', () => {
   test('wallet transfer dialog queues an active transfer', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
+    await mockLiquidBalances(page)
     await page.goto('/@ausbitbank/wallet')
     await waitForApp(page)
     const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
@@ -940,7 +962,7 @@ test.describe('action flows', () => {
     await manage.click()
     await page.getByText('Transfer HIVE', { exact: true }).click()
 
-    const dialog = page.locator('.q-dialog').filter({ hasText: 'Transfer HIVE' }).last()
+    const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
     await expect(dialog).toBeVisible()
     const to = dialog.locator('.q-select input').first()
     await to.fill('alice')
@@ -951,6 +973,42 @@ test.describe('action flows', () => {
     await expect.poll(async () => {
       const queue = await readQueue(page)
       return queue?.items?.some(item => item[2]?.[0] === 'transfer' && item[1] === 'active')
+    }).toBe(true)
+  })
+
+  test('wallet transfer dialog encrypts a SmartLock memo', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page, 'ausbitbank', 'smartlock')
+    await mockLiquidBalances(page)
+    await page.goto('/@ausbitbank/wallet')
+    await waitForApp(page)
+    const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
+    await expect(manage).toBeVisible({ timeout: 30000 })
+    await manage.click()
+    await page.getByText('Transfer HIVE', { exact: true }).click()
+
+    const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
+    await expect(dialog).toBeVisible()
+    const to = dialog.locator('.q-select input').first()
+    await to.fill('alice')
+    await to.press('Enter')
+    await dialog.locator('.q-field', { hasText: 'Amount' }).locator('input').fill('0.001')
+
+    const memo = dialog.locator('.q-field', { hasText: 'Memo' }).locator('textarea')
+    await memo.fill('private note')
+    const encrypt = dialog.getByLabel('Encrypt memo with the recipient memo key')
+    await expect(encrypt).toBeEnabled()
+    await encrypt.click()
+    await expect(memo).toHaveValue('#private note')
+
+    await dialog.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect.poll(async () => {
+      const queue = await readQueue(page)
+      return queue?.items?.some(item =>
+        item[2]?.[0] === 'transfer' &&
+        item[1] === 'active' &&
+        item[2]?.[1]?.memo === '#private note'
+      )
     }).toBe(true)
   })
 

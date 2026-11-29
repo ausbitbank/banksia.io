@@ -1,38 +1,129 @@
 <template>
-  <q-card flat bordered style="min-width: 100px; max-width: 95%" v-if="account !== undefined">
-    <q-card-section header class="text-h5 text-center text-bold">
-      <span v-if="type === 'deposit'">Deposit {{ tokenName }} to Savings</span>
-      <span v-else-if="type === 'withdraw'">Withdraw {{ tokenName }} from Savings</span>
-    </q-card-section>
-    <q-card-section class="text-center">
-      <div style="max-width: 350px;margin:auto">
-        <q-input label="From" :disable="true" :model-value="username" />
-        <q-input label="To" v-model="to" />
-        <q-input label="Amount" v-model.number="amount" />
-        <div v-if="type === 'deposit'"> Available Balance: <b class="text-primary cursor-pointer" @click="amount = availableBalance">{{ availableBalance }}</b> {{ tokenName }} </div>
-        <div v-if="type === 'withdraw'"> Savings Balance: <b class="text-primary cursor-pointer" @click="amount = availableSavings">{{ availableSavings }}</b> {{ tokenName }} </div>
-        <q-slider v-if="type === 'deposit'" label :label-value="tokenName + ': ' + amount" v-model="amount" markers :min="0" :max="availableBalance" :step="0.001" />
-        <q-slider v-if="type === 'withdraw'" label :label-value="tokenName + ': ' + amount" v-model="amount" markers :min="0" :max="availableSavings" :step="0.001"  />
-        <q-input label="Memo" caption="A message included with the transfer" v-model="memo" />
+  <wallet-action-dialog
+    v-if="account !== undefined"
+    eyebrow="Savings"
+    :title="dialogTitle"
+    icon="savings"
+    :tone="tone"
+    :close-label="'Close ' + dialogTitle + ' dialog'"
+  >
+    <div class="wa-stack">
+      <div class="wa-note">
+        <q-icon name="info_outline" size="16px" aria-hidden="true" />
+        <span v-if="type === 'deposit'">
+          Move liquid {{ tokenName }} into savings. Savings withdrawals complete after three days.
+          <template v-if="tokenName === 'HBD'">HBD savings earn interest paid monthly.</template>
+        </span>
+        <span v-else>
+          Savings withdrawals complete after three days. The amount stops earning interest
+          when you request the withdrawal.
+        </span>
       </div>
-      <div class="text-center q-ma-md">
-        <div v-if="log !== ''"><q-icon name="error" color="red" v-if="err" />{{ log }}</div>
-        <q-btn flat :label="buttonLabel" icon="savings" :color="buttonColor" :disable="!parsedAmount" @click="doTheThing()" v-close-popup />
-        <q-btn flat label="Cancel and Close" icon="cancel" color="primary" v-close-popup />
+
+      <div class="wa-summary-row">
+        <span>From</span>
+        <strong>@{{ username }}</strong>
       </div>
-    </q-card-section>
-  </q-card>
+
+      <q-input
+        v-model="to"
+        outlined
+        dense
+        label="To account"
+        class="wa-field"
+        hint="Savings belong to this account. Leave it as your own account unless you are moving funds for someone else."
+      />
+
+      <q-input
+        v-model="amount"
+        type="number"
+        min="0"
+        step="0.001"
+        inputmode="decimal"
+        outlined
+        dense
+        label="Amount"
+        class="wa-field wa-amount-input"
+        :error="amountInvalid"
+        :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+      >
+        <template #append>
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="primary"
+            label="Max"
+            :disable="!sliderMax"
+            aria-label="Use available balance"
+            @click="useMax"
+          />
+          <span class="wa-suffix">{{ tokenName }}</span>
+        </template>
+      </q-input>
+
+      <div class="wa-hint savings__balance">
+        <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
+        <span>{{ balanceLabel }} <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
+      </div>
+
+      <q-slider
+        v-if="sliderMax"
+        :model-value="sliderValue"
+        :min="0"
+        :max="sliderMax"
+        :step="0.001"
+        label
+        :label-value="tokenName + ': ' + sliderLabel"
+        color="primary"
+        class="savings__slider"
+        aria-label="Amount to move"
+        @update:model-value="setSliderAmount"
+      />
+
+      <q-input
+        v-model="memo"
+        outlined
+        dense
+        label="Memo"
+        class="wa-field"
+        hint="Savings memos are public on chain. Keep private information out of them."
+      />
+
+      <div v-if="log !== ''" class="wa-error" role="alert">
+        <q-icon name="error_outline" size="16px" aria-hidden="true" />
+        <span>{{ log }}</span>
+      </div>
+    </div>
+
+    <template #actions>
+      <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+      <q-btn
+        unelevated
+        no-caps
+        :color="tone"
+        text-color="black"
+        :icon="type === 'deposit' ? 'savings' : 'logout'"
+        :label="buttonLabel"
+        :disable="disableSend"
+        @click="doTheThing()"
+        v-close-popup
+      />
+    </template>
+  </wallet-action-dialog>
 </template>
+
 <script>
-import { parseAssetAmount } from 'src/services/signingInputs'
-import { nextRequestId } from 'src/services/signingInputs'
-import { vestToHive } from 'src/services/wallet'
+import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
+import { parseAssetAmount, nextRequestId } from 'src/services/signingInputs'
+import { tidyNumber } from 'src/services/wallet'
 
 export default {
-  name: 'savingsDepositDialog',
+  name: 'savingsDialog',
+  components: { WalletActionDialog },
   data () {
     return {
-      amount: 0.000,
+      amount: '',
       memo: '',
       err: false,
       log: '',
@@ -65,45 +156,83 @@ export default {
       default: 'deposit'
     }
   },
-  components: {},
   computed: {
-    availableBalance: function () {
-      if (this.network === 'hive' & this.tokenName === 'HIVE') {
+    dialogTitle () {
+      return this.type === 'deposit'
+        ? 'Deposit ' + this.tokenName + ' to savings'
+        : 'Withdraw ' + this.tokenName + ' from savings'
+    },
+    tone () {
+      return this.type === 'deposit' ? 'positive' : 'warning'
+    },
+    availableBalance () {
+      if (this.network === 'hive' && this.tokenName === 'HIVE') {
         return parseFloat(this.account.balance.split(' ')[0])
-      } else if (this.network === 'hive' & this.tokenName === 'HBD') {
+      } else if (this.network === 'hive' && this.tokenName === 'HBD') {
         return parseFloat(this.account.hbd_balance.split(' ')[0])
-      } else {
-        return 0
       }
+      return 0
     },
-    availableSavings: function () {
-      if (this.network === 'hive' & this.tokenName === 'HIVE') {
+    availableSavings () {
+      if (this.network === 'hive' && this.tokenName === 'HIVE') {
         return parseFloat(this.account.savings_balance.split(' ')[0])
-      } else if (this.network === 'hive' & this.tokenName === 'HBD') {
+      } else if (this.network === 'hive' && this.tokenName === 'HBD') {
         return parseFloat(this.account.savings_hbd_balance.split(' ')[0])
-      } else {
-        return 0
       }
+      return 0
     },
-    buttonLabel: function () { if (this.type === 'deposit') { return 'Deposit to savings' } else { return 'Withdraw from savings' } },
-    buttonColor: function () { if (this.type === 'deposit') { return 'green' } else { return 'red' } },
     maxAmount () {
       return this.type === 'deposit' ? this.availableBalance : this.availableSavings
+    },
+    availableLabel () {
+      return tidyNumber(this.maxAmount, this.precision)
+    },
+    balanceLabel () {
+      return this.type === 'deposit' ? 'Available:' : 'Savings balance:'
+    },
+    sliderMax () {
+      const value = Number(this.maxAmount)
+      return Number.isFinite(value) && value > 0 ? value : 0
+    },
+    sliderValue () {
+      const value = Number(this.amount)
+      return Number.isFinite(value) && value > 0 ? value : 0
+    },
+    sliderLabel () {
+      return tidyNumber(this.sliderValue, this.precision)
+    },
+    buttonLabel () {
+      return this.type === 'deposit' ? 'Deposit to savings' : 'Withdraw from savings'
     },
     parsedAmount () {
       return parseAssetAmount(this.amount, { precision: this.precision, max: this.maxAmount })
     },
-    account: function () { return this.$hiveStore.accounts[this.username] },
-    loggedInUser: function () { return this.$hiveStore.user.username },
-    globalProps: function () { return this.$hiveStore.globalProps }
+    amountInvalid () {
+      return Boolean(String(this.amount ?? '').trim()) && !this.parsedAmount
+    },
+    disableSend () {
+      return !this.parsedAmount || !this.to
+    },
+    account () { return this.$hiveStore.accounts[this.username] },
+    loggedInUser () { return this.$hiveStore.user.username },
+    globalProps () { return this.$hiveStore.globalProps }
   },
   methods: {
-    doTheThing () { if (this.type === 'deposit') { this.deposit() } else { this.withdraw() } },
-    vestToHive (vests) { if (this.globalProps) { return vestToHive(vests, this.globalProps).toFixed(3) } else { return null } },
-    tidyNumber (x) {
-      var parts = x.toString().split('.')
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-      return parts.join('.')
+    doTheThing () {
+      if (this.type === 'deposit') {
+        this.deposit()
+      } else {
+        this.withdraw()
+      }
+    },
+    useMax () {
+      const value = Number(this.maxAmount)
+      if (!Number.isFinite(value) || value <= 0) return
+      const factor = 10 ** this.precision
+      this.amount = String(Math.floor(value * factor) / factor)
+    },
+    setSliderAmount (value) {
+      this.amount = String(value)
     },
     deposit () {
       const amount = this.parsedAmount
@@ -113,13 +242,23 @@ export default {
     withdraw () {
       const amount = this.parsedAmount
       if (!amount) return
-      var requestId = nextRequestId()
+      const requestId = nextRequestId()
       this.$hiveStore.addToQueue([this.username, 'active', ['transfer_from_savings', { from: this.username, to: this.to, request_id: requestId, amount: amount + ' ' + this.tokenName, memo: this.memo }]])
     }
   },
   mounted () {
-    if (this.globalProps.empty) { this.$hiveStore.getGlobalProps() }
-    if (this.$hiveStore.accounts[this.username] === undefined) { this.$hiveStore.getAccount(this.username) }
+    if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
+    if (this.$hiveStore.accounts[this.username] === undefined) this.$hiveStore.getAccount(this.username)
   }
 }
 </script>
+
+<style scoped>
+.savings__balance {
+  margin-top: -0.25rem;
+}
+
+.savings__slider {
+  margin: 0.1rem 0.25rem 0.2rem;
+}
+</style>

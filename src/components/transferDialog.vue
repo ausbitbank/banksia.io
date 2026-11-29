@@ -1,78 +1,228 @@
 <template>
-  <q-card flat bordered style="min-width: 100px; max-width: 95%" v-if="$hiveStore.accounts[username] !== undefined" class="text-center">
-    <q-card-section header>
-      <h4 class="text-center text-bold q-ma-none">Transfer {{ tokenName }}</h4>
-    </q-card-section>
-    <q-card-section >
-      <user-search-box :username="toAccount" @selectUsername="setUsername" label="To account" style="margin: auto" />
-      <div v-if="false"><q-input label="To account" v-model="toAccount" /></div>
-      <q-btn dense flat label="To Exchange" color="primary" icon="shortcut" v-if="toAccount === '' && network === 'hive'">
-        <q-popup-proxy>
-          <q-card flat bordered class="text-center">
-            <q-card-section header class="text-bold text-center">
-              Known {{ tokenName }} exchange accounts
-            </q-card-section>
-            <q-btn flat v-for="ea in exchanges" :key="ea.index" :label="ea" color="primary" @click="setUsername(ea)" v-close-popup />
-          </q-card>
-        </q-popup-proxy>
-      </q-btn>
-      <div><q-input label="Amount" v-model="amount" style="margin: auto; max-width: 200px" /></div>
-      <div class="text-center text-caption" v-if="balance">Available: <button type="button" class="amount-shortcut" :aria-label="'Use available balance ' + balance + ' ' + tokenName" @click="amount = parseFloat(balance)">{{ balance }}</button> {{ tokenName }}</div>
-      <div class="text-center text-caption" v-else-if="availableBalance">Available: <button type="button" class="amount-shortcut" :aria-label="'Use available balance ' + availableBalance + ' ' + tokenName" @click="amount = parseFloat(availableBalance)">{{ availableBalance }}</button> {{ tokenName }}</div>
-      <div v-if="amountInvalid" class="text-center text-caption text-negative">
-        Enter a positive amount{{ maxAmount ? ' up to ' + maxAmount + ' ' + tokenName : '' }}. Commas are not accepted.
+  <wallet-action-dialog
+    v-if="$hiveStore.accounts[username] !== undefined"
+    eyebrow="Wallet transfer"
+    :title="'Send ' + tokenName"
+    icon="send"
+    tone="primary"
+    :close-label="'Close send ' + tokenName + ' dialog'"
+  >
+    <div class="wa-stack">
+      <div class="transfer__recipient-row">
+        <user-search-box
+          :username="toAccount"
+          label="Recipient account"
+          style="width: 100%; max-width: none"
+          @selectUsername="setUsername"
+        />
+        <q-btn
+          v-if="network === 'hive'"
+          flat
+          dense
+          no-caps
+          color="primary"
+          icon="storefront"
+          label="Exchange"
+          aria-label="Choose a known exchange account"
+        >
+          <q-menu>
+            <q-list dense separator style="min-width: 240px">
+              <q-item-label header>Known {{ tokenName }} exchanges</q-item-label>
+              <q-item
+                v-for="ea in exchanges"
+                :key="ea"
+                clickable
+                v-close-popup
+                :aria-label="'Send to ' + ea"
+                @click="setUsername(ea)"
+              >
+                <q-item-section avatar><q-icon name="account_balance" size="18px" /></q-item-section>
+                <q-item-section>{{ ea }}</q-item-section>
+              </q-item>
+              <q-item v-if="!exchanges.length">
+                <q-item-section class="text-faint">No known exchanges for {{ tokenName }}.</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
       </div>
-      <q-input label="Memo" autogrow v-model="memo" debounce="400" @update:model-value="checkEncryption()" style="margin: auto; max-width: 200px" clearable />
-      <q-checkbox v-model="encrypted" :disable="!canEncryptMemo" :title="canEncryptMemo ? 'Encrypt the memo with the recipient memo key' : 'Memo encryption requires SmartLock on a Hive transfer'" @update:model-value="toggleEncryption()" label="Encrypt Memo" />
-      <div v-if="!canEncryptMemo && memo" class="text-center text-caption q-mt-xs">
-        This memo will be public. Memo encryption is available with SmartLock on a Hive transfer only.
+
+      <div>
+        <q-input
+          v-model="amount"
+          type="number"
+          min="0"
+          step="0.001"
+          inputmode="decimal"
+          outlined
+          dense
+          label="Amount"
+          class="wa-field wa-amount-input"
+          :error="amountInvalid"
+          :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+        >
+          <template #append>
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="primary"
+              label="Max"
+              :disable="!maxAmount"
+              aria-label="Use available balance"
+              @click="useMax"
+            />
+            <span class="wa-suffix">{{ tokenName }}</span>
+          </template>
+        </q-input>
       </div>
-      <div v-if="network === 'hive'">
-        <q-toggle v-model="recurrent" label="Recurring Payments" />
-        <div v-if="recurrent" class="shadow-5 q-pa-sm">
-          <div>
-            <q-input label="Hours between payments" v-model.number="recurrentHours" style="margin: auto; max-width: 200px" />
-            <q-btn-toggle no-caps rounded v-model="recurrentHours" toggle-color="primary" :options="[ { label: 'Daily', value: 24 },  {label: 'Weekly', value: 168 }, { label: 'Monthly', value: 720 }]" />
-          </div>
-          <q-input label="Repeat payments" v-model.number="recurrentTimes" style="margin: auto; max-width: 200px" />
-          <div class="text-center">
-            <q-icon name="info" color="info" size="sm" /><br />
-            Will send <b class="text-primary">{{ amount }}</b> {{tokenName }} to <b class="text-primary">{{ toAccount }}</b> immediately,<br />
-            repeating every <b class="text-primary">{{ recurrentHours }}</b> hours , <b class="text-primary">{{ recurrentTimes }}</b> times<br />
-            For a total cost of <b class="text-primary">{{ amount * recurrentTimes }}</b> {{ tokenName }}
-          </div>
-          <div v-if="recurrent && exchanges.includes(toAccount)" class="text-center text-red text-bold">
-            <q-icon name="warning" color="red" size="md" /><br />
-            No exchanges support recurrent transfers (yet) <br />
-            Don't do it !
+
+      <div class="wa-hint transfer__balance">
+        <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
+        <span>Available <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
+      </div>
+
+      <div class="transfer__memo">
+        <q-input
+          v-model="memo"
+          label="Memo"
+          outlined
+          dense
+          autogrow
+          clearable
+          class="wa-field"
+          maxlength="2048"
+          hint="Memos are stored on chain and visible to anyone unless encrypted."
+        />
+        <div class="transfer__secure" :class="{ 'is-on': encrypted }">
+          <q-toggle
+            v-model="encrypted"
+            color="primary"
+            :disable="!canEncryptMemo"
+            label="Encrypt memo"
+            aria-label="Encrypt memo with the recipient memo key"
+          />
+          <div class="wa-hint">
+            <q-icon :name="encrypted ? 'lock' : 'lock_open'" size="15px" aria-hidden="true" />
+            <span>{{ encryptionHint }}</span>
           </div>
         </div>
       </div>
-      <div v-if="exchanges.includes(toAccount) && memo === ''" class="text-center text-red shadow-5 q-pa-sm">
-        <q-icon name="warning" color="red" />
-        You must enter a memo to deposit to exchanges
+
+      <div v-if="network === 'hive'" class="transfer__recurring">
+        <q-toggle v-model="recurrent" color="primary" label="Recurring payment" />
+        <div v-if="recurrent" class="wa-card">
+          <div class="wa-label">Repeat</div>
+          <q-btn-toggle
+            v-model="recurrentHours"
+            no-caps
+            rounded
+            unelevated
+            color="grey-9"
+            toggle-color="primary"
+            :options="recurrenceOptions"
+            aria-label="Recurring payment frequency"
+          />
+          <div class="transfer__recurring-fields">
+            <q-input
+              v-model.number="recurrentHours"
+              type="number"
+              min="1"
+              outlined
+              dense
+              label="Every (hours)"
+              class="wa-field"
+            />
+            <q-input
+              v-model.number="recurrentTimes"
+              type="number"
+              min="1"
+              outlined
+              dense
+              label="Payments"
+              class="wa-field"
+            />
+          </div>
+          <div class="wa-summary-row">
+            <span>Each payment</span>
+            <strong>{{ amountLabel }}</strong>
+          </div>
+          <div class="wa-summary-row wa-summary-row--total">
+            <span>Total committed</span>
+            <strong>{{ recurrentTotalLabel }}</strong>
+          </div>
+          <div class="wa-hint">
+            <q-icon name="schedule" size="15px" aria-hidden="true" />
+            <span>
+              The first payment is sent immediately, then every
+              <strong>{{ recurrentHours }}</strong> hours for
+              <strong>{{ recurrentTimes }}</strong> payments.
+            </span>
+          </div>
+          <div v-if="isExchange" class="wa-warning">
+            <q-icon name="warning" size="16px" aria-hidden="true" />
+            <span>Exchanges do not support recurring transfers. Choose a different recipient or send a one-off payment.</span>
+          </div>
+        </div>
       </div>
-      <div v-if="toAccount === 'deepcrypto8' && memo.length !== 9" class="text-center text-red shadow-5 q-pa-sm">
-        <q-icon name="warning" color="red" />
-        Deposits to deepcrypto8 (binance) require a 9 character memo
+
+      <div v-if="isExchange && memo.trim() === ''" class="wa-warning">
+        <q-icon name="warning" size="16px" aria-hidden="true" />
+        <span>You must enter the exchange deposit memo, or the funds may be lost.</span>
       </div>
-      <div class="text-center q-ma-md">
-        <div v-if="log !== ''"><q-icon name="error" color="red" v-if="err" />{{ log }}</div>
-        <q-btn dense label="Send" icon="send" color="primary" @click="doTheThing()" v-if="!sent" v-close-popup :disable="disableSendButton" />
+      <div v-if="toAccount === 'deepcrypto8' && memo.length !== 9" class="wa-warning">
+        <q-icon name="warning" size="16px" aria-hidden="true" />
+        <span>Deposits to deepcrypto8 (Binance) require a 9-character memo.</span>
       </div>
-    </q-card-section>
-  </q-card>
+      <div v-if="blockedMemoPrefix" class="wa-warning">
+        <q-icon name="warning" size="16px" aria-hidden="true" />
+        <span>
+          SmartLock encrypts any memo that starts with #, but encryption is unavailable for this
+          transfer. Remove the leading # to send a public memo.
+        </span>
+      </div>
+
+      <div v-if="log !== ''" class="wa-error" role="alert">
+        <q-icon name="error_outline" size="16px" aria-hidden="true" />
+        <span>{{ log }}</span>
+      </div>
+    </div>
+
+    <template #actions>
+      <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+      <q-btn
+        unelevated
+        no-caps
+        color="primary"
+        icon="send"
+        label="Send"
+        :disable="disableSendButton"
+        @click="doTheThing()"
+        v-close-popup
+      />
+    </template>
+  </wallet-action-dialog>
 </template>
+
 <script>
 import userSearchBox from 'components/userSearchBox.vue'
-import { parseAssetAmount } from 'src/services/signingInputs'
-import { hiveEngineOperation } from 'src/services/signingInputs'
+import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
+import { parseAssetAmount, hiveEngineOperation } from 'src/services/signingInputs'
+import { tidyNumber } from 'src/services/wallet'
+import {
+  applyMemoEncryptionPrefix,
+  hasMemoEncryptionPrefix,
+  memoEncryptionAvailable,
+  memoEncryptionUnavailableReason
+} from 'src/services/memoEncryption'
+
 export default {
   name: 'transferDialog',
+  components: { userSearchBox, WalletActionDialog },
   data () {
     return {
       toAccount: this.to,
-      amount: 0.000,
+      amount: '',
       memo: '',
       err: false,
       log: '',
@@ -90,19 +240,6 @@ export default {
         { account: 'mxchive', tokens: ['HIVE'] },
         { account: 'user.dunamu', tokens: ['HIVE', 'HBD'] },
         { account: 'probithive', tokens: ['HIVE'] }
-        /* { account: 'probitred', tokens: [] },
-        { account: 'upbitsteem', tokens: [] },
-        { account: 'bithumb.hot', tokens: [] },
-        { account: 'upbit-exchange', tokens: [] },
-        { account: 'bitfinex', tokens: [] },
-        { account: 'rudex', tokens: [] },
-        { account: 'coinpayments.net', tokens: [] },
-        { account: 'poloniex', tokens: [] },
-        { account: 'openledger', tokens: [] },
-        { account: 'openledger-dex', tokens: [] },
-        { account: 'gsr-io', tokens: [] },
-        { account: 'hot.dunamu', tokens: [] },
-        { account: 'upbitsteemhot', tokens: [] } */
       ]
     }
   },
@@ -136,37 +273,65 @@ export default {
       default: ''
     }
   },
-  components: { userSearchBox },
   computed: {
     loginType () {
       return this.$hiveStore.user.loginType || ''
     },
+    exchanges () {
+      return this.exchangesSupport
+        .filter(exchange => exchange.tokens.includes(this.tokenName))
+        .map(exchange => exchange.account)
+    },
+    isExchange () {
+      return this.exchanges.includes(this.toAccount)
+    },
     canEncryptMemo () {
       // Only SmartLock turns the leading `#` into a real encrypted memo. For
       // Keychain/HiveAuth (and Hive-Engine or recurrent transfers) the memo is
-      // public, so the checkbox must not promise otherwise.
+      // public, so the toggle must not promise otherwise.
       const loginType = this.loginType || this.$hiveStore?.user?.loginType || ''
-      return this.network === 'hive' && !this.recurrent && loginType === 'smartlock'
+      return memoEncryptionAvailable({
+        network: this.network,
+        recurrent: this.recurrent,
+        loginType,
+        isExchange: this.isExchange
+      })
     },
-    exchanges: function () {
-      var e = []
-      var x = this.exchangesSupport.filter(exchange => exchange.tokens.includes(this.tokenName))
-      x.forEach(y => e.push(y.account))
-      return e
+    encryptionUnavailableReason () {
+      const loginType = this.loginType || this.$hiveStore?.user?.loginType || ''
+      return memoEncryptionUnavailableReason({
+        network: this.network,
+        recurrent: this.recurrent,
+        loginType,
+        isExchange: this.isExchange
+      })
     },
-    availableBalance: function () {
+    encryptionHint () {
+      if (!this.canEncryptMemo) return this.encryptionUnavailableReason
+      if (this.encrypted) return 'Only you and the recipient can read this memo.'
+      return 'This memo will be public on chain. Turn on encryption to protect it.'
+    },
+    blockedMemoPrefix () {
+      const loginType = this.loginType || this.$hiveStore?.user?.loginType || ''
+      return loginType === 'smartlock' &&
+        !this.canEncryptMemo &&
+        hasMemoEncryptionPrefix(this.memo)
+    },
+    availableBalance () {
       if (this.network === 'hive' && this.tokenName === 'HIVE') {
         return this.$hiveStore.accounts[this.username].balance.split(' ')[0]
       } else if (this.network === 'hive' && this.tokenName === 'HBD') {
         return this.$hiveStore.accounts[this.username].hbd_balance.split(' ')[0]
-      } else {
-        return null
       }
+      return null
     },
     maxAmount () {
       if (this.balance !== null && this.balance !== undefined) return this.balance
       if (this.availableBalance !== null && this.availableBalance !== undefined) return this.availableBalance
       return null
+    },
+    availableLabel () {
+      return tidyNumber(this.maxAmount, 3)
     },
     parsedAmount () {
       return parseAssetAmount(this.amount, { precision: this.precision, max: this.maxAmount })
@@ -174,20 +339,54 @@ export default {
     amountInvalid () {
       return Boolean(String(this.amount ?? '').trim()) && !this.parsedAmount
     },
-    disableSendButton: function () {
-      if (this.toAccount === '' || this.toAccount === null) { return true }
-      if (this.recurrent && this.exchanges.includes(this.toAccount)) { return true }
-      if (!this.parsedAmount) { return true }
-      if (this.exchanges.includes(this.toAccount) && this.memo === '') { return true }
+    amountLabel () {
+      return this.parsedAmount ? tidyNumber(this.parsedAmount, this.precision) + ' ' + this.tokenName : '—'
+    },
+    recurrentTotalLabel () {
+      if (!this.parsedAmount) return '—'
+      const total = Number(this.parsedAmount) * Number(this.recurrentTimes)
+      if (!Number.isFinite(total)) return '—'
+      return tidyNumber(total, this.precision) + ' ' + this.tokenName
+    },
+    recurrenceOptions () {
+      return [
+        { label: 'Daily', value: 24 },
+        { label: 'Weekly', value: 168 },
+        { label: 'Monthly', value: 720 }
+      ]
+    },
+    disableSendButton () {
+      if (!this.toAccount || this.toAccount === null) return true
+      if (this.recurrent && this.isExchange) return true
+      if (!this.parsedAmount) return true
+      if (this.isExchange && this.memo.trim() === '') return true
+      if (this.encrypted && this.memo.replace(/^#/, '').trim() === '') return true
+      if (this.blockedMemoPrefix) return true
       return false
     }
   },
   watch: {
     canEncryptMemo (value) {
-      if (value || !this.encrypted) return
-      this.encrypted = false
-      // The toggle added this prefix; remove only when it was actually on.
-      if (this.memo.startsWith('#')) this.memo = this.memo.slice(1)
+      if (!value) {
+        if (this.encrypted) {
+          this.encrypted = false
+          this.memo = applyMemoEncryptionPrefix(this.memo, false)
+        }
+        return
+      }
+      if (hasMemoEncryptionPrefix(this.memo)) this.encrypted = true
+    },
+    encrypted (value) {
+      if (!this.canEncryptMemo) {
+        if (value) this.encrypted = false
+        return
+      }
+      this.memo = applyMemoEncryptionPrefix(this.memo, value)
+    },
+    memo (value) {
+      if (!this.canEncryptMemo) return
+      const hasPrefix = hasMemoEncryptionPrefix(value)
+      if (hasPrefix !== this.encrypted) this.encrypted = hasPrefix
     }
   },
   methods: {
@@ -199,23 +398,10 @@ export default {
       }
     },
     setUsername (u) { this.toAccount = u },
-    checkEncryption () {
-      if (this.canEncryptMemo && this.memo.startsWith('#')) {
-        this.encrypted = true
-      } else {
-        this.encrypted = false
-      }
-    },
-    toggleEncryption () {
-      if (!this.canEncryptMemo) {
-        this.encrypted = false
-        return
-      }
-      if (this.memo.startsWith('#')) {
-        this.memo = this.memo.slice(1)
-      } else {
-        this.memo = '#' + this.memo
-      }
+    useMax () {
+      if (this.maxAmount === null || this.maxAmount === undefined) return
+      const value = Number(this.maxAmount)
+      if (Number.isFinite(value) && value > 0) this.amount = String(value)
     },
     recurrentTransfer () {
       const amount = this.parsedAmount
@@ -253,19 +439,58 @@ export default {
 </script>
 
 <style scoped>
-.amount-shortcut {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--c-primary);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+.transfer__recipient-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-.amount-shortcut:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 1px;
-  border-radius: var(--radius-sm);
+.transfer__recipient-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.transfer__balance {
+  margin-top: -0.25rem;
+}
+
+.transfer__memo,
+.transfer__recurring {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.transfer__secure {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.transfer__secure.is-on {
+  border-color: color-mix(in srgb, var(--c-primary) 35%, transparent);
+  background: color-mix(in srgb, var(--c-primary) 5%, transparent);
+}
+
+.transfer__recurring-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+@media (max-width: 420px) {
+  .transfer__recipient-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .transfer__recipient-row > :last-child {
+    align-self: flex-start;
+  }
+
+  .transfer__recurring-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
