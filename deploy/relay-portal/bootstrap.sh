@@ -15,7 +15,7 @@ RELAY_ACCOUNT="${RELAY_ACCOUNT:-ausbit-relay}"
 IMAGE="${RELAY_IMAGE:-banksia-vault-relay:local}"
 ADMIN_PORT="${RELAY_ADMIN_PORT:-8789}"
 
-if [[ ! -f relay.config.json ]]; then
+if [[ ! -s relay.config.json ]]; then
   read -rsp 'Relay posting WIF: ' RELAY_POSTING_WIF
   echo
   if [[ -z "${RELAY_POSTING_WIF}" ]]; then

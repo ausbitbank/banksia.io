@@ -114,6 +114,21 @@ describe('relay portal config', () => {
     expect(next.admin).toEqual({ host: '0.0.0.0', port: 8789, enabled: true })
   })
 
+  it('adds the first tenant to a bootstrapped empty suite', () => {
+    const tenant = tenantRecord({ blog: 'alice', product: 'alice/membership', relayAccount: 'ausbit-relay' })
+    const next = mergeRelayConfig({
+      v: 2,
+      dataDir: 'data',
+      secretFile: 'data/secrets.env',
+      hive: { nodes: ['https://api.hive.blog'] },
+      admin: { host: '0.0.0.0', port: 8789, enabled: true },
+      relays: []
+    }, tenant)
+    expect(next.relays).toHaveLength(1)
+    expect(next.relays[0]).toMatchObject({ blog: 'alice', relayAccount: 'ausbit-relay' })
+    expect(next.secretFile).toBe('data/secrets.env')
+  })
+
   it('updates an existing tenant in place', () => {
     const tenant = tenantRecord({ blog: 'alice', product: 'alice/new', relayAccount: 'ausbit-relay' })
     const next = mergeRelayConfig({
