@@ -2,8 +2,10 @@
 
 A managed relay is a normal **Hive Open Market subscription product** with a
 `banksia_vault_relay` extension. Creators find active listings at
-`/relays`, pay the provider, then authorise the provider's relay account in their
-Vault dashboard and hand over the encrypted bundle.
+`/relays`, pay the provider, then click **Connect** on the listing. The Vault
+dashboard creates the certificate and sends the encrypted bundle; the portal
+finds the payment, registers the tenant and reports it on the public status
+document.
 
 The listing is not the relay itself. Running the relay is separate:
 <https://github.com/ausbitbank/banksia-vault-relay>. The reference managed
@@ -37,13 +39,14 @@ Use these as a starting point, then adjust to the real host and support address:
   "title": "Ausbitbank managed Vault relay",
   "price": "5.000 HBD",
   "recurrence": 730,
-  "relayAccount": "your-relay-account",
+  "relayAccount": "ausbit-relay",
   "region": "Global",
-  "onboarding": "manual",
-  "endpoint": "https://relay.example",
+  "onboarding": "upload",
+  "endpoint": "https://relay.ausbit.dev",
+  "uploadUrl": "https://relay.ausbit.dev",
   "support": "https://banksia.io/@ausbitbank",
   "docs": "https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/OPERATIONS.md",
-  "maxBlogs": 1,
+  "maxBlogs": 25,
   "features": [
     "Delegated grants while your dashboard is offline",
     "Sharded bulletins and reader-device keys",
@@ -65,7 +68,7 @@ The product post uses the standard HOM fields:
   "content_type": "product",
   "version": 0.1,
   "currency": "HIVE:HBD",
-  "price": 3,
+  "price": 5,
   "subscription": 1,
   "subscription_recurrence": 730,
   "status": 1,
