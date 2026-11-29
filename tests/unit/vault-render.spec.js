@@ -616,6 +616,62 @@ describe('VaultLockedSection', () => {
     expect(wrapper.find('.banksia-locked').exists()).toBe(false)
   })
 
+  it('shows when unlocked access ends, and flags an imminent end', () => {
+    const far = mount(VaultLockedSection, {
+      props: {
+        metadata,
+        plaintext: '<p>Hidden member body</p>',
+        state: {
+          status: 'unlocked',
+          period: '2026-11',
+          expires: '2026-12-27T12:00:00Z',
+          reader: { label: 'Licensed to @bob · 2026-11' }
+        },
+        plan,
+        blog: 'alice',
+        readerAccount: 'bob',
+        now: NOW
+      },
+      global: { stubs: { Render: true } }
+    })
+    expect(far.get('.banksia-unlocked__access').text()).toBe('Access ends 27 Dec 2026')
+    expect(far.get('.banksia-unlocked__access').classes()).toContain('banksia-unlocked__access--active')
+    expect(far.text()).toContain('Manage membership')
+
+    const soon = mount(VaultLockedSection, {
+      props: {
+        metadata,
+        plaintext: '<p>Hidden member body</p>',
+        state: {
+          status: 'unlocked',
+          period: '2026-11',
+          expires: '2026-12-02T12:00:00Z'
+        },
+        plan,
+        blog: 'alice',
+        readerAccount: 'bob',
+        now: NOW
+      },
+      global: { stubs: { Render: true } }
+    })
+    expect(soon.get('.banksia-unlocked__access').text()).toBe('Access ends in 5 days — 2 Dec 2026')
+    expect(soon.get('.banksia-unlocked__access').classes()).toContain('banksia-unlocked__access--soon')
+  })
+
+  it('does not invent an access line when the grant has no expiry', () => {
+    const wrapper = mount(VaultLockedSection, {
+      props: {
+        metadata,
+        plaintext: '<p>Hidden member body</p>',
+        state: { status: 'unlocked', period: '2026-11' },
+        plan,
+        blog: 'alice'
+      },
+      global: { stubs: { Render: true } }
+    })
+    expect(wrapper.find('.banksia-unlocked__access').exists()).toBe(false)
+  })
+
   it('passes unlocked HTML through the sanitising Render pipeline', async () => {
     const wrapper = mount(VaultLockedSection, {
       props: {
@@ -676,6 +732,55 @@ describe('VaultPaywall', () => {
 
     expect(wrapper.text()).toContain('per week')
     expect(wrapper.text()).not.toContain('per month')
+  })
+
+  it('makes an expired grant explicit and keeps a prominent renewal', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        status: 'expired',
+        expires: '2026-11-20T12:00:00Z',
+        message: 'Your membership ended. Renew to keep reading.'
+      }
+    })
+
+    const ended = wrapper.get('.banksia-locked__ended')
+    expect(ended.text()).toContain('Membership ended')
+    expect(ended.text()).toContain('Your access ended on 20 Nov 2026. Renew to keep reading.')
+    expect(wrapper.find('.banksia-locked__status').exists()).toBe(false)
+    expect(wrapper.get('button.banksia-locked__button--primary').text()).toBe('Renew membership')
+  })
+
+  it('still names the ended state when the old expiry is unknown', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        status: 'expired'
+      }
+    })
+
+    expect(wrapper.get('.banksia-locked__ended').text()).toContain('Membership ended')
+    expect(wrapper.get('.banksia-locked__ended').text()).toContain('Your membership has ended. Renew to keep reading.')
+    expect(wrapper.text()).not.toContain('Your membership ended. Renew to keep reading.')
+    expect(wrapper.get('button.banksia-locked__button--primary').text()).toBe('Renew membership')
+  })
+
+  it('keeps the apex renewal link on a read-only blog host after expiry', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        status: 'expired',
+        apexUrl: 'https://banksia.io/@alice/members-post'
+      }
+    })
+
+    expect(wrapper.get('a.banksia-locked__button--primary').text()).toBe('Renew on Banksia')
   })
 
   it('replaces local actions with an apex link on a read-only blog host', () => {

@@ -224,6 +224,33 @@ describe('subscribe payment operations', () => {
     expect(VAULT_CANCEL_MATCHING.tested).toBe(false)
   })
 
+  it('gives a one-time payment the plan period plus grace, not a fixed month', async () => {
+    const reader = await generateReaderKeyPair()
+    const memo = buildVaultMemo({
+      product: 'alice/membership',
+      plan: 'member',
+      readerKey: reader.publicKeyB64,
+      sub: SUB
+    })
+    const paidAt = '2026-11-24T10:00:00'
+    const history = [[1, {
+      trx_id: 'pay-once',
+      timestamp: paidAt,
+      op: ['transfer', {
+        from: 'bob',
+        to: 'alice',
+        amount: '5.000 HBD',
+        memo
+      }]
+    }]]
+    const now = Date.parse('2026-11-27T10:00:00Z')
+    const plan = readerPlans(history, [], 'bob', now)[0]
+    expect(plan.oneTime).toBe(true)
+    expect(plan.accessUntil).toBe(
+      new Date(Date.parse(paidAt + 'Z') + (730 + 24) * 60 * 60 * 1000).toISOString()
+    )
+  })
+
   it('only marks a plan cancellable when find_recurrent_transfers has an open row', async () => {
     const reader = await generateReaderKeyPair()
     const memo = buildVaultMemo({

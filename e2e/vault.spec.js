@@ -755,6 +755,9 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.vault-title')).toContainText('Creator dashboard')
+  await expect(page.locator('.vault-next__title')).toContainText('Unlock or import your vault')
+  await expect(page.getByRole('button', { name: 'Go to unlock' })).toBeVisible()
+  await expect(page.locator('.vault-auto__status')).toContainText('vault locked')
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
 
   const activeCard = page.locator('.vault-card').filter({ hasText: 'Active members' })
@@ -906,7 +909,8 @@ test('a plan with access but no open transfer hides the cancel button', async ({
   await expect(page.locator('.subs-item-title')).toContainText(/membership/i)
   await expect(page.locator('.subs-pill')).toHaveText('Active')
   await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0)
-  await expect(page.locator('.subs-item')).toContainText('No active recurring transfer to cancel')
+  await expect(page.locator('.subs-status')).toContainText('Access ends')
+  await expect(page.locator('.subs-status')).toContainText('No renewal is scheduled')
   await axeAtBothWidths(page, 'subscriptions without open transfer')
 })
 

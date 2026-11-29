@@ -5,6 +5,13 @@
     <div class="banksia-unlocked__meta">
       <span class="banksia-unlocked__badge">Member</span>
       <span v-if="watermark" class="banksia-unlocked__watermark">{{ watermark }}</span>
+      <span
+        v-if="accessNote"
+        class="banksia-unlocked__access"
+        :class="'banksia-unlocked__access--' + accessNote.tone"
+      >
+        {{ accessNote.text }}
+      </span>
       <router-link to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
     </div>
 
@@ -22,6 +29,7 @@
     :metadata="metadata"
     :status="state.status"
     :message="state.message"
+    :expires="state.expires"
     :reader-account="readerAccount"
     :apex-url="apexUrl"
     @subscribe="$emit('subscribe')"
@@ -33,7 +41,7 @@
 
 <script>
 import Render from 'components/render.vue'
-import VaultPaywall from './VaultPaywall.vue'
+import VaultPaywall, { grantAccessLabel } from './VaultPaywall.vue'
 import { watermarkLabel } from 'src/services/vaultUnlock'
 
 export default {
@@ -49,7 +57,9 @@ export default {
     plan: { type: Object, default: null },
     blog: { type: String, default: '' },
     readerAccount: { type: String, default: '' },
-    apexUrl: { type: String, default: '' }
+    apexUrl: { type: String, default: '' },
+    // Injectable clock for tests; 0 means "use the current time".
+    now: { type: Number, default: 0 }
   },
   emits: ['subscribe', 'use-device', 'restore', 'retry'],
   computed: {
@@ -61,6 +71,10 @@ export default {
       const label = this.state.reader && this.state.reader.label
       if (label) return label
       return watermarkLabel(this.readerAccount, this.state.period)
+    },
+    accessNote () {
+      if (!this.isUnlocked) return null
+      return grantAccessLabel(this.state.expires, this.now || Date.now())
     }
   }
 }
@@ -107,6 +121,26 @@ export default {
 .banksia-unlocked__watermark {
   color: var(--c-text-faint);
   font-size: 0.72rem;
+}
+
+.banksia-unlocked__access {
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.banksia-unlocked__access--soon {
+  border-color: color-mix(in srgb, var(--c-warning) 55%, var(--c-border));
+  color: var(--c-warning);
+}
+
+.banksia-unlocked__access--ended {
+  border-color: color-mix(in srgb, var(--c-warning) 55%, var(--c-border));
+  color: var(--c-warning);
 }
 
 .banksia-unlocked__manage {

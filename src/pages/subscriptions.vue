@@ -62,7 +62,7 @@
 
           <div v-if="!plans.length" class="subs-state subs-state--compact">
             <h3>No memberships yet</h3>
-            <p>Open a blog you enjoy and choose <strong>Become a member</strong>. Your memberships appear here after the first payment.</p>
+            <p>Open a blog you enjoy and choose <strong>Become a member</strong>. After the first payment, your access and its end date appear here.</p>
             <q-btn outline no-caps color="primary" label="Find a blog to support" to="/blogs" />
           </div>
 
@@ -82,9 +82,18 @@
                     <span class="subs-pill" :class="'subs-pill--' + plan.status">{{ plan.statusLabel }}</span>
                   </div>
 
+                  <p
+                    v-if="summaryFor(plan)"
+                    class="subs-status"
+                    :class="'subs-status--' + summaryFor(plan).tone"
+                  >
+                    <strong>{{ summaryFor(plan).title }}</strong>
+                    <span>{{ summaryFor(plan).note }}</span>
+                  </p>
+
                   <dl class="subs-facts">
-                    <div><dt>Next payment</dt><dd>{{ plan.nextPayment ? shortDate(plan.nextPayment) : '—' }}</dd></div>
-                    <div><dt>Access until</dt><dd>{{ plan.accessUntil ? shortDate(plan.accessUntil) : '—' }}</dd></div>
+                    <div><dt>Next payment</dt><dd>{{ dateWithRelative(plan.nextPayment) }}</dd></div>
+                    <div><dt>Access until</dt><dd>{{ dateWithRelative(plan.accessUntil) }}</dd></div>
                     <div><dt>Payments left</dt><dd>{{ plan.remainingExecutions === null ? '—' : plan.remainingExecutions }}</dd></div>
                     <div><dt>Last payment</dt><dd>{{ plan.lastPayment ? shortDate(plan.lastPayment) : '—' }}</dd></div>
                   </dl>
@@ -95,6 +104,14 @@
                   </p>
 
                   <div class="subs-actions">
+                    <q-btn
+                      v-if="!readonly && summaryFor(plan) && summaryFor(plan).renew && renewLocation(plan)"
+                      unelevated
+                      no-caps
+                      color="primary"
+                      :label="summaryFor(plan).renewLabel"
+                      :to="renewLocation(plan)"
+                    />
                     <q-btn
                       v-if="plan.status === 'active' && plan.hasOpenTransfer && !readonly"
                       outline
@@ -112,10 +129,6 @@
                       :loading="busy === 'device'"
                       @click="useDevice(plan)"
                     />
-                    <p v-if="plan.status === 'active' && !plan.hasOpenTransfer" class="subs-muted">
-                      No active recurring transfer to cancel. Access continues until
-                      {{ plan.accessUntil ? shortDate(plan.accessUntil) : 'the paid period ends' }}.
-                    </p>
                     <q-btn flat no-caps color="primary" label="Restore access" :to="'/@' + plan.author + '/' + plan.permlink" />
                   </div>
                 </q-card-section>
@@ -381,6 +394,38 @@
   color: var(--c-warning);
 }
 
+.subs-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface-2);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.subs-status strong {
+  font-weight: 600;
+}
+
+.subs-status--active strong {
+  color: var(--c-positive);
+}
+
+.subs-status--warning,
+.subs-status--ended {
+  border-color: color-mix(in srgb, var(--c-warning) 55%, var(--c-border));
+}
+
+.subs-status--warning strong,
+.subs-status--ended strong {
+  color: var(--c-warning);
+}
+
 .subs-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -533,7 +578,6 @@ import {
 } from 'src/services/vaultPayments'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const ONE_TIME_WINDOW_MS = 31 * DAY_MS
 const OPERATIONS = new Set(['transfer', 'fill_recurrent_transfer', 'recurrent_transfer'])
 
 const READER_KEY_MODULES = import.meta.glob('../services/vaultReaderKey.js')
@@ -547,6 +591,141 @@ function timestampMs (value) {
   if (!text) return 0
   const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
   return Number.isFinite(time) ? time : 0
+}
+
+function utcDayIndex (ms) {
+  return Math.floor(ms / DAY_MS)
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Short UTC date, e.g. `28 Dec 2026`; '' when absent or invalid. */
+export function membershipDay (value) {
+  const ms = timestampMs(value)
+  if (!ms) return ''
+  const date = new Date(ms)
+  return date.getUTCDate() + ' ' + MONTHS[date.getUTCMonth()] + ' ' + date.getUTCFullYear()
+}
+
+/** Whole calendar days from `now` to `value`; null when absent. */
+export function dayOffset (value, now = Date.now()) {
+  const ms = timestampMs(value)
+  if (!ms) return null
+  const nowMs = Number(now) > 0 ? Number(now) : Date.now()
+  return utcDayIndex(ms) - utcDayIndex(nowMs)
+}
+
+/** `today`, `tomorrow`, `in 12 days`, `3 days ago`; '' when absent. */
+export function relativeDayLabel (value, now = Date.now()) {
+  const offset = dayOffset(value, now)
+  if (offset === null) return ''
+  if (offset === 0) return 'today'
+  if (offset === 1) return 'tomorrow'
+  if (offset === -1) return 'yesterday'
+  if (offset > 1) return 'in ' + offset + ' days'
+  return Math.abs(offset) + ' days ago'
+}
+
+/**
+ * Plain-language lifecycle summary for one reader plan.
+ *
+ * `expires`/`accessUntil` is the end of paid access; only an open recurring
+ * transfer can extend it, so "Renews" copy is reserved for `hasOpenTransfer`.
+ *
+ * @param {object} plan A row from `readerPlans`.
+ * @returns {{ tone: 'active'|'warning'|'ended', title: string, note: string, renew: boolean, renewLabel: string }}
+ */
+export function membershipSummary (plan, now = Date.now()) {
+  const nowMs = Number(now) > 0 ? Number(now) : Date.now()
+  const current = plan && typeof plan === 'object' ? plan : {}
+  const status = String(current.status || '')
+  const open = Boolean(current.hasOpenTransfer)
+  const accessMs = timestampMs(current.accessUntil)
+  const accessDay = membershipDay(current.accessUntil)
+  const accessOffset = accessMs ? dayOffset(current.accessUntil, nowMs) : null
+  const accessRelative = accessMs ? relativeDayLabel(current.accessUntil, nowMs) : ''
+  const renewDay = membershipDay(current.nextPayment)
+  const renewRelative = current.nextPayment ? relativeDayLabel(current.nextPayment, nowMs) : ''
+  const ended = status === 'expired' ||
+    (status === 'canceled' && (!accessMs || accessMs <= nowMs)) ||
+    (accessMs > 0 && accessMs <= nowMs && !open)
+
+  if (ended) {
+    return {
+      tone: 'ended',
+      title: 'Membership ended',
+      note: (status === 'canceled' ? 'You canceled this membership. ' : '') +
+        (accessMs ? 'Access ended ' + accessRelative + ' (' + accessDay + '). ' : 'Your paid access has ended. ') +
+        (status === 'canceled' ? 'Rejoin to keep reading.' : 'Renew to keep reading.'),
+      renew: true,
+      renewLabel: status === 'canceled' ? 'Rejoin membership' : 'Renew membership'
+    }
+  }
+
+  if (status === 'canceled') {
+    return {
+      tone: 'warning',
+      title: 'Canceled',
+      note: (accessMs ? 'Access ends ' + accessRelative + ' (' + accessDay + '). ' : '') +
+        'Rejoin to keep your membership.',
+      renew: true,
+      renewLabel: 'Rejoin membership'
+    }
+  }
+
+  if (open) {
+    if (accessMs && accessMs <= nowMs) {
+      return {
+        tone: 'warning',
+        title: 'Renewing — access paused',
+        note: renewDay
+          ? 'Access has ended and the next payment is due ' + renewRelative + ' (' + renewDay + '). Access returns once it is paid.'
+          : 'Access has ended while the recurring payment stays open. Access returns once the next payment is paid.',
+        renew: false,
+        renewLabel: ''
+      }
+    }
+    const soon = accessOffset !== null && accessOffset <= 7
+    return {
+      tone: soon ? 'warning' : 'active',
+      title: soon
+        ? (renewDay ? 'Renews soon — ' + renewDay : 'Renews soon')
+        : (renewDay ? 'Renews on ' + renewDay : 'Renews automatically'),
+      note: soon
+        ? 'The next recurring payment is due ' + (renewRelative || 'soon') + '; access continues while it stays open.'
+        : 'Your recurring payment keeps access open.',
+      renew: false,
+      renewLabel: ''
+    }
+  }
+
+  if (accessOffset === null) {
+    return {
+      tone: 'active',
+      title: 'Active',
+      note: 'No renewal is scheduled.',
+      renew: false,
+      renewLabel: ''
+    }
+  }
+
+  if (accessOffset <= 7) {
+    return {
+      tone: 'warning',
+      title: 'Ends soon',
+      note: 'Access ends ' + accessRelative + ' (' + accessDay + '). No renewal is scheduled.',
+      renew: true,
+      renewLabel: 'Renew membership'
+    }
+  }
+
+  return {
+    tone: 'active',
+    title: 'Access ends ' + accessDay,
+    note: 'No renewal is scheduled.',
+    renew: false,
+    renewLabel: ''
+  }
 }
 
 function recordOf (row) {
@@ -649,8 +828,10 @@ export function readerPlans (history, openTransfers, account, now = Date.now()) 
           ? openRow.trigger_date
           : (plan.lastPaymentMs ? nextPaymentDate(plan.lastPayment, recurrence) : ''))
       : ''
+    // Match the grant: one paid period plus the 24-hour grace. A one-time
+    // payment buys the plan's recurrence, not a fixed month.
     const accessMs = plan.lastPaymentMs
-      ? plan.lastPaymentMs + (plan.oneTime ? ONE_TIME_WINDOW_MS : recurrence * 60 * 60 * 1000)
+      ? plan.lastPaymentMs + recurrence * 60 * 60 * 1000 + DAY_MS
       : 0
     const active = Boolean(openRow) || accessMs > now
     let status = active ? 'active' : 'expired'
@@ -740,6 +921,14 @@ export default {
     },
     readonly () {
       return Boolean(this.subject && this.loggedInUser !== this.subject)
+    },
+    planSummaries () {
+      const now = Date.now()
+      const summaries = {}
+      for (const plan of this.plans) {
+        if (plan && plan.product) summaries[plan.product] = membershipSummary(plan, now)
+      }
+      return summaries
     }
   },
   created () {
@@ -1056,6 +1245,22 @@ export default {
     },
     shortTx (value) {
       return value.length > 14 ? value.slice(0, 8) + '…' + value.slice(-4) : value
+    },
+    summaryFor (plan) {
+      if (!plan || !plan.product) return null
+      return this.planSummaries[plan.product] || null
+    },
+    dateWithRelative (value) {
+      const day = membershipDay(value)
+      if (!day) return '—'
+      const relative = relativeDayLabel(value)
+      return relative ? day + ' · ' + relative : day
+    },
+    renewLocation (plan) {
+      if (!plan || !plan.author) return ''
+      const product = plan.product || (plan.permlink ? plan.author + '/' + plan.permlink : '')
+      if (!product || !product.includes('/')) return ''
+      return { path: '/subscribe', query: { blog: plan.author, product } }
     },
     shortDate (value) {
       const text = formatOrderDate(value)

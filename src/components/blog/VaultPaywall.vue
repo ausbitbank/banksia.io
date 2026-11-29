@@ -18,6 +18,11 @@
     <h2 id="banksia-locked-title" class="banksia-locked__title">{{ heading }}</h2>
     <p class="banksia-locked__lede">{{ lede }}</p>
 
+    <div v-if="endedNote" class="banksia-locked__ended" role="status">
+      <p class="banksia-locked__ended-title">Membership ended</p>
+      <p class="banksia-locked__ended-body">{{ endedNote }}</p>
+    </div>
+
     <div class="banksia-locked__offer">
       <p v-if="priceLabel" class="banksia-locked__price">
         <strong>{{ priceLabel }}</strong>
@@ -34,7 +39,7 @@
       </ul>
     </div>
 
-    <p v-if="message" class="banksia-locked__status" role="status" aria-live="polite">{{ message }}</p>
+    <p v-if="message && !endedNote" class="banksia-locked__status" role="status" aria-live="polite">{{ message }}</p>
 
     <div class="banksia-locked__actions">
       <a
@@ -106,6 +111,45 @@
 </template>
 
 <script>
+const DAY_MS = 24 * 60 * 60 * 1000
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function grantTimestampMs (value) {
+  const text = String(value || '').trim()
+  if (!text) return 0
+  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
+  return Number.isFinite(time) ? time : 0
+}
+
+/** Short UTC date for a grant timestamp, e.g. `28 Dec 2026`; '' when absent. */
+export function formatVaultDate (value) {
+  const time = grantTimestampMs(value)
+  if (!time) return ''
+  const date = new Date(time)
+  return date.getUTCDate() + ' ' + MONTHS[date.getUTCMonth()] + ' ' + date.getUTCFullYear()
+}
+
+/**
+ * Plain-language line for a grant's `expires`.
+ *
+ * A grant expiry is the end of paid access, not a renewal date, so this copy
+ * always says "ends". Renewal schedules are shown on /subscriptions.
+ *
+ * @returns {{ tone: 'active'|'soon'|'ended', text: string }|null}
+ */
+export function grantAccessLabel (expires, now = Date.now()) {
+  const time = grantTimestampMs(expires)
+  if (!time) return null
+  const nowMs = Number(now) > 0 ? Number(now) : Date.now()
+  const date = formatVaultDate(expires)
+  const diff = time - nowMs
+  if (diff <= 0) return { tone: 'ended', text: 'Access ended ' + date }
+  const days = Math.ceil(diff / DAY_MS)
+  if (days === 1) return { tone: 'soon', text: 'Access ends tomorrow — ' + date }
+  if (days <= 7) return { tone: 'soon', text: 'Access ends in ' + days + ' days — ' + date }
+  return { tone: 'active', text: 'Access ends ' + date }
+}
+
 const DEFAULT_BENEFITS = [
   'Every members-only post on this blog',
   'The full members-only archive'
@@ -131,6 +175,7 @@ export default {
     metadata: { type: Object, default: null },
     status: { type: String, default: 'locked' },
     message: { type: String, default: '' },
+    expires: { type: String, default: '' },
     readerAccount: { type: String, default: '' },
     apexUrl: { type: String, default: '' }
   },
@@ -186,6 +231,13 @@ export default {
     },
     busy () {
       return this.status === 'checking' || this.status === 'unlocking'
+    },
+    endedNote () {
+      if (this.status !== 'expired') return ''
+      const date = formatVaultDate(this.expires)
+      return date
+        ? 'Your access ended on ' + date + '. Renew to keep reading.'
+        : 'Your membership has ended. Renew to keep reading.'
     },
     showRetry () {
       return this.status === 'payment-pending' || this.status === 'error' || this.status === 'expired'
@@ -273,6 +325,29 @@ export default {
   color: var(--c-text-muted);
   font-size: 0.95rem;
   line-height: 1.55;
+}
+
+.banksia-locked__ended {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 55%, var(--c-border));
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c-warning) 8%, transparent);
+}
+
+.banksia-locked__ended-title {
+  margin: 0;
+  color: var(--c-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.banksia-locked__ended-body {
+  margin: 0.2rem 0 0;
+  color: var(--c-text-soft);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .banksia-locked__offer {
