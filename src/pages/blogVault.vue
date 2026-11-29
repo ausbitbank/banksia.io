@@ -1664,17 +1664,21 @@ export default {
           .filter(entry => entry.bulletin.period === this.period)
           .sort((a, b) => b.bulletin.seq - a.bulletin.seq)[0] || null
         let current = currentEntry ? currentEntry.bulletin : null
-        if (current && (current.v === 2 || (Array.isArray(current.parts) && current.parts.length))) {
-          // The manifest carries the signed part/shard hashes; merge them so the
-          // dashboard sees every grant rather than treating a split bulletin as
-          // empty.
+        if (current) {
+          // Verify before using the bulletin for sequence display or cleanup.
+          // A third-party high-sequence comment must never drive a destructive
+          // action or make the dashboard skip its own current grant.
           const verified = await verifyBulletin({ bulletin: current, allowDelegation: true })
-          if (verified.ok) {
+          if (!verified.ok) {
+            this.bulletinError = 'The current bulletin could not be verified.'
+            current = null
+          } else if (current.v === 2 || (Array.isArray(current.parts) && current.parts.length)) {
+            // The manifest carries the signed part/shard hashes; merge them so
+            // the dashboard sees every grant rather than treating a split
+            // bulletin as empty.
             const merged = await loadBulletinEntries({ bulletin: current, all: true })
             if (merged) current = merged
             else this.bulletinError = 'The bulletin parts or shards could not be verified.'
-          } else {
-            this.bulletinError = 'The current bulletin could not be verified.'
           }
         }
         this.nextSequence = Math.max(
