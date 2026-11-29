@@ -67,7 +67,11 @@
         letter-spacing: 0.01em;
       }
 
-      #q-app:not(:empty) + .boot-splash {
+      /* Use a general sibling selector: the dev server injects its entry
+         script between #q-app and the splash, which hides the splash on boot
+         but leaves it in flow after mount. `~` keeps the rule working for both
+         the production and development document shapes. */
+      #q-app:not(:empty) ~ .boot-splash {
         display: none;
       }
 

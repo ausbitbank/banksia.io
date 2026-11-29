@@ -15,10 +15,13 @@
         <q-icon name="login" size="28px" class="orders-state__icon" />
         <h2>Sign in to see your orders</h2>
         <p>
-          Use the sign-in button in the top bar. This page then reloads your
-          purchases, sales and subscriptions from the Hive blockchain.
+          Sign in with the account that holds your purchases, sales and
+          subscriptions. This page reads them from the Hive blockchain.
         </p>
-        <q-btn outline no-caps color="primary" label="Browse products" to="/blogs" />
+        <div class="orders-state__actions">
+          <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
+          <q-btn outline no-caps color="primary" label="Browse products" to="/blogs" />
+        </div>
       </div>
 
       <template v-else>
@@ -186,7 +189,17 @@
           >
             <q-banner v-if="queuedNotice" rounded class="orders-banner orders-banner--ok" role="status">
               <template #avatar><q-icon name="check_circle" /></template>
-              {{ queuedNotice }}
+              <div class="orders-banner__body">
+                <span>{{ queuedNotice }}</span>
+                <q-btn
+                  flat
+                  no-caps
+                  color="primary"
+                  icon="schedule"
+                  label="Review in signing queue"
+                  @click="reviewQueue"
+                />
+              </div>
             </q-banner>
 
             <q-banner v-if="cancelError" rounded class="orders-banner" role="alert">
@@ -333,6 +346,14 @@
 
 .orders-state__icon {
   color: var(--c-text-muted);
+}
+
+.orders-state__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .orders-state h2 {
@@ -525,6 +546,14 @@
   border-color: var(--c-positive);
 }
 
+.orders-banner__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
 .orders-skeleton {
   padding: 0.9rem 1rem;
   border-color: var(--c-border);
@@ -553,6 +582,8 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
+import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { BLOG_APEX_URL } from 'src/config/blog'
 import { fetchAccountHistory, fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
@@ -610,6 +641,12 @@ export default {
     else this.loading = false
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
+    reviewQueue () {
+      openSigningQueue()
+    },
     async load ({ force = false } = {}) {
       if (!this.signedIn) {
         this.reset()
@@ -792,7 +829,7 @@ export default {
         [subscription.id]: true
       }
       this.cancelError = ''
-      this.queuedNotice = 'Cancellation queued for wallet review. Open the signing queue in the top bar to review and sign — nothing has been broadcast from this page.'
+      this.queuedNotice = 'Cancellation queued for wallet review. Nothing has been broadcast from this page — review and sign it in the signing queue.'
     },
     errorMessage (error) {
       const message = error && error.message ? String(error.message) : ''

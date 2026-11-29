@@ -2,7 +2,7 @@
   <transition appear enter-active-class="animated bounceInDown" leave-active-class="animated bounceOutUp">
     <q-btn flat icon="schedule" :aria-label="queueButtonLabel" :title="queueButtonLabel">
       <q-badge v-if="badgeCount > 0" color="orange" floating>{{ badgeCount }}</q-badge>
-      <q-popup-proxy>
+      <q-popup-proxy v-model="queueOpen">
         <q-card flat bordered class="home-card home-panel queue-panel">
           <q-card-section class="home-panel__head">
             <div>
@@ -224,6 +224,7 @@ import { queueAuthorityError } from 'src/services/queueAuthority'
 import { invalidateOperationCaches } from 'src/services/cacheInvalidation'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { consumePendingSigningQueue } from 'src/utils/openSigningQueue'
 
 let hiveauthPromise = null
 function loadHiveAuth () {
@@ -237,6 +238,7 @@ export default {
     return {
       timerStart: 500,
       timerEnabled: true,
+      queueOpen: false,
       bulkSending: false,
       broadcastingIndex: null,
       reconcilingIndex: null,
@@ -314,6 +316,8 @@ export default {
     }
   },
   mounted () {
+    window.addEventListener('banksia:open-queue', this.openQueuePopup)
+    if (consumePendingSigningQueue()) this.queueOpen = true
     if (this.$hiveStore.queueRestored) {
       const count = this.$hiveStore.restoredQueueCount || this.queue.length
       this.$q.notify({
@@ -330,11 +334,16 @@ export default {
     if (this.timerEnabled) this.scheduleNext()
   },
   beforeUnmount () {
+    window.removeEventListener('banksia:open-queue', this.openQueuePopup)
     this.clearBroadcastTimer()
     this.stopHiveauthClock()
     this.dismissHiveauthToast()
   },
   methods: {
+    openQueuePopup () {
+      consumePendingSigningQueue(0)
+      this.queueOpen = true
+    },
     operationLabel,
     operationSummary,
     keyFor: keyRequirement,

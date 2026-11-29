@@ -193,3 +193,4 @@ service.
 | [W131-blog-css-ergonomics](W131-blog-css-ergonomics.md) | Compressed blog CSS, stable nav/page hooks and the Wild Index demo |
 | [W132-vault-compression](W132-vault-compression.md) | gzip before encryption for Vault content, keyrings and envelopes; relay parity |
 | [W133-vault-bulletin-cleanup](W133-vault-bulletin-cleanup.md) | Reuse the current bulletin comment, delete superseded comments, stop duplicate auto-issues |
+| [W134-first-run-blog-ux](W134-first-run-blog-ux.md) | Blog/Vault first-run UX: save bar, theme cards, sign-in and queue actions, empty states |

@@ -219,39 +219,52 @@ a {
   color: var(--c-text-strong) !important;
 }
 
-/* Quasar notifications use bright semantic backgrounds with white text by
-   default; use the same dark ink for readable status toasts. */
+/* Quasar's bright semantic toast fills with fixed text colours do not fit the
+   slate surface language and sat at the edge of AA contrast while animating.
+   Use the same flat card as the rest of the app, with a semantic edge. */
+.q-notification {
+  background: var(--c-surface) !important;
+  color: var(--c-text) !important;
+  border: 1px solid var(--c-border);
+  border-left: 3px solid var(--c-primary);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
+}
+
+.q-notification__message,
+.q-notification__caption {
+  color: var(--c-text) !important;
+}
+
+.q-notification__caption {
+  color: var(--c-text-muted) !important;
+}
+
+.q-notification .q-icon {
+  color: inherit !important;
+}
+
 .q-notification.bg-positive,
+.q-notification.bg-green {
+  border-left-color: var(--c-positive);
+}
+
 .q-notification.bg-negative,
+.q-notification.bg-red {
+  border-left-color: var(--c-negative);
+}
+
 .q-notification.bg-warning,
-.q-notification.bg-info,
-.q-notification.bg-primary,
-.q-notification.bg-green,
-.q-notification.bg-red,
 .q-notification.bg-orange,
-.q-notification.bg-teal,
+.q-notification.bg-amber {
+  border-left-color: var(--c-warning);
+}
+
+.q-notification.bg-info,
 .q-notification.bg-cyan,
-.q-notification.bg-positive .q-notification__message,
-.q-notification.bg-negative .q-notification__message,
-.q-notification.bg-warning .q-notification__message,
-.q-notification.bg-info .q-notification__message,
-.q-notification.bg-primary .q-notification__message,
-.q-notification.bg-green .q-notification__message,
-.q-notification.bg-red .q-notification__message,
-.q-notification.bg-orange .q-notification__message,
-.q-notification.bg-teal .q-notification__message,
-.q-notification.bg-cyan .q-notification__message,
-.q-notification.bg-positive .q-notification__caption,
-.q-notification.bg-negative .q-notification__caption,
-.q-notification.bg-warning .q-notification__caption,
-.q-notification.bg-info .q-notification__caption,
-.q-notification.bg-primary .q-notification__caption,
-.q-notification.bg-green .q-notification__caption,
-.q-notification.bg-red .q-notification__caption,
-.q-notification.bg-orange .q-notification__caption,
-.q-notification.bg-teal .q-notification__caption,
-.q-notification.bg-cyan .q-notification__caption {
-  color: var(--c-text-inverse) !important;
+.q-notification.bg-teal,
+.q-notification.bg-primary {
+  border-left-color: var(--c-link);
 }
 
 .q-badge.bg-primary,
@@ -1286,6 +1299,17 @@ body {
   .net-section__hint {
     display: none;
   }
+}
+
+/* Blog settings keeps a fixed save bar. Lift the global back-to-top control
+   above it so the two do not stack on the same corner. */
+body:has(.blog-settings__savebar) .back-to-top {
+  bottom: max(5.4rem, calc(env(safe-area-inset-bottom) + 5.2rem));
+}
+
+/* Keep the footer links reachable above the fixed blog save bar. */
+body:has(.blog-settings__savebar) .site-footer {
+  padding-bottom: calc(var(--space-5) + 4rem);
 }
 
 /* Respect the operating system reduced-motion preference. */

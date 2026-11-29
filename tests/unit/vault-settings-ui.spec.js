@@ -65,6 +65,11 @@ describe('Vault settings controls', () => {
     wrapper.vm.commitPrice()
     const updates = wrapper.emitted('update:modelValue') || []
     expect(updates.at(-1)[0].price).toBe('0.500 HBD')
+
+    wrapper.vm.benefitsText = 'Weekly notes\nFull archive'
+    wrapper.vm.commitBenefits()
+    const benefitUpdate = (wrapper.emitted('update:modelValue') || []).at(-1)[0]
+    expect(benefitUpdate.benefits).toEqual(['Weekly notes', 'Full archive'])
   })
 
   it('keeps every action disabled for a read-only viewer', () => {

@@ -15,6 +15,20 @@
         </q-card-section>
       </q-card>
 
+      <q-card v-else-if="needsProduct" flat bordered class="pay-card">
+        <q-card-section>
+          <h1 class="pay-title">Choose a product</h1>
+          <p class="pay-muted">
+            Open a product from a blog shop to review the price, seller and payment
+            memo before anything is queued.
+          </p>
+          <div class="pay-actions">
+            <q-btn unelevated no-caps color="primary" label="Browse blogs" to="/blogs" />
+            <q-btn flat no-caps label="Your orders" to="/orders" />
+          </div>
+        </q-card-section>
+      </q-card>
+
       <q-card v-else-if="error" flat bordered class="pay-card">
         <q-card-section>
           <h1 class="pay-title">Payment unavailable</h1>
@@ -77,7 +91,10 @@
 
           <q-banner v-if="!loggedInUser" rounded class="pay-banner">
             <template #avatar><q-icon name="login" /></template>
-            Sign in from the top bar to pay.
+            <div class="pay-banner__body">
+              <span>Sign in with your Hive account to queue this payment.</span>
+              <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
+            </div>
           </q-banner>
 
           <q-banner v-if="!canPurchase && !membership" rounded class="pay-banner pay-banner--warning">
@@ -87,7 +104,10 @@
 
           <q-banner v-if="queued" rounded class="pay-banner pay-banner--ok">
             <template #avatar><q-icon name="check_circle" /></template>
-            Payment queued. Open the signing queue in the top bar to review and sign.
+            <div class="pay-banner__body">
+              <span>Payment queued. Nothing has been sent yet — review and sign it in the signing queue.</span>
+              <q-btn outline no-caps color="primary" icon="schedule" label="Review in signing queue" @click="reviewQueue" />
+            </div>
           </q-banner>
 
           <div class="pay-actions">
@@ -253,6 +273,14 @@
   border-color: var(--c-positive);
 }
 
+.pay-banner__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+}
+
 .pay-actions {
   display: flex;
   align-items: center;
@@ -290,6 +318,8 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
+import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchPostContent } from 'src/services/chainData'
 import { blogBaseUrl, isValidHiveAccountName } from 'src/services/blogHost'
 import {
@@ -307,6 +337,7 @@ export default {
       product: null,
       loading: true,
       error: '',
+      needsProduct: false,
       quantity: 1,
       queued: false
     }
@@ -359,10 +390,22 @@ export default {
     this.updateMeta()
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
+    reviewQueue () {
+      openSigningQueue()
+    },
     async load () {
       this.loading = true
       this.error = ''
+      this.needsProduct = false
       const reference = String(this.$route.query.product || '')
+      if (!reference.trim()) {
+        this.needsProduct = true
+        this.loading = false
+        return
+      }
       const [author, permlink] = reference.split('/')
       if (!isValidHiveAccountName(author) || !/^[a-z0-9][a-z0-9._-]{0,255}$/i.test(permlink || '')) {
         this.error = 'The product reference is missing or invalid.'
@@ -394,6 +437,12 @@ export default {
       if (!operation) return
       this.$hiveStore.addToQueue([user, 'active', operation])
       this.queued = true
+      this.$q.notify({
+        message: 'Payment queued. Nothing has been sent yet.',
+        color: 'primary',
+        icon: 'schedule',
+        timeout: 5000
+      })
     },
     updateMeta () {
       setPageMeta({

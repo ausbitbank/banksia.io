@@ -12,8 +12,8 @@
       <header class="checkout-head">
         <h1 class="checkout-title">Checkout</h1>
         <p class="checkout-note">
-          Every product below was re-read from Hive. Your cart link only selects
-          products and quantities; it never supplies a price, seller or memo.
+          Every product and price is read again from Hive before you pay. Your cart
+          link selects the products; it cannot change a price, seller or memo.
         </p>
       </header>
 
@@ -49,7 +49,10 @@
 
         <q-banner v-if="!signedIn" rounded class="checkout-banner">
           <template #avatar><q-icon name="login" /></template>
-          Sign in from the top bar to queue these payments.
+          <div class="checkout-banner__body">
+            <span>Sign in with your Hive account to queue these payments.</span>
+            <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
+          </div>
         </q-banner>
 
         <q-banner v-if="problems.length" rounded class="checkout-banner checkout-banner--warning">
@@ -66,9 +69,22 @@
 
         <q-banner v-if="queued" rounded class="checkout-banner checkout-banner--ok" role="status">
           <template #avatar><q-icon name="check_circle" /></template>
-          {{ queued }} {{ queued === 1 ? 'payment' : 'payments' }} queued, not sent.
-          Open the signing queue in the top bar, or review
-          <router-link to="/orders">your orders</router-link>.
+          <div class="checkout-banner__body">
+            <span>
+              {{ queued }} {{ queued === 1 ? 'payment' : 'payments' }} queued, not sent.
+            </span>
+            <div class="checkout-banner__actions">
+              <q-btn
+                outline
+                no-caps
+                color="primary"
+                icon="schedule"
+                label="Review in signing queue"
+                @click="reviewQueue"
+              />
+              <q-btn flat no-caps label="Your orders" to="/orders" />
+            </div>
+          </div>
         </q-banner>
 
         <section
@@ -173,9 +189,18 @@
             </p>
 
             <p class="checkout-muted">
-              After queueing, open the signing queue in the top bar and approve each
-              transfer with your active key. <router-link to="/cart">Back to cart</router-link>
+              After queueing, review each transfer in the signing queue and approve it
+              with your active key. <router-link to="/cart">Back to cart</router-link>
             </p>
+            <q-btn
+              v-if="queued"
+              outline
+              no-caps
+              color="primary"
+              icon="schedule"
+              label="Review in signing queue"
+              @click="reviewQueue"
+            />
           </div>
         </div>
       </template>
@@ -248,6 +273,21 @@
   color: var(--c-text);
   border: 1px solid var(--c-border);
   font-size: var(--fs-sm);
+}
+
+.checkout-banner__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+}
+
+.checkout-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .checkout-banner--warning {
@@ -438,6 +478,8 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
+import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
 import { formatProductAmount, parseProductMetadata } from 'src/services/blogShop'
@@ -508,7 +550,7 @@ export default {
     },
     disabledReason () {
       if (this.queued) return 'Payments are already queued for signing.'
-      if (!this.signedIn) return 'Sign in from the top bar to queue payments.'
+      if (!this.signedIn) return 'Sign in above to queue payments.'
       if (!this.checkout.ok) return 'Resolve the issues above before queueing.'
       if (!this.lines.length) return 'There are no payable items.'
       return ''
@@ -519,6 +561,12 @@ export default {
     this.updateMeta()
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
+    reviewQueue () {
+      openSigningQueue()
+    },
     async load () {
       this.loading = true
       this.error = ''
@@ -588,6 +636,12 @@ export default {
         recordPurchases(lines.map(line => line.product))
         this.queueError = ''
         this.queued = operations.length
+        this.$q.notify({
+          message: operations.length + (operations.length === 1 ? ' payment' : ' payments') + ' queued. Nothing has been sent yet.',
+          color: 'primary',
+          icon: 'schedule',
+          timeout: 5000
+        })
       } catch (error) {
         this.queueError = error && error.message
           ? error.message

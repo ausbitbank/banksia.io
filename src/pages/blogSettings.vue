@@ -11,16 +11,19 @@
         <h1 class="blog-settings__title">Your blog on banksia.io</h1>
         <p class="blog-settings__lede">
           Every Hive account has a clean reading page at
-          <code>{{ hostLabel || 'yourname.banksia.io' }}</code>. Claiming is free:
-          it writes a small blog object into your posting metadata, signed with
-          your posting key. No server holds your keys.
+          <code>{{ hostLabel || 'yourname.banksia.io' }}</code>. Claiming is free
+          and takes one wallet approval. Your keys stay in your wallet or browser,
+          and Banksia never holds them.
         </p>
       </header>
 
       <q-card v-if="!accountName" flat bordered class="blog-settings__card">
         <q-card-section>
           <h2 class="blog-settings__section-title">Open a blog</h2>
-          <p class="blog-settings__hint">Enter a Hive account to preview or manage its blog.</p>
+          <p class="blog-settings__hint">
+            Enter a Hive account to preview or manage its blog. New to Hive?
+            <router-link to="/join">Create a free account</router-link>.
+          </p>
           <div class="blog-settings__row">
             <q-input
               v-model="lookup"
@@ -28,6 +31,10 @@
               dense
               label="Hive account"
               placeholder="alice"
+              maxlength="16"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
               @keyup.enter="openAccount"
             />
             <q-btn unelevated no-caps color="primary" label="Open" @click="openAccount" />
@@ -67,6 +74,14 @@
                   <a :href="publicUrl" target="_blank" rel="noopener noreferrer">{{ hostLabel }}</a>
                   <template v-if="!claimed"> · visible but not indexable until claimed</template>
                 </p>
+                <p class="blog-settings__jump">
+                  Jump to
+                  <a href="#look">Look</a>
+                  <span aria-hidden="true">·</span>
+                  <a href="#content">Content</a>
+                  <span aria-hidden="true">·</span>
+                  <a href="#membership">Memberships</a>
+                </p>
               </div>
               <q-btn
                 outline
@@ -83,14 +98,38 @@
 
           <q-banner v-if="!canEdit" rounded class="blog-settings__banner">
             <template #avatar><q-icon name="lock" /></template>
-            Sign in as <strong>@{{ account.name }}</strong> to claim or edit this blog.
-            The sign-in control is in the top bar. You can still preview the current settings.
+            <div class="blog-settings__banner-body">
+              <span>
+                Sign in as <strong>@{{ account.name }}</strong> to claim or edit this blog.
+                You can still preview the current settings.
+              </span>
+              <q-btn
+                unelevated
+                no-caps
+                color="primary"
+                label="Sign in"
+                icon="login"
+                @click="signIn"
+              />
+            </div>
           </q-banner>
 
           <q-banner v-if="queued" rounded class="blog-settings__banner blog-settings__banner--ok">
             <template #avatar><q-icon name="check_circle" /></template>
-            {{ queuedMessage }} Approve it in the signing queue, then
-            <button type="button" class="blog-settings__link-button" @click="reload">reload from chain</button>.
+            <div class="blog-settings__banner-body">
+              <span>
+                {{ queuedMessage }} Approve it in the signing queue, then
+                <button type="button" class="blog-settings__link-button" @click="reload">reload from chain</button>.
+              </span>
+              <q-btn
+                outline
+                no-caps
+                color="primary"
+                label="Review in signing queue"
+                icon="schedule"
+                @click="reviewQueue"
+              />
+            </div>
           </q-banner>
 
           <q-banner v-if="errors.length" rounded class="blog-settings__banner blog-settings__banner--error">
@@ -99,6 +138,39 @@
               <li v-for="message in errors" :key="message">{{ message }}</li>
             </ul>
           </q-banner>
+
+          <q-card v-if="!claimed" flat bordered class="blog-settings__card blog-settings__start">
+            <q-card-section>
+              <h2 class="blog-settings__section-title">Set up your blog in three steps</h2>
+              <ol class="blog-settings__start-list">
+                <li>
+                  <strong>Choose a look.</strong>
+                  Pick a theme and reading mode.
+                  <a href="#look" class="blog-settings__start-link">Choose a theme</a>
+                </li>
+                <li>
+                  <strong>Pin your best posts.</strong>
+                  Add up to five post links so new readers know where to start.
+                  <a href="#content" class="blog-settings__start-link">Choose pinned posts</a>
+                </li>
+                <li>
+                  <strong>Turn on memberships (optional).</strong>
+                  Sell members-only sections or posts for HBD.
+                  <a href="#membership" class="blog-settings__start-link">Set up memberships</a>
+                </li>
+              </ol>
+              <p class="blog-settings__hint">
+                <template v-if="canEdit">
+                  When you are ready, press <strong>Claim this blog</strong> in the bar at the bottom.
+                  Nothing is published until you approve the posting-key action.
+                </template>
+                <template v-else>
+                  Sign in as <strong>@{{ accountName }}</strong> to claim this address and save
+                  these settings.
+                </template>
+              </p>
+            </q-card-section>
+          </q-card>
 
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
@@ -132,20 +204,37 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="look" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Look</h2>
               <div class="blog-settings__field">
-                <q-select
-                  v-model="form.theme"
-                  :options="themeOptions"
-                  emit-value
-                  map-options
-                  outlined
-                  dense
-                  label="Theme"
-                  :disable="!canEdit"
-                />
+                <p class="blog-settings__label">Theme</p>
+                <div class="blog-settings__themes" role="radiogroup" aria-label="Blog theme">
+                  <label
+                    v-for="theme in themeChoices"
+                    :key="theme.value"
+                    class="blog-settings__theme"
+                    :class="{ 'blog-settings__theme--active': form.theme === theme.value }"
+                    :style="theme.style"
+                  >
+                    <input
+                      v-model="form.theme"
+                      type="radio"
+                      name="blog-theme"
+                      :value="theme.value"
+                      :disabled="!canEdit"
+                    />
+                    <span class="blog-settings__theme-swatches" aria-hidden="true">
+                      <span
+                        v-for="(color, index) in theme.swatches"
+                        :key="index"
+                        :style="{ background: color }"
+                      ></span>
+                    </span>
+                    <strong>{{ theme.label }}</strong>
+                    <span class="blog-settings__theme-mood">{{ theme.caption }}</span>
+                  </label>
+                </div>
               </div>
               <div class="blog-settings__field">
                 <q-select
@@ -436,7 +525,7 @@
                   type="textarea"
                   autogrow
                   label="Portfolio post permlinks"
-                  hint="One permlink per line, up to 12. Only posts with images appear."
+                  hint="One permlink per line, up to 12. A permlink is the last part of a post URL (for example, my-garden-post). Only posts with images appear."
                   :disable="!canEdit"
                 />
               </div>
@@ -526,6 +615,7 @@
                 <q-toggle v-model="form.shopShowSoldOut" label="Show sold-out and inactive products" :disable="!canEdit" />
               </div>
               <p class="blog-settings__hint">
+                Create a product with <router-link to="/compose">the Product panel in the composer</router-link>.
                 Products are normal Hive posts with Hive Open Market metadata:
                 <code>content_type: "product"</code>, <code>currency: "HIVE:HBD"</code>
                 or <code>"HIVE:HIVE"</code>, <code>price</code> and <code>status</code>.
@@ -574,7 +664,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="content" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Content</h2>
               <div class="blog-settings__field">
@@ -636,6 +726,7 @@
 
           <vault-settings
             v-if="account"
+            id="membership"
             v-model="form.vault"
             :account="account"
             :can-edit="canEdit"
@@ -644,15 +735,6 @@
           />
 
           <div class="blog-settings__actions">
-            <q-btn
-              unelevated
-              no-caps
-              color="primary"
-              :label="claimed ? 'Save changes' : 'Claim this blog'"
-              :loading="saving"
-              :disable="!canEdit || saving"
-              @click="submit"
-            />
             <q-btn
               flat
               no-caps
@@ -668,6 +750,58 @@
             and readers can open any post on Banksia to vote, comment or tip.
           </p>
         </template>
+
+        <div v-if="account" class="blog-settings__savebar" role="region" aria-label="Blog actions">
+          <div class="blog-settings__savebar-inner">
+            <p class="blog-settings__savebar-copy">
+              <strong v-if="dirty">Unsaved changes — press Save to queue them.</strong>
+              <strong v-else-if="queued">Waiting for approval — nothing is live until you sign.</strong>
+              <strong v-else>{{ canEdit ? (claimed ? 'Changes are saved when you press Save.' : 'Nothing is published until you claim.') : 'Sign in to make changes.' }}</strong>
+              <span v-if="canEdit">{{ metadataBytes }} / {{ maxBlogBytes }} bytes</span>
+            </p>
+            <div class="blog-settings__savebar-actions">
+              <q-btn
+                flat
+                dense
+                round
+                icon="link"
+                aria-label="Copy blog link"
+                title="Copy blog link"
+                @click="copyPublicUrl"
+              />
+              <q-btn
+                flat
+                dense
+                round
+                icon="open_in_new"
+                aria-label="View blog"
+                title="View blog"
+                :href="publicUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+              <q-btn
+                v-if="canEdit"
+                unelevated
+                no-caps
+                color="primary"
+                :label="queued && !dirty ? 'Waiting for approval' : (claimed ? 'Save changes' : 'Claim this blog')"
+                :loading="saving"
+                :disable="saving || (queued && !dirty)"
+                @click="submit"
+              />
+              <q-btn
+                v-else
+                unelevated
+                no-caps
+                color="primary"
+                icon="login"
+                label="Sign in to edit"
+                @click="signIn"
+              />
+            </div>
+          </div>
+        </div>
       </template>
     </div>
   </q-page>
@@ -681,7 +815,7 @@
 .blog-settings__shell {
   max-width: 860px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
+  padding: 1.5rem 1rem 6rem;
 }
 
 .blog-settings__crumb {
@@ -746,6 +880,26 @@
   color: var(--c-link);
 }
 
+.blog-settings__jump {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.45rem;
+  margin: 0.45rem 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-xs);
+}
+
+.blog-settings__jump a {
+  color: var(--c-link);
+  text-decoration: none;
+}
+
+.blog-settings__jump a:hover {
+  color: var(--c-link-hover);
+  text-decoration: underline;
+}
+
 .blog-settings__row {
   display: flex;
   gap: 0.6rem;
@@ -805,6 +959,123 @@
 
 .blog-settings__banner--error {
   border-color: var(--c-negative);
+}
+
+.blog-settings__banner-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.blog-settings__start-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+  padding-left: 1.25rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.blog-settings__start-list strong {
+  color: var(--c-text);
+}
+
+.blog-settings__start-link {
+  margin-left: 0.3rem;
+  color: var(--c-link);
+  white-space: nowrap;
+}
+
+#look,
+#content,
+#membership {
+  scroll-margin-top: 80px;
+}
+
+.blog-settings__themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.blog-settings__theme {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 8.25rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+
+.blog-settings__theme:hover {
+  transform: translateY(-1px);
+}
+
+.blog-settings__theme:has(input:disabled) {
+  cursor: default;
+}
+
+.blog-settings__theme:has(input:disabled):hover {
+  transform: none;
+}
+
+.blog-settings__theme:focus-within {
+  box-shadow: 0 0 0 3px var(--c-focus);
+  outline: 2px solid transparent;
+}
+
+.blog-settings__theme--active {
+  box-shadow: 0 0 0 2px var(--c-primary);
+}
+
+.blog-settings__theme input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  opacity: 0 !important;
+  cursor: pointer;
+}
+
+.blog-settings__theme-swatches {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+.blog-settings__theme-swatches span {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 50%;
+}
+
+.blog-settings__theme strong {
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+}
+
+.blog-settings__theme-mood {
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+  opacity: 0.78;
+}
+
+@media (max-width: 640px) {
+  .blog-settings__themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .blog-settings__errors {
@@ -961,16 +1232,77 @@
   line-height: 1.6;
 }
 
+.blog-settings__savebar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  border-top: 1px solid var(--c-border);
+  background: color-mix(in srgb, var(--c-header) 96%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-card);
+}
+
+.blog-settings__savebar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+}
+
+.blog-settings__savebar-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.blog-settings__savebar-copy strong {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.blog-settings__savebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 599px) {
+  .blog-settings__shell {
+    padding-bottom: 7rem;
+  }
+
   .blog-settings__row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .blog-settings__savebar-copy {
+    display: none;
+  }
+
+  .blog-settings__savebar-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
+import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED } from 'src/config/blog'
 import { fetchAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
@@ -979,7 +1311,7 @@ import { claimBlog, defaultBlogBlocks, readBlogSettings, sanitizeBlogCss, update
 import { defaultVaultSettings } from 'src/services/vaultSettings'
 import { blogBaseUrl, encodeBlogLabel } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
-import { blogThemeOptions, blogOgImagePath } from 'src/themes/blogThemes'
+import { BLOG_THEMES, blogOgImagePath } from 'src/themes/blogThemes'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import VaultSettings from 'components/blog/VaultSettings.vue'
 
@@ -1045,6 +1377,7 @@ export default {
       unreadableCss: '',
       queued: false,
       queuedMessage: '',
+      savedSnapshot: '',
       form: {
         title: '',
         description: '',
@@ -1095,6 +1428,14 @@ export default {
     canEdit () {
       return Boolean(this.accountName && this.loggedInUser === this.accountName)
     },
+    dirty () {
+      if (!this.canEdit || !this.savedSnapshot || this.loading) return false
+      try {
+        return JSON.stringify(this.form) !== this.savedSnapshot
+      } catch {
+        return false
+      }
+    },
     hostLabel () {
       const label = encodeBlogLabel(this.accountName)
       return label ? label + '.banksia.io' : ''
@@ -1118,10 +1459,31 @@ export default {
         ...(posting && typeof posting === 'object' ? posting : {})
       }
     },
-    themeOptions () {
+    themeChoices () {
+      const auto = {
+        value: 'auto',
+        label: 'Match my profile skin',
+        caption: 'Use the theme published to your profile',
+        swatches: ['#0d1114', '#e4eaed', '#3e92cc'],
+        style: {
+          background: 'var(--c-surface-2)',
+          color: 'var(--c-text)',
+          borderColor: 'var(--c-border)'
+        }
+      }
       return [
-        { label: 'Match my profile skin', value: 'auto', caption: 'Use the theme published to your profile' },
-        ...blogThemeOptions()
+        auto,
+        ...BLOG_THEMES.map(theme => ({
+          value: theme.id,
+          label: theme.name,
+          caption: theme.mood,
+          swatches: [theme.tokens.surface || theme.tokens.bg, theme.tokens.text, theme.tokens.primary],
+          style: {
+            background: theme.tokens.bg,
+            color: theme.tokens.text,
+            borderColor: theme.tokens.border
+          }
+        }))
       ]
     },
     modeOptions () {
@@ -1230,6 +1592,17 @@ export default {
     this.syncFromRoute()
     this.updateMeta()
   },
+  mounted () {
+    window.addEventListener('beforeunload', this.onBeforeUnload)
+  },
+  beforeUnmount () {
+    window.removeEventListener('beforeunload', this.onBeforeUnload)
+  },
+  beforeRouteLeave (to, from, next) {
+    if (!this.dirty || this.saving || this.queued) return next()
+    const leave = window.confirm('You have unsaved blog changes. Leave without saving?')
+    next(leave)
+  },
   methods: {
     syncFromRoute () {
       const query = String(this.$route.query.account || '').trim().toLowerCase()
@@ -1246,9 +1619,37 @@ export default {
       if (!name) return
       this.$router.push({ path: '/settings/blog', query: { account: name } })
     },
+    signIn () {
+      openLogin()
+    },
+    reviewQueue () {
+      openSigningQueue()
+    },
+    onBeforeUnload (event) {
+      if (!this.dirty || this.queued) return
+      event.preventDefault()
+      // Chromium still requires returnValue for the confirmation prompt.
+      event.returnValue = ''
+    },
+    async copyPublicUrl () {
+      const url = this.publicUrl
+      if (!url) return
+      try {
+        await navigator.clipboard.writeText(url)
+        this.$q.notify({ message: 'Blog link copied.', color: 'primary', icon: 'link', timeout: 2000 })
+      } catch {
+        this.$q.notify({
+          message: 'Copy this address: ' + url,
+          color: 'primary',
+          icon: 'link',
+          timeout: 8000
+        })
+      }
+    },
     async load () {
       if (!this.accountName) return
       this.loading = true
+      this.account = null
       this.error = ''
       this.errors = []
       this.queued = false
@@ -1324,6 +1725,7 @@ export default {
         ogImage: settings.ogImage || '',
         customDomain: settings.customDomain || ''
       }
+      this.savedSnapshot = JSON.stringify(this.form)
     },
     formSettings () {
       return {
@@ -1395,6 +1797,7 @@ export default {
               candidate.css = plainCss
             } else {
               this.errors = ['This browser cannot compress custom CSS. Shorten it to 8,000 characters or use a browser with CompressionStream.']
+              this.$q.notify({ message: this.errors[0], color: 'negative', timeout: 7000 })
               return
             }
           }
@@ -1406,6 +1809,7 @@ export default {
           : claimBlog(this.account, candidate)
         if (!result.ok || !result.operation) {
           this.errors = [result.error || 'The blog settings are not valid.']
+          this.$q.notify({ message: this.errors[0], color: 'negative', timeout: 7000 })
           return
         }
         this.$hiveStore.addToQueue([this.accountName, 'posting', result.operation])
@@ -1413,15 +1817,25 @@ export default {
         this.queuedMessage = this.claimed
           ? 'Blog update queued with your posting key.'
           : 'Blog claim queued with your posting key.'
+        this.$q.notify({
+          message: this.queuedMessage + ' Approve it in the signing queue.',
+          color: 'primary',
+          icon: 'schedule',
+          timeout: 6000
+        })
         this.settings = { ...result.settings, css: plainCss }
         this.unreadableCss = ''
         this.form.blocks = (result.settings.blocks || []).map(block => ({ ...block }))
-        if (!this.claimed) this.claimed = true
+        this.savedSnapshot = JSON.stringify(this.form)
+        // `claimed` reflects the chain, not the queue. Keep the preview badge
+        // and the "Claim this blog" label until the user approves the action
+        // and reloads the account metadata.
       } finally {
         this.saving = false
       }
     },
     async reload () {
+      if (this.dirty && !window.confirm('Discard unsaved changes and reload from the chain?')) return
       this.queued = false
       await this.load()
     },

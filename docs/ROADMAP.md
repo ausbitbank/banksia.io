@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -268,7 +268,15 @@ principles that constrain it. Delivered work and its verification records live i
   pre-W89 snapshot (badges shelf, login-key guide, header lockup, profile-skin
   scope) do not reproduce on this tree. The full Chromium suite remains the
   release gate.
-- The next free workstream number is **W131**. **W90** remains the separate
+- W134 is a first-run UX pass for the launch surfaces: a persistent blog
+  settings save bar with unsaved-change guards, visual theme cards, owner-aware
+  unclaimed-blog copy, direct sign-in buttons on blog/Vault/order/payment
+  pages, “Review in signing queue” actions, friendly `/subscribe` and `/pay`
+  empty states, a plain-language HBD help panel, and fixes for the missing
+  `BlogHome.canEdit` and `VaultSettings.commitBenefits` bindings. No signing,
+  payment or authority code changed. Verified locally; not deployed. See
+  [`docs/workstreams/W134-first-run-blog-ux.md`](workstreams/W134-first-run-blog-ux.md).
+- The next free workstream number is **W135**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

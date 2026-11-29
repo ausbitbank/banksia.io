@@ -343,10 +343,11 @@
             label="Open Skin Studio"
             to="/settings/skin"
           />
-          <span v-else class="theme-signin-hint">
+          <div v-else class="theme-signin-hint">
             <q-icon name="login" size="16px" aria-hidden="true" />
-            Sign in from the top bar to publish a skin.
-          </span>
+            <span>Sign in to publish a skin.</span>
+            <q-btn flat dense no-caps color="primary" label="Sign in" @click="signIn" />
+          </div>
         </div>
       </section>
     </div>
@@ -720,6 +721,7 @@
 <script>
 import { THEMES, DEFAULT_THEME_ID } from 'src/themes/registry'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 import { useModerationStore } from 'src/stores/moderation'
 
 export default {
@@ -800,6 +802,9 @@ export default {
     }
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     selectTheme (id) {
       this.$appearance.setTheme(id)
     },

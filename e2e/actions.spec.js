@@ -1058,6 +1058,16 @@ test.describe('action flows', () => {
     }).toMatchObject({ status: 'sent', txId: 'landed123' })
   })
 
+  test('a page action can open the signing queue', async ({ page }) => {
+    await loginAs(page)
+    await seedQueue(page, { items: QUEUE_ITEMS, meta: QUEUE_META })
+    await page.goto('/')
+    await waitForApp(page)
+    await expect(page.locator('.q-header button[aria-label*="queued action"], .q-header button[aria-label="Action queue"]').first()).toBeVisible()
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('banksia:open-queue')))
+    await expect(page.locator('.queue-panel')).toBeVisible()
+  })
+
   test('the action queue panel is accessible at desktop and mobile widths', async ({ page }) => {
     await loginAs(page)
     await seedQueue(page, { items: QUEUE_ITEMS, meta: QUEUE_META })

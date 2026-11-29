@@ -15,10 +15,28 @@
         </q-card-section>
       </q-card>
 
+      <q-card v-else-if="needsBlog" flat bordered class="subscribe-card">
+        <q-card-section>
+          <h1 class="subscribe-title">Choose a blog to support</h1>
+          <p class="subscribe-muted">
+            A membership link includes the blog you want to join. Open the link the
+            writer shared, or find a blog on Banksia and choose <strong>Become a member</strong>.
+          </p>
+          <div class="subscribe-actions">
+            <q-btn unelevated no-caps color="primary" label="Find a blog" to="/blogs" />
+            <q-btn flat no-caps label="Manage my memberships" to="/subscriptions" />
+          </div>
+        </q-card-section>
+      </q-card>
+
       <q-card v-else-if="error" flat bordered class="subscribe-card">
         <q-card-section>
           <h1 class="subscribe-title">Membership unavailable</h1>
           <p class="subscribe-muted">{{ error }}</p>
+          <p class="subscribe-muted">
+            If a writer sent you this link, ask them to share it again. They can copy
+            the current membership link from their Vault dashboard.
+          </p>
           <div class="subscribe-actions">
             <q-btn v-if="blog" outline no-caps color="primary" :label="'Back to @' + blog" :to="'/@' + blog" />
             <q-btn flat no-caps label="Browse blogs" to="/blogs" />
@@ -100,6 +118,15 @@
               holds your money. Hive payments cannot be reversed.
             </q-banner>
 
+            <details class="subscribe-help">
+              <summary>Need HBD first?</summary>
+              <p>
+                HBD is Hive’s dollar-pegged token. If you already hold HIVE in a
+                Hive wallet, convert it to HBD there, then come back and pay. This
+                page never sees your keys or your balance.
+              </p>
+            </details>
+
             <q-banner v-if="!loggedInUser" rounded class="subscribe-note subscribe-note--warning">
               <template #avatar><q-icon name="login" /></template>
               <p class="subscribe-signin__copy">
@@ -167,10 +194,15 @@
                 </template>
               </template>
               <template v-else>
-                Approve the payment in your wallet or the signing queue (the clock icon at
-                the top of the page). Keep this page open: it checks automatically and will
-                unlock the post as soon as the grant arrives.
+                Approve the payment in your wallet or the signing queue. Keep this page
+                open: it checks automatically and will unlock the post as soon as the
+                writer issues access.
               </template>
+            </p>
+            <p v-if="queued && !granted" class="subscribe-muted">
+              Most access arrives within a minute. If the writer is offline, it can take
+              longer — you can close this page and check
+              <router-link to="/subscriptions">your subscriptions</router-link> later.
             </p>
             <p v-if="pollError" class="subscribe-error" role="alert">{{ pollError }}</p>
             <div class="subscribe-actions">
@@ -183,6 +215,15 @@
                 :to="returnPath"
               />
               <q-btn v-else flat no-caps label="Check again" :loading="checking" @click="checkBulletin" />
+              <q-btn
+                v-if="!granted"
+                outline
+                no-caps
+                color="primary"
+                icon="schedule"
+                label="Review in signing queue"
+                @click="reviewQueue"
+              />
               <q-btn flat no-caps label="Manage subscriptions" to="/subscriptions" />
             </div>
           </q-card-section>
@@ -368,6 +409,23 @@
   line-height: 1.55;
 }
 
+.subscribe-help {
+  margin-top: 0.8rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
+
+.subscribe-help summary {
+  cursor: pointer;
+  color: var(--c-link);
+}
+
+.subscribe-help p {
+  margin: 0.5rem 0 0;
+  max-width: 62ch;
+}
+
 .subscribe-modes {
   display: grid;
   gap: 0.5rem;
@@ -541,6 +599,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchPostContent } from 'src/services/chainData'
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { parseProductRef } from 'src/services/shopOrders'
@@ -720,6 +779,7 @@ export default {
     return {
       loading: true,
       error: '',
+      needsBlog: false,
       blog: '',
       productRef: '',
       returnTo: '',
@@ -844,14 +904,21 @@ export default {
     signIn () {
       openLogin()
     },
+    reviewQueue () {
+      openSigningQueue()
+    },
     async load () {
       this.loading = true
       this.error = ''
+      this.needsBlog = false
       const parsed = parseSubscribeQuery(this.$route.query)
       this.blog = parsed.blog
       this.returnTo = parsed.returnTo || ''
       if (!parsed.ok) {
-        this.error = parsed.error
+        // A bare /subscribe visit is a navigation, not a broken link. Only a
+        // malformed or mismatched value should read as an error.
+        this.needsBlog = !String(this.$route.query.blog || '').trim()
+        this.error = this.needsBlog ? '' : parsed.error
         this.loading = false
         return
       }
@@ -885,8 +952,9 @@ export default {
         this.readerKey = { publicKeyB64: key.publicKeyB64, privateKey: key.privateKey, rkt }
       } catch (error) {
         this.readerKey = null
-        this.keyError = 'A reader key is required before paying. ' +
-          (error && error.message ? error.message : 'This browser may not support WebCrypto.')
+        this.keyError = 'This browser could not create the private key that unlocks members-only posts. ' +
+          'Try a current Chrome, Firefox, Edge or Safari with site storage enabled, then reload this page.' +
+          (error && error.message ? ' (' + error.message + ')' : '')
       }
     },
     syncQuery (parsed) {

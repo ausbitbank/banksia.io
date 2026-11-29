@@ -17,9 +17,14 @@
 
       <q-banner v-if="!canEdit" rounded class="vault-settings__banner">
         <template #avatar><q-icon name="lock" /></template>
-        Sign in as <strong>@{{ accountName || 'the blog owner' }}</strong> from the
-        top-right login control to edit these settings. You can still preview the
-        current configuration and open the dashboard read-only.
+        <div class="vault-settings__banner-body">
+          <span>
+            Sign in as <strong>@{{ accountName || 'the blog owner' }}</strong> to
+            edit these settings. You can still preview the current configuration
+            and open the dashboard read-only.
+          </span>
+          <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
+        </div>
       </q-banner>
 
       <div v-if="configured" class="vault-status" role="status">
@@ -29,7 +34,10 @@
             {{ modelValue.price }} {{ cadenceLabel }} · readers pay you directly.
           </p>
         </div>
-        <q-btn flat no-caps color="primary" icon="dashboard" label="Open dashboard" :to="dashboardPath" />
+        <div class="vault-status__actions">
+          <q-btn flat no-caps color="primary" icon="edit_note" label="Write a post" to="/compose" />
+          <q-btn flat no-caps color="primary" icon="dashboard" label="Open dashboard" :to="dashboardPath" />
+        </div>
       </div>
 
       <section class="vault-step" aria-labelledby="vault-offer-title">
@@ -377,6 +385,21 @@
   font-size: var(--fs-sm);
 }
 
+.vault-settings__banner-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+}
+
+.vault-status__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
 .vault-status {
   display: flex;
   align-items: center;
@@ -503,6 +526,7 @@
 
 <script>
 import { BLOG_MAX_BYTES, VAULT_MAX_BYTES } from 'src/config/blog'
+import { openLogin } from 'src/utils/openLogin'
 import {
   defaultVaultSettings,
   formatVaultPrice,
@@ -597,6 +621,9 @@ export default {
     this.vaultStored = Boolean(this.accountName && hasCreatorVault(this.accountName))
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     patch (changes) {
       const next = normalizeVaultSettings({ ...this.modelValue, ...changes }, { account: this.account })
       this.$emit('update:modelValue', next.settings)
@@ -622,6 +649,9 @@ export default {
         .map(item => item.trim().slice(0, 80))
         .filter(Boolean)
         .slice(0, 6)
+    },
+    commitBenefits () {
+      this.patch({ benefits: this.benefitsFromText() })
     },
     offerSettings () {
       const price = formatVaultPrice(this.priceInput) || this.modelValue.price

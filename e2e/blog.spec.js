@@ -35,6 +35,17 @@ const ACCOUNT = {
   })
 }
 
+const UNCLAIMED_ACCOUNT = {
+  ...ACCOUNT,
+  posting_json_metadata: JSON.stringify({
+    profile: {
+      name: 'Alice',
+      about: 'Writer and photographer.',
+      profile_image: 'https://images.hive.blog/u/alice/avatar'
+    }
+  })
+}
+
 function accountWithBlog (blog) {
   return {
     ...ACCOUNT,
@@ -239,9 +250,18 @@ test('/blogs landing is accessible', async ({ page }) => {
   await expect(page.locator('.blogs-title')).toBeVisible()
   await expect(page.locator('.blogs-theme')).toHaveCount(5)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A blog that is already yours.')
+  await expect(page.getByRole('heading', { name: '5 reading themes' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'See a live blog' }))
     .toHaveAttribute('href', 'https://banksia-demo.banksia.io')
   await axeAtBothWidths(page, '/blogs')
+})
+
+test('/subscribe without a blog explains how to find one', async ({ page }) => {
+  await page.goto('/subscribe', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a blog to support')
+  await expect(page.getByRole('link', { name: 'Find a blog' })).toHaveAttribute('href', '/blogs')
+  await expect(page.getByRole('link', { name: 'Manage my memberships' })).toHaveAttribute('href', '/subscriptions')
+  await axeAtBothWidths(page, '/subscribe')
 })
 
 test('blog settings are discoverable from the account menu', async ({ page }) => {
@@ -283,6 +303,28 @@ test('blog settings compress custom CSS before queueing', async ({ page }) => {
   expect(stored.length).toBeLessThan(css.length)
 })
 
+test('claiming stays a preview until the queued action is approved', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page, { account: UNCLAIMED_ACCOUNT })
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-settings__badge')).toHaveText('Preview')
+  await page.getByRole('button', { name: 'Claim this blog' }).click()
+  await expect(page.locator('.blog-settings__banner--ok')).toBeVisible()
+  await expect(page.locator('.blog-settings__savebar')).toContainText('Waiting for approval')
+  await expect(page.locator('.blog-settings__badge')).toHaveText('Preview')
+  const queue = await readQueue(page)
+  expect(queue?.items?.length).toBe(1)
+})
+
+test('blog settings shows when there are unsaved changes', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page)
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-settings__savebar')).toContainText('Changes are saved when you press Save.')
+  await page.locator('.blog-settings__field textarea').first().fill('A new description that has not been saved.')
+  await expect(page.locator('.blog-settings__savebar')).toContainText('Unsaved changes')
+})
+
 test('/settings/blog social card layout is accessible', async ({ page }) => {
   await mockHive(page)
   await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
@@ -291,7 +333,26 @@ test('/settings/blog social card layout is accessible', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Generate social card' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Page sections' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Custom CSS' })).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Blog theme' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in to edit' })).toBeVisible()
   await axeAtBothWidths(page, '/settings/blog')
+})
+
+test('an unclaimed blog preview points the owner to the claim page', async ({ page }) => {
+  await mockHive(page, { account: UNCLAIMED_ACCOUNT })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-claim__title')).toHaveText('This blog is a preview')
+  await expect(page.locator('.blog-claim').getByRole('link', { name: 'Is this your account?' }))
+    .toHaveAttribute('href', 'https://banksia.io/settings/blog?account=alice')
+  await expect(page.locator('.blog-claim__text')).toContainText('If this is your account, you can claim the address for free.')
+})
+
+test('a signed-in owner sees the claim action on their preview blog', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page, { account: UNCLAIMED_ACCOUNT })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-claim').getByRole('link', { name: 'Claim this blog' })).toBeVisible()
+  await expect(page.locator('.blog-claim__text')).toContainText('Claiming is free and lets you choose a theme, title and pinned posts.')
 })
 
 test('blog host renders a clean, accessible reading page', async ({ page }) => {

@@ -6,9 +6,12 @@
         <p class="blog-claim__text">
           @{{ accountName }} has not claimed this address yet. The posts are public Hive content.
           <template v-if="canEdit">Claiming is free and lets you choose a theme, title and pinned posts.</template>
+          <template v-else>If this is your account, you can claim the address for free.</template>
         </p>
       </div>
-      <a class="blog-claim__button" :href="settingsUrl">Claim this blog</a>
+      <a class="blog-claim__button" :href="settingsUrl">
+        {{ canEdit ? 'Claim this blog' : 'Is this your account?' }}
+      </a>
     </section>
 
     <blog-membership-callout
@@ -478,6 +481,9 @@ export default {
     },
     settingsUrl () {
       return this.blog.settingsUrl
+    },
+    canEdit () {
+      return this.blog.canEdit
     },
     pinnedPosts () {
       return this.blog.pinnedPosts

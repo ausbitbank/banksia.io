@@ -25,8 +25,11 @@
       <q-card v-if="!username" flat bordered class="studio-empty">
         <q-icon name="login" size="2rem" color="primary" aria-hidden="true" />
         <h2>Sign in to design a skin</h2>
-        <p>Your skin belongs to your Hive account. Sign in from the top bar, then come back here.</p>
-        <q-btn unelevated no-caps color="primary" label="Back to appearance" to="/appearance" />
+        <p>Your skin belongs to your Hive account. Sign in, then come back to this page.</p>
+        <div class="studio-empty__actions">
+          <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
+          <q-btn flat no-caps label="Back to appearance" to="/appearance" />
+        </div>
       </q-card>
 
       <div v-else-if="!account" class="studio-loading">
@@ -1245,6 +1248,14 @@
   color: var(--c-text-muted);
 }
 
+.studio-empty__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .studio-dialog {
   width: min(620px, 94vw);
   background: var(--c-surface);
@@ -1311,6 +1322,7 @@ import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
 import Atmosphere from 'components/theme/Atmosphere.vue'
 import { fetchAccount, fetchAccountPosts, fetchFollowingNames } from 'src/services/chainData'
+import { openLogin } from 'src/utils/openLogin'
 import { fetchBadgeSuggestions } from 'src/services/badges'
 import { readUploadHistory } from 'src/services/imageHost'
 import { postMetadata } from 'src/services/posts'
@@ -1919,6 +1931,9 @@ export default {
     this.toggleBodyScroll(false)
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     toggleBodyScroll (locked) {
       if (typeof document === 'undefined') return
       document.body.style.overflow = locked ? 'hidden' : ''

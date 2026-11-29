@@ -62,10 +62,11 @@
               />
               <a class="tip-hero__secondary" href="#lightning-tip">or tip with Lightning</a>
             </div>
-            <p v-if="!loggedInUser" class="tip-hero__hint">
+            <div v-if="!loggedInUser" class="tip-hero__hint">
               <q-icon name="info" size="1rem" aria-hidden="true" />
-              <span>No login is needed to pay over Lightning — scan the QR with any wallet. Log in from the top bar to send HIVE or HBD from Banksia.</span>
-            </p>
+              <span>No login is needed to pay over Lightning — scan the QR with any wallet. Sign in to send HIVE or HBD from Banksia.</span>
+              <q-btn flat dense no-caps color="primary" label="Sign in" @click="signIn" />
+            </div>
           </div>
           <span class="tip-hero__mark" aria-hidden="true" />
         </header>
@@ -117,10 +118,11 @@
             <p class="tip-dialog-card__lede">
               Choose a method. Hive and HBD transfers are signed in your own wallet.
             </p>
-            <p v-if="!loggedInUser" class="tip-dialog-card__hint">
+            <div v-if="!loggedInUser" class="tip-dialog-card__hint">
               <q-icon name="info" size="1rem" aria-hidden="true" />
-              <span>Log in from the top bar to send HIVE or HBD. To tip over Lightning, scan the QR on the page with any wallet.</span>
-            </p>
+              <span>Sign in to send HIVE or HBD. To tip over Lightning, scan the QR on the page with any wallet.</span>
+              <q-btn flat dense no-caps color="primary" label="Sign in" @click="signIn" />
+            </div>
             <tip-dialog :account="account.name" />
           </q-card-section>
         </q-card>
@@ -144,6 +146,7 @@ import accountHeader from 'components/accountHeader.vue'
 import tipDialog from 'components/tipDialog.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 const LightningReceiveDialog = defineAsyncComponent(() => import('components/lightning/LightningReceiveDialog.vue'))
 
 export default {
@@ -189,6 +192,9 @@ export default {
     this.loadAccount()
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     normalizeAccount (value) {
       return String(value || '').trim().replace(/^@/, '').toLowerCase()
     },
@@ -405,7 +411,8 @@ export default {
 
 .tip-hero__hint {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.35rem;
   max-width: 62ch;
   margin: 0.7rem 0 0;
@@ -539,7 +546,8 @@ export default {
 
 .tip-dialog-card__hint {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.35rem;
   margin: 0 0 0.6rem;
   color: var(--c-text-faint);

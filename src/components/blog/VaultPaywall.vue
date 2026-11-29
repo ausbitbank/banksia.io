@@ -6,7 +6,7 @@
     :aria-busy="busy ? 'true' : 'false'"
   >
     <p class="banksia-locked__eyebrow">
-      <span class="banksia-locked__lock" aria-hidden="true">🔒</span>
+      <q-icon name="lock" size="14px" aria-hidden="true" />
       Members-only
     </p>
 
@@ -283,11 +283,6 @@ export default {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-
-.banksia-locked__lock {
-  font-size: var(--fs-base);
-  line-height: 1;
 }
 
 .banksia-locked__author {

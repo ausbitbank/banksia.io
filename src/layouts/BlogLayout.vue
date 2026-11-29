@@ -84,7 +84,7 @@
           </template>
           <template v-else>
             Unclaimed preview for <a :href="apexAccountUrl">@{{ accountName }}</a>.
-            <a :href="settingsUrl">Claim it</a>
+            <a :href="settingsUrl">{{ canEdit ? 'Claim it' : 'Is this your account?' }}</a>
           </template>
         </p>
         <p class="blog-footer__powered">

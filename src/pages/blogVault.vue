@@ -20,7 +20,11 @@
       <div v-if="!loggedInUser" class="vault-state">
         <q-icon name="login" size="28px" />
         <h2>Sign in to open your dashboard</h2>
-        <p>Use the sign-in button in the top bar. The dashboard needs your session to sign bulletins.</p>
+        <p>Sign in to see your members, approve access and share your membership page.</p>
+        <div class="vault-state__actions">
+          <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
+          <q-btn outline no-caps color="primary" label="Set up a blog" to="/settings/blog" />
+        </div>
       </div>
 
       <div v-else-if="loading" class="vault-grid" aria-busy="true" aria-label="Loading Vault dashboard">
@@ -40,8 +44,8 @@
 
       <div v-else-if="!configured" class="vault-state">
         <q-icon name="lock_open" size="28px" />
-        <h2>Vault is not configured for this blog</h2>
-        <p>Enable Vault, publish the membership product and the grant container, then come back.</p>
+        <h2>Memberships are not enabled yet</h2>
+        <p>Turn on memberships in your blog settings, then come back here to manage members.</p>
         <q-btn unelevated no-caps color="primary" label="Open blog settings" :to="setupPath" />
       </div>
 
@@ -720,6 +724,14 @@
   font-size: var(--fs-sm);
 }
 
+.vault-state__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
 .vault-banner {
   margin-bottom: 1rem;
   background: var(--c-surface-2);
@@ -1164,6 +1176,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 import { csvCell } from 'src/utils/csv'
 import { fetchAccount, fetchAccountHistoryFiltered, fetchAccountPosts, fetchAccounts, fetchPostContent } from 'src/services/chainData'
 import { hive } from 'src/services/hive'
@@ -1580,6 +1593,9 @@ export default {
     }
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     resolveAccount () {
       const requested = normalizeAccount(this.$route.query.account)
       if (requested && isValidHiveAccountName(requested)) return requested

@@ -18,6 +18,10 @@
             label="Your Hive username"
             placeholder="alice"
             prefix="@"
+            maxlength="16"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
             class="blogs-preview__input"
             :error="Boolean(error)"
             :error-message="error"
@@ -27,18 +31,34 @@
           <q-btn outline no-caps color="primary" label="Claim this blog" @click="claim" />
         </div>
 
+        <p
+          class="blogs-preview__hint"
+          :class="'blogs-preview__hint--' + usernameState.tone"
+          role="status"
+          aria-live="polite"
+        >
+          {{ usernameState.text }}
+        </p>
+
         <p class="blogs-example">
           Not sure yet?
           <a href="https://banksia-demo.banksia.io" target="_blank" rel="noopener noreferrer">See a live blog</a>
           or
           <router-link to="/settings/blog">open the claim page</router-link>.
+          New to Hive? <router-link to="/join">Create a free account</router-link>.
+        </p>
+        <p class="blogs-example blogs-example--read">
+          Here to read?
+          <router-link to="/created">Browse new Hive posts</router-link>
+          or
+          <router-link to="/communities">find a community</router-link>.
         </p>
       </section>
 
       <section class="blogs-section">
         <div class="blogs-section__head">
-          <h2>Three ways to read</h2>
-          <p>Pick one, or reuse the profile skin you already published.</p>
+          <h2>{{ themes.length }} reading themes</h2>
+          <p>These are the looks you can choose after claiming, or reuse the profile skin you already published.</p>
         </div>
         <div class="blogs-themes">
           <article
@@ -104,7 +124,7 @@
       <section class="blogs-section">
         <div class="blogs-section__head">
           <h2>Claim it in three steps</h2>
-          <p>The whole flow is a normal posting-key metadata update.</p>
+          <p>One wallet approval. No new account, no migration and no server-held keys.</p>
         </div>
         <ol class="blogs-steps">
           <li>
@@ -117,8 +137,8 @@
           <li>
             <span class="blogs-steps__number">2</span>
             <div>
-              <strong>Claim with your posting key.</strong>
-              <p>Keychain, HiveAuth or SmartLock signs a small blog object into your posting metadata.</p>
+              <strong>Approve it in your wallet.</strong>
+              <p>Keychain, HiveAuth or SmartLock signs one small settings update with your posting key. Banksia never sees the key.</p>
             </div>
           </li>
           <li>
@@ -140,7 +160,7 @@
             sitemap and link previews. You can also sell members-only posts with
             Banksia Vault: set a price in HBD, get paid directly, and keep the
             content encrypted in the reader's browser. Banksia takes 0% and holds
-            no funds. Custom domains and team features are planned.
+            no funds. Custom domains are planned.
           </p>
         </div>
         <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/settings/blog" />
@@ -240,10 +260,32 @@
   min-width: 14rem;
 }
 
+.blogs-preview__hint {
+  margin: 0.55rem 0 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.blogs-preview__hint--muted {
+  color: var(--c-text-muted);
+}
+
+.blogs-preview__hint--ok {
+  color: var(--c-positive);
+}
+
+.blogs-preview__hint--error {
+  color: var(--c-warning);
+}
+
 .blogs-example {
   margin: 0.8rem 0 0;
   color: var(--c-text-muted);
   font-size: var(--fs-sm);
+}
+
+.blogs-example--read {
+  margin-top: 0.35rem;
 }
 
 .blogs-example a {
@@ -517,12 +559,25 @@ export default {
         .trim()
         .toLowerCase()
         .replace(/^@+/, '')
+    },
+    usernameState () {
+      if (!this.username) {
+        return { tone: 'muted', text: 'Use the Hive account you already publish with. Nothing is created or moved.' }
+      }
+      if (!isValidHiveAccountName(this.username)) {
+        return {
+          tone: 'error',
+          text: 'That does not look like a Hive username. Use 3–16 lowercase letters, digits, dots or single hyphens.'
+        }
+      }
+      const host = blogBaseUrl(this.username).replace(/^https?:\/\//, '')
+      return { tone: 'ok', text: 'Your blog address: ' + host }
     }
   },
   mounted () {
     setPageMeta({
       title: 'Free Hive blogs — banksia.io',
-      description: 'Every Hive account has a clean reading page at username.banksia.io. All your posts, three themes, RSS and link previews. Claim it free.',
+      description: 'Every Hive account has a clean reading page at username.banksia.io. All your posts, five themes, RSS and link previews. Claim it free.',
       url: '/blogs',
       type: 'website',
       jsonLd: {
