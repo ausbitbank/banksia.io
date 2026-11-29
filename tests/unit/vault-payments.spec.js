@@ -251,6 +251,20 @@ describe('verifyVaultPayment', () => {
     expect(result.remainingExecutions).toBe(11)
   })
 
+  it('keeps separate virtual recurring fills that share a zero trx_id', () => {
+    const first = fillRow({ txid: '0'.repeat(40), index: 11 })
+    first[1].block = 100
+    first[1].op_in_trx = 2
+    const second = fillRow({ txid: '0'.repeat(40), index: 12, from: 'carol', timestamp: '2026-11-27T12:05:00' })
+    second[1].block = 101
+    second[1].op_in_trx = 2
+
+    const result = collectVaultPayments([first, second], PLAN, { now: NOW })
+    expect(result.payments.map(payment => payment.txid)).toEqual(['virtual:101:2', 'virtual:100:2'])
+    expect(result.duplicates).toHaveLength(0)
+    expect(result.subscribers.map(subscriber => subscriber.account).sort()).toEqual(['bob', 'carol'])
+  })
+
   it('treats recurrent_transfer as a plan or cancellation, not a payment', () => {
     const open = [20, {
       op: ['recurrent_transfer', {

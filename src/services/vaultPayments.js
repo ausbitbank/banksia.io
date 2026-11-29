@@ -278,18 +278,40 @@ export function buildCancelOperation ({
   return operation
 }
 
+const ZERO_TXID_RE = /^0+$/
+
+/**
+ * Stable payment identity for a history row.
+ *
+ * A `fill_recurrent_transfer` is a virtual operation and Hive reports its
+ * trx_id as all zeros. Using that as the dedupe key makes every later fill look
+ * like the first one, so a new subscriber disappears from the dashboard. Derive
+ * a unique id from the block and operation position instead.
+ */
+function paymentTxid (record, fallback = '') {
+  const rawValue = record ? (record.trx_id || record.trxId) : ''
+  const raw = String(rawValue || fallback || '')
+  if (raw && !ZERO_TXID_RE.test(raw)) return raw
+  const block = Number(record && record.block)
+  const op = Number(record && record.op_in_trx)
+  if (Number.isInteger(block) && block > 0 && Number.isInteger(op) && op >= 0) {
+    return 'virtual:' + block + ':' + op
+  }
+  return ''
+}
+
 function paymentRecord (input, options) {
   // get_account_history row: [index, { op: [name, data], timestamp, trx_id }]
   if (Array.isArray(input) && input.length >= 2 && isPlainObject(input[1]) && Array.isArray(input[1].op)) {
     const record = input[1]
-    return { op: record.op, timestamp: record.timestamp, trxid: record.trx_id || record.trxId || '' }
+    return { op: record.op, timestamp: record.timestamp, trxid: paymentTxid(record) }
   }
   // Raw op tuple: [name, data]. Timestamp/txid come from the caller.
   if (Array.isArray(input) && typeof input[0] === 'string' && isPlainObject(input[1])) {
     return {
       op: input,
       timestamp: options.timestamp || '',
-      trxid: options.trx_id || options.txid || ''
+      trxid: paymentTxid(input[1], options.trx_id || options.txid || '')
     }
   }
   // Envelope: { op: [name, data], timestamp, trx_id }
@@ -297,7 +319,7 @@ function paymentRecord (input, options) {
     return {
       op: input.op,
       timestamp: input.timestamp,
-      trxid: input.trx_id || input.trxId || ''
+      trxid: paymentTxid(input, input.trx_id || input.trxId || '')
     }
   }
   // Raw op data with an explicit name: { op_name, data, timestamp, trx_id }
@@ -305,7 +327,7 @@ function paymentRecord (input, options) {
     return {
       op: [input.op_name, input.data],
       timestamp: input.timestamp,
-      trxid: input.trx_id || input.trxId || ''
+      trxid: paymentTxid(input, input.trx_id || input.trxId || '')
     }
   }
   return null
