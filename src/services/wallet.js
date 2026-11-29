@@ -19,6 +19,7 @@ import {
 export const WALLET_ACTIVITY_CATEGORIES = [
   { value: 'all', label: 'All activity' },
   { value: 'transfers', label: 'Transfers' },
+  { value: 'recurring', label: 'Recurring' },
   { value: 'lightning', label: 'Lightning' },
   { value: 'staking', label: 'Power up' },
   { value: 'unstaking', label: 'Power down' },
@@ -31,6 +32,7 @@ export const WALLET_ACTIVITY_CATEGORIES = [
 
 const CATEGORY_TYPES = {
   transfers: ['transfer'],
+  recurring: ['recurrent_transfer', 'fill_recurrent_transfer', 'failed_recurrent_transfer'],
   staking: ['transfer_to_vesting'],
   unstaking: ['withdraw_vesting', 'fill_vesting_withdraw'],
   savings: [
@@ -47,6 +49,9 @@ const CATEGORY_TYPES = {
 
 const TRANSFER_ICONS = {
   transfer: 'swap_horizontal_circle',
+  recurrent_transfer: 'autorenew',
+  fill_recurrent_transfer: 'autorenew',
+  failed_recurrent_transfer: 'error_outline',
   transfer_to_vesting: 'arrow_circle_up',
   withdraw_vesting: 'arrow_circle_down',
   fill_vesting_withdraw: 'arrow_circle_down',
@@ -236,6 +241,11 @@ export function walletTransactionDirection (entry, username) {
   switch (type) {
     case 'transfer':
       return data.to === username ? 'in' : data.from === username ? 'out' : 'neutral'
+    case 'recurrent_transfer':
+    case 'fill_recurrent_transfer':
+      return data.from === username ? 'out' : data.to === username ? 'in' : 'neutral'
+    case 'failed_recurrent_transfer':
+      return data.from === username ? 'out' : 'neutral'
     case 'custom_json': {
       const keepsats = parseKeepsatsCustomJson(data)
       if (!keepsats) return 'neutral'
@@ -346,6 +356,37 @@ export function walletOperationView (entry, { username, toHive } = {}) {
           view.tone = 'out'
         }
       }
+      break
+    }
+    case 'recurrent_transfer': {
+      const amount = parseFloat(String(data.amount || '').split(' ')[0])
+      const incoming = data.to === username
+      view.counterparty = incoming ? data.from : data.to
+      view.memo = typeof data.memo === 'string' ? data.memo : ''
+      if (amount === 0) {
+        view.label = 'Recurring payment cancelled'
+        view.tone = 'neutral'
+      } else {
+        view.label = incoming ? 'Recurring payment scheduled in' : 'Recurring payment scheduled'
+        view.parts = [part(data.amount, incoming ? '+' : '-')]
+        view.tone = incoming ? 'in' : 'out'
+      }
+      break
+    }
+    case 'fill_recurrent_transfer': {
+      const incoming = data.to === username
+      view.label = incoming ? 'Recurring payment received' : 'Recurring payment sent'
+      view.counterparty = incoming ? data.from : data.to
+      view.parts = [part(data.amount, incoming ? '+' : '-')]
+      view.memo = typeof data.memo === 'string' ? data.memo : ''
+      view.tone = incoming ? 'in' : 'out'
+      break
+    }
+    case 'failed_recurrent_transfer': {
+      view.label = 'Recurring payment failed'
+      view.counterparty = data.to
+      view.memo = typeof data.memo === 'string' ? data.memo : ''
+      view.tone = 'neutral'
       break
     }
     case 'custom_json': {

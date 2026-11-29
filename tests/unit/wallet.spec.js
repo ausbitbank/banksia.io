@@ -205,6 +205,34 @@ describe('wallet helpers', () => {
     expect(groupWalletTransactions([])).toEqual([])
   })
 
+  it('labels recurring transfers and cancellations', () => {
+    const scheduled = entry('recurrent_transfer', { from: 'alice', to: 'creator', amount: '5.000 HBD', memo: '', recurrence: 730 })
+    expect(walletTransactionCategory(scheduled)).toBe('recurring')
+    expect(walletTransactionDirection(scheduled, 'alice')).toBe('out')
+    expect(walletOperationView(scheduled, { username: 'alice' })).toMatchObject({
+      label: 'Recurring payment scheduled',
+      icon: 'autorenew',
+      tone: 'out',
+      counterparty: 'creator'
+    })
+
+    const fill = entry('fill_recurrent_transfer', { from: 'creator', to: 'alice', amount: '5.000 HBD', memo: '' })
+    expect(walletTransactionCategory(fill)).toBe('recurring')
+    expect(walletTransactionDirection(fill, 'alice')).toBe('in')
+    expect(walletOperationView(fill, { username: 'alice' })).toMatchObject({
+      label: 'Recurring payment received',
+      tone: 'in',
+      counterparty: 'creator'
+    })
+
+    const cancelled = entry('recurrent_transfer', { from: 'alice', to: 'creator', amount: '0.000 HBD', memo: '' })
+    expect(walletOperationView(cancelled, { username: 'alice' })).toMatchObject({
+      label: 'Recurring payment cancelled',
+      tone: 'neutral',
+      parts: []
+    })
+  })
+
   it('describes transfers, savings, conversions and rewards', () => {
     const toHive = value => vestToHive(parseFloat(value) || 0, globalProps)
     const received = walletOperationView(entry('transfer', { from: 'bob', to: 'alice', amount: '5.000 HIVE', memo: '#encrypted' }), { username: 'alice', toHive })

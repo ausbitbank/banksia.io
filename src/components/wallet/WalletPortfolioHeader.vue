@@ -255,6 +255,7 @@ export default {
         { section: 'overview', label: 'Overview' },
         { section: 'recent', label: 'Recent' },
         { section: 'activity', label: 'Activity' },
+        { section: 'recurring', label: 'Recurring' },
         { section: 'pending', label: 'Pending' },
         { section: 'lightning', label: 'Lightning' },
         { section: 'tokens', label: 'Tokens' }

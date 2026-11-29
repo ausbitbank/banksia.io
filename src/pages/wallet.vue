@@ -155,6 +155,20 @@
           />
         </section>
 
+        <section id="recurring" class="wallet-section" aria-labelledby="wallet-recurring-title">
+          <wallet-recurring
+            heading-id="wallet-recurring-title"
+            :items="recurringReport.items"
+            :summary="recurringReport.summary"
+            :username="username"
+            :logged-in="isOwner"
+            :loading="recurringPanelLoading"
+            :error="recurringError"
+            @cancel="cancelRecurring"
+            @refresh="refreshRecurring"
+          />
+        </section>
+
         <section id="pending" class="wallet-section" aria-labelledby="wallet-pending-title">
           <wallet-pending-panel
             heading-id="wallet-pending-title"
@@ -408,6 +422,9 @@ import moment from 'src/utils/time'
 import VueTimers from 'src/mixins/timers.js'
 import { getHivePrices } from 'src/services/prices'
 import { buildPortfolio, tidyNumber } from 'src/services/wallet'
+import { buildRecurringReport, recurringCancelOperation } from 'src/services/walletRecurring'
+import { collectAccountHistory } from 'src/services/accountHistory'
+import { fetchAccountHistoryFiltered } from 'src/services/chainData'
 import { nextRequestId } from 'src/services/signingInputs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import AccountHeader from 'components/accountHeader.vue'
@@ -416,12 +433,16 @@ import WalletAssetCard from 'components/wallet/WalletAssetCard.vue'
 import WalletPendingStrip from 'components/wallet/WalletPendingStrip.vue'
 import WalletPendingPanel from 'components/wallet/WalletPendingPanel.vue'
 import WalletActivity from 'components/wallet/WalletActivity.vue'
+import WalletRecurring from 'components/wallet/WalletRecurring.vue'
 import LightningReceivedCard from 'components/lightning/LightningReceivedCard.vue'
 import HiveEngineTokens from 'components/wallet/HiveEngineTokens.vue'
 import MagiBalances from 'components/wallet/MagiBalances.vue'
 
 const walletBitmask = makeBitMaskFilter([
   op.transfer,
+  op.recurrent_transfer,
+  op.fill_recurrent_transfer,
+  op.failed_recurrent_transfer,
   op.transfer_to_vesting,
   op.withdraw_vesting,
   op.interest,
@@ -438,6 +459,20 @@ const walletBitmask = makeBitMaskFilter([
   op.fill_vesting_withdraw
 ])
 
+const recurringBitmask = makeBitMaskFilter([
+  op.transfer,
+  op.recurrent_transfer,
+  op.fill_recurrent_transfer,
+  op.failed_recurrent_transfer
+])
+const recurringHistoryFilter = {
+  low: Number(recurringBitmask[0] || 0),
+  high: Number(recurringBitmask[1] || 0)
+}
+const RECURRING_HISTORY_DAYS = 400
+const RECURRING_HISTORY_PAGES = 3
+const DAY_MS = 24 * 60 * 60 * 1000
+
 export default {
   name: 'wallet',
   components: {
@@ -453,6 +488,7 @@ export default {
     WalletPendingStrip,
     WalletPendingPanel,
     WalletActivity,
+    WalletRecurring,
     LightningReceivedCard,
     HiveEngineTokens,
     MagiBalances,
@@ -491,6 +527,11 @@ export default {
       accountHistoryLimit: 50,
       historyLoading: false,
       historyDone: false,
+      recurrentTransfers: [],
+      recurringEntries: [],
+      recurringLoading: false,
+      recurringHistoryLoading: false,
+      recurringError: '',
       magiVisible: false,
       bitmask: walletBitmask
     }
@@ -520,6 +561,16 @@ export default {
     },
     conversionCount () {
       return this.conversions.length + this.collateralizedConversions.length
+    },
+    recurringReport () {
+      return buildRecurringReport({
+        openTransfers: this.recurrentTransfers,
+        entries: this.recurringEntries.length ? this.recurringEntries : this.hiveTransactions,
+        username: this.username
+      })
+    },
+    recurringPanelLoading () {
+      return this.recurringLoading || this.recurringHistoryLoading
     },
     pendingHbdInterest () {
       if (!this.globalProps || !this.account) return 0
@@ -607,12 +658,17 @@ export default {
       if (this.account === undefined) this.$hiveStore.getAccount(this.username, { force: true })
       this.hiveTransactions = []
       this.decryptedMemos = {}
+      this.recurrentTransfers = []
+      this.recurringEntries = []
+      this.recurringError = ''
       this.accountHistoryPointer = -1
       this.historyDone = false
       this.historyLoading = false
       this.getPrices()
       this.getOpenOrders()
       this.getPendingExtras()
+      this.getRecurrentTransfers()
+      this.getRecurringHistory()
       this.getHiveWalletTransactions()
     },
     refresh () {
@@ -626,7 +682,9 @@ export default {
           this.$hiveStore.getAccount(this.username, { force: true }),
           this.getPrices(),
           this.getOpenOrders(),
-          this.getPendingExtras()
+          this.getPendingExtras(),
+          this.getRecurrentTransfers(),
+          this.getRecurringHistory(true)
         ])
       } finally {
         this.refreshing = false
@@ -669,6 +727,82 @@ export default {
       this.savingsWithdrawals = withdrawals.status === 'fulfilled' && Array.isArray(withdrawals.value) ? withdrawals.value : []
       this.conversions = conversions.status === 'fulfilled' && Array.isArray(conversions.value) ? conversions.value : []
       this.collateralizedConversions = collateralized.status === 'fulfilled' && Array.isArray(collateralized.value) ? collateralized.value : []
+    },
+    async getRecurrentTransfers () {
+      const requestedUser = this.username
+      this.recurringLoading = true
+      try {
+        const result = await this.$hive.api.callAsync('condenser_api.find_recurrent_transfers', [requestedUser])
+        if (this.username !== requestedUser) return
+        this.recurrentTransfers = Array.isArray(result)
+          ? result
+          : (result && Array.isArray(result.transfers) ? result.transfers : [])
+      } catch {
+        if (this.username === requestedUser) this.recurrentTransfers = []
+      } finally {
+        if (this.username === requestedUser) this.recurringLoading = false
+      }
+    },
+    async getRecurringHistory (force = false) {
+      const requestedUser = this.username
+      this.recurringHistoryLoading = true
+      this.recurringError = ''
+      try {
+        const result = await collectAccountHistory({
+          account: requestedUser,
+          fetchPage: (name, options) => fetchAccountHistoryFiltered(name, {
+            ...options,
+            ...recurringHistoryFilter,
+            force
+          }),
+          pages: RECURRING_HISTORY_PAGES,
+          since: Date.now() - RECURRING_HISTORY_DAYS * DAY_MS
+        })
+        if (this.username !== requestedUser) return
+        this.recurringEntries = result.rows
+      } catch {
+        if (this.username === requestedUser) {
+          this.recurringEntries = []
+          this.recurringError = 'Recurring payment history could not be read from this node.'
+        }
+      } finally {
+        if (this.username === requestedUser) this.recurringHistoryLoading = false
+      }
+    },
+    refreshRecurring () {
+      this.getRecurrentTransfers()
+      this.getRecurringHistory(true)
+    },
+    cancelRecurring (item) {
+      if (!this.isOwner || !item) return
+      this.$q.dialog({
+        title: 'Cancel recurring payment?',
+        message: 'This queues a zero-amount recurring transfer that stops ' +
+          item.amount + ' ' + (item.recurrenceLabel || '') + ' to @' + item.counterparty +
+          '. Payments already made are not reversed.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Queue cancel', color: 'warning', unelevated: true, noCaps: true }
+      }).onOk(() => this.queueRecurringCancel(item))
+    },
+    queueRecurringCancel (item) {
+      const operation = recurringCancelOperation(item, this.username)
+      if (!operation) {
+        this.$q.notify({
+          message: 'That recurring payment could not be cancelled from this wallet.',
+          color: 'warning',
+          icon: 'error_outline',
+          position: 'top'
+        })
+        return
+      }
+      this.$hiveStore.addToQueue([this.username, 'active', operation])
+      this.$q.notify({
+        message: 'Recurring payment cancellation queued',
+        color: 'green',
+        icon: 'autorenew',
+        position: 'top'
+      })
     },
     async getHiveWalletTransactions (index, done) {
       const finish = () => {
