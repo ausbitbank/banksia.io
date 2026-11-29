@@ -250,6 +250,18 @@
           the only way to recover your content keys on a new device.
         </p>
 
+        <q-input
+          v-if="vaultStored"
+          v-model="passphrase"
+          type="password"
+          outlined
+          dense
+          label="Vault passphrase"
+          autocomplete="current-password"
+          :disable="!canEdit || Boolean(busy)"
+          hint="Enter the vault passphrase to export or import a backup."
+        />
+
         <div class="vault-settings__actions">
           <q-btn
             v-if="!configured && !vaultStored"

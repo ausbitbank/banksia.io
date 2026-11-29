@@ -72,4 +72,19 @@ describe('Vault settings controls', () => {
     expect(button(wrapper, 'Publish product & container').props('disable')).toBe(true)
     expect(button(wrapper, 'Save Vault settings').props('disable')).toBe(true)
   })
+
+  it('enables backup import and export after the stored vault passphrase is entered', async () => {
+    const wrapper = mountSettings(true)
+    wrapper.vm.vaultStored = true
+    await wrapper.vm.$nextTick()
+    expect(button(wrapper, 'Export vault').props('disable')).toBe(true)
+    expect(button(wrapper, 'Import vault').props('disable')).toBe(true)
+
+    wrapper.vm.passphrase = 'correct horse battery staple'
+    await wrapper.vm.$nextTick()
+    expect(button(wrapper, 'Export vault').props('disable')).toBe(false)
+    expect(button(wrapper, 'Import vault').props('disable')).toBe(false)
+    const input = wrapper.findAllComponents(QInput).find(item => item.props('label') === 'Vault passphrase')
+    expect(input).toBeTruthy()
+  })
 })
