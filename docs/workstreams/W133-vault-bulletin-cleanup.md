@@ -21,6 +21,8 @@ writes and comments, and leaves a noisy container thread.
   the pointer already names the permlink.
 - When the current bulletin belongs to another signer (for example a relay), the
   dashboard posts a new comment and updates the pointer.
+- The relay reuses its own current manifest permlink the same way and falls back
+  to a new comment only when the previous manifest was deleted or never existed.
 - The inner signed `seq` is authoritative. `nextBulletinSequence` and the relay's
   `nextSeq` now read the comment metadata before falling back to the permlink
   suffix, so an edited permlink cannot reset the sequence.

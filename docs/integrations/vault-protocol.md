@@ -579,9 +579,10 @@ current bulletin permlink** when the current bulletin was authored by the same
 signer: it edits that comment with the higher signed `seq` and skips the
 `account_update2` pointer write. When the current bulletin belongs to another
 signer (for example a relay), the client posts a new comment and updates the
-pointer. The relay keeps append-only manifests for now. The signed inner `seq`
-is authoritative; the `-<seq>` suffix in a permlink is only a hint and may not
-match after an in-place edit. A reader MUST therefore rank bulletins by the
+pointer. The relay reuses its own current manifest permlink the same way, and
+falls back to a new comment only when its previous manifest was deleted or never
+existed. The signed inner `seq` is authoritative; the `-<seq>` suffix in a
+permlink is only a hint and may not match after an in-place edit. A reader MUST therefore rank bulletins by the
 inner `seq` (and period), never by the permlink suffix alone.
 
 v2 already avoids re-posting unchanged shards; the remaining per-issuance cost
@@ -1639,15 +1640,15 @@ The corresponding tests live in `tests/unit/vault-crypto.spec.js`,
     change: every envelope still has a fresh 12-byte IV, and exports/relay
     bundles use a fresh salt. A conforming reader or exporter MUST accept any
     valid salt and iterations in the envelope.
-18. **Stable-permlink bulletin revisions (partially implemented).** The
-    dashboard reuses the current creator-authored manifest permlink and edits it
-    in place with a higher inner `seq`, skipping the pointer write. The relay
-    remains append-only for now. Readers MUST rank by the inner `seq`; the
-    permlink suffix is only a hint after an edit. A full stable shard-permlink
-    mode for the relay (stable `vault-<period>-s<index>` comments with a signed
-    `rev`) remains reserved. The serialized payload bytes are unchanged by an
-    edit; the saving is the avoided comment object and pointer write, plus less
-    chain state.
+18. **Stable-permlink bulletin revisions (manifest implemented).** The dashboard
+    and relay reuse their own current manifest permlink and edit it in place with
+    a higher inner `seq`; the dashboard also skips the pointer write. A writer
+    falls back to a new comment only when it does not own the current manifest or
+    the comment was deleted. Readers MUST rank by the inner `seq`; the permlink
+    suffix is only a hint after an edit. A full stable shard-permlink mode
+    (stable `vault-<period>-s<index>` comments with a signed `rev`) remains
+    reserved. The serialized payload bytes are unchanged by an edit; the saving
+    is the avoided comment object and pointer write, plus less chain state.
 19. **Bulletin cleanup.** Superseded same-period manifests, parts and shards may
     be soft-deleted by their signer after a newer manifest is confirmed. Old
     periods, the current manifest, current parts/shards, and comments with
