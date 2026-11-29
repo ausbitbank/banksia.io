@@ -590,21 +590,37 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const posts = await fetchRankedPosts({
-          sort: 'created',
-          tag: RELAY_PROVIDER_TAG,
-          observer: useHiveStore().user.username || '',
-          limit: 50
-        }, { force })
+        // Hivemind caps get_ranked_posts at 20 per page. Page with the last
+        // post cursor so a growing directory is not silently truncated.
+        const observer = useHiveStore().user.username || ''
         const seen = new Set()
         const providers = []
-        for (const post of Array.isArray(posts) ? posts : []) {
-          const provider = parseRelayProvider(post)
-          if (!provider || !isRelayProviderAvailable(provider)) continue
-          const key = provider.author + '/' + provider.permlink
-          if (seen.has(key)) continue
-          seen.add(key)
-          providers.push(provider)
+        let cursor = null
+        for (let page = 0; page < 5; page++) {
+          const params = {
+            sort: 'created',
+            tag: RELAY_PROVIDER_TAG,
+            observer,
+            limit: 20
+          }
+          if (cursor) {
+            params.start_author = cursor.author
+            params.start_permlink = cursor.permlink
+          }
+          const posts = await fetchRankedPosts(params, { force })
+          const rows = Array.isArray(posts) ? posts : []
+          for (const post of rows) {
+            const provider = parseRelayProvider(post)
+            if (!provider || !isRelayProviderAvailable(provider)) continue
+            const key = provider.author + '/' + provider.permlink
+            if (seen.has(key)) continue
+            seen.add(key)
+            providers.push(provider)
+          }
+          if (rows.length < 20) break
+          const last = rows[rows.length - 1]
+          if (!last || !last.author || !last.permlink) break
+          cursor = { author: last.author, permlink: last.permlink }
         }
         this.providers = providers
       } catch (error) {
