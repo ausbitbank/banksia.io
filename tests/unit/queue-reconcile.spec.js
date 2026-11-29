@@ -77,6 +77,44 @@ describe('failed active broadcast reconciliation', () => {
     expect(reconcileHistory({ action: queued, rows, attemptedAt: ATTEMPT, now: NOW })).toMatchObject({ verdict: 'found', txId: 'recurrent' })
   })
 
+  it('does not accept a pre-attempt identical transfer as proof of the retry', () => {
+    const rows = [transferRow('2026-11-28T11:58:00.000Z', {}, 'earlier')]
+
+    const result = reconcileHistory({ action: action(), rows, attemptedAt: ATTEMPT, now: NOW })
+
+    expect(result).toMatchObject({ verdict: 'uncertain', txId: '' })
+    expect(result.reason).toMatch(/predates this attempt/i)
+  })
+
+  it('finds an identical transfer at or after the attempt, preferring the earliest', () => {
+    const rows = [
+      transferRow('2026-11-28T11:58:00.000Z', {}, 'earlier'),
+      transferRow('2026-11-28T12:00:10.000Z', {}, 'first-after'),
+      transferRow('2026-11-28T12:00:40.000Z', {}, 'second-after')
+    ]
+
+    expect(reconcileHistory({ action: action(), rows, attemptedAt: ATTEMPT, now: NOW })).toMatchObject({
+      verdict: 'found',
+      txId: 'first-after'
+    })
+
+    expect(reconcileHistory({
+      action: action(),
+      rows: [transferRow('2026-11-28T12:00:30.000Z', {}, 'landed')],
+      attemptedAt: ATTEMPT,
+      now: NOW
+    })).toMatchObject({ verdict: 'found', txId: 'landed' })
+  })
+
+  it('fails closed when a legacy item has no recorded attempt time', () => {
+    const rows = [transferRow('2026-11-28T12:00:30.000Z', {}, 'landed')]
+
+    expect(reconcileHistory({ action: action(), rows, attemptedAt: 0, now: NOW })).toMatchObject({
+      verdict: 'uncertain',
+      txId: ''
+    })
+  })
+
   it('reports absence only when history reaches back past the attempt', () => {
     const rows = [
       transferRow('2026-11-28T11:30:00.000Z', { memo: 'Earlier transfer' }),
@@ -97,7 +135,7 @@ describe('failed active broadcast reconciliation', () => {
     expect(RECONCILE_CLOCK_SKEW_MS).toBeGreaterThan(0)
   })
 
-  it('accepts an included transaction and treats a clean miss as absence', () => {
+  it('accepts an included transaction and treats a clean history miss as absence', () => {
     expect(transactionLookupFound({ block_num: 99123456 })).toBe(true)
     expect(transactionLookupFound({ block_num: 0 })).toBe(false)
     expect(transactionLookupFound(null)).toBe(false)
@@ -109,13 +147,15 @@ describe('failed active broadcast reconciliation', () => {
       rows: []
     })).toMatchObject({ verdict: 'found', txId: 'known', source: 'tx' })
 
+    // A tx lookup without a block is not absence. Only readable history that
+    // reaches back past the attempt can prove it.
     expect(reconcileFailedBroadcast({
       action: action(),
       attemptedAt: ATTEMPT,
       now: NOW,
       tx: { ok: true, status: { block_num: 0 } },
       rows: []
-    })).toMatchObject({ verdict: 'absent', source: 'tx' })
+    })).toMatchObject({ verdict: 'absent', source: 'history' })
 
     expect(reconcileFailedBroadcast({
       action: ['alice', 'active', ['limit_order_cancel', { owner: 'alice', orderid: 4 }]],
@@ -125,13 +165,38 @@ describe('failed active broadcast reconciliation', () => {
     }).verdict).toBe('unsupported')
   })
 
+  it('treats an unknown transaction lookup with unreadable history as uncertain', () => {
+    const result = reconcileFailedBroadcast({
+      action: action(),
+      attemptedAt: ATTEMPT,
+      now: NOW,
+      tx: { ok: true, status: { status: 'unknown' }, txId: 'missing' },
+      rows: undefined
+    })
+
+    expect(result).toMatchObject({ verdict: 'uncertain', txId: '' })
+    expect(result.reason).toMatch(/history could not be read/i)
+  })
+
+  it('treats a known block as proof for an operation without a history identity', () => {
+    const result = reconcileFailedBroadcast({
+      action: ['alice', 'active', ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD' }]],
+      attemptedAt: ATTEMPT,
+      now: NOW,
+      tx: { ok: true, status: { block_num: 99123456 }, txId: 'order-tx' },
+      rows: undefined
+    })
+
+    expect(result).toMatchObject({ verdict: 'found', txId: 'order-tx', source: 'tx' })
+  })
+
   it('does not re-broadcast a failed active item that history shows as sent', async () => {
     const queue = [action()]
     const ctx = {
       queue,
       broadcastingIndex: null,
       reconcilingIndex: null,
-      metaFor: () => ({ status: 'failed', txId: '', attemptedAt: ATTEMPT }),
+      metaFor: () => ({ status: 'failed', txId: '', attempted: true, attemptedAt: ATTEMPT }),
       reconcileFailedActive: vi.fn(async () => ({ verdict: 'found', txId: 'abc123', reason: '' })),
       broadcastAt: vi.fn(),
       refreshAfterAction: vi.fn(),
@@ -155,7 +220,7 @@ describe('failed active broadcast reconciliation', () => {
       queue,
       broadcastingIndex: null,
       reconcilingIndex: null,
-      metaFor: () => ({ status: 'failed', txId: '', attemptedAt: ATTEMPT }),
+      metaFor: () => ({ status: 'failed', txId: '', attempted: true, attemptedAt: ATTEMPT }),
       reconcileFailedActive: vi.fn(async () => ({ verdict: 'uncertain', txId: '', reason: 'Account history could not be read.' })),
       broadcastAt: vi.fn(),
       refreshAfterAction: vi.fn(),
@@ -167,9 +232,30 @@ describe('failed active broadcast reconciliation', () => {
 
     await Queue.methods.retryAfterReconcile.call(ctx, 0)
 
+    expect(ctx.reconcileFailedActive).toHaveBeenCalledWith(0)
     expect(ctx.broadcastAt).not.toHaveBeenCalled()
     expect(ctx.$hiveStore.setQueueStatus).not.toHaveBeenCalled()
     expect(ctx.$q.notify).toHaveBeenCalledWith(expect.objectContaining({ color: 'orange' }))
+  })
+
+  it('retries an unattempted failure without checking history', async () => {
+    const queue = [action()]
+    for (const error of ['You are offline. Reconnect before signing this action.', 'Your active key cannot sign for this account.']) {
+      const ctx = {
+        queue,
+        broadcastingIndex: null,
+        reconcilingIndex: null,
+        metaFor: () => ({ status: 'failed', error, txId: '', attempted: false }),
+        reconcileFailedActive: vi.fn(),
+        broadcastAt: vi.fn(),
+        $q: { notify: vi.fn() }
+      }
+
+      await Queue.methods.retryAfterReconcile.call(ctx, 0)
+
+      expect(ctx.reconcileFailedActive).not.toHaveBeenCalled()
+      expect(ctx.broadcastAt).toHaveBeenCalledWith(0, { auto: false })
+    }
   })
 
   it('retries when the original is proven absent, and keeps unsupported operations manual', async () => {
@@ -178,7 +264,7 @@ describe('failed active broadcast reconciliation', () => {
       queue,
       broadcastingIndex: null,
       reconcilingIndex: null,
-      metaFor: () => ({ status: 'failed', txId: '', attemptedAt: ATTEMPT }),
+      metaFor: () => ({ status: 'failed', txId: '', attempted: true, attemptedAt: ATTEMPT }),
       reconcileFailedActive: vi.fn(async () => ({ verdict: 'absent', txId: '', reason: '' })),
       broadcastAt: vi.fn(),
       $hiveStore: {},

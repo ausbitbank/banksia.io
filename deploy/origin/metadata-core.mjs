@@ -26,6 +26,10 @@ const HIVE_RPCS = [
 const APEX_ORIGIN = 'https://banksia.io'
 const FETCH_TIMEOUT_MS = 2500
 const CACHE_SECONDS = 300
+// Misses and errors are cached briefly so a crawler walking unknown paths (or
+// random `/@name` URLs) cannot repeat the same Hive RPC lookups on every hit.
+const NEGATIVE_CACHE_MS = 30_000
+const NEGATIVE_CACHE_SECONDS = NEGATIVE_CACHE_MS / 1000
 
 const POST_PATH = /^\/@([a-z0-9.-]+)\/([a-z0-9][a-z0-9._-]*)\/?$/i
 const ACCOUNT_PATH = /^\/@([a-z0-9.-]+)\/?$/i
@@ -532,13 +536,15 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
 
   try {
     const meta = await blogMetadata(url, tenant)
-    if (!meta) return tagged(shellResponse(shell), 'blog-miss')
+    if (!meta) {
+      return negativeShellResponse(cache, key, shell, 'blog-miss', request.method)
+    }
     const html = rewriteHead(stripHomeSnapshot(shell), meta)
     const response = htmlResponse(html, 'blog', { cacheable: request.method === 'GET' })
     if (request.method === 'GET') cacheSet(cache, key, response)
     return response
   } catch {
-    return tagged(shellResponse(shell), 'blog-error')
+    return negativeShellResponse(cache, key, shell, 'blog-error', request.method)
   }
 }
 
@@ -632,7 +638,7 @@ function cacheGet (cache, key) {
   return cache ? cache.get(key) : null
 }
 
-async function cacheSet (cache, key, response) {
+async function cacheSet (cache, key, response, ttl) {
   if (!cache || response.status !== 200) return
   const body = await response.clone().text()
   cache.set(key, {
@@ -640,7 +646,7 @@ async function cacheSet (cache, key, response) {
     statusText: response.statusText,
     headers: Object.fromEntries(response.headers),
     body
-  })
+  }, ttl)
 }
 
 async function cachedResponse (cache, key, producer) {
@@ -662,14 +668,23 @@ function htmlResponse (html, tag, { cacheable = false } = {}) {
   })
 }
 
-function shellResponse (shell) {
-  return new Response(shell, {
+/**
+ * A shell returned when metadata is absent or the lookup fails. On GET the
+ * response is cacheable for a short window and stored in the in-process cache,
+ * so repeated misses do not repeat the Hive RPC calls. HEAD is never cached and
+ * keeps the fail-open `no-cache` shell.
+ */
+async function negativeShellResponse (cache, key, shell, tag, method) {
+  const cacheable = method === 'GET'
+  const response = tagged(new Response(shell, {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'no-cache'
+      'cache-control': cacheable ? 'public, max-age=' + NEGATIVE_CACHE_SECONDS : 'no-cache'
     }
-  })
+  }), tag)
+  if (cacheable) await cacheSet(cache, key, response, NEGATIVE_CACHE_MS)
+  return response
 }
 
 async function handleApex (request, { shell, cache } = {}) {
@@ -688,14 +703,16 @@ async function handleApex (request, { shell, cache } = {}) {
     const meta = post
       ? await postMetadata(post[1], post[2])
       : await accountMetadata(account[1])
-    if (!meta) return tagged(shellResponse(shell), 'miss')
+    if (!meta) {
+      return negativeShellResponse(cache, key, shell, 'miss', request.method)
+    }
     const response = htmlResponse(rewriteHead(shell, meta), 'hit', {
       cacheable: request.method === 'GET'
     })
     if (request.method === 'GET') await cacheSet(cache, key, response)
     return response
   } catch {
-    return tagged(shellResponse(shell), 'error')
+    return negativeShellResponse(cache, key, shell, 'error', request.method)
   }
 }
 

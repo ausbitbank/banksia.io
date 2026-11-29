@@ -2,6 +2,7 @@ import { Dialog, Notify } from 'quasar'
 import { defineBoot } from '#q-app'
 import {
   OFFLINE_SIGNING_EVENT,
+  QUEUE_STORAGE_FAILED_EVENT,
   connectivity,
   installConnectivity,
   setOnlineStatus
@@ -47,6 +48,16 @@ export default defineBoot(({ app }) => {
       icon: 'lock_clock',
       position: 'top',
       timeout: 5000
+    })
+  })
+
+  window.addEventListener(QUEUE_STORAGE_FAILED_EVENT, () => {
+    Notify.create({
+      message: 'Queue storage is full or unavailable, so this action is only kept in memory and will be lost on reload. Free some browser storage, or export and clear old drafts.',
+      color: 'red',
+      icon: 'warning',
+      position: 'top',
+      timeout: 10000
     })
   })
 

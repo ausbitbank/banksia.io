@@ -4,9 +4,10 @@
 // Starts the built SPA on a temporary port, renders each key route with
 // Chromium, extracts its metadata, and writes that metadata into the original
 // application shell. The body is intentionally not snapshotted: a hard reload
-// must never show stale/prerendered chain data before Vue mounts. If a browser
-// is unavailable the script logs a warning and exits successfully; the SPA
-// history fallback still works.
+// must never show stale/prerendered chain data before Vue mounts. A failure
+// exits non-zero so a build or deploy cannot ship without the static shells;
+// set ALLOW_PRERENDER_FAILURE=1 for local/offline work that does not need them
+// (the SPA history fallback still works).
 //
 // A second, SSI-driven shell (__meta.html) is written for unbounded dynamic
 // routes. nginx fills its page_* variables after validating the URL, so shared
@@ -28,6 +29,19 @@ import { BRAND } from '../src/config/brand.js'
 const DEFAULT_TITLE = BRAND.name + ' — Hive block explorer'
 const DEFAULT_DESCRIPTION = 'A block explorer and toolkit for the Hive blockchain: blocks, accounts, posts, witnesses, proposals, HBD, markets and API nodes.'
 const DIRECTORY_INDEX_ROUTES = new Set(['/appearance', '/themes', '/settings/skin'])
+const ALLOW_FAILURE = process.env.ALLOW_PRERENDER_FAILURE === '1'
+
+// Strict by default: a missing browser or route failure means the deploy would
+// ship without prerendered metadata, so it must not report success.
+function fail (message) {
+  if (ALLOW_FAILURE) {
+    console.warn('Prerender skipped (ALLOW_PRERENDER_FAILURE=1):', message)
+    return
+  }
+  console.error('Prerender failed:', message)
+  console.error('Set ALLOW_PRERENDER_FAILURE=1 to continue without prerendered metadata (local/offline builds only).')
+  process.exitCode = 1
+}
 
 async function waitForServer () {
   for (let i = 0; i < 40; i++) {
@@ -108,7 +122,7 @@ async function main () {
     }
 
   } catch (error) {
-    console.warn('Prerender skipped:', error.message)
+    fail(error.message)
   } finally {
     if (browser) await browser.close().catch(() => {})
     server.kill('SIGTERM')
@@ -116,5 +130,5 @@ async function main () {
 }
 
 main().catch(error => {
-  console.warn('Prerender skipped:', error.message)
+  fail(error.message)
 })

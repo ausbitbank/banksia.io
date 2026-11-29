@@ -10,6 +10,7 @@ import {
   nextActionableIndex,
   normalizeQueueAction,
   normalizeQueueMeta,
+  normalizeQueueMetaEntry,
   operationLabel,
   operationSummary,
   postMetadataArgument,
@@ -202,7 +203,13 @@ describe('queue helpers', () => {
   it('normalises status metadata and aligns legacy queues', () => {
     const now = 1000
     const meta = createQueueMeta(now)
-    expect(meta).toMatchObject({ status: 'pending', error: '', txId: '', addedAt: now })
+    expect(meta).toMatchObject({ status: 'pending', error: '', txId: '', addedAt: now, attempted: false })
+
+    // Legacy metadata without the flag fails closed only for failed items;
+    // new offline/authority failures carry an explicit `attempted: false`.
+    expect(normalizeQueueMetaEntry({ status: 'failed' }, now).attempted).toBe(true)
+    expect(normalizeQueueMetaEntry({ status: 'failed', attempted: false }, now).attempted).toBe(false)
+    expect(normalizeQueueMetaEntry({ status: 'pending', attemptedAt: now }, now).attempted).toBe(true)
 
     const aligned = normalizeQueueMeta([vote, transfer], [null])
     expect(aligned).toHaveLength(2)

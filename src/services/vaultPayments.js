@@ -556,17 +556,20 @@ function subscriberFrom (payment, plan, now) {
  * Collect verified payments and one subscriber per reader key and payer from
  * history.
  *
- * History rows are sorted newest first, deduplicated by txid, and split into
- * payments, subscribers (gifts excluded), gifts, duplicates and invalid rows.
+ * Only the newest `limit` rows are kept, whatever order the caller passes (the
+ * account-history collector returns oldest first). The selected rows are then
+ * sorted newest first, deduplicated by txid, and split into payments,
+ * subscribers (gifts excluded), gifts, duplicates and invalid rows. The
+ * caller's array is never mutated.
  */
 export function collectVaultPayments (history, plan, { now = Date.now(), limit = 3000 } = {}) {
   const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
-  const rows = Array.isArray(history) ? history.slice(0, Math.max(0, limit)) : []
-  const ordered = rows.slice().sort((a, b) => {
+  const source = Array.isArray(history) ? history : []
+  const ordered = source.slice().sort((a, b) => {
     const ta = timestampMs(Array.isArray(a) && isPlainObject(a[1]) ? a[1].timestamp : a && a.timestamp)
     const tb = timestampMs(Array.isArray(b) && isPlainObject(b[1]) ? b[1].timestamp : b && b.timestamp)
     return tb - ta
-  })
+  }).slice(0, Math.max(0, limit))
 
   const seen = new Set()
   const payments = []

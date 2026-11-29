@@ -2,7 +2,7 @@ import { LocalStorage, SessionStorage } from 'quasar'
 import { persistQueue, readSettingsFor, scopedSessionKey, settingsStorageKey } from './state'
 import { createQueueMeta, normalizeQueueAction, normalizeQueueMeta, QUEUE_STATUS } from '../../services/queue'
 import { queueAuthorityError } from '../../services/queueAuthority'
-import { isOnline, notifyOfflineSigningBlocked } from '../../services/connectivity'
+import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
 import { resetTelemetry } from '../../services/telemetry'
 import { setImageProxyMode } from '../../services/imageProxy'
 
@@ -124,7 +124,10 @@ export function addToQueue (newItem, options = {}) {
   }
   this.queue.push(normalized)
   ensureQueueMeta(this).push(meta)
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  // Only the initial add warns: every later status update would repeat it.
+  if (persistQueue(this.queue, this.queueMeta, this.user?.username || '') === false) {
+    notifyQueueStorageFailed()
+  }
   return normalized
 }
 
@@ -154,8 +157,9 @@ export function setQueueStatus (index, status, error = '') {
     error: typeof error === 'string' ? error : '',
     updatedAt,
     // The attempt time is the anchor for reconciling a failed active
-    // broadcast against account history.
-    ...(status === QUEUE_STATUS.BROADCASTING ? { attemptedAt: updatedAt } : {})
+    // broadcast against account history. Mark the item as attempted at the
+    // same moment so a later failure is reconciled instead of blindly retried.
+    ...(status === QUEUE_STATUS.BROADCASTING ? { attemptedAt: updatedAt, attempted: true } : {})
   }
   meta.splice(0, meta.length, ...normalizeQueueMeta(this.queue, meta))
   persistQueue(this.queue, this.queueMeta, this.user?.username || '')

@@ -29,7 +29,7 @@ echo "==> Build"
 bun run build
 
 echo "==> Prerender key routes (metadata only)"
-node scripts/prerender.mjs || echo "Prerender skipped"
+node scripts/prerender.mjs
 
 # SPA deploys never install or edit nginx. Fail before activation if the shared
 # banksia.io + hive.ausbit.dev vhost, docroot or /about route has drifted.

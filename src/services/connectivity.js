@@ -7,6 +7,7 @@
 import { reactive } from 'vue'
 
 export const OFFLINE_SIGNING_EVENT = 'hive:offline-signing-blocked'
+export const QUEUE_STORAGE_FAILED_EVENT = 'hive:queue-storage-failed'
 
 function initialOnline () {
   if (typeof navigator === 'undefined') return true
@@ -34,6 +35,12 @@ export function setOnlineStatus (value) {
 export function notifyOfflineSigningBlocked () {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent(OFFLINE_SIGNING_EVENT))
+  }
+}
+
+export function notifyQueueStorageFailed () {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(QUEUE_STORAGE_FAILED_EVENT))
   }
 }
 

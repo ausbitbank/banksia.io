@@ -9,8 +9,10 @@
 //
 // History matching is deliberately narrow. It only covers operations whose
 // body can be compared field by field (`transfer`, `recurrent_transfer`) and
-// only inside a bounded window around the attempt. A truncated history, a
-// missing attempt time or an empty response is `uncertain`, never `absent`.
+// only inside a bounded window around the attempt. A match before the attempt
+// is not proof: the same transfer may already have been sent. A truncated
+// history, a missing attempt time or an empty response is `uncertain`, never
+// `absent`.
 
 import { operationData, operationType } from './queue'
 
@@ -102,18 +104,40 @@ export function reconcileHistory ({ action, rows, attemptedAt, now = Date.now() 
 
   let sawRow = false
   let oldest = Infinity
+  let earliestAfterAttempt = null
+  let sawBeforeAttempt = false
   for (const row of rows) {
     const timestamp = rowTimestamp(row)
     if (!Number.isFinite(timestamp)) continue
     sawRow = true
     if (timestamp < oldest) oldest = timestamp
     if (timestamp < cutoff || timestamp > ceiling) continue
-    if (matches(identity, rowOperation(row))) {
-      return {
-        verdict: 'found',
-        txId: String(row?.[1]?.trx_id || ''),
-        reason: 'A matching operation is already in account history.'
-      }
+    if (!matches(identity, rowOperation(row))) continue
+    // An identical transfer may already exist from before this attempt (for
+    // example a repeated payment with the same memo). Only a row at or after
+    // the attempt can prove that this broadcast landed.
+    if (timestamp < attempted) {
+      sawBeforeAttempt = true
+      continue
+    }
+    if (!earliestAfterAttempt || timestamp < earliestAfterAttempt.timestamp) {
+      earliestAfterAttempt = { timestamp, txId: String(row?.[1]?.trx_id || '') }
+    }
+  }
+
+  if (earliestAfterAttempt) {
+    return {
+      verdict: 'found',
+      txId: earliestAfterAttempt.txId,
+      reason: 'A matching operation is already in account history.'
+    }
+  }
+
+  if (sawBeforeAttempt) {
+    return {
+      verdict: 'uncertain',
+      txId: '',
+      reason: 'A matching operation predates this attempt, so it cannot prove the retry landed.'
     }
   }
 
@@ -137,11 +161,12 @@ export function reconcileHistory ({ action, rows, attemptedAt, now = Date.now() 
 /**
  * Combine the optional transaction lookup and the history match.
  *
- * - A found tx or history row means the broadcast landed.
- * - A successful lookup that reports no block is proof of absence.
- * - Otherwise, uncertainty fails closed: the caller must not re-broadcast.
- * - Operations without a history identity are unsupported and keep the
- *   existing manual-retry warning rather than a false verdict.
+ * - A known block inclusion is authoritative even for an operation without a
+ *   history identity.
+ * - A history match at or after the attempt means the broadcast landed.
+ * - A successful history read with no matching row is proof of absence.
+ * - Anything else, including an `unknown` transaction lookup or unreadable
+ *   history, is uncertainty and fails closed: the caller must not re-broadcast.
  *
  * @param {object} input
  * @param {Array} input.action
@@ -151,24 +176,22 @@ export function reconcileHistory ({ action, rows, attemptedAt, now = Date.now() 
  * @returns {{ verdict: 'found'|'absent'|'uncertain'|'unsupported', txId: string, reason: string, source: string }}
  */
 export function reconcileFailedBroadcast ({ action, attemptedAt, tx = null, rows, now = Date.now() }) {
+  // Check a known inclusion before the operation identity: a block number is
+  // proof even when this operation cannot be matched against history.
+  if (tx?.ok && transactionLookupFound(tx.status)) {
+    return { verdict: 'found', txId: String(tx.txId || ''), reason: 'Transaction is included in a block.', source: 'tx' }
+  }
+
   const identity = reconcileIdentity(action)
   if (!identity) {
     return { verdict: 'unsupported', txId: '', reason: 'This operation has no safe history identity.', source: '' }
   }
 
-  if (tx?.ok && transactionLookupFound(tx.status)) {
-    return { verdict: 'found', txId: String(tx.txId || ''), reason: 'Transaction is included in a block.', source: 'tx' }
-  }
-
   const history = reconcileHistory({ action, rows, attemptedAt, now })
   if (history.verdict === 'found') return { ...history, source: 'history' }
-
-  // `find_transaction` is authoritative for the recent window when it answers
-  // without an error, even if history was truncated or unavailable.
-  if (tx?.ok) {
-    return { verdict: 'absent', txId: '', reason: 'The transaction is not on chain.', source: 'tx' }
-  }
   if (history.verdict === 'absent') return { ...history, source: 'history' }
 
+  // An `unknown` transaction status is not proof of absence, and history may
+  // be unavailable. Leave the item failed so a later check can decide.
   return { ...history, source: '' }
 }

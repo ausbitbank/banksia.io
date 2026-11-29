@@ -32,6 +32,39 @@ grep -q 'location = /about' "$CONF" || {
   echo "error: $CONF is missing the /about location" >&2
   exit 1
 }
+
+# The metadata migration moved the theme shells and the chain-aware HTML into
+# nginx. A stale vhost keeps serving 404s while the sidecar looks healthy, so
+# fail the deploy when any of these markers disappeared.
+grep -q 'include snippets/banksia-metadata-proxy.conf;' "$CONF" || {
+  echo "error: $CONF is missing the metadata proxy include" >&2
+  exit 1
+}
+grep -Eq 'location = /settings/blog[[:space:]]*\{' "$CONF" || {
+  echo "error: $CONF is missing the /settings/blog location" >&2
+  exit 1
+}
+grep -Fq 'if ($uri ~ "^(.+?)/+$")' "$CONF" || {
+  echo "error: vhost is missing the normalized \$uri trailing-slash rule" >&2
+  exit 1
+}
+grep -Eq 'server_name[[:space:]]+\*\.banksia\.io;' "$CONF" || {
+  echo "error: $CONF is missing the *.banksia.io blog server block" >&2
+  exit 1
+}
+
+META_CONF=/etc/nginx/conf.d/banksia-metadata.conf
+[ -f "$META_CONF" ] || { echo "error: $META_CONF is missing" >&2; exit 1; }
+grep -q 'zone=banksia_meta_rl' "$META_CONF" || {
+  echo "error: $META_CONF is missing the banksia_meta_rl limit" >&2
+  exit 1
+}
+META_SNIPPET=/etc/nginx/snippets/banksia-metadata-proxy.conf
+[ -f "$META_SNIPPET" ] || { echo "error: $META_SNIPPET is missing" >&2; exit 1; }
+grep -q 'limit_req zone=banksia_meta_rl' "$META_SNIPPET" || {
+  echo "error: $META_SNIPPET is missing the banksia_meta_rl limit_req" >&2
+  exit 1
+}
 for f in /etc/nginx/sites-enabled/*; do
   [ -e "$f" ] || continue
   [ "$f" = "$CONF" ] && continue

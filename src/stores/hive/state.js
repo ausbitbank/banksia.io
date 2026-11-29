@@ -96,6 +96,8 @@ export function restoreQueueState (currentUsername) {
       if (normalized.status === 'broadcasting') {
         normalized.status = 'failed'
         normalized.error = 'Broadcast was interrupted by a page reload. Retry to send.'
+        normalized.attempted = true
+        normalized.attemptedAt = normalized.attemptedAt || normalized.updatedAt || savedAt || Date.now()
         normalized.updatedAt = Date.now()
       }
       return normalized
@@ -113,11 +115,16 @@ export function restoreQueue (currentUsername) {
   return restoreQueueState(currentUsername).queue
 }
 
+/**
+ * Persist the queue. Returns `false` when storage is unavailable or the write
+ * fails (quota/private mode) so the caller can warn that the in-memory queue
+ * will not survive a reload.
+ */
 export function persistQueue (queue, meta, owner = '') {
   try {
     if (!Array.isArray(queue) || queue.length === 0) {
       LocalStorage.remove(QUEUE_STORAGE_KEY)
-      return
+      return true
     }
     const payload = {
       savedAt: Date.now(),
@@ -128,8 +135,11 @@ export function persistQueue (queue, meta, owner = '') {
       payload.meta = normalizeQueueMeta(queue, meta)
     }
     LocalStorage.set(QUEUE_STORAGE_KEY, payload)
+    return true
   } catch {
-    // Ignore quota/private-mode failures; the in-memory queue still works.
+    // Quota/private-mode failures leave the in-memory queue usable, but the
+    // caller must tell the user the queue will be lost on reload.
+    return false
   }
 }
 

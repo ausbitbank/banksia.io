@@ -6,7 +6,9 @@
 // those reads into the built shell so the first frame is independent of node
 // latency. Widgets keep refreshing live; the snapshot is only the first paint.
 //
-// Failures are non-fatal: the app falls back to its normal live reads.
+// Failures exit non-zero so a build cannot silently ship without the snapshot;
+// set ALLOW_HOME_SNAPSHOT_FAILURE=1 for local/offline work. The app falls back
+// to its normal live reads when the snapshot is absent.
 
 import { BRAND } from '../src/config/brand.js'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -168,5 +170,11 @@ async function main () {
 }
 
 main().catch(error => {
-  console.warn('Home snapshot skipped:', error.message)
+  if (process.env.ALLOW_HOME_SNAPSHOT_FAILURE === '1') {
+    console.warn('Home snapshot skipped (ALLOW_HOME_SNAPSHOT_FAILURE=1):', error.message)
+    return
+  }
+  console.error('Home snapshot failed:', error.message)
+  console.error('Set ALLOW_HOME_SNAPSHOT_FAILURE=1 to build without the home snapshot (local/offline builds only).')
+  process.exitCode = 1
 })

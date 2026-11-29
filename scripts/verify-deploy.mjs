@@ -96,6 +96,37 @@ async function routeCheck (baseUrl) {
   return problems
 }
 
+/**
+ * Account and post pages must be rewritten by the origin metadata service.
+ * `x-hive-meta` is added only by that sidecar, so its absence means nginx is
+ * still serving the static shell (stale vhost or a missing snippet) even when
+ * the rest of the app looks healthy. Link previews and crawlers regress first.
+ */
+async function metadataCheck (baseUrl) {
+  const target = new URL('/@hive.blog', baseUrl).toString()
+  try {
+    const response = await fetch(target, {
+      redirect: 'follow',
+      headers: {
+        accept: 'text/html',
+        'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      },
+      signal: AbortSignal.timeout(15000)
+    })
+    await response.body?.cancel()
+    if ((response.status === 403 || response.status === 503) && response.headers.get('cf-mitigated')) {
+      warn('edge challenged the metadata check; skipping')
+      return []
+    }
+    if (!response.headers.get('x-hive-meta')) {
+      return ['/@hive.blog returned HTTP ' + response.status + ' without an x-hive-meta header (metadata proxy not reachable)']
+    }
+    return []
+  } catch (error) {
+    return ['/@hive.blog metadata check failed: ' + String(error?.message || error)]
+  }
+}
+
 async function browserCheck ({ url, originIp }) {
   const { chromium } = await import('@playwright/test')
   const host = new URL(url).hostname
@@ -202,6 +233,12 @@ async function main () {
     for (const problem of await routeCheck(url)) failures.push(problem)
   } catch (error) {
     warn('route check failed: ' + error.message)
+  }
+
+  try {
+    for (const problem of await metadataCheck(url)) failures.push(problem)
+  } catch (error) {
+    warn('metadata check failed: ' + error.message)
   }
 
   let result

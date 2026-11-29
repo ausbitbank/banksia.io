@@ -396,11 +396,40 @@ describe('collectVaultPayments', () => {
     expect(collected.gifts[0].giftFor).toBe('erin')
   })
 
-  it('honours the history limit', () => {
+  it('honours the history limit by keeping the newest rows', () => {
     const collected = collectVaultPayments(history, PLAN, { now: NOW, limit: 2 })
     expect(collected.payments).toHaveLength(2)
-    expect(collected.payments[0].txid).toBe('tx-bob-2')
-    expect(collected.payments[1].txid).toBe('tx-bob-1')
+    expect(collected.payments[0].txid).toBe('tx-carol-1')
+    expect(collected.payments[1].txid).toBe('tx-bob-2')
+  })
+
+  it('keeps the newest rows when the oldest-first history exceeds the limit', () => {
+    // `collectAccountHistory` returns rows oldest first. Every row here is a
+    // valid active payment, so the 3,000-row cap alone decides which survive.
+    const base = NOW - 3006 * 60 * 1000
+    const rows = Array.from({ length: 3001 }, (_, i) => transferRow({
+      from: 'user' + String(i).padStart(4, '0'),
+      memo: buildVaultMemo({
+        product: PRODUCT,
+        readerKey: READER_KEY,
+        sub: 'sub' + String(i).padStart(16, '0')
+      }),
+      timestamp: new Date(base + i * 60 * 1000).toISOString(),
+      txid: 'tx-' + i,
+      index: i
+    }))
+    const originalOrder = rows.map(row => row[1].trx_id)
+
+    const collected = collectVaultPayments(rows, PLAN, { now: NOW })
+
+    expect(collected.payments).toHaveLength(3000)
+    expect(collected.payments[0].txid).toBe('tx-3000')
+    expect(collected.payments.some(payment => payment.txid === 'tx-3000')).toBe(true)
+    expect(collected.payments.some(payment => payment.txid === 'tx-0')).toBe(false)
+    expect(collected.subscribers.some(subscriber => subscriber.account === 'user3000')).toBe(true)
+    expect(collected.subscribers.some(subscriber => subscriber.account === 'user0000')).toBe(false)
+    // The caller's array is left in its original oldest-first order.
+    expect(rows.map(row => row[1].trx_id)).toEqual(originalOrder)
   })
 })
 

@@ -518,7 +518,7 @@
             <q-card-section>
               <p class="vault-muted">
                 {{ payments.length }} verified {{ payments.length === 1 ? 'payment' : 'payments' }}
-                in the last 1,000 account-history rows. The CSV is built in this browser.
+                from up to 10,000 account-history rows. The CSV is built in this browser.
               </p>
               <q-btn outline no-caps color="primary" label="Download payments CSV" :disable="!payments.length" @click="downloadCsv" />
             </q-card-section>

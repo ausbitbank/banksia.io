@@ -19,8 +19,8 @@ canonical and JSON-LD before Vue mounts.
 | File | Purpose |
 | --- | --- |
 | `metadata-core.mjs` | Routing, Hive RPC, HTML rewriting, RSS/sitemap/robots and the in-memory cache. Runtime-neutral and unit-tested. |
-| `metadata-server.mjs` | Node HTTP wrapper, reads `/var/www/banksia.io/index.html`, exposes `/health`. |
-| `Dockerfile` | `node:24-bookworm-slim`, non-root user, healthcheck. |
+| `metadata-server.mjs` | Node HTTP wrapper, reads `/var/www/banksia.io/index.html`, exposes `/health`. Source here; the image uses the bundle from `scripts/deploy-metadata.sh`. |
+| `Dockerfile` | `node:24-bookworm-slim`, non-root user, healthcheck. Expects the bundle, not the source. |
 
 nginx side:
 
@@ -41,7 +41,14 @@ nginx side:
 The script bundles `metadata-server.mjs`, uploads it to
 `hurgenburgen:~/banksia-metadata`, builds the container and restarts
 `banksia-metadata`. It waits for `/health` and prints the container log on
-failure.
+failure. After health it also verifies the nginx proxy, so a healthy container
+that nginx is not actually routing to fails the deploy.
+
+The Dockerfile expects the bundle produced by `scripts/deploy-metadata.sh`. It
+copies only `metadata-server.mjs`, so a direct source build
+(`docker build deploy/origin`) fails at build time with a clear error: the
+source imports `./metadata-core.mjs`, which the image does not contain. Use the
+script instead of a direct build.
 
 Initial server setup:
 

@@ -44,6 +44,8 @@ import {
   QUEUE_STORAGE_KEY,
   QUEUE_TTL_MS
 } from '../../src/stores/hive/state'
+import { addToQueue } from '../../src/stores/hive/mutations'
+import { QUEUE_STORAGE_FAILED_EVENT } from '../../src/services/connectivity'
 
 const NOW = new Date('2026-11-17T12:00:00.000Z')
 
@@ -102,17 +104,18 @@ describe('queue persistence', () => {
       expect(localRemove).toHaveBeenCalledTimes(3)
     })
 
-    it('does not throw when storage writes fail', () => {
+    it('reports a failed write without throwing', () => {
       localSet.mockImplementationOnce(() => { throw new Error('quota exceeded') })
 
-      expect(() => persistQueue([validItem()])).not.toThrow()
+      expect(persistQueue([validItem()])).toBe(false)
+      expect(persistQueue([validItem()])).toBe(true)
     })
 
     it('persists aligned per-item status metadata when provided', () => {
       const items = [validItem('alice'), validItem('bob')]
       const meta = [
-        { status: 'sent', error: '', txId: 'abc', addedAt: 1, updatedAt: 2 },
-        { status: 'failed', error: 'Nope', txId: '', addedAt: 3, updatedAt: 4 }
+        { status: 'sent', error: '', txId: 'abc', addedAt: 1, updatedAt: 2, attempted: false },
+        { status: 'failed', error: 'Nope', txId: '', addedAt: 3, updatedAt: 4, attempted: true }
       ]
 
       persistQueue(items, meta)
@@ -123,6 +126,26 @@ describe('queue persistence', () => {
         items,
         meta
       })
+    })
+  })
+
+  describe('addToQueue storage failures', () => {
+    it('dispatches a storage-failure event but keeps the item in memory', () => {
+      const listener = vi.fn()
+      window.addEventListener(QUEUE_STORAGE_FAILED_EVENT, listener)
+      localSet.mockImplementationOnce(() => { throw new Error('quota exceeded') })
+      const state = { user: { username: 'alice' }, queue: [], queueMeta: [] }
+
+      try {
+        addToQueue.call(state, validItem('alice'))
+      } finally {
+        window.removeEventListener(QUEUE_STORAGE_FAILED_EVENT, listener)
+      }
+
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(state.queue).toHaveLength(1)
+      expect(state.queueMeta).toHaveLength(1)
+      expect(state.queue[0]).toEqual(validItem('alice'))
     })
   })
 
@@ -180,6 +203,8 @@ describe('queue persistence', () => {
       const restored = restoreQueueState('alice')
       expect(restored.meta[0].status).toBe('failed')
       expect(restored.meta[0].error).toContain('interrupted')
+      expect(restored.meta[0].attempted).toBe(true)
+      expect(restored.meta[0].attemptedAt).toBeGreaterThan(0)
     })
   })
 

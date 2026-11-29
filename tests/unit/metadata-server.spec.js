@@ -40,6 +40,32 @@ function stubNetwork () {
   return calls
 }
 
+/** A chain that answers every RPC with a null result (unknown account/post). */
+function stubNullNetwork () {
+  const calls = { rpc: 0 }
+  vi.stubGlobal('fetch', vi.fn(async () => {
+    calls.rpc += 1
+    return new Response(JSON.stringify({ result: null }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    })
+  }))
+  return calls
+}
+
+function blogRequest (pathname = '/no-such-post', method = 'GET') {
+  return new Request('https://alice.banksia.io' + pathname, {
+    method,
+    headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' }
+  })
+}
+
+function apexAccountRequest (account = 'nobody') {
+  return new Request('https://banksia.io/@' + account, {
+    headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' }
+  })
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -134,5 +160,68 @@ describe('origin metadata service', () => {
     expect(response.headers.get('x-hive-meta')).toBe('hit')
     expect(calls.rpc).toBe(1)
     expect(html).toContain('A real post title')
+  })
+
+  it('negative-caches a blog miss so a repeated request stops calling Hive', async () => {
+    const calls = stubNullNetwork()
+    const cache = createMemoryCache()
+
+    const first = await handle(blogRequest('/no-such-post'), { shell: ORIGIN_HTML, cache })
+    await first.text()
+    // 3 endpoints for get_accounts + 3 for get_profile, all returning null.
+    expect(calls.rpc).toBe(6)
+
+    const second = await handle(blogRequest('/no-such-post'), { shell: ORIGIN_HTML, cache })
+    const html = await second.text()
+
+    expect(calls.rpc).toBe(6)
+    expect(second.headers.get('x-hive-meta')).toBe('blog-miss')
+    expect(html).toContain('data-seo-shell')
+  })
+
+  it('marks a blog miss as a short-lived public response', async () => {
+    stubNullNetwork()
+    const response = await handle(blogRequest('/no-such-post'), {
+      shell: ORIGIN_HTML,
+      cache: createMemoryCache()
+    })
+    await response.text()
+
+    expect(response.headers.get('x-hive-meta')).toBe('blog-miss')
+    expect(response.headers.get('cache-control')).toContain('public')
+    expect(response.headers.get('cache-control')).toContain('max-age=30')
+  })
+
+  it('negative-caches an unknown apex account', async () => {
+    const calls = stubNullNetwork()
+    const cache = createMemoryCache()
+
+    const first = await handle(apexAccountRequest(), { shell: ORIGIN_HTML, cache })
+    await first.text()
+    expect(first.headers.get('x-hive-meta')).toBe('miss')
+    expect(first.headers.get('cache-control')).toContain('max-age=30')
+    expect(calls.rpc).toBe(3)
+
+    const second = await handle(apexAccountRequest(), { shell: ORIGIN_HTML, cache })
+    await second.text()
+
+    expect(second.headers.get('x-hive-meta')).toBe('miss')
+    expect(calls.rpc).toBe(3)
+  })
+
+  it('does not negative-cache a HEAD blog miss', async () => {
+    const calls = stubNullNetwork()
+    const cache = createMemoryCache()
+
+    const head = await handle(blogRequest('/no-such-post', 'HEAD'), { shell: ORIGIN_HTML, cache })
+    await head.text()
+    expect(head.headers.get('cache-control')).toBe('no-cache')
+    expect(calls.rpc).toBe(6)
+
+    // The HEAD response was not stored, so the first GET still performs the lookups.
+    const get = await handle(blogRequest('/no-such-post'), { shell: ORIGIN_HTML, cache })
+    await get.text()
+    expect(get.headers.get('x-hive-meta')).toBe('blog-miss')
+    expect(calls.rpc).toBe(12)
   })
 })

@@ -381,7 +381,10 @@ export function createQueueMeta (now = Date.now(), { manualOnly = false } = {}) 
     error: '',
     txId: '',
     addedAt: now,
-    updatedAt: now
+    updatedAt: now,
+    // A fresh item has not been handed to the signer yet. Items that fail
+    // before any broadcast (offline, authority) stay safely retryable.
+    attempted: false
   }
   if (manualOnly) meta.manualOnly = true
   return meta
@@ -402,6 +405,13 @@ export function normalizeQueueMetaEntry (entry, now = Date.now()) {
   if (Number.isFinite(Number(entry.attemptedAt)) && Number(entry.attemptedAt) > 0) {
     normalized.attemptedAt = Number(entry.attemptedAt)
   }
+  // Whether the item was ever handed to the signer. Legacy metadata has no
+  // flag: treat failed items (and any entry with an attempt time) as attempted
+  // so an interrupted broadcast still fails closed, while new offline or
+  // authority failures remain directly retryable.
+  normalized.attempted = typeof entry.attempted === 'boolean'
+    ? entry.attempted
+    : status === QUEUE_STATUS.FAILED || Boolean(normalized.attemptedAt)
   if (entry.manualOnly === true) normalized.manualOnly = true
   return normalized
 }

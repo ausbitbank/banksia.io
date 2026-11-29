@@ -452,8 +452,12 @@ export default {
     async retryAfterReconcile (index) {
       if (this.broadcastingIndex !== null || this.reconcilingIndex !== null) return
       const action = this.queue[index]
-      const status = this.metaFor(index).status
-      if (action?.[1] === 'active' && status === QUEUE_STATUS.FAILED) {
+      const meta = this.metaFor(index)
+      const status = meta.status
+      // Only an item that reached the signer can already be on chain. Items
+      // that failed before any broadcast (offline, authority) are safe to
+      // retry directly instead of paying for an inconclusive history check.
+      if (action?.[1] === 'active' && status === QUEUE_STATUS.FAILED && meta.attempted === true) {
         const result = await this.reconcileFailedActive(index)
         if (result.verdict === 'found') {
           const currentIndex = this.queue.indexOf(action)
@@ -518,9 +522,11 @@ export default {
         }
         return reconcileFailedBroadcast({
           action,
-          // Legacy items do not carry an attempt time. `addedAt` predates the
-          // attempt, so the match window stays wide rather than missing it.
-          attemptedAt: meta.attemptedAt || meta.addedAt,
+          // Legacy items have no recorded attempt time. Pass 0 rather than
+          // `addedAt`: without an attempt time the history check cannot prove
+          // this broadcast landed, so it fails closed instead of accepting an
+          // older identical operation.
+          attemptedAt: meta.attemptedAt || 0,
           tx,
           rows
         })
