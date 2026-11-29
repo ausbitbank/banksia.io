@@ -72,6 +72,20 @@
           </div>
         </div>
 
+        <div class="compose-vault__edit-notice" v-if="vaultEditNotice" role="status">
+          <q-icon :name="vaultEditPrefillState === 'failed' ? 'lock' : 'lock_open'" size="16px" aria-hidden="true" />
+          <span>{{ vaultEditNotice }}</span>
+          <q-btn
+            v-if="vaultEditPrefillState === 'locked' && !vaultUnlocked"
+            flat
+            dense
+            no-caps
+            color="primary"
+            label="Unlock"
+            @click="focusVaultUnlock"
+          />
+        </div>
+
         <div class="compose-editor">
           <q-input
             v-if="!isEditingComment"
@@ -322,6 +336,7 @@
                 <div v-if="!vaultUnlocked" class="compose-vault__unlock">
                   <q-input
                     v-model="vaultPassphrase"
+                    ref="vaultPassphraseInput"
                     type="password"
                     label="Vault passphrase"
                     dense
@@ -1892,6 +1907,24 @@
   background: color-mix(in srgb, var(--c-link) 6%, transparent);
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
+}
+
+.compose-vault__edit-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 0.65rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--c-link) 28%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-link) 6%, transparent);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+}
+
+.compose-vault__edit-notice span {
+  flex: 1 1 14rem;
 }
 
 .compose-write {
@@ -4058,6 +4091,17 @@ export default {
       }
       return ''
     },
+    vaultEditNotice () {
+      if (!this.draft || !this.draft.editing || !this.vaultDraft.enabled) return ''
+      if (this.vaultEditPrefillState === 'loading') return 'Decrypting members-only content…'
+      if (this.vaultEditPrefillState === 'locked') {
+        return 'Members-only content is encrypted. Unlock your vault to load and edit it.'
+      }
+      if (this.vaultEditPrefillState === 'failed') {
+        return 'Members-only content could not be decrypted with this vault. The teaser is editable and the encrypted section will be preserved.'
+      }
+      return ''
+    },
     countdownLocal: {
       get () {
         return toLocalDateTimeInput(this.draft?.countdown)
@@ -4727,6 +4771,17 @@ export default {
       } finally {
         this.vaultUnlocking = false
       }
+    },
+    /** Bring the vault panel into view and focus the passphrase field. */
+    focusVaultUnlock () {
+      const target = typeof document !== 'undefined'
+        ? document.getElementById('compose-vault-title')
+        : null
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+      const input = this.$refs.vaultPassphraseInput
+      if (input && typeof input.focus === 'function') input.focus()
     },
     /** The `banksia_vault` block of the post this draft is editing, if any. */
     vaultEditPayloadMetadata () {

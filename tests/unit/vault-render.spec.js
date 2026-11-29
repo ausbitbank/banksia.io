@@ -138,7 +138,7 @@ beforeEach(() => {
 })
 
 describe('resolveBulletin', () => {
-  it('uses the blog pointer first and caches the result for five minutes', async () => {
+  it('uses the blog pointer and caches the result for five minutes', async () => {
     const bulletin = simpleBulletin({ seq: 3 })
     const post = replyFor(bulletin)
     const fetchPost = vi.fn(async () => post)
@@ -152,7 +152,7 @@ describe('resolveBulletin', () => {
     expect(first.bulletin.seq).toBe(3)
     expect(first.pointer).toEqual({ author: BLOG, permlink: 'vault-2026-11-3' })
     expect(fetchPost).toHaveBeenCalledTimes(1)
-    expect(fetchReplies).not.toHaveBeenCalled()
+    expect(fetchReplies).toHaveBeenCalledTimes(1)
 
     const cached = await resolveBulletin({ blog: BLOG, settings, fetchPost, fetchReplies })
     expect(cached).toBe(first)
@@ -161,6 +161,24 @@ describe('resolveBulletin', () => {
     clearVaultBulletinCache(BLOG)
     await resolveBulletin({ blog: BLOG, settings, fetchPost, fetchReplies })
     expect(fetchPost).toHaveBeenCalledTimes(2)
+    expect(fetchReplies).toHaveBeenCalledTimes(2)
+  })
+
+  it('prefers a newer container bulletin when the metadata pointer is stale', async () => {
+    const stale = simpleBulletin({ seq: 1 })
+    const current = simpleBulletin({ seq: 5 })
+    const fetchPost = vi.fn(async () => replyFor(stale))
+    const fetchReplies = vi.fn(async () => [replyFor(stale), replyFor(current)])
+
+    const resolved = await resolveBulletin({
+      blog: BLOG,
+      settings: { container: 'banksia-vault', bulletin: { author: BLOG, permlink: 'vault-2026-11-1' } },
+      fetchPost,
+      fetchReplies
+    })
+
+    expect(resolved.bulletin.seq).toBe(5)
+    expect(resolved.pointer).toEqual({ author: BLOG, permlink: 'vault-2026-11-5' })
   })
 
   it('falls back to container replies and picks the newest seq', async () => {

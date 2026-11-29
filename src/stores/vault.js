@@ -207,13 +207,18 @@ export const useVaultStore = defineStore('vault', {
 
       const task = (async () => {
         this.unlockInFlight[key] = true
+        const priorStatus = this.posts[key] && this.posts[key].status
         if (!force) stopPoll(key)
-        this.setPostState(key, {
-          status: 'checking',
-          code: '',
-          message: '',
-          error: ''
-        })
+        // Background polls keep the visible "waiting" state instead of flashing
+        // back to "checking" every few seconds.
+        if (poll || !['payment-pending', 'device-pending'].includes(priorStatus)) {
+          this.setPostState(key, {
+            status: 'checking',
+            code: '',
+            message: '',
+            error: ''
+          })
+        }
 
         try {
           const record = await getReaderKey(name, readerAccount)
@@ -404,6 +409,14 @@ export const useVaultStore = defineStore('vault', {
         if (handle.cancelled) return
         if (Date.now() > deadline) {
           stopPoll(key)
+          const state = this.posts[key]
+          if (state && (state.status === 'payment-pending' || state.status === 'device-pending')) {
+            this.setPostState(key, {
+              message: device
+                ? 'This device is registered, but no grant has arrived yet. Ask the creator to issue access, then check again.'
+                : 'No active grant was found for this device. Use "Use this device" to register it, or ask the creator to issue access.'
+            })
+          }
           return
         }
         const state = this.posts[key]

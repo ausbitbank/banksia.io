@@ -159,9 +159,11 @@ function writeCache (blog, value) {
 /**
  * Resolve the newest valid bulletin for a blog.
  *
- * The blog's `vault.bulletin` pointer wins when it resolves and parses; the
- * hidden container's replies (`vault-YYYY-MM-N`) are the fallback. Results are
- * cached for five minutes per blog unless `force` is set.
+ * The blog's `vault.bulletin` pointer is a hint, not an authority: a queued
+ * pointer update can be lost when a later account metadata write carries a
+ * stale snapshot. Container replies (`vault-YYYY-MM-N`) are always considered
+ * so a newer bulletin still reaches readers when the pointer lags behind.
+ * Results are cached for five minutes per blog unless `force` is set.
  *
  * @returns {Promise<{ bulletin: object, pointer: { author: string, permlink: string } }|null>}
  */
@@ -184,51 +186,60 @@ export async function resolveBulletin ({
   const container = String(settings && settings.container || DEFAULT_VAULT_CONTAINER).trim().toLowerCase() || DEFAULT_VAULT_CONTAINER
   const pointer = settings && isPlainObject(settings.bulletin) ? settings.bulletin : null
 
-  let resolved = null
+  const candidates = []
+  const seen = new Set()
+  const addCandidate = candidate => {
+    if (!candidate) return
+    const id = normalizeAccount(candidate.pointer && candidate.pointer.author) + '/' +
+      String(candidate.pointer && candidate.pointer.permlink || '')
+    if (seen.has(id)) return
+    seen.add(id)
+    candidates.push(candidate)
+  }
+
   if (pointer && pointer.author && pointer.permlink) {
     try {
       const post = await fetchPost(pointer.author, pointer.permlink)
-      resolved = parsePostBulletin(post, name, { author: pointer.author, permlink: pointer.permlink }, { allowRelay })
+      addCandidate(parsePostBulletin(post, name, { author: pointer.author, permlink: pointer.permlink }, { allowRelay }))
     } catch {
-      resolved = null
+      // The container replies below are the fallback.
     }
   }
 
-  if (!resolved) {
-    let replies
-    try {
-      replies = await fetchReplies(name, container)
-    } catch {
-      replies = []
-    }
-    const candidates = []
-    for (const reply of Array.isArray(replies) ? replies : []) {
-      const candidate = parsePostBulletin(reply, name, null, { allowRelay })
-      if (candidate) candidates.push(candidate)
-    }
-    if (allowRelay) {
-      // Choose the newest candidate whose signature/certificate actually
-      // verifies. An invalid higher-sequence relay comment cannot shadow a
-      // valid creator or delegated bulletin.
-      const ordered = candidates.slice().sort((a, b) => {
-        if (a.bulletin.period !== b.bulletin.period) return a.bulletin.period > b.bulletin.period ? -1 : 1
-        return Number(b.bulletin.seq) - Number(a.bulletin.seq)
+  let replies = []
+  try {
+    const list = await fetchReplies(name, container)
+    if (Array.isArray(list)) replies = list
+  } catch {
+    // Keep the pointer candidate when the container replies are unavailable.
+  }
+  for (const reply of replies) {
+    addCandidate(parsePostBulletin(reply, name, null, { allowRelay }))
+  }
+
+  let resolved = null
+  if (allowRelay) {
+    // Choose the newest candidate whose signature/certificate actually
+    // verifies. An invalid higher-sequence relay comment cannot shadow a
+    // valid creator or delegated bulletin.
+    const ordered = candidates.slice().sort((a, b) => {
+      if (a.bulletin.period !== b.bulletin.period) return a.bulletin.period > b.bulletin.period ? -1 : 1
+      return Number(b.bulletin.seq) - Number(a.bulletin.seq)
+    })
+    for (const candidate of ordered) {
+      const checked = await verifyBulletin({
+        bulletin: candidate.bulletin,
+        fetchAccount,
+        verify,
+        allowDelegation: true
       })
-      for (const candidate of ordered) {
-        const checked = await verifyBulletin({
-          bulletin: candidate.bulletin,
-          fetchAccount,
-          verify,
-          allowDelegation: true
-        })
-        if (checked.ok) {
-          resolved = candidate
-          break
-        }
+      if (checked.ok) {
+        resolved = candidate
+        break
       }
-    } else {
-      resolved = newestBulletin(candidates)
     }
+  } else {
+    resolved = newestBulletin(candidates)
   }
 
   writeCache(name, resolved)

@@ -291,8 +291,10 @@ grants access and never contains keys.
   of truth; never charge from this field.
 - `product` is `author/permlink`; `container` is a permlink on the creator's
   account.
-- `bulletin` is a pointer (`{author, permlink}`) because comment permlinks are
-  scoped to their author.
+- `bulletin` is a hint pointer (`{author, permlink}`) because comment permlinks are
+  scoped to their author. Readers MUST also scan the container replies and use
+  the newest valid bulletin, because a queued pointer write can be lost when a
+  later account-metadata save carries a stale snapshot.
 - `productTitle` is ≤ 80 plain-text characters, `productDescription` ≤ 600
   plain-text characters (newlines allowed, no HTML), and `benefits` is an array
   of at most six unique plain-text strings of ≤ 80 characters. They are copy for
@@ -1099,9 +1101,12 @@ account or server detail beyond what the reader already knows.
    gets its own key and must be granted separately. A new device with no key can
    register its public key in the reader's account metadata and wait for the
    creator to wrap the next bulletin to it.
-3. Fetch the newest bulletin for `blog` + `period` (pointer first, then replies
-   matching `vault-<period>-<seq>`). A relay-aware reader may also consider
-   replies authored by the certified relay account.
+3. Fetch the newest valid bulletin for `blog` + `period`: read the
+   `blog.vault.bulletin` pointer, then scan the container replies matching
+   `vault-<period>-<seq>` and pick the newest valid candidate. The pointer is a
+   hint and may lag behind the container if a metadata write was lost. A
+   relay-aware reader may also consider replies authored by the certified relay
+   account.
 4. Verify the bulletin signature with the v1 or v2 prefix. For self-signed
    bulletins, `signer` MUST equal `blog` and `delegation` MUST be null. For a
    relay-authored bulletin, verify the §7.6 certificate and current relay
@@ -1885,10 +1890,12 @@ document and the on-chain objects.
 2. `get_content(author, permlink)` → `json_metadata.banksia_vault`. Validate
    with §16.2.
 3. Fetch the bulletin:
-   - if `blog.vault.bulletin` is set, `get_content(pointer.author, pointer.permlink)`;
-   - otherwise `get_content_replies(blog, container)` and choose the newest
+   - read `blog.vault.bulletin` as a hint via
+     `get_content(pointer.author, pointer.permlink)`;
+   - also call `get_content_replies(blog, container)` and choose the newest
      valid bulletin whose `blog` matches, from the blog account or (in a
-     relay-aware reader) the certified relay account.
+     relay-aware reader) the certified relay account. A stale pointer must not
+     hide a newer grant.
 4. Verify the signature: canonical payload from §7.4, recover the posting key.
    Require `signer === blog` for a self-signed bulletin. For a relay-authored
    bulletin, verify the §7.6 certificate and current relay authority, then verify

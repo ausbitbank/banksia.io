@@ -978,6 +978,7 @@ test('editing a premium post loads the decrypted members-only text after unlock'
   await waitForApp(page)
 
   await expect(page.getByText(/encrypted members-only content/i)).toBeVisible()
+  await expect(page.locator('.compose-vault__edit-notice')).toContainText('Members-only content is encrypted')
   const lockedBody = await page.getByLabel('Post body in Markdown').inputValue()
   expect(lockedBody).toContain('<!--banksia:vault-->')
   expect(lockedBody).not.toContain(PREMIUM_TEXT)
