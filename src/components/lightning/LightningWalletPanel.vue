@@ -42,7 +42,7 @@
       <p class="wallet-lightning__intro">
         <template v-if="loggedIn">
           Receive sats as HIVE or HBD, or pay any Lightning invoice with the HIVE/HBD in this
-          wallet. Payments queue for review and never auto-send.
+          wallet. Payments queue as active-key approvals in the signing queue.
         </template>
         <template v-else>
           Any Lightning wallet can pay @{{ account }}. The bridge settles the payment as a Hive

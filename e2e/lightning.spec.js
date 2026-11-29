@@ -124,7 +124,7 @@ async function mockBridge (page, { paid = true } = {}) {
 }
 
 test.describe('Lightning bridge', () => {
-  test('receives a sats invoice and queues a reviewed payment', async ({ page }) => {
+  test('receives a sats invoice and queues a payment for wallet approval', async ({ page }) => {
     test.setTimeout(120000)
     const runtimeErrors = []
     page.on('pageerror', error => runtimeErrors.push(error.message))
@@ -154,7 +154,7 @@ test.describe('Lightning bridge', () => {
     await expect(pay.locator('.lightning-pay__balance')).toContainText('HBD')
     await expect(pay.locator('.lightning-pay__balance')).not.toContainText('Not enough')
     await pay.getByRole('button', { name: 'Queue payment' }).click()
-    await expect(pay.locator('.lightning-pay__queued')).toContainText('Payment queued for review')
+    await expect(pay.locator('.lightning-pay__queued')).toContainText('Payment queued.')
 
     await expect.poll(async () => {
       const queue = await readQueue(page)
@@ -162,14 +162,12 @@ test.describe('Lightning bridge', () => {
       return {
         to: item?.[2]?.[1]?.to,
         amount: item?.[2]?.[1]?.amount,
-        memo: item?.[2]?.[1]?.memo,
-        manualOnly: queue?.meta?.[0]?.manualOnly
+        memo: item?.[2]?.[1]?.memo
       }
     }).toEqual({
       to: 'v4vapp',
       amount: '0.673 HBD',
-      memo: ADDRESS_INVOICE + ' #v4vapp',
-      manualOnly: true
+      memo: ADDRESS_INVOICE + ' #v4vapp'
     })
 
     expect(runtimeErrors).toEqual([])

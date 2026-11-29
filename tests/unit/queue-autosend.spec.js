@@ -3,59 +3,83 @@ import Queue from '../../src/components/queue.vue'
 
 const methods = Queue.methods
 
-function context (queue, statuses = queue.map(() => 'pending')) {
+function context (queue, statuses = queue.map(() => 'pending'), loginType = 'keychain') {
   return {
     queue,
     normalizedMeta: statuses.map(status => ({ status })),
     timerEnabled: true,
-    bulkSending: false
+    bulkSending: false,
+    loginType,
+    autoSendBlockedBySigner: loginType === 'smartlock'
   }
 }
 
 describe('queue auto-send selection', () => {
-  it('sends posting actions but skips active actions for manual review', () => {
+  it('walks posting and active items for Keychain and HiveAuth', () => {
+    for (const loginType of ['keychain', 'hiveauth']) {
+      const ctx = context([
+        ['alice', 'posting', ['vote', {}]],
+        ['alice', 'active', ['transfer', {}]],
+        ['alice', 'posting', ['comment', {}]]
+      ], undefined, loginType)
+
+      expect(methods.nextAutoIndex.call(ctx)).toBe(0)
+      ctx.normalizedMeta[0] = { status: 'sent' }
+      expect(methods.nextAutoIndex.call(ctx)).toBe(1)
+      ctx.normalizedMeta[1] = { status: 'sent' }
+      expect(methods.nextAutoIndex.call(ctx)).toBe(2)
+    }
+  })
+
+  it('holds every action for individual review under SmartLock', () => {
     const ctx = context([
       ['alice', 'posting', ['vote', {}]],
-      ['alice', 'active', ['transfer', {}]],
-      ['alice', 'posting', ['comment', {}]]
-    ])
-    expect(methods.nextAutoIndex.call(ctx)).toBe(0)
+      ['alice', 'active', ['transfer', {}]]
+    ], undefined, 'smartlock')
 
-    const activeOnly = context([['alice', 'active', ['transfer', {}]]])
-    expect(methods.nextAutoIndex.call(activeOnly)).toBe(-1)
-
-    const finished = context(
-      [['alice', 'posting', ['vote', {}]], ['alice', 'active', ['transfer', {}]]],
-      ['sent', 'pending']
-    )
-    expect(methods.nextAutoIndex.call(finished)).toBe(-1)
+    expect(methods.nextAutoIndex.call(ctx)).toBe(-1)
+    ctx.nextAutoIndex = () => methods.nextAutoIndex.call(ctx)
+    expect(Queue.computed.canSendAll.call(ctx)).toBe(false)
+    expect(Queue.computed.manualPendingCount.call(ctx)).toBe(2)
   })
 
-  it('stops at a pending active item instead of skipping a dependent posting action', () => {
-    const dependent = context([
+  it('stops at a held or failed item so dependent actions do not run first', () => {
+    const held = context([
       ['alice', 'active', ['create_claimed_account', {}]],
-      ['alice', 'posting', ['custom_json', { id: 'rc' }]],
-      ['alice', 'active', ['delegate_vesting_shares', {}]]
+      ['alice', 'posting', ['custom_json', { id: 'rc' }]]
     ])
-    expect(methods.nextAutoIndex.call(dependent)).toBe(-1)
-    dependent.nextAutoIndex = () => methods.nextAutoIndex.call(dependent)
-    expect(Queue.computed.canSendAll.call(dependent)).toBe(false)
+    held.normalizedMeta[0] = { status: 'pending', manualOnly: true }
+    expect(methods.nextAutoIndex.call(held)).toBe(-1)
+
+    const failed = context([
+      ['alice', 'active', ['create_claimed_account', {}]],
+      ['alice', 'posting', ['custom_json', { id: 'rc' }]]
+    ], ['failed', 'pending'])
+    expect(methods.nextAutoIndex.call(failed)).toBe(-1)
   })
 
-  it('does not leave Send all loading when only active items remain', () => {
-    const ctx = context([['alice', 'active', ['transfer', {}]]])
+  it('does not leave Send all loading when SmartLock holds everything', () => {
+    const ctx = context([['alice', 'active', ['transfer', {}]]], undefined, 'smartlock')
     ctx.nextAutoIndex = () => methods.nextAutoIndex.call(ctx)
     ctx.canSendAll = Queue.computed.canSendAll.call(ctx)
     methods.sendAll.call(ctx)
     expect(ctx.bulkSending).toBe(false)
   })
 
-  it('counts active pending items as needing individual review', () => {
-    const ctx = context([
+  it('counts only explicit holds for wallet signers', () => {
+    const wallet = context([
       ['alice', 'posting', ['vote', {}]],
       ['alice', 'active', ['transfer', {}]],
       ['alice', 'active', ['transfer', {}]]
     ], ['sent', 'pending', 'sent'])
-    expect(Queue.computed.manualPendingCount.call(ctx)).toBe(1)
+    wallet.normalizedMeta[1].manualOnly = true
+    expect(Queue.computed.manualPendingCount.call(wallet)).toBe(1)
+
+    const walletWithoutHold = context([
+      ['alice', 'posting', ['vote', {}]],
+      ['alice', 'active', ['transfer', {}]],
+      ['alice', 'active', ['transfer', {}]]
+    ], ['sent', 'pending', 'sent'])
+    expect(Queue.computed.manualPendingCount.call(walletWithoutHold)).toBe(0)
   })
 })

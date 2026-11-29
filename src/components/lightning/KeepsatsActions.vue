@@ -3,9 +3,10 @@
     <summary>Keepsats actions (on-chain)</summary>
 
     <p class="keepsats-actions__note">
-      These queue normal Hive operations for review. Nothing is broadcast until you
-      sign it in the queue, and nothing auto-sends. Conversion and payment actions
-      use the active key; a deposit is an ordinary Hive/HBD transfer.
+      These queue normal Hive operations. Nothing is broadcast until you approve it
+      with your active key. Keychain and HiveAuth ask per action; SmartLock holds
+      each one for individual review. Conversion and payment actions use the active
+      key; a deposit is an ordinary Hive/HBD transfer.
     </p>
 
     <q-btn-toggle
@@ -413,7 +414,7 @@ export default {
         this.$q.dialog({
           title: 'Keepsats are custodial',
           message: 'This action moves sats held by v4v.app, not by banksia.io. '
-            + 'You still review and sign every action in the queue, and nothing auto-sends. '
+            + 'You still approve every action in your wallet or SmartLock, and nothing is signed without that approval. '
             + 'If the bridge fails, it handles the refund.',
           ok: { label: 'I understand', color: 'orange-9', textColor: 'black' },
           cancel: true,
@@ -447,8 +448,8 @@ export default {
           amount: Number(this.depositAmount),
           asset: this.depositAsset
         })
-        this.$hiveStore.addToQueue([this.account, 'active', operation], { manualOnly: true })
-        this.notifyQueued('Keepsats deposit queued for review. It will not auto-send.')
+        this.$hiveStore.addToQueue([this.account, 'active', operation])
+        this.notifyQueued('Keepsats deposit queued. Approve it in the signing queue.')
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })
@@ -463,8 +464,8 @@ export default {
           sats: Number(this.convertSats),
           asset: this.convertAsset
         })
-        this.$hiveStore.addToQueue([this.account, 'active', operation], { manualOnly: true })
-        this.notifyQueued('Keepsats conversion queued for review. It will not auto-send.')
+        this.$hiveStore.addToQueue([this.account, 'active', operation])
+        this.notifyQueued('Keepsats conversion queued. Approve it in the signing queue.')
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })
@@ -481,8 +482,8 @@ export default {
           sats: Number(this.sendSats),
           memo: this.sendMemo
         })
-        this.$hiveStore.addToQueue([this.account, 'active', operation], { manualOnly: true })
-        this.notifyQueued('Keepsats transfer queued for review. It will not auto-send.')
+        this.$hiveStore.addToQueue([this.account, 'active', operation])
+        this.notifyQueued('Keepsats transfer queued. Approve it in the signing queue.')
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })
@@ -500,8 +501,8 @@ export default {
           sats: Number.isFinite(sats) && sats > 0 ? sats : null,
           memo: parsed.value
         })
-        this.$hiveStore.addToQueue([this.account, 'active', operation], { manualOnly: true })
-        this.notifyQueued('Keepsats payment queued for review. It will not auto-send.')
+        this.$hiveStore.addToQueue([this.account, 'active', operation])
+        this.notifyQueued('Keepsats payment queued. Approve it in the signing queue.')
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })

@@ -14,11 +14,11 @@
                 flat
                 dense
                 round
-                :icon="timerEnabled ? 'pause_circle' : 'play_circle'"
-                :color="timerEnabled ? 'green' : 'orange'"
-                :aria-label="timerEnabled ? 'Pause auto-send' : 'Resume auto-send'"
-                :title="timerEnabled ? 'Pause auto-send' : 'Resume auto-send'"
-                :disable="offline"
+                :icon="autoSendActive ? 'pause_circle' : 'play_circle'"
+                :color="autoSendActive ? 'green' : 'orange'"
+                :aria-label="autoSendBlockedBySigner ? 'SmartLock requires individual review' : (timerEnabled ? 'Pause auto-send' : 'Resume auto-send')"
+                :title="autoSendBlockedBySigner ? 'SmartLock requires individual review' : (timerEnabled ? 'Pause auto-send' : 'Resume auto-send')"
+                :disable="offline || autoSendBlockedBySigner"
                 @click="toggleTimer"
               />
               <q-btn
@@ -38,9 +38,9 @@
             <span class="queue-chip queue-chip--pending">Queued {{ counts.pending }}</span>
             <span v-if="counts.failed" class="queue-chip queue-chip--failed">Failed {{ counts.failed }}</span>
             <span v-if="counts.sent" class="queue-chip queue-chip--sent">Sent {{ counts.sent }}</span>
-            <span class="queue-auto" :class="{ 'queue-auto--paused': !timerEnabled }">
-              <q-icon :name="timerEnabled ? 'bolt' : 'pause'" size="13px" aria-hidden="true" />
-              Auto-send {{ timerEnabled ? 'on' : 'paused' }}
+            <span class="queue-auto" :class="{ 'queue-auto--paused': !autoSendActive }">
+              <q-icon :name="autoSendActive ? 'bolt' : 'pause'" size="13px" aria-hidden="true" />
+              {{ autoSendBlockedBySigner ? 'Review each action' : 'Auto-send ' + (timerEnabled ? 'on' : 'paused') }}
             </span>
           </div>
 
@@ -59,6 +59,10 @@
           <div v-else-if="loginType === 'hiveauth' && timerEnabled" class="queue-hiveauth queue-hiveauth--hint">
             <q-icon name="smartphone" size="14px" aria-hidden="true" />
             <span>Keep Keychain Mobile open in the foreground. Each request has a 60-second approval window, and auto-send waits for each approval.</span>
+          </div>
+          <div v-else-if="autoSendBlockedBySigner" class="queue-signer-hint">
+            <q-icon name="lock" size="14px" aria-hidden="true" />
+            <span>SmartLock signs on this device, so auto-send is off. Press send on each action to review it.</span>
           </div>
 
           <div class="queue-toolbar">
@@ -247,6 +251,12 @@ export default {
   computed: {
     loggedInUser () { return this.$hiveStore.user.username },
     loginType () { return this.$hiveStore.user.loginType },
+    // Keychain and HiveAuth show the exact transaction in the wallet and ask
+    // the user to approve or reject it, so the queue can hand them active
+    // actions one at a time. SmartLock can sign an unlocked posting key with no
+    // separate approval, so its items are held for an explicit press.
+    autoSendBlockedBySigner () { return this.loginType === 'smartlock' },
+    autoSendActive () { return this.timerEnabled && !this.autoSendBlockedBySigner },
     offline () {
       return this.$online ? !this.$online.online : (typeof navigator !== 'undefined' && navigator.onLine === false)
     },
@@ -266,16 +276,15 @@ export default {
       return queueBadgeCount(this.normalizedMeta)
     },
     canSendAll () {
-      // "Send all" only walks auto-sendable posting items. With only active
-      // items pending it must be disabled instead of entering a loading state
-      // that never resolves.
+      // "Send all" walks pending items in order. SmartLock never auto-sends, so
+      // the button must stay disabled instead of entering a loading state that
+      // never resolves.
       return this.nextAutoIndex() >= 0
     },
     manualPendingCount () {
-      return this.normalizedMeta.filter((entry, index) => {
-        const action = this.queue[index]
-        const isActive = Array.isArray(action) && action[1] === 'active'
-        return (entry.manualOnly || isActive) && canBroadcast(entry.status)
+      return this.normalizedMeta.filter(entry => {
+        if (!canBroadcast(entry.status)) return false
+        return this.autoSendBlockedBySigner || entry.manualOnly === true
       }).length
     },
     queueButtonLabel () {
@@ -394,6 +403,10 @@ export default {
     },
     scheduleNext () {
       this.clearBroadcastTimer()
+      if (this.autoSendBlockedBySigner) {
+        this.bulkSending = false
+        return
+      }
       if (!this.timerEnabled && !this.bulkSending) return
       if (this.nextAutoIndex() < 0) {
         if (this.manualPendingCount > 0) {
@@ -416,6 +429,7 @@ export default {
       this.broadcastTimer = setTimeout(() => this.broadcastNext(), this.timerStart)
     },
     toggleTimer () {
+      if (this.autoSendBlockedBySigner) return
       this.timerEnabled = !this.timerEnabled
       if (this.timerEnabled) {
         this.scheduleNext()
@@ -425,15 +439,17 @@ export default {
       }
     },
     nextAutoIndex () {
-      // Walk in order and stop at the first non-pending/non-posting item, so a
-      // pending active creation blocks a later posting delegation.
+      // Walk in order and stop at the first item that cannot be auto-sent. A
+      // failed or held item blocks everything behind it so a dependent action
+      // cannot run first. Keychain and HiveAuth approve each broadcast in the
+      // wallet, so active items are eligible; SmartLock is reviewed per action.
+      if (this.autoSendBlockedBySigner) return -1
       const meta = this.normalizedMeta
       for (let i = 0; i < meta.length; i++) {
         const entry = meta[i]
         if (entry.status === QUEUE_STATUS.SENT) continue
         if (entry.status !== QUEUE_STATUS.PENDING || entry.manualOnly) return -1
-        const action = this.queue[i]
-        return Array.isArray(action) && action[1] === 'posting' ? i : -1
+        return i
       }
       return -1
     },
@@ -738,7 +754,7 @@ export default {
       if (auto) {
         return {
           success: false,
-          error: 'Active-key actions need confirmation. Pause auto-send and press send.'
+          error: 'SmartLock needs individual review. Press send on this action.'
         }
       }
       const password = await this.promptPassword(user, 'Confirm active key')
@@ -887,6 +903,19 @@ export default {
 .queue-hiveauth--hint {
   border-color: var(--border-subtle);
   color: var(--c-text-muted);
+}
+
+.queue-signer-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin: 0.45rem 0.9rem 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
 }
 
 .queue-toolbar {

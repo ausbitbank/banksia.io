@@ -245,10 +245,11 @@
           <div class="lightning-pay__queued" role="status" aria-live="polite">
             <q-icon name="check_circle" size="26px" aria-hidden="true" />
             <div>
-              <strong>Payment queued for review.</strong>
+              <strong>Payment queued.</strong>
               <p>
-                It is marked <strong>Review</strong> in the signing queue and will not auto-send.
-                Open the queue in the header, check the invoice and send it with your active key.
+                Open the signing queue in the header and send it with your active key.
+                Keychain and HiveAuth ask you to approve the payment; SmartLock holds
+                every action for individual review.
               </p>
             </div>
           </div>
@@ -715,7 +716,7 @@ export default {
           amount: this.cost.toFixed(3) + ' ' + this.asset,
           memo
         }]
-      ], { manualOnly: true })
+      ])
 
       this.step = 'queued'
       this.$emit('queued', {
@@ -725,7 +726,7 @@ export default {
         memo
       })
       this.$q.notify({
-        message: 'Lightning payment queued for review. It will not auto-send.',
+        message: 'Lightning payment queued. Approve it with your active key in the signing queue.',
         color: 'amber-9',
         textColor: 'black',
         icon: 'bolt',

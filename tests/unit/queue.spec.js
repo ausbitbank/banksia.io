@@ -222,7 +222,7 @@ describe('queue helpers', () => {
     expect(invalid[0].error).toBe('')
   })
 
-  it('preserves manual-only Lightning actions and skips them for auto-send', () => {
+  it('preserves explicit manual-only holds and skips them for auto-send', () => {
     const manual = createQueueMeta(1000, { manualOnly: true })
     expect(manual.manualOnly).toBe(true)
     const normalized = normalizeQueueMeta([transfer], [{ ...manual, status: QUEUE_STATUS.PENDING }], 2000)

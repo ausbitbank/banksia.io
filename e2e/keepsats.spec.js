@@ -170,8 +170,7 @@ test.describe('Keepsats on-chain actions', () => {
       const item = queue?.items?.[0]
       return {
         keyType: item?.[1],
-        op: item?.[2],
-        manualOnly: queue?.meta?.[0]?.manualOnly
+        op: item?.[2]
       }
     }).toEqual({
       keyType: 'active',
@@ -180,8 +179,7 @@ test.describe('Keepsats on-chain actions', () => {
         to: 'v4vapp',
         amount: '2.500 HBD',
         memo: '#sats'
-      }],
-      manualOnly: true
+      }]
     })
   })
 
@@ -205,8 +203,7 @@ test.describe('Keepsats on-chain actions', () => {
         type: item?.[2]?.[0],
         id: item?.[2]?.[1]?.id,
         auths: item?.[2]?.[1]?.required_auths,
-        body: json ? JSON.parse(json) : null,
-        manualOnly: queue?.meta?.[0]?.manualOnly
+        body: json ? JSON.parse(json) : null
       }
     }).toEqual({
       keyType: 'active',
@@ -218,8 +215,7 @@ test.describe('Keepsats on-chain actions', () => {
         to_account: 'v4vapp',
         sats: '1234',
         memo: '#HBD'
-      },
-      manualOnly: true
+      }
     })
   })
 
@@ -243,8 +239,7 @@ test.describe('Keepsats on-chain actions', () => {
         keyType: item?.[1],
         type: item?.[2]?.[0],
         id: item?.[2]?.[1]?.id,
-        body: json ? JSON.parse(json) : null,
-        manualOnly: queue?.meta?.[0]?.manualOnly
+        body: json ? JSON.parse(json) : null
       }
     }).toEqual({
       keyType: 'active',
@@ -255,8 +250,7 @@ test.describe('Keepsats on-chain actions', () => {
         to_account: 'v4vapp',
         sats: '5000',
         memo: 'bob@getalby.com'
-      },
-      manualOnly: true
+      }
     })
   })
 })
@@ -284,8 +278,7 @@ test.describe('Keepsats user transfer', () => {
         type: item?.[2]?.[0],
         id: item?.[2]?.[1]?.id,
         auths: item?.[2]?.[1]?.required_auths,
-        body: json ? JSON.parse(json) : null,
-        manualOnly: queue?.meta?.[0]?.manualOnly
+        body: json ? JSON.parse(json) : null
       }
     }).toEqual({
       keyType: 'active',
@@ -297,8 +290,7 @@ test.describe('Keepsats user transfer', () => {
         to_account: 'bob',
         sats: '500',
         memo: 'thanks'
-      },
-      manualOnly: true
+      }
     })
   })
 })

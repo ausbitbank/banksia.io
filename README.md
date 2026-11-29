@@ -285,9 +285,13 @@ src/
   The queue sends HiveAuth actions one at a time and waits for that approval.
 - SmartLock keeps only the unlocked posting key in memory, auto-locks after an
   idle timeout, and asks for the password each time an active key is needed.
-- Lightning payments are normal active-key transfers to `@v4vapp`, queued for
-  individual review and never auto-broadcast. Receiving, tips and POS invoices
-  need no key.
+- Keychain and HiveAuth show each transaction in the wallet, so the queue may
+  hand them posting and active actions automatically. SmartLock holds every
+  queued action for an individual press because an unlocked posting key can sign
+  without a separate prompt.
+- Lightning payments are normal active-key transfers to `@v4vapp`. Receiving,
+  tips and POS invoices need no key; paying is approved in the wallet, or
+  reviewed individually under SmartLock.
 - The signing queue stores operations, not private keys, and expires after 24
   hours.
 - External links use `noopener noreferrer`; post and community HTML is sanitized.

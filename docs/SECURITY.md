@@ -111,9 +111,9 @@ Notes:
   local-storage values only select `author/permlink` and quantity; a crafted
   link or a tampered cart cannot change the price, seller or memo. Checkout
   queues one active-key `transfer` (or `recurrent_transfer` for a subscription)
-  per line for explicit wallet review and never auto-broadcasts. The
-  open-market MVP has no escrow or buyer protection, and every payment surface
-  says so.
+  per line for explicit wallet approval; nothing is broadcast without that
+  approval. The open-market MVP has no escrow or buyer protection, and every
+  payment surface says so.
 - `/orders` reads purchases, sales and active subscriptions from public Hive
   account history. Cancelling a subscription queues the matching
   `recurrent_transfer` with amount 0 for the same `from`/`to`, the plan's
@@ -206,12 +206,15 @@ Rules:
   back.
 - Every queue item is checked against the chain-required role and the signed-in
   owner before insertion and again before signing. A mismatch fails closed
-  instead of prompting for the wrong key. Active-key actions are skipped by
-  auto-send, and Send all only resets failed posting actions for retry.
+  instead of prompting for the wrong key. Keychain and HiveAuth show each
+  transaction in the wallet for approval, so the queue may auto-send posting and
+  active items one at a time; SmartLock holds every action for an individual
+  press because an unlocked posting key can sign without a separate prompt. Send
+  all only resets failed posting actions for retry.
 - Subscription, one-time payment and cancellation queue an active-key
   `recurrent_transfer` / `transfer` exactly like a Hive Open Market purchase.
-  Active-key actions are never auto-broadcast; the queue requires explicit
-  confirmation and the reader reviews the operation in the wallet. Posting-key
+  Active-key actions are never broadcast without wallet approval; under
+  SmartLock the queue holds each one for an explicit press. Posting-key
   bulletins use the normal queue and can auto-send only when the user has
   enabled auto-send.
 - Payments go directly to the creator. There is no escrow, platform balance,
@@ -402,9 +405,9 @@ and asset caching instead.
 - Keys are only used in the browser to sign the transactions the user queues.
   No private key is ever sent to a server operated by this site.
 - Lightning address display and receive invoices require no key. Paying a
-  Lightning invoice queues a normal Hive transfer to `@v4vapp` for active-key
-  review; the queue marks it manual-only and never auto-broadcasts it. No key
-  material or SmartLock payload is sent to v4v.app.
+  Lightning invoice queues a normal Hive transfer to `@v4vapp`. Keychain and
+  HiveAuth ask the user to approve it in the wallet; SmartLock holds it for
+  individual review. No key material or SmartLock payload is sent to v4v.app.
 - Because the ciphertext is in `localStorage`, any XSS on the origin can read the
   encrypted blobs and attempt an offline password attack. This makes the header
   policy above (especially CSP) part of the key-storage threat model, not just

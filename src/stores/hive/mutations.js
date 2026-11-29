@@ -181,7 +181,7 @@ export function resetFailedQueueStatuses () {
     const active = Array.isArray(action) && action[1] === 'active'
     // Retrying an active-key action can double-spend if the first broadcast was
     // accepted but the response was lost. Leave active failures for an explicit
-    // per-item retry; send-all only resumes posting actions.
+    // per-item retry; send-all only resumes posting failures.
     if (entry.status === QUEUE_STATUS.FAILED && !active) {
       entry.status = QUEUE_STATUS.PENDING
       entry.error = ''

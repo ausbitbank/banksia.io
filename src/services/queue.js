@@ -453,7 +453,7 @@ export function isComplete (status) {
 
 /**
  * First item that may be broadcast. Auto-send skips failed items until retried,
- * and never auto-broadcasts `manualOnly` actions (Lightning payments).
+ * and never auto-broadcasts explicitly held `manualOnly` actions.
  */
 export function nextActionableIndex (meta, { includeFailed = false, skip = [], auto = false } = {}) {
   if (!Array.isArray(meta)) return -1
