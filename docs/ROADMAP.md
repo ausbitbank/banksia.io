@@ -247,6 +247,13 @@ principles that constrain it. Delivered work and its verification records live i
   or given votes for any account, and a new post-feed mode renders the filtered
   targets as previews. See
   [`docs/workstreams/W127-upvote-history-feed.md`](workstreams/W127-upvote-history-feed.md).
+- W130 makes the optional Vault relay discoverable and gives creators a copyable
+  operator handoff. The open-source relay lives at
+  <https://github.com/ausbitbank/banksia-vault-relay>; the managed-hosting
+  design, tenant lifecycle and phased automation plan live in
+  [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md).
+  See
+  [`docs/workstreams/W130-vault-relay-discovery.md`](workstreams/W130-vault-relay-discovery.md).
 - Local verification on 2026-11-28: `bun run lint` clean,
   `bun run test` green with **2,411 tests across 250 files**, `bun run build`
   succeeded, and the full Chromium suite passed **214 checks** (4 passed only
@@ -258,7 +265,7 @@ principles that constrain it. Delivered work and its verification records live i
   pre-W89 snapshot (badges shelf, login-key guide, header lockup, profile-skin
   scope) do not reproduce on this tree. The full Chromium suite remains the
   release gate.
-- The next free workstream number is **W129**. **W90** remains the separate
+- The next free workstream number is **W131**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
@@ -484,8 +491,12 @@ container, AES-256-GCM/P-256/HKDF, 0% fee. Remaining work:
   checklist current when Vault code changes.
 - Bulletin signing is bound to the blog account; delegated bulletins require a
   valid relay certificate (see `docs/integrations/vault-relay.md`).
-- Relay and delegated signing exist for offline creators; the client UI keeps
-  them under advanced tools. A hosted relay remains operator work.
+- The self-hosted relay is at <https://github.com/ausbitbank/banksia-vault-relay>.
+  The dashboard creates the certificate, exports the bundle and generates the
+  operator `init` / `doctor` / `run` handoff.
+- A paid hosted relay needs a write control plane, bundle upload, monthly
+  rotation and billing; the design and phases are in
+  [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md).
 - Encrypted media (encrypted blobs or signed URLs); v1 is text-only and media
   URLs leak.
 - Multi-tier, trials, gifts/claim codes, annual and lifetime plans.

@@ -1,0 +1,64 @@
+// Copyable operator handoff for the open-source Banksia Vault relay.
+//
+// The creator dashboard exports an encrypted bundle; the relay operator runs
+// the relay CLI on a host they control. These helpers keep the command block in
+// sync with the relay's documented `init` / `doctor` / `run` flow.
+
+import { VAULT_RELAY_REPO_URL } from 'src/config/relay'
+
+function shellQuote (value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  if (/^[A-Za-z0-9_./:@=-]+$/.test(text)) return text
+  return "'" + text.replace(/'/g, "'\\''") + "'"
+}
+
+/**
+ * Commands an operator runs after receiving a relay bundle.
+ *
+ * @param {{ blog?: string, product?: string, relayAccount?: string, bundleName?: string }} input
+ * @returns {{ lines: string[], text: string, repoUrl: string }}
+ */
+export function relayOperatorCommands ({
+  blog = '',
+  product = '',
+  relayAccount = '',
+  bundleName = 'relay-bundle.json'
+} = {}) {
+  const owner = String(blog || '').trim().toLowerCase()
+  const productRef = String(product || '').trim().toLowerCase()
+  const relay = String(relayAccount || '').trim().toLowerCase()
+  const bundle = String(bundleName || 'relay-bundle.json').trim() || 'relay-bundle.json'
+  const lines = [
+    'git clone ' + VAULT_RELAY_REPO_URL + '.git',
+    'cd banksia-vault-relay',
+    'npm ci',
+    'npm run build'
+  ]
+  if (owner && productRef && relay) {
+    lines.push(
+      'node dist/cli.js init --blog ' + shellQuote(owner) +
+      ' --product ' + shellQuote(productRef) +
+      ' --relay-account ' + shellQuote(relay) +
+      ' --bundle ' + shellQuote('./' + bundle)
+    )
+  } else {
+    lines.push('node dist/cli.js init')
+  }
+  lines.push('node dist/cli.js doctor')
+  lines.push('node dist/cli.js run --dry-run')
+  lines.push('node dist/cli.js run')
+  return { lines, text: lines.join('\n'), repoUrl: VAULT_RELAY_REPO_URL }
+}
+
+/** Same handoff as copyable Markdown for a support thread or runbook. */
+export function relayOperatorMarkdown (options = {}) {
+  const { text, repoUrl } = relayOperatorCommands(options)
+  return [
+    'Self-hosted relay: ' + repoUrl,
+    '',
+    '```bash',
+    text,
+    '```'
+  ].join('\n')
+}

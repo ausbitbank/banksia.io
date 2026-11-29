@@ -188,6 +188,12 @@ contains this period's keyring and ring key: anyone with the file and its
 passphrase can read your archive and issue free grants. Treat it as a
 creator-level secret.
 
+Self-host with the open-source relay:
+<https://github.com/ausbitbank/banksia-vault-relay>. The dashboard generates the
+exact `init` / `doctor` / `run` commands after you export a bundle. A managed
+host can use the same certificate and bundle flow; the hosting design is in
+[`docs/integrations/vault-relay-hosting.md`](../integrations/vault-relay-hosting.md).
+
 You do not need a relay to launch. Readers work without one; they just wait for
 you. Revoking the certificate returns you to the normal paywall.
 

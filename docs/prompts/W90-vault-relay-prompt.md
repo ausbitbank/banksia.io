@@ -1,8 +1,12 @@
 # W90 — Banksia Vault relay: build prompt for a new repository
 
-> Copy this document into a fresh agent session. The relay is a **new GitHub
+> Copy this document into a fresh agent session. The relay is a **separate GitHub
 > repository**; the main Banksia app remains a complete self-sovereign product
 > without it. The relay is optional.
+>
+> Implemented repository: <https://github.com/ausbitbank/banksia-vault-relay>
+> Operations: <https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/OPERATIONS.md>
+> Hosted-service design: [`docs/integrations/vault-relay-hosting.md`](../integrations/vault-relay-hosting.md)
 
 ## Mission
 
@@ -13,9 +17,9 @@ It must never hold the creator's Hive posting/active keys or funds.
 
 Deliver:
 
-1. A new repository named `banksia-vault-relay` (or an operator-approved name)
-   with a Node.js/TypeScript service, SQLite state, CLI, Docker image and admin
-   health/status surface.
+1. The `banksia-vault-relay` repository (now implemented at
+   <https://github.com/ausbitbank/banksia-vault-relay>) with a Node.js/TypeScript
+   service, SQLite state, CLI, Docker image and admin health/status surface.
 2. A relay protocol extension (`banksia.vault.relay@1`) covering the delegation
    certificate, relay-authored bulletins and reader verification rules.
 3. A companion integration document/PR for the main Banksia app so readers and

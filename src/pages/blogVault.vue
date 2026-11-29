@@ -381,6 +381,11 @@
                 and cannot move funds. Readers still work without it, and revoking
                 it leaves the normal paywall.
               </p>
+              <p class="vault-muted vault-muted--small">
+                Self-host the open-source relay:
+                <a :href="relayRepoUrl" target="_blank" rel="noopener noreferrer">github.com/ausbitbank/banksia-vault-relay</a>.
+                A managed relay can use the same certificate and bundle flow.
+              </p>
               <dl class="vault-facts">
                 <div><dt>Status</dt><dd>{{ relayCertStatus.state }}</dd></div>
                 <div><dt>Relay account</dt><dd>{{ relayAccount ? '@' + relayAccount : 'not configured' }}</dd></div>
@@ -434,6 +439,20 @@
               </div>
               <p v-if="relayNotice" class="vault-muted vault-auto__ok" role="status">{{ relayNotice }}</p>
               <p v-if="relayError" class="vault-error" role="alert">{{ relayError }}</p>
+
+              <div v-if="relaySettings" class="vault-relay-handoff">
+                <h3 class="vault-subtitle">Relay operator setup</h3>
+                <p class="vault-muted">
+                  Send the downloaded bundle and its passphrase to your operator over a
+                  secure channel. They run the open-source relay on a host they control:
+                </p>
+                <pre class="vault-relay-commands"><code>{{ relayOperatorText }}</code></pre>
+                <div class="vault-actions">
+                  <q-btn flat no-caps color="primary" label="Copy setup commands" @click="copyText(relayOperatorText)" />
+                  <a :href="relayOpsUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Operations guide</a>
+                  <a :href="relayIntegrationUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Integration spec</a>
+                </div>
+              </div>
             </q-card-section>
           </q-card>
         </section>
@@ -995,6 +1014,33 @@
   margin-top: 0.9rem;
 }
 
+.vault-relay-handoff {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface-2);
+}
+
+.vault-relay-commands {
+  margin: 0.6rem 0 0;
+  padding: 0.7rem 0.8rem;
+  overflow-x: auto;
+  border: 1px solid var(--c-code-border);
+  border-radius: 8px;
+  background: var(--c-code-bg);
+  color: var(--c-code-text);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.vault-relay-link {
+  align-self: center;
+  color: var(--c-link);
+  font-size: 0.82rem;
+}
+
 .vault-advanced-tools {
   margin-top: 1.6rem;
   padding-top: 0.8rem;
@@ -1059,6 +1105,8 @@ import {
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
 import { autoIssueStatus, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
+import { VAULT_RELAY_INTEGRATION_URL, VAULT_RELAY_OPS_URL, VAULT_RELAY_REPO_URL } from 'src/config/relay'
+import { relayOperatorCommands } from 'src/services/vaultRelaySetup'
 import {
   BULLETIN_MAX_BYTES,
   BULLETIN_MAX_ENTRIES,
@@ -1167,6 +1215,7 @@ export default {
       relayAccount: '',
       relayPublicKey: '',
       relayPassphrase: '',
+      relayBundleName: '',
       relayCertificate: null,
       relayLatest: null,
       relayNotice: '',
@@ -1357,6 +1406,23 @@ export default {
       const bulletin = this.relayLatest
       if (!bulletin) return 'none seen'
       return 'vault-' + bulletin.period + '-' + bulletin.seq
+    },
+    relayRepoUrl () {
+      return VAULT_RELAY_REPO_URL
+    },
+    relayOpsUrl () {
+      return VAULT_RELAY_OPS_URL
+    },
+    relayIntegrationUrl () {
+      return VAULT_RELAY_INTEGRATION_URL
+    },
+    relayOperatorText () {
+      return relayOperatorCommands({
+        blog: this.accountName,
+        product: this.vaultSettings && this.vaultSettings.product,
+        relayAccount: (this.relaySettings && this.relaySettings.delegate_account) || this.relayAccount,
+        bundleName: this.relayBundleName || 'relay-bundle.json'
+      }).text
     }
   },
   created () {
@@ -2124,9 +2190,11 @@ export default {
           ringId: await this.vaultRingId(),
           passphrase: this.relayPassphrase
         })
-        download('banksia-relay-' + this.accountName + '-' + this.vault.ringKid + '.json', JSON.stringify(bundle, null, 2))
+        const bundleName = 'banksia-relay-' + this.accountName + '-' + this.vault.ringKid + '.json'
+        download(bundleName, JSON.stringify(bundle, null, 2))
+        this.relayBundleName = bundleName
         this.relayPassphrase = ''
-        this.relayNotice = 'Encrypted relay bundle downloaded. Hand it and its passphrase to the operator over a secure channel.'
+        this.relayNotice = 'Encrypted relay bundle downloaded. Send it and its passphrase to your relay operator over a secure channel.'
       } catch (error) {
         this.relayError = error && error.message ? error.message : 'The relay bundle could not be exported.'
       } finally {

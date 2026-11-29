@@ -542,6 +542,8 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/SECURITY.md`](docs/SECURITY.md) — response headers and the client-side key model
 - [`docs/e2e.md`](docs/e2e.md) — Chromium functional/release suite split, optional Obscura lane and troubleshooting
 - [`docs/performance/`](docs/performance/) — performance dashboard, budgets and bundle analysis
+- [`docs/integrations/vault-relay.md`](docs/integrations/vault-relay.md) — optional Vault relay companion; self-hosted relay at <https://github.com/ausbitbank/banksia-vault-relay>
+- [`docs/integrations/vault-relay-hosting.md`](docs/integrations/vault-relay-hosting.md) — managed relay design, pricing, tenant lifecycle and operator automation
 - [`docs/integrations/v4vapp-lightning.md`](docs/integrations/v4vapp-lightning.md) — Lightning bridge research and integration contract
 - [`deploy/origin/`](deploy/origin/) — metadata service, container image and origin deployment
 - [`deploy/cloudflare/`](deploy/cloudflare/) — edge WAF and traffic-rule plans

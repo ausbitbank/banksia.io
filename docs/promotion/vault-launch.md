@@ -43,7 +43,8 @@ no server-side copy of the plaintext.
 - Creator dashboard with subscribers, access updates, revenue CSV and share
   links.
 - Device authorization and passphrase-encrypted recovery.
-- Optional relay for offline creators, under advanced tools.
+- Optional relay for offline creators, under advanced tools. The self-hosted
+  relay is open source: <https://github.com/ausbitbank/banksia-vault-relay>.
 - 0% platform fee.
 
 ## What is not shipped

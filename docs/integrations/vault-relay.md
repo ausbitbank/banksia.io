@@ -3,6 +3,24 @@
 Status: **companion integration for the optional W90 relay.** The base
 `banksia.vault@1` protocol and self-sovereign issuer path are unchanged.
 
+**Relay repository:** <https://github.com/ausbitbank/banksia-vault-relay>
+**Operator guide:** <https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/OPERATIONS.md>
+**Protocol:** <https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/PROTOCOL-RELAY.md>
+**Hosted-service design:** [`vault-relay-hosting.md`](vault-relay-hosting.md)
+
+Quickstart on a relay host:
+
+```bash
+git clone https://github.com/ausbitbank/banksia-vault-relay.git
+cd banksia-vault-relay
+npm ci && npm run build
+node dist/cli.js init --blog alice --product alice/membership \
+  --relay-account alice-relay --bundle ./banksia-relay-alice-2026-11.json
+node dist/cli.js doctor
+node dist/cli.js run --dry-run
+node dist/cli.js run
+```
+
 The relay is a dedicated Hive account that watches verified HBD payments for one
 creator blog and publishes delegated grant bulletins while the creator is
 offline. It never receives the creator's posting/active key and never moves
@@ -86,5 +104,7 @@ The bundle passphrase is never included or stored.
 ## Rollout
 
 This companion change is additive and must be deployed only with operator
-approval. The relay itself lives in `banksia-vault-relay`, and the self-hosted
-relay is optional.
+approval. The relay itself lives at
+<https://github.com/ausbitbank/banksia-vault-relay>, and the self-hosted relay is
+optional. The paid hosted-service path and phased automation plan are in
+[`vault-relay-hosting.md`](vault-relay-hosting.md).

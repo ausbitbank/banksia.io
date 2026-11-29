@@ -11,6 +11,14 @@ Do not use `/knowledge-load` in subagents (it can cause an early exit). Use the
 Read tool directly.
 <!-- rp1:end -->
 
+## Vault relay
+
+The optional Banksia Vault relay is a separate open-source repository:
+<https://github.com/ausbitbank/banksia-vault-relay>. Main-app integration and
+the managed-hosting design live in `docs/integrations/vault-relay.md` and
+`docs/integrations/vault-relay-hosting.md`. The creator dashboard links to the
+repository and generates the operator `init` / `doctor` / `run` handoff.
+
 ## Testing rules
 
 These rules apply to every change, including AI-assisted work.
