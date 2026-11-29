@@ -20,12 +20,7 @@ const [_kind, productOp] = buildRelayProviderProductOperation({
   relayAccount: 'relayco-node',
   price: '3.000 HBD',
   recurrenceHours: 730,
-  title: 'Managed Vault relay',
-  region: 'EU',
-  features: ['Sharded bulletins', 'Device keys'],
-  support: 'https://relay.example/support',
-  docs: 'https://relay.example/docs',
-  onboarding: 'manual'
+  title: 'Managed Vault relay'
 })
 
 const PROVIDER_POST = {
@@ -50,6 +45,29 @@ const PROVIDER_ACCOUNT = {
   post_count: 42,
   json_metadata: '',
   posting_json_metadata: JSON.stringify({ profile: { name: 'Relay Co' } })
+}
+
+const RELAY_NODE_ACCOUNT = {
+  name: 'relayco-node',
+  created: '2025-01-01T00:00:00',
+  posting_json_metadata: JSON.stringify({
+    'banksia.io': {
+      vault_relay: {
+        v: 1,
+        service: 'banksia-vault-relay',
+        relay_account: 'relayco-node',
+        portal: 'https://relay.example',
+        version: '0.2.0',
+        started_at: new Date(Date.now() - 3600000).toISOString(),
+        updated_at: new Date().toISOString(),
+        uptime_seconds: 3600,
+        tenants: 2,
+        ok: true,
+        capacity: { max_tenants: 20, hp: 400, max_rc: 640000000000 },
+        relays: []
+      }
+    }
+  })
 }
 
 async function mockHive (page, { noTag = false } = {}) {
@@ -80,8 +98,11 @@ async function mockHive (page, { noTag = false } = {}) {
           return [PROVIDER_POST]
         case 'condenser_api.get_content':
           return body.params?.[1] === PROVIDER_POST.permlink ? PROVIDER_POST : null
-        case 'condenser_api.get_accounts':
+        case 'condenser_api.get_accounts': {
+          const names = (body.params?.[0] || []).map(name => String(name).toLowerCase())
+          if (names.includes('relayco-node')) return [RELAY_NODE_ACCOUNT]
           return [PROVIDER_ACCOUNT]
+        }
         case 'bridge.get_profile':
           return { name: 'relayco', metadata: { profile: { name: 'Relay Co' } } }
         case 'condenser_api.get_dynamic_global_properties':
@@ -117,6 +138,8 @@ test('the relay directory puts self-hosting first and lists managed providers', 
   await expect(page.locator('.relays-card')).toContainText('Managed Vault relay')
   await expect(page.locator('.relays-card')).toContainText('3.000 HBD')
   await expect(page.locator('.relays-card')).toContainText('@relayco-node')
+  await expect(page.locator('.relays-card')).toContainText('20 blogs')
+  await expect(page.locator('.relays-card__live')).toContainText('Live')
   await expect(page.getByRole('link', { name: 'View relay plan' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Relay resources at scale' })).toBeVisible()
 
@@ -140,6 +163,8 @@ test('a creator can buy a relay subscription and gets the onboarding handoff', a
   await expect(page.locator('.relay-provider-title')).toHaveText('Managed Vault relay')
   await expect(page.locator('.relay-provider-page')).toContainText('@relayco-node')
   await expect(page.locator('.relay-provider-page')).toContainText('3.000 HBD every month')
+  await expect(page.locator('.relay-provider-page')).toContainText('20 blogs')
+  await expect(page.locator('.relay-provider-live')).toContainText('Live')
   await expect(page.getByRole('link', { name: 'View the open-source relay' })).toBeVisible()
 
   await page.getByRole('checkbox').click()
@@ -165,7 +190,11 @@ test('a creator can buy a relay subscription and gets the onboarding handoff', a
 
   await expect(page.locator('.relay-provider-status')).toContainText('Payment queued')
   await expect(page.getByRole('link', { name: 'Connect @relayco-node' }))
-    .toHaveAttribute('href', '/settings/blog/vault?account=bob&relay=relayco-node&connect=1#vault-relay-title')
+    .toHaveAttribute(
+      'href',
+      '/settings/blog/vault?account=bob&relay=relayco-node' +
+      '&upload=https%3A%2F%2Frelay.example&connect=1#vault-relay-title'
+    )
   await expect(page.getByRole('link', { name: 'Manage subscriptions' }))
     .toHaveAttribute('href', '/orders')
 
@@ -191,9 +220,10 @@ test('a relay operator can queue a provider listing from the app', async ({ page
   expect(operation[1].author).toBe('relayco')
   expect(operation[1].permlink).toBe('relay-service')
   const meta = JSON.parse(operation[1].json_metadata)
-  expect(meta.banksia_vault_relay).toMatchObject({
+  expect(meta.banksia_vault_relay).toEqual({
+    v: 2,
     relay_account: 'relayco-node',
-    onboarding: 'manual'
+    status: 1
   })
   await expect(page.locator('.relay-settings-status')).toContainText('Listing queued')
 })

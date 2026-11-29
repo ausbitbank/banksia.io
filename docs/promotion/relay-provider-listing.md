@@ -1,67 +1,61 @@
 # Publishing a managed Vault relay listing
 
 A managed relay is a normal **Hive Open Market subscription product** with a
-`banksia_vault_relay` extension. Creators find active listings at
-`/relays`, pay the provider, then click **Connect** on the listing. The Vault
-dashboard creates the certificate and sends the encrypted bundle; the portal
-finds the payment, registers the tenant and reports it on the public status
-document.
+`banksia_vault_relay` extension. Creators find active listings at `/relays`,
+pay the provider, then use the **Connect** action to authorise the relay account
+and send the encrypted bundle.
 
-The listing is not the relay itself. Running the relay is separate:
-<https://github.com/ausbitbank/banksia-vault-relay>. The reference managed
-portal and worker are in
-[`deploy/relay-portal/`](../../deploy/relay-portal/).
+The listing is deliberately minimal. It names the **relay account** and the
+price. The upload portal, live capacity, version and health are read from that
+relay account's on-chain status metadata, so the operator never enters the same
+information twice and the listing cannot advertise stale capacity.
+
+## Before publishing
+
+The relay must already be running and publishing its status:
+
+```bash
+curl -fsS http://127.0.0.1:8789/health
+```
+
+Read the relay account snapshot:
+
+```bash
+python3 - <<'PY'
+import json, urllib.request
+req = urllib.request.Request(
+    'https://api.hive.blog',
+    data=json.dumps({
+        'jsonrpc': '2.0', 'id': 1,
+        'method': 'condenser_api.get_accounts',
+        'params': [['ausbit-relay']]
+    }).encode(),
+    headers={'content-type': 'application/json'}
+)
+account = json.load(urllib.request.urlopen(req))['result'][0]
+print(json.dumps(json.loads(account['posting_json_metadata'])['banksia.io']['vault_relay'], indent=2))
+PY
+```
+
+The snapshot must include `portal`, `tenants`, `capacity.max_tenants` and a
+recent `updated_at`. If the listing page says the relay has not published its
+status, wait for the next check or restart the relay.
 
 ## Publish from the app
 
-1. Sign in with the account that will receive the subscription.
-2. Open `/settings/relay-provider`.
-3. Fill in:
-   - listing title
-   - price in HBD
-   - billing period (month/week/year)
-   - relay Hive account (must be different from the seller)
-   - onboarding mode: operator handoff or upload portal
-   - optional service/support/docs URLs and region
-   - features (one per line)
-4. Queue the listing and approve the posting-key comment in the signing queue.
-5. The listing appears at `/relays/<seller>/<permlink>` once indexed.
+Sign in with the account that will receive the subscription and open
+`/settings/relay-provider`. The form asks for:
 
-The default permlink is `relay-service`. Re-publishing the same permlink updates
-the same listing.
+- listing title (optional)
+- price in HBD
+- billing period
+- relay Hive account
 
-## Suggested ausbitbank listing
+Queue the listing and approve the posting-key comment. It appears at
+`/relays/<seller>/<permlink>` once indexed. The default permlink is
+`relay-service`; republishing the same permlink updates the listing.
 
-Use these as a starting point, then adjust to the real host and support address:
-
-```json
-{
-  "title": "Ausbitbank managed Vault relay",
-  "price": "5.000 HBD",
-  "recurrence": 730,
-  "relayAccount": "ausbit-relay",
-  "region": "Global",
-  "onboarding": "upload",
-  "endpoint": "https://relay.ausbit.dev",
-  "uploadUrl": "https://relay.ausbit.dev",
-  "support": "https://banksia.io/@ausbitbank",
-  "docs": "https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/OPERATIONS.md",
-  "maxBlogs": 25,
-  "features": [
-    "Delegated grants while your dashboard is offline",
-    "Sharded bulletins and reader-device keys",
-    "Certificate revocation and relay-key rotation",
-    "Daily backups and health monitoring"
-  ]
-}
-```
-
-Do not publish a listing until the relay host, relay account, monitoring and
-support channel are actually ready.
-
-## Listing metadata
-
-The product post uses the standard HOM fields:
+## What the listing contains
 
 ```json
 {
@@ -72,68 +66,36 @@ The product post uses the standard HOM fields:
   "subscription": 1,
   "subscription_recurrence": 730,
   "status": 1,
-  "tags": ["vault-relay", "relay", "service"],
   "banksia_vault_relay": {
-    "v": 1,
-    "plan": "relay",
-    "relay_account": "relay-account",
-    "endpoint": "https://relay.example",
-    "upload_url": "https://relay.example/upload",
-    "support": "https://relay.example/support",
-    "docs": "https://relay.example/docs",
-    "region": "EU",
-    "features": ["Sharded bulletins", "Device keys"],
-    "onboarding": "upload",
-    "max_blogs": 1,
+    "v": 2,
+    "relay_account": "ausbit-relay",
     "status": 1
   }
 }
 ```
 
-Rules:
+- Price and recurrence are the only commercial terms.
+- `relay_account` is the only technical field.
+- The portal URL is `status.portal` on the relay account.
+- Capacity is `status.capacity.max_tenants` and rises with HP and delegations.
+- Health and version come from the same snapshot.
+- v1 listings with `upload_url`, `features`, `region` or `max_blogs` are still
+  read, but they are no longer produced and manual onboarding is not offered.
 
-- `relay_account` must be a valid Hive account and must not equal the seller.
-- `endpoint`, `upload_url`, `support` and `docs` must be HTTPS.
-- `onboarding` is `manual` or `upload`; `upload` requires `upload_url`.
-- `status` 1 is active; 2/3 are treated as unavailable by the directory.
-- Price, recurrence and seller come from the HOM product post, never from a URL.
-- The relay account's current posting key is read from chain when the creator
-  authorises it. Never ask a creator for a private key.
+## Creator flow
 
-## What the provider must operate
+1. Pay the subscription from the Hive account that owns the blog.
+2. Open the listing and click **Connect @relay-account**.
+3. The Vault dashboard creates the relay certificate.
+4. Click **Send bundle to relay**; the app claims the payment, uploads the
+   encrypted bundle and the relay adds the tenant automatically.
 
-- A dedicated Hive relay account with its own posting key.
-- The open-source relay service and its SQLite state.
-- The certificate and bundle ingestion flow (manual in Phase 0, upload portal
-  later).
-- Health checks for certificate expiry, bundle period, relay RC and outbox.
-- A support channel and a refund/incident policy.
-- Backups and a plan for revoking a tenant immediately.
+No email, operator token or manual handoff is involved. A full relay is reported
+on the listing and claims are refused until the operator adds HP or delegations.
 
-See [`docs/integrations/vault-relay-hosting.md`](../integrations/vault-relay-hosting.md)
-for the hosted control-plane design, tenant lifecycle and phased automation.
+## Do not list a relay that is not ready
 
-## What the creator sees
-
-1. `/relays` with self-hosting first, managed providers below.
-2. Provider detail page with price, relay account, features, trust signals and
-   the self-host alternative.
-3. A direct recurring HBD payment using the existing signing queue.
-4. A post-payment handoff:
-   - authorise the provider's relay account
-   - export the encrypted bundle
-   - use the provider's upload portal or support channel
-5. `/orders` for the subscription and `/settings/blog/vault` for revocation.
-   The provider page shows the provider's self-reported status: relay health,
-   tenant count and capacity.
-6. The creator opens `https://relay.ausbit.dev`, enters the Hive account that
-   paid, and the portal finds the matching provider payment and creates a
-   one-time upload link automatically. The operator can still issue a manual
-   token if the payment is older than the portal's history window.
-
-## Self-host first
-
-The directory deliberately puts the open-source relay ahead of managed
-providers. Self-hosting keeps the encrypted bundle on infrastructure the creator
-controls and avoids content-key custody with a third party. Managed hosting is
-for creators who cannot keep a relay online, not a requirement.
+Do not publish until the host, relay account, portal, monitoring and support
+channel are live. The listing itself no longer carries a support URL; creators
+reach the provider through the Hive account shown on the listing and the
+provider's profile.

@@ -53,25 +53,21 @@
                   </p>
                 </div>
 
-                <ul v-if="provider.relay.features.length" class="relay-provider-benefits">
-                  <li v-for="feature in provider.relay.features" :key="feature">
-                    <q-icon name="check" size="15px" aria-hidden="true" />
-                    {{ feature }}
-                  </li>
-                </ul>
-
                 <dl class="relay-provider-facts">
                   <div><dt>Relay account</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
                   <div><dt>Onboarding</dt><dd>{{ onboardingLabel }}</dd></div>
-                  <div><dt>Capacity</dt><dd>{{ provider.relay.maxBlogs }} blog{{ provider.relay.maxBlogs === 1 ? '' : 's' }}</dd></div>
-                  <div v-if="provider.relay.endpoint"><dt>Service</dt><dd><a :href="provider.relay.endpoint" target="_blank" rel="noopener noreferrer">{{ provider.relay.endpoint }}</a></dd></div>
+                  <div><dt>Capacity</dt><dd>{{ capacityLabel }}</dd></div>
                   <template v-if="status">
-                    <div><dt>Tenants</dt><dd>{{ status.tenants }}<template v-if="status.capacity.maxTenants"> / {{ status.capacity.maxTenants }} capacity</template></dd></div>
+                    <div><dt>Tenants</dt><dd>{{ status.tenants }}<template v-if="status.capacity.maxTenants"> / {{ status.capacity.maxTenants }}</template></dd></div>
                     <div><dt>Uptime at report</dt><dd>{{ relayUptime }} · v{{ status.version }}</dd></div>
                     <div><dt>Relay resources</dt><dd>{{ Math.round(status.capacity.hp) }} HP · {{ status.capacity.maxRc ? compactRc(status.capacity.maxRc) + ' RC' : 'RC unavailable' }}</dd></div>
                   </template>
                 </dl>
 
+                <p v-if="!portalReady" class="relay-provider-note relay-provider-note--warn">
+                  This relay has not published its status yet, so onboarding is
+                  unavailable. Check back later or choose another provider.
+                </p>
                 <p class="relay-provider-note">
                   The relay is optional. You can revoke the certificate at any time
                   and return to the normal paywall and manual issuance.
@@ -143,14 +139,14 @@
                     <strong>Send bundle to relay</strong>. The relay finds your payment
                     and accepts the bundle automatically — no email or waiting on the
                     operator.
-                    <template v-if="provider.relay.uploadUrl">
+                    <template v-if="portalReady">
                       <a
                         class="relay-provider-link"
                         :href="providerUploadUrl"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Open provider upload
+                        Open upload portal
                       </a>
                     </template>
                   </li>
@@ -205,18 +201,19 @@
               </q-card-section>
             </q-card>
 
-            <q-card v-if="provider.relay.support || provider.relay.docs" flat bordered class="relay-provider-card">
+            <q-card flat bordered class="relay-provider-card">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Provider links</h2>
-                <ul class="relay-provider-links">
-                  <li v-if="provider.relay.support">
-                    <a :href="provider.relay.support" target="_blank" rel="noopener noreferrer">Support</a>
-                  </li>
-                  <li v-if="provider.relay.docs">
-                    <a :href="provider.relay.docs" target="_blank" rel="noopener noreferrer">Provider docs</a>
-                  </li>
-                  <li><router-link to="/relays">Compare providers</router-link></li>
-                </ul>
+                <h2 class="relay-provider-subtitle">Provider</h2>
+                <p class="relay-provider-muted">
+                  Payments, status and support are tied to the Hive account that
+                  published this listing.
+                </p>
+                <router-link class="relay-provider-link" :to="'/@' + provider.author">
+                  Open @{{ provider.author }}
+                </router-link>
+                <p class="relay-provider-note">
+                  <router-link to="/relays">Compare providers</router-link>
+                </p>
               </q-card-section>
             </q-card>
           </aside>
@@ -331,26 +328,8 @@
   font-size: var(--fs-2xs);
 }
 
-.relay-provider-benefits {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0.9rem 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--c-text-soft);
-  font-size: var(--fs-sm);
-}
 
-.relay-provider-benefits li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-}
 
-.relay-provider-benefits .q-icon {
-  margin-top: 0.12rem;
-  color: var(--c-primary);
-}
 
 .relay-provider-facts {
   display: grid;
@@ -473,18 +452,7 @@
   text-decoration: none;
 }
 
-.relay-provider-links {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0.7rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--fs-sm);
-}
 
-.relay-provider-links a {
-  color: var(--c-link);
-}
 
 .relay-provider-state {
   padding: 1rem 0;
@@ -531,7 +499,9 @@ import {
   relayProviderAuthorizePath,
   relayProviderBilling,
   relayProviderPeriod,
-  relayProviderStatusLabel
+  relayProviderPortal,
+  relayProviderStatusLabel,
+  withRelayStatus
 } from 'src/services/vaultRelayProvider'
 
 export default {
@@ -561,20 +531,28 @@ export default {
     recurrencePhrase () {
       return this.provider ? 'every ' + relayProviderPeriod(this.provider) : 'each period'
     },
+    effectiveProvider () {
+      return withRelayStatus(this.provider, this.status)
+    },
+    portalReady () {
+      return Boolean(this.status && relayProviderPortal(this.effectiveProvider))
+    },
     onboardingLabel () {
-      return this.provider && this.provider.relay.onboarding === 'upload'
-        ? 'Upload portal'
-        : 'Operator handoff'
+      return this.portalReady ? 'Automatic upload portal' : 'Awaiting relay status'
+    },
+    capacityLabel () {
+      const max = this.status ? Number(this.status.capacity.maxTenants) || 0 : 0
+      return max > 0 ? max + ' blog' + (max === 1 ? '' : 's') : 'Awaiting status'
     },
     operation () {
       if (!this.provider || !this.loggedInUser) return null
       return buildPaymentOperation(this.provider, 1, this.loggedInUser, { executions: 12 })
     },
     canPay () {
-      return Boolean(this.loggedInUser && this.provider && this.accepted && this.operation && !this.queued)
+      return Boolean(this.loggedInUser && this.provider && this.portalReady && this.accepted && this.operation && !this.queued)
     },
     authorizePath () {
-      return relayProviderAuthorizePath(this.provider, this.loggedInUser)
+      return relayProviderAuthorizePath(this.effectiveProvider, this.loggedInUser)
     },
     statusLabel () {
       return relayProviderStatusLabel(this.status)
@@ -586,9 +564,10 @@ export default {
       return Math.round(seconds / 86400) + 'd'
     },
     providerUploadUrl () {
-      if (!this.provider || !this.provider.relay.uploadUrl) return ''
-      if (!this.loggedInUser) return this.provider.relay.uploadUrl
-      const url = new URL(this.provider.relay.uploadUrl)
+      const portal = relayProviderPortal(this.effectiveProvider)
+      if (!portal) return ''
+      if (!this.loggedInUser) return portal
+      const url = new URL(portal)
       url.searchParams.set('blog', this.loggedInUser)
       return url.toString()
     }

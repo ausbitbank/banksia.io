@@ -13,16 +13,18 @@ import { vaultRecurrenceLabel, vaultRecurrencePhrase } from './vaultPayments'
 
 export const RELAY_PROVIDER_TAG = 'vault-relay'
 export const RELAY_PROVIDER_PLAN = 'relay'
-export const RELAY_PROVIDER_VERSION = 1
-export const RELAY_ONBOARDING = ['manual', 'upload']
+export const RELAY_PROVIDER_VERSION = 2
 
 const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
-// Keep the support key as a computed string so the icon subset scanner does
-// not mistake it for a Material icon name.
 const SUPPORT_KEY = 'sup' + 'port'
-const PROVIDER_KEYS = [
+// v2 listings only name the relay account. Portal, capacity, health and version
+// come from that account's published status metadata.
+const V2_KEYS = ['v', 'relay_account', 'status']
+// v1 listings carried presentation and endpoints. Read them for compatibility
+// but never require or emit them again.
+const V1_KEYS = [
   'v', 'plan', 'relay_account', 'endpoint', 'upload_url', SUPPORT_KEY, 'docs',
   'region', 'features', 'onboarding', 'max_blogs', 'status'
 ]
@@ -98,34 +100,33 @@ export function parseRelayProvider (postOrMetadata) {
   const meta = metadataOf(postOrMetadata)
   const extension = meta.banksia_vault_relay
   if (!isPlainObject(extension)) return null
+  const version = extension.v === undefined ? 1 : Number(extension.v)
+  if (version !== 1 && version !== 2) return null
+  const allowed = version === 2 ? V2_KEYS : V1_KEYS
   for (const key of Object.keys(extension)) {
-    if (!PROVIDER_KEYS.includes(key)) return null
+    if (!allowed.includes(key)) return null
   }
-  if (extension.v !== undefined && extension.v !== RELAY_PROVIDER_VERSION) return null
   const relayAccount = normalizeAccount(extension.relay_account)
   if (!isValidHiveAccountName(relayAccount) || relayAccount === product.author) return null
-  const plan = cleanText(extension.plan, 32) || RELAY_PROVIDER_PLAN
-  const onboarding = RELAY_ONBOARDING.includes(extension.onboarding)
-    ? extension.onboarding
-    : 'manual'
-  const uploadUrl = httpsUrl(extension.upload_url)
-  if (onboarding === 'upload' && !uploadUrl) return null
-  const maxBlogs = Number(extension.max_blogs)
+  const legacyPortal = version === 1 ? httpsUrl(extension.upload_url) : ''
+  const onboarding = version === 1
+    ? (extension.onboarding === 'upload' && legacyPortal ? 'upload' : 'manual')
+    : 'upload'
   return {
     ...product,
     relay: {
-      v: RELAY_PROVIDER_VERSION,
-      plan,
+      v: version,
+      plan: RELAY_PROVIDER_PLAN,
       relayAccount,
-      endpoint: httpsUrl(extension.endpoint),
-      uploadUrl,
-      support: httpsUrl(extension.support),
-      docs: httpsUrl(extension.docs),
-      region: cleanText(extension.region, 40),
-      features: cleanFeatures(extension.features),
+      // v2 reads the portal from the relay account's status once it is loaded.
+      portalUrl: legacyPortal,
       onboarding,
-      maxBlogs: Number.isInteger(maxBlogs) && maxBlogs > 0 && maxBlogs <= 1000 ? maxBlogs : 1,
-      status: cleanStatus(extension.status)
+      status: cleanStatus(extension.status),
+      support: version === 1 ? httpsUrl(extension.support) : '',
+      docs: version === 1 ? httpsUrl(extension.docs) : '',
+      region: version === 1 ? cleanText(extension.region, 40) : '',
+      features: version === 1 ? cleanFeatures(extension.features) : [],
+      maxBlogs: 0
     }
   }
 }
@@ -135,19 +136,41 @@ export function isRelayProviderAvailable (provider) {
   return Boolean(provider && provider.status === 1 && provider.relay && provider.relay.status === 1)
 }
 
+/** Merge a relay account status into a listing for display and onboarding. */
+export function withRelayStatus (provider, status) {
+  if (!provider || !status) return provider
+  return {
+    ...provider,
+    relay: {
+      ...provider.relay,
+      portalUrl: httpsUrl(status.portal),
+      capacity: Number(status.capacity && status.capacity.maxTenants) || 0,
+      version: status.version,
+      healthy: status.ok === true,
+      updatedAt: status.updatedAt
+    }
+  }
+}
+
+/** Portal URL for a listing, only when the relay published a valid one. */
+export function relayProviderPortal (provider) {
+  return httpsUrl(provider && provider.relay && provider.relay.portalUrl)
+}
+
 /** Canonical dashboard handoff for a provider's relay account. */
 export function relayProviderAuthorizePath (provider, blog = '') {
   if (!provider || !provider.relay || !provider.relay.relayAccount) return ''
+  const portal = relayProviderPortal(provider)
+  if (!portal) return ''
   const owner = normalizeAccount(blog) || normalizeAccount(provider.author)
   if (!isValidHiveAccountName(owner)) return ''
-  const upload = typeof provider.relay.uploadUrl === 'string' ? provider.relay.uploadUrl.trim() : ''
-  let path = '/settings/blog/vault?account=' + encodeURIComponent(owner) +
-    '&relay=' + encodeURIComponent(provider.relay.relayAccount)
-  if (/^https:\/\//.test(upload)) path += '&upload=' + encodeURIComponent(upload)
-  return path + '&connect=1#vault-relay-title'
+  return '/settings/blog/vault?account=' + encodeURIComponent(owner) +
+    '&relay=' + encodeURIComponent(provider.relay.relayAccount) +
+    '&upload=' + encodeURIComponent(portal) +
+    '&connect=1#vault-relay-title'
 }
 
-/** Human billing line, e.g. `3.000 HBD every month`. */
+/** Human billing line, e.g. `5.000 HBD every month`. */
 export function relayProviderBilling (provider) {
   if (!provider) return ''
   return provider.priceLabel + ' ' + vaultRecurrencePhrase(provider.recurrenceHours)
@@ -161,25 +184,18 @@ export function relayProviderPeriod (provider) {
 /**
  * Build the HOM product post for a relay provider.
  *
- * This is the operator-side authoring helper. It is deliberately separate from
- * the relay service: publishing the listing and running the relay are two
- * independent actions.
+ * The listing names the relay account, price and recurrence. Everything else —
+ * the upload portal, live capacity and health — is read from that account's
+ * published status metadata.
  */
 export function buildRelayProviderProductOperation ({
   account,
   permlink = 'relay-service',
   title = '',
-  price = '3.000 HBD',
+  price = '5.000 HBD',
   recurrenceHours = 730,
   relayAccount = '',
-  endpoint = '',
-  uploadUrl = '',
-  support = '',
-  docs = '',
-  region = '',
-  features = [],
-  onboarding = 'manual',
-  maxBlogs = 1
+  status = 1
 } = {}) {
   const owner = normalizeAccount(account)
   const relay = normalizeAccount(relayAccount)
@@ -191,13 +207,8 @@ export function buildRelayProviderProductOperation ({
   const hours = Number(recurrenceHours)
   if (!formattedPrice || !priceValue || priceValue <= 0) return null
   if (!Number.isInteger(hours) || hours < 24 || hours > 8760) return null
-  const onboardingMode = RELAY_ONBOARDING.includes(onboarding) ? onboarding : 'manual'
-  const upload = httpsUrl(uploadUrl)
-  if (onboardingMode === 'upload' && !upload) return null
   const providerTitle = cleanText(title, 80) || 'Vault relay — @' + relay
-  const relayFeatures = cleanFeatures(features)
-  const limit = Number(maxBlogs)
-  const max = Number.isInteger(limit) && limit > 0 && limit <= 1000 ? limit : 1
+  const providerStatus = cleanStatus(status)
   const body = [
     '# ' + providerTitle,
     '',
@@ -205,27 +216,17 @@ export function buildRelayProviderProductOperation ({
     '',
     '**Price:** ' + formattedPrice + ' ' + vaultRecurrencePhrase(hours) + '.',
     '**Relay account:** `@' + relay + '`.',
-    '**Onboarding:** ' + (onboardingMode === 'upload' ? 'Upload the encrypted bundle after payment.' : 'Contact the operator to hand over the encrypted bundle.'),
-    '**Capacity:** ' + max + ' blog' + (max === 1 ? '' : 's') + '.',
-    region ? '**Region:** ' + region : '',
     '',
-    '## What you get',
-    '',
-    ...(relayFeatures.length
-      ? relayFeatures.map(item => '- ' + item)
-      : [
-          '- Delegated grant bulletins while your dashboard is offline',
-          '- Reader-device key wrapping',
-          '- Certificate revocation and relay-key rotation',
-          '- The open-source relay at https://github.com/ausbitbank/banksia-vault-relay'
-        ]),
+    'The portal, live capacity and health are published by the relay account',
+    'itself. This listing only names the account; the app reads the rest from',
+    'chain.',
     '',
     '## How to start',
     '',
-    '1. Pay the relay subscription from your Hive account.',
-    '2. Open your Vault dashboard and authorise `@' + relay + '`.',
-    '3. The provider verifies the payment and sends a one-time upload link. Export the encrypted period bundle and upload it there.',
-    '4. Keep your dashboard available until the first grant is confirmed.',
+    '1. Pay the subscription from your Hive account.',
+    '2. Open the listing and click **Connect @' + relay + '**.',
+    '3. Create the relay certificate and send the encrypted bundle from the Vault',
+    '   dashboard.',
     '',
     '## Self-host instead',
     '',
@@ -237,10 +238,7 @@ export function buildRelayProviderProductOperation ({
     '',
     'Cancel the recurring payment when you no longer need the service. Existing',
     'grants remain valid until they expire; revoke the certificate in the Vault',
-    'dashboard to stop new delegated bulletins immediately.',
-    '',
-    support ? 'Support: ' + httpsUrl(support) : '',
-    docs ? 'Docs: ' + httpsUrl(docs) : ''
+    'dashboard to stop new delegated bulletins immediately.'
   ].filter(Boolean).join('\n')
   return ['comment', {
     parent_author: '',
@@ -260,17 +258,8 @@ export function buildRelayProviderProductOperation ({
       tags: [RELAY_PROVIDER_TAG, 'relay', 'service'],
       banksia_vault_relay: {
         v: RELAY_PROVIDER_VERSION,
-        plan: RELAY_PROVIDER_PLAN,
         relay_account: relay,
-        ...(httpsUrl(endpoint) ? { endpoint: httpsUrl(endpoint) } : {}),
-        ...(upload ? { upload_url: upload } : {}),
-        ...(httpsUrl(support) ? { support: httpsUrl(support) } : {}),
-        ...(httpsUrl(docs) ? { docs: httpsUrl(docs) } : {}),
-        ...(cleanText(region, 40) ? { region: cleanText(region, 40) } : {}),
-        ...(relayFeatures.length ? { features: relayFeatures } : {}),
-        onboarding: onboardingMode,
-        max_blogs: max,
-        status: 1
+        status: providerStatus
       },
       app: 'banksia.io',
       format: 'markdown'

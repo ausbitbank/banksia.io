@@ -30,41 +30,29 @@
           <q-card-section>
             <h2 class="relay-settings-subtitle">Your offer</h2>
             <div class="relay-settings-grid">
-              <q-input v-model="form.title" outlined dense label="Listing title" maxlength="80" counter />
-              <q-input v-model="form.price" outlined dense label="Price" suffix="HBD" hint="Example: 3.000 HBD" />
+              <q-input v-model="form.title" outlined dense label="Listing title (optional)" maxlength="80" counter />
+              <q-input v-model="form.price" outlined dense label="Price" suffix="HBD" hint="Example: 5.000 HBD" />
               <q-select v-model="form.recurrence" :options="recurrenceOptions" outlined dense emit-value map-options label="Billing period" />
-              <q-input v-model.number="form.maxBlogs" type="number" outlined dense label="Blogs per subscription" min="1" max="100" />
             </div>
 
-            <h2 class="relay-settings-subtitle">Relay details</h2>
+            <h2 class="relay-settings-subtitle">Relay account</h2>
             <div class="relay-settings-grid">
-              <q-input v-model="form.relayAccount" outlined dense label="Relay Hive account" prefix="@" hint="Read from the listing; never enter a posting key here." />
-              <q-input v-model="form.region" outlined dense label="Region (optional)" maxlength="40" />
-              <q-select v-model="form.onboarding" :options="onboardingOptions" outlined dense emit-value map-options label="Onboarding" />
+              <q-input
+                v-model="form.relayAccount"
+                outlined
+                dense
+                label="Relay Hive account"
+                prefix="@"
+                hint="The portal, capacity, version and health are read from this account's on-chain status."
+              />
             </div>
-            <div class="relay-settings-grid">
-              <q-input v-model="form.endpoint" outlined dense label="Service URL (optional)" placeholder="https://relay.example" />
-              <q-input v-if="form.onboarding === 'upload'" v-model="form.uploadUrl" outlined dense label="Bundle upload URL" placeholder="https://relay.example/upload" />
-              <q-input v-model="form.support" outlined dense label="Support URL (optional)" placeholder="https://relay.example/support" />
-              <q-input v-model="form.docs" outlined dense label="Docs URL (optional)" placeholder="https://relay.example/docs" />
-            </div>
-
-            <q-input
-              v-model="form.featuresText"
-              type="textarea"
-              autogrow
-              outlined
-              dense
-              label="Features (one per line, up to 8)"
-              hint="Shown on the provider card and detail page."
-            />
 
             <q-banner rounded class="relay-settings-banner">
               <template #avatar><q-icon name="info" /></template>
-              The listing does not include your bundle or keys. Creators authorise
-              <strong>@{{ form.relayAccount || 'your-relay-account' }}</strong>,
-              export their encrypted bundle and hand it to you through the
-              onboarding channel you list here.
+              Start the relay and let it publish its status before listing it.
+              Creators get the upload portal, live capacity and health from
+              <strong>@{{ form.relayAccount || 'your-relay-account' }}</strong>;
+              this listing only names the account and the price.
             </q-banner>
 
             <div class="relay-settings-actions">
@@ -264,8 +252,6 @@ import { useHiveStore } from 'src/stores/hive'
 import { buildRelayProviderProductOperation } from 'src/services/vaultRelayProvider'
 import { VAULT_RELAY_REPO_URL } from 'src/config/relay'
 
-const FEATURE_LIMIT = 8
-
 export default {
   name: 'RelayProviderSettings',
   data () {
@@ -274,15 +260,7 @@ export default {
         title: 'Managed Vault relay',
         price: '5.000 HBD',
         recurrence: 730,
-        maxBlogs: 1,
-        relayAccount: '',
-        region: '',
-        onboarding: 'manual',
-        endpoint: '',
-        uploadUrl: '',
-        support: '',
-        docs: '',
-        featuresText: 'Sharded bulletins\nReader-device keys\nCertificate revocation'
+        relayAccount: ''
       },
       queued: false,
       error: '',
@@ -302,19 +280,6 @@ export default {
         { label: 'Every week', value: 168 },
         { label: 'Every year', value: 8760 }
       ]
-    },
-    onboardingOptions () {
-      return [
-        { label: 'Operator handoff', value: 'manual' },
-        { label: 'Upload portal', value: 'upload' }
-      ]
-    },
-    features () {
-      return String(this.form.featuresText || '')
-        .split('\n')
-        .map(item => item.trim())
-        .filter(Boolean)
-        .slice(0, FEATURE_LIMIT)
     },
     canPublish () {
       return Boolean(this.loggedInUser && this.form.relayAccount.trim() && this.form.price.trim())
@@ -341,18 +306,10 @@ export default {
         title: this.form.title,
         price: this.form.price,
         recurrenceHours: this.form.recurrence,
-        relayAccount: this.form.relayAccount,
-        endpoint: this.form.endpoint,
-        uploadUrl: this.form.uploadUrl,
-        support: this.form.support,
-        docs: this.form.docs,
-        region: this.form.region,
-        features: this.features,
-        onboarding: this.form.onboarding,
-        maxBlogs: this.form.maxBlogs
+        relayAccount: this.form.relayAccount
       })
       if (!operation) {
-        this.error = 'Check the price, relay account and HTTPS links before publishing.'
+        this.error = 'Check the price and relay account before publishing.'
         return
       }
       this.$hiveStore.addToQueue([this.loggedInUser, 'posting', operation])

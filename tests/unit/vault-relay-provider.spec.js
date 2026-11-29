@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   buildRelayProviderProductOperation,
   isRelayProviderAvailable,
-  parseRelayProvider,
   parseRelayAccountStatus,
+  parseRelayProvider,
   relayProviderAuthorizePath,
   relayProviderBilling,
-  relayProviderStatusLabel
+  relayProviderStatusLabel,
+  withRelayStatus
 } from '../../src/services/vaultRelayProvider'
 
 function providerPost () {
@@ -15,12 +16,7 @@ function providerPost () {
     relayAccount: 'relayco-node',
     price: '3.000 HBD',
     recurrenceHours: 730,
-    title: 'Managed Vault relay',
-    region: 'EU',
-    features: ['Sharded bulletins', 'Device keys'],
-    support: 'https://relay.example/support',
-    docs: 'https://relay.example/docs',
-    onboarding: 'manual'
+    title: 'Managed Vault relay'
   })
   expect(name).toBe('comment')
   return {
@@ -39,8 +35,21 @@ function mutate (post, change) {
   return { ...post, json_metadata: JSON.stringify(meta) }
 }
 
+const STATUS = {
+  relayAccount: 'relayco-node',
+  portal: 'https://relay.example',
+  version: '0.2.0',
+  uptimeSeconds: 60,
+  tenants: 2,
+  capacity: { maxTenants: 20, hp: 400, maxRc: 6.4e11 },
+  relays: [],
+  ok: true,
+  updatedAt: new Date().toISOString(),
+  updatedAtMs: Date.now()
+}
+
 describe('relay provider listings', () => {
-  it('parses a HOM subscription product with a relay extension', () => {
+  it('parses a minimal v2 listing that only names the relay account', () => {
     const provider = parseRelayProvider(providerPost())
     expect(provider).toMatchObject({
       author: 'relayco',
@@ -48,12 +57,12 @@ describe('relay provider listings', () => {
       recurrenceHours: 730,
       subscription: true,
       relay: {
+        v: 2,
         relayAccount: 'relayco-node',
-        region: 'EU',
-        onboarding: 'manual',
-        maxBlogs: 1,
+        onboarding: 'upload',
+        portalUrl: '',
         status: 1,
-        features: ['Sharded bulletins', 'Device keys']
+        features: []
       }
     })
     expect(relayProviderBilling(provider)).toBe('3.000 HBD every month')
@@ -68,39 +77,61 @@ describe('relay provider listings', () => {
     }))).toBeNull()
   })
 
-  it('requires an HTTPS upload URL for upload onboarding', () => {
+  it('rejects unknown extension fields, legacy presentation fields and non-subscriptions', () => {
     expect(parseRelayProvider(mutate(providerPost(), meta => {
-      meta.banksia_vault_relay.onboarding = 'upload'
+      meta.banksia_vault_relay.upload_url = 'https://relay.example'
     }))).toBeNull()
-    const provider = parseRelayProvider(mutate(providerPost(), meta => {
-      meta.banksia_vault_relay.onboarding = 'upload'
-      meta.banksia_vault_relay.upload_url = 'https://relay.example/upload'
-    }))
-    expect(provider.relay.uploadUrl).toBe('https://relay.example/upload')
-  })
+    expect(parseRelayProvider(mutate(providerPost(), meta => {
+      meta.banksia_vault_relay.features = ['One']
+    }))).toBeNull()
 
-  it('rejects unknown extension fields and non-subscription products', () => {
-    const post = providerPost()
-    const meta = JSON.parse(post.json_metadata)
-    meta.banksia_vault_relay.unknown = true
-    expect(parseRelayProvider({ ...post, json_metadata: JSON.stringify(meta) })).toBeNull()
-
-    const oneTime = JSON.parse(post.json_metadata)
+    const oneTime = JSON.parse(providerPost().json_metadata)
     oneTime.subscription = 0
-    expect(parseRelayProvider({ ...post, json_metadata: JSON.stringify(oneTime) })).toBeNull()
+    expect(parseRelayProvider({ ...providerPost(), json_metadata: JSON.stringify(oneTime) })).toBeNull()
   })
 
-  it('filters unavailable providers and builds the dashboard handoff', () => {
+  it('reads a legacy v1 listing without inventing a portal', () => {
+    const post = mutate(providerPost(), meta => {
+      meta.banksia_vault_relay = {
+        v: 1,
+        relay_account: 'relayco-node',
+        onboarding: 'manual',
+        status: 1
+      }
+    })
+    const provider = parseRelayProvider(post)
+    expect(provider.relay).toMatchObject({ v: 1, onboarding: 'manual', portalUrl: '' })
+    expect(relayProviderAuthorizePath(provider, 'alice')).toBe('')
+
+    const legacyUpload = parseRelayProvider(mutate(providerPost(), meta => {
+      meta.banksia_vault_relay = {
+        v: 1,
+        relay_account: 'relayco-node',
+        onboarding: 'upload',
+        upload_url: 'https://relay.example',
+        status: 1
+      }
+    }))
+    expect(legacyUpload.relay.portalUrl).toBe('https://relay.example')
+  })
+
+  it('filters unavailable providers and needs a published portal for the handoff', () => {
     const provider = parseRelayProvider(providerPost())
     expect(isRelayProviderAvailable(provider)).toBe(true)
+    expect(relayProviderAuthorizePath(provider, 'alice')).toBe('')
+
+    const withStatus = withRelayStatus(provider, STATUS)
+    expect(withStatus.relay.capacity).toBe(20)
+    expect(relayProviderAuthorizePath(withStatus, 'alice')).toBe(
+      '/settings/blog/vault?account=alice&relay=relayco-node' +
+      '&upload=https%3A%2F%2Frelay.example&connect=1#vault-relay-title'
+    )
+
     const paused = parseRelayProvider(mutate(providerPost(), meta => {
       meta.status = 2
       meta.banksia_vault_relay.status = 2
     }))
     expect(isRelayProviderAvailable(paused)).toBe(false)
-    expect(relayProviderAuthorizePath(provider, 'alice')).toBe(
-      '/settings/blog/vault?account=alice&relay=relayco-node&connect=1#vault-relay-title'
-    )
   })
 
   it('reads the relay status from the relay account metadata', () => {
@@ -138,27 +169,5 @@ describe('relay provider listings', () => {
     expect(relayProviderStatusLabel(status, { now: Date.parse('2026-12-08T06:05:00.000Z') }))
       .toBe('Last report 9d ago · 3/7 tenants')
     expect(parseRelayAccountStatus({ name: 'other-relay', posting_json_metadata: '{}' })).toBeNull()
-  })
-
-  it('carries the provider upload URL into the creator handoff', () => {
-    const [, operation] = buildRelayProviderProductOperation({
-      account: 'relayco',
-      relayAccount: 'relayco-node',
-      price: '3.000 HBD',
-      onboarding: 'upload',
-      uploadUrl: 'https://relay.ausbit.dev'
-    })
-    const provider = parseRelayProvider({
-      author: operation.author,
-      permlink: operation.permlink,
-      title: operation.title,
-      body: operation.body,
-      created: '2026-11-20T10:00:00',
-      json_metadata: operation.json_metadata
-    })
-    expect(relayProviderAuthorizePath(provider, 'alice')).toBe(
-      '/settings/blog/vault?account=alice&relay=relayco-node' +
-      '&upload=https%3A%2F%2Frelay.ausbit.dev&connect=1#vault-relay-title'
-    )
   })
 })

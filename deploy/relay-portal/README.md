@@ -250,15 +250,15 @@ directly.
 ## 9. Publish the provider listing
 
 In Banksia, sign in as the provider account and open
-`/settings/relay-provider`. Use:
+`/settings/relay-provider`. Enter only:
 
 - Relay account: `ausbit-relay`
-- Upload URL: `https://relay.ausbit.dev`
-- Onboarding: **Upload portal**
-- Support/docs: the real support channel and this runbook
-- Price and billing period: whatever you decide to charge
+- Price and billing period: `5.000 HBD`, monthly
 
-The listing appears at `/relays/<provider>/<permlink>` once indexed.
+The upload portal, live capacity, version and health are read from the relay
+account's published status. Publish only after the relay is running and the
+snapshot exists (step 11). The listing appears at
+`/relays/<provider>/<permlink>` once indexed.
 
 ## 10. Manual end-to-end test
 
@@ -292,10 +292,10 @@ Sign in as the provider account and open `/settings/relay-provider`:
 
 - price `5.000 HBD`, monthly
 - relay account `ausbit-relay`
-- onboarding **Upload portal**
-- service and upload URL `https://relay.ausbit.dev`
 - permlink `relay-service`
-- capacity `25` (the on-chain status reports the real RC-derived number)
+
+No URLs, feature list, onboarding mode or capacity are entered; they come from
+the relay account status.
 
 Approve the posting update and confirm the listing at
 `/relays/<provider>/relay-service`.

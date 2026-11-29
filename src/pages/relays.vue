@@ -112,9 +112,6 @@
                 </h3>
                 <p class="relays-card__author">
                   by <router-link :to="'/@' + provider.author">@{{ provider.author }}</router-link>
-                  <template v-if="provider.relay.region">
-                    <span aria-hidden="true"> · </span>{{ provider.relay.region }}
-                  </template>
                 </p>
                 <p v-if="statusFor(provider)" class="relays-card__live">
                   <span class="relays-live-dot" :class="{ 'relays-live-dot--warn': !relayHealthy(provider) }" aria-hidden="true"></span>
@@ -127,29 +124,15 @@
               </p>
             </div>
 
-            <p v-if="provider.relay.features.length" class="relays-card__features">
-              <span v-for="feature in provider.relay.features.slice(0, 3)" :key="feature">{{ feature }}</span>
-            </p>
-
             <dl class="relays-card__facts">
               <div><dt>Relay account</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
-              <div><dt>Onboarding</dt><dd>{{ onboardingLabel(provider) }}</dd></div>
-              <div><dt>Capacity</dt><dd>{{ provider.relay.maxBlogs }} blog{{ provider.relay.maxBlogs === 1 ? '' : 's' }}</dd></div>
+              <div><dt>Capacity</dt><dd>{{ providerCapacity(provider) }}</dd></div>
             </dl>
 
             <div class="relays-card__actions">
               <router-link class="relays-button relays-button--primary" :to="providerPath(provider)">
                 View relay plan
               </router-link>
-              <a
-                v-if="provider.relay.support"
-                class="relays-link"
-                :href="provider.relay.support"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Support
-              </a>
             </div>
           </article>
         </div>
@@ -451,20 +434,7 @@
   font-weight: 500;
 }
 
-.relays-card__features {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin: 0.75rem 0 0;
-}
 
-.relays-card__features span {
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--c-border);
-  border-radius: 999px;
-  color: var(--c-text-muted);
-  font-size: var(--fs-2xs);
-}
 
 .relays-card__facts {
   display: grid;
@@ -615,7 +585,8 @@ import {
   parseRelayAccountStatus,
   parseRelayProvider,
   relayProviderBilling,
-  relayProviderStatusLabel
+  relayProviderStatusLabel,
+  withRelayStatus
 } from 'src/services/vaultRelayProvider'
 import {
   estimateRelayCapacity,
@@ -746,11 +717,13 @@ export default {
       }
       const byName = new Map((accounts || []).map(account => [String(account.name || '').toLowerCase(), account]))
       const statuses = {}
-      for (const provider of this.providers) {
+      this.providers = this.providers.map(provider => {
         const account = byName.get(provider.relay.relayAccount)
         const status = parseRelayAccountStatus(account)
-        if (status) statuses[provider.author + '/' + provider.permlink] = status
-      }
+        if (!status) return provider
+        statuses[provider.author + '/' + provider.permlink] = status
+        return withRelayStatus(provider, status)
+      })
       this.statuses = statuses
     },
     async loadCapacityInputs () {
@@ -769,6 +742,11 @@ export default {
     statusLabel (provider) {
       return relayProviderStatusLabel(this.statusFor(provider))
     },
+    providerCapacity (provider) {
+      const status = this.statusFor(provider)
+      const max = status ? Number(status.capacity.maxTenants) || 0 : 0
+      return max > 0 ? max + ' blog' + (max === 1 ? '' : 's') : 'Awaiting status'
+    },
     relayHealthy (provider) {
       const status = this.statusFor(provider)
       return Boolean(status && status.ok)
@@ -785,9 +763,6 @@ export default {
     },
     cadence (provider) {
       return relayProviderBilling(provider).replace(provider.priceLabel + ' ', '')
-    },
-    onboardingLabel (provider) {
-      return provider.relay.onboarding === 'upload' ? 'Upload portal' : 'Operator handoff'
     },
     updateMeta () {
       setPageMeta({
