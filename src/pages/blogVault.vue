@@ -51,46 +51,31 @@
           You are viewing @{{ accountName }} read-only. Sign in as that account to unlock the vault or issue grants.
         </q-banner>
 
-        <q-card v-if="isOwner" flat bordered class="vault-card vault-auto">
-          <q-card-section>
-            <div class="vault-auto__head">
-              <div>
-                <h2 class="vault-section-title vault-section-title--flush">Give access automatically</h2>
-                <p class="vault-muted">
-                  While this dashboard tab is open, check payments every
-                  {{ autoIssueBatch }} seconds and queue access for new members
-                  automatically. Your vault must stay unlocked. Background tabs may
-                  be slowed down by the browser.
-                </p>
+        <section aria-labelledby="vault-next-step-title" class="vault-next">
+          <q-card flat bordered class="vault-card vault-next__card" :class="'vault-next__card--' + nextStep.tone">
+            <q-card-section>
+              <p class="vault-next__kicker">Next step</p>
+              <h2 id="vault-next-step-title" class="vault-next__title">{{ nextStep.title }}</h2>
+              <p class="vault-muted vault-next__detail">{{ nextStep.detail }}</p>
+              <p v-if="pendingStale" class="vault-next__stale" role="alert">
+                <q-icon name="schedule" size="16px" />
+                This wait is longer than usual. Act on the step above so the paying
+                member is not left locked out.
+              </p>
+              <div v-if="nextStep.action" class="vault-actions vault-next__actions">
+                <q-btn
+                  unelevated
+                  no-caps
+                  color="primary"
+                  :label="nextStep.actionLabel"
+                  :loading="nextStep.action === 'issue' && busy === 'issue'"
+                  :disable="nextStep.action === 'issue' && (!plan || busy === 'issue')"
+                  @click="runNextStep(nextStep.action)"
+                />
               </div>
-              <q-toggle
-                v-model="autoIssue"
-                color="primary"
-                label="Give access while this tab is open"
-              />
-            </div>
-            <q-select
-              v-if="autoIssue"
-              v-model="autoIssueBatch"
-              :options="autoIssueBatchOptions"
-              emit-value
-              map-options
-              dense
-              outlined
-              label="Batch window"
-              class="vault-auto__batch"
-            />
-            <p v-if="!vault" class="vault-muted vault-muted--small">
-              Unlock the vault below to start auto-issuing.
-            </p>
-            <p v-else-if="autoIssue" class="vault-muted vault-muted--small">
-              Watching for new payments. Keychain may still ask you to approve each
-              bulletin; SmartLock can sign without a prompt while unlocked.
-            </p>
-            <p v-if="autoIssueNotice" class="vault-muted vault-auto__ok" role="status">{{ autoIssueNotice }}</p>
-            <p v-if="autoIssueError" class="vault-error" role="alert">{{ autoIssueError }}</p>
-          </q-card-section>
-        </q-card>
+            </q-card-section>
+          </q-card>
+        </section>
 
         <q-banner v-if="actionNotice" rounded class="vault-banner vault-banner--ok" aria-live="polite">
           <template #avatar><q-icon name="check_circle" /></template>
@@ -100,6 +85,45 @@
           <template #avatar><q-icon name="error_outline" /></template>
           {{ actionError }}
         </q-banner>
+
+        <q-card v-if="isOwner" flat bordered class="vault-card vault-auto">
+          <q-card-section>
+            <div class="vault-auto__head">
+              <div>
+                <h2 class="vault-section-title vault-section-title--flush">Give access automatically</h2>
+                <p class="vault-muted">
+                  When it is on, this tab checks payments every
+                  {{ autoIssueBatch }} seconds and queues access for new members.
+                  It runs only while this tab stays open and the vault is unlocked
+                  on this device. Closing the tab or locking the vault pauses it.
+                </p>
+              </div>
+              <q-toggle
+                v-model="autoIssue"
+                color="primary"
+                label="Give access while this tab is open"
+              />
+            </div>
+            <p class="vault-auto__status" :class="'vault-auto__status--' + autoIssueState.tone" role="status">
+              <q-icon :name="autoIssueState.running ? 'autorenew' : 'pause_circle_outline'" size="16px" />
+              {{ autoIssueState.label }}
+            </p>
+            <p class="vault-muted vault-muted--small vault-auto__detail">{{ autoIssueState.detail }}</p>
+            <q-select
+              v-if="autoIssue"
+              v-model="autoIssueBatch"
+              :options="autoIssueBatchOptions"
+              emit-value
+              map-options
+              dense
+              outlined
+              label="Check for new payments every"
+              class="vault-auto__batch"
+            />
+            <p v-if="autoIssueNotice" class="vault-muted vault-auto__ok" role="status">{{ autoIssueNotice }}</p>
+            <p v-if="autoIssueError" class="vault-error" role="alert">{{ autoIssueError }}</p>
+          </q-card-section>
+        </q-card>
 
         <section aria-labelledby="vault-overview-title">
           <h2 id="vault-overview-title" class="vault-section-title">Overview</h2>
@@ -158,6 +182,7 @@
               </p>
               <form class="vault-inline-form" @submit.prevent="unlock">
                 <q-input
+                  ref="passphraseInput"
                   v-model="passphrase"
                   type="password"
                   outlined
@@ -180,6 +205,7 @@
           <template #avatar><q-icon name="notifications_active" /></template>
           <strong>{{ pendingCount }}</strong>
           {{ pendingCount === 1 ? 'new member needs' : 'new members need' }} access.
+          <span v-if="pendingWaitLabel" class="vault-banner__wait">The oldest has been waiting {{ pendingWaitLabel }}.</span>
           <q-btn
             flat
             no-caps
@@ -673,6 +699,88 @@
   color: var(--c-positive);
 }
 
+.vault-auto__status {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.vault-auto__status--on {
+  color: var(--c-positive);
+}
+
+.vault-auto__status--off,
+.vault-auto__status--paused {
+  color: var(--c-warning);
+}
+
+.vault-auto__status--info {
+  color: var(--c-text-muted);
+}
+
+.vault-auto__detail {
+  margin-top: 0.25rem;
+}
+
+.vault-next {
+  margin-bottom: 1rem;
+}
+
+.vault-next__card {
+  border-left: 4px solid var(--c-primary);
+}
+
+.vault-next__card--warning {
+  border-left-color: var(--c-warning);
+}
+
+.vault-next__card--ok {
+  border-left-color: var(--c-positive);
+}
+
+.vault-next__card--info {
+  border-left-color: var(--c-border);
+}
+
+.vault-next__kicker {
+  margin: 0 0 0.25rem;
+  color: var(--c-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.vault-next__title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.vault-next__detail {
+  max-width: 70ch;
+}
+
+.vault-next__stale {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  color: var(--c-warning);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.vault-next__actions {
+  margin-top: 0.8rem;
+}
+
+.vault-banner__wait {
+  margin-left: 0.3rem;
+}
+
 .vault-auto__batch {
   max-width: 220px;
   margin-top: 0.8rem;
@@ -950,6 +1058,7 @@ import {
   writeAutoIssueBatch,
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
+import { autoIssueStatus, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
 import {
   BULLETIN_MAX_BYTES,
   BULLETIN_MAX_ENTRIES,
@@ -1052,6 +1161,9 @@ export default {
       autoIssueLastAt: 0,
       autoIssueNotice: '',
       autoIssueError: '',
+      tabVisible: true,
+      clockNow: Date.now(),
+      clockTimer: null,
       relayAccount: '',
       relayPublicKey: '',
       relayPassphrase: '',
@@ -1161,6 +1273,43 @@ export default {
     pendingCount () {
       return this.rows.filter(row => row.pending).length
     },
+    pendingWait () {
+      // A near-expiry renewal still has a current grant, so it is not a member
+      // waiting at the door. Only rows with a missing or expired grant count as
+      // a wait; those are the ones where the oldest payment is meaningful.
+      const waiting = this.rows.filter(row => row.pending && row.grantStatus !== 'valid')
+      return pendingWaitSummary(waiting, { now: this.clockNow })
+    },
+    pendingWaitLabel () {
+      return this.pendingWait.count ? this.pendingWait.label : ''
+    },
+    pendingStale () {
+      return Boolean(this.pendingCount && this.pendingWait.stale)
+    },
+    nextStep () {
+      return nextStepFor({
+        configured: this.configured,
+        isOwner: this.isOwner,
+        hasVault: Boolean(this.vault),
+        hasPlan: Boolean(this.plan),
+        pendingCount: this.pendingCount,
+        subscriberCount: this.rows.length,
+        oldestPendingMs: this.pendingWait.oldestMs,
+        autoIssue: this.autoIssue,
+        batchSeconds: this.autoIssueBatch
+      })
+    },
+    autoIssueState () {
+      return autoIssueStatus({
+        enabled: this.autoIssue,
+        isOwner: this.isOwner,
+        hasVault: Boolean(this.vault),
+        hasPlan: Boolean(this.plan),
+        pendingCount: this.pendingCount,
+        batchSeconds: this.autoIssueBatch,
+        visible: this.tabVisible
+      })
+    },
     recurrencePhrase () {
       return this.plan ? vaultRecurrencePhrase(this.plan.recurrence) : 'each period'
     },
@@ -1215,15 +1364,23 @@ export default {
     this.autoIssue = readAutoIssuePreference(this.accountName)
     this.autoIssueBatch = readAutoIssueBatch(this.accountName)
     this.updateMeta()
+    this.tabVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden'
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVaultVisibility)
     if (!this.loggedInUser) {
       this.loading = false
       return
     }
+    // Waiting-time labels age while the tab is open, so refresh the clock once
+    // a minute without re-reading the chain.
+    if (typeof window !== 'undefined') {
+      this.clockTimer = window.setInterval(() => { this.clockNow = Date.now() }, 60000)
+    }
     this.load()
   },
   beforeUnmount () {
     this.stopAutoIssue()
+    if (this.clockTimer && typeof window !== 'undefined') window.clearInterval(this.clockTimer)
+    this.clockTimer = null
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVaultVisibility)
   },
   watch: {
@@ -1527,6 +1684,7 @@ export default {
         : base
     },
     onVaultVisibility () {
+      if (typeof document !== 'undefined') this.tabVisible = document.visibilityState !== 'hidden'
       this.startAutoIssue()
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') this.autoIssueTick()
     },
@@ -1575,6 +1733,19 @@ export default {
     async issuePending (options = {}) {
       this.selected = this.rows.filter(row => row.pending).map(row => row.readerKey)
       return this.issueGrants(options)
+    },
+    runNextStep (action) {
+      if (action === 'issue') return this.issuePending()
+      if (action === 'share') return this.copyText(this.membershipPageUrl)
+      if (action === 'settings') return this.$router.push(this.setupPath)
+      if (action === 'unlock') {
+        const target = typeof document !== 'undefined' ? document.getElementById('vault-unlock-title') : null
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+        const input = this.$refs.passphraseInput
+        if (input && typeof input.focus === 'function') input.focus()
+      }
     },
     selectForReissue (row) {
       if (!this.selected.includes(row.readerKey)) this.selected.push(row.readerKey)
