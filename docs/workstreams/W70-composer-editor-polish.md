@@ -65,7 +65,7 @@ changes:
 - `tests/unit/markdown-editor.spec.js` — heading extraction and code-fence
   handling.
 - `e2e/actions.spec.js` — emoji insertion and outline jump.
-- `public/statics/material-icons-subset.woff2`, `src/data/material-icons.json` —
+- `src/assets/material-icons-subset.woff2`, `src/data/material-icons.json` —
   regenerated subset with `toc`.
 
 ## Verification

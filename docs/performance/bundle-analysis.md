@@ -182,7 +182,9 @@ remaining legacy weight without changing app behaviour.
   ligatures are referenced. `bun run icons:subset` regenerates a 20.5 KB subset
   (**−84%**), and `tests/unit/icon-font.spec.js` fails if a new icon is added
   without regenerating it. The font is self-hosted from
-  `public/statics/material-icons-subset.woff2`.
+  `src/assets/material-icons-subset.woff2`, imported through CSS so Vite emits
+  a content-hashed URL and a regenerated font cannot be masked by the previous
+  week-long asset cache.
 - **`@quasar/extras` removed.** The 36 MB package was only supplying the full
   icon font and nine Animate.css transitions. The font is subset above and the
   transitions are vendored in `src/css/animations.css`, dropping the dependency

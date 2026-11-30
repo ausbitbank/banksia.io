@@ -13,7 +13,7 @@ describe('Material Icons subset', () => {
   })
 
   it('keeps the generated font small', () => {
-    const bytes = statSync('public/statics/material-icons-subset.woff2').size
+    const bytes = statSync('src/assets/material-icons-subset.woff2').size
     expect(bytes).toBeLessThan(40 * 1024)
   })
 })

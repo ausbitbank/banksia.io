@@ -33,7 +33,10 @@ const ROOT = process.cwd()
 // Vendored from @quasar/extras so the app no longer depends on the 36 MB
 // package at runtime or build time. See material-icons-LICENSE.txt.
 const SOURCE_FONT = join(ROOT, 'scripts/assets/material-icons-full.woff2')
-const OUTPUT_FONT = join(ROOT, 'public/statics/material-icons-subset.woff2')
+// Keep the font inside src so Vite fingerprints its URL. A public/ path is
+// served with a long cache lifetime and would keep serving stale glyphs after
+// a regeneration.
+const OUTPUT_FONT = join(ROOT, 'src/assets/material-icons-subset.woff2')
 const MANIFEST = join(ROOT, 'src/data/material-icons.json')
 
 const work = mkdtempSync(join(tmpdir(), 'hive-icons-'))

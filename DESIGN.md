@@ -190,7 +190,7 @@ A cold, low-chroma slate world where saturation is a signal, not an atmosphere.
 **Display Font:** Roboto (with Helvetica Neue, Helvetica, Arial, sans-serif)
 **Body Font:** Roboto (self-hosted Latin + Latin Extended woff2, `font-display: optional`)
 **Label/Mono Font:** `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace`
-**Icon Font:** Material Icons (subset at `statics/material-icons-subset.woff2`, declared in `material-icons.scss`). Icons are decorative by default and carry `aria-hidden`; the accessible name lives on the control.
+**Icon Font:** Material Icons (subset at `src/assets/material-icons-subset.woff2`, declared in `material-icons.scss` and fingerprint-built by Vite). Icons are decorative by default and carry `aria-hidden`; the accessible name lives on the control.
 
 **Character:** One family, tightly tuned. Roboto carries every role, and hierarchy comes from size, weight and tracking rather than a second typeface. The result reads as a tool, not a magazine — the mono stack is the only visible seam, and it appears exactly where machine data begins.
 

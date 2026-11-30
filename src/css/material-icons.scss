@@ -1,12 +1,17 @@
 // Material Icons, subset to the glyphs this app uses. The full font is
 // ~128 KB; this build is ~21 KB and is regenerated with `bun run icons:subset`.
 // License: scripts/assets/material-icons-LICENSE.txt (Apache-2.0).
+//
+// Import the font from src so Vite fingerprints the URL with a content hash.
+// A stable /statics URL was cached for a week, so a regenerated font (for
+// example when a new icon was added) kept serving old glyphs and missing
+// ligatures spilled out of their icon boxes.
 @font-face {
   font-family: 'Material Icons';
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url('/statics/material-icons-subset.woff2') format('woff2');
+  src: url('../assets/material-icons-subset.woff2') format('woff2');
 }
 
 .material-icons {
@@ -20,6 +25,9 @@
   word-wrap: normal;
   white-space: nowrap;
   direction: ltr;
+  /* A missing ligature renders the raw name at full text width. Clip it to the
+     icon box instead of letting it overflow the surrounding control. */
+  overflow: hidden;
 
   /* Support for all WebKit browsers. */
   -webkit-font-smoothing: antialiased;
