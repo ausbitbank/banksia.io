@@ -96,6 +96,14 @@ describe('proxied image URLs', () => {
     expect(rewriteProxiedImageUrl(url, 'hive')).toMatch(/^https:\/\/images\.hive\.blog\/p\//)
   })
 
+  it('loads first-party files.banksia.io sources directly in every mode', () => {
+    const source = 'https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png'
+    const input = proxied(source)
+    expect(rewriteProxiedImageUrl(input, 'hive')).toBe(source)
+    expect(rewriteProxiedImageUrl(input, 'ecency')).toBe(source)
+    expect(rewriteProxiedImageUrl(input, 'direct')).toBe(source)
+  })
+
   it('loads GitHub raw sources directly because the Hive host cannot fetch them', () => {
     const source = 'https://raw.githubusercontent.com/ausbitbank/banksia.io/master/docs/screenshots/devlog/2026-11-27-devlog/01-about-mark.png'
     expect(rewriteProxiedImageUrl(proxied(source), 'hive')).toBe(source)
@@ -148,6 +156,12 @@ describe('resizeImageUrl', () => {
     expect(resizeImageUrl(PROXIED, 480, 0, 'hive'))
       .toBe('https://images.hive.blog/p/' + HASH + '?format=match&mode=fit&width=800')
   })
+
+  it('loads first-party card images directly in every mode', () => {
+    const url = 'https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png'
+    expect(resizeImageUrl(url, 480, 0, 'hive')).toBe(url)
+    expect(resizeImageUrl(url, 480, 0, 'ecency')).toBe(url)
+  })
 })
 
 describe('shortFormImageUrl', () => {
@@ -161,5 +175,11 @@ describe('shortFormImageUrl', () => {
   it('keeps hosts that already serve sized assets', () => {
     const url = 'https://files.peakd.com/file/peakd-hive/alice/photo.png'
     expect(shortFormImageUrl(url, 600, 800, 'hive')).toBe(url)
+  })
+
+  it('loads first-party gallery images directly in every mode', () => {
+    const url = 'https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png'
+    expect(shortFormImageUrl(url, 900, 560, 'hive')).toBe(url)
+    expect(shortFormImageUrl(url, 900, 560, 'ecency')).toBe(url)
   })
 })

@@ -53,3 +53,8 @@ producing a broken URL.
 The preference is local to the device and does not change the author's
 metadata or any on-chain data. A host outage still degrades images; the direct
 mode is the escape hatch and is clearly labelled as slower/unoptimised.
+
+First-party assets on `files.banksia.io` are never proxied: they load directly
+in every mode, because the origin is ours and a third-party resizer adds a
+dependency without a privacy benefit. GitHub raw keeps its Hive-only fallback
+because the Hive image host cannot fetch it.

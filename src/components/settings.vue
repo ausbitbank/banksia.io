@@ -92,7 +92,7 @@
           <q-icon name="image" size="18px" color="teal" aria-hidden="true" />
           <div>
             <h3 id="settings-images-title" class="settings-section__title">Images</h3>
-            <p class="settings-section__hint">Choose which server resizes post, card and gallery images. Direct loads the original file with no proxy.</p>
+            <p class="settings-section__hint">Choose which server resizes post, card and gallery images. Direct loads the original file with no proxy. Images from files.banksia.io always load directly.</p>
           </div>
         </div>
         <q-option-group

@@ -6,6 +6,7 @@ import { DEFAULT_IMAGE_PROXY, setImageProxyMode } from '../../src/services/image
 const BODY = '![photo](https://files.peakd.com/file/peakd-hive/alice/photo.jpg)'
 const RAW_GITHUB_BODY = '![about](https://raw.githubusercontent.com/ausbitbank/banksia.io/master/docs/screenshots/devlog/2026-11-27-devlog/01-about-mark.png)'
 const UNKNOWN_HOST_BODY = '![photo](https://cdn.example.com/photo.png)'
+const FIRST_PARTY_BODY = '![shot](https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png)'
 
 async function renderBody (body) {
   const wrapper = mount(Render, {
@@ -36,6 +37,15 @@ describe('render image proxy', () => {
     const html = wrapper.html()
     expect(html).toContain('https://raw.githubusercontent.com/ausbitbank/banksia.io/')
     expect(html).not.toContain('images.hive.blog/p/')
+  })
+
+  it('loads first-party files.banksia.io images directly, even on Ecency', async () => {
+    setImageProxyMode('ecency')
+    const wrapper = await renderBody(FIRST_PARTY_BODY)
+    const html = wrapper.html()
+    expect(html).toContain('https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png')
+    expect(html).not.toContain('/p/')
+    expect(html).not.toContain('<source')
   })
 
   it('keeps other unknown hosts on the Hive proxy', async () => {

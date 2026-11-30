@@ -50,8 +50,16 @@ export const PROXY_SOURCE_HOSTS = [
   'images.3speak.tv'
 ]
 
-// The one non-Hive source we deliberately load directly: GitHub raw URLs are
-// used by the devlog pipeline and the Hive image host returns 403 for them.
+// First-party asset hosts we never proxy, whichever server the reader picked.
+// The origin is ours, so a third-party resizer adds a dependency without the
+// privacy benefit that keeps other unknown hosts behind the proxy.
+export const DIRECT_SOURCE_HOSTS = new Set([
+  'files.banksia.io'
+])
+
+// The one non-Hive source we deliberately load directly under the Hive proxy:
+// GitHub raw URLs are used by the devlog pipeline and the Hive image host
+// returns 403 for them.
 export const DIRECT_FALLBACK_HOSTS = new Set([
   'raw.githubusercontent.com'
 ])
@@ -100,6 +108,12 @@ function parseUrl (url) {
   } catch {
     return null
   }
+}
+
+/** True when `url` points at one of our own hosts, which are never proxied. */
+export function isDirectSourceUrl (url) {
+  const parsed = parseUrl(url)
+  return Boolean(parsed && DIRECT_SOURCE_HOSTS.has(parsed.hostname))
 }
 
 function proxiedParts (url) {
@@ -174,6 +188,7 @@ function retargetProxied (url, mode) {
 /**
  * Rewrite one image URL for the selected mode.
  *
+ * - first-party sources load directly in every mode
  * - proxied transform URLs keep their hash and move to the chosen proxy host
  * - direct mode decodes back to the original source URL
  * - non-proxied URLs are returned unchanged
@@ -182,14 +197,16 @@ export function rewriteProxiedImageUrl (url, mode = currentMode) {
   if (typeof url !== 'string' || !url) return url
   if (!isProxiedImageUrl(url)) return url
   const normalized = normalizeImageProxyMode(mode)
-  if (normalized === IMAGE_PROXY_DIRECT) return decodeProxiedImageUrl(url)
   const decoded = decodeProxiedImageUrl(url)
+  // Our own asset host is never proxied, whichever server the reader picked.
+  if (decoded !== url && isDirectSourceUrl(decoded)) return decoded
+  if (normalized === IMAGE_PROXY_DIRECT) return decoded
   if (normalized === IMAGE_PROXY_HIVE && decoded !== url) {
     const source = parseUrl(decoded)
     // The Hive image host returns 403 for query-string sources. Load those
     // from the origin rather than replacing a working image with a broken
-    // proxy. GitHub raw is the one unknown host we load directly; every other
-    // unknown host stays proxied so its origin does not see the reader's IP.
+    // proxy. GitHub raw is the deliberate exception; every other unknown host
+    // stays proxied so its origin does not see the reader's IP.
     if (!source) return decoded
     // Query-string sources are refused by the Hive image host. Only load them
     // directly for known Hive image hosts (or the deliberate GitHub fallback);
@@ -224,8 +241,8 @@ function imageSize (width, height) {
 }
 
 /**
- * Card/cover image URL. Only known Hive image hosts are proxied; unknown hosts
- * keep loading directly.
+ * Card/cover image URL. Hosts are proxied so a feed does not leak the reader's
+ * IP; first-party assets and already-sized avatars load directly.
  */
 export function resizeImageUrl (url, width, height = 0, mode = currentMode) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return url
@@ -234,6 +251,8 @@ export function resizeImageUrl (url, width, height = 0, mode = currentMode) {
   if (normalized === IMAGE_PROXY_DIRECT) return url
   const parsed = parseUrl(url)
   if (!parsed) return url
+  // Our own assets load as-is; the proxy cannot add anything they lack.
+  if (DIRECT_SOURCE_HOSTS.has(parsed.hostname)) return url
   // Avatars already come at the requested size and the Hive host refuses to
   // chain-proxy them.
   if (parsed.pathname.startsWith('/u/')) return url
@@ -249,7 +268,8 @@ export function shortFormImageUrl (url, width, height = 0, mode = currentMode) {
   if (isProxiedImageUrl(url)) return rewriteProxiedImageUrl(url, normalized)
   if (normalized === IMAGE_PROXY_DIRECT) return url
   const parsed = parseUrl(url)
-  if (!parsed || SHORT_FORM_DIRECT_HOSTS.includes(parsed.hostname)) return url
+  if (!parsed || DIRECT_SOURCE_HOSTS.has(parsed.hostname)) return url
+  if (SHORT_FORM_DIRECT_HOSTS.includes(parsed.hostname)) return url
   if (normalized === IMAGE_PROXY_HIVE && parsed.search) return url
   return imageProxyBase(normalized) + '/' + imageSize(width, height) + '/' + url
 }

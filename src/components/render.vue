@@ -18,6 +18,7 @@ import {
   getImageProxyMode,
   IMAGE_PROXY_DIRECT,
   IMAGE_PROXY_HIVE,
+  isDirectSourceUrl,
   isProxiedImageUrl,
   normalizeImageProxyMode,
   rewriteProxiedImageUrl,
@@ -175,7 +176,11 @@ function applyImageProxy (node) {
   if (!hasProxiedCandidate(node)) return
 
   if (node.tagName === 'SOURCE') {
-    if (mode === IMAGE_PROXY_HIVE || mode === IMAGE_PROXY_DIRECT) {
+    // First-party images never use a proxied variant, even on Ecency.
+    const srcset = node.getAttribute('srcset') || node.getAttribute('src') || ''
+    const first = srcset.split(',').map(entry => entry.trim().split(/\s+/)[0]).find(Boolean) || ''
+    if (mode === IMAGE_PROXY_HIVE || mode === IMAGE_PROXY_DIRECT ||
+        isDirectSourceUrl(decodeProxiedImageUrl(first))) {
       node.remove()
       return
     }
