@@ -86,7 +86,7 @@
           </q-card-section>
         </q-card>
 
-        <q-card flat bordered class="subscribe-card">
+        <q-card v-if="!queued" flat bordered class="subscribe-card">
           <q-card-section>
             <h2 class="subscribe-subtitle">Choose how to pay</h2>
 
@@ -203,6 +203,10 @@
               Most access arrives within a minute. If the writer is offline, it can take
               longer — you can close this page and check
               <router-link to="/subscriptions">your subscriptions</router-link> later.
+            </p>
+            <p v-if="queued" class="subscribe-muted subscribe-queued-summary">
+              {{ paymentMode === 'once' ? 'One-time payment' : 'Recurring payment' }} of
+              {{ plan.priceLabel }} to @{{ plan.author }}.
             </p>
             <p v-if="pollError" class="subscribe-error" role="alert">{{ pollError }}</p>
             <div class="subscribe-actions">
@@ -786,6 +790,9 @@ export default {
       plan: null,
       readerKey: null,
       keyError: '',
+      keyLoading: false,
+      keyRequest: 0,
+      paidRkt: '',
       paymentMode: 'recurring',
       accepted: false,
       queued: false,
@@ -874,7 +881,15 @@ export default {
       return this.returnTo || this.productPath
     },
     canSubscribe () {
-      return Boolean(this.loggedInUser && this.plan && this.readerKey && this.accepted && !this.queued)
+      return Boolean(
+        this.loggedInUser &&
+        this.plan &&
+        this.readerKey &&
+        !this.keyLoading &&
+        (!this.readerKey.account || this.readerKey.account === this.loggedInUser) &&
+        this.accepted &&
+        !this.queued
+      )
     },
     memoPreview () {
       return this.operation ? this.operation[1].memo : ''
@@ -940,21 +955,35 @@ export default {
       }
     },
     async ensureKey () {
+      const account = this.loggedInUser
+      const token = ++this.keyRequest
       this.keyError = ''
+      this.keyLoading = true
       try {
         const module = await loadOptionalModule(READER_KEY_MODULES, '../services/vaultReaderKey.js')
         if (!module || typeof module.ensureReaderKey !== 'function') {
           throw new Error('The reader key module is not available in this build.')
         }
-        const key = await module.ensureReaderKey(this.blog, { account: this.loggedInUser })
+        const key = await module.ensureReaderKey(this.blog, { account })
+        // A login change while the key was loading started a newer request. The
+        // old result must not replace the key for the new account.
+        if (token !== this.keyRequest || account !== this.loggedInUser) return
         if (!key || !key.publicKeyB64) throw new Error('A reader key could not be created.')
         const rkt = key.rkt || await readerKeyThumbprint(key.publicKeyB64)
-        this.readerKey = { publicKeyB64: key.publicKeyB64, privateKey: key.privateKey, rkt }
+        this.readerKey = {
+          publicKeyB64: key.publicKeyB64,
+          privateKey: key.privateKey,
+          rkt,
+          account: key.account || account
+        }
       } catch (error) {
+        if (token !== this.keyRequest || account !== this.loggedInUser) return
         this.readerKey = null
         this.keyError = 'This browser could not create the private key that unlocks members-only posts. ' +
           'Try a current Chrome, Firefox, Edge or Safari with site storage enabled, then reload this page.' +
           (error && error.message ? ' (' + error.message + ')' : '')
+      } finally {
+        if (token === this.keyRequest) this.keyLoading = false
       }
     },
     syncQuery (parsed) {
@@ -969,10 +998,12 @@ export default {
     pay () {
       this.operationError = ''
       if (!this.canSubscribe) return
+      const readerKey = this.readerKey.publicKeyB64
+      const paidRkt = this.readerKey.rkt
       const result = buildSubscribeOperation({
         user: this.loggedInUser,
         plan: this.plan,
-        readerKey: this.readerKey.publicKeyB64,
+        readerKey,
         sub: newSubscriptionId(),
         oneTime: this.paymentMode === 'once'
       })
@@ -980,6 +1011,10 @@ export default {
         this.operationError = 'The payment could not be prepared. Check your login and try again.'
         return
       }
+      // Poll for the exact key that was put in the memo. The reader key can be
+      // replaced after a login change, and polling the current key would then
+      // wait for a grant that was never requested.
+      this.paidRkt = paidRkt
       this.operation = result.operation
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', result.operation])
       this.queued = true
@@ -1041,7 +1076,8 @@ export default {
       if (this.queued && !this.granted && !this.checking) this.checkBulletin()
     },
     async checkBulletin () {
-      if (this.checking || !this.plan || !this.readerKey) return
+      const rkt = this.paidRkt || (this.readerKey && this.readerKey.rkt)
+      if (this.checking || !this.plan || !rkt) return
       this.checking = true
       this.pollError = ''
       try {
@@ -1062,13 +1098,13 @@ export default {
           this.pollError = 'Your access could not be verified yet. This page will retry automatically.'
           return
         }
-        const merged = await this.entriesViaUnlockModule(bulletin)
+        const merged = await this.entriesViaUnlockModule(bulletin, rkt)
         if (!merged) {
           this.pollError = 'Your access could not be checked yet. This page will retry automatically.'
           return
         }
         const entry = Array.isArray(merged.entries)
-          ? merged.entries.find(item => item && item.rkt === this.readerKey.rkt)
+          ? merged.entries.find(item => item && item.rkt === rkt)
           : null
         if (entry && Number.isFinite(Date.parse(entry.expires)) && Date.parse(entry.expires) > Date.now()) {
           this.granted = true
@@ -1082,13 +1118,13 @@ export default {
       }
     },
     /** Merge v1 parts or the reader's v2 shard before looking for the grant. */
-    async entriesViaUnlockModule (bulletin) {
+    async entriesViaUnlockModule (bulletin, rkt) {
       const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vaultUnlock.js')
       if (!module || typeof module.loadBulletinEntries !== 'function') return bulletin
       try {
         return await module.loadBulletinEntries({
           bulletin,
-          readerRkt: this.readerKey && this.readerKey.rkt ? this.readerKey.rkt : ''
+          readerRkt: rkt || ''
         })
       } catch {
         return null

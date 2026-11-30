@@ -25,6 +25,7 @@ import {
 } from './vaultPayload'
 import { decryptPayload, encryptPayload, sha256Base64Url, sha256Hex } from './vaultCrypto'
 import { creatorContentKey, currentVaultKid } from './vaultSession'
+import { vaultRecurrenceLabel } from './vaultPayments'
 
 const MODES = new Set(['section', 'post'])
 const PAYWALL_BODY_MAX = 240
@@ -162,7 +163,7 @@ export function buildVaultPaywall (settings) {
   else benefits.push('New members-only posts while subscribed')
   if (source.watermark) benefits.push('Watermarked copy for each member')
   if (typeof source.price === 'string' && source.price.trim()) {
-    benefits.push(source.price.trim() + ' per month, cancel anytime')
+    benefits.push(source.price.trim() + ' per ' + vaultRecurrenceLabel(source.recurrence) + ', cancel anytime')
   }
   benefits.push('Read in your browser with keys you hold')
   benefits.push('Cancel anytime with a Hive recurring transfer')

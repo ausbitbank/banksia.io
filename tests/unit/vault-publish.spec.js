@@ -154,8 +154,14 @@ describe('buildVaultPaywall', () => {
     expect(paywall.benefits.length).toBeGreaterThan(0)
     expect(paywall.benefits.length).toBeLessThanOrEqual(6)
     expect(paywall.benefits.every(item => item.length <= 80)).toBe(true)
-    expect(paywall.benefits.join(' ')).toContain('5.000 HBD')
+    expect(paywall.benefits.join(' ')).toContain('5.000 HBD per month')
     expect(paywall.benefits.join(' ')).toMatch(/archive/i)
+  })
+
+  it('reads the cadence from the plan recurrence instead of hard-coding a month', () => {
+    const paywall = buildVaultPaywall({ ...SETTINGS, recurrence: 168 })
+    expect(paywall.benefits.join(' ')).toContain('5.000 HBD per week')
+    expect(paywall.benefits.join(' ')).not.toContain('per month')
   })
 
   it('falls back to a neutral blog label without a product', () => {

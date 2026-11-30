@@ -10,6 +10,7 @@ export default {
     return {
       input: this.username,
       usernameSuggestions: [],
+      filterToken: 0,
       badActors: badActorList
     }
   },
@@ -21,19 +22,32 @@ export default {
   },
   methods: {
     filterFn (val, update, _abort) {
-      update(() => {
-        this.searchHiveUsernames(val)
-      })
-    },
-    abortFilterFn () {
-    },
-    searchHiveUsernames (val) {
-      if (val.length < 2) {
+      const query = String(val || '').trim()
+      const token = ++this.filterToken
+      if (query.length < 2) {
+        update(() => { this.usernameSuggestions = [] })
         return
       }
-      const partialusername = val.toLowerCase()
-      this.$hive.api.lookupAccountsAsync(partialusername, 20)
-        .then(data => { this.usernameSuggestions = data.filter(el => { return this.badActors.indexOf(el) === -1 }) })
+      this.searchHiveUsernames(query)
+        .then(rows => {
+          if (token !== this.filterToken) return
+          update(() => { this.usernameSuggestions = rows })
+        })
+        .catch(() => {
+          if (token !== this.filterToken) return
+          update(() => { this.usernameSuggestions = [] })
+        })
+    },
+    abortFilterFn () {
+      this.filterToken += 1
+    },
+    async searchHiveUsernames (val) {
+      const partialusername = String(val || '').toLowerCase()
+      if (partialusername.length < 2) return []
+      const data = await this.$hive.api.lookupAccountsAsync(partialusername, 20)
+      return Array.isArray(data)
+        ? data.filter(el => this.badActors.indexOf(el) === -1)
+        : []
     },
     onUpdate (val) {
       this.input = val

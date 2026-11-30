@@ -705,6 +705,13 @@ test('subscribe queues exactly one active recurrent transfer with the public rea
   await expect(payButton).toBeEnabled()
   await payButton.click()
 
+  // The payment form is consumed once the operation is queued. Leaving the
+  // acknowledgement checkbox live let its visual state drift from the payment
+  // that was actually approved.
+  await expect(page.locator('.subscribe-terms')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Choose how to pay' })).toHaveCount(0)
+  await expect(page.locator('.subscribe-queued-summary')).toContainText('Recurring payment')
+
   const queue = await readQueue(page)
   expect(queue.items).toHaveLength(1)
   const [owner, authority, operation] = queue.items[0]

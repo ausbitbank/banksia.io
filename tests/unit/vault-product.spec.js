@@ -210,9 +210,12 @@ describe('parseVaultProduct', () => {
     expect(parseVaultProduct(postFrom({ content_type: 'article' }))).toBeNull()
     expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), currency: 'HIVE:HIVE' }))).toBeNull()
     expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), price: 0 }))).toBeNull()
+    expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), price: 5.0005 }))).toBeNull()
     expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), status: 9 }))).toBeNull()
     expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), subscription: 0 }))).toBeNull()
     expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), subscription_recurrence: 12 }))).toBeNull()
+    expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), subscription_recurrence: 730.5 }))).toBeNull()
+    expect(parseVaultProduct(postFrom({ ...buildVaultProductMetadata(SETTINGS), subscription_recurrence: 9000 }))).toBeNull()
     expect(parseVaultProduct(null)).toBeNull()
   })
 

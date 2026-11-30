@@ -188,19 +188,37 @@ export async function resolveBulletin ({
   const pointer = settings && isPlainObject(settings.bulletin) ? settings.bulletin : null
 
   const candidates = []
-  const seen = new Set()
+  const candidateId = candidate => normalizeAccount(candidate.pointer && candidate.pointer.author) + '/' +
+    String(candidate.pointer && candidate.pointer.permlink || '')
+  const isNewer = (candidate, existing) => {
+    if (candidate.bulletin.period !== existing.bulletin.period) {
+      return candidate.bulletin.period > existing.bulletin.period
+    }
+    const sequence = Number(candidate.bulletin.seq) - Number(existing.bulletin.seq)
+    if (sequence !== 0) return sequence > 0
+    // An in-place edit normally bumps seq; if it did not, prefer the later
+    // signed issue time over whichever copy happened to be read first.
+    return Date.parse(candidate.bulletin.issued || '') > Date.parse(existing.bulletin.issued || '')
+  }
   const addCandidate = candidate => {
     if (!candidate) return
-    const id = normalizeAccount(candidate.pointer && candidate.pointer.author) + '/' +
-      String(candidate.pointer && candidate.pointer.permlink || '')
-    if (seen.has(id)) return
-    seen.add(id)
+    const id = candidateId(candidate)
+    // A bulletin comment can be edited in place. The pointer post may come from
+    // the post cache while the container reply is fresh (or vice versa); keep
+    // the newer version instead of letting whichever was read first win.
+    const index = candidates.findIndex(item => candidateId(item) === id)
+    if (index !== -1) {
+      if (isNewer(candidate, candidates[index])) candidates[index] = candidate
+      return
+    }
     candidates.push(candidate)
   }
 
   if (pointer && pointer.author && pointer.permlink) {
     try {
-      const post = await fetchPost(pointer.author, pointer.permlink)
+      // `force` must reach the post read too: the pointer can be an edited
+      // comment, and a cached copy would otherwise shadow the fresh reply.
+      const post = await fetchPost(pointer.author, pointer.permlink, force ? { force: true } : undefined)
       addCandidate(parsePostBulletin(post, name, { author: pointer.author, permlink: pointer.permlink }, { allowRelay }))
     } catch {
       // The container replies below are the fallback.
@@ -550,17 +568,21 @@ export async function loadBulletinParts ({
   if (!Array.isArray(bulletin.parts) || bulletin.parts.length === 0) return bulletin
   const blog = normalizeBlog(bulletin.blog)
   if (!blog) return null
+  // A delegated relay authors the manifest and its parts; a self-signed
+  // creator bulletin authors both under the blog account. Fetch from the
+  // signer so relay parts are not rejected as the wrong author.
+  const partAuthor = normalizeBlog(bulletin.signer) || blog
   const entries = []
   for (let index = 0; index < bulletin.parts.length; index++) {
     const descriptor = bulletin.parts[index]
     if (!isPlainObject(descriptor) || typeof descriptor.permlink !== 'string') return null
     let post
     try {
-      post = await fetchPost(blog, descriptor.permlink)
+      post = await fetchPost(partAuthor, descriptor.permlink)
     } catch {
       return null
     }
-    if (!post || String(post.author || '').toLowerCase() !== blog) return null
+    if (!post || String(post.author || '').toLowerCase() !== partAuthor) return null
     let root = post.json_metadata
     if (typeof root === 'string') {
       try { root = JSON.parse(root) } catch { return null }

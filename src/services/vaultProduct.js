@@ -328,10 +328,15 @@ export function parseVaultProduct (postOrMetadata) {
   if (String(meta.currency || '').toUpperCase() !== 'HIVE:HBD') return null
   const price = Number(meta.price)
   if (!Number.isFinite(price) || price <= 0) return null
+  // Hive amounts have exactly three decimals. Reject a value that would need
+  // rounding so the displayed plan and the relay's exact chain label agree.
+  const milli = price * 1000
+  if (Math.abs(milli - Math.round(milli)) > 1e-6) return null
   const status = meta.status === undefined ? 1 : Number(meta.status)
   if (!STATUSES.includes(status)) return null
   const recurrenceHours = Number(meta.subscription_recurrence)
-  if (!hasSubscription(meta.subscription) || !Number.isFinite(recurrenceHours) || recurrenceHours < 24) {
+  if (!hasSubscription(meta.subscription) || !Number.isInteger(recurrenceHours) ||
+    recurrenceHours < 24 || recurrenceHours > 8760) {
     return null
   }
 

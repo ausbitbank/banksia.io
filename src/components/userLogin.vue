@@ -1087,10 +1087,28 @@ export default {
       })
     },
     async checkLoginKeychain (user) {
-      const { success, msg, cancel, notInstalled, notActive } = await keychain(window, 'requestSignBuffer', user, 'banksia.io login for ' + user, 'Posting')
+      const account = String(user || '').trim()
+      if (!account) return
+      // The extension injects into the page asynchronously. Without this short
+      // wait, the first click after opening the menu can race the injection and
+      // be dropped, forcing the reader to click the same account again.
+      if (typeof window !== 'undefined' && !window.hive_keychain) {
+        const started = Date.now()
+        while (!window.hive_keychain && Date.now() - started < 500) {
+          await new Promise(resolve => setTimeout(resolve, 50))
+        }
+      }
+      let result
+      try {
+        result = await keychain(window, 'requestSignBuffer', account, 'banksia.io login for ' + account, 'Posting')
+      } catch (error) {
+        console.error('Hive Keychain login failed', error)
+        return
+      }
+      const { success, msg, cancel, notInstalled, notActive } = result
       if (success) {
-        this.loggedInUser = user
-        this.$q.sessionStorage.set('loggedInUser', user)
+        this.loggedInUser = account
+        this.$q.sessionStorage.set('loggedInUser', account)
         this.loginType = 'keychain'
         if (this.rememberLogin) {
           if (!this.savedUsers.includes(this.loggedInUser)) {

@@ -47,7 +47,11 @@ function voteCount (reply) {
 }
 
 function createdMs (reply) {
-  const value = Date.parse(String(reply && (reply.created || reply.last_update) || ''))
+  const text = String(reply && (reply.created || reply.last_update) || '').trim()
+  if (!text) return 0
+  // Hive returns zone-less UTC timestamps. Without the explicit Z, Date.parse
+  // applies the host timezone and shifts the cleanup grace window.
+  const value = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
   return Number.isFinite(value) ? value : 0
 }
 

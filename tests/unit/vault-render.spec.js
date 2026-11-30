@@ -181,6 +181,41 @@ describe('resolveBulletin', () => {
     expect(resolved.pointer).toEqual({ author: BLOG, permlink: 'vault-2026-11-5' })
   })
 
+  it('keeps the newer edit when the pointer and a container reply share a permlink', async () => {
+    const stale = simpleBulletin({ seq: 1 })
+    const fresh = simpleBulletin({ seq: 5 })
+    const pointer = replyFor(stale)
+    const fetchPost = vi.fn(async () => pointer)
+    const fetchReplies = vi.fn(async () => [
+      { ...pointer, json_metadata: JSON.stringify({ banksia_vault_bulletin: fresh }) }
+    ])
+
+    const resolved = await resolveBulletin({
+      blog: BLOG,
+      settings: { container: 'banksia-vault', bulletin: { author: BLOG, permlink: 'vault-2026-11-1' } },
+      fetchPost,
+      fetchReplies
+    })
+
+    expect(resolved.bulletin.seq).toBe(5)
+  })
+
+  it('forces the pointer post read so an edited bulletin is not served from cache', async () => {
+    const bulletin = simpleBulletin({ seq: 3 })
+    const fetchPost = vi.fn(async () => replyFor(bulletin))
+    const fetchReplies = vi.fn(async () => [])
+
+    await resolveBulletin({
+      blog: BLOG,
+      settings: { container: 'banksia-vault', bulletin: { author: BLOG, permlink: 'vault-2026-11-3' } },
+      fetchPost,
+      fetchReplies,
+      force: true
+    })
+
+    expect(fetchPost).toHaveBeenCalledWith(BLOG, 'vault-2026-11-3', { force: true })
+  })
+
   it('falls back to container replies and picks the newest seq', async () => {
     const one = simpleBulletin({ seq: 1 })
     const three = simpleBulletin({ seq: 3 })
@@ -834,12 +869,20 @@ describe('VaultPaywall', () => {
     const wrapper = mount(VaultPaywall, {
       props: {
         plan: { author: 'alice', priceLabel: '3.000 HBD', recurrence: 168 },
-        metadata: { paywall: { title: 'Members-only', body: 'A weekly letter.' } },
+        metadata: {
+          paywall: {
+            title: 'Members-only',
+            body: 'A weekly letter.',
+            // Copy baked when the product was monthly. The live plan wins.
+            benefits: ['3.000 HBD per month, cancel anytime', 'Weekly essays']
+          }
+        },
         blog: 'alice'
       }
     })
 
-    expect(wrapper.text()).toContain('per week')
+    expect(wrapper.text()).toContain('3.000 HBD per week, cancel anytime')
+    expect(wrapper.text()).toContain('Weekly essays')
     expect(wrapper.text()).not.toContain('per month')
   })
 
@@ -946,6 +989,23 @@ describe('multi-part bulletins', () => {
       json_metadata: JSON.stringify({ banksia_vault_bulletin_part: tampered.get(permlink) })
     })
     expect(await loadBulletinParts({ bulletin: bundle.bulletin, fetchPost: badFetch })).toBeNull()
+
+    // A delegated relay signs the manifest and authors the part comments.
+    const relayAuthors = []
+    const relayFetch = async (author, permlink) => {
+      relayAuthors.push(author)
+      return {
+        author,
+        permlink,
+        json_metadata: JSON.stringify({ banksia_vault_bulletin_part: byPermlink.get(permlink) })
+      }
+    }
+    const relayMerged = await loadBulletinParts({
+      bulletin: { ...bundle.bulletin, signer: 'relay' },
+      fetchPost: relayFetch
+    })
+    expect(relayMerged.entries).toHaveLength(301)
+    expect(relayAuthors.every(author => author === 'relay')).toBe(true)
   })
 })
 

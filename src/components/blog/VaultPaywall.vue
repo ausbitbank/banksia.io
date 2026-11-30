@@ -209,8 +209,17 @@ export default {
     },
     benefits () {
       const listed = this.paywall && Array.isArray(this.paywall.benefits) ? this.paywall.benefits : []
-      const cleaned = listed.map(item => String(item || '').trim()).filter(Boolean).slice(0, 6)
-      return cleaned.length ? cleaned : DEFAULT_BENEFITS
+      const cleaned = listed
+        .map(item => String(item || '').trim())
+        .filter(Boolean)
+        // The paywall copy is baked at publish time. Replace a stale price
+        // cadence (for example an old "per month") with the live plan period so
+        // an edited product cannot leave the checklist contradicting the button.
+        .filter(item => !/^\d+\.\d{3} HBD\b.*\bcancel anytime\b/i.test(item))
+      const base = cleaned.length ? cleaned : DEFAULT_BENEFITS
+      const cadence = this.priceLabel ? this.priceLabel + ' ' + this.cadenceLabel + ', cancel anytime' : ''
+      const withCadence = cadence ? [cadence, ...base] : base
+      return withCadence.slice(0, 6)
     },
     priceLabel () {
       if (!this.plan) return ''
