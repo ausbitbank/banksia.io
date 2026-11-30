@@ -127,6 +127,22 @@ test('search page stays single-column and overflow-free on mobile', async ({ pag
 })
 
 test('post sidebar stacks between the article and comments on mobile and aligns on desktop', async ({ page }) => {
+  await page.route('**/hivesense-api/posts/*/*/similar*', route => {
+    const posts = Array.from({ length: 6 }, (_, index) => ({
+      author: 'semantic-author-' + index,
+      permlink: 'semantic-post-' + index,
+      title: 'Semantic post ' + index,
+      body: 'Semantic body ' + index,
+      created: '2026-01-0' + (index + 1) + 'T00:00:00'
+    }))
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify(posts)
+    })
+  })
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(POST_ROUTE)
   await waitForApp(page)
@@ -174,7 +190,7 @@ test('post sidebar stacks between the article and comments on mobile and aligns 
     const values = [...document.querySelectorAll('.post-fact dd')].map(el => el.getBoundingClientRect().right)
     const actions = [...document.querySelectorAll('.post-sidebar .post-side-card__actions .q-btn')].map(el => el.getBoundingClientRect().height)
     return {
-      sidebarSticky: getComputedStyle(document.querySelector('.post-sidebar')).position,
+      sidebarSticky: getComputedStyle(document.querySelector('.post-sidebar__inner')).position,
       topDelta: Math.abs(rect('.post-sidebar').top - rect('.post-article').top),
       valueRightSpread: Math.max(...values) - Math.min(...values),
       actionHeights: actions,
@@ -186,4 +202,13 @@ test('post sidebar stacks between the article and comments on mobile and aligns 
   expect(desktop.valueRightSpread).toBeLessThanOrEqual(1)
   expect(desktop.overflow).toBe(0)
   for (const height of desktop.actionHeights) expect(height).toBeGreaterThanOrEqual(36)
+
+  await expect(page.locator('.post-similar')).toBeVisible({ timeout: 30000 })
+  await page.locator('.post-similar').scrollIntoViewIfNeeded()
+  const overlap = await page.evaluate(() => {
+    const side = document.querySelector('.post-sidebar__inner').getBoundingClientRect()
+    const similar = document.querySelector('.post-similar').getBoundingClientRect()
+    return side.bottom - similar.top
+  })
+  expect(overlap).toBeLessThanOrEqual(1)
 })

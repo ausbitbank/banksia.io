@@ -187,113 +187,115 @@
           </article>
 
         <aside class="post-sidebar" aria-label="Post information">
-          <q-card flat bordered class="home-card post-side-card post-author-card">
-            <div class="post-side-card__head">
-              <h2 class="post-side-card__title">Author</h2>
-            </div>
-            <div class="post-side-card__body">
-              <div class="post-author-card__top">
-                <q-avatar size="48px" class="post-author-card__avatar">
-                  <q-img :src="GetHiveAvatarUrl(author)" :alt="'Avatar of @' + author" />
-                </q-avatar>
-                <div class="post-author-card__ident">
-                  <span v-if="displayAuthor" class="post-author-card__display">{{ displayAuthor }}</span>
-                  <router-link :to="linkAccount(author)" class="post-author-card__name" :title="'@' + author">@{{ author }}</router-link>
-                  <span class="post-author-card__rep">Reputation <strong>{{ reputation }}</strong></span>
-                </div>
+          <div class="post-sidebar__inner">
+            <q-card flat bordered class="home-card post-side-card post-author-card">
+              <div class="post-side-card__head">
+                <h2 class="post-side-card__title">Author</h2>
               </div>
-              <p v-if="authorAbout" class="post-author-card__about">{{ authorAbout }}</p>
-              <q-btn outline no-caps color="primary" icon="person" label="Open profile" :to="linkAccount(author)" class="post-side-card__action" />
-            </div>
-          </q-card>
+              <div class="post-side-card__body">
+                <div class="post-author-card__top">
+                  <q-avatar size="48px" class="post-author-card__avatar">
+                    <q-img :src="GetHiveAvatarUrl(author)" :alt="'Avatar of @' + author" />
+                  </q-avatar>
+                  <div class="post-author-card__ident">
+                    <span v-if="displayAuthor" class="post-author-card__display">{{ displayAuthor }}</span>
+                    <router-link :to="linkAccount(author)" class="post-author-card__name" :title="'@' + author">@{{ author }}</router-link>
+                    <span class="post-author-card__rep">Reputation <strong>{{ reputation }}</strong></span>
+                  </div>
+                </div>
+                <p v-if="authorAbout" class="post-author-card__about">{{ authorAbout }}</p>
+                <q-btn outline no-caps color="primary" icon="person" label="Open profile" :to="linkAccount(author)" class="post-side-card__action" />
+              </div>
+            </q-card>
 
-          <q-card flat bordered class="home-card post-side-card">
-            <div class="post-side-card__head">
-              <h2 class="post-side-card__title">Post details</h2>
-              <span class="post-side-card__hint">On-chain</span>
-            </div>
-            <div class="post-side-card__body">
-              <dl class="post-facts">
-                <div class="post-fact">
-                  <dt><q-icon name="calendar_today" aria-hidden="true" /><span>Published</span></dt>
-                  <dd><time :datetime="post.created">{{ formattedCreated }}</time></dd>
-                </div>
-                <div class="post-fact" v-if="isEdited">
-                  <dt><q-icon name="edit" aria-hidden="true" /><span>Edited</span></dt>
-                  <dd>{{ timeDelta(post.last_update) }}</dd>
-                </div>
-                <div class="post-fact" v-if="communityTitle">
-                  <dt><q-icon name="forum" aria-hidden="true" /><span>Community</span></dt>
-                  <dd :title="communityTitle"><router-link :to="linkCommunity(communityName)">{{ communityTitle }}</router-link></dd>
-                </div>
-                <div class="post-fact" v-if="post.category && post.category !== communityName">
-                  <dt><q-icon name="label" aria-hidden="true" /><span>Tag</span></dt>
-                  <dd :title="post.category">
-                    <router-link v-if="linkDetect(post.category)" :to="linkDetect(post.category)">{{ post.category }}</router-link>
-                    <span v-else :title="'#' + post.category + ' is not a valid Hive tag'">{{ post.category }}</span>
-                  </dd>
-                </div>
-                <div class="post-fact" v-if="postMeta && postMeta.app">
-                  <dt><q-icon name="fingerprint" aria-hidden="true" /><span>App</span></dt>
-                  <dd :title="postMeta.app">{{ postMeta.app }}</dd>
-                </div>
-                <div class="post-fact">
-                  <dt><q-icon name="thumb_up" aria-hidden="true" /><span>Votes</span></dt>
-                  <dd><button type="button" class="post-fact__button" @click="showVotes = true">{{ tidyNumber(voteCount) }}</button></dd>
-                </div>
-                <div class="post-fact" v-if="payoutDisplay">
-                  <dt><q-icon name="monetization_on" aria-hidden="true" /><span>Payout</span></dt>
-                  <dd>{{ payoutDisplay }}</dd>
-                </div>
-                <div
-                  class="post-fact"
-                  v-for="bene in post.beneficiaries || []"
-                  :key="bene.account + '-' + bene.weight"
-                >
-                  <dt><q-icon name="alt_route" aria-hidden="true" /><span>Beneficiary</span></dt>
-                  <dd :title="'@' + bene.account">@{{ bene.account }} {{ bene.weight / 100 }}%</dd>
-                </div>
-              </dl>
+            <q-card flat bordered class="home-card post-side-card">
+              <div class="post-side-card__head">
+                <h2 class="post-side-card__title">Post details</h2>
+                <span class="post-side-card__hint">On-chain</span>
+              </div>
+              <div class="post-side-card__body">
+                <dl class="post-facts">
+                  <div class="post-fact">
+                    <dt><q-icon name="calendar_today" aria-hidden="true" /><span>Published</span></dt>
+                    <dd><time :datetime="post.created">{{ formattedCreated }}</time></dd>
+                  </div>
+                  <div class="post-fact" v-if="isEdited">
+                    <dt><q-icon name="edit" aria-hidden="true" /><span>Edited</span></dt>
+                    <dd>{{ timeDelta(post.last_update) }}</dd>
+                  </div>
+                  <div class="post-fact" v-if="communityTitle">
+                    <dt><q-icon name="forum" aria-hidden="true" /><span>Community</span></dt>
+                    <dd :title="communityTitle"><router-link :to="linkCommunity(communityName)">{{ communityTitle }}</router-link></dd>
+                  </div>
+                  <div class="post-fact" v-if="post.category && post.category !== communityName">
+                    <dt><q-icon name="label" aria-hidden="true" /><span>Tag</span></dt>
+                    <dd :title="post.category">
+                      <router-link v-if="linkDetect(post.category)" :to="linkDetect(post.category)">{{ post.category }}</router-link>
+                      <span v-else :title="'#' + post.category + ' is not a valid Hive tag'">{{ post.category }}</span>
+                    </dd>
+                  </div>
+                  <div class="post-fact" v-if="postMeta && postMeta.app">
+                    <dt><q-icon name="fingerprint" aria-hidden="true" /><span>App</span></dt>
+                    <dd :title="postMeta.app">{{ postMeta.app }}</dd>
+                  </div>
+                  <div class="post-fact">
+                    <dt><q-icon name="thumb_up" aria-hidden="true" /><span>Votes</span></dt>
+                    <dd><button type="button" class="post-fact__button" @click="showVotes = true">{{ tidyNumber(voteCount) }}</button></dd>
+                  </div>
+                  <div class="post-fact" v-if="payoutDisplay">
+                    <dt><q-icon name="monetization_on" aria-hidden="true" /><span>Payout</span></dt>
+                    <dd>{{ payoutDisplay }}</dd>
+                  </div>
+                  <div
+                    class="post-fact"
+                    v-for="bene in post.beneficiaries || []"
+                    :key="bene.account + '-' + bene.weight"
+                  >
+                    <dt><q-icon name="alt_route" aria-hidden="true" /><span>Beneficiary</span></dt>
+                    <dd :title="'@' + bene.account">@{{ bene.account }} {{ bene.weight / 100 }}%</dd>
+                  </div>
+                </dl>
 
-              <ul v-if="postNotices.length" class="post-notices" aria-label="Post reward notices">
-                <li v-for="notice in postNotices" :key="notice.text" class="post-notice">
-                  <q-icon :name="notice.icon" size="16px" aria-hidden="true" />
-                  <span>{{ notice.text }}</span>
-                </li>
-              </ul>
-            </div>
-          </q-card>
+                <ul v-if="postNotices.length" class="post-notices" aria-label="Post reward notices">
+                  <li v-for="notice in postNotices" :key="notice.text" class="post-notice">
+                    <q-icon :name="notice.icon" size="16px" aria-hidden="true" />
+                    <span>{{ notice.text }}</span>
+                  </li>
+                </ul>
+              </div>
+            </q-card>
 
-          <q-card flat bordered class="home-card post-side-card">
-            <div class="post-side-card__head">
-              <h2 class="post-side-card__title">Actions</h2>
-            </div>
-            <div class="post-side-card__body post-side-card__actions">
-              <sats-zap-button :account="post.author" :permlink="post.permlink" />
-              <tip-button :account="post.author" />
-              <template v-if="isOwnPost">
-                <q-btn outline no-caps color="primary" icon="edit" label="Edit post" class="post-side-card__action" :to="editLink" />
-                <q-btn outline no-caps color="negative" icon="delete_outline" label="Delete post" class="post-side-card__action" :disable="hasReplies" @click="deleteOpen = true" />
-                <span v-if="hasReplies" class="post-side-card__hint">Replies must be removed before this post can be deleted.</span>
-              </template>
-              <q-btn outline no-caps color="primary" icon="code" label="Full post metadata" class="post-side-card__action">
-                <q-popup-proxy>
-                  <q-card class="post-meta-card">
-                    <json-viewer :data="post" :deep="1" title="Post metadata" />
-                  </q-card>
-                </q-popup-proxy>
-              </q-btn>
-            </div>
-          </q-card>
+            <q-card flat bordered class="home-card post-side-card">
+              <div class="post-side-card__head">
+                <h2 class="post-side-card__title">Actions</h2>
+              </div>
+              <div class="post-side-card__body post-side-card__actions">
+                <sats-zap-button :account="post.author" :permlink="post.permlink" />
+                <tip-button :account="post.author" />
+                <template v-if="isOwnPost">
+                  <q-btn outline no-caps color="primary" icon="edit" label="Edit post" class="post-side-card__action" :to="editLink" />
+                  <q-btn outline no-caps color="negative" icon="delete_outline" label="Delete post" class="post-side-card__action" :disable="hasReplies" @click="deleteOpen = true" />
+                  <span v-if="hasReplies" class="post-side-card__hint">Replies must be removed before this post can be deleted.</span>
+                </template>
+                <q-btn outline no-caps color="primary" icon="code" label="Full post metadata" class="post-side-card__action">
+                  <q-popup-proxy>
+                    <q-card class="post-meta-card">
+                      <json-viewer :data="post" :deep="1" title="Post metadata" />
+                    </q-card>
+                  </q-popup-proxy>
+                </q-btn>
+              </div>
+            </q-card>
 
-          <nav class="post-external" aria-label="View this post on other Hive front ends">
-            <span class="post-external__label">View on</span>
-            <a :href="linkHiveBlogPost(author, permlink)" target="_blank" rel="noopener noreferrer">Hive.blog</a>
-            <span class="post-external__dot" aria-hidden="true">·</span>
-            <a :href="linkPeakdPost(author, permlink)" target="_blank" rel="noopener noreferrer">PeakD</a>
-            <span class="post-external__dot" aria-hidden="true">·</span>
-            <a :href="linkEcencyPost(author, permlink)" target="_blank" rel="noopener noreferrer">Ecency</a>
-          </nav>
+            <nav class="post-external" aria-label="View this post on other Hive front ends">
+              <span class="post-external__label">View on</span>
+              <a :href="linkHiveBlogPost(author, permlink)" target="_blank" rel="noopener noreferrer">Hive.blog</a>
+              <span class="post-external__dot" aria-hidden="true">·</span>
+              <a :href="linkPeakdPost(author, permlink)" target="_blank" rel="noopener noreferrer">PeakD</a>
+              <span class="post-external__dot" aria-hidden="true">·</span>
+              <a :href="linkEcencyPost(author, permlink)" target="_blank" rel="noopener noreferrer">Ecency</a>
+            </nav>
+          </div>
         </aside>
 
         <comments class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
@@ -652,13 +654,17 @@
 }
 
 .post-sidebar {
+  grid-area: sidebar;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.post-sidebar__inner {
   position: sticky;
   top: 64px;
-  grid-area: sidebar;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-width: 0;
   max-height: calc(100vh - 88px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1041,6 +1047,10 @@
   }
 
   .post-sidebar {
+    align-self: auto;
+  }
+
+  .post-sidebar__inner {
     position: static;
     max-height: none;
     overflow: visible;
@@ -1059,7 +1069,7 @@
 }
 
 @media (max-width: 640px) {
-  .post-sidebar {
+  .post-sidebar__inner {
     display: flex;
     flex-direction: column;
     align-items: stretch;
