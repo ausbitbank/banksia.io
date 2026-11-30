@@ -183,7 +183,7 @@ const GLOBAL_PROPS = {
   hbd_interest_rate: 0
 }
 
-async function mockHive (page, { account = ACCOUNT, profile = PROFILE, posts = POSTS, history = [], recurrent = [] } = {}) {
+async function mockHive (page, { account = ACCOUNT, profile = PROFILE, posts = POSTS, history = [], recurrent = [], postFallback = 'first' } = {}) {
   // Obscura sends the bare host without a trailing slash; a `/**` glob does
   // not match that, so use an explicit regex for both shapes.
   await page.route(/^https:\/\/api\.hive\.blog(?:\/.*)?$/, async route => {
@@ -208,12 +208,14 @@ async function mockHive (page, { account = ACCOUNT, profile = PROFILE, posts = P
         break
       case 'bridge.get_post': {
         const permlink = body.params && body.params.permlink
-        result = posts.find(post => post.permlink === permlink) || posts[0] || null
+        result = posts.find(post => post.permlink === permlink) ||
+          (postFallback === 'null' ? null : posts[0] || null)
         break
       }
       case 'condenser_api.get_content': {
         const permlink = Array.isArray(body.params) ? body.params[1] : ''
-        result = posts.find(post => post.permlink === permlink) || posts[0] || null
+        result = posts.find(post => post.permlink === permlink) ||
+          (postFallback === 'null' ? null : posts[0] || null)
         break
       }
       case 'condenser_api.get_dynamic_global_properties':
@@ -519,6 +521,29 @@ test('blog host exposes page hooks for custom CSS', async ({ page }) => {
   await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-layout', 'grid')
   await page.getByRole('button', { name: 'Share' }).click()
   await expect(page.locator('.blog-post__share-status')).toContainText(/Link copied|https?:\/\//)
+})
+
+test('a missing post replaces the previous canonical card with noindex metadata', async ({ page }) => {
+  await mockHive(page, { postFallback: 'null' })
+  await page.goto('http://alice.localhost:4173/a-post', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1, name: 'A post' })).toBeVisible()
+  await expect.poll(() => page.title()).toContain('A post')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/a-post$/)
+  await expect(page.locator('#page-json-ld')).toHaveCount(1)
+
+  await page.evaluate(() => {
+    history.pushState({}, '', '/missing-post')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Post not found' })).toBeVisible()
+  await expect.poll(() => page.title()).toContain('Post not found')
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+  await expect(page.locator('#page-json-ld')).toHaveCount(0)
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', /\/missing-post$/)
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website')
+  await axeAtBothWidths(page, 'missing blog post')
 })
 
 test('portfolio renders curated images and a full-screen viewer', async ({ page }) => {

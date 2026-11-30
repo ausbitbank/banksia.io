@@ -284,6 +284,18 @@ principles that constrain it. Delivered work and its verification records live i
   with “access update” and “private key”. No signing or payment logic changed.
   Verified locally; not deployed. See
   [`docs/workstreams/W135-blog-link-share-polish.md`](workstreams/W135-blog-link-share-polish.md).
+- W136 fixes blog post not-found metadata: a missing or disallowed post (or a
+  route without a permlink) now replaces the previous title, canonical, Open
+  Graph card and JSON-LD with a `noindex` “Post not found” page. A loaded post
+  still sets its article metadata as before. See
+  [`docs/workstreams/W136-blog-post-notfound-meta.md`](workstreams/W136-blog-post-notfound-meta.md).
+- Local verification on 2026-11-30 on the integrated `origin/master` (W121–W124
+  plus W136): `bun run lint` clean, `bun run test` green with **2,644 tests
+  across 279 files**, `bun run build` succeeded, `bun run perf:check` passed,
+  and `bun run test:e2e:full` passed **243 checks** with no retries. The blog
+  post not-found state is axe-clean at 1440×900 and 390×844. Owner authority
+  remains read-only pending wallet support, and the batch testnet smoke remains
+  an operator run.
 - The next free workstream number is **W138**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

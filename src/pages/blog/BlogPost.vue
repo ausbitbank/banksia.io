@@ -559,6 +559,7 @@ export default {
       if (!permlink) {
         this.loading = false
         this.notFound = true
+        this.updateNotFoundMeta()
         return
       }
       const post = await this.blog.loadPost(permlink, { author })
@@ -571,6 +572,7 @@ export default {
       }
       this.loading = false
       if (post) this.updateMeta()
+      else this.updateNotFoundMeta()
     },
     resetVault () {
       this.vaultMetadata = null
@@ -762,6 +764,22 @@ export default {
       this.vaultStoreRef = store
       await store.unlockPost({ ...args, force: true }).catch(() => {})
       this.vaultStateData = store.postState(this.blogAccountName, this.post.permlink)
+    },
+    updateNotFoundMeta () {
+      if (typeof window === 'undefined') return
+      const site = this.blogTitle || (this.accountName ? '@' + this.accountName : 'Banksia blog')
+      const blogName = this.accountName ? '@' + this.accountName + "'s blog" : 'this blog'
+      setPageMeta({
+        title: 'Post not found — ' + site,
+        description: 'This post is not part of ' + blogName + ', or it is no longer available on Hive.',
+        url: this.$route.path,
+        type: 'website',
+        baseUrl: window.location.origin,
+        siteName: site,
+        // A missing or disallowed post must not leave the previous post's
+        // canonical, social card or JSON-LD discoverable.
+        noindex: true
+      })
     },
     updateMeta () {
       if (!this.post || typeof window === 'undefined') return

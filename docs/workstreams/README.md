@@ -196,4 +196,5 @@ service.
 | [W134-first-run-blog-ux](W134-first-run-blog-ux.md) | Blog/Vault first-run UX: save bar, theme cards, sign-in and queue actions, empty states |
 | [W135-blog-link-share-polish](W135-blog-link-share-polish.md) | Pasted post links, branding uploads, reserved names, share and owner-aware empty states |
 | [W136-blog-visibility](W136-blog-visibility.md) | Hide individual blog posts or posts carrying configured tags |
+| [W136-blog-post-notfound-meta](W136-blog-post-notfound-meta.md) | Noindex and fresh metadata for missing/disallowed blog posts |
 | [W137-custom-domains](W137-custom-domains.md) | Paid custom blog domains on a Caddy on-demand-TLS edge |
