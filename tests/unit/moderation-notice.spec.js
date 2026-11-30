@@ -88,6 +88,28 @@ describe('ModerationNotice', () => {
     expect(wrapper.text()).toContain('Source: @hive.blog · as of 2026-11-24')
   })
 
+  it('shows the blocked phishing domain in the evidence details', async () => {
+    const wrapper = mountNotice({
+      decision: {
+        ...decision,
+        primary: {
+          layer: 'blocked-link',
+          label: 'Blocked phishing link',
+          detail: 'This item references wallet.claim-hive.blog, an active phishing domain.',
+          evidence: { domains: ['claim-hive.blog'] }
+        },
+        reasons: [{
+          layer: 'blocked-link',
+          label: 'Blocked phishing link',
+          detail: 'This item references wallet.claim-hive.blog, an active phishing domain.',
+          evidence: { domains: ['claim-hive.blog'] }
+        }]
+      }
+    })
+    await wrapper.findAll('button').find(button => button.text() === 'Why?').trigger('click')
+    expect(wrapper.text()).toContain('Blocked domain: claim-hive.blog')
+  })
+
   it('lists known downvoters and emits the chosen local exclusion', async () => {
     const wrapper = mountNotice({
       decision: {

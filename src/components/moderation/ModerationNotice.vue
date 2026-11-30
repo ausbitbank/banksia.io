@@ -205,6 +205,9 @@ export default {
       if (Number.isFinite(Number(evidence.listTruncated)) && Number(evidence.listTruncated) > 0) {
         return Number(evidence.listTruncated) + ' list index(es) partial'
       }
+      if (Array.isArray(evidence.domains) && evidence.domains.length) {
+        return 'Blocked domain' + (evidence.domains.length === 1 ? '' : 's') + ': ' + evidence.domains.join(', ')
+      }
       if (evidence.sourceOwner) {
         return 'Source: @' + evidence.sourceOwner +
           (evidence.sourceAsOf ? ' · as of ' + evidence.sourceAsOf : '')

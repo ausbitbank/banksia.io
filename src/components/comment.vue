@@ -51,6 +51,7 @@ import { defineAsyncComponent } from 'vue'
 import render from 'components/render.vue'
 import moment from 'src/utils/time'
 import { formatReputation } from 'src/services/comments'
+import { CONTENT_LAYER } from 'src/services/moderationContent'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import moderation from 'src/mixins/moderation'
 
@@ -77,8 +78,16 @@ export default {
         itemKey: this.comment.author + '/' + this.comment.permlink
       })
     },
+    forceShowProtected () {
+      return (this.moderation.reasons || []).some(reason =>
+        reason.layer === CONTENT_LAYER.SAFETY_FLOOR || reason.layer === CONTENT_LAYER.BLOCKED_LINK
+      )
+    },
     collapsed () {
-      if (this.forceShow) return false
+      // "Show hidden or flagged comments" is a convenience filter. It must not
+      // bypass the phishing safety floor or a blocked phishing link; those keep
+      // their own per-item "Show anyway" action.
+      if (this.forceShow && !this.forceShowProtected) return false
       return this.moderation.display === 'collapse' || this.moderation.display === 'hide'
     },
     reputation () {

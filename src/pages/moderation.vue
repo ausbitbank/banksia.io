@@ -43,9 +43,10 @@
           <div>
             <h2 id="mod-floor-title" class="mod-section__title">Phishing safety floor</h2>
             <p class="mod-section__hint">
-              On by default. A narrow safety floor collapses known phishing and compromised accounts
-              in feeds and comments. Profiles and posts you deliberately open are labelled rather than
-              removed. Every item still has “Show anyway”.
+              On by default. A narrow safety floor collapses known phishing and compromised accounts, and
+              content that references active phishing link domains, in feeds and comments. Profiles and
+              posts you deliberately open are labelled rather than removed. Every item still has
+              “Show anyway”.
             </p>
           </div>
           <q-toggle
@@ -69,6 +70,16 @@
             </div>
           </div>
           <span class="mod-section__hint" role="status">{{ safetyFloorStatus }}</span>
+        </div>
+        <div class="mod-option">
+          <div>
+            <div class="mod-option__label">Blocked phishing links</div>
+            <div class="mod-option__hint">
+              {{ blockedLinkSource.caution }} Matching is suffix-based, so every subdomain is included:
+              <strong>{{ blockedLinkDomains.join(', ') }}</strong>. Links are also defanged when an
+              item is shown anyway.
+            </div>
+          </div>
         </div>
         <p v-if="safetyFloorNote" class="mod-section__hint" role="status">{{ safetyFloorNote }}</p>
       </section>
@@ -845,6 +856,7 @@
 
 <script>
 import { CONTENT_CUSTOM_SURFACES, CONTENT_DISPLAY, CONTENT_SIGNALS } from 'src/services/moderationContent'
+import { BLOCKED_LINK_DOMAINS, BLOCKED_LINK_SOURCE } from 'src/services/blockedLinks'
 import { exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
@@ -864,7 +876,7 @@ import {
 } from 'src/services/safetyFloor'
 
 const PRESETS = [
-  { value: 'open', label: 'Open', detail: 'Show everything except a narrow phishing safety floor. The floor collapses known phishing/hacked accounts and can be shown item by item.' },
+  { value: 'open', label: 'Open', detail: 'Show everything except a narrow phishing safety floor. The floor collapses known phishing/hacked accounts and active phishing links, and can be shown item by item.' },
   { value: 'balanced', label: 'Balanced', detail: 'Collapse the phishing safety floor, muted, low-reputation and community-muted content. Label downvotes and blacklists.' },
   { value: 'strict', label: 'Strict', detail: 'Collapse the phishing safety floor, muted, low-reputation, heavily downvoted and NSFW content. Blacklists stay labels.' },
   { value: 'follow-only', label: 'Follow-only', detail: 'Collapse the phishing safety floor and content from accounts you do not follow in feeds, comments and search.' },
@@ -944,6 +956,12 @@ export default {
     },
     safetyFloorSource () {
       return SAFETY_FLOOR_SOURCE
+    },
+    blockedLinkSource () {
+      return BLOCKED_LINK_SOURCE
+    },
+    blockedLinkDomains () {
+      return BLOCKED_LINK_DOMAINS
     },
     safetyFloorStatus () {
       if (safetyFloorState.status === 'ready') {

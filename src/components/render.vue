@@ -12,6 +12,7 @@ import DOMPurify from 'dompurify'
 import { EMBED_HOSTS } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
+import { blockedDomainForUrl } from 'src/services/blockedLinks'
 import {
   decodeProxiedImageUrl,
   getImageProxyMode,
@@ -235,11 +236,27 @@ function installPurifyHooks () {
       node.setAttribute('decoding', 'async')
     }
     if (node.tagName === 'A') {
+      const blocked = blockedDomainForUrl(node.getAttribute('href'))
+      if (blocked) {
+        // The item is normally collapsed before render. If the viewer chooses
+        // "Show anyway", keep the text but remove the clickable destination.
+        node.removeAttribute('href')
+        node.removeAttribute('target')
+        node.removeAttribute('rel')
+        node.setAttribute('data-blocked-link', blocked)
+        node.setAttribute('title', 'Blocked phishing link: ' + blocked)
+        const label = (node.textContent || '').trim()
+        node.setAttribute('aria-label', (label ? label + ' — ' : '') + 'Blocked phishing link: ' + blocked)
+      }
       if (node.getAttribute('target') === '_blank') {
         node.setAttribute('rel', 'noopener noreferrer')
       }
-      const classes = (node.getAttribute('class') || '').split(/\s+/)
-      const isVideo = classes.includes('markdown-video-link')
+      const classes = (node.getAttribute('class') || '').split(/\s+/).filter(Boolean)
+      const isVideo = !blocked && classes.includes('markdown-video-link')
+      const nextClasses = classes.filter(name => !name.startsWith('markdown-video-link'))
+      if (blocked) nextClasses.push('markdown-blocked-link')
+      if (nextClasses.length) node.setAttribute('class', nextClasses.join(' '))
+      else node.removeAttribute('class')
       if (isVideo) {
         node.setAttribute('aria-label', 'Play video')
         node.setAttribute('role', 'button')
@@ -249,7 +266,7 @@ function installPurifyHooks () {
       // text for assistive technology. Name them from the image alt text, or
       // from the destination when the author did not provide any. Video links
       // already carry their own label.
-      if (!isVideo && !node.textContent.trim()) {
+      if (!isVideo && !blocked && !node.textContent.trim()) {
         const image = node.querySelector('img')
         const alt = (image?.getAttribute('alt') || '').trim()
         if (alt) {
@@ -577,6 +594,14 @@ export default {
 </style>
 
 <style>
+/* A blocked phishing link keeps its text but is not clickable. */
+.markdown-blocked-link {
+  color: var(--c-text-muted) !important;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  cursor: not-allowed;
+}
+
 /* Suspended video embeds render as a thumbnail until clicked. Make that
    affordance explicit with a play badge over the image. */
 .markdown-video-link {

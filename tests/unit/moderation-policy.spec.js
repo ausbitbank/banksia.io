@@ -390,6 +390,69 @@ describe('decideContent', () => {
     }
   })
 
+  it('collapses a comment that references a blocked phishing link in every preset', () => {
+    const body = '[Verify your wallet](https://wallet.claim-hive.blog/verify)'
+    for (const preset of ['open', 'balanced', 'strict', 'follow-only']) {
+      const decision = decide({
+        surface: 'comment',
+        preset,
+        post: { author_reputation: 60, stats: {}, body }
+      })
+      expect(decision.display).toBe('collapse')
+      expect(decision.primary.layer).toBe(CONTENT_LAYER.BLOCKED_LINK)
+      expect(decision.primary.label).toBe('Blocked phishing link')
+      expect(decision.primary.evidence.domains).toEqual(['claim-hive.blog'])
+      expect(decision.primary.evidence.hosts).toEqual(['wallet.claim-hive.blog'])
+    }
+  })
+
+  it('labels a blocked phishing link on a deliberate post visit instead of removing it', () => {
+    const decision = decide({
+      surface: 'post',
+      post: {
+        author_reputation: 60,
+        stats: {},
+        body: 'Visit https://login.claim-hive.blog to claim.'
+      }
+    })
+    expect(decision.display).toBe('label')
+    expect(decision.primary.layer).toBe(CONTENT_LAYER.BLOCKED_LINK)
+  })
+
+  it('does not apply the blocked-link check when the safety floor is off', () => {
+    const decision = decide({
+      surface: 'comment',
+      post: { author_reputation: 60, stats: {}, body: 'https://claim-hive.blog' },
+      viewer: contentViewer({ safetyFloor: { enabled: false } })
+    })
+    expect(decision.display).toBe('show')
+    expect(decision.reasons.some(reason => reason.layer === CONTENT_LAYER.BLOCKED_LINK)).toBe(false)
+  })
+
+  it('honours an explicit show override above a blocked phishing link', () => {
+    const key = 'alice/comment'
+    const decision = decide({
+      surface: 'comment',
+      itemKey: key,
+      post: { author_reputation: 60, stats: {}, body: 'https://claim-hive.blog' },
+      viewer: contentViewer({ showItems: [key] })
+    })
+    expect(decision.display).toBe('show')
+    expect(decision.reasons.some(reason => reason.layer === CONTENT_LAYER.BLOCKED_LINK)).toBe(true)
+  })
+
+  it('does not block lookalike domains', () => {
+    const decision = decide({
+      surface: 'comment',
+      post: {
+        author_reputation: 60,
+        stats: {},
+        body: 'See notclaim-hive.blog or claim-hive.blogger.com instead.'
+      }
+    })
+    expect(decision.display).toBe('show')
+  })
+
   it('labels the safety floor on a deliberate profile or post visit', () => {
     for (const surface of ['profile', 'post']) {
       const decision = decide({

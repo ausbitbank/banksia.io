@@ -14,6 +14,7 @@ import {
 } from './moderationPolicy'
 import { normalizeVotes, voteDirection } from './voteBreakdown'
 import { COMMUNITY_MUTE_REASON_LABELS } from './communityModeration'
+import { BLOCKED_LINK_SOURCE, findBlockedLinks } from './blockedLinks'
 
 // ---------------------------------------------------------------------------
 // Content decisions (W73 Phase 1)
@@ -44,6 +45,7 @@ export const CONTENT_LAYER = {
   VIEWER_SHOW: 'viewer-show',
   VIEWER_HIDE: 'viewer-hide',
   SAFETY_FLOOR: 'safety-floor',
+  BLOCKED_LINK: 'blocked-link',
   PERSONAL_MUTE: 'personal-mute',
   PERSONAL_BLACKLIST: 'personal-blacklist',
   FOLLOWED_MUTE_LIST: 'followed-mute-list',
@@ -255,6 +257,34 @@ export function decideContent ({
         'viewer',
         'Shown by your override',
         'You chose to show this author or item locally.'
+      ))
+    }
+
+    const scanText = [
+      typeof metadata.title === 'string' ? metadata.title : '',
+      typeof metadata.body === 'string' ? metadata.body : ''
+    ].filter(Boolean).join('\n')
+    const blockedLinks = safetyFloorEnabled && scanText
+      ? findBlockedLinks(scanText, viewer.blockedLinkDomains)
+      : []
+
+    if (blockedLinks.length) {
+      const domains = [...new Set(blockedLinks.map(link => link.domain))]
+      const hosts = [...new Set(blockedLinks.map(link => link.host))].slice(0, 8)
+      add('safetyFloor', contentReason(
+        CONTENT_LAYER.BLOCKED_LINK,
+        'site',
+        'Blocked phishing link',
+        'This item references ' + hosts.join(', ') + ', an active phishing domain. The body is hidden until you choose to show it.',
+        {
+          blockedLink: true,
+          domains,
+          hosts,
+          sourceId: BLOCKED_LINK_SOURCE.id,
+          sourceTitle: BLOCKED_LINK_SOURCE.title,
+          sourceAsOf: BLOCKED_LINK_SOURCE.asOf
+        },
+        'show-item'
       ))
     }
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import render, { bodyImageUrls, threeSpeakEmbedUrl, twitchChannelFromEmbed } from '../../src/components/render.vue'
 
 describe('twitchChannelFromEmbed', () => {
@@ -26,6 +27,34 @@ describe('twitchChannelFromEmbed', () => {
     const html = '<a class="markdown-video-link markdown-video-link-twitch">' +
       '<iframe src="https://player.twitch.tv/?video=123456789&parent=hive.ausbit.dev"></iframe></a>'
     expect(render.methods.deembedTwitchProfiles(html)).toBe(html)
+  })
+})
+
+describe('blocked phishing links', () => {
+  async function renderText (input) {
+    const wrapper = mount(render, {
+      props: { input },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Verify'))
+    return wrapper
+  }
+
+  it('keeps the text but removes the destination for a blocked subdomain', async () => {
+    const wrapper = await renderText('[Verify your wallet](https://login.claim-hive.blog/verify)')
+    const anchor = wrapper.element.querySelector('a[data-blocked-link]')
+    expect(anchor).toBeTruthy()
+    expect(anchor.getAttribute('data-blocked-link')).toBe('claim-hive.blog')
+    expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.className).toContain('markdown-blocked-link')
+  })
+
+  it('leaves ordinary links clickable', async () => {
+    const wrapper = await renderText('[Verify](https://example.com/verify)')
+    const anchor = wrapper.element.querySelector('a')
+    expect(anchor.getAttribute('href')).toBe('https://example.com/verify')
+    expect(anchor.hasAttribute('data-blocked-link')).toBe(false)
   })
 })
 
