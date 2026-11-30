@@ -1,4 +1,4 @@
-# W136 — Blog visibility: hide posts and tags
+# W138 — Blog visibility: hide posts and tags
 
 Date: 2026-11-30
 Status: complete — implemented and tested

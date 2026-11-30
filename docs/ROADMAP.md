@@ -296,7 +296,7 @@ principles that constrain it. Delivered work and its verification records live i
   post not-found state is axe-clean at 1440×900 and 390×844. Owner authority
   remains read-only pending wallet support, and the batch testnet smoke remains
   an operator run.
-- The next free workstream number is **W138**. **W90** remains the separate
+- The next free workstream number is **W139**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
