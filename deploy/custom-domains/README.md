@@ -146,6 +146,10 @@ source-relative import.
 | `CUSTOM_DOMAIN_PORT` | `8784` | Public API (loopback only). |
 | `CUSTOM_DOMAIN_ASK_PORT` | `8785` | Caddy ask listener (loopback only). |
 | `CUSTOM_DOMAIN_ADMIN_TOKEN` | empty | Enables release/tick admin routes. |
+| `CUSTOM_DOMAIN_HISTORY_PAGES` | `3` | History pages per backfill/catch-up scan. |
+| `CUSTOM_DOMAIN_HISTORY_LIMIT` | `1000` | Rows per page on the first (backfill) scan. |
+| `CUSTOM_DOMAIN_HISTORY_ACTIVE_LIMIT` | `100` | Rows per page on later scans. |
+| `CUSTOM_DOMAIN_CONFIRMATIONS` | `1` | Block depth required before a payment applies. |
 | `CUSTOM_DOMAIN_GRACE_HOURS` | `24` | Normal service after the due time. |
 | `CUSTOM_DOMAIN_CUTOFF_DAYS` | `7` | Suspended after this many days. |
 | `CUSTOM_DOMAIN_RETAIN_DAYS` | `30` | Keep the suspended page/certificate alive. |
@@ -196,6 +200,27 @@ pending ── first payment ── active
   control plane re-checks on-chain metadata every six hours, and `/verify`
   releases immediately after the ten-minute broadcast grace.
 
+## Payment scanning
+
+The poller reads only the seller's public history.
+
+- An idle cycle asks for one matching row (limit 1). If its history index is at
+  or below the stored cursor, the cycle stops without fetching a page.
+- A cycle with activity asks the node to filter to `transfer` and
+  `fill_recurrent_transfer`, then pages down to the cursor. The first scan after
+  an upgrade or an empty store reads `CUSTOM_DOMAIN_HISTORY_LIMIT` rows per page
+  so it backfills the configured window.
+- The cursor only moves past rows that need no retry. A payment that arrives
+  before DNS or the on-chain declaration is finalised stays below the cursor
+  and is retried on the next tick instead of being lost.
+- `fill_recurrent_transfer` is a virtual operation and Hive reports its `trx_id`
+  as all zeros. The stable payment id is the account-history index
+  (`history:<n>`), so every renewal is distinct. An open `recurrent_transfer` is
+  a plan, not money.
+- `CUSTOM_DOMAIN_CONFIRMATIONS` (default 1) checks the row block against the
+  head block before applying. A head-read failure is logged and skipped rather
+  than blocking every payment.
+
 ## Runbook
 
 - **Pending forever:** check `/domains` on the apex, the on-chain declaration,
@@ -209,7 +234,10 @@ pending ── first payment ── active
   `~/bin/renew-wildcard-cert.sh` renews it. Do not remove that renewal file.
 - **Paid but not active:** check the seller account history for a `transfer` or
   `fill_recurrent_transfer` with the `banksia.kind = custom_domain` memo. The
-  plan creation (`recurrent_transfer`) is not money.
+  plan creation (`recurrent_transfer`) is not money. Deferred rows stay below
+  the cursor and are retried; permanent rejects are written to
+  `payments.<id>.reason` (`payer-mismatch`, `unsupported-product`, `underpaid`,
+  `not-declared`, ...).
 - **Overdue:** the control plane computes from the last fill. The first month is
   an immediate transfer; later months are fills. Do not delete the claim at
   cutoff; keep the 30-day suspended page.

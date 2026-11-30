@@ -65,8 +65,8 @@ function account (customDomain = HOST) {
   }
 }
 
-function memo (product = PRODUCT, plan = 'domain') {
-  return buildCustomDomainMemo({ product, blog: 'alice', host: HOST, plan })
+function memo (product = PRODUCT, plan = 'domain', blog = 'alice') {
+  return buildCustomDomainMemo({ product, blog, host: HOST, plan })
 }
 
 function paymentRow ({
@@ -78,11 +78,13 @@ function paymentRow ({
   trxId = 'abc123',
   block = 1,
   opInTrx = 0,
+  index = 1,
   product = PRODUCT,
-  plan = 'domain'
+  plan = 'domain',
+  blog = 'alice'
 } = {}) {
-  return [1, {
-    op: [operation, { from, to, amount, memo: memo(product, plan) }],
+  return [index, {
+    op: [operation, { from, to, amount, memo: memo(product, plan, blog) }],
     timestamp,
     trx_id: trxId,
     block,
@@ -92,12 +94,28 @@ function paymentRow ({
 
 function makeService ({ rows = [], now = () => AT, customDomain = HOST, dnsOk = true } = {}) {
   const store = memoryStore()
-  const state = { now: typeof now === 'function' ? now() : now, rows, customDomain, dnsOk }
+  const state = {
+    now: typeof now === 'function' ? now() : now,
+    rows,
+    customDomain,
+    dnsOk,
+    headBlock: 1_000_000,
+    historyCalls: []
+  }
   const hive = {
     fetchAccount: async () => account(state.customDomain),
     fetchAccounts: async () => [account(state.customDomain)],
     fetchPost: async (author, permlink) => permlink === 'custom-domain-annual' ? annualPost() : productPost(),
-    fetchAccountHistory: async () => state.rows
+    fetchAccountHistory: async (account, options = {}) => {
+      state.historyCalls.push(options)
+      const from = Number.isInteger(options.from) ? options.from : -1
+      const limit = Number(options.limit) > 0 ? Number(options.limit) : 1000
+      return [...state.rows]
+        .sort((a, b) => b[0] - a[0])
+        .filter(row => from === -1 || row[0] <= from)
+        .slice(0, limit)
+    },
+    fetchHeadBlock: async () => state.headBlock
   }
   const config = {
     seller: SELLER,
@@ -115,6 +133,8 @@ function makeService ({ rows = [], now = () => AT, customDomain = HOST, dnsOk = 
     minPrice: 0.001,
     historyPages: 1,
     historyLimit: 1000,
+    historyActiveLimit: 100,
+    paymentConfirmations: 1,
     productTtlMs: 60_000,
     dnsIntervalMs: 0,
     onchainIntervalMs: 0,
@@ -195,12 +215,29 @@ describe('custom-domain control-plane service', () => {
       timestamp: new Date(state.now).toISOString(),
       trxId: '0'.repeat(64),
       block: 100,
-      opInTrx: 2
+      opInTrx: 2,
+      index: 2
     })]
     await state.service.tick()
     const renewed = await state.service.status({ host: HOST })
     expect(renewed.status).toBe('active')
     expect(Date.parse(renewed.paidThrough)).toBe(firstPaidThrough + 730 * 60 * 60 * 1000)
+
+    // A second virtual fill must be a distinct payment, not a replay of the
+    // first zero-trx_id row.
+    state.now = AT + 40 * 24 * 60 * 60 * 1000
+    state.rows = [paymentRow({
+      operation: 'fill_recurrent_transfer',
+      timestamp: new Date(state.now).toISOString(),
+      trxId: '0'.repeat(64),
+      block: 101,
+      opInTrx: 2,
+      index: 3
+    })]
+    await state.service.tick()
+    const renewedAgain = await state.service.status({ host: HOST })
+    expect(Date.parse(renewedAgain.paidThrough)).toBe(firstPaidThrough + 2 * 730 * 60 * 60 * 1000)
+    expect(Object.keys(state.store.value.payments)).toHaveLength(3)
   })
 
   it('auto-creates a claim when the payer already declared the host', async () => {
@@ -231,6 +268,8 @@ describe('custom-domain control-plane service', () => {
     let claim = await state.service.status({ host: HOST })
     expect(claim.status).toBe('pending')
     expect(claim.dnsOk).toBe(false)
+    // The waiting payment must stay below the cursor so the next tick retries it.
+    expect(state.store.value.history.cursor).toBe(0)
 
     state.dnsOk = true
     await state.service.tick()
@@ -266,7 +305,7 @@ describe('custom-domain control-plane service', () => {
     const switched = await state.service.claim({ host: HOST, account: 'alice', product: ANNUAL })
     expect(switched).toMatchObject({ product: ANNUAL, price: 0, status: 'active' })
 
-    state.rows = [paymentRow({ product: ANNUAL, plan: 'annual', amount: '30.000 HBD', trxId: 'annual123' })]
+    state.rows = [paymentRow({ product: ANNUAL, plan: 'annual', amount: '30.000 HBD', trxId: 'annual123', index: 2 })]
     await state.service.tick()
     const annual = await state.service.status({ host: HOST })
     expect(annual.product).toBe(ANNUAL)
@@ -276,9 +315,63 @@ describe('custom-domain control-plane service', () => {
   it('rejects a payment from a different account', async () => {
     const state = makeService()
     await state.service.claim({ host: HOST, account: 'alice' })
-    state.rows = [paymentRow({ from: 'bob' })]
+    state.rows = [paymentRow({ from: 'bob', blog: 'bob' })]
     await state.service.tick()
     const claim = await state.service.status({ host: HOST })
     expect(claim.status).toBe('pending')
+    expect(state.store.value.payments['abc123'].reason).toBe('payer-mismatch')
+  })
+
+  it('uses a one-row probe and skips the full page when idle', async () => {
+    const state = makeService({ rows: [paymentRow()] })
+    await state.service.claim({ host: HOST, account: 'alice' })
+    await state.service.tick()
+    expect(state.store.value.history.cursor).toBe(1)
+
+    state.historyCalls.length = 0
+    const result = await state.service.tick()
+    expect(result.scanned).toBe(0)
+    expect(state.historyCalls).toHaveLength(1)
+    expect(state.historyCalls[0]).toMatchObject({ limit: 1, filterOperations: true })
+  })
+
+  it('waits for the configured confirmation depth before applying a fill', async () => {
+    const state = makeService()
+    await state.service.claim({ host: HOST, account: 'alice' })
+    state.headBlock = 100
+    state.rows = [paymentRow({
+      operation: 'fill_recurrent_transfer',
+      trxId: '0'.repeat(64),
+      block: 100,
+      opInTrx: 2
+    })]
+    await state.service.tick()
+    let claim = await state.service.status({ host: HOST })
+    expect(claim.status).toBe('pending')
+
+    state.headBlock = 102
+    await state.service.tick()
+    claim = await state.service.status({ host: HOST })
+    expect(claim.status).toBe('active')
+  })
+
+  it('accepts a plan-change payment without reusing the old price', async () => {
+    const state = makeService()
+    await state.service.claim({ host: HOST, account: 'alice' })
+    state.rows = [paymentRow()]
+    await state.service.tick()
+    const monthly = await state.service.status({ host: HOST })
+
+    state.rows = [paymentRow({
+      product: ANNUAL,
+      plan: 'annual',
+      amount: '30.000 HBD',
+      trxId: 'annual999',
+      index: 2
+    })]
+    await state.service.tick()
+    const annual = await state.service.status({ host: HOST })
+    expect(annual.product).toBe(ANNUAL)
+    expect(Date.parse(annual.paidThrough)).toBe(Date.parse(monthly.paidThrough) + 8760 * 60 * 60 * 1000)
   })
 })

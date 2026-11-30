@@ -19,4 +19,10 @@ describe('custom-domain config', () => {
     expect(config.port).toBe(8784)
     expect(config.askPort).toBe(8785)
   })
+
+  it('defaults the incremental payment scan', () => {
+    const config = createConfig({})
+    expect(config.historyActiveLimit).toBe(100)
+    expect(config.paymentConfirmations).toBe(1)
+  })
 })

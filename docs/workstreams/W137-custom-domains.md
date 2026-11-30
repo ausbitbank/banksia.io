@@ -100,7 +100,7 @@ Local:
   `custom-domain-metadata`, `custom-domain-store`, `nginx-custom-domains` and
   `blog-host`.
 - `bun run build` — succeeded (build `20261130T132657Z-14f5fc35d0a6`).
-- `bun run test` — 290 files / 2,738 tests passing.
+- `bun run test` — 290 files / 2,745 tests passing.
 - `bun run test:e2e` targeted `e2e/domains.spec.js` — 1 passing, with axe.
 - `bun run perf:check` — passed after adding 1 KB of headroom to Home initial /
   Home route JS, Block route JS, Market route JS and Search route JS. The new
@@ -112,8 +112,7 @@ Local:
 - `haproxy -c` against the staged single-IP config and `caddy validate` against
   both Caddy profiles — pass.
 - Single-IP default price: 3.000 HBD/month, 24 total payments. Annual is
-  30.000 HBD as a one-time prepaid 12-month product; its listing is awaiting
-  operator signature.
+  30.000 HBD as a one-time prepaid 12-month product and is live on chain.
 - Free edge smoke on 2026-11-30 (temporary manual claim, no payment):  Caddy issued a Let's Encrypt certificate for `blog.ausbit.dev`, the blog served
   with the correct canonical and injected tenant meta, RSS and robots worked,
   `/sw.js` and `/api/domains` returned 404, and the degraded/suspended states
@@ -121,8 +120,11 @@ Local:
   empty.
 - nginx custom-domain HTML cache reduced from 5 minutes to 30 seconds so a
   released/suspended claim stops serving the last 200 promptly.
-- Hive seller-history paging clamps the next `start` to `limit - 1`; the first
-  production scan read 1,978 rows without the previous `start=0` API error.
+- Seller-history paging clamps the next `start` to `limit - 1`. After the
+  incremental scanner deploy, the first live tick read 6 matching rows
+  (`transfer`/`fill_recurrent_transfer` only) and advanced the cursor to the
+  newest index; the next tick read the one-row probe and scanned 0. The old
+  scanner fetched 3 × 1,000 unfiltered rows every tick.
 
 Operator acceptance still required:
 
@@ -176,10 +178,17 @@ Live state on 2026-11-30:
   the supported path.
 - Let's Encrypt rate limits are not queued globally; a large burst of new claims
   needs a shared issuance queue or a commercial CA.
-- Payment discovery reads `CUSTOM_DOMAIN_HISTORY_PAGES` pages of seller history
-  (3 × 1,000 by default). A high-volume seller needs an indexer or a cursor.
+- Payment discovery is incremental: an idle tick asks for one filtered history
+  row and stops below the stored cursor; an active tick pages only `transfer`
+  and `fill_recurrent_transfer` down to the cursor. The first scan after an
+  upgrade backfills `CUSTOM_DOMAIN_HISTORY_PAGES × CUSTOM_DOMAIN_HISTORY_LIMIT`,
+  then later scans use `CUSTOM_DOMAIN_HISTORY_ACTIVE_LIMIT` (100) pages. Rows
+  waiting for DNS, the on-chain declaration or confirmations stay below the
+  cursor and are retried, so a late payment is not lost. Virtual recurrent fills
+  use the history index as their payment id because Hive reports a zero
+  `trx_id`; an open `recurrent_transfer` is never treated as money.
 - Both plans are implemented: monthly 3.000 HBD (24 payments) and annual
-  30.000 HBD one-time prepaid (12 months, manual renewal). The annual product
-  needs to be published and signed separately.
+  30.000 HBD one-time prepaid (12 months, manual renewal). The annual listing is
+  live; an end-to-end annual payment still needs a live HBD smoke test.
 - Caddy/HAProxy are one ingress host; high availability needs shared
   certificate/storage or an anycast front end.

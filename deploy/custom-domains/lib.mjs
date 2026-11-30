@@ -45,13 +45,17 @@ function rowIndex (row) {
  * Stable payment identity.
  *
  * A `fill_recurrent_transfer` is a virtual operation and Hive reports its
- * trx_id as all zeros. Using that as a key would make every renewal look like
- * the same payment, so fall back to block + operation position.
+ * `trx_id` as all zeros. Using that as a key would make every renewal look
+ * like the same payment. Prefer the account-history index (unique and stable
+ * per account); fall back to block + op position only when a caller has no
+ * index, since that pair is not globally unique across transactions in one
+ * block.
  */
 export function customDomainPaymentId (record, fallback = '') {
-  const rawValue = record ? (record.trx_id || record.trxId) : ''
-  const raw = String(rawValue || fallback || '')
+  const raw = String((record && (record.trx_id || record.trxId)) || '')
   if (raw && !ZERO_TXID_RE.test(raw)) return raw
+  const stable = String(fallback || '').trim()
+  if (stable) return stable
   const block = Number(record && record.block)
   const op = Number(record && record.op_in_trx)
   if (Number.isInteger(block) && block > 0 && Number.isInteger(op) && op >= 0) {

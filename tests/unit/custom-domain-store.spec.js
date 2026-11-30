@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -38,6 +38,13 @@ describe('custom-domain store', () => {
     expect(value.claims['blog.alice.example'].account).toBe('alice')
     const text = await readFile(file, 'utf8')
     expect(text).toContain('"version": 1')
+  })
+
+  it('adds a payment cursor to a store written before the incremental scanner', async () => {
+    const file = await tempFile()
+    await writeFile(file, JSON.stringify({ version: 1, claims: {}, payments: {}, events: [] }))
+    const value = await readStore(file)
+    expect(value.history).toEqual({ account: '', cursor: -1 })
   })
 
   it('resolves the live lifecycle for the metadata service', async () => {

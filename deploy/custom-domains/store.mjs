@@ -20,7 +20,11 @@ export function emptyStore () {
     version: STORE_VERSION,
     claims: {},
     payments: {},
-    events: []
+    events: [],
+    // Incremental payment scan. `account` guards against running the cursor
+    // against a different seller after a config change; `cursor` is the
+    // highest fully examined history index.
+    history: { account: '', cursor: -1 }
   }
 }
 
@@ -30,6 +34,18 @@ function normaliseStore (value) {
   if (!value.claims || typeof value.claims !== 'object' || Array.isArray(value.claims)) return null
   if (!value.payments || typeof value.payments !== 'object' || Array.isArray(value.payments)) return null
   if (!Array.isArray(value.events)) value.events = []
+  // Stores written before the incremental scanner have no cursor. A missing
+  // cursor means "scan the full configured window once", which is also the
+  // safe recovery path after a corrupt or manual edit.
+  if (!value.history || typeof value.history !== 'object' || Array.isArray(value.history)) {
+    value.history = { account: '', cursor: -1 }
+  } else {
+    const cursor = Number(value.history.cursor)
+    value.history = {
+      account: typeof value.history.account === 'string' ? value.history.account : '',
+      cursor: Number.isInteger(cursor) && cursor >= -1 ? cursor : -1
+    }
+  }
   return value
 }
 

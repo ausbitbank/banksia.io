@@ -216,9 +216,12 @@ carrying `X-Banksia-Custom-Domain: 1` gets a 503 page, never the explorer.
   HAProxy.
 - HAProxy sends known hosts and empty SNI to nginx; only unknown SNI reaches
   Caddy. Add every new non-customer nginx hostname to `known-hosts.txt`.
-- The control plane polls the seller's public account history. Include
-  `fill_recurrent_transfer`; a zero-amount virtual txid is not unique, so the
-  payment key falls back to block + operation position.
+- The control plane polls the seller's public account history. An idle tick
+  asks for one filtered row; an active tick pages only `transfer` and
+  `fill_recurrent_transfer` down to a stored cursor. `fill_recurrent_transfer`
+  is virtual: Hive reports a zero txid, so the payment key is the
+  account-history index. Rows waiting for DNS or the on-chain declaration stay
+  below the cursor and are retried.
 - DNS is re-checked every 30 minutes and on-chain metadata every 6 hours by
   default. Both intervals are configurable.
 - A price change does not break existing subscribers: the first payment stores

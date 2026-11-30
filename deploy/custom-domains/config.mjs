@@ -55,6 +55,8 @@ export function createConfig (env = process.env) {
     minPrice: number(env.CUSTOM_DOMAIN_MIN_PRICE, 0.001, { min: 0.001, max: 10000 }),
     historyPages: number(env.CUSTOM_DOMAIN_HISTORY_PAGES, 3, { min: 1, max: 10 }),
     historyLimit: number(env.CUSTOM_DOMAIN_HISTORY_LIMIT, 1000, { min: 1, max: 1000 }),
+    historyActiveLimit: number(env.CUSTOM_DOMAIN_HISTORY_ACTIVE_LIMIT, 100, { min: 1, max: 1000 }),
+    paymentConfirmations: number(env.CUSTOM_DOMAIN_CONFIRMATIONS, 1, { min: 0, max: 20 }),
     productTtlMs: number(env.CUSTOM_DOMAIN_PRODUCT_TTL_MS, 5 * 60 * 1000, { min: 10_000, max: 24 * 60 * 60 * 1000 }),
     dnsIntervalMs: number(env.CUSTOM_DOMAIN_DNS_INTERVAL_MS, 30 * 60 * 1000, { min: 60_000, max: 24 * 60 * 60 * 1000 }),
     onchainIntervalMs: number(env.CUSTOM_DOMAIN_ONCHAIN_INTERVAL_MS, 6 * 60 * 60 * 1000, { min: 60_000, max: 7 * 24 * 60 * 60 * 1000 }),

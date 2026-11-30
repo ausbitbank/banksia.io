@@ -11,6 +11,13 @@ const DEFAULT_RPCS = [
   'https://rpc.mahdiyari.info'
 ]
 
+// `condenser_api.get_account_history` accepts two operation-filter bitmaps.
+// Bit 2 is `transfer`; virtual operation 19 is `fill_recurrent_transfer`.
+// Filtering server-side keeps unrelated votes/comments out of every page.
+export const PAYMENT_FILTER_LOW = 2 ** 2
+export const PAYMENT_FILTER_HIGH = 2 ** 19
+
+
 function rpcList (value) {
   if (Array.isArray(value) && value.length) return value.filter(Boolean)
   if (typeof value === 'string' && value.trim()) {
@@ -117,18 +124,34 @@ export function createHiveClient ({
    * Fetch up to `pages * limit` account-history rows, newest first.
    *
    * `condenser_api.get_account_history` returns rows in index order for a
-   * page. The next page starts at the lowest returned index minus one.
+   * page. `from` is an inclusive history index; -1 starts at the newest row.
+   * `filterOperations` asks the node to return only `transfer` and
+   * `fill_recurrent_transfer`, which keeps a busy seller's votes and comments
+   * out of every page.
    */
-  async function fetchAccountHistory (account, { pages = 2, limit = 1000 } = {}) {
+  async function fetchAccountHistory (account, {
+    pages = 2,
+    limit = 1000,
+    firstLimit = 0,
+    from = -1,
+    filterOperations = false
+  } = {}) {
     const name = normaliseAccount(account)
     if (!name) return []
     const pageCount = Math.max(1, Math.min(10, Number(pages) || 2))
-    const pageSize = Math.max(1, Math.min(1000, Number(limit) || 1000))
+    const fullPageSize = Math.max(1, Math.min(1000, Number(limit) || 1000))
+    const firstPageSize = firstLimit
+      ? Math.max(1, Math.min(1000, Number(firstLimit) || fullPageSize))
+      : fullPageSize
     const rows = []
     const seen = new Set()
-    let start = -1
+    let start = Number.isInteger(from) && from >= -1 ? from : -1
     for (let page = 0; page < pageCount; page++) {
-      const batch = await rpc('condenser_api.get_account_history', [name, start, pageSize])
+      const pageSize = page === 0 ? firstPageSize : fullPageSize
+      const params = filterOperations
+        ? [name, start, pageSize, PAYMENT_FILTER_LOW, PAYMENT_FILTER_HIGH]
+        : [name, start, pageSize]
+      const batch = await rpc('condenser_api.get_account_history', params)
       if (!Array.isArray(batch) || batch.length === 0) break
       let lowest = null
       for (const row of batch) {
@@ -147,12 +170,20 @@ export function createHiveClient ({
     return rows.sort((a, b) => (rowIndex(b) || 0) - (rowIndex(a) || 0))
   }
 
+  /** Current head block, used to require confirmations before applying a payment. */
+  async function fetchHeadBlock () {
+    const result = await rpc('condenser_api.get_dynamic_global_properties', [])
+    const head = Number(result && result.head_block_number)
+    return Number.isInteger(head) && head > 0 ? head : 0
+  }
+
   return {
     rpc,
     fetchAccount,
     fetchAccounts,
     fetchPost,
-    fetchAccountHistory
+    fetchAccountHistory,
+    fetchHeadBlock
   }
 }
 

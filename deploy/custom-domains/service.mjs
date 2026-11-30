@@ -52,6 +52,11 @@ function timeMs (value) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
+function rowIndex (row) {
+  const index = Number(Array.isArray(row) ? row[0] : NaN)
+  return Number.isInteger(index) ? index : null
+}
+
 async function mapLimit (items, limit, fn) {
   const list = Array.isArray(items) ? items : []
   if (!list.length) return []
@@ -455,31 +460,134 @@ export function createCustomDomainService ({
     })
   }
 
+  function paymentHistory (state) {
+    if (!state.history || typeof state.history !== 'object' || Array.isArray(state.history)) {
+      state.history = { account: '', cursor: -1 }
+    }
+    if (state.history.account !== config.seller) {
+      state.history.account = config.seller
+      state.history.cursor = -1
+    }
+    const cursor = Number(state.history.cursor)
+    state.history.cursor = Number.isInteger(cursor) && cursor >= -1 ? cursor : -1
+    return state.history
+  }
+
+  function rejectPayment (state, payment, reason) {
+    state.payments[payment.id] = {
+      ...payment,
+      rejectedAt: new Date(now()).toISOString(),
+      reason
+    }
+    remember(state, 'payment-rejected', {
+      host: payment.host,
+      account: payment.payer,
+      txid: payment.id,
+      reason
+    })
+    logger.warn({ message: 'custom-domain payment rejected', id: payment.id, host: payment.host, reason })
+  }
+
+  /**
+   * Scan the seller's history for new custom-domain payments.
+   *
+   * A one-row probe proves there is nothing new on an idle cycle. When there
+   * is activity, the node returns only `transfer` and `fill_recurrent_transfer`
+   * rows and the scan pages down to the stored cursor. The cursor only moves
+   * past rows that need no retry, so a payment that arrives before DNS or the
+   * on-chain declaration is finalised is retried instead of being lost.
+   *
+   * `fill_recurrent_transfer` is a virtual operation: Hive reports its `trx_id`
+   * as all zeros, so `parseCustomDomainPaymentRow` derives a stable id from the
+   * history index instead. That keeps every renewal distinct.
+   */
   async function pollPayments (state) {
+    const history = paymentHistory(state)
+    const cursor = history.cursor
+    const bootstrap = cursor < 0
+
+    let probe
+    try {
+      probe = await hive.fetchAccountHistory(config.seller, {
+        pages: 1,
+        limit: 1,
+        filterOperations: true
+      })
+    } catch (error) {
+      logger.warn({ message: 'seller history probe failed', error: error && error.message })
+      return { scanned: 0, applied: 0, cursor }
+    }
+    const newest = probe.length ? rowIndex(probe[0]) : null
+    if (!probe.length || (newest !== null && newest <= cursor)) {
+      return { scanned: 0, applied: 0, cursor }
+    }
+
+    // The first scan after an upgrade covers the full configured window. Later
+    // scans start with a small active page, then use full pages only when the
+    // backlog is deep enough to need them.
+    const firstLimit = bootstrap ? config.historyLimit : config.historyActiveLimit
+    const pageLimit = config.historyLimit
     let rows
     try {
       rows = await hive.fetchAccountHistory(config.seller, {
         pages: config.historyPages,
-        limit: config.historyLimit
+        limit: pageLimit,
+        firstLimit,
+        filterOperations: true
       })
     } catch (error) {
       logger.warn({ message: 'seller history read failed', error: error && error.message })
-      return { scanned: 0, applied: 0 }
+      return { scanned: 0, applied: 0, cursor }
+    }
+
+    // Confirmations are best effort: a head-block blip must not stop payments.
+    let head = 0
+    if (config.paymentConfirmations > 0 && rows.length) {
+      try {
+        head = await hive.fetchHeadBlock()
+      } catch (error) {
+        logger.warn({ message: 'seller head block read failed', error: error && error.message })
+      }
     }
 
     const accounts = new Map()
     let applied = 0
+    let oldest = Infinity
+    let maxIndex = cursor
+    let deferred = Infinity
+
+    const defer = index => {
+      deferred = Math.min(deferred, index === null ? 0 : index)
+    }
+
     for (const row of rows) {
+      const index = rowIndex(row)
+      if (index !== null) {
+        if (index < oldest) oldest = index
+        if (index > maxIndex) maxIndex = index
+        if (index <= cursor) continue
+      }
+
       const payment = parseCustomDomainPaymentRow(row, config.seller)
       if (!payment) continue
       if (state.payments[payment.id]) continue
-      if (!Number.isFinite(payment.amount) || payment.amount < config.minPrice) continue
+      if (!Number.isFinite(payment.amount) || payment.amount < config.minPrice) {
+        rejectPayment(state, payment, 'below-minimum')
+        continue
+      }
+      if (head > 0 && payment.block > 0 && head - payment.block < config.paymentConfirmations) {
+        defer(index)
+        continue
+      }
+
+      const plans = [config.productRef, config.annualProductRef].filter(Boolean)
+      if (!plans.includes(payment.product)) {
+        rejectPayment(state, payment, 'unsupported-product')
+        continue
+      }
 
       let claim = state.claims[payment.host]
-      const productRef = claim ? claim.product : payment.product
-      if (![config.productRef, config.annualProductRef].includes(productRef)) continue
-      const plan = await loadProduct(productRef)
-      if (!plan) continue
+
       if (!claim) {
         // A payer can pay before opening /domains. Auto-create the claim only
         // when the on-chain declaration and the DNS TXT proof both name this
@@ -487,20 +595,37 @@ export function createCustomDomainService ({
         const dns = await checkDns(payment.host, payment.blog)
         if (!dns.ok) {
           logger.warn({ message: 'custom-domain payment waiting for DNS', host: payment.host, id: payment.id })
+          defer(index)
           continue
         }
         let blog
+        let chainError = false
         if (!accounts.has(payment.blog)) {
           try {
             blog = await readOnChainBlog(payment.blog)
           } catch {
+            chainError = true
             blog = null
           }
-          accounts.set(payment.blog, blog)
+          if (!chainError) accounts.set(payment.blog, blog)
         } else {
           blog = accounts.get(payment.blog)
         }
-        if (!blog || !blog.claimed || blog.customDomain !== payment.host) continue
+        if (chainError || !blog) {
+          logger.warn({ message: 'custom-domain payment waiting for blog metadata', host: payment.host, id: payment.id })
+          defer(index)
+          continue
+        }
+        if (!blog.claimed || blog.customDomain !== payment.host) {
+          // The declaration may still be confirming. Only reject once the
+          // broadcast grace window has passed.
+          if (now() - (payment.at || 0) < config.addGraceMs) {
+            defer(index)
+            continue
+          }
+          rejectPayment(state, payment, blog.claimed ? 'not-declared' : 'blog-unclaimed')
+          continue
+        }
         claim = newCustomDomainClaim({
           host: payment.host,
           account: payment.blog,
@@ -514,15 +639,21 @@ export function createCustomDomainService ({
         remember(state, 'claim-auto-created', { host: claim.host, account: claim.account })
       }
 
-      if (claim.account !== payment.payer) continue
+      if (claim.account !== payment.payer) {
+        rejectPayment(state, payment, 'payer-mismatch')
+        continue
+      }
       if (timeMs(claim.releasedAt)) {
-        if (claim.releaseReason === 'onchain-cleared') continue
+        if (claim.releaseReason === 'onchain-cleared') {
+          rejectPayment(state, payment, 'onchain-cleared')
+          continue
+        }
         claim.releasedAt = 0
         claim.releaseReason = ''
       }
 
       // Do not activate a hostname whose DNS has not reached the ingress. The
-      // payment stays in chain history and is retried; paying early must not
+      // payment stays below the cursor and is retried; paying early must not
       // create a domain that cannot obtain a certificate.
       if (claim.dnsOk !== true) {
         const answer = await checkDns(claim.host, claim.account)
@@ -530,12 +661,27 @@ export function createCustomDomainService ({
       }
       if (claim.dnsOk !== true) {
         logger.warn({ message: 'custom-domain payment waiting for DNS', host: claim.host, id: payment.id })
+        defer(index)
         continue
+      }
+
+      const plan = await loadProduct(payment.product)
+      if (!plan) {
+        logger.warn({ message: 'custom-domain payment waiting for product', host: claim.host, id: payment.id })
+        defer(index)
+        continue
+      }
+
+      if (claim.product !== payment.product) {
+        // The memo is the plan the payer actually bought. Reset the stored
+        // price so a switch cannot reuse the old plan's grandfathered price.
+        claim.product = payment.product
+        claim.price = 0
       }
 
       const result = applyCustomDomainPayment(claim, payment, plan, { now: now() })
       if (!result.ok) {
-        logger.warn({ message: 'custom-domain payment rejected', id: payment.id, host: payment.host, reason: result.reason })
+        rejectPayment(state, payment, result.reason)
         continue
       }
       state.payments[payment.id] = {
@@ -553,7 +699,24 @@ export function createCustomDomainService ({
       })
       applied++
     }
-    return { scanned: rows.length, applied }
+
+    if (deferred !== Infinity) {
+      history.cursor = Math.max(cursor, deferred - 1)
+    } else if (oldest !== Infinity) {
+      // Reaching the previous cursor (or the start of history) means every
+      // newer row in this scan was examined. Otherwise keep the cursor just
+      // above the oldest fetched row so the next tick continues downwards.
+      const capacity = firstLimit + (config.historyPages - 1) * pageLimit
+      const complete = oldest <= cursor + 1 || rows.length < capacity
+      history.cursor = complete ? Math.max(cursor, maxIndex) : Math.max(cursor, oldest - 1)
+    }
+
+    return {
+      scanned: rows.length,
+      applied,
+      cursor: history.cursor,
+      deferred: deferred !== Infinity
+    }
   }
 
   async function refreshDns (state) {
@@ -636,6 +799,8 @@ export function createCustomDomainService ({
           claims: Object.keys(state.claims).length,
           payments: payments.applied,
           scanned: payments.scanned,
+          cursor: payments.cursor,
+          deferred: payments.deferred === true,
           products: [config.productRef, config.annualProductRef].filter(Boolean),
           at: new Date(now()).toISOString()
         }
