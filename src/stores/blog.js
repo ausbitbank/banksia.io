@@ -13,6 +13,7 @@ import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { claimBlog, defaultBlogBlocks, readBlogSettings, updateBlog } from 'src/services/blogSettings'
 import { apexAccountUrl, blogBaseUrl, blogSettingsUrl, encodeBlogLabel, resolveBlogHost } from 'src/services/blogHost'
 import { isBlogPost, sortBlogPosts } from 'src/services/blogPosts'
+import { isBlogPostVisible } from 'src/services/blogVisibility'
 import { readAccountTheme } from 'src/themes/account'
 import { resolveBlogTheme } from 'src/themes/blogThemes'
 import { quasarVarsFor, shapeVarsFor, themeModeOf, tokensFor } from 'src/themes/tokens'
@@ -48,6 +49,10 @@ function profileFromAccount (account) {
     ...(legacy && typeof legacy === 'object' ? legacy : {}),
     ...(posting && typeof posting === 'object' ? posting : {})
   }
+}
+
+function isVisiblePost (post, accountName, settings) {
+  return isBlogPost(post) && isBlogPostVisible(post, settings, accountName)
 }
 
 function isAllowedPost (post, accountName, settings) {
@@ -472,6 +477,7 @@ export const useBlogStore = defineStore('blog', {
         this.hasMore = this.claimed && this.sources.some(source => source.hasMore)
 
         let ordered = sortBlogPosts(rows.filter(isBlogPost), settings.pinned)
+          .filter(post => isVisiblePost(post, this.accountName, settings))
         // Pinned posts may be older than the page window. Fetch any that are
         // missing so an author's "start here" link always resolves.
         const pinned = Array.isArray(settings.pinned) ? settings.pinned : []
@@ -489,7 +495,7 @@ export const useBlogStore = defineStore('blog', {
             const extra = await Promise.all(missing.map(async permlink => {
               for (const author of candidates) {
                 const found = await fetchPostContent(author, permlink, { force }).catch(() => null)
-                if (found && isBlogPost(found)) return found
+                if (found && isVisiblePost(found, this.accountName, settings)) return found
               }
               return null
             }))
@@ -536,6 +542,7 @@ export const useBlogStore = defineStore('blog', {
         this.hasMore = this.claimed && this.sources.some(source => source.hasMore)
         if (added.length) {
           this.posts = sortBlogPosts([...this.posts, ...added], this.settings?.pinned)
+            .filter(post => isVisiblePost(post, this.accountName, this.settings))
         }
         return added
       } catch (error) {
@@ -566,7 +573,8 @@ export const useBlogStore = defineStore('blog', {
         return null
       }
       if (!post || !isBlogPost(post)) return null
-      if (!isAllowedPost(post, this.accountName, this.settings)) {
+      if (!isAllowedPost(post, this.accountName, this.settings) ||
+          !isBlogPostVisible(post, this.settings, this.accountName)) {
         // Community feeds and curated contributor lists may not expose the
         // community/category field on every row. If the post is already in the
         // loaded blog feed, it is allowed to open.

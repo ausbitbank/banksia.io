@@ -59,6 +59,17 @@ describe('RSS helpers', () => {
     expect(posts.map(post => post.permlink)).toEqual(['newer', 'older'])
   })
 
+  it('honours hidden posts and tags', () => {
+    const hidden = blogFeedPosts(POSTS, 10, {
+      owner: 'alice',
+      hiddenPosts: ['older'],
+      hiddenTags: ['notes']
+    })
+    expect(hidden.map(post => post.permlink)).toEqual([])
+    const byTag = blogFeedPosts(POSTS, 10, { owner: 'alice', hiddenTags: ['garden'] })
+    expect(byTag.map(post => post.permlink)).toEqual(['newer'])
+  })
+
   it('keeps Vault containers and HOM products out of feeds', () => {
     const posts = blogFeedPosts([
       { author: 'alice', permlink: 'post', title: 'Post', created: '2026-11-20T10:00:00', json_metadata: '{}' },
@@ -98,6 +109,20 @@ describe('buildBlogRss', () => {
     const older = xml.indexOf('https://alice.banksia.io/older')
     expect(newer).toBeGreaterThan(-1)
     expect(older).toBe(-1)
+  })
+
+  it('omits hidden posts and tags from the feed', () => {
+    const xml = buildBlogRss({
+      account: 'alice',
+      title: 'Alice writes',
+      posts: POSTS,
+      baseUrl: 'https://alice.banksia.io',
+      hiddenPosts: ['older'],
+      hiddenTags: ['notes']
+    })
+    expect(xml).not.toContain('Older post')
+    expect(xml).not.toContain('Newer')
+    expect(xml).toContain('<channel>')
   })
 
   it('produces a valid empty channel', () => {

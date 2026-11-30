@@ -245,6 +245,36 @@ describe('blog host metadata', () => {
     expect(xml).toContain('<category>notes</category>')
   })
 
+  it('omits hidden posts and hidden tags from metadata, RSS and sitemap', async () => {
+    const account = {
+      ...ACCOUNT,
+      posting_json_metadata: JSON.stringify({
+        profile: { name: 'Alice', about: 'Writer and photographer.' },
+        'banksia.io': {
+          blog: {
+            version: 1,
+            claimed: true,
+            title: 'Alice writes',
+            description: 'Notes from the garden.',
+            authors: ['bob'],
+            hiddenPosts: ['a-post'],
+            hiddenTags: ['notes']
+          }
+        }
+      })
+    }
+    stubNetwork({ account })
+
+    const postResponse = await metadata(blogRequest('/a-post'))
+    expect(postResponse.headers.get('x-hive-meta')).toBe('blog-miss')
+
+    const rss = await metadata(blogRequest('/rss.xml'))
+    expect(await rss.text()).not.toContain('https://alice.banksia.io/a-post')
+
+    const sitemap = await metadata(blogRequest('/sitemap.xml'))
+    expect(await sitemap.text()).not.toContain('https://alice.banksia.io/a-post')
+  })
+
   it('serves a sitemap for the blog', async () => {
     stubNetwork()
     const response = await metadata(blogRequest('/sitemap.xml'))

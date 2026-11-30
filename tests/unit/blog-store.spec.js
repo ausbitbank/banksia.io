@@ -148,3 +148,62 @@ describe('blog archive pagination', () => {
     expect(blog.hasMore).toBe(false)
   })
 })
+
+describe('blog visibility', () => {
+  const hiddenPost = {
+    author: 'alice',
+    permlink: 'hidden-post',
+    title: 'Hidden post',
+    body: 'hidden',
+    created: '2026-01-03T00:00:00',
+    depth: 0,
+    json_metadata: '{}'
+  }
+  const spamPost = {
+    author: 'alice',
+    permlink: 'spam-post',
+    title: 'Spam post',
+    body: 'spam',
+    created: '2026-01-02T00:00:00',
+    depth: 0,
+    json_metadata: JSON.stringify({ tags: ['spam'] })
+  }
+  const visiblePost = {
+    author: 'alice',
+    permlink: 'visible-post',
+    title: 'Visible post',
+    body: 'visible',
+    created: '2026-01-01T00:00:00',
+    depth: 0,
+    json_metadata: JSON.stringify({ tags: ['dev'] })
+  }
+
+  it('filters hidden posts and hidden tags from the archive', async () => {
+    services.fetchAccount.mockResolvedValue(accountWithAuthors([], {
+      hiddenPosts: ['hidden-post'],
+      hiddenTags: ['spam']
+    }))
+    services.fetchAccountPosts.mockResolvedValue([hiddenPost, spamPost, visiblePost])
+
+    const blog = useBlogStore()
+    blog.accountName = 'alice'
+    await blog.load()
+
+    expect(blog.posts.map(post => post.permlink)).toEqual(['visible-post'])
+    expect(blog.postCount).toBe(1)
+  })
+
+  it('does not serve a hidden post by direct URL', async () => {
+    services.fetchAccount.mockResolvedValue(accountWithAuthors([], {
+      hiddenPosts: ['hidden-post']
+    }))
+    services.fetchAccountPosts.mockResolvedValue([hiddenPost, visiblePost])
+    services.fetchPostContent.mockResolvedValue(hiddenPost)
+
+    const blog = useBlogStore()
+    blog.accountName = 'alice'
+    await blog.load()
+
+    await expect(blog.loadPost('hidden-post')).resolves.toBeNull()
+  })
+})

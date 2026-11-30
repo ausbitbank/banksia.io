@@ -25,6 +25,8 @@ export const BLOG_MAX_CSS = 8000
 export const BLOG_MAX_CSS_DECODED = 48000
 export const BLOG_MAX_NAV = 6
 export const BLOG_MAX_PINNED = 5
+export const BLOG_MAX_HIDDEN_POSTS = 50
+export const BLOG_MAX_HIDDEN_TAGS = 20
 export const BLOG_MAX_AUTHORS = 20
 
 // Shop bounds. These are shared by the on-chain settings validator, the

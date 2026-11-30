@@ -352,6 +352,23 @@ test('blog settings shows when there are unsaved changes', async ({ page }) => {
   await expect(page.locator('.blog-settings__savebar')).toContainText('Unsaved changes')
 })
 
+test('blog settings queue hidden posts and tags', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page)
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-settings__title')).toBeVisible()
+  await page.getByLabel('Hide specific posts').fill('another-post\nbob/guest-post')
+  await page.getByLabel('Hide posts with tags').fill('Garden, #spam')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.locator('.blog-settings__banner--ok')).toBeVisible()
+  const queue = await readQueue(page)
+  const operation = queue.items[0][2]
+  const metadata = JSON.parse(operation[1].posting_json_metadata)
+  const blog = metadata['banksia.io'].blog
+  expect(blog.hiddenPosts).toEqual(['another-post', 'bob/guest-post'])
+  expect(blog.hiddenTags).toEqual(['garden', 'spam'])
+})
+
 test('/settings/blog social card layout is accessible', async ({ page }) => {
   await mockHive(page)
   await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
@@ -426,6 +443,35 @@ test('blog host honours layout, width, nav and reader mode', async ({ page }) =>
   await axeAtBothWidths(page, 'customised blog host')
 })
 
+test('blog host hides configured posts and tags', async ({ page }) => {
+  const posts = [
+    {
+      ...POSTS[0],
+      json_metadata: JSON.stringify({ image: ['https://images.hive.blog/garden.png'], tags: ['garden'] })
+    },
+    POSTS[1],
+    {
+      ...POSTS[0],
+      permlink: 'third-post',
+      title: 'Third post',
+      created: '2026-11-18T10:00:00',
+      category: 'dev',
+      json_metadata: '{}'
+    }
+  ]
+  const account = accountWithBlog({
+    hiddenPosts: ['another-post'],
+    hiddenTags: ['garden']
+  })
+  await mockHive(page, { account, posts })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-card')).toHaveCount(1)
+  await expect(page.locator('.blog-card__title')).toContainText('Third post')
+
+  await page.goto('http://alice.localhost:4173/another-post', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Post not found' })).toBeVisible()
+})
+
 test('blog host renders owner sections, custom CSS and branding', async ({ page }) => {
   const account = accountWithBlog({
     blocks: [
@@ -494,6 +540,23 @@ test('portfolio renders curated images and a full-screen viewer', async ({ page 
   await page.getByRole('button', { name: 'Close image viewer' }).click()
   await expect(page.locator('.portfolio-lightbox')).not.toBeVisible()
   await axeAtBothWidths(page, 'portfolio')
+})
+
+test('portfolio skips hidden posts', async ({ page }) => {
+  const account = accountWithBlog({
+    hiddenPosts: ['another-post'],
+    portfolio: {
+      enabled: true,
+      title: 'Selected work',
+      description: 'A small gallery from the blog.',
+      layout: 'grid',
+      items: ['a-post', 'another-post']
+    }
+  })
+  await mockHive(page, { account })
+  await page.goto('http://alice.localhost:4173/portfolio', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.portfolio-item')).toHaveCount(1)
+  await expect(page.locator('.portfolio-item__copy h2')).toContainText('A post')
 })
 
 test('shop lists Hive Open Market products', async ({ page }) => {

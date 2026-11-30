@@ -16,6 +16,7 @@ import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js
 import { readBlogSettings } from '../../src/services/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
+import { isBlogPostVisible } from '../../src/services/blogVisibility.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
 
 const HIVE_RPCS = [
@@ -406,6 +407,8 @@ async function blogMetadata (url, tenant) {
     [post.community, post.category].some(value => String(value || '').toLowerCase() === community)
   if (postAuthor !== tenant.account && !allowedAuthors.includes(postAuthor) && !inCommunity) return null
 
+  if (!isBlogPostVisible(post, settings, tenant.account)) return null
+
   const canonicalPath = blogPostPathFor(post.permlink, post.author, tenant.account)
   return postMetadata(post.author, post.permlink, {
     origin,
@@ -452,7 +455,9 @@ async function blogRss (url, tenant) {
     description: settings.description || profileMeta.about,
     posts,
     baseUrl: 'https://' + url.hostname,
-    limit: 20
+    limit: 20,
+    hiddenPosts: settings.hiddenPosts,
+    hiddenTags: settings.hiddenTags
   })
   return new Response(xml, {
     status: 200,
@@ -471,7 +476,11 @@ async function blogSitemap (url, tenant) {
   const account = await getAccount(tenant.account)
   const read = readBlogSettings(account || { name: tenant.account })
   if (!read.claimed) return new Response('Unclaimed blog', { status: 404 })
-  const posts = blogFeedPosts(await blogPostRows(tenant, read.settings, 20), 20)
+  const posts = blogFeedPosts(await blogPostRows(tenant, read.settings, 20), 20, {
+    owner: tenant.account,
+    hiddenPosts: read.settings.hiddenPosts,
+    hiddenTags: read.settings.hiddenTags
+  })
   const origin = 'https://' + url.hostname
   const entries = [
     '  <url><loc>' + escapeXml(origin + '/') + '</loc><changefreq>daily</changefreq><priority>1.0</priority></url>',

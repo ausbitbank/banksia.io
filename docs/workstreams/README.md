@@ -195,3 +195,4 @@ service.
 | [W133-vault-bulletin-cleanup](W133-vault-bulletin-cleanup.md) | Reuse the current bulletin comment, delete superseded comments, stop duplicate auto-issues |
 | [W134-first-run-blog-ux](W134-first-run-blog-ux.md) | Blog/Vault first-run UX: save bar, theme cards, sign-in and queue actions, empty states |
 | [W135-blog-link-share-polish](W135-blog-link-share-polish.md) | Pasted post links, branding uploads, reserved names, share and owner-aware empty states |
+| [W136-blog-visibility](W136-blog-visibility.md) | Hide individual blog posts or posts carrying configured tags |

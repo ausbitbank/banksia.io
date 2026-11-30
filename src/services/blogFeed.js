@@ -6,6 +6,7 @@
 
 import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import { blogPostPathFor } from './blogHost'
+import { isBlogPostVisible } from './blogVisibility'
 
 const BLOCK_TAG_RE = /<\/?(?:p|div|br|li|ul|ol|h[1-6]|blockquote|pre|tr|td|th|section|article|hr)[^>]*>/gi
 const MAX_TITLE = 180
@@ -97,7 +98,7 @@ function isHiddenFeedPost (post) {
     String(metadata.content_type || '').toLowerCase() === 'product'
 }
 
-export function blogFeedPosts (posts, limit = 20) {
+export function blogFeedPosts (posts, limit = 20, { owner = '', hiddenPosts = [], hiddenTags = [] } = {}) {
   const seen = new Set()
   return (Array.isArray(posts) ? posts : [])
     .filter(isTopLevel)
@@ -108,6 +109,7 @@ export function blogFeedPosts (posts, limit = 20) {
       seen.add(key)
       return true
     })
+    .filter(post => isBlogPostVisible(post, { hiddenPosts, hiddenTags }, owner))
     .sort((left, right) => createdTime(right) - createdTime(left))
     .slice(0, Math.max(1, Math.min(100, Number(limit) || 20)))
 }
@@ -144,13 +146,15 @@ export function buildBlogRss ({
   baseUrl = '',
   limit = 20,
   language = 'en',
+  hiddenPosts = [],
+  hiddenTags = [],
   now = new Date()
 } = {}) {
   const accountName = String(account || '').trim().toLowerCase()
   const base = String(baseUrl || '').replace(/\/+$/, '')
   const feedTitle = String(title || '').trim() || (accountName ? '@' + accountName : 'Hive blog')
   const feedDescription = String(description || '').trim() || (accountName ? 'Posts by @' + accountName + ' on Hive.' : 'A blog on Hive.')
-  const items = blogFeedPosts(posts, limit)
+  const items = blogFeedPosts(posts, limit, { owner: accountName, hiddenPosts, hiddenTags })
   const newest = items.reduce((max, post) => Math.max(max, createdTime(post)), 0)
   const lastBuild = newest ? new Date(newest) : (now instanceof Date ? now : new Date(now))
 

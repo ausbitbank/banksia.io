@@ -499,6 +499,45 @@
 
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
+              <h2 class="blog-settings__section-title">Visibility</h2>
+              <p class="blog-settings__hint">
+                Hide individual posts or every post with a tag. The posts stay public on
+                Hive; this only controls the blog archive, pinned block, portfolio, direct
+                links, RSS and sitemap.
+              </p>
+              <div class="blog-settings__field">
+                <q-input
+                  v-model="form.hiddenPostsText"
+                  outlined
+                  dense
+                  type="textarea"
+                  autogrow
+                  maxlength="6000"
+                  counter
+                  label="Hide specific posts"
+                  :disable="!canEdit"
+                  hint="One per line: a bare permlink hides your own post; author/permlink or a pasted Banksia post URL hides a contributor's post."
+                />
+              </div>
+              <div class="blog-settings__field">
+                <q-input
+                  v-model="form.hiddenTagsText"
+                  outlined
+                  dense
+                  type="textarea"
+                  autogrow
+                  maxlength="600"
+                  counter
+                  label="Hide posts with tags"
+                  :disable="!canEdit"
+                  hint="Comma or newline separated. Any matching tag hides the post. Up to 20 tags."
+                />
+              </div>
+            </q-card-section>
+          </q-card>
+
+          <q-card flat bordered class="blog-settings__card">
+            <q-card-section>
               <h2 class="blog-settings__section-title">Custom CSS</h2>
               <q-banner rounded class="blog-settings__banner">
                 <template #avatar><q-icon name="code" /></template>
@@ -1369,7 +1408,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { BLOG_MAX_AUTHORS, BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED, BLOG_MAX_PINNED, BLOG_MAX_SHOP_FEATURED } from 'src/config/blog'
+import { BLOG_MAX_AUTHORS, BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED, BLOG_MAX_HIDDEN_POSTS, BLOG_MAX_HIDDEN_TAGS, BLOG_MAX_PINNED, BLOG_MAX_SHOP_FEATURED } from 'src/config/blog'
 import { fetchAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
@@ -1416,6 +1455,39 @@ function parsePinnedItems (value) {
     seen.add(permlink)
     items.push(permlink)
     if (items.length >= BLOG_MAX_PINNED) break
+  }
+  return items
+}
+
+function parseHiddenPosts (value) {
+  const seen = new Set()
+  const items = []
+  for (const raw of String(value || '').split(/[\n,]+/)) {
+    const parsed = parsePostReference(raw)
+    const isUrl = /^https?:\/\//i.test(raw)
+    const isFallback = /(^|\/)p\/[a-z0-9]/i.test(raw)
+    const looksLikeAuthorRef = /(^|\/)@[a-z0-9.-]+\//i.test(raw) || /^[a-z0-9.-]+\//i.test(raw)
+    if (!parsed.permlink || (looksLikeAuthorRef && !parsed.author) || (isUrl && !parsed.author && !isFallback)) continue
+    const reference = parsed.author
+      ? parsed.author + '/' + parsed.permlink
+      : parsed.permlink
+    if (seen.has(reference)) continue
+    seen.add(reference)
+    items.push(reference)
+    if (items.length >= BLOG_MAX_HIDDEN_POSTS) break
+  }
+  return items
+}
+
+function parseHiddenTags (value) {
+  const seen = new Set()
+  const items = []
+  for (const raw of String(value || '').split(/[\s,]+/)) {
+    const tag = raw.trim().toLowerCase().replace(/^#+/, '')
+    if (!/^[a-z0-9][a-z0-9-]{0,23}$/.test(tag) || seen.has(tag)) continue
+    seen.add(tag)
+    items.push(tag)
+    if (items.length >= BLOG_MAX_HIDDEN_TAGS) break
   }
   return items
 }
@@ -1502,6 +1574,8 @@ export default {
         shopShowSoldOut: true,
         vault: defaultVaultSettings(null),
         pinnedText: '',
+        hiddenPostsText: '',
+        hiddenTagsText: '',
         authorsText: '',
         community: '',
         showPayout: false,
@@ -1818,6 +1892,8 @@ export default {
         shopShowSoldOut: settings.shop?.showSoldOut !== false,
         vault: settings.vault ? { ...settings.vault, bulletin: { ...settings.vault.bulletin } } : defaultVaultSettings(this.account),
         pinnedText: (settings.pinned || []).join(', '),
+        hiddenPostsText: (settings.hiddenPosts || []).join('\n'),
+        hiddenTagsText: (settings.hiddenTags || []).join(', '),
         authorsText: (settings.authors || []).join(', '),
         community: settings.community || '',
         showPayout: settings.showPayout === true,
@@ -1866,6 +1942,8 @@ export default {
           sort: this.form.shopSort
         },
         pinned: parsePinnedItems(this.form.pinnedText),
+        hiddenPosts: parseHiddenPosts(this.form.hiddenPostsText),
+        hiddenTags: parseHiddenTags(this.form.hiddenTagsText),
         authors: parseAuthorItems(this.form.authorsText),
         community: this.form.community,
         showPayout: this.form.showPayout,

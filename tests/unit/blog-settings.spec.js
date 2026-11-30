@@ -250,6 +250,44 @@ describe('normalizeBlogSettings', () => {
     expect(settings.favicon).toBe('')
   })
 
+  it('normalizes hidden post references and hidden tags', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      hiddenPosts: [
+        'https://banksia.io/@alice/hello',
+        'bob/guest-post',
+        '@carol/third',
+        'https://banksia.io/p/hello',
+        'hello',
+        'HELLO'
+      ],
+      hiddenTags: ['#Garden', 'hive-123456', 'garden', ' Notes ']
+    })
+    expect(result.ok).toBe(true)
+    expect(result.settings.hiddenPosts).toEqual([
+      'alice/hello',
+      'bob/guest-post',
+      'carol/third',
+      'hello'
+    ])
+    expect(result.settings.hiddenTags).toEqual(['garden', 'hive-123456', 'notes'])
+  })
+
+  it('rejects invalid hidden references and tags', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      hiddenPosts: ['https://example.com/not-a-blog-post', 'alice/'],
+      hiddenTags: ['bad tag', '#']
+    })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join(' ')).toContain('hiddenPosts contains an invalid post reference')
+    expect(result.errors.join(' ')).toContain('hiddenTags contains an invalid tag')
+  })
+
   it('accepts custom sections and branding URLs', () => {
     const result = normalizeBlogSettings({
       version: 1,

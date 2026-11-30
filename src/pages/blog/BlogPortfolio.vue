@@ -306,6 +306,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchPostContent } from 'src/services/chainData'
 import { useBlogStore } from 'src/stores/blog'
 import { blogPostPathFor, blogPostTitle } from 'src/services/blogPosts'
+import { isBlogPostVisible } from 'src/services/blogVisibility'
 import { portfolioImages, portfolioPostTags } from 'src/services/blogPortfolio'
 
 export default {
@@ -355,6 +356,7 @@ export default {
       this.error = ''
       this.items = []
       try {
+        if (!this.blog.settings) await this.blog.load()
         const items = []
         const permlinks = Array.isArray(this.portfolio.items) ? this.portfolio.items.slice(0, 12) : []
         for (const permlink of permlinks) {
@@ -364,7 +366,7 @@ export default {
           } catch {
             post = null
           }
-          if (!post) continue
+          if (!post || !isBlogPostVisible(post, this.blog.settings, this.blog.accountName)) continue
           const images = portfolioImages(post)
           if (!images.length) continue
           items.push({

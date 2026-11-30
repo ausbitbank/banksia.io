@@ -14,6 +14,8 @@ import {
   BLOG_MAX_BYTES,
   BLOG_MAX_CSS,
   BLOG_MAX_CSS_DECODED,
+  BLOG_MAX_HIDDEN_POSTS,
+  BLOG_MAX_HIDDEN_TAGS,
   BLOG_MAX_NAV,
   BLOG_MAX_PINNED,
   BLOG_MAX_SHOP_FEATURED,
@@ -40,6 +42,7 @@ const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 const COMMUNITY_RE = /^hive-\d{1,10}$/
 const NAV_HREF_RE = /^(?:\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\]+)$/i
 const SHOP_TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/
+const HIDDEN_TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/
 const SHOP_SOURCES = ['account', 'tag']
 const SHOP_LAYOUTS = ['grid', 'list']
 const SHOP_SORTS = ['newest', 'price-asc', 'price-desc']
@@ -50,7 +53,7 @@ const BLOG_KEYS = [
   'nav', 'blocks', 'css', 'logo', 'heroImage', 'favicon',
   'portfolio', 'shop',
   'vault',
-  'pinned', 'authors', 'community', 'showPayout', 'showComments',
+  'pinned', 'hiddenPosts', 'hiddenTags', 'authors', 'community', 'showPayout', 'showComments',
   'directory', 'ogImage', 'customDomain', 'updatedAt'
 ]
 
@@ -215,6 +218,57 @@ function normalizePermlinks (value, errors, { max, path }) {
       continue
     }
     if (!out.includes(permlink)) out.push(permlink)
+  }
+  return out
+}
+
+function normalizeHiddenPosts (value, errors) {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) {
+    errors.push('hiddenPosts must be an array')
+    return []
+  }
+  if (value.length > BLOG_MAX_HIDDEN_POSTS) {
+    errors.push('hiddenPosts supports at most ' + BLOG_MAX_HIDDEN_POSTS + ' entries')
+  }
+  const out = []
+  for (const item of value.slice(0, BLOG_MAX_HIDDEN_POSTS)) {
+    const raw = typeof item === 'string' ? item.trim() : ''
+    const parsed = parsePostReference(raw)
+    const isUrl = /^https?:\/\//i.test(raw)
+    const isFallback = /(^|\/)p\/[a-z0-9]/i.test(raw)
+    const looksLikeAuthorRef = /(^|\/)@[a-z0-9.-]+\//i.test(raw) || /^[a-z0-9.-]+\//i.test(raw)
+    if (!parsed.permlink || (looksLikeAuthorRef && !parsed.author) || (isUrl && !parsed.author && !isFallback)) {
+      errors.push('hiddenPosts contains an invalid post reference')
+      continue
+    }
+    const reference = parsed.author
+      ? parsed.author + '/' + parsed.permlink
+      : parsed.permlink
+    if (!out.includes(reference)) out.push(reference)
+  }
+  return out
+}
+
+function normalizeHiddenTags (value, errors) {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) {
+    errors.push('hiddenTags must be an array')
+    return []
+  }
+  if (value.length > BLOG_MAX_HIDDEN_TAGS) {
+    errors.push('hiddenTags supports at most ' + BLOG_MAX_HIDDEN_TAGS + ' tags')
+  }
+  const out = []
+  for (const item of value.slice(0, BLOG_MAX_HIDDEN_TAGS)) {
+    const tag = typeof item === 'string'
+      ? item.trim().toLowerCase().replace(/^#+/, '')
+      : ''
+    if (!HIDDEN_TAG_RE.test(tag)) {
+      errors.push('hiddenTags contains an invalid tag')
+      continue
+    }
+    if (!out.includes(tag)) out.push(tag)
   }
   return out
 }
@@ -474,6 +528,8 @@ export function defaultBlogSettings (account) {
     shop: defaultShopSettings(),
     vault: defaultVaultSettings(account),
     pinned: [],
+    hiddenPosts: [],
+    hiddenTags: [],
     authors: [],
     community: '',
     showPayout: false,
@@ -569,6 +625,8 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
 
   const nav = normalizeNav(input.nav, errors, warnings)
   const pinned = normalizePermlinks(input.pinned, errors, { max: BLOG_MAX_PINNED, path: 'pinned' })
+  const hiddenPosts = normalizeHiddenPosts(input.hiddenPosts, errors)
+  const hiddenTags = normalizeHiddenTags(input.hiddenTags, errors)
   const authors = normalizeAuthors(input.authors, errors)
   const community = input.community === undefined || input.community === '' ? '' : String(input.community || '').toLowerCase()
   if (community && !COMMUNITY_RE.test(community)) errors.push('community must look like hive-123456')
@@ -614,6 +672,8 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
     shop,
     vault,
     pinned,
+    hiddenPosts,
+    hiddenTags,
     authors,
     community,
     showPayout,
