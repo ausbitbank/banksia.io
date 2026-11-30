@@ -2111,6 +2111,7 @@ export default {
           ringKey: this.vault.ringKey,
           readers,
           now: Date.now(),
+          tier: this.plan.tier || 'member',
           compact: true,
           // Reuse wrapped keys only for the same ring key. A v1 -> v2 migration
           // re-wraps once so every tuple has the canonical expiry string.

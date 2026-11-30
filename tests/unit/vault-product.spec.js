@@ -44,6 +44,7 @@ describe('buildVaultProductMetadata', () => {
       banksia_vault_product: {
         v: 1,
         plan: 'member',
+        tier: 'member',
         container: 'banksia-vault',
         archive: 'all',
         title: '',
@@ -55,6 +56,14 @@ describe('buildVaultProductMetadata', () => {
     expect(metadata.id).toBeUndefined()
     expect(metadata.image).toBeUndefined()
     expect(VAULT_PRODUCT_CONTENT_TYPE).toBe('product')
+  })
+
+  it('carries the configured grant tier into the product extension', () => {
+    const metadata = buildVaultProductMetadata({ ...SETTINGS, tier: 'patron' })
+    expect(metadata.banksia_vault_product).toMatchObject({ plan: 'member', tier: 'patron' })
+    const parsed = parseVaultProduct(postFrom(metadata))
+    expect(parsed.tier).toBe('patron')
+    expect(deriveVaultPlan(postFrom(metadata)).tier).toBe('patron')
   })
 
   it('returns null without a valid price', () => {
@@ -250,6 +259,7 @@ describe('deriveVaultPlan', () => {
       recurrence: 730,
       executions: 24,
       plan: 'member',
+      tier: 'member',
       container: 'banksia-vault',
       archive: 'all',
       description: '',

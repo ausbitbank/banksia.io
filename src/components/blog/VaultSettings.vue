@@ -230,6 +230,16 @@
             hint="How many recurring payments a reader approves."
             @update:model-value="patch({ executions: Number($event) || 12 })"
           />
+          <q-input
+            :model-value="modelValue.tier"
+            outlined
+            dense
+            label="Tier"
+            maxlength="32"
+            :disable="!canEdit || Boolean(busy)"
+            hint="Grant tier. Keep member unless you run a separate plan."
+            @update:model-value="patch({ tier: String($event || 'member').trim() })"
+          />
           <q-select
             :model-value="modelValue.archive"
             :options="archiveOptions"

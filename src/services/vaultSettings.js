@@ -28,9 +28,10 @@ const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 const PRICE_RE = /^\d+\.\d{3} HBD$/
 const BULLETIN_RE = /^vault-\d{4}-(?:0[1-9]|1[0-2])-\d+$/
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
+const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 const VAULT_KEYS = [
   'v', 'enabled', 'product', 'container', 'bulletin', 'relay', 'price', 'period',
-  'recurrence', 'executions', 'archive', 'watermark',
+  'recurrence', 'executions', 'tier', 'archive', 'watermark',
   'productTitle', 'productDescription', 'benefits', 'updatedAt'
 ]
 const BULLETIN_KEYS = ['author', 'permlink']
@@ -134,6 +135,7 @@ export function defaultVaultSettings (_account = null) {
     period: VAULT_DEFAULT_PERIOD,
     recurrence: VAULT_DEFAULT_RECURRENCE,
     executions: VAULT_DEFAULT_EXECUTIONS,
+    tier: 'member',
     archive: 'all',
     watermark: true,
     productTitle: '',
@@ -436,6 +438,15 @@ export function normalizeVaultSettings (input, options = {}) {
     min: 2, max: 120, fallback: VAULT_DEFAULT_EXECUTIONS
   }, errors)
 
+  let tier = 'member'
+  if (input.tier !== undefined && input.tier !== null) {
+    if (typeof input.tier !== 'string' || !TIER_RE.test(input.tier.trim())) {
+      errors.push('vault.tier must be a plan id such as member or patron')
+    } else {
+      tier = input.tier.trim()
+    }
+  }
+
   let archive = 'all'
   if (input.archive !== undefined && input.archive !== null) {
     if (!VAULT_ALLOWED_ARCHIVE.includes(input.archive)) {
@@ -486,6 +497,7 @@ export function normalizeVaultSettings (input, options = {}) {
     period,
     recurrence,
     executions,
+    tier,
     archive,
     watermark,
     productTitle,

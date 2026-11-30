@@ -149,19 +149,27 @@ export function shardPermlink (period, shard, rev) {
   return 'vault-' + safePeriod + '-s' + index + '-r' + revision
 }
 
-/** Compact v2 entry tuple `[rkt, epk, iv, ct, expiresEpoch]`. */
+/**
+ * Compact v2 entry tuple `[rkt, epk, iv, ct, expiresEpoch]`.
+ *
+ * A sixth element carries a non-default tier. The tier is part of the grant
+ * header used as HKDF info and AES-GCM AAD, so dropping it would make a
+ * non-member v2 grant undecryptable. Five-element tuples remain valid.
+ */
 export function compactShardEntry (entry) {
   if (!isPlainObject(entry)) return null
   const rkt = compactRkt(entry.rkt)
   if (!rkt || typeof entry.epk !== 'string' || typeof entry.iv !== 'string' || typeof entry.ct !== 'string') return null
   const expires = expiresEpoch(entry.expires)
   if (!expires) return null
+  const tier = typeof entry.tier === 'string' ? entry.tier.trim() : ''
+  if (tier && tier !== 'member') return [rkt, entry.epk, entry.iv, entry.ct, expires, tier]
   return [rkt, entry.epk, entry.iv, entry.ct, expires]
 }
 
 /** Expand a v2 tuple into the object shape used by the reader. */
 export function expandShardEntry (tuple) {
-  if (!Array.isArray(tuple) || tuple.length !== 5) return null
+  if (!Array.isArray(tuple) || (tuple.length !== 5 && tuple.length !== 6)) return null
   const rkt = expandRkt(tuple[0])
   const expires = epochExpires(tuple[4])
   if (!rkt || typeof tuple[1] !== 'string' || typeof tuple[2] !== 'string' ||
@@ -171,6 +179,7 @@ export function expandShardEntry (tuple) {
     epk: tuple[1],
     iv: tuple[2],
     ct: tuple[3],
+    tier: typeof tuple[5] === 'string' && tuple[5].trim() ? tuple[5].trim() : 'member',
     expires
   }
 }
@@ -183,7 +192,7 @@ export function buildBulletinShard ({ blog, period, shard, rev, entries } = {}) 
   if (!isValidHiveAccountName(owner) || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(String(period || ''))) return null
   if (!Number.isInteger(index) || index < 0 || !Number.isInteger(revision) || revision < 1) return null
   const tuples = (Array.isArray(entries) ? entries : [])
-    .map(entry => Array.isArray(entry) && entry.length === 5 ? entry : compactShardEntry(entry))
+    .map(entry => Array.isArray(entry) && (entry.length === 5 || entry.length === 6) ? entry : compactShardEntry(entry))
     .filter(Boolean)
   return {
     v: BULLETIN_V2_VERSION,
@@ -226,7 +235,7 @@ export async function planShardUpdates ({ blog, period, shardCount, entries, exi
   const grouped = new Map()
   for (const entry of Array.isArray(entries) ? entries : []) {
     const rkt = Array.isArray(entry) ? expandRkt(entry[0]) : (entry && entry.rkt)
-    const tuple = Array.isArray(entry) && entry.length === 5 ? entry : compactShardEntry(entry)
+    const tuple = Array.isArray(entry) && (entry.length === 5 || entry.length === 6) ? entry : compactShardEntry(entry)
     if (!tuple || !rkt) throw codedError('BULLETIN_BAD_SHARDS', 'A compact shard entry could not be built.')
     const index = shardIndexForRkt(rkt, count)
     if (index < 0) throw codedError('BULLETIN_BAD_SHARDS', 'A reader key could not be assigned to a shard.')

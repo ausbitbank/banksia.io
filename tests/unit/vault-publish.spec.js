@@ -164,6 +164,20 @@ describe('buildVaultPaywall', () => {
     expect(paywall.benefits.join(' ')).not.toContain('per month')
   })
 
+  it('binds the configured tier into the premium post metadata', async () => {
+    const vault = await makeVault()
+    const draft = sectionDraft('Only patrons may read this.')
+    const result = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      draft,
+      settings: { ...SETTINGS, tier: 'patron' },
+      vault,
+      now: NOW
+    })
+    expect(result.vaultMetadata.tier).toBe('patron')
+  })
+
   it('falls back to a neutral blog label without a product', () => {
     const paywall = buildVaultPaywall({ archive: 'current', watermark: false })
     expect(paywall.body).toContain('this blog')

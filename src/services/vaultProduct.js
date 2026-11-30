@@ -163,6 +163,7 @@ export function buildVaultProductMetadata (settings, { plan = 'member' } = {}) {
     banksia_vault_product: {
       v: 1,
       plan: cleanPlan(plan),
+      tier: cleanPlan(settings && settings.tier, cleanPlan(plan)),
       container: cleanPermlink(settings && settings.container, VAULT_DEFAULT_CONTAINER),
       archive: cleanArchive(settings && settings.archive),
       title: cleanCopy(settings && settings.productTitle, 80),
@@ -346,6 +347,7 @@ export function parseVaultProduct (postOrMetadata) {
 
   let vaultMarked = false
   let plan = 'member'
+  let tier = 'member'
   let container = VAULT_DEFAULT_CONTAINER
   let archive = 'all'
   let executions = VAULT_DEFAULT_EXECUTIONS
@@ -355,6 +357,7 @@ export function parseVaultProduct (postOrMetadata) {
     if (extension.v !== undefined && extension.v !== 1) return null
     vaultMarked = true
     plan = cleanPlan(extension.plan)
+    tier = cleanPlan(extension.tier, plan)
     container = cleanPermlink(extension.container, VAULT_DEFAULT_CONTAINER)
     archive = cleanArchive(extension.archive)
     executions = cleanExecutions(extension.executions)
@@ -386,6 +389,7 @@ export function parseVaultProduct (postOrMetadata) {
     recurrenceHours: Math.trunc(recurrenceHours),
     executions,
     plan,
+    tier,
     container,
     archive,
     description,
@@ -442,6 +446,7 @@ export function deriveVaultPlan (post, { fallback = {} } = {}) {
     recurrence: product.recurrenceHours,
     executions: cleanExecutions(local.executions === undefined ? product.executions : local.executions),
     plan,
+    tier: product.tier || plan,
     container,
     archive,
     description: product.description || '',

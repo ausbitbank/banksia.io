@@ -104,9 +104,11 @@ Payments are ordinary HBD `transfer` / `recurrent_transfer` operations. The
 payment memo, the public post, the bulletin comment and the encrypted metadata
 are the entire protocol. There is no Banksia server in the read path.
 
-**Non-goals for v1:** encrypted media, multi-tier entitlements, trials, gifts,
-claim codes, annual passes, metered paywalls, relay-hosted decryption, and any
-server-side key custody.
+**Non-goals for v1:** encrypted media, trials, claim codes, annual passes,
+metered paywalls, relay-hosted decryption, and any server-side key custody.
+Gifts are issued only to a recipient's registered reader-device keys, and the
+multi-tier creator UI remains a follow-up; the wire format carries an explicit
+`tier` so a relay grant survives the v2 shard compaction.
 
 ---
 
@@ -463,11 +465,12 @@ Standard HOM memo plus a namespaced extension:
   dialog because a mismatched memo will not cancel.
 - The recipient, amount and recurrence are derived from the on-chain product and
   blog account, never from URL parameters.
-- `gift_for` is part of the v1 memo schema but gift issuance is not implemented
-  in the beta. A non-null value is reserved: v1 issuers MUST NOT create a
-  subscriber grant or subscriber row for it, and v1 readers MUST NOT treat it as
-  entitlement. The creator dashboard excludes gift payments from subscriber
-  rows.
+- `gift_for` marks a payment whose entitlement belongs to another account. A
+  relay MAY hold the payment until that recipient registers a reader-device key
+  for the blog, then wrap the ring key for every registered device. Before a
+  device exists the payment is not entitlement; the relay retries it until the
+  paid period expires. The creator dashboard still excludes gift payments from
+  subscriber rows.
 - Grant issuance MUST reject a transaction id that has already been used for a
   grant (`duplicate`). The beta scans the creator's account history, keeps a
   `Set` of txids and builds one subscriber row per reader key and payer account
@@ -678,10 +681,13 @@ and permlink `vault-<period>-s<index>-r<revision>`:
 }
 ```
 
-- The tuple is `[rkt, epk, iv, ct, expiresEpochSeconds]`. `rkt` is the 8-byte
+- The tuple is `[rkt, epk, iv, ct, expiresEpochSeconds]` or
+  `[rkt, epk, iv, ct, expiresEpochSeconds, tier]`. `rkt` is the 8-byte
   reader thumbprint encoded as 11-character base64url (`rktB64u`); `expires` is
-  epoch seconds. `alg` defaults to `P256-HKDF-SHA256-A256GCM` and `tier` to
-  `member`, so both are omitted.
+  epoch seconds. `alg` defaults to `P256-HKDF-SHA256-A256GCM`; `tier` defaults
+  to `member`, so a five-element tuple is a member grant and the sixth element
+  is written only for a non-member tier. The tier is part of the HKDF info and
+  AES-GCM AAD, so writers MUST preserve it exactly.
 - Writers MUST sort tuples within a shard lexicographically by `rktB64u` before
   computing the shard hash or deciding whether the shard changed. Canonical JSON
   preserves array order, so an unsorted rewrite would cause needless revisions.
@@ -862,6 +868,7 @@ the existing shop and `/pay` flow can discover it. The product post is the
   "banksia_vault_product": {
     "v": 1,
     "plan": "member",
+    "tier": "member",
     "container": "banksia-vault",
     "archive": "all",
     "title": "Notes from the garden",
@@ -878,8 +885,10 @@ the existing shop and `/pay` flow can discover it. The product post is the
   ≥ 24 hours. v1 uses 730 hours for a monthly plan; daily/test plans use 24.
 - `status`: `1` active, `2` inactive, `3` out of stock. Only `1` is purchasable.
 - `banksia_vault_product` is optional for ordinary HOM products tagged
-  `membership` or `vault`; readers then default `plan=member`,
+  `membership` or `vault`; readers then default `plan=member`, `tier=plan`,
   `container=banksia-vault`, `archive=all`, `executions=12`.
+- `tier` is the entitlement tier bound into every grant header. It defaults to
+  the plan id and must match the premium post's `banksia_vault.tier`.
 - The post title and body are human copy. Banksia writes the
   `productTitle`/`productDescription`/`benefits` into the body as Markdown and
   the extension; other frontends SHOULD render the post title/body and MAY use
@@ -1691,6 +1700,7 @@ but MUST reject an unknown `v` or `alg`.
     "period": { "const": "month" },
     "recurrence": { "type": "integer", "minimum": 24, "maximum": 8760 },
     "executions": { "type": "integer", "minimum": 2, "maximum": 120 },
+    "tier": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
     "archive": { "enum": ["all", "current"] },
     "watermark": { "type": "boolean" },
     "relay": { "type": ["object", "null"], "description": "Optional §7.6 delegation certificate." },
@@ -1797,10 +1807,11 @@ remains normative for payment.
 }
 ```
 
-`gift_for: null` and an omitted `gift_for` are equivalent. A non-null value is
-reserved for a future gift flow: v1 issuers MUST NOT create a subscriber grant
-or subscriber row for such a payment, and v1 readers derive entitlement only
-from bulletin entries for their own `rkt`, never from the memo.
+`gift_for: null` and an omitted `gift_for` are equivalent. A non-null value
+names the recipient of a gift. Readers still derive entitlement only from
+bulletin entries for their own `rkt`, never from the memo. A relay may hold a
+gift payment until the recipient registers a reader-device key for the blog,
+then issue entries for those device keys.
 
 ### 16.4 Bulletin
 
@@ -1876,6 +1887,7 @@ from bulletin entries for their own `rkt`, never from the memo.
   "properties": {
     "v": { "const": 1 },
     "plan": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "tier": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
     "container": { "type": "string", "maxLength": 256 },
     "archive": { "enum": ["all", "current"] },
     "title": { "type": "string", "maxLength": 80 },
@@ -1938,11 +1950,12 @@ from bulletin entries for their own `rkt`, never from the memo.
     "entries": {
       "type": "array", "minItems": 1,
       "items": {
-        "type": "array", "minItems": 5, "maxItems": 5,
+        "type": "array", "minItems": 5, "maxItems": 6,
         "prefixItems": [
           { "type": "string", "pattern": "^[A-Za-z0-9_-]{11}$" },
           { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "integer", "minimum": 1 }
+          { "type": "integer", "minimum": 1 },
+          { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" }
         ]
       }
     }

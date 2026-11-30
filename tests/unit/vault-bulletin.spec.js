@@ -11,6 +11,8 @@ import {
   buildVaultShardedBulletin,
   bulletinFromReplies,
   bulletinSize,
+  compactShardEntry,
+  expandShardEntry,
   grantExpiry,
   isBulletinTooLarge,
   nextSeq,
@@ -182,6 +184,24 @@ describe('vault bulletin expiry and subscribers', () => {
     expect(rows).toHaveLength(2)
     expect(rows.map(row => row.account).sort()).toEqual(['bob', 'carol'])
     expect(rows.every(row => row.readerKey === shared.publicKeyB64)).toBe(true)
+  })
+})
+
+describe('v2 shard entry tiers', () => {
+  it('carries a non-member tier and expands legacy five-element tuples as member', () => {
+    const entry = {
+      rkt: 'a'.repeat(16),
+      epk: 'epk',
+      iv: 'iv',
+      ct: 'ct',
+      tier: 'patron',
+      expires: '2026-12-27T00:00:00Z'
+    }
+    const tuple = compactShardEntry(entry)
+    expect(tuple).toHaveLength(6)
+    expect(tuple[5]).toBe('patron')
+    expect(expandShardEntry(tuple)).toMatchObject({ tier: 'patron' })
+    expect(expandShardEntry(tuple.slice(0, 5))).toMatchObject({ tier: 'member' })
   })
 })
 

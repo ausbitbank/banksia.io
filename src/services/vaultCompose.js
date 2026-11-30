@@ -390,7 +390,7 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
   const baseMetadata = {
     mode: vaultDraft.mode,
     kid,
-    tier: 'member',
+    tier: settings.tier || 'member',
     paywall,
     price: typeof settings.price === 'string' && settings.price.trim() ? settings.price.trim() : undefined,
     product: settings.product.trim(),
