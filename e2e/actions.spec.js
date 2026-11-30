@@ -14,22 +14,41 @@ const QUEUE_META = [
 ]
 
 /** The live account may currently hold no liquid balance, which correctly
- * disables Send. Give the mocked account enough to exercise the dialog. */
+ * disables Send, and a public node can answer with an HTML error page. Return a
+ * deterministic account instead of reading the live response. */
 async function mockLiquidBalances (page) {
   for (const host of HIVE_API_HOSTS) {
     await page.route(host + '/**', async route => {
-      const payload = route.request().postDataJSON?.() || {}
+      let payload = {}
+      try { payload = route.request().postDataJSON() || {} } catch {}
       if (payload.method !== 'condenser_api.get_accounts') return route.continue()
-      const response = await route.fetch()
-      const json = await response.json()
-      if (Array.isArray(json.result)) {
-        for (const account of json.result) {
-          if (account?.name !== 'ausbitbank') continue
-          account.balance = '10.000 HIVE'
-          account.hbd_balance = '10.000 HBD'
-        }
-      }
-      await route.fulfill({ response, json })
+      const requested = payload.params?.[0]
+      const names = (Array.isArray(requested) ? requested : [requested]).filter(Boolean)
+      const result = names.map(name => ({
+        name,
+        created: '2020-01-01T00:00:00',
+        reputation: 60,
+        post_count: 0,
+        balance: '10.000 HIVE',
+        hbd_balance: '10.000 HBD',
+        savings_balance: '0.000 HIVE',
+        savings_hbd_balance: '0.000 HBD',
+        reward_hive_balance: '0.000 HIVE',
+        reward_hbd_balance: '0.000 HBD',
+        reward_vesting_balance: '0.000000 VESTS',
+        vesting_shares: '0.000000 VESTS',
+        received_vesting_shares: '0.000000 VESTS',
+        delegated_vesting_shares: '0.000000 VESTS',
+        vesting_withdraw_rate: '0.000000 VESTS',
+        json_metadata: '{}',
+        posting_json_metadata: '{}'
+      }))
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result })
+      })
     })
   }
 }

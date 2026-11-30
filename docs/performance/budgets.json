@@ -23,14 +23,14 @@
       "lcpMs": 2500
     },
     "/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more": {
-      "jsKb": 487,
-      "routeJsKb": 347,
+      "jsKb": 495,
+      "routeJsKb": 355,
       "totalKb": 720,
       "lcpMs": 3500
     },
     "/@ausbitbank/wallet": {
-      "jsKb": 329,
-      "routeJsKb": 189,
+      "jsKb": 339,
+      "routeJsKb": 199,
       "totalKb": 580,
       "lcpMs": 3500
     },
@@ -41,8 +41,8 @@
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 352,
-      "routeJsKb": 212,
+      "jsKb": 378,
+      "routeJsKb": 238,
       "totalKb": 560,
       "lcpMs": 2000
     },
