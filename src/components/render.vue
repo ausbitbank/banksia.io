@@ -11,6 +11,7 @@
 import DOMPurify from 'dompurify'
 import { EMBED_HOSTS } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
+import { renderDetailsAware } from 'src/utils/postDetails'
 import {
   decodeProxiedImageUrl,
   getImageProxyMode,
@@ -336,7 +337,11 @@ export default {
       loadRenderHelper()
         .then(({ renderPostBody }) => {
           if (token !== this.renderToken) return
-          const html = renderPostBody(this.input, false, false)
+          const html = renderDetailsAware(
+            this.input,
+            source => renderPostBody(source, false, false)
+          )
+
           const safe = DOMPurify.sanitize(html, {
             ADD_TAGS: ['iframe'],
             ADD_ATTR: ['allowfullscreen', 'frameborder', 'data-embed-src', 'data-video-href'],

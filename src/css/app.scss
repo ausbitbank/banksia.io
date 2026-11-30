@@ -548,6 +548,65 @@ body {
   margin: 1.6em 0;
 }
 
+/* Author-supplied <details> spoilers, used to tuck long lists (such as tagged
+   users) out of the way until the reader asks for them. */
+.postbody details {
+  margin: 1.2em 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
+}
+
+.postbody details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.6em 0.85em;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  user-select: none;
+}
+
+.postbody details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.postbody details > summary::before {
+  content: '';
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+}
+
+.postbody details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.postbody details > summary:hover {
+  background: color-mix(in srgb, var(--c-text) 6%, transparent);
+}
+
+.postbody details[open] > summary {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.postbody .post-details__body {
+  padding: 0.85em 0.9em 0.1em;
+}
+
+.postbody .post-details__body > :last-child {
+  margin-bottom: 0;
+}
+
+.postbody details details {
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
 /* --- Home dashboard ----------------------------------------------------- */
 .home-card {
   overflow: hidden;
