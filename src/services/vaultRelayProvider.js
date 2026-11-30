@@ -164,9 +164,12 @@ export function relayProviderAuthorizePath (provider, blog = '') {
   if (!portal) return ''
   const owner = normalizeAccount(blog) || normalizeAccount(provider.author)
   if (!isValidHiveAccountName(owner)) return ''
+  const reference = provider.author + '/' + provider.permlink
   return '/settings/blog/vault?account=' + encodeURIComponent(owner) +
     '&relay=' + encodeURIComponent(provider.relay.relayAccount) +
     '&upload=' + encodeURIComponent(portal) +
+    '&provider=' + encodeURIComponent(reference) +
+    '&hours=' + encodeURIComponent(String(provider.recurrenceHours || '')) +
     '&connect=1#vault-relay-title'
 }
 

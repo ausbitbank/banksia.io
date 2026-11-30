@@ -468,7 +468,8 @@ Weekly:
 
 Monthly:
 
-- remind creators to export a new period bundle
+- self-hosted tenants only: remind creators to export a new period bundle
+  (managed creators rotate lazily on publish and the app uploads automatically)
 - rotate operator secrets if needed
 - verify a restore on a test tenant
 

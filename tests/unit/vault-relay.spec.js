@@ -240,6 +240,50 @@ describe('relay bundle', () => {
       .rejects.toMatchObject({ code: 'VAULT_BAD_PASSPHRASE' })
   })
 
+  it('rejects a bundle the relay would refuse after the passphrase is gone', async () => {
+    const ringKey = base64UrlEncode(randomBytes(32))
+    await expect(createRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(16)) },
+      ringKid: PERIOD,
+      ringKey,
+      period: PERIOD,
+      passphrase: 'a-long-bundle-passphrase'
+    })).rejects.toMatchObject({ code: 'VAULT_BAD_KEY' })
+
+    await expect(createRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring: { 202611: base64UrlEncode(randomBytes(32)) },
+      ringKid: PERIOD,
+      ringKey,
+      period: PERIOD,
+      passphrase: 'a-long-bundle-passphrase'
+    })).rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
+  })
+
+  it('omits an empty ringId instead of writing an invalid field', async () => {
+    const bundle = await createRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) },
+      ringKid: PERIOD,
+      ringKey: base64UrlEncode(randomBytes(32)),
+      period: PERIOD,
+      ringId: '',
+      passphrase: 'a-long-bundle-passphrase',
+      iterations: 10000
+    })
+    const opened = await openRelayBundle({
+      bundle,
+      passphrase: 'a-long-bundle-passphrase',
+      blog: BLOG,
+      relayAccount: RELAY
+    })
+    expect(opened).not.toHaveProperty('ringId')
+  })
+
   it('compresses a repetitive relay bundle and still opens it', async () => {
     const contentKey = base64UrlEncode(randomBytes(32))
     const keyring = {}

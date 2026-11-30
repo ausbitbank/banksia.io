@@ -124,7 +124,8 @@ describe('relay provider listings', () => {
     expect(withStatus.relay.capacity).toBe(20)
     expect(relayProviderAuthorizePath(withStatus, 'alice')).toBe(
       '/settings/blog/vault?account=alice&relay=relayco-node' +
-      '&upload=https%3A%2F%2Frelay.example&connect=1#vault-relay-title'
+      '&upload=https%3A%2F%2Frelay.example&provider=relayco%2Frelay-service' +
+      '&hours=730&connect=1#vault-relay-title'
     )
 
     const paused = parseRelayProvider(mutate(providerPost(), meta => {

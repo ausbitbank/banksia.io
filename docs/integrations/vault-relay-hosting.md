@@ -31,9 +31,9 @@ The main app already has the companion side:
 | Gap | Why it matters | Current state |
 | --- | --- | --- |
 | Tenant onboarding API | Every new blog needs a CLI command and manual file copy. | CLI only |
-| Bundle upload | Creator must send a file and passphrase out of band. | Manual secure transfer |
-| Monthly bundle rotation | A fresh bundle is required each period; forgetting it pauses the relay. | Manual reminder/export |
-| Tenant status for the creator | The creator cannot see relay health from Banksia. | Operator-only `/status` |
+| Bundle upload | Creator must send a file and passphrase out of band. | Managed portal upload shipped; self-host still manual |
+| Monthly bundle rotation | A fresh bundle is required each period; forgetting it pauses the relay. | Automatic: lazy rotation + upload in the app |
+| Tenant status for the creator | The creator cannot see relay health from Banksia. | On/Fix status and paid-through shipped; control-plane detail remains |
 | Billing and suspension | No paid plan, invoice, grace period or automatic suspension. | None |
 | Isolation and fair use | One SQLite file/process for all tenants; a noisy blog can affect others. | Shared suite |
 | Alerting and on-call | A stale bundle, low RC or invalid certificate can silently stop grants. | Metrics exist; no alert routing |
@@ -194,9 +194,11 @@ public key.
 - Certificate lifetime defaults to 365 days; a managed relay can keep a creator
   -approved bundle across period boundaries with `bulletin.allowStaleBundle`,
   so routine rotation does not pause grants.
+- Automatic bundle refresh is shipped: a period rotation, the dashboard's
+  unlock catch-up, or a pending upload re-claims a portal token and uploads the
+  new bundle without a separate author action.
 - Remaining: dashboard status from the control plane (tenant state, pending
-  grants, last bulletin) and automatic re-upload when the creator rotates the
-  period.
+  grants, last bulletin) beyond the local On/Fix view and paid-through date.
 - Billing via a HBD recurrent transfer to the relay operator, or Stripe if the
   operator prefers fiat.
 
@@ -282,7 +284,8 @@ Weekly:
 
 Monthly:
 
-- Remind creators to export the next period bundle.
+- Self-hosted tenants only: remind creators to export the next period bundle.
+  Managed creators rotate lazily when they publish and upload automatically.
 - Rotate operator secrets and verify restore on a test tenant.
 - Review pricing/usage and capacity.
 

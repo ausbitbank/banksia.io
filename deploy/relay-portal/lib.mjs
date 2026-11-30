@@ -11,6 +11,7 @@ export const MAX_DECOMPRESSED_BYTES = 1024 * 1024
 export const TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/
 export const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 export const PRODUCT_RE = /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/
+export const CONTAINER_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 export const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 
 export function normalizeAccount (value) {
@@ -29,6 +30,10 @@ export function isToken (value) {
   return TOKEN_RE.test(String(value || ''))
 }
 
+export function isContainer (value) {
+  return CONTAINER_RE.test(String(value || '').trim())
+}
+
 export function isPlainObject (value) {
   return Boolean(value) &&
     typeof value === 'object' &&
@@ -40,14 +45,19 @@ export function tenantRecord ({ blog, product, relayAccount, container = 'banksi
   const owner = normalizeAccount(blog)
   const relay = normalizeAccount(relayAccount)
   const ref = String(product || '').trim().toLowerCase()
+  const containerName = String(container || '').trim().toLowerCase() || 'banksia-vault'
   if (!isAccount(owner) || !isAccount(relay) || !isProduct(ref)) return null
   if (!ref.startsWith(owner + '/')) return null
+  // The container is a permlink on the creator's account. A custom vault
+  // container must reach the relay config or it would publish bulletins under
+  // the default container where readers never look.
+  if (!isContainer(containerName)) return null
   const id = owner
   return {
     id,
     blog: owner,
     product: ref,
-    container,
+    container: containerName,
     relayAccount: relay,
     bundleFile: 'data/relays/' + id + '/bundle.json',
     secretFile: 'data/secrets/' + id + '.env'
@@ -226,14 +236,15 @@ export function findRelayPayment (rows, { provider, blog, product, minAmount = 0
   return null
 }
 
-export function createTokenRecord ({ blog, product, relayAccount, hours = 24, claimTxid = '' }) {
-  const tenant = tenantRecord({ blog, product, relayAccount })
+export function createTokenRecord ({ blog, product, relayAccount, container = 'banksia-vault', hours = 24, claimTxid = '' }) {
+  const tenant = tenantRecord({ blog, product, relayAccount, container })
   if (!tenant) return null
   const now = Date.now()
   return {
     token: randomToken(),
     blog: tenant.blog,
     product: tenant.product,
+    container: tenant.container,
     relayAccount: tenant.relayAccount,
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(now + hours * 60 * 60 * 1000).toISOString(),

@@ -16,9 +16,28 @@ describe('relay operator handoff', () => {
     expect(result.text).toContain(
       'node dist/cli.js init --blog alice --product alice/membership --relay-account alice-relay --bundle ./banksia-relay-alice-2026-11.json'
     )
+    expect(result.text).toContain('--allow-stale-bundle')
     expect(result.text).toContain('node dist/cli.js doctor')
     expect(result.text).toContain('node dist/cli.js run --dry-run')
     expect(result.text).toContain('node dist/cli.js run')
+  })
+
+  it('passes a custom hidden container to init and leaves the default implicit', () => {
+    const custom = relayOperatorCommands({
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'alice-relay',
+      container: 'members-area'
+    })
+    expect(custom.text).toContain('--container members-area')
+
+    const standard = relayOperatorCommands({
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'alice-relay',
+      container: 'banksia-vault'
+    })
+    expect(standard.text).not.toContain('--container')
   })
 
   it('falls back to interactive init when details are missing', () => {

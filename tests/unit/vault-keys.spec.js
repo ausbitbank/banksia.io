@@ -21,7 +21,8 @@ import {
   importReaderRecovery,
   loadCreatorVault,
   rotatePeriod,
-  saveCreatorVault
+  saveCreatorVault,
+  vaultNeedsPeriodRotation
 } from '../../src/services/vaultKeys'
 
 const PASS = 'correct horse battery staple'
@@ -240,6 +241,18 @@ describe('period rotation', () => {
   it('rejects an invalid kid', async () => {
     const vault = await vaultFixture()
     expect(() => rotatePeriod(vault, { kid: 'December' })).toThrow(/kid/)
+  })
+
+  it('only asks for a rotation when publishing would lack the current key', async () => {
+    const vault = await vaultFixture()
+    // The fixture is 2026-11. Publishing in the same month needs nothing.
+    expect(vaultNeedsPeriodRotation(vault, new Date('2026-11-20T00:00:00Z'))).toBe(false)
+    // A new month with no key does.
+    expect(vaultNeedsPeriodRotation(vault, new Date('2026-12-01T00:00:00Z'))).toBe(true)
+    // A vault that already has this month's key can publish without a rotation.
+    const prepared = rotatePeriod(vault, { kid: '2026-12' })
+    const revertedKid = { ...prepared, kid: '2026-11' }
+    expect(vaultNeedsPeriodRotation(revertedKid, new Date('2026-12-01T00:00:00Z'))).toBe(false)
   })
 })
 

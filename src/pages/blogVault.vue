@@ -381,124 +381,126 @@
         </section>
 
         <details class="vault-advanced-tools" :open="advancedOpen" @toggle="advancedOpen = $event.target.open">
-          <summary>Advanced tools</summary>
+          <summary>Automatic access, keys and backups</summary>
           <p class="vault-muted vault-muted--small">
-            Relay uptime, key rotation and encrypted backups. You do not need any of
-            these to start selling memberships.
+            Let a relay issue grants while you are offline, rotate keys, or export
+            an encrypted backup. You do not need any of these to start selling
+            memberships.
           </p>
 
         <section aria-labelledby="vault-relay-title">
-          <h2 id="vault-relay-title" class="vault-section-title">Relay (optional)</h2>
+          <h2 id="vault-relay-title" class="vault-section-title">Automatic member access</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <p class="vault-muted">
-                A relay posts signed grants from its own Hive account while this
-                dashboard is offline. It never receives your posting or active key
-                and cannot move funds. Readers still work without it, and revoking
-                it leaves the normal paywall.
-              </p>
-              <p class="vault-muted vault-muted--small">
-                Self-host the open-source relay:
-                <a :href="relayRepoUrl" target="_blank" rel="noopener noreferrer">github.com/ausbitbank/banksia-vault-relay</a>.
-                A managed relay can use the same certificate and bundle flow.
-                <router-link to="/relays" class="vault-relay-link">Compare relay providers</router-link>
-              </p>
-              <ol class="vault-relay-steps" aria-label="Relay setup progress">
-                <li :class="{ 'vault-relay-step--done': !!relaySettings }">
-                  <span class="vault-relay-step__num">1</span>
-                  Authorise the relay account
-                </li>
-                <li :class="{ 'vault-relay-step--done': relaySent }">
-                  <span class="vault-relay-step__num">2</span>
-                  Send this period's bundle
-                </li>
-                <li :class="{ 'vault-relay-step--done': !!relayLatest }">
-                  <span class="vault-relay-step__num">3</span>
-                  Grants start automatically
-                </li>
-              </ol>
-              <dl class="vault-facts">
-                <div><dt>Status</dt><dd>{{ relayCertStatus.state }}</dd></div>
-                <div><dt>Relay account</dt><dd>{{ relayAccount ? '@' + relayAccount : 'not configured' }}</dd></div>
-                <div><dt>Posting key</dt><dd><code>{{ relayPublicKey || '—' }}</code></dd></div>
-                <div><dt>Expires</dt><dd>{{ relayCertStatus.expiresAt ? shortDate(relayCertStatus.expiresAt) : '—' }}</dd></div>
-                <div><dt>Latest delegated bulletin</dt><dd>{{ relayLatestLabel }}</dd></div>
-              </dl>
-              <p v-if="relayCertStatus.reason" class="vault-muted vault-muted--small">
-                Certificate state: {{ relayCertStatus.reason }}. Delegated bulletins are ignored in this state.
+                Keeps grants flowing while this dashboard is offline. It never
+                receives your posting or active key and cannot move funds. It is
+                optional, and turning it off leaves the normal paywall.
               </p>
 
-              <div v-if="!relaySettings" class="vault-subsection">
-                <h3 class="vault-subtitle">Authorise a relay</h3>
-                <form class="vault-inline-form" @submit.prevent="generateRelayCertificate">
+              <div class="vault-relay-status" role="status">
+                <span class="vault-pill" :class="'vault-pill--' + relayService.tone">{{ relayService.label }}</span>
+                <span class="vault-muted vault-muted--small">{{ relayService.detail }}</span>
+              </div>
+
+              <p v-if="relayPaidLabel" class="vault-muted vault-muted--small">
+                {{ relayPaidLabel }}
+                <router-link v-if="relayProviderPath" :to="relayProviderPath" class="vault-relay-link">Open relay plan</router-link>
+              </p>
+
+              <template v-if="!relaySettings">
+                <div class="vault-inline-form">
                   <q-input
                     v-model="relayAccount"
                     outlined
                     dense
-                    label="Dedicated relay Hive account"
-                    hint="The relay's posting key is read from its on-chain authority; never enter a private key here."
+                    label="Relay account"
+                    hint="Your provider names this account. Never enter a private key here."
                     class="vault-input"
                   />
-                  <q-btn type="submit" unelevated no-caps color="primary" label="Create certificate" :disable="!isOwner" :loading="busy === 'relay'" />
-                </form>
-              </div>
-
-              <div v-else class="vault-subsection">
-                <h3 class="vault-subtitle">Relay bundle</h3>
-                <p class="vault-muted">
-                  The bundle is one encrypted file with this period's keyring and ring key.
-                  Anyone holding it and its passphrase can read the archive, so it is a
-                  creator-level secret. Send it only to a relay you trust.
-                </p>
-                <form class="vault-inline-form" @submit.prevent="connectRelay">
                   <q-input
                     v-model="relayUploadUrl"
                     outlined
                     dense
-                    label="Managed relay upload URL"
-                    hint="Leave the default for the ausbitbank relay, or paste your provider's URL."
+                    label="Relay upload URL"
+                    hint="Prefilled by your provider listing."
                     class="vault-input"
                   />
+                </div>
+                <div class="vault-actions">
+                  <q-btn unelevated no-caps color="primary" label="Turn on" :disable="!vault || !isOwner" :loading="busy === 'relay' || relaySyncBusy" @click="connectRelay" />
+                  <q-btn flat no-caps label="I run my own relay" :disable="!isOwner" :loading="busy === 'relay'" @click="generateRelayCertificate(true)" />
+                  <router-link to="/relays" class="vault-relay-link">Compare relay providers</router-link>
+                </div>
+                <p v-if="!vault" class="vault-muted vault-muted--small">
+                  Unlock the vault above first; the bundle is encrypted in this browser.
+                </p>
+              </template>
+
+              <template v-else>
+                <div class="vault-actions">
+                  <q-btn v-if="relayService.state !== 'on'" unelevated no-caps color="primary" :label="relayActionLabel" :disable="!vault || !isOwner" :loading="relaySyncBusy" @click="connectRelay" />
+                  <q-btn v-else flat no-caps label="Refresh now" :disable="!vault || !isOwner" :loading="relaySyncBusy" @click="syncRelay()" />
+                  <q-btn flat no-caps color="negative" label="Turn off" :disable="!isOwner || busy === 'relay'" @click="revokeRelayCertificate" />
+                </div>
+                <p v-if="!vault" class="vault-muted vault-muted--small">
+                  Unlock the vault above to refresh automatic access.
+                </p>
+              </template>
+
+              <p v-if="relayNotice" class="vault-muted vault-auto__ok" role="status">{{ relayNotice }}</p>
+              <p v-if="relayError" class="vault-error" role="alert">
+                {{ relayError }}
+                <router-link v-if="relayProviderPath" :to="relayProviderPath" class="vault-relay-link">Open relay plan</router-link>
+              </p>
+
+              <details class="vault-relay-details">
+                <summary>Relay details</summary>
+                <dl class="vault-facts">
+                  <div><dt>Certificate</dt><dd>{{ relayCertStatus.state }}</dd></div>
+                  <div><dt>Relay account</dt><dd>{{ relayAccount ? '@' + relayAccount : 'not configured' }}</dd></div>
+                  <div><dt>Posting key</dt><dd><code>{{ relayPublicKey || '—' }}</code></dd></div>
+                  <div><dt>Certificate expires</dt><dd>{{ relayCertStatus.expiresAt ? shortDate(relayCertStatus.expiresAt) : '—' }}</dd></div>
+                  <div><dt>Last bundle period</dt><dd>{{ relayState && relayState.uploadedPeriod ? relayState.uploadedPeriod : 'none' }}</dd></div>
+                  <div><dt>Latest delegated bulletin</dt><dd>{{ relayLatestLabel }}</dd></div>
+                </dl>
+                <p v-if="relayCertStatus.reason" class="vault-muted vault-muted--small">
+                  Delegated bulletins are ignored in this state ({{ relayCertStatus.reason }}).
+                </p>
+
+                <div class="vault-inline-form">
                   <q-input
                     v-model="relayPassphrase"
                     type="password"
                     outlined
                     dense
-                    label="Bundle passphrase (leave blank to generate)"
+                    label="Bundle passphrase for self-hosting"
+                    hint="At least 12 characters; never the same as your vault passphrase."
                     autocomplete="new-password"
                     class="vault-input"
                   />
-                  <q-btn type="submit" unelevated no-caps color="primary" :label="connectMode ? 'Send bundle and finish' : 'Send bundle to relay'" :disable="!vault || !isOwner" :loading="busy === 'relay'" />
-                </form>
-                <p class="vault-muted vault-muted--small">
-                  The relay checks your subscription payment, accepts the bundle, adds your
-                  blog as a tenant and starts issuing grants. No operator action is needed.
-                </p>
-                <p v-if="!vault" class="vault-muted vault-muted--small">
-                  Unlock the vault above first; the bundle is encrypted in this browser.
-                </p>
-                <div class="vault-actions">
-                  <q-btn v-if="!connectMode" flat no-caps label="Download bundle instead" :disable="!vault || !isOwner" @click="exportRelayBundle" />
+                  <q-btn flat no-caps label="Download bundle instead" :disable="!vault || !isOwner" @click="exportRelayBundle" />
                   <q-btn flat no-caps label="Re-issue certificate" :disable="!isOwner || busy === 'relay'" @click="generateRelayCertificate" />
-                  <q-btn flat no-caps color="negative" label="Revoke relay" :disable="!isOwner || busy === 'relay'" @click="revokeRelayCertificate" />
                 </div>
-              </div>
-              <p v-if="relayNotice" class="vault-muted vault-auto__ok" role="status">{{ relayNotice }}</p>
-              <p v-if="relayError" class="vault-error" role="alert">{{ relayError }}</p>
 
-              <div v-if="relaySettings && !connectMode" class="vault-relay-handoff">
-                <h3 class="vault-subtitle">Relay operator setup</h3>
-                <p class="vault-muted">
-                  Send the downloaded bundle and its passphrase to your operator over a
-                  secure channel. They run the open-source relay on a host they control:
-                </p>
-                <pre class="vault-relay-commands"><code>{{ relayOperatorText }}</code></pre>
-                <div class="vault-actions">
-                  <q-btn flat no-caps color="primary" label="Copy setup commands" @click="copyText(relayOperatorText)" />
-                  <a :href="relayOpsUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Operations guide</a>
-                  <a :href="relayIntegrationUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Integration spec</a>
+                <div class="vault-relay-handoff">
+                  <h3 class="vault-subtitle">Self-hosted relay</h3>
+                  <p class="vault-muted">
+                    The same relay is open source. Download the bundle, send it and
+                    its passphrase to your operator over a secure channel, and they
+                    run the relay on a host they control. The relay also needs its
+                    own public upload portal; <code>init</code> asks for that URL, or
+                    pass <code>--portal-url</code>.
+                  </p>
+                  <pre class="vault-relay-commands"><code>{{ relayOperatorText }}</code></pre>
+                  <div class="vault-actions">
+                    <q-btn flat no-caps color="primary" label="Copy setup commands" @click="copyText(relayOperatorText)" />
+                    <a :href="relayRepoUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Repository</a>
+                    <a :href="relayOpsUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Operations guide</a>
+                    <a :href="relayIntegrationUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Integration spec</a>
+                  </div>
                 </div>
-              </div>
+              </details>
             </q-card-section>
           </q-card>
         </section>
@@ -986,9 +988,46 @@
 }
 
 .vault-pill--expired,
-.vault-pill--missing {
+.vault-pill--missing,
+.vault-pill--warning {
   border-color: var(--c-warning);
   color: var(--c-warning);
+}
+
+.vault-pill--positive {
+  border-color: var(--c-positive);
+  color: var(--c-positive);
+}
+
+.vault-pill--negative {
+  border-color: var(--c-warning);
+  color: var(--c-warning);
+}
+
+.vault-pill--neutral {
+  border-color: var(--c-border);
+  color: var(--c-text-muted);
+}
+
+.vault-relay-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.vault-relay-details {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.vault-relay-details > summary {
+  cursor: pointer;
+  color: var(--c-link);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
 .vault-facts {
@@ -1199,7 +1238,13 @@ import {
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
 import { autoIssueStatus, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
-import { VAULT_RELAY_INTEGRATION_URL, VAULT_RELAY_OPS_URL, VAULT_RELAY_REPO_URL } from 'src/config/relay'
+import {
+  VAULT_RELAY_DEFAULT_PORTAL,
+  VAULT_RELAY_INTEGRATION_URL,
+  VAULT_RELAY_OPS_URL,
+  VAULT_RELAY_REPO_URL
+} from 'src/config/relay'
+import { parseRelayAccountStatus } from 'src/services/vaultRelayProvider'
 import { relayOperatorCommands } from 'src/services/vaultRelaySetup'
 import {
   BULLETIN_MAX_BYTES,
@@ -1224,12 +1269,21 @@ import { loadBulletinEntries, verifyBulletin } from 'src/services/vaultUnlock'
 import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vaultSigning'
 import { getCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vaultSession'
 import { exportCreatorVault, importCreatorVault, rotatePeriod, saveCreatorVault } from 'src/services/vaultKeys'
+import {
+  normalizePortalUrl,
+  readRelayState,
+  relayCertificateRenewalDue,
+  relayNeedsBundle,
+  relayPaymentSummary,
+  relayServiceStatus,
+  syncRelayBundle,
+  writeRelayState
+} from 'src/services/vaultRelaySync'
 import { parseVaultMetadata } from 'src/services/vaultPayload'
 import {
   buildRelayCertificate,
   createRelayBundle,
   latestDelegatedBulletin,
-  randomPassphrase,
   relayCertificateFromAccount,
   relayCertificateStatus,
   signRelayCertificate,
@@ -1316,14 +1370,16 @@ export default {
       relayAccount: '',
       relayPublicKey: '',
       relayPassphrase: '',
-      relayUploadUrl: 'https://relay.ausbit.dev',
+      relayUploadUrl: VAULT_RELAY_DEFAULT_PORTAL,
       relayBundleName: '',
       advancedOpen: false,
       relayCertificate: null,
       relayLatest: null,
       relayNotice: '',
       relayError: '',
-      relaySent: false,
+      relayState: null,
+      relaySyncBusy: false,
+      relayCatchUpBusy: false,
       connectMode: false
     }
   },
@@ -1512,6 +1568,51 @@ export default {
       if (!bulletin) return 'none seen'
       return 'vault-' + bulletin.period + '-' + bulletin.seq
     },
+    relayService () {
+      return relayServiceStatus({
+        configured: Boolean(this.relaySettings),
+        certStatus: this.relayCertStatus,
+        state: this.relayState,
+        vault: this.vault,
+        selfHosted: this.relaySelfHosted,
+        now: this.clockNow
+      })
+    },
+    relaySelfHosted () {
+      return Boolean(this.relayState && this.relayState.selfHosted)
+    },
+    relayProviderRef () {
+      return this.relayState && this.relayState.provider ? this.relayState.provider : ''
+    },
+    relayProviderPath () {
+      return this.relayProviderRef ? '/relays/' + this.relayProviderRef : ''
+    },
+    relayPayment () {
+      const reference = this.relayProviderRef
+      if (!reference) return null
+      return relayPaymentSummary(this.history, {
+        blog: this.accountName,
+        provider: reference.split('/')[0],
+        product: reference,
+        recurrenceHours: (this.relayState && this.relayState.providerHours) || 0,
+        now: this.clockNow
+      })
+    },
+    relayPaidLabel () {
+      const payment = this.relayPayment
+      if (payment && payment.paidUntil) {
+        return (payment.overdue ? 'Relay payment was due ' : 'Relay paid until ') +
+          this.shortDate(new Date(payment.paidUntil).toISOString())
+      }
+      if (this.relayProviderRef) return 'Relay plan: @' + this.relayProviderRef.split('/')[0]
+      return ''
+    },
+    relayActionLabel () {
+      const state = this.relayService.state
+      if (state === 'off') return 'Turn on'
+      if (state === 'payment') return 'Retry'
+      return 'Fix now'
+    },
     relayRepoUrl () {
       return VAULT_RELAY_REPO_URL
     },
@@ -1526,7 +1627,8 @@ export default {
         blog: this.accountName,
         product: this.vaultSettings && this.vaultSettings.product,
         relayAccount: (this.relaySettings && this.relaySettings.delegate_account) || this.relayAccount,
-        bundleName: this.relayBundleName || 'relay-bundle.json'
+        bundleName: this.relayBundleName || 'relay-bundle.json',
+        container: this.vaultSettings && this.vaultSettings.container
       }).text
     }
   },
@@ -1539,6 +1641,17 @@ export default {
     }
     const uploadPrefill = String(this.$route.query.upload || '').trim()
     if (/^https:\/\//.test(uploadPrefill)) this.relayUploadUrl = uploadPrefill
+    const providerPrefill = String(this.$route.query.provider || '').trim().toLowerCase()
+    const providerValid = /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/.test(providerPrefill)
+    const hoursPrefill = Number(this.$route.query.hours)
+    this.relayState = writeRelayState(this.accountName, {
+      ...(providerValid ? { provider: providerPrefill } : {}),
+      ...(providerValid && Number.isInteger(hoursPrefill) && hoursPrefill >= 24 && hoursPrefill <= 8760
+        ? { providerHours: hoursPrefill }
+        : {}),
+      ...(uploadPrefill && normalizePortalUrl(uploadPrefill) ? { portalUrl: normalizePortalUrl(uploadPrefill) } : {})
+    })
+    this.relayUploadUrl = this.relayState.portalUrl || this.relayUploadUrl
     if (this.$route.query.connect === '1') {
       this.advancedOpen = true
       this.connectMode = true
@@ -1630,6 +1743,9 @@ export default {
       } finally {
         this.loading = false
         this.startAutoIssue()
+        // Repair a stale certificate or bundle in the background. This never
+        // blocks the dashboard and does nothing while the vault is locked.
+        this.catchUpRelay()
       }
     },
     async loadPlan () {
@@ -1888,6 +2004,7 @@ export default {
         this.passphrase = ''
         this.actionNotice = 'Vault unlocked for this session.'
         this.startAutoIssue()
+        this.catchUpRelay()
       } catch (error) {
         this.unlockError = error && error.message ? error.message : 'The vault could not be unlocked.'
       } finally {
@@ -2303,66 +2420,125 @@ export default {
         }).onOk(value => resolve(value)).onCancel(() => reject(new Error('Signing was cancelled.')))
       })
     },
-    async generateRelayCertificate () {
+    /**
+     * Sign and queue a relay certificate. Throws a readable error so both the
+     * explicit "Re-issue" button and the automatic renewal share one path.
+     */
+    async queueRelayCertificate (relay) {
+      if (!this.isOwner || !this.account) {
+        throw new Error('Sign in as @' + this.accountName + ' to manage the relay certificate.')
+      }
+      const name = normalizeAccount(relay)
+      if (!isValidHiveAccountName(name) || name === this.accountName) {
+        throw new Error('Enter a dedicated relay account, separate from the blog.')
+      }
+      const relayAccount = await fetchAccount(name, { force: true })
+      if (!relayAccount) throw new Error('@' + name + ' could not be loaded.')
+      const keys = postingPublicKeys(relayAccount)
+      if (!keys.length) throw new Error('The relay account has no posting key authority.')
+      const unsigned = buildRelayCertificate({
+        blog: this.accountName,
+        delegateAccount: name,
+        delegatePublicKey: keys[0],
+        days: 365
+      })
+      const signed = await signRelayCertificate(unsigned, {
+        sign: payload => signVaultPayload({
+          username: this.accountName,
+          loginType: this.$hiveStore.user.loginType,
+          payload,
+          smartlockSessionMs: this.$hiveStore.user.settings && this.$hiveStore.user.settings.smartlockSessionMinutes
+            ? this.$hiveStore.user.settings.smartlockSessionMinutes * 60 * 1000
+            : undefined,
+          promptPassword: this.promptSmartlockPassword
+        })
+      })
+      const checked = await verifyRelayCertificate({
+        cert: signed,
+        blog: this.accountName,
+        relayAccount: name,
+        relayPublicKey: keys[0],
+        creatorAccount: this.account,
+        relayAccountObject: relayAccount,
+        verify: args => verifyVaultPayloadForAccount(args)
+      })
+      if (!checked.ok) throw new Error('The certificate could not be verified locally (' + checked.reason + ').')
+      const update = updateBlog(this.account, {
+        ...this.blogSettings,
+        vault: { ...this.vaultSettings, relay: signed }
+      })
+      if (!update.ok || !update.operation) throw new Error(update.error || 'The certificate write could not be prepared.')
+      this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
+      this.vaultSettings = { ...this.vaultSettings, relay: signed }
+      this.relayCertificate = signed
+      this.relayPublicKey = signed.delegate
+      this.relayAccount = signed.delegate_account
+      return signed
+    },
+    async generateRelayCertificate (selfHosted = false) {
       this.relayError = ''
       this.relayNotice = ''
-      if (!this.isOwner || !this.account) {
-        this.relayError = 'Sign in as @' + this.accountName + ' to manage the relay certificate.'
-        return
-      }
-      const relay = normalizeAccount(this.relayAccount)
-      if (!isValidHiveAccountName(relay) || relay === this.accountName) {
-        this.relayError = 'Enter a dedicated relay account, separate from the blog.'
-        return
-      }
       this.busy = 'relay'
       try {
-        const relayAccount = await fetchAccount(relay, { force: true })
-        if (!relayAccount) throw new Error('@' + relay + ' could not be loaded.')
-        const keys = postingPublicKeys(relayAccount)
-        if (!keys.length) throw new Error('The relay account has no posting key authority.')
-        const unsigned = buildRelayCertificate({
-          blog: this.accountName,
-          delegateAccount: relay,
-          delegatePublicKey: keys[0],
-          days: 365
+        const cert = await this.queueRelayCertificate(this.relayAccount)
+        this.relayState = writeRelayState(this.accountName, {
+          relayAccount: cert.delegate_account,
+          certExpiresAt: cert.notAfter,
+          certRenewalQueuedAt: new Date().toISOString(),
+          ...(selfHosted === true ? { selfHosted: true } : {})
         })
-        const signed = await signRelayCertificate(unsigned, {
-          sign: payload => signVaultPayload({
-            username: this.accountName,
-            loginType: this.$hiveStore.user.loginType,
-            payload,
-            smartlockSessionMs: this.$hiveStore.user.settings && this.$hiveStore.user.settings.smartlockSessionMinutes
-              ? this.$hiveStore.user.settings.smartlockSessionMinutes * 60 * 1000
-              : undefined,
-            promptPassword: this.promptSmartlockPassword
-          })
-        })
-        const checked = await verifyRelayCertificate({
-          cert: signed,
-          blog: this.accountName,
-          relayAccount: relay,
-          relayPublicKey: keys[0],
-          creatorAccount: this.account,
-          relayAccountObject: relayAccount,
-          verify: args => verifyVaultPayloadForAccount(args)
-        })
-        if (!checked.ok) throw new Error('The certificate could not be verified locally (' + checked.reason + ').')
-        const update = updateBlog(this.account, {
-          ...this.blogSettings,
-          vault: { ...this.vaultSettings, relay: signed }
-        })
-        if (!update.ok || !update.operation) throw new Error(update.error || 'The certificate write could not be prepared.')
-        this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
-        this.vaultSettings = { ...this.vaultSettings, relay: signed }
-        this.relayCertificate = signed
-        this.relayPublicKey = signed.delegate
-        this.relayAccount = signed.delegate_account
-        this.relayNotice = 'Certificate queued. Approve the posting update; the relay can start after it confirms.'
+        this.relayNotice = 'Certificate queued. Approve the posting update; automatic access starts after it confirms.'
       } catch (error) {
         this.relayError = error && error.message ? error.message : 'The relay certificate could not be created.'
       } finally {
         this.busy = ''
+      }
+    },
+    /** Repair a stale bundle or an expiring certificate without a click. */
+    async catchUpRelay () {
+      if (!this.vault || !this.isOwner) return
+      if (this.relayCatchUpBusy || this.relaySyncBusy) return
+      this.relayCatchUpBusy = true
+      try {
+        if (!this.relayState) this.relayState = readRelayState(this.accountName)
+        if (!this.relaySettings) {
+          // A provider listing can deep-link straight into a ready-to-run
+          // connection. Unlocking the vault is the only author action left.
+          if (this.connectMode && this.relayAccount) await this.connectRelay()
+          return
+        }
+        await this.maybeRenewRelayCertificate()
+        const state = readRelayState(this.accountName)
+        this.relayState = state
+        if (!state.selfHosted && relayNeedsBundle({ state, vault: this.vault })) {
+          await this.syncRelay({ quiet: true })
+        }
+      } catch {
+        // Background repair must never break the dashboard.
+      } finally {
+        this.relayCatchUpBusy = false
+      }
+    },
+    async maybeRenewRelayCertificate () {
+      if (!relayCertificateRenewalDue(this.relayCertStatus)) return false
+      const state = this.relayState || readRelayState(this.accountName)
+      const lastAttempt = Date.parse(state.certRenewalQueuedAt || '') || 0
+      // Signing a certificate may prompt for a posting key. Do not nag: one
+      // attempt per six hours is enough, and the queue item persists.
+      if (lastAttempt && Date.now() - lastAttempt < 6 * 60 * 60 * 1000) return false
+      const relay = (this.relaySettings && this.relaySettings.delegate_account) || this.relayAccount
+      this.relayState = writeRelayState(this.accountName, { certRenewalQueuedAt: new Date().toISOString() })
+      try {
+        const cert = await this.queueRelayCertificate(relay)
+        this.relayState = writeRelayState(this.accountName, {
+          relayAccount: cert.delegate_account,
+          certExpiresAt: cert.notAfter
+        })
+        this.relayNotice = 'Relay certificate renewed automatically.'
+        return true
+      } catch (error) {
+        this.relayError = error && error.message ? error.message : 'The relay certificate could not be renewed.'
+        return false
       }
     },
     revokeRelayCertificate () {
@@ -2382,7 +2558,14 @@ export default {
       this.vaultSettings = vault
       this.relayCertificate = null
       this.relayLatest = null
-      this.relayNotice = 'Revocation queued. The relay stops at its next certificate check; readers hide delegated bulletins.'
+      this.relayState = writeRelayState(this.accountName, {
+        uploadedPeriod: '',
+        uploadedAt: '',
+        pendingUpload: false,
+        lastClaim: '',
+        lastError: ''
+      })
+      this.relayNotice = 'Automatic access is off. The relay stops at its next certificate check; readers hide delegated bulletins.'
     },
     async relayBundleFile (passphrase) {
       const bundle = await createRelayBundle({
@@ -2428,61 +2611,128 @@ export default {
         this.busy = ''
       }
     },
+    /**
+     * Send the current period bundle to the relay. Idempotent: the portal
+     * verifies the subscription payment on every claim, and a new bundle simply
+     * replaces the stored one.
+     */
+    async syncRelay ({ quiet = false } = {}) {
+      if (this.relaySyncBusy) return false
+      this.relayError = ''
+      if (!quiet) this.relayNotice = ''
+      if (!this.vault) {
+        this.relayError = 'Unlock the vault before refreshing automatic access.'
+        return false
+      }
+      if (!this.isOwner) {
+        this.relayError = 'Sign in as @' + this.accountName + ' to manage automatic access.'
+        return false
+      }
+      if (!this.relaySettings) {
+        this.relayError = 'Choose a relay account first.'
+        return false
+      }
+      const relayAccount = this.relaySettings.delegate_account
+      const state = this.relayState || readRelayState(this.accountName)
+      let portalUrl = normalizePortalUrl(state.portalUrl)
+      if (!portalUrl) {
+        portalUrl = normalizePortalUrl(this.relayUploadUrl)
+        // A custom provider publishes its own portal. Prefer it over the
+        // default host so a bundle is never posted to the wrong relay.
+        if (!portalUrl || portalUrl === VAULT_RELAY_DEFAULT_PORTAL) {
+          try {
+            const status = parseRelayAccountStatus(await fetchAccount(relayAccount, { force: true }))
+            if (status && status.portal) portalUrl = normalizePortalUrl(status.portal) || portalUrl
+          } catch {
+            // Fall back to the typed URL.
+          }
+        }
+      }
+      if (!portalUrl) {
+        this.relayError = 'Add the relay upload URL from your provider.'
+        return false
+      }
+      this.relaySyncBusy = true
+      if (!quiet) this.relayNotice = 'Sending this period\'s access bundle…'
+      try {
+        const result = await syncRelayBundle({
+          blog: this.accountName,
+          relayAccount,
+          vault: this.vault,
+          portalUrl,
+          ringId: await this.vaultRingId()
+        })
+        if (!result.ok) {
+          this.relayState = writeRelayState(this.accountName, {
+            relayAccount,
+            portalUrl,
+            pendingUpload: true,
+            lastError: result.message,
+            ...(result.reason === 'payment' ? { lastClaim: 'unpaid' } : {})
+          })
+          this.relayError = result.message
+          if (result.reason === 'payment' && this.relayProviderPath) {
+            this.relayError += ' Open the relay plan to renew.'
+          }
+          return false
+        }
+        this.relayState = writeRelayState(this.accountName, {
+          relayAccount,
+          portalUrl,
+          uploadedPeriod: result.period,
+          uploadedAt: result.uploadedAt,
+          certExpiresAt: this.relayCertStatus.expiresAt,
+          pendingUpload: false,
+          lastClaim: 'paid',
+          lastError: ''
+        })
+        this.relayNotice = 'Automatic access is on. New members get grants without you being online.'
+        if (!quiet) this.actionNotice = this.relayNotice
+        return true
+      } catch (error) {
+        this.relayError = error && error.message ? error.message : 'Automatic access could not be refreshed.'
+        return false
+      } finally {
+        this.relaySyncBusy = false
+      }
+    },
     async connectRelay () {
       this.relayError = ''
       this.relayNotice = ''
       if (!this.vault) {
-        this.relayError = 'Unlock the vault before sending the relay bundle.'
+        this.relayError = 'Unlock the vault before turning on automatic access.'
         return
       }
-      if (!this.relaySettings) {
-        this.relayError = 'Create a relay certificate before sending a bundle.'
+      if (!this.isOwner) {
+        this.relayError = 'Sign in as @' + this.accountName + ' to manage automatic access.'
         return
       }
-      const base = String(this.relayUploadUrl || '').trim().replace(/\/+$/, '')
-      let parsed
-      try {
-        parsed = new URL(base)
-      } catch {
-        this.relayError = 'Enter the provider upload URL, for example https://relay.ausbit.dev.'
-        return
-      }
-      if (parsed.protocol !== 'https:') {
-        this.relayError = 'The relay upload URL must use HTTPS.'
-        return
-      }
-      const passphrase = this.relayPassphrase && this.relayPassphrase.length >= 12
-        ? this.relayPassphrase
-        : randomPassphrase()
-      this.busy = 'relay'
-      try {
-        const claimResponse = await fetch(base + '/api/claim', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ blog: this.accountName })
-        })
-        const claim = await claimResponse.json().catch(() => ({}))
-        if (!claimResponse.ok || !claim.ok) {
-          throw new Error(claim.error || 'No paid relay subscription was found for @' + this.accountName + '.')
+      let certificateQueued = false
+      if (!this.relaySettings || this.relayCertStatus.state !== 'valid') {
+        this.busy = 'relay'
+        try {
+          const cert = await this.queueRelayCertificate(
+            (this.relaySettings && this.relaySettings.delegate_account) || this.relayAccount
+          )
+          this.relayState = writeRelayState(this.accountName, {
+            relayAccount: cert.delegate_account,
+            certExpiresAt: cert.notAfter,
+            certRenewalQueuedAt: new Date().toISOString(),
+            selfHosted: false
+          })
+          certificateQueued = true
+        } catch (error) {
+          this.relayError = error && error.message ? error.message : 'The relay certificate could not be created.'
+          return
+        } finally {
+          this.busy = ''
         }
-        const { bundle } = await this.relayBundleFile(passphrase)
-        const uploadResponse = await fetch(base + '/api/upload', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ token: claim.token, bundle, passphrase })
-        })
-        const uploaded = await uploadResponse.json().catch(() => ({}))
-        if (!uploadResponse.ok || !uploaded.ok) {
-          throw new Error(uploaded.error || 'The relay rejected the bundle.')
-        }
-        this.relayPassphrase = ''
-        this.relaySent = true
-        this.relayNotice = 'Relay accepted the bundle for @' + this.accountName +
-          '. Grants start after its next payment check, usually within a minute.'
-      } catch (error) {
-        this.relayError = error && error.message ? error.message : 'The bundle could not be sent to the relay.'
-      } finally {
-        this.busy = ''
+      }
+      this.relayUploadUrl = normalizePortalUrl(this.relayUploadUrl) ||
+        normalizePortalUrl(this.relayState && this.relayState.portalUrl)
+      const synced = await this.syncRelay()
+      if (synced && certificateQueued) {
+        this.relayNotice = 'Almost done: approve the certificate update in the signing queue. The bundle is already uploaded.'
       }
     },
     async rotate () {
@@ -2499,7 +2749,19 @@ export default {
         setCreatorVaultSession(this.accountName, next)
         this.vault = next
         this.rotatePassphrase = ''
-        this.actionNotice = 'Rotated to ' + next.ringKid + '. Export a new backup and issue grants for the new period.'
+        this.actionNotice = 'Rotated to ' + next.ringKid + '.'
+        if (this.relaySettings && !this.relaySelfHosted) {
+          // The managed relay should never wait for a separate upload click.
+          this.actionNotice += ' Refreshing automatic access…'
+          this.syncRelay({ quiet: true }).then(ok => {
+            this.actionNotice = 'Rotated to ' + next.ringKid +
+              (ok ? '. Automatic access refreshed.' : '. Automatic access still needs a refresh.')
+          })
+        } else if (this.relaySelfHosted) {
+          this.actionNotice += ' Download a fresh bundle from Relay details for your relay.'
+        } else {
+          this.actionNotice += ' Export a new backup and issue grants for the new period.'
+        }
       } catch (error) {
         this.keyError = error && error.message ? error.message : 'The vault could not be rotated.'
       } finally {

@@ -240,7 +240,8 @@ test('a creator can buy a relay subscription and gets the onboarding handoff', a
     .toHaveAttribute(
       'href',
       '/settings/blog/vault?account=bob&relay=relayco-node' +
-      '&upload=https%3A%2F%2Frelay.example&connect=1#vault-relay-title'
+      '&upload=https%3A%2F%2Frelay.example&provider=relayco%2Fmanaged-relay' +
+      '&hours=730&connect=1#vault-relay-title'
     )
   await expect(page.getByRole('link', { name: 'Manage subscriptions' }))
     .toHaveAttribute('href', '/orders')

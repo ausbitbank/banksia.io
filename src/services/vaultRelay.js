@@ -6,6 +6,7 @@
 
 import {
   VaultCryptoError,
+  base64UrlDecode,
   base64UrlEncode,
   canonicalJson,
   randomBytes,
@@ -297,6 +298,34 @@ export async function createRelayBundle ({
   if (typeof ringKey !== 'string' || !ringKey) throw new VaultCryptoError('VAULT_BAD_KEY', 'The ring key is missing.')
   const ringPeriod = String(period || ringKid || '')
   if (!PERIOD_RE.test(ringPeriod)) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The bundle period must be YYYY-MM.')
+  const ringKidValue = String(ringKid || ringPeriod)
+  if (!PERIOD_RE.test(ringKidValue)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle ringKid must be YYYY-MM.')
+  }
+  // Mirror the relay's bundle validator so the app never produces an envelope
+  // the relay would reject after the passphrase is gone.
+  for (const [kid, key] of Object.entries(keyring)) {
+    if (!PERIOD_RE.test(kid)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle keyring contains an invalid period.')
+    }
+    let bytes
+    try {
+      bytes = base64UrlDecode(key)
+    } catch (error) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay bundle keyring contains an invalid content key.', { cause: error })
+    }
+    if (bytes.length !== 32) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', 'Every relay bundle content key must be 32 bytes.')
+    }
+  }
+  try {
+    if (base64UrlDecode(ringKey).length !== 32) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay bundle ring key must be 32 bytes.')
+    }
+  } catch (error) {
+    if (error instanceof VaultCryptoError) throw error
+    throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay bundle ring key must be 32 bytes.', { cause: error })
+  }
   if (typeof passphrase !== 'string' || passphrase.length < 12) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'Use a relay-bundle passphrase of at least 12 characters.')
   }
@@ -305,7 +334,7 @@ export async function createRelayBundle ({
   }
   const plaintext = {
     keyring,
-    ringKid: ringKid || ringPeriod,
+    ringKid: ringKidValue,
     ringKey,
     period: ringPeriod,
     createdAt: (now instanceof Date ? now : new Date(now)).toISOString(),

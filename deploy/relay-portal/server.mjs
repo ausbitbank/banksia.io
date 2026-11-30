@@ -12,6 +12,7 @@ import {
   createTokenRecord,
   findRelayPayment,
   isAccount,
+  isContainer,
   isPlainObject,
   isProduct,
   isToken,
@@ -373,6 +374,11 @@ export function createPortalServer ({
         if (!blogVault || blogVault.enabled !== true || !isProduct(blogProduct)) {
           return fail(response, 409, 'Enable Vault and publish a membership product for your blog first.')
         }
+        // The creator may use a custom hidden container. The relay must receive
+        // it or it would publish bulletins where readers never look.
+        const blogContainer = blogVault && isContainer(blogVault.container)
+          ? String(blogVault.container).trim().toLowerCase()
+          : 'banksia-vault'
         const capacity = await capacityFor()
         if (capacity.maxTenants > 0) {
           const states = await readTenantStates(root)
@@ -403,6 +409,7 @@ export function createPortalServer ({
           blog,
           product: blogProduct,
           relayAccount,
+          container: blogContainer,
           hours: 24,
           claimTxid: payment.txid
         })
@@ -413,6 +420,7 @@ export function createPortalServer ({
           token: record.token,
           blog,
           product: blogProduct,
+          container: blogContainer,
           amount: payment.amountLabel,
           claimedAt: new Date().toISOString()
         }, null, 2), 0o600)
@@ -457,6 +465,7 @@ export function createPortalServer ({
         await writeFileAtomic(inboxPath, JSON.stringify({
           blog: record.blog,
           product: record.product,
+          container: record.container || 'banksia-vault',
           relayAccount: record.relayAccount,
           bundle,
           passphrase,

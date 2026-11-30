@@ -846,8 +846,15 @@ A new blog-metadata write without `relay` revokes the certificate immediately.
 The relay MUST re-check the current certificate before every issuance; readers
 MUST verify it before using a delegated bulletin. A missing, expired,
 not-yet-valid, wrong-blog, wrong-scope or wrong-key certificate leaves the normal
-paywall/self-signed path. See
-[`vault-relay.md`](vault-relay.md) for the relay extension.
+paywall/self-signed path.
+
+The encrypted period bundle and the managed portal contract are specified in
+[`vault-relay.md`](vault-relay.md). Both the website and the relay validate the
+bundle plaintext (`period`/`ringKid` as `YYYY-MM`, 32-byte content/ring keys,
+optional non-empty `ringId`) before sealing or importing it. The relay repository
+recommends a 90-day certificate; the dashboard issues 365 days by default
+because the certificate is revocable in one click and renewal is automatic.
+Either window verifies.
 
 ### 7.7 Membership product post — HOM + Banksia extension
 

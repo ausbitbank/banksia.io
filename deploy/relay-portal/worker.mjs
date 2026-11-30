@@ -111,7 +111,8 @@ export async function processRequest ({
   const tenant = tenantRecord({
     blog,
     product: request.product,
-    relayAccount: request.relayAccount
+    relayAccount: request.relayAccount,
+    container: request.container
   })
   if (!tenant) throw new Error('The upload request has an invalid blog, product or relay account.')
   if (normalizeAccount(relayAccount) !== tenant.relayAccount) {

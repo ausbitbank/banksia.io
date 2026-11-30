@@ -3829,8 +3829,13 @@ import {
   currentVaultKid,
   getCreatorVault,
   isCreatorVaultUnlocked,
+  setCreatorVaultSession,
   unlockCreatorVault
 } from 'src/services/vaultSession'
+import { rotatePeriod, saveCreatorVault, vaultNeedsPeriodRotation } from 'src/services/vaultKeys'
+import { relayCertificateFromAccount } from 'src/services/vaultRelay'
+import { parseRelayAccountStatus } from 'src/services/vaultRelayProvider'
+import { readRelayState, relayNeedsBundle, syncRelayBundle, writeRelayState } from 'src/services/vaultRelaySync'
 import { readVaultSettings } from 'src/services/vaultSettings'
 import { setPageMeta } from 'src/utils/pageMeta'
 
@@ -4883,13 +4888,110 @@ export default {
     },
     async ensureVaultUnlocked () {
       if (!this.loggedInUser) throw new Error('Log in with Keychain, SmartLock or HiveAuth first.')
-      if (isCreatorVaultUnlocked(this.loggedInUser)) return getCreatorVault(this.loggedInUser)
       const passphrase = String(this.vaultPassphrase || '')
-      if (!passphrase) throw new Error('Enter your vault passphrase to unlock members-only publishing.')
-      const vault = await unlockCreatorVault(this.loggedInUser, passphrase)
-      this.vaultPassphrase = ''
+      let unlockedNow = false
+      let vault = isCreatorVaultUnlocked(this.loggedInUser)
+        ? getCreatorVault(this.loggedInUser)
+        : null
+      if (vault && !vaultNeedsPeriodRotation(vault)) return vault
+      if (!vault) {
+        if (!passphrase) throw new Error('Enter your vault passphrase to unlock members-only publishing.')
+        vault = await unlockCreatorVault(this.loggedInUser, passphrase)
+        this.vaultPassphrase = ''
+        unlockedNow = true
+      }
+      if (!vaultNeedsPeriodRotation(vault)) {
+        if (unlockedNow) this.vaultSessionTick += 1
+        return vault
+      }
+      // Rotation is lazy: the first publish in a new month creates the fresh
+      // content key, saves it with the passphrase we already have, and only
+      // then lets the post be encrypted. No monthly reminder is needed.
+      if (!passphrase) {
+        throw new Error('A new access period has started. Enter your vault passphrase to refresh it, then publish again.')
+      }
+      const next = rotatePeriod(vault)
+      await saveCreatorVault(this.loggedInUser, next, passphrase)
+      vault = setCreatorVaultSession(this.loggedInUser, next) || next
       this.vaultSessionTick += 1
+      this.queueRelayRefresh(vault)
       return vault
+    },
+    /**
+     * Retry an upload that failed after a previous lazy rotation, so a creator
+     * who publishes again before opening the dashboard is not left with a stale
+     * relay bundle.
+     */
+    retryRelayRefreshIfNeeded (vault) {
+      if (!vault || !this.loggedInUser) return
+      const state = readRelayState(this.loggedInUser)
+      if (!state.pendingUpload) return
+      if (relayNeedsBundle({ state, vault })) this.queueRelayRefresh(vault)
+    },
+    /**
+     * Keep the managed relay current after a lazy rotation without making the
+     * author wait on the upload. The pending flag is written before the network
+     * call, so a closed tab is retried from the vault dashboard next time.
+     */
+    queueRelayRefresh (vault) {
+      const account = this.loggedInUser
+      if (!account || !vault) return
+      Promise.resolve().then(async () => {
+        try {
+          if (!this.vaultAccount) await this.loadVaultAccount()
+          let relay = relayCertificateFromAccount(this.vaultAccount)
+          if (!relay) {
+            // A certificate created moments ago may not be in the cached
+            // account yet; read once from chain before giving up.
+            const fresh = await fetchAccount(account, { force: true })
+            relay = relayCertificateFromAccount(fresh)
+          }
+          if (!relay) return
+          const state = readRelayState(account)
+          let portalUrl = state.portalUrl
+          if (!portalUrl) {
+            const relayAccount = await fetchAccount(relay.delegate_account)
+            const status = parseRelayAccountStatus(relayAccount)
+            portalUrl = status && status.portal ? status.portal : ''
+          }
+          if (!portalUrl) return
+          writeRelayState(account, {
+            relayAccount: relay.delegate_account,
+            portalUrl,
+            certExpiresAt: relay.notAfter,
+            pendingUpload: true
+          })
+          const result = await syncRelayBundle({
+            blog: account,
+            relayAccount: relay.delegate_account,
+            vault,
+            portalUrl,
+            ringId: typeof vault.ringId === 'string' ? vault.ringId : ''
+          })
+          if (result.ok) {
+            writeRelayState(account, {
+              relayAccount: relay.delegate_account,
+              portalUrl,
+              uploadedPeriod: result.period,
+              uploadedAt: result.uploadedAt,
+              certExpiresAt: relay.notAfter,
+              pendingUpload: false,
+              lastClaim: 'paid',
+              lastError: ''
+            })
+          } else {
+            writeRelayState(account, {
+              relayAccount: relay.delegate_account,
+              portalUrl,
+              pendingUpload: true,
+              lastError: result.message,
+              ...(result.reason === 'payment' ? { lastClaim: 'unpaid' } : {})
+            })
+          }
+        } catch {
+          // The dashboard retries from the pending flag.
+        }
+      })
     },
     async unlockVaultFromComposer () {
       if (this.vaultUnlocking) return
@@ -6788,9 +6890,11 @@ export default {
           // unlocked vault. Unlock only when a passphrase was entered or the
           // premium body needs re-encrypting (prepareVaultPublish then throws).
           let vault = getCreatorVault(this.loggedInUser)
-          if (!vault && String(this.vaultPassphrase || '')) {
+          if ((vault && vaultNeedsPeriodRotation(vault)) ||
+            (!vault && String(this.vaultPassphrase || ''))) {
             vault = await this.ensureVaultUnlocked()
           }
+          if (vault) this.retryRelayRefreshIfNeeded(vault)
           const decision = await vaultMetadataForEdit({
             draft: this.draft,
             previousMetadata: editing ? editing.previousMetadata : null,

@@ -201,7 +201,7 @@
           <li>
             <strong>Authorise their relay account.</strong>
             Your dashboard reads the relay account's on-chain posting key and
-            signs a 90-day certificate. You never share a Hive key.
+            signs a one-year certificate. You never share a Hive key.
           </li>
           <li>
             <strong>Hand over this period's bundle.</strong>

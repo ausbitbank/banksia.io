@@ -8,6 +8,7 @@ import {
   findRelayPayment,
   latestRelayPayments,
   mergeRelayConfig,
+  openRelayBundle,
   paymentWindow,
   removeRelayTenant,
   tenantRecord,
@@ -15,6 +16,7 @@ import {
   writeConfigFile,
   writeFileAtomic
 } from '../../deploy/relay-portal/lib.mjs'
+import { createRelayBundle } from '../../src/services/vaultRelay'
 import { auditTenants, processRequest } from '../../deploy/relay-portal/worker.mjs'
 import { createPortalServer, ensurePortalDirs } from '../../deploy/relay-portal/server.mjs'
 
@@ -119,6 +121,24 @@ describe('relay portal config', () => {
     expect(next.admin).toEqual({ host: '0.0.0.0', port: 8789, enabled: true })
   })
 
+  it('carries a custom vault container into the relay config', () => {
+    const tenant = tenantRecord({
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'ausbit-relay',
+      container: 'members-area'
+    })
+    expect(tenant.container).toBe('members-area')
+    const next = mergeRelayConfig({ v: 2, dataDir: 'data', relays: [] }, tenant)
+    expect(next.relays[0].container).toBe('members-area')
+    expect(tenantRecord({
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'ausbit-relay',
+      container: 'Not A Permlink'
+    })).toBeNull()
+  })
+
   it('adds the first tenant to a bootstrapped empty suite', () => {
     const tenant = tenantRecord({ blog: 'alice', product: 'alice/membership', relayAccount: 'ausbit-relay' })
     const next = mergeRelayConfig({
@@ -157,6 +177,25 @@ describe('relay portal config', () => {
     expect(validateBundleEnvelope(BUNDLE, { blog: 'alice', relayAccount: 'ausbit-relay' })).toBe('')
     expect(validateBundleEnvelope(BUNDLE, { blog: 'bob', relayAccount: 'ausbit-relay' })).toContain('different blog')
     expect(validateBundleEnvelope(BUNDLE, { blog: 'alice', relayAccount: 'other-relay' })).toContain('different relay')
+  })
+
+  it('opens a bundle sealed by the app for the portal worker', async () => {
+    const keyring = { '2026-11': b64(webcrypto.getRandomValues(new Uint8Array(32))) }
+    const bundle = await createRelayBundle({
+      blog: 'alice',
+      relayAccount: 'ausbit-relay',
+      keyring,
+      ringKid: '2026-11',
+      ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+      period: '2026-11',
+      ringId: 'ring-id-from-app',
+      passphrase: PASSPHRASE,
+      iterations: 10000
+    })
+    const opened = await openRelayBundle(bundle, PASSPHRASE)
+    expect(opened.keyring).toEqual(keyring)
+    expect(opened.period).toBe('2026-11')
+    expect(opened.ringId).toBe('ring-id-from-app')
   })
 })
 
@@ -221,6 +260,7 @@ describe('relay portal worker', () => {
       request: {
         blog: 'alice',
         product: 'alice/membership',
+        container: 'members-area',
         relayAccount: 'ausbit-relay',
         bundle: BUNDLE,
         passphrase: PASSPHRASE
@@ -234,7 +274,11 @@ describe('relay portal worker', () => {
 
     expect(result).toEqual({ ok: true, blog: 'alice' })
     const config = JSON.parse(await readFile(configPath, 'utf8'))
-    expect(config.relays[0]).toMatchObject({ blog: 'alice', secretFile: 'data/secrets/alice.env' })
+    expect(config.relays[0]).toMatchObject({
+      blog: 'alice',
+      container: 'members-area',
+      secretFile: 'data/secrets/alice.env'
+    })
     const secret = await readFile(join(dataDir, 'secrets', 'alice.env'), 'utf8')
     expect(secret).toContain('RELAY_POSTING_WIF=' + WIF)
     expect(secret).toContain('RELAY_BUNDLE_PASSPHRASE=correct horse battery')
@@ -275,7 +319,7 @@ describe('relay portal server', () => {
         posting_json_metadata: JSON.stringify({
           'banksia.io': {
             blog: {
-              vault: { v: 1, enabled: true, product: 'alice/membership', container: 'banksia-vault' }
+              vault: { v: 1, enabled: true, product: 'alice/membership', container: 'members-area' }
             }
           }
         })
@@ -303,6 +347,8 @@ describe('relay portal server', () => {
       const claimed = await first.json()
       expect(claimed).toMatchObject({ ok: true, blog: 'alice' })
       expect(claimed.uploadUrl).toMatch(/^https:\/\/relay\.ausbit\.dev\/u\//)
+      const tokenRecord = JSON.parse(await readFile(join(root, 'tokens', claimed.token + '.json'), 'utf8'))
+      expect(tokenRecord.container).toBe('members-area')
 
       const second = await fetch('http://127.0.0.1:' + port + '/api/claim', {
         method: 'POST',
@@ -461,6 +507,7 @@ describe('relay portal server', () => {
       token: TOKEN,
       blog: 'alice',
       product: 'alice/membership',
+      container: 'members-area',
       relayAccount: 'ausbit-relay',
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -497,7 +544,10 @@ describe('relay portal server', () => {
       })
       expect(second.status).toBe(409)
       const inbox = await import('node:fs/promises').then(fs => fs.readdir(join(root, 'inbox')))
-      expect(inbox.filter(name => name.endsWith('.json'))).toHaveLength(1)
+      const files = inbox.filter(name => name.endsWith('.json'))
+      expect(files).toHaveLength(1)
+      const request = JSON.parse(await readFile(join(root, 'inbox', files[0]), 'utf8'))
+      expect(request.container).toBe('members-area')
     } finally {
       await new Promise(resolve => server.close(resolve))
     }

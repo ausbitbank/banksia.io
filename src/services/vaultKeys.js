@@ -297,6 +297,22 @@ export async function importCreatorVault (textOrObject, passphrase) {
 }
 
 /**
+ * True when a publish would need a fresher period than the vault holds.
+ *
+ * Rotation is lazy: it happens the first time the author unlocks the vault to
+ * publish in a new month, not on a calendar reminder. A vault that already has
+ * this month's content key can publish even when `kid` points at an older
+ * period, so it is left alone instead of overwriting that key.
+ */
+export function vaultNeedsPeriodRotation (vault, now = new Date()) {
+  if (!vault || typeof vault !== 'object') return false
+  const current = periodFor(normalizeDate(now))
+  if (typeof vault.kid !== 'string' || !PERIOD_RE.test(vault.kid)) return false
+  if (vault.kid >= current) return false
+  return !(vault.keyring && typeof vault.keyring[current] === 'string')
+}
+
+/**
  * Rotate to a new period: a fresh content key, a fresh ring key and a new kid,
  * while keeping every older keyring entry for the archive.
  *

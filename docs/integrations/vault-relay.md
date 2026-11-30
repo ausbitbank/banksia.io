@@ -15,11 +15,17 @@ git clone https://github.com/ausbitbank/banksia-vault-relay.git
 cd banksia-vault-relay
 npm ci && npm run build
 node dist/cli.js init --blog alice --product alice/membership \
-  --relay-account alice-relay --bundle ./banksia-relay-alice-2026-11.json
+  --relay-account alice-relay --portal-url https://relay.example.com \
+  --bundle ./banksia-relay-alice-2026-11.json --allow-stale-bundle
 node dist/cli.js doctor
 node dist/cli.js run --dry-run
 node dist/cli.js run
 ```
+
+The portal URL is required by the relay's `run` command; replace the example
+with the operator's public origin. A custom hidden vault container must be
+passed as `--container <permlink>` to `init`/`add`; the managed portal reads it
+from `blog.vault.container` and preserves it in the relay config.
 
 The relay is a dedicated Hive account that watches verified HBD payments for one
 creator blog and publishes delegated grant bulletins while the creator is
@@ -101,7 +107,68 @@ opts in:
   relay applies the same bounded decompression rule as the website;
 - revoke by rewriting `blog.vault` without `relay`.
 
-The bundle passphrase is never included or stored.
+The app never includes the passphrase in the bundle or stores it. A managed
+portal keeps it with the tenant secret so the relay can restart; that hand-off is
+the trust boundary described in the hosting notes.
+
+## Creator automation
+
+Relay upkeep is attached to actions the creator already takes; there is no
+monthly reminder to follow.
+
+- **Lazy rotation.** The first time the creator unlocks the vault to publish in
+  a new UTC month, the composer creates the fresh `K_kid` and `K_ring`, saves the
+  vault with the passphrase it already has, and only then encrypts the post. No
+  content key is created on a calendar timer, and a stale bundle cannot hide new
+  posts.
+- **Bundle sync.** `src/services/vaultRelaySync.js` claims a one-time portal
+  token, encrypts the current period bundle and uploads it. It runs after a lazy
+  rotation, after the dashboard's manual **Rotate period**, and during the
+  dashboard's unlock catch-up. A failed upload records `pendingUpload` in
+  `localStorage["banksia_vault_relay:<account>"]` and is retried on the next
+  dashboard visit. That record contains no key material.
+- **Certificate renewal.** On unlock, a still-valid certificate inside 30 days
+  of expiry is re-signed and its `account_update2` is queued. One attempt per
+  six hours avoids repeated posting-key prompts. Readers keep the normal paywall
+  when a certificate is absent, expired or revoked.
+- **One-click onboarding.** A provider listing deep-links with the relay
+  account, portal URL, provider reference and recurrence. Unlocking the vault
+  then creates the certificate, claims a token and uploads the bundle.
+- **One status.** The dashboard shows `On`, `Needs a refresh`, `Payment needed`
+  or `Off`, with a single **Turn on** / **Fix now** / **Refresh now** action.
+  Billing comes from the creator's newest HBD payment to the provider product
+  and shows the paid-through date plus a link to the provider listing.
+- **Self-hosting.** The bundle download, passphrase and operator handoff stay
+  under **Relay details**; they never block the managed path.
+
+## Compatibility with the relay repository
+
+The app, this protocol companion and relay **v0.2.x**
+(<https://github.com/ausbitbank/banksia-vault-relay>) are checked against each
+other on these points.
+
+| Contract | App | Relay |
+| --- | --- | --- |
+| Bundle plaintext | `{ keyring, ringKid, ringKey, period, createdAt, ringId? }`; all periods `YYYY-MM`, keys 32-byte base64url | `src/bundle.ts#validateBundlePlaintext` requires the same |
+| Bundle envelope | `banksia.vault.relay@1`, PBKDF2-SHA256 310k, AES-GCM, AAD `banksia.vault.relay@1\|blog\|relay`; optional `comp: "gzip"` | Same `PassphraseEnvelope`; bounded 1 MiB decompression |
+| Portal claim | `POST /api/claim { blog }`; `200 { ok, token }`, `404` no payment, `409` Vault/capacity | `deploy/relay-portal/server.mjs` |
+| Portal upload | `POST /api/upload { token, bundle, passphrase }`; one use; `409` when used | Same server; worker stores the encrypted bundle and passphrase in a 0600 tenant secret, then reloads the relay |
+| Custom container | Provider listing; portal reads `blog.vault.container` | Token, inbox request and relay config preserve it |
+| Status metadata | `posting_json_metadata["banksia.io"].vault_relay` v1 | `src/status.ts` publishes the same shape |
+| Certificate | 365-day default, revocable; signing payload `banksia.vault.delegation.v1\|…` | Accepts any valid window; repo recommends 90 days for a smaller blast radius |
+| Delegated bulletin | v1/v2 payload, `keyringHash`, `certHash`, exact delegate key | `src/bulletin.ts` uses the same payload and shard tuple |
+| Stale bundle | Lazy rotation uploads the current `ringKid` | `allowStaleBundle` keeps an approved bundle across a month boundary |
+
+The relay repository recommends a 90-day certificate. Banksia issues 365 days by
+default because the certificate is revocable in one click and renewal is now
+automatic; the relay accepts either window, so this is a policy difference, not
+an interoperability one. A custom `vault.container` is read from the creator's
+on-chain settings by the managed portal and written into the relay config; the
+self-hosted handoff adds `--container` when it is not `banksia-vault`. The relay's
+`run` also requires a public portal URL, so the operator must pass
+`--portal-url` (or set `PORTAL_URL`). The handoff enables
+`--allow-stale-bundle`; this matches lazy rotation because an approved bundle
+stays usable across a month boundary until the next publish uploads a new one.
 
 ## Rollout
 

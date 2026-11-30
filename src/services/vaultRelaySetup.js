@@ -16,19 +16,22 @@ function shellQuote (value) {
 /**
  * Commands an operator runs after receiving a relay bundle.
  *
- * @param {{ blog?: string, product?: string, relayAccount?: string, bundleName?: string }} input
+ * @param {{ blog?: string, product?: string, relayAccount?: string, bundleName?: string,
+ *   container?: string }} input
  * @returns {{ lines: string[], text: string, repoUrl: string }}
  */
 export function relayOperatorCommands ({
   blog = '',
   product = '',
   relayAccount = '',
-  bundleName = 'relay-bundle.json'
+  bundleName = 'relay-bundle.json',
+  container = ''
 } = {}) {
   const owner = String(blog || '').trim().toLowerCase()
   const productRef = String(product || '').trim().toLowerCase()
   const relay = String(relayAccount || '').trim().toLowerCase()
   const bundle = String(bundleName || 'relay-bundle.json').trim() || 'relay-bundle.json'
+  const containerName = String(container || '').trim().toLowerCase()
   const lines = [
     'git clone ' + VAULT_RELAY_REPO_URL + '.git',
     'cd banksia-vault-relay',
@@ -40,7 +43,13 @@ export function relayOperatorCommands ({
       'node dist/cli.js init --blog ' + shellQuote(owner) +
       ' --product ' + shellQuote(productRef) +
       ' --relay-account ' + shellQuote(relay) +
-      ' --bundle ' + shellQuote('./' + bundle)
+      (containerName && containerName !== 'banksia-vault'
+        ? ' --container ' + shellQuote(containerName)
+        : '') +
+      ' --bundle ' + shellQuote('./' + bundle) +
+      // Lazy period rotation only uploads when the creator publishes. Let an
+      // approved bundle keep working across a month boundary in between.
+      ' --allow-stale-bundle'
     )
   } else {
     lines.push('node dist/cli.js init')
