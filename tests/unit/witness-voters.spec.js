@@ -44,6 +44,7 @@ describe('voterSegments', () => {
     expect(result.ageBands.find(band => band.id === '5y-plus').count).toBe(1)
     expect(result.topVoters[0].voter).toBe('bob')
     expect(result.topVoters[0].hp).toBeCloseTo(1500000)
+    expect(result.rankedVoters.map(row => row.voter)).toEqual(['bob', 'carol', 'alice', 'dave'])
   })
 
   it('handles an empty sample', () => {

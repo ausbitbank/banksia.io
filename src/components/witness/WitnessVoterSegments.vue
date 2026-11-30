@@ -119,13 +119,27 @@
         </div>
 
         <div class="voter-segments__top">
-          <div class="voter-segments__band-title">Largest sampled voters</div>
-          <ul>
-            <li v-for="row in segments.topVoters" :key="row.voter">
+          <div class="voter-segments__top-head">
+            <div class="voter-segments__band-title">
+              {{ showAllVoters ? 'All sampled voters' : 'Largest sampled voters' }}
+            </div>
+            <q-btn
+              v-if="segments.rankedVoters.length > segments.topVoters.length"
+              flat
+              dense
+              no-caps
+              size="sm"
+              color="primary"
+              :label="showAllVoters ? 'Show top 8' : 'Show all ' + formatNumber(segments.rankedVoters.length)"
+              @click="showAllVoters = !showAllVoters"
+            />
+          </div>
+          <ul :class="{ 'voter-segments__top-list--expanded': showAllVoters }">
+            <li v-for="row in voterList" :key="row.voter">
               <router-link :to="'/@' + row.voter">@{{ row.voter }}</router-link>
               <span>{{ formatHp(row.hp) }}<template v-if="row.ageDays !== null"> · {{ ageLabel(row.ageDays) }}</template></span>
             </li>
-            <li v-if="segments.topVoters.length === 0" class="voter-segments__muted">No voter accounts were resolved.</li>
+            <li v-if="voterList.length === 0" class="voter-segments__muted">No voter accounts were resolved.</li>
           </ul>
         </div>
 
@@ -171,7 +185,8 @@ export default {
       loading: false,
       error: '',
       sampleSize: 250,
-      sampleOptions: SAMPLE_OPTIONS
+      sampleOptions: SAMPLE_OPTIONS,
+      showAllVoters: false
     }
   },
   computed: {
@@ -190,6 +205,10 @@ export default {
     segments () {
       if (!this.voters.length) return null
       return voterSegments(this.voters, this.accounts, this.globalProps)
+    },
+    voterList () {
+      if (!this.segments) return []
+      return this.showAllVoters ? this.segments.rankedVoters : this.segments.topVoters
     }
   },
   watch: {
@@ -227,6 +246,7 @@ export default {
         this.voters = data.voters
         this.accounts = data.accounts
         this.sampledNames = data.sampledNames
+        this.showAllVoters = false
         this.loaded = true
       } catch {
         if (token !== this.loadToken || target !== this.selected) return
@@ -372,11 +392,30 @@ export default {
   border-top: 1px solid var(--border-subtle);
 }
 
+.voter-segments__top-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.voter-segments__top-head .voter-segments__band-title {
+  margin-bottom: 0;
+}
+
 .voter-segments__top ul {
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--fs-2xs);
+}
+
+.voter-segments__top-list--expanded {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 0.35rem;
 }
 
 .voter-segments__top li {

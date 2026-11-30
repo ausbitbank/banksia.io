@@ -177,6 +177,7 @@ export function voterSegments (voters, accounts, globalProps, options = {}) {
     totalHp,
     medianHp: median,
     topTenShare: totalHp > 0 ? topTenHp / totalHp : 0,
+    rankedVoters: sorted,
     topVoters: sorted.slice(0, 8),
     hpBands,
     ageBands,
