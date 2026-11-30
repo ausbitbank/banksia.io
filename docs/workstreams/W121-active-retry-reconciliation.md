@@ -13,13 +13,15 @@ being re-broadcast, and an inconclusive lookup fails closed.
 ## Behaviour
 
 - Starting any broadcast records `attemptedAt` in the queue item metadata.
-  Legacy and interrupted items fall back to `addedAt`.
+  Items without an attempt time fail closed: their history check returns
+  `uncertain` instead of accepting an older identical operation.
 - Before a failed **active** item can request a signature again, Banksia:
   1. asks `transaction_status_api.find_transaction` when the item has a tx id;
   2. reads the newest 200 rows of `condenser_api.get_account_history` and
      matches `transfer`/`recurrent_transfer` field by field (`from`, `to`,
-     `amount`, `memo`, plus `recurrence` for recurring transfers) inside a
-     bounded window around the attempt.
+     `amount`, `memo`, plus `recurrence` for recurring transfers). Only a row at
+     or after the attempt can prove the retry landed; a pre-attempt identical
+     operation is treated as uncertain, not as proof.
 - A match marks the item sent, stores the discovered tx id, invalidates the
   same read caches as a normal send and never opens the wallet.
 - A clean miss (`find_transaction` answered without the tx, or history covers
@@ -47,8 +49,10 @@ being re-broadcast, and an inconclusive lookup fails closed.
 - No new signing surface and no key custody. A found item is marked sent
   without another wallet request.
 - Only the signed-in account's public history is read.
-- Clock drift is widened by five minutes; the match window is capped at the
-  24-hour queue lifetime. An uncertain verdict never silently sends.
+- History rows within five minutes before the attempt are scanned for
+  duplicates, but a match there returns `uncertain`; the post-attempt match
+  window is capped at the 24-hour queue lifetime. An uncertain verdict never
+  silently sends.
 - Active authority stays manual; reconciliation cannot auto-send posting or
   active actions.
 
