@@ -457,7 +457,10 @@ async function blogRss (url, tenant) {
   return new Response(xml, {
     status: 200,
     headers: {
-      'content-type': 'application/rss+xml; charset=utf-8',
+      // Chrome refuses to render application/rss+xml inline (nosniff makes it
+      // a download), so navigations to the feed would offer a file instead of
+      // the XML view. application/xml is still a valid feed type for readers.
+      'content-type': 'application/xml; charset=utf-8',
       'cache-control': 'public, max-age=' + CACHE_SECONDS,
       'x-hive-meta': 'blog-rss'
     }

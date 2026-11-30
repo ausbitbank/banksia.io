@@ -237,7 +237,8 @@ describe('blog host metadata', () => {
     const response = await metadata(blogRequest('/rss.xml'))
     const xml = await response.text()
 
-    expect(response.headers.get('content-type')).toContain('application/rss+xml')
+    expect(response.headers.get('content-type')).toContain('application/xml')
+    expect(response.headers.get('content-type')).not.toContain('application/rss+xml')
     expect(response.headers.get('x-hive-meta')).toBe('blog-rss')
     expect(xml).toContain('<title>Alice writes</title>')
     expect(xml).toContain('<link>https://alice.banksia.io/a-post</link>')
