@@ -53,7 +53,11 @@
         <a :href="apexPostUrl" class="blog-post__action blog-post__action--primary">Read on Banksia</a>
         <a :href="apexTipUrl" class="blog-post__action">Tip with Lightning</a>
         <a :href="apexPostUrl + '#comments'" class="blog-post__action">Comment on Hive</a>
+        <button type="button" class="blog-post__action blog-post__action--button" @click="sharePost">
+          Share
+        </button>
       </div>
+      <p v-if="shareMessage" class="blog-post__share-status" role="status">{{ shareMessage }}</p>
 
       <p v-if="showPayout && payout" class="blog-post__payout">Hive payout: {{ payout }}</p>
     </footer>
@@ -68,7 +72,10 @@
   <div v-else class="blog-post-state" role="alert">
     <h1 class="blog-post-state__title">Post not found</h1>
     <p>This post is not part of @{{ accountName }}'s blog, or it is no longer available on Hive.</p>
-    <router-link to="/" class="blog-post-state__link">Back to the blog</router-link>
+    <div class="blog-post-state__actions">
+      <router-link to="/" class="blog-post-state__link">Back to the blog</router-link>
+      <a :href="blog.apexUrl + '/search'" class="blog-post-state__link">Search Banksia</a>
+    </div>
   </div>
 </template>
 
@@ -263,6 +270,12 @@
   color: var(--c-link);
 }
 
+.blog-post__action--button {
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .blog-post__action--primary {
   background: var(--c-primary);
   border-color: var(--c-primary);
@@ -274,10 +287,12 @@
   filter: brightness(1.06);
 }
 
-.blog-post__payout {
+.blog-post__payout,
+.blog-post__share-status {
   margin: 1rem 0 0;
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
 }
 
 .blog-post-state {
@@ -309,6 +324,14 @@
 
 .blog-post-state__line--short {
   width: 42%;
+}
+
+.blog-post-state__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
 }
 
 .blog-post-state__link {
@@ -370,7 +393,9 @@ export default {
       publicBody: '',
       vaultStateData: { status: 'locked', message: '' },
       vaultStoreRef: null,
-      vaultApexRequired: false
+      vaultApexRequired: false,
+      shareMessage: '',
+      shareTimer: null
     }
   },
   computed: {
@@ -479,12 +504,48 @@ export default {
     this.load()
   },
   beforeUnmount () {
+    this.clearShareMessage()
     if (this.post && this.vaultStoreRef) {
       this.vaultStoreRef.lockPost(this.blogAccountName, this.post.permlink)
     }
   },
   methods: {
+    clearShareMessage () {
+      if (this.shareTimer) {
+        clearTimeout(this.shareTimer)
+        this.shareTimer = null
+      }
+    },
+    setShareMessage (message) {
+      this.clearShareMessage()
+      this.shareMessage = message
+      this.shareTimer = setTimeout(() => {
+        this.shareTimer = null
+        this.shareMessage = ''
+      }, 4000)
+    },
+    async sharePost () {
+      const url = typeof window !== 'undefined' ? window.location.href : ''
+      if (!url) return
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: this.title, url })
+          this.setShareMessage('Shared.')
+          return
+        } catch (error) {
+          if (error && error.name === 'AbortError') return
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url)
+        this.setShareMessage('Link copied.')
+      } catch {
+        this.setShareMessage(url)
+      }
+    },
     async load () {
+      this.clearShareMessage()
+      this.shareMessage = ''
       const permlink = String(this.$route.params.permlink || '').trim()
       const author = String(this.$route.params.author || this.blog.accountName || '').trim().toLowerCase()
       const requestId = ++this.requestId

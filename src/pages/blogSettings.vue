@@ -31,7 +31,7 @@
               dense
               label="Hive account"
               placeholder="alice"
-              maxlength="16"
+              maxlength="17"
               autocapitalize="none"
               autocorrect="off"
               spellcheck="false"
@@ -72,7 +72,7 @@
                 </h2>
                 <p class="blog-settings__hint">
                   <a :href="publicUrl" target="_blank" rel="noopener noreferrer">{{ hostLabel }}</a>
-                  <template v-if="!claimed"> · visible but not indexable until claimed</template>
+                  <template v-if="!claimed && !reservedLabel"> · visible but not indexable until claimed</template>
                 </p>
                 <p class="blog-settings__jump">
                   Jump to
@@ -95,6 +95,13 @@
               />
             </q-card-section>
           </q-card>
+
+          <q-banner v-if="reservedLabel" rounded class="blog-settings__banner blog-settings__banner--error">
+            <template #avatar><q-icon name="warning" /></template>
+            This account name is reserved for a Banksia page, so the free
+            <code>{{ accountName }}.banksia.io</code> subdomain is unavailable.
+            Readers can use <strong>banksia.io/@{{ accountName }}</strong> instead.
+          </q-banner>
 
           <q-banner v-if="!canEdit" rounded class="blog-settings__banner">
             <template #avatar><q-icon name="lock" /></template>
@@ -163,6 +170,10 @@
                 <template v-if="canEdit">
                   When you are ready, press <strong>Claim this blog</strong> in the bar at the bottom.
                   Nothing is published until you approve the posting-key action.
+                </template>
+                <template v-else-if="reservedLabel">
+                  This account keeps its Banksia account page. The free subdomain is
+                  reserved for a Banksia page, so there is no blog address to claim.
                 </template>
                 <template v-else>
                   Sign in as <strong>@{{ accountName }}</strong> to claim this address and save
@@ -276,16 +287,53 @@
             <q-card-section>
               <h2 class="blog-settings__section-title">Branding</h2>
               <p class="blog-settings__hint">
-                Use https image URLs. The profile avatar, cover and favicon are the defaults.
+                Upload an image or paste an https URL. The profile avatar, cover and
+                favicon are the defaults.
               </p>
               <div class="blog-settings__field">
-                <q-input v-model="form.logo" outlined dense label="Logo / avatar URL" :disable="!canEdit" />
+                <q-input v-model="form.logo" outlined dense label="Logo / avatar URL" :disable="!canEdit">
+                  <template #append>
+                    <image-upload-button
+                      :username="accountName"
+                      :max-files="1"
+                      aria-label="Upload a logo image"
+                      title="Upload a logo image"
+                      success-caption="Logo uploaded. Save the blog settings to publish it."
+                      :disabled="!canEdit"
+                      @insert="onBrandingUploaded('logo', $event)"
+                    />
+                  </template>
+                </q-input>
               </div>
               <div class="blog-settings__field">
-                <q-input v-model="form.heroImage" outlined dense label="Hero image URL" :disable="!canEdit" />
+                <q-input v-model="form.heroImage" outlined dense label="Hero image URL" :disable="!canEdit">
+                  <template #append>
+                    <image-upload-button
+                      :username="accountName"
+                      :max-files="1"
+                      aria-label="Upload a hero image"
+                      title="Upload a hero image"
+                      success-caption="Hero image uploaded. Save the blog settings to publish it."
+                      :disabled="!canEdit"
+                      @insert="onBrandingUploaded('heroImage', $event)"
+                    />
+                  </template>
+                </q-input>
               </div>
               <div class="blog-settings__field">
-                <q-input v-model="form.favicon" outlined dense label="Favicon URL" :disable="!canEdit" />
+                <q-input v-model="form.favicon" outlined dense label="Favicon URL" :disable="!canEdit">
+                  <template #append>
+                    <image-upload-button
+                      :username="accountName"
+                      :max-files="1"
+                      aria-label="Upload a favicon image"
+                      title="Upload a favicon image"
+                      success-caption="Favicon uploaded. Save the blog settings to publish it."
+                      :disabled="!canEdit"
+                      @insert="onBrandingUploaded('favicon', $event)"
+                    />
+                  </template>
+                </q-input>
               </div>
               <div v-if="form.logo || form.heroImage" class="blog-settings__brand-preview">
                 <img v-if="form.logo" :src="form.logo" alt="Logo preview" class="blog-settings__logo-preview" />
@@ -524,8 +572,8 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Portfolio post permlinks"
-                  hint="One permlink per line, up to 12. A permlink is the last part of a post URL (for example, my-garden-post). Only posts with images appear."
+                  label="Portfolio post links"
+                  hint="Paste post links or permlinks, one per line, up to 12. Only posts with images appear."
                   :disable="!canEdit"
                 />
               </div>
@@ -584,7 +632,7 @@
                   autogrow
                   label="Featured products"
                   :disable="!canEdit"
-                  hint="One author/permlink per line, up to 12. Featured products appear first."
+                  hint="Paste product links or author/permlink references, one per line, up to 12. Featured products appear first."
                 />
               </div>
               <div class="blog-settings__field">
@@ -672,9 +720,9 @@
                   v-model="form.pinnedText"
                   outlined
                   dense
-                  label="Pinned permlinks"
+                  label="Pinned post links"
                   :disable="!canEdit"
-                  hint="Comma-separated, up to 5. Pinned posts appear in a Start here section."
+                  hint="Paste a post link or permlink, comma-separated, up to 5. Pinned posts appear in a Start here section."
                 />
               </div>
               <div class="blog-settings__field">
@@ -684,7 +732,7 @@
                   dense
                   label="Contributors"
                   :disable="!canEdit"
-                  hint="Comma-separated Hive accounts for a team or project blog, up to 20."
+                  hint="Hive usernames or profile links, comma-separated, up to 20."
                 />
               </div>
               <div class="blog-settings__field">
@@ -751,13 +799,22 @@
           </p>
         </template>
 
-        <div v-if="account" class="blog-settings__savebar" role="region" aria-label="Blog actions">
+        <div
+          v-if="account"
+          class="blog-settings__savebar"
+          :class="{ 'blog-settings__savebar--error': overBudget }"
+          role="region"
+          aria-label="Blog actions"
+        >
           <div class="blog-settings__savebar-inner">
-            <p class="blog-settings__savebar-copy">
-              <strong v-if="dirty">Unsaved changes — press Save to queue them.</strong>
+            <p class="blog-settings__savebar-copy" aria-live="polite">
+              <strong v-if="overBudget">Too much blog data — shorten Custom CSS or remove a section.</strong>
+              <strong v-else-if="dirty">Unsaved changes — press Save to queue them.</strong>
               <strong v-else-if="queued">Waiting for approval — nothing is live until you sign.</strong>
               <strong v-else>{{ canEdit ? (claimed ? 'Changes are saved when you press Save.' : 'Nothing is published until you claim.') : 'Sign in to make changes.' }}</strong>
-              <span v-if="canEdit">{{ metadataBytes }} / {{ maxBlogBytes }} bytes</span>
+              <span v-if="canEdit" :class="{ 'blog-settings__savebar-size--over': overBudget }">
+                {{ metadataBytes }} / {{ maxBlogBytes }} bytes
+              </span>
             </p>
             <div class="blog-settings__savebar-actions">
               <q-btn
@@ -787,7 +844,7 @@
                 color="primary"
                 :label="queued && !dirty ? 'Waiting for approval' : (claimed ? 'Save changes' : 'Claim this blog')"
                 :loading="saving"
-                :disable="saving || (queued && !dirty)"
+                :disable="saving || overBudget || (queued && !dirty)"
                 @click="submit"
               />
               <q-btn
@@ -1271,6 +1328,11 @@
   font-weight: 600;
 }
 
+.blog-settings__savebar-size--over {
+  color: var(--c-warning);
+  font-weight: 600;
+}
+
 .blog-settings__savebar-actions {
   display: flex;
   align-items: center;
@@ -1292,6 +1354,10 @@
     display: none;
   }
 
+  .blog-settings__savebar--error .blog-settings__savebar-copy {
+    display: flex;
+  }
+
   .blog-settings__savebar-actions {
     width: 100%;
     justify-content: flex-end;
@@ -1303,23 +1369,32 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED } from 'src/config/blog'
+import { BLOG_MAX_AUTHORS, BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED, BLOG_MAX_PINNED, BLOG_MAX_SHOP_FEATURED } from 'src/config/blog'
 import { fetchAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
-import { claimBlog, defaultBlogBlocks, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
+import { claimBlog, defaultBlogBlocks, parsePostReference, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
 import { defaultVaultSettings } from 'src/services/vaultSettings'
-import { blogBaseUrl, encodeBlogLabel } from 'src/services/blogHost'
+import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
 import { BLOG_THEMES, blogOgImagePath } from 'src/themes/blogThemes'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import VaultSettings from 'components/blog/VaultSettings.vue'
 
-function splitList (value) {
-  return String(value || '')
-    .split(',')
-    .map(item => item.trim().toLowerCase())
-    .filter(Boolean)
+function parseAuthorItems (value) {
+  const seen = new Set()
+  const items = []
+  for (const raw of String(value || '').split(/[\n,]+/)) {
+    const text = raw.trim().toLowerCase()
+    if (!text) continue
+    let name = text.replace(/^@+/, '')
+    if (/^https?:\/\//.test(text)) name = parsePostReference(text).author
+    if (!isValidHiveAccountName(name) || seen.has(name)) continue
+    seen.add(name)
+    items.push(name)
+    if (items.length >= BLOG_MAX_AUTHORS) break
+  }
+  return items
 }
 
 function parseNavLinks (value) {
@@ -1332,14 +1407,27 @@ function parseNavLinks (value) {
     .filter(item => item.label && item.href)
 }
 
+function parsePinnedItems (value) {
+  const seen = new Set()
+  const items = []
+  for (const raw of String(value || '').split(/[\n,]+/)) {
+    const permlink = parsePostReference(raw).permlink
+    if (!permlink || seen.has(permlink)) continue
+    seen.add(permlink)
+    items.push(permlink)
+    if (items.length >= BLOG_MAX_PINNED) break
+  }
+  return items
+}
+
 function parsePortfolioItems (value) {
   const seen = new Set()
   const items = []
   for (const raw of String(value || '').split(/[\n,]+/)) {
-    const item = raw.trim().toLowerCase()
-    if (!/^[a-z0-9][a-z0-9._-]{0,255}$/.test(item) || seen.has(item)) continue
-    seen.add(item)
-    items.push(item)
+    const permlink = parsePostReference(raw).permlink
+    if (!permlink || seen.has(permlink)) continue
+    seen.add(permlink)
+    items.push(permlink)
     if (items.length >= 12) break
   }
   return items
@@ -1349,11 +1437,13 @@ function parseFeaturedItems (value) {
   const seen = new Set()
   const items = []
   for (const raw of String(value || '').split(/[\n,]+/)) {
-    const item = raw.trim().toLowerCase().replace(/^@/, '')
-    if (!/^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/.test(item) || seen.has(item)) continue
+    const { author, permlink } = parsePostReference(raw)
+    if (!author || !permlink) continue
+    const item = author + '/' + permlink
+    if (seen.has(item)) continue
     seen.add(item)
     items.push(item)
-    if (items.length >= 12) break
+    if (items.length >= BLOG_MAX_SHOP_FEATURED) break
   }
   return items
 }
@@ -1436,11 +1526,18 @@ export default {
         return false
       }
     },
+    reservedLabel () {
+      return isReservedBlogLabel(encodeBlogLabel(this.accountName))
+    },
     hostLabel () {
+      if (this.reservedLabel) return this.accountName ? 'banksia.io/@' + this.accountName : ''
       const label = encodeBlogLabel(this.accountName)
       return label ? label + '.banksia.io' : ''
     },
     publicUrl () {
+      if (this.reservedLabel) {
+        return this.accountName ? 'https://banksia.io/@' + this.accountName : ''
+      }
       return blogBaseUrl(this.accountName)
     },
     avatar () {
@@ -1569,6 +1666,9 @@ export default {
     maxBlogBytes () {
       return BLOG_MAX_BYTES
     },
+    overBudget () {
+      return this.metadataBytes > this.maxBlogBytes
+    },
     cssLimit () {
       return BLOG_MAX_CSS_DECODED
     },
@@ -1605,7 +1705,7 @@ export default {
   },
   methods: {
     syncFromRoute () {
-      const query = String(this.$route.query.account || '').trim().toLowerCase()
+      const query = String(this.$route.query.account || '').trim().toLowerCase().replace(/^@+/, '')
       const next = query || this.loggedInUser || ''
       if (next !== this.accountName) {
         this.accountName = next
@@ -1615,7 +1715,7 @@ export default {
       }
     },
     openAccount () {
-      const name = String(this.lookup || '').trim().toLowerCase()
+      const name = String(this.lookup || '').trim().toLowerCase().replace(/^@+/, '')
       if (!name) return
       this.$router.push({ path: '/settings/blog', query: { account: name } })
     },
@@ -1765,8 +1865,8 @@ export default {
           showSoldOut: this.form.shopShowSoldOut,
           sort: this.form.shopSort
         },
-        pinned: splitList(this.form.pinnedText),
-        authors: splitList(this.form.authorsText),
+        pinned: parsePinnedItems(this.form.pinnedText),
+        authors: parseAuthorItems(this.form.authorsText),
         community: this.form.community,
         showPayout: this.form.showPayout,
         showComments: this.form.showComments,
@@ -1866,6 +1966,11 @@ export default {
       if (!url) return
       this.form.ogImage = url
       this.ogMessage = 'Social card uploaded. Save the blog settings to publish it.'
+    },
+    onBrandingUploaded (field, items) {
+      const url = Array.isArray(items) && items[0] ? items[0].url : ''
+      if (!url || !['logo', 'heroImage', 'favicon'].includes(field)) return
+      this.form[field] = url
     },
     blockLabel (type) {
       return {

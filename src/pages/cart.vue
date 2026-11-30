@@ -183,7 +183,7 @@
               :to="checkoutLink"
               :disable="hasMembership || Boolean(error)"
             />
-            <q-btn flat no-caps label="Continue shopping" to="/blogs" />
+            <q-btn flat no-caps label="Browse blogs" to="/blogs" />
             <q-btn flat no-caps color="negative" label="Clear cart" @click="confirmClear" />
           </div>
         </div>

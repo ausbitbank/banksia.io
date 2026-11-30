@@ -184,10 +184,10 @@
           <q-card flat bordered class="subs-card">
             <q-card-section>
               <p class="subs-muted">
-                Each Hive account on a device holds its own P-256 reader key for a
-                blog, so subscriptions and grants stay separate. The private key
-                never leaves this browser and is never displayed here. Export an
-                encrypted recovery file before changing devices.
+                Each Hive account on this device holds its own private key for a
+                blog, so subscriptions stay separate. The key never leaves this
+                browser and is never displayed here. Export an encrypted recovery
+                file before changing devices.
               </p>
               <p v-if="readerKeyError" class="subs-error" role="alert">{{ readerKeyError }}</p>
               <div v-else-if="!readerKeys.length" class="subs-muted">No reader keys on this device yet.</div>
@@ -237,7 +237,7 @@
                 <q-btn outline no-caps color="primary" label="Import recovery" :disable="readonly || !recoveryFile" :loading="busy === 'import'" @click="importRecovery" />
               </div>
               <p class="subs-muted subs-muted--small">
-                Losing a reader key requires the creator to re-issue a grant. Keep
+                Losing a reader key means the creator has to re-issue access. Keep
                 the recovery file somewhere safe.
               </p>
             </q-card-section>

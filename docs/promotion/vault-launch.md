@@ -1,7 +1,7 @@
 # Banksia Vault launch kit
 
-Date: 2026-11-28
-Status: copy and checklist ready; deploy/live smoke still required
+Date: 2026-11-30
+Status: copy ready; re-run the live smoke and complete the checklist before the public announcement
 
 This is the public-promotion pack for Banksia Vault. It is deliberately honest
 about the beta limits: the point is to attract writers who value ownership and
@@ -219,8 +219,8 @@ Do not show real reader keys, wallet balances or a real account's private data.
 
 ## Launch checklist
 
-- [ ] Deploy the SPA and Worker; verify `/subscribe*`, `/subscriptions*` and
-      `/settings/blog*`.
+- [ ] Deploy the SPA and the origin metadata service; verify `/subscribe*`,
+      `/subscriptions*` and `/settings/blog*`.
 - [ ] Run the two-account live smoke above.
 - [ ] Check the Paper theme's filled buttons and a high-contrast theme.
 - [ ] Check mobile paywall, subscribe, blog home, account card, dashboard and

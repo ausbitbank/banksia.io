@@ -5,7 +5,10 @@
     <p class="blog-not-found__text">
       That address is not part of @{{ accountName }}'s blog.
     </p>
-    <router-link to="/" class="blog-not-found__link">Back to the blog</router-link>
+    <div class="blog-not-found__actions">
+      <router-link to="/" class="blog-not-found__link">Back to the blog</router-link>
+      <a :href="blog.apexUrl + '/search'" class="blog-not-found__link">Search Banksia</a>
+    </div>
   </div>
 </template>
 
@@ -35,9 +38,17 @@
   color: var(--c-text-muted);
 }
 
+.blog-not-found__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
 .blog-not-found__link {
   display: inline-block;
-  margin-top: 1.5rem;
   color: var(--c-link);
 }
 </style>
@@ -49,8 +60,11 @@ import { useBlogStore } from 'src/stores/blog'
 export default {
   name: 'BlogNotFound',
   computed: {
+    blog () {
+      return useBlogStore()
+    },
     accountName () {
-      return useBlogStore().accountName
+      return this.blog.accountName
     }
   },
   mounted () {

@@ -23,7 +23,8 @@
 
     <div v-else-if="!enabled" class="shop-state">
       <h2>Shop is not enabled</h2>
-      <p>The blog owner can enable it from the blog settings.</p>
+      <p v-if="blog.canEdit">Enable it in <a :href="blog.settingsUrl">blog settings</a>.</p>
+      <p v-else>The blog owner has not enabled the shop yet.</p>
     </div>
 
     <template v-else>
@@ -80,10 +81,14 @@
 
       <div v-if="!products.length" class="shop-state">
         <h2>No products yet</h2>
-        <p>
-          Publish a product as a normal Hive post with Hive Open Market metadata:
-          <code>content_type: "product"</code>, <code>currency</code>,
-          <code>price</code> and <code>status</code>. It will appear here.
+        <p v-if="blog.canEdit">
+          Add a product with the
+          <a :href="blog.apexUrl + '/compose'">Product panel in the composer</a>.
+          Use the shop settings to choose which products appear here.
+        </p>
+        <p v-else>
+          The blog owner has not added products yet. Check back later, or follow
+          the blog to see new posts.
         </p>
       </div>
 
@@ -509,6 +514,10 @@
   margin: 0 0 0.8rem;
   max-width: 68ch;
   line-height: 1.6;
+}
+
+.shop-state a {
+  color: var(--c-link);
 }
 
 .shop-state code {

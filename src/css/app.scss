@@ -1312,6 +1312,14 @@ body:has(.blog-settings__savebar) .site-footer {
   padding-bottom: calc(var(--space-5) + 4rem);
 }
 
+/* On phones the floating button covers the right edge of form fields, while
+   the fixed save bar already owns the bottom edge. */
+@media (max-width: 599px) {
+  body:has(.blog-settings__savebar) .back-to-top {
+    display: none;
+  }
+}
+
 /* Respect the operating system reduced-motion preference. */
 @media (prefers-reduced-motion: reduce) {
   *,

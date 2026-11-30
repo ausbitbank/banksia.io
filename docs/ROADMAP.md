@@ -276,7 +276,15 @@ principles that constrain it. Delivered work and its verification records live i
   `BlogHome.canEdit` and `VaultSettings.commitBenefits` bindings. No signing,
   payment or authority code changed. Verified locally; not deployed. See
   [`docs/workstreams/W134-first-run-blog-ux.md`](workstreams/W134-first-run-blog-ux.md).
-- The next free workstream number is **W135**. **W90** remains the separate
+- W135 is a second blog/Vault polish pass: pasted post links for pinned,
+  portfolio and featured fields, inline branding image uploads, reserved-name
+  guards, a blog post Share action and searchable 404s, owner-aware shop and
+  portfolio empty states, membership help on the contact page, a metadata
+  budget guard in the blog save bar, and reader-facing protocol copy replaced
+  with “access update” and “private key”. No signing or payment logic changed.
+  Verified locally; not deployed. See
+  [`docs/workstreams/W135-blog-link-share-polish.md`](workstreams/W135-blog-link-share-polish.md).
+- The next free workstream number is **W136**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

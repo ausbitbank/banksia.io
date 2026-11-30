@@ -62,6 +62,65 @@ const BLOCK_TYPES = ['hero', 'pinned', 'archive', 'about', 'contact', 'text']
 const BLOCK_LAYOUTS = ['grid', 'list', 'magazine']
 const FIXED_BLOCKS = new Set(['hero', 'pinned', 'archive', 'about', 'contact'])
 
+/**
+ * Parse a post link or reference into `{ author, permlink }`.
+ *
+ * Creators paste URLs far more often than they type a bare permlink, so accept
+ * `https://banksia.io/@alice/my-post`, community URLs such as
+ * `https://peakd.com/hive-123/@alice/my-post`, `@alice/my-post`,
+ * `/p/my-post` and a bare `my-post`. Invalid values return empty strings so the
+ * caller can skip them without adding a validation error.
+ */
+export function parsePostReference (value) {
+  const empty = { author: '', permlink: '' }
+  const raw = String(value || '').trim()
+  if (!raw) return empty
+
+  let path = raw
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      path = new URL(raw).pathname
+    } catch {
+      return empty
+    }
+  }
+
+  try {
+    path = decodeURIComponent(path)
+  } catch {
+    return empty
+  }
+
+  const parts = path.split(/[?#]/)[0].split('/').filter(Boolean)
+  if (!parts.length) return empty
+
+  let author = ''
+  let permlink = ''
+  const atIndex = parts.findIndex(part => part.startsWith('@'))
+  if (atIndex >= 0) {
+    author = parts[atIndex].slice(1).toLowerCase()
+    permlink = (parts[atIndex + 1] || '').toLowerCase()
+  } else if (parts[0] === 'p' && parts[1]) {
+    // The /p/ fallback protects permlinks that collide with a blog route.
+    permlink = parts[1].toLowerCase()
+  } else if (parts.length >= 2 && isValidHiveAccountName(parts[0])) {
+    author = parts[0].toLowerCase()
+    permlink = parts[1].toLowerCase()
+  } else if (parts.length === 1) {
+    permlink = parts[0].toLowerCase()
+  }
+
+  permlink = permlink.replace(/^@/, '')
+  if (!PERMLINK_RE.test(permlink)) permlink = ''
+  if (author && !isValidHiveAccountName(author)) author = ''
+  return { author, permlink }
+}
+
+/** The permlink part of a post link, or '' when the link is invalid. */
+export function parsePostPermlink (value) {
+  return parsePostReference(value).permlink
+}
+
 export function defaultBlogBlocks () {
   return [
     { type: 'hero', visible: true },

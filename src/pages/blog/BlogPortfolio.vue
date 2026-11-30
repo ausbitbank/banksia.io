@@ -18,12 +18,18 @@
 
     <div v-else-if="!enabled" class="portfolio-state">
       <h2>Portfolio is not enabled</h2>
-      <p>The blog owner can enable it from the blog settings.</p>
+      <p v-if="blog.canEdit">Enable it in <a :href="blog.settingsUrl">blog settings</a>.</p>
+      <p v-else>The blog owner has not enabled the portfolio yet.</p>
     </div>
 
     <div v-else-if="!items.length" class="portfolio-state">
       <h2>No portfolio items yet</h2>
-      <p>Add a few post permlinks in the blog settings to build the gallery.</p>
+      <p v-if="blog.canEdit">
+        Add a few post links in
+        <a :href="blog.settingsUrl">blog settings</a>
+        to build the gallery.
+      </p>
+      <p v-else>The blog owner has not chosen any portfolio posts yet.</p>
     </div>
 
     <div v-else class="portfolio-grid" :class="'portfolio-grid--' + layout">
@@ -220,6 +226,10 @@
 
 .portfolio-state p {
   margin: 0 0 0.8rem;
+}
+
+.portfolio-state a {
+  color: var(--c-link);
 }
 
 .portfolio-skeleton {

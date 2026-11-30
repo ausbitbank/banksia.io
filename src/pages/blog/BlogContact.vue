@@ -27,6 +27,20 @@
       </ul>
     </section>
 
+    <section v-if="blog.vaultEnabled" class="blog-page__section">
+      <h2>Membership help</h2>
+      <p class="blog-page__lede">
+        Manage or cancel a membership, restore access on a new device, or check a
+        payment from your
+        <a :href="blog.apexUrl + '/subscriptions'">Banksia subscriptions</a> page.
+      </p>
+      <p class="blog-page__lede">
+        If a payment has not unlocked a post yet, the writer may need to approve
+        it. You can also read
+        <a :href="blog.apexUrl + '/blogs'">how Banksia memberships work</a>.
+      </p>
+    </section>
+
     <p class="blog-page__note">
       This blog is a reading surface. Replies and votes happen on Hive, where the
       content and its discussion actually live.

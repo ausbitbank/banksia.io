@@ -5,6 +5,8 @@ import {
   defaultBlogSettings,
   mergeBlogMetadata,
   normalizeBlogSettings,
+  parsePostPermlink,
+  parsePostReference,
   readBlogSettings,
   removeBlogMetadata,
   sanitizeBlogCss,
@@ -589,5 +591,33 @@ describe('sanitizeBlogCss', () => {
   it('caps the stylesheet length', () => {
     const css = sanitizeBlogCss('a{color:red}'.repeat(2000))
     expect(css.length).toBe(8000)
+  })
+})
+
+describe('parsePostReference', () => {
+  it('accepts post links, community links and bare permlinks', () => {
+    expect(parsePostReference('https://banksia.io/@alice/my-garden-post'))
+      .toEqual({ author: 'alice', permlink: 'my-garden-post' })
+    expect(parsePostReference('https://peakd.com/hive-123/@alice/my-garden-post?ref=blog#comments'))
+      .toEqual({ author: 'alice', permlink: 'my-garden-post' })
+    expect(parsePostReference('https://alice.banksia.io/my-garden-post'))
+      .toEqual({ author: '', permlink: 'my-garden-post' })
+    expect(parsePostReference('https://banksia.io/p/my-garden-post'))
+      .toEqual({ author: '', permlink: 'my-garden-post' })
+    expect(parsePostReference('@alice/my-garden-post'))
+      .toEqual({ author: 'alice', permlink: 'my-garden-post' })
+    expect(parsePostReference('alice/my-garden-post'))
+      .toEqual({ author: 'alice', permlink: 'my-garden-post' })
+    expect(parsePostReference('my-garden-post'))
+      .toEqual({ author: '', permlink: 'my-garden-post' })
+  })
+
+  it('returns empty values for malformed or unsafe references', () => {
+    expect(parsePostReference('')).toEqual({ author: '', permlink: '' })
+    expect(parsePostReference('https://')).toEqual({ author: '', permlink: '' })
+    expect(parsePostReference('https://banksia.io/')).toEqual({ author: '', permlink: '' })
+    expect(parsePostReference('not a permlink')).toEqual({ author: '', permlink: '' })
+    expect(parsePostPermlink('https://banksia.io/@alice/my-post')).toBe('my-post')
+    expect(parsePostPermlink('javascript:alert(1)')).toBe('')
   })
 })

@@ -253,6 +253,10 @@ test('/blogs landing is accessible', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '5 reading themes' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'See a live blog' }))
     .toHaveAttribute('href', 'https://banksia-demo.banksia.io')
+  await page.locator('.blogs-preview__input input').fill('settings')
+  await expect(page.locator('.blogs-preview__hint--error')).toContainText('reserved')
+  await page.locator('.blogs-preview__input input').fill('alice')
+  await expect(page.locator('.blogs-preview__hint--ok')).toContainText('alice.banksia.io')
   await axeAtBothWidths(page, '/blogs')
 })
 
@@ -314,6 +318,29 @@ test('claiming stays a preview until the queued action is approved', async ({ pa
   await expect(page.locator('.blog-settings__badge')).toHaveText('Preview')
   const queue = await readQueue(page)
   expect(queue?.items?.length).toBe(1)
+})
+
+test('blog settings accepts an @-prefixed account lookup', async ({ page }) => {
+  await mockHive(page)
+  await page.goto('/settings/blog', { waitUntil: 'domcontentloaded' })
+  await page.locator('.blog-settings__row input').fill('@alice')
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(page).toHaveURL(/account=alice/)
+  await expect(page.locator('.blog-settings__title')).toBeVisible()
+  await expect(page.locator('.blog-settings__badge')).toHaveText('Claimed')
+})
+
+test('blog settings accepts pasted post links for pinned posts', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page)
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  const pinned = page.locator('.q-field', { hasText: 'Pinned post links' }).locator('input')
+  await pinned.fill('https://banksia.io/@alice/a-post, https://peakd.com/hive-123/@alice/another-post')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.locator('.blog-settings__banner--ok')).toBeVisible()
+  const queue = await readQueue(page)
+  const metadata = JSON.parse(queue.items[0][2][1].posting_json_metadata)
+  expect(metadata['banksia.io'].blog.pinned).toEqual(['a-post', 'another-post'])
 })
 
 test('blog settings shows when there are unsaved changes', async ({ page }) => {
@@ -444,6 +471,8 @@ test('blog host exposes page hooks for custom CSS', async ({ page }) => {
   await expect(page.locator('.blog-post__title')).toHaveText('A post')
   await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-page', 'post')
   await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-layout', 'grid')
+  await page.getByRole('button', { name: 'Share' }).click()
+  await expect(page.locator('.blog-post__share-status')).toContainText(/Link copied|https?:\/\//)
 })
 
 test('portfolio renders curated images and a full-screen viewer', async ({ page }) => {

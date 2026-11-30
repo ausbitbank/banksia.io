@@ -541,7 +541,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { blogBaseUrl, isValidHiveAccountName } from 'src/services/blogHost'
+import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { BLOG_THEMES } from 'src/themes/blogThemes'
 
 export default {
@@ -568,6 +568,12 @@ export default {
         return {
           tone: 'error',
           text: 'That does not look like a Hive username. Use 3–16 lowercase letters, digits, dots or single hyphens.'
+        }
+      }
+      if (isReservedBlogLabel(encodeBlogLabel(this.username))) {
+        return {
+          tone: 'error',
+          text: 'That account name is reserved for a Banksia page, so it cannot use the free subdomain.'
         }
       }
       const host = blogBaseUrl(this.username).replace(/^https?:\/\//, '')
@@ -606,6 +612,10 @@ export default {
       }
       if (!isValidHiveAccountName(this.username)) {
         this.error = 'That does not look like a Hive account name.'
+        return false
+      }
+      if (isReservedBlogLabel(encodeBlogLabel(this.username))) {
+        this.error = 'That account name is reserved for a Banksia page and cannot use the free subdomain.'
         return false
       }
       return true

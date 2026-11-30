@@ -164,7 +164,7 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Last bulletin</p>
+                <p class="vault-metric-label">Last access update</p>
                 <p class="vault-metric vault-metric--small">{{ lastBulletinLabel }}</p>
               </q-card-section>
             </q-card>
@@ -325,7 +325,7 @@
         </section>
 
         <section aria-labelledby="vault-bulletins-title">
-          <h2 id="vault-bulletins-title" class="vault-section-title">Bulletins</h2>
+          <h2 id="vault-bulletins-title" class="vault-section-title">Access updates</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <dl class="vault-facts">
@@ -357,12 +357,12 @@
                   :loading="busy === 'issue'"
                   @click="issueGrants"
                 />
-                <q-btn flat no-caps label="Refresh bulletins" :loading="busy === 'refresh'" @click="load" />
+                <q-btn flat no-caps label="Refresh access updates" :loading="busy === 'refresh'" @click="load" />
                 <q-btn
                   flat
                   no-caps
                   color="primary"
-                  label="Delete old bulletin comments"
+                  label="Delete old access-update comments"
                   :disable="!isOwner || cleanupBusy === 'cleanup'"
                   :loading="cleanupBusy === 'cleanup'"
                   @click="cleanupBulletins"
@@ -2267,7 +2267,7 @@ export default {
         }
         const confirmed = await new Promise(resolve => {
           this.$q.dialog({
-            title: 'Delete old bulletin comments?',
+            title: 'Delete old access-update comments?',
             message: 'Queue ' + plan.deletions.length + ' delete operation(s)? The current bulletin, comments with replies or votes, and other periods are kept.',
             cancel: true,
             ok: 'Delete',

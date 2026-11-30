@@ -860,7 +860,7 @@ test('creator dashboard reads a v2 sharded bulletin without fetching every shard
   await mockHive(page, state)
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Bulletins' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Access updates' })).toBeVisible()
   await expect(page.getByText('sharded (v2)')).toBeVisible()
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(1)
   await expect(page.locator('.vault-table').first().locator('tbody tr').first()).toContainText('expires')
