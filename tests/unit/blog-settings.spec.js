@@ -454,6 +454,24 @@ describe('reading blog settings from chain metadata', () => {
     expect(read.error).toBe('')
   })
 
+  it('stays claimed when unrelated settings fail validation', () => {
+    const read = readBlogSettings(accountWith({
+      'banksia.io': {
+        blog: { version: 1, claimed: true, title: 'Still mine', width: 'extra-wide' }
+      }
+    }))
+    expect(read.claimed).toBe(true)
+    expect(read.settings.claimed).toBe(true)
+    expect(read.error).toContain('width must be one of')
+  })
+
+  it('does not claim a blog whose stored claim is not a boolean', () => {
+    const read = readBlogSettings(accountWith({
+      'banksia.io': { blog: { version: 1, claimed: 'yes', title: 'Nope' } }
+    }))
+    expect(read.claimed).toBe(false)
+  })
+
   it('reads the legacy namespace', () => {
     const read = readBlogSettings(accountWith({
       'hive.ausbit.dev': { blog: { version: 1, claimed: true, title: 'Legacy' } }

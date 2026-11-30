@@ -210,6 +210,28 @@ describe('blog host metadata', () => {
     expect(html).toContain('<link rel="canonical" href="https://alice.banksia.io/p/about">')
   })
 
+  it('keeps a claimed blog indexable and fed when unrelated settings fail validation', async () => {
+    const account = {
+      name: 'alice',
+      posting_json_metadata: JSON.stringify({
+        profile: { name: 'Alice', about: 'Writer and photographer.' },
+        'banksia.io': {
+          blog: { version: 1, claimed: true, title: 'Alice writes', width: 'extra-wide' }
+        }
+      })
+    }
+    stubNetwork({ account })
+
+    const rss = await metadata(blogRequest('/rss.xml'))
+    expect(rss.status).toBe(200)
+    expect(await rss.text()).toContain('<title>Alice writes</title>')
+    expect((await metadata(blogRequest('/sitemap.xml'))).status).toBe(200)
+
+    const html = await (await metadata(blogRequest('/'))).text()
+    expect(html).toContain('<link rel="canonical" href="https://alice.banksia.io/">')
+    expect(html).not.toContain('name="robots" content="noindex, follow"')
+  })
+
   it('serves an RSS feed for the blog', async () => {
     stubNetwork()
     const response = await metadata(blogRequest('/rss.xml'))

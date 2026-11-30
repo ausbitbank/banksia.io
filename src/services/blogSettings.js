@@ -659,7 +659,13 @@ export function readBlogSettings (account) {
   const result = normalizeBlogSettings(candidate, { account })
   return {
     settings: result.settings,
-    claimed: result.ok && result.settings.claimed === true,
+    // Claiming is an on-chain declaration, not a validation result. A reader
+    // running an older (or newer) client can reject an unrelated field — a
+    // raised budget, a new enum value, a newer schema version — while the
+    // blog is still explicitly claimed. Treating that as unclaimed would
+    // silently deindex the blog and 404 its feed, so only the stored boolean
+    // decides.
+    claimed: isPlainObject(candidate) && candidate.claimed === true,
     error: result.errors[0] || '',
     warnings: result.warnings,
     raw
