@@ -139,6 +139,7 @@ async function applyActions (page, actions = []) {
 
 async function captureShot (browser, shot, plan, baseUrl) {
   const viewport = shot.viewport || { width: 1440, height: 1100 }
+  const origin = shot.baseUrl || baseUrl
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1,
@@ -146,9 +147,14 @@ async function captureShot (browser, shot, plan, baseUrl) {
     isMobile: Boolean(viewport.isMobile),
     hasTouch: Boolean(viewport.hasTouch)
   })
+  if (shot.sessionStorage && typeof shot.sessionStorage === 'object') {
+    await context.addInitScript(entries => {
+      for (const [key, value] of Object.entries(entries)) sessionStorage.setItem(key, String(value))
+    }, shot.sessionStorage)
+  }
   const page = await context.newPage()
   page.setDefaultTimeout(30000)
-  await page.goto(baseUrl + shot.route, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.goto(origin + shot.route, { waitUntil: 'domcontentloaded', timeout: 60000 })
   if (shot.waitMs) await page.waitForTimeout(shot.waitMs)
   if (shot.waitForText) await waitForText(page, shot.waitForText, shot)
   await applyActions(page, shot.actions || [])
@@ -176,6 +182,7 @@ async function captureShot (browser, shot, plan, baseUrl) {
     recipe: shot.recipe,
     surface: shot.surface || '',
     route: shot.route,
+    baseUrl: origin,
     file,
     url: imageUrl(file),
     alt: shot.alt,
@@ -216,7 +223,15 @@ export async function shots (args) {
 
   if (!selected.length) throw new Error('No shots selected')
   console.log(`Capturing ${selected.length} screenshot(s) at ${baseUrl}`)
-  const server = await ensureServer(baseUrl, args)
+  const localOrigin = url => {
+    try {
+      return ['127.0.0.1', 'localhost', '::1'].includes(new URL(url).hostname)
+    } catch {
+      return false
+    }
+  }
+  const needsLocalServer = selected.some(shot => !shot.baseUrl || localOrigin(shot.baseUrl))
+  const server = needsLocalServer ? await ensureServer(baseUrl, args) : { proc: null, started: false }
   const { chromium } = await import('@playwright/test')
   const browser = await chromium.launch()
   const results = []

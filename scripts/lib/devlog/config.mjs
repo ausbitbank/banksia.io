@@ -22,6 +22,33 @@ export const DEFAULTS = {
   baseUrl: 'http://127.0.0.1:4173'
 }
 
+// Editorial budgets. A post can be larger, but the draft is deliberately
+// smaller than the chain limit: the limit is a safety rail, not a target.
+export const EDITORIAL = {
+  devlog: {
+    minWords: 900,
+    maxWords: 2600,
+    targetWords: 1800,
+    maxSections: 5,
+    maxH2: 7,
+    maxImages: 8,
+    maxSectionImages: 2,
+    maxUnderTheHoodLinks: 2
+  },
+  tour: {
+    minWords: 650,
+    maxWords: 1900,
+    targetWords: 1300,
+    maxSections: 9,
+    maxH2: 10,
+    maxImages: 10,
+    maxSectionImages: 3,
+    maxUnderTheHoodLinks: 3
+  }
+}
+
+export const POST_TYPES = ['devlog', 'tour']
+
 export const SURFACES = [
   {
     key: 'theme',
@@ -41,18 +68,18 @@ export const SURFACES = [
   },
   {
     key: 'post',
-    label: 'Posts and comments',
-    patterns: ['src/pages/post.vue', 'src/components/post', 'src/components/comment', 'src/components/Comment', 'src/components/render'],
-    routes: ['/{{post}}'],
-    docs: ['W27', 'W30', 'W44', 'W45'],
-    shots: ['post-reading']
+    label: 'Posts, comments and quick look',
+    patterns: ['src/pages/post.vue', 'src/components/post', 'src/components/comment', 'src/components/Comment', 'src/components/render', 'src/components/PostPeek.vue', 'src/services/postPeek.js', 'src/services/feedState.js'],
+    routes: ['/{{post}}', '/created?peek=@worldmappin/travel-digest-3105'],
+    docs: ['W80', 'W27', 'W30', 'W44', 'W45'],
+    shots: ['post-reading', 'quick-look']
   },
   {
     key: 'compose',
     label: 'Composer and drafts',
-    patterns: ['src/pages/compose.vue', 'src/components/Markdown', 'src/services/drafts.js', 'src/services/publish.js'],
+    patterns: ['src/pages/compose.vue', 'src/components/Markdown', 'src/services/drafts.js', 'src/services/publish.js', 'src/services/productDraft.js'],
     routes: ['/compose'],
-    docs: ['W26', 'W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W59', 'W60', 'W61', 'W70'],
+    docs: ['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W59', 'W60', 'W61', 'W70', 'W113', 'W119', 'W26'],
     shots: ['composer']
   },
   {
@@ -73,11 +100,59 @@ export const SURFACES = [
   },
   {
     key: 'account',
-    label: 'Account overview',
-    patterns: ['src/pages/account.vue', 'src/components/account'],
-    routes: ['/@{{account}}'],
-    docs: ['W25', 'W34', 'W35'],
+    label: 'Account overview and profile',
+    patterns: ['src/pages/account.vue', 'src/components/account', 'src/components/propsEditor.vue', 'src/services/accountMetadata.js', 'src/services/authority.js'],
+    routes: ['/@{{account}}', '/@{{account}}/upvotes', '/@{{account}}/downvotes'],
+    docs: ['W25', 'W34', 'W35', 'W83', 'W112', 'W116', 'W117', 'W122', 'W127'],
     shots: ['account']
+  },
+  {
+    key: 'join',
+    label: 'Joining Hive and account creation',
+    patterns: ['src/pages/join.vue', 'src/pages/joinKeys.vue', 'src/pages/hivedexSignup.vue', 'src/pages/create.vue', 'src/pages/claimAccount.vue', 'src/pages/batchCreate.vue', 'src/services/accountClaim.js', 'src/services/hivedex.js', 'src/services/keychainAccounts.js', 'src/services/accountOnboarding.js', 'src/services/accountDelegation.js'],
+    routes: ['/join', '/join/keys', '/join/hivedex', '/create', '/create/claim', '/create/batch'],
+    docs: ['W82', 'W83', 'W104', 'W107', 'W118', 'W124'],
+    shots: ['join', 'join-keys', 'create-claim', 'create-batch']
+  },
+  {
+    key: 'moderation',
+    label: 'Moderation and downvote transparency',
+    patterns: ['src/pages/moderation.vue', 'src/pages/votes.vue', 'src/components/moderation', 'src/services/moderation', 'src/services/safetyFloor.js', 'src/services/blockedLinks.js', 'src/services/accountDownvotes.js', 'src/services/downvote'],
+    routes: ['/settings/moderation', '/@{{account}}/downvotes'],
+    docs: ['W73', 'W77', 'W78', 'W76', 'W75', 'W71', 'W125', 'W127'],
+    shots: ['moderation', 'downvotes', 'community-moderation']
+  },
+  {
+    key: 'blog',
+    label: 'Banksia blogs',
+    patterns: ['src/pages/blog/', 'src/pages/blogSettings.vue', 'src/pages/blogs.vue', 'src/components/blog/', 'src/layouts/BlogLayout.vue', 'src/router/blogRoutes.js', 'src/services/blog'],
+    routes: ['/settings/blog', '/blogs', '/domains'],
+    docs: ['W84', 'W85', 'W86', 'W138', 'W135', 'W136', 'W134', 'W131', 'W114', 'W129', 'W128', 'W106', 'W99'],
+    shots: ['blog-settings', 'blogs-directory', 'domains', 'domains-preview', 'blog-host-home', 'blog-host-post']
+  },
+  {
+    key: 'shop',
+    label: 'Blog shop and orders',
+    patterns: ['src/pages/cart.vue', 'src/pages/checkout.vue', 'src/pages/orders.vue', 'src/pages/pay.vue', 'src/pages/blog/BlogShop.vue', 'src/pages/blog/BlogProduct.vue', 'src/pages/blog/BlogPortfolio.vue', 'src/components/ProductFields.vue', 'src/services/shop', 'src/services/blogShop.js', 'src/services/productDraft.js'],
+    routes: ['/cart', '/checkout', '/orders', '/pay'],
+    docs: ['W88', 'W87', 'W91', 'W92', 'W114', 'W99'],
+    shots: ['shop-product', 'cart', 'orders']
+  },
+  {
+    key: 'vault',
+    label: 'Banksia Vault',
+    patterns: ['src/pages/subscribe.vue', 'src/pages/subscriptions.vue', 'src/pages/blogVault.vue', 'src/pages/relays.vue', 'src/pages/relayProvider.vue', 'src/pages/relayProviderSettings.vue', 'src/services/vault', 'src/services/relayCapacity.js'],
+    routes: ['/subscribe', '/subscriptions', '/settings/blog/vault', '/relays'],
+    docs: ['W89', 'W91', 'W93', 'W94', 'W126', 'W130', 'W132', 'W133'],
+    shots: ['vault-dashboard', 'vault-access', 'vault-paywall-card', 'vault-paywall-page', 'vault-subscriptions', 'relay-directory']
+  },
+  {
+    key: 'domains',
+    label: 'Custom domains',
+    patterns: ['src/pages/domains.vue', 'src/services/customDomains.js', 'deploy/custom-domains/', 'deploy/nginx/custom-domains.conf', 'deploy/nginx/default-custom-domain-80.conf', 'deploy/nginx/snippets/banksia-custom-domain'],
+    routes: ['/domains'],
+    docs: ['W137'],
+    shots: ['domains']
   },
   {
     key: 'wallet',
@@ -164,7 +239,7 @@ export const SURFACES = [
     label: 'Performance, SEO and reliability',
     patterns: ['src/services/api.js', 'src/services/cache.js', 'src/services/telemetry.js', 'src/services/chainData.js', 'src/boot/', 'src/components/ui/', 'scripts/', 'public/'],
     routes: [],
-    docs: ['W20', 'W21', 'W22', 'W23', 'W24', 'W27b', 'W34'],
+    docs: ['W95', 'W96', 'W97', 'W98', 'W129', 'W123', 'W121', 'W120', 'W116', 'W113', 'W110', 'W108', 'W105', 'W103', 'W102', 'W101', 'W34', 'W27b', 'W24', 'W23', 'W22', 'W21', 'W20'],
     shots: ['mobile-home']
   }
 ]
@@ -189,6 +264,24 @@ export const SECTIONS = [
     promise: 'Cover the reading view, editing and deleting, cross-post attribution, embedded media and the local-first composer.'
   },
   {
+    key: 'blog',
+    title: 'A blog that is yours, on your domain',
+    surfaces: ['blog', 'domains'],
+    promise: 'Lead with the creator outcome: a real blog on a Banksia subdomain or a domain you own. Explain themes, layouts, sections, custom CSS, the owner controls and what stays read-only on the apex.'
+  },
+  {
+    key: 'shop',
+    title: 'A shop that settles on Hive',
+    surfaces: ['shop'],
+    promise: 'Explain the buyer and seller journeys in plain English: product posts, the storefront, cart and checkout, orders, and why every payment is reviewed in the wallet rather than signed by the blog.'
+  },
+  {
+    key: 'vault',
+    title: 'Members-only writing with Banksia Vault',
+    surfaces: ['vault'],
+    promise: 'Explain the creator and reader journey, the self-sovereign key model and the limits. Be precise about what is public, what is encrypted and what the relay can and cannot see.'
+  },
+  {
     key: 'discovery',
     title: 'Search that understands the question, not just the words',
     surfaces: ['search', 'communities'],
@@ -198,7 +291,19 @@ export const SECTIONS = [
     key: 'account',
     title: 'Your account, your wallet, your people',
     surfaces: ['account', 'wallet', 'connections', 'delegations'],
-    promise: 'This is the money section. Explain the portfolio, pending actions, Hive-Engine, Magi, connections and authority risk without drowning the reader in protocol detail.'
+    promise: 'This is the money section. Explain the portfolio, pending actions, Hive-Engine, Magi, connections, profile metadata and authority risk without drowning the reader in protocol detail.'
+  },
+  {
+    key: 'join',
+    title: 'A way in that does not ask for your keys',
+    surfaces: ['join'],
+    promise: 'Explain the three honest ways to join, what a claim link contains, who becomes the recovery account and how the browser key generation protects the private keys.'
+  },
+  {
+    key: 'moderation',
+    title: 'A feed you can explain',
+    surfaces: ['moderation'],
+    promise: 'Explain local policy, the safety floor, labels versus hiding, downvote evidence and the deliberate limits. Never imply a site-wide ban list or a global downvoter leaderboard.'
   },
   {
     key: 'governance',
@@ -232,7 +337,7 @@ export const SECTIONS = [
   }
 ]
 
-export const TAG_DEFAULTS = ['hive', 'dev', 'update', 'open-source', 'lightning']
+export const TAG_DEFAULTS = ['banksia', 'hive', 'dev']
 
 const HOME_BODY = `## What changed
 
@@ -540,6 +645,161 @@ export const SHOT_RECIPES = {
     crop: '1280x1200+80+50',
     alt: 'The community moderation context card with muted-reason counts, recent muted posts and team roles',
     caption: 'A community page now explains what the community muted, which bridge reason applied, and what it does not know.'
+  },
+  'create-claim': {
+    route: '/create/claim',
+    waitMs: 5000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1120+80+50',
+    alt: 'The claim-account page with a decoded public-key claim link, fingerprint and sponsor checks',
+    caption: 'A sponsor sees the username, public keys and fingerprint before choosing to create the account.'
+  },
+  'create-batch': {
+    route: '/create/batch',
+    waitMs: 5000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1120+80+50',
+    alt: 'The batch account creation page with a pasted claim-link list and one review step',
+    caption: 'Batch creation accepts up to ten claim links and signs them in one approval.'
+  },
+  'blog-settings': {
+    route: '/settings/blog',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 9000,
+    viewport: { width: 1440, height: 1500 },
+    crop: '1280x1300+80+50',
+    alt: 'The blog settings page with hostname, theme, layout, navigation and owner controls',
+    caption: 'Blog settings keep the subdomain, theme, layout and sections in one owner-facing page.'
+  },
+  'blog-settings-preview': {
+    route: '/settings/blog?account={{account}}',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 9000,
+    viewport: { width: 1440, height: 1500 },
+    crop: '1280x1300+80+50',
+    alt: 'The blog settings preview with theme cards, layout, sections, visibility and custom CSS controls',
+    caption: 'The same page is the editor once the blog is claimed; the save bar keeps the state visible.'
+  },
+  'blogs-directory': {
+    route: '/blogs',
+    waitMs: 14000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1120+80+50',
+    alt: 'The Banksia blog landing page with the claim steps and the theme cards',
+    caption: 'The landing page explains the claim flow and shows the available themes.'
+  },
+  domains: {
+    route: '/domains',
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1500 },
+    crop: '1280x1300+80+50',
+    alt: 'The custom domains page with a domain search, annual plan and DNS instructions',
+    caption: 'A custom domain keeps the blog content on Hive while serving it from an address you own.'
+  },
+  'domains-preview': {
+    route: '/domains?account={{account}}',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1500 },
+    crop: '1280x1300+80+50',
+    alt: 'The custom domains page with the hosting terms and a sign-in prompt',
+    caption: 'A custom domain is declared with the blog owner\'s posting key, then verified with DNS plus a TXT proof before it is billed.'
+  },
+  'blog-host-home': {
+    baseUrl: 'https://ausbitbank.banksia.io',
+    route: '/',
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1200+80+50',
+    alt: 'A claimed Banksia blog home with a hero, navigation and the latest post cards',
+    caption: 'A claimed blog is a reading surface, not the explorer: no wallet, dashboard or governance chrome.'
+  },
+  'blog-host-post': {
+    baseUrl: 'https://ausbitbank.banksia.io',
+    route: '/looks-words-and-sats-20261123t114607z',
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1400 },
+    crop: '1280x1250+80+50',
+    alt: 'A post on a claimed Banksia blog with the article, author context and share action',
+    caption: 'Posts, comments, tips and votes deep-link to the apex, where signing stays on the origin the reader trusts.'
+  },
+  'shop-product': {
+    baseUrl: 'https://ausbitbank.banksia.io',
+    route: '/shop/relay-service',
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1400 },
+    crop: '860x620+0+50',
+    alt: 'A live blog shop product page with the price, seller context, description and a buy action',
+    caption: 'The managed Vault relay is a real product listing: price, seller context and the same cart/checkout path.'
+  },
+  cart: {
+    route: '/cart',
+    waitMs: 5000,
+    viewport: { width: 1440, height: 1200 },
+    crop: '1280x1000+80+50',
+    alt: 'The shop cart with product rows, quantities and a single checkout action',
+    caption: 'The cart stays local until checkout; the payment is queued for wallet review on the apex.'
+  },
+  orders: {
+    route: '/orders',
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1120+80+50',
+    alt: 'The orders page with purchases, sales and membership subscriptions',
+    caption: 'Orders are read from chain history, with purchases, sales and memberships kept separate.'
+  },
+  'vault-dashboard': {
+    route: '/settings/blog/vault',
+    sessionStorage: { loggedInUser: 'ausbit.vsc' },
+    waitMs: 9000,
+    viewport: { width: 1440, height: 1500 },
+    crop: '1280x1300+80+50',
+    alt: 'The Vault creator dashboard with membership settings, members, access updates and revenue',
+    caption: 'The creator dashboard keeps membership settings, payments, access updates and keys in one owner-facing page.'
+  },
+  'vault-access': {
+    route: '/settings/blog/vault',
+    sessionStorage: { loggedInUser: 'ausbit.vsc' },
+    waitMs: 10000,
+    viewport: { width: 1440, height: 1400 },
+    actions: [{ scrollToText: 'Give access automatically', offset: 90 }],
+    crop: '1280x760+80+50',
+    alt: 'The Vault access automation panel with the on/off choice and polling interval',
+    caption: 'Access updates can be issued manually or while the dashboard tab is open; the relay is the third option.'
+  },
+  'vault-paywall-card': {
+    baseUrl: 'https://ausbit--vsc.banksia.io',
+    route: '/buy-now-to-see-it-all-20261127t143632z',
+    waitMs: 12000,
+    element: 'section.banksia-locked',
+    alt: 'The Vault paywall card with the price, benefits, subscribe and restore actions',
+    caption: 'The public body is the teaser; the locked part decrypts only after a verified membership grant.'
+  },
+  'vault-paywall-page': {
+    baseUrl: 'https://ausbit--vsc.banksia.io',
+    route: '/buy-now-to-see-it-all-20261127t143632z',
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1500 },
+    crop: '1280x1300+80+50',
+    alt: 'The live proof-of-concept Vault post with a deliberately silly teaser image and the paywall card',
+    caption: 'The @ausbit.vsc test plan is a 0.001 HBD proof of concept; the locked content is a joke, but the payment and unlock path are real.'
+  },
+  'vault-subscriptions': {
+    route: '/subscriptions',
+    sessionStorage: { loggedInUser: 'ausbitclank' },
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1120+80+50',
+    alt: 'The Vault subscriptions page with an active membership, access end date, last payment and device actions',
+    caption: 'A membership shows the access state, end date and last payment; the device actions restore the reader key on this browser.'
+  },
+  'relay-directory': {
+    route: '/relays',
+    waitMs: 14000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1120+80+50',
+    alt: 'The Vault relay directory with self-hosted and managed relay providers',
+    caption: 'The relay directory separates self-hosted relays from managed hosting and explains the trade-off.'
   },
   'quick-look': {
     route: '/created?peek=@worldmappin/travel-digest-3105',

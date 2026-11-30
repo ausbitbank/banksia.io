@@ -46,6 +46,8 @@ blob-report/
 
 # Devlog working data (drafts, briefs, shot plans)
 .devlog/
+# Devlog drafts are published to Hive, not committed to the repository.
+docs/blog/
 /.agents
 /.impeccable
 skills-lock.json

@@ -83,13 +83,19 @@ const SCOPE_TO_SURFACE = {
   settings: 'platform'
 }
 
-const SURFACE_TAGS = {
+export const SURFACE_TAGS = {
   home: 'dashboard',
   post: 'writing',
   compose: 'writing',
   search: 'search',
   communities: 'communities',
   account: 'account',
+  join: 'onboarding',
+  moderation: 'moderation',
+  blog: 'blog',
+  shop: 'shop',
+  vault: 'vault',
+  domains: 'domains',
   wallet: 'wallet',
   connections: 'social',
   delegations: 'delegations',
@@ -229,7 +235,7 @@ function diffStats (base, head) {
   }
 }
 
-function parseWorkstreams () {
+export function parseWorkstreams () {
   return listFiles('docs/workstreams', path => path.endsWith('.md')).map(path => {
     const text = readText(path)
     const rawId = (path.match(/\/(W\d+[a-z]?)/i) || [])[1] || ''
@@ -614,46 +620,94 @@ function praiseParagraph (contributors) {
   return `Thank you to ${parts.join(', ')} — these reports and contributions directly shaped this update.`
 }
 
-function orderedSurfaces (surfaces) {
-  const byKey = new Map(surfaces.map(surface => [surface.key, surface]))
-  return SECTIONS
-    .flatMap(section => section.surfaces)
-    .map(key => byKey.get(key))
-    .filter(Boolean)
-}
-
 function daysLabel (days) {
   return `${days} ${days === 1 ? 'day' : 'days'}`
 }
 
+const SECTION_LABELS = {
+  theme: 'themes',
+  home: 'a home you can arrange',
+  writing: 'writing',
+  blog: 'blogs',
+  shop: 'a blog shop',
+  vault: 'Vault',
+  discovery: 'search',
+  account: 'your account',
+  join: 'joining Hive',
+  moderation: 'moderation',
+  governance: 'governance',
+  markets: 'markets',
+  lightning: 'Lightning',
+  explorer: 'the explorer',
+  platform: 'a faster platform'
+}
+
+const SECTION_TAGS = {
+  theme: 'themes',
+  home: 'dashboard',
+  writing: 'writing',
+  blog: 'blog',
+  shop: 'shop',
+  vault: 'vault',
+  discovery: 'search',
+  account: 'account',
+  join: 'onboarding',
+  moderation: 'moderation',
+  governance: 'governance',
+  markets: 'markets',
+  lightning: 'lightning',
+  explorer: 'explorer',
+  platform: 'performance'
+}
+
+function sectionScores (surfaces) {
+  return SECTIONS
+    .map(section => ({
+      key: section.key,
+      score: section.surfaces.reduce((total, key) => {
+        const surface = surfaces.find(item => item.key === key)
+        return total + (surface?.score || 0)
+      }, 0)
+    }))
+    .filter(section => section.score > 0)
+    .sort((a, b) => b.score - a.score)
+}
+
+function sectionLabels (surfaces, limit = 3) {
+  return sectionScores(surfaces)
+    .slice(0, limit)
+    .map(section => SECTION_LABELS[section.key] || section.key)
+}
+
 function makeTitle (range, surfaces) {
-  const labels = orderedSurfaces(surfaces).slice(0, 3).map(surface => surface.label.toLowerCase())
-  const theme = labels.length ? labels.join(', ') : 'the site'
-  return `${range.commits.length} commits in ${daysLabel(range.days)}: ${theme}`
+  const labels = sectionLabels(surfaces, 2)
+  if (!labels.length) return 'What\'s new on banksia.io'
+  return `What's new on banksia.io: ${labels.join(' and ')}`
 }
 
 function makeTitleOptions (range, surfaces) {
-  const labels = orderedSurfaces(surfaces).slice(0, 3).map(surface => surface.label.toLowerCase())
-  return [
-    `${range.commits.length} commits in ${daysLabel(range.days)} on banksia.io`,
-    `${range.commits.length} commits in ${daysLabel(range.days)}: ${labels.join(', ')}`,
-    `Building on banksia.io: ${labels.slice(0, 2).join(' and ')}`
-  ]
+  const labels = sectionLabels(surfaces, 4)
+  return unique([
+    `What's new on banksia.io: ${labels.slice(0, 2).join(' and ')}`,
+    'What\'s new on banksia.io',
+    `Building on banksia.io: ${labels.slice(0, 2).join(' and ')}`,
+    `${range.commits.length} commits in ${daysLabel(range.days)}: ${labels.join(', ')}`
+  ].filter(Boolean))
 }
 
 function makeDescription (range, surfaces) {
-  const labels = orderedSurfaces(surfaces).slice(0, 4).map(surface => surface.label.toLowerCase())
-  const base = `${range.commits.length} commits in ${daysLabel(range.days)}: ${labels.join(', ') || 'a faster, smarter Hive explorer'} on banksia.io.`
+  const labels = sectionLabels(surfaces, 3)
+  const base = `New on banksia.io: ${labels.join(', ') || 'a faster, smarter Hive explorer'}.`
   if (base.length <= DESCRIPTION_MAX) return base
-  const short = `${range.commits.length} commits in ${daysLabel(range.days)}: dashboards, search and Lightning on banksia.io.`
+  const short = `New on banksia.io: ${labels.slice(0, 2).join(' and ')}.`
   return short.length <= DESCRIPTION_MAX ? short : truncate(short, DESCRIPTION_MAX)
 }
 
 function makeDescriptionOptions (range, surfaces) {
-  const labels = orderedSurfaces(surfaces).slice(0, 4).map(surface => surface.label.toLowerCase())
+  const labels = sectionLabels(surfaces, 4)
   const options = [
-    `${range.commits.length} commits in ${daysLabel(range.days)}: ${labels.join(', ')} on banksia.io.`,
-    `${range.commits.length} commits in ${daysLabel(range.days)}: dashboards, search and Lightning on banksia.io.`,
+    `New on banksia.io: ${labels.join(', ')}.`,
+    `What changed this week on banksia.io: ${labels.slice(0, 2).join(' and ')}.`,
     `${range.commits.length} commits in ${daysLabel(range.days)}. Here is what changed on banksia.io.`
   ]
   return unique(options.map(option => option.length <= DESCRIPTION_MAX ? option : truncate(option, DESCRIPTION_MAX)))
@@ -661,9 +715,10 @@ function makeDescriptionOptions (range, surfaces) {
 
 function makeTags (surfaces) {
   const tags = [...TAG_DEFAULTS]
-  for (const surface of orderedSurfaces(surfaces)) {
-    const tag = SURFACE_TAGS[surface.key]
+  for (const section of sectionScores(surfaces)) {
+    const tag = SECTION_TAGS[section.key]
     if (tag && !tags.includes(tag)) tags.push(tag)
+    if (tags.length >= 5) break
   }
   return tags.slice(0, 5)
 }
@@ -818,9 +873,12 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, c
   lines.push('')
   lines.push('## Writing rules')
   lines.push('')
-  lines.push('- Open with the user-visible change, not the implementation.')
-  lines.push('- Every section gets one plain-English explanation, then a short **Under the hood** paragraph with workstream links.')
-  lines.push('- Keep the body under 65,535 bytes; aim for 30–40 KB with images as URLs.')
+  lines.push('- Open with the user-visible change, not the implementation. Put the commit count in the intro, not the title.')
+  lines.push('- Keep 3–5 main sections. The rest go in **Also shipped** as one-line items.')
+  lines.push('- Every main section gets 2–3 short paragraphs, a **Try it** route, then one short **Under the hood** line with at most two links.')
+  lines.push('- A section that needs more than ~350 words, more than two screenshots, or a money/key/identity explanation is a feature tour. Split it out.')
+  lines.push('- Keep the body under 65,535 bytes, but aim for 15–30 KB with images as URLs.')
+  lines.push('- State the deployment status plainly: live, preview or not yet deployed.')
   lines.push('- Use the 120-character description from this brief.')
   lines.push('- Praise external issue reporters, PR authors, reviewers and commenters by handle.')
   lines.push('- Screenshots should show the feature, not the whole browser. Prefer a crop that removes global chrome.')
@@ -852,6 +910,7 @@ export async function collect (args) {
   const metrics = buildMetrics(range, surfaces, workstreams, args)
   const previousPost = latestPublishedPost()
   const meta = {
+    type: 'devlog',
     title: args.title || makeTitle(range, surfaces),
     titleOptions: makeTitleOptions(range, surfaces),
     description: args.description || makeDescription(range, surfaces),
@@ -916,7 +975,15 @@ export async function collect (args) {
       title: meta.title,
       description: meta.description,
       tags: meta.tags,
-      sections: SECTIONS.filter(section => section.surfaces.some(key => surfaces.some(surface => surface.key === key))),
+      sections: SECTIONS
+        .map(section => ({
+          ...section,
+          score: section.surfaces.reduce((total, key) => {
+            const surface = surfaces.find(item => item.key === key)
+            return total + (surface?.score || 0)
+          }, 0)
+        }))
+        .filter(section => section.surfaces.some(key => surfaces.some(surface => surface.key === key))),
       shots: plan.shots
     }
   }

@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs'
-import { IMAGE_BASE, SHOT_ROOT } from './config.mjs'
+import { IMAGE_BASE, SHOT_ROOT, WORK_DIR } from './config.mjs'
 import { imageUrl } from './assets.mjs'
-import { exists, formatBytes, gitMaybe, listFiles, rootPath, run } from './util.mjs'
+import { exists, formatBytes, gitMaybe, listFiles, readJson, rootPath, run } from './util.mjs'
 
 export function packageShots (args) {
   const slug = args.slug
@@ -11,6 +11,7 @@ export function packageShots (args) {
   const files = listFiles(dir, path => /\/\d{2,3}-[^/]+\.(png|jpe?g|webp)$/i.test(path))
   if (!files.length) throw new Error(`No images in ${dir}`)
   const total = files.reduce((sum, file) => sum + (exists(file) ? statSync(rootPath(file)).size : 0), 0)
+  const isTour = args.type === 'tour' || (args.type !== 'devlog' && Boolean(readJson(`${WORK_DIR}/${slug}/tour.json`, null)))
 
   console.log(`Packaging ${files.length} images from ${dir} (${formatBytes(total)})`)
   if (args['dry-run']) {
@@ -23,15 +24,23 @@ export function packageShots (args) {
   if (!staged) {
     console.log('  no staged changes')
   } else {
-    const message = args.message || `docs: add ${slug} devlog screenshots`
+    const message = args.message || `docs: add ${slug} ${isTour ? 'feature-tour' : 'devlog'} screenshots`
     const commitArgs = args.amend ? ['commit', '--amend', '--no-edit'] : ['commit', '-m', message]
     run('git', commitArgs, { stdio: 'inherit' })
   }
 
   if (args.tag) {
-    const tag = args.tag === true ? `devlog-${slug}` : String(args.tag)
-    run('git', ['tag', '-f', tag], { stdio: 'inherit' })
-    console.log(`  tag ${tag}`)
+    // Only range devlogs get a devlog-* tag: `collect` uses the newest one as
+    // the start of the next range. A feature tour must never move that range.
+    const prefix = isTour ? 'tour' : 'devlog'
+    const tag = args.tag === true ? `${prefix}-${slug}` : String(args.tag)
+    // Tag the range head, not the screenshot commit. If the post was published
+    // before the screenshots were committed, tagging HEAD would skip every code
+    // commit made in between on the next collect.
+    const rangeHead = isTour ? '' : readJson(`${WORK_DIR}/${slug}/context.json`, null)?.range?.head
+    const target = args['tag-target'] || rangeHead || ''
+    run('git', ['tag', '-f', tag, ...(target ? [target] : [])], { stdio: 'inherit' })
+    console.log(`  tag ${tag}${target ? ` at ${String(target).slice(0, 8)}` : ''}`)
   }
 
   if (args.push) {

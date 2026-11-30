@@ -1,4 +1,4 @@
-import { DESCRIPTION_MAX, HIVE_MAX_BODY_BYTES, HIVE_WARN_BODY_BYTES, WORK_DIR } from './config.mjs'
+import { DESCRIPTION_MAX, EDITORIAL, HIVE_MAX_BODY_BYTES, HIVE_WARN_BODY_BYTES, WORK_DIR } from './config.mjs'
 import { localImagePath } from './assets.mjs'
 import {
   exists,
@@ -42,6 +42,12 @@ export function check (args) {
   const strict = Boolean(args.strict)
   const errors = []
   const warnings = []
+  let meta
+  if (args.meta) meta = readJson(args.meta)
+  else {
+    const slug = slugify(postPath.split('/').pop().replace(/\.md$/, ''))
+    meta = readJson(`${WORK_DIR}/${slug}/meta.json`, null)
+  }
 
   if (bytes > maxBytes) errors.push(`Body is ${bytes} bytes, over the ${maxBytes}-byte Hive limit.`)
   else if (bytes > warnBytes) warnings.push(`Body is ${bytes} bytes; ${formatBytes(maxBytes - bytes)} of headroom left.`)
@@ -49,6 +55,45 @@ export function check (args) {
   const h1 = [...text.matchAll(/^#\s+(.+)$/gm)]
   if (h1.length !== 1) warnings.push(`Expected exactly one H1, found ${h1.length}.`)
   if (h1[0] && h1[0][1].length > 255) errors.push('Title is longer than 255 characters.')
+  if (h1[0] && /\b\d{2,}\s+commits?\b/i.test(h1[0][1])) {
+    warnings.push('Title leads with a commit count. Prefer the user-visible outcome; put the count in the subtitle or intro.')
+  }
+
+  const type = args.type || meta?.type || 'devlog'
+  const limits = EDITORIAL[type]
+  if (!limits) errors.push(`Unknown post type "${type}". Use devlog or tour.`)
+  const editorial = limits || EDITORIAL.devlog
+  const words = text.split(/\s+/).filter(Boolean).length
+  if (words > editorial.maxWords) {
+    warnings.push(`${words} words is over the ${editorial.maxWords}-word ${type} budget; split detail into a feature tour.`)
+  } else if (words < editorial.minWords) {
+    warnings.push(`${words} words is under the ${editorial.minWords}-word ${type} floor; is the post missing a section?`)
+  }
+  const h2Count = (text.match(/^##\s+/gm) || []).length
+  if (h2Count > editorial.maxH2) {
+    warnings.push(`${h2Count} H2 sections is over the ${editorial.maxH2}-section ${type} budget. Group or split the post.`)
+  }
+  const longParagraphs = text
+    .split(/\n\s*\n/)
+    .map(paragraph => paragraph.trim())
+    .filter(paragraph => paragraph && !/^(#|!\[|\||>|<|`|[-*]\s|\d+\.\s)/.test(paragraph))
+    .map(paragraph => ({ paragraph, words: paragraph.split(/\s+/).filter(Boolean).length }))
+    .filter(item => item.words > 110)
+  for (const item of longParagraphs.slice(0, 3)) {
+    warnings.push(`Paragraph is ${item.words} words; shorten it to one idea: "${truncate(item.paragraph, 90)}"`)
+  }
+  for (const match of text.matchAll(/\*\*Under the hood:\*\*\s*([^\n]+)/gi)) {
+    const count = [...match[1].matchAll(/\[[^\]]+\]\([^)]+\)/g)].length
+    if (count > editorial.maxUnderTheHoodLinks) {
+      warnings.push(`One "Under the hood" line carries ${count} links; keep at most ${editorial.maxUnderTheHoodLinks} and move the rest to the workstream.`)
+    }
+  }
+  if (type === 'devlog' && !/\*\*Try it:\*\*/i.test(text)) {
+    warnings.push('No "**Try it:**" line. Give the reader a route or click path.')
+  }
+  if (type === 'tour' && !/How to get there/i.test(text)) {
+    warnings.push('No "How to get there" block. A tour needs a first click.')
+  }
 
   const images = [...text.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
     .map(match => ({ alt: match[1].trim(), url: match[2].trim() }))
@@ -102,11 +147,8 @@ export function check (args) {
     }
   }
 
-  let meta
-  if (args.meta) meta = readJson(args.meta)
-  else {
-    const slug = slugify(postPath.split('/').pop().replace(/\.md$/, ''))
-    meta = readJson(`${WORK_DIR}/${slug}/meta.json`, null)
+  if (args.type && meta?.type && args.type !== meta.type) {
+    warnings.push(`Meta says "${meta.type}" but check used "${args.type}".`)
   }
   const description = args.description || meta?.description || ''
   if (description) {
@@ -120,17 +162,22 @@ export function check (args) {
   const tags = meta?.tags || (args.tags ? String(args.tags).split(',').map(tag => tag.trim()) : [])
   if (tags.length && tags.some(tag => !/^[a-z0-9-]+$/.test(tag))) warnings.push('Tags should be lowercase letters, numbers and hyphens.')
 
-  const praise = sectionText(text, 'The long tail')
-  if (!/@[a-z0-9.-]+/i.test(praise)) warnings.push('No contributor handles found in the long-tail section. Did you thank the issue reporters?')
+  if (type === 'devlog') {
+    const praise = sectionText(text, 'Thanks') || sectionText(text, 'The long tail')
+    if (!/@[a-z0-9.-]+/i.test(praise)) warnings.push('No contributor handles found in the thanks section. Did you thank the issue reporters?')
+  }
 
   const report = {
     file: postPath,
+    type,
     bytes,
+    words,
     maxBytes,
     headroom: maxBytes - bytes,
     images: images.length,
     imageBytes,
     headings: h1.length,
+    h2: h2Count,
     descriptionLength: description.length,
     errors,
     warnings,
@@ -138,10 +185,11 @@ export function check (args) {
   }
 
   console.log('')
-  console.log(`Devlog check: ${postPath}`)
+  console.log(`Devlog check: ${postPath} (${type})`)
   console.log(`  body      ${bytes.toLocaleString()} / ${maxBytes.toLocaleString()} bytes (${formatBytes(maxBytes - bytes)} headroom)`)
+  console.log(`  length    ${words} words (budget ${editorial.minWords}–${editorial.maxWords})`)
   console.log(`  images    ${images.length} (${formatBytes(imageBytes)})`)
-  console.log(`  headings  ${h1.length} H1, ${(text.match(/^##\s+/gm) || []).length} H2`)
+  console.log(`  headings  ${h1.length} H1, ${h2Count} H2 (budget ${editorial.maxH2})`)
   if (description) console.log(`  preview   ${description.length}/${DESCRIPTION_MAX} chars`)
   console.log('')
   for (const warning of warnings) console.log(`  ⚠ ${warning}`)

@@ -1,8 +1,19 @@
 [
   {
+    "slug": "2026-11-27-devlog",
+    "title": "Rooted in Hive: meet Banksia",
+    "url": "https://banksia.io/@banksia-io/rooted-in-hive-meet-banksia-20261126t235500z",
+    "type": "devlog",
+    "account": "banksia-io",
+    "publishedAt": "2026-11-26",
+    "commit": "f3acc51"
+  },
+  {
     "slug": "2026-11-23-devlog",
     "title": "Looks, words and sats",
     "url": "https://banksia.io/@ausbitbank/looks-words-and-sats-20261123t114607z",
+    "type": "devlog",
+    "account": "ausbitbank",
     "publishedAt": "2026-11-23",
     "commit": "283bc4e"
   },
@@ -10,7 +21,18 @@
     "slug": "2026-11-20-three-days-of-building",
     "title": "128 commits in three days: dashboards, Lightning and a smarter hive.ausbit.dev",
     "url": "https://hive.ausbit.dev/@ausbitbank/128-commits-in-three-days-dashboards-lightning-and-a-smarter-hiveausbitdev",
+    "type": "devlog",
+    "account": "ausbitbank",
     "publishedAt": "2026-11-21",
     "commit": "11f691e"
+  },
+  {
+    "slug": "2026-11-17-rebuild",
+    "title": "hive.ausbit.dev, rebuilt: faster pages, a real wallet, and a lot more to explore",
+    "url": "https://hive.ausbit.dev/@ausbitbank/rescuing-hiveausbitdev-from-an-abandoned-vue-2-app-to-a-maintained-hive-explorer",
+    "type": "devlog",
+    "account": "ausbitbank",
+    "publishedAt": "2026-11-17",
+    "commit": "70c28f4"
   }
 ]

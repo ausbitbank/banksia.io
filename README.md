@@ -348,7 +348,7 @@ The dev server opens at <http://localhost:8080>.
 | `bash scripts/apply-single-ip-edge-remote.sh --apply` | Apply the single-IP edge cutover in a maintenance window |
 | `bun run v4vapp:contract` | Run the read-only v4v.app bridge contract check |
 | `bun run icons:subset` | Regenerate the subsetted Material Icons font |
-| `bun run devlog` | Collect, screenshot, draft and validate a development blog post |
+| `bun run devlog` | Collect, screenshot, draft and validate a devlog or feature tour |
 
 ## Testing
 
@@ -559,7 +559,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/integrations/v4vapp-lightning.md`](docs/integrations/v4vapp-lightning.md) — Lightning bridge research and integration contract
 - [`deploy/origin/`](deploy/origin/) — metadata service, container image and origin deployment
 - [`deploy/cloudflare/`](deploy/cloudflare/) — edge WAF and traffic-rule plans
-- [`docs/DEVLOG.md`](docs/DEVLOG.md) — development-blog pipeline, editorial rules and screenshot recipes
+- [`docs/DEVLOG.md`](docs/DEVLOG.md) — devlog and feature-tour pipeline, editorial rules and screenshot recipes
 - [`docs/MODERNIZATION.md`](docs/MODERNIZATION.md) — 2026 migration notes
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, checks and review expectations
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community standards

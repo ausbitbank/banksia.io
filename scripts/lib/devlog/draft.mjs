@@ -1,5 +1,14 @@
-import { BLOB_BASE, DESCRIPTION_MAX, WORK_DIR, BLOG_DIR, HIVE_MAX_BODY_BYTES } from './config.mjs'
+import {
+  BLOB_BASE,
+  DEFAULTS,
+  DESCRIPTION_MAX,
+  EDITORIAL,
+  WORK_DIR,
+  BLOG_DIR,
+  HIVE_MAX_BODY_BYTES
+} from './config.mjs'
 import { imageUrl } from './assets.mjs'
+import { draftTour } from './tour.mjs'
 import {
   exists,
   readJson,
@@ -39,12 +48,13 @@ function praiseFromContext (context) {
   return `Thank you to ${parts.join(', ')} — these reports and contributions directly shaped this update.`
 }
 
-function sectionImages (section, plan, results) {
+function sectionImages (section, plan, results, limit = 2) {
   const enabled = (plan.shots || []).filter(shot => shot.enabled !== false)
   const indexes = new Map(enabled.map((shot, index) => [shot.recipe, index + 1]))
   const captured = new Map((results?.shots || []).map(shot => [shot.recipe, shot]))
   return enabled
     .filter(shot => section.surfaces.includes(shot.surface))
+    .slice(0, limit)
     .map(shot => {
       if (captured.has(shot.recipe)) {
         const result = captured.get(shot.recipe)
@@ -72,19 +82,43 @@ function docForSurface (id, surfaceKey, context) {
   return candidates.find(doc => key && doc.path.toLowerCase().includes(key)) || candidates[0]
 }
 
-function docLinks (surfaceKey, context) {
-  const surface = context.surfaces.find(item => item.key === surfaceKey)
-  if (!surface) return ''
-  const docs = (surface.docs || [])
-    .map(id => docForSurface(id, surfaceKey, context))
-    .filter(Boolean)
-    .slice(0, 5)
-  return docs.map(doc => `[${doc.id}](${BLOB_BASE}/${doc.path})`).join(', ')
+function sectionDocs (section, context, limit = 2) {
+  const links = section.surfaces.flatMap(key => {
+    const surface = context.surfaces.find(item => item.key === key)
+    if (!surface) return []
+    return (surface.docs || [])
+      .map(id => docForSurface(id, key, context))
+      .filter(Boolean)
+      .map(doc => `[${doc.id}](${BLOB_BASE}/${doc.path})`)
+  })
+  return unique(links).slice(0, limit).join(', ')
 }
 
-function shortVersion (context) {
-  const sections = context.suggested.sections || []
-  return sections.slice(0, 6).map(section => {
+function renderRoute (route) {
+  const vars = { ...DEFAULTS }
+  const value = String(route || '').replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    const raw = vars[key] ?? ''
+    return key === 'search' ? encodeURIComponent(raw) : raw
+  })
+  if (!value) return ''
+  return value.startsWith('http') ? value : `https://banksia.io${value.startsWith('/') ? '' : '/'}${value}`
+}
+
+function tryItForSection (section, context) {
+  const routes = unique(section.surfaces.flatMap(key => {
+    const surface = context.surfaces.find(item => item.key === key)
+    return surface?.routes || []
+  })).filter(Boolean).slice(0, 2)
+  if (!routes.length) return '**Try it:** [banksia.io](https://banksia.io).'
+  return `**Try it:** ${routes.map(route => {
+    const url = renderRoute(route)
+    const label = route.replace(/\{\{(\w+)\}\}/g, (_, key) => DEFAULTS[key] ?? '')
+    return `[${label}](${url})`
+  }).join(' · ')}.`
+}
+
+function shortVersion (sections, context) {
+  return sections.map(section => {
     const surfaces = section.surfaces
       .map(key => context.surfaces.find(item => item.key === key))
       .filter(Boolean)
@@ -97,11 +131,50 @@ function shortVersion (context) {
   }).join('\n')
 }
 
-function daysLabel (days) {
-  return `${days} ${days === 1 ? 'day' : 'days'}`
+export function selectSections (context, args = {}) {
+  const sections = context.suggested?.sections || []
+  if (!sections.length) return { primary: [], secondary: [] }
+  const limit = args['all-sections']
+    ? sections.length
+    : Number(args['max-sections'] || EDITORIAL.devlog.maxSections)
+  // Older contexts did not store a section score. Derive one from the surface
+  // activity so re-drafting an old range still selects the busiest sections.
+  const scored = sections.map(section => ({
+    ...section,
+    score: section.score ?? section.surfaces.reduce((total, key) => {
+      const surface = context.surfaces.find(item => item.key === key)
+      return total + (surface?.score || 0)
+    }, 0)
+  }))
+  const explicit = args.sections
+    ? String(args.sections).split(',').map(value => value.trim()).filter(Boolean)
+    : null
+  const ranked = [...scored].sort((a, b) => (b.score || 0) - (a.score || 0))
+  const chosen = explicit
+    ? new Set(explicit)
+    : new Set(ranked.slice(0, Math.max(1, limit)).map(section => section.key))
+  const primary = explicit
+    ? explicit.map(key => scored.find(section => section.key === key)).filter(Boolean)
+    : scored.filter(section => chosen.has(section.key))
+  return {
+    primary,
+    secondary: scored.filter(section => !chosen.has(section.key))
+  }
+}
+
+function secondaryLine (section, context) {
+  const labels = section.surfaces
+    .map(key => context.surfaces.find(item => item.key === key))
+    .filter(Boolean)
+    .map(surface => surface.label)
+    .slice(0, 2)
+    .join(', ')
+  return `- **${section.title}.**${labels ? ` ${labels}.` : ''}`
 }
 
 export function draft (args) {
+  if (args.type === 'tour' || args.tour) return draftTour(args)
+
   const slug = slugify(args.slug || args._[0] || '')
   if (!slug) throw new Error('Pass --slug <slug> (from collect)')
   const context = readJson(`${WORK_DIR}/${slug}/context.json`)
@@ -119,58 +192,74 @@ export function draft (args) {
 
   const range = context.range
   const stats = context.stats
+  const { primary, secondary } = selectSections(context, args)
   const lines = []
   lines.push(`# ${meta.title}`)
   lines.push('')
-  lines.push(`*A build update for ${range.sinceDate} to ${range.untilDate}.*`)
+  lines.push(`*Build update for ${range.sinceDate} to ${range.untilDate}.*`)
   lines.push('')
   if (meta.previousPost?.url) {
     lines.push(`Last time: [${meta.previousPost.title || meta.previousPost.slug}](${meta.previousPost.url}).`)
     lines.push('')
   }
-  lines.push(`<!-- DEVLOG: Replace this intro. Open with the user-visible change, not the implementation. Suggested facts: ${stats.commits} commits, ${stats.filesChanged} files, +${stats.insertions.toLocaleString()} / −${stats.deletions.toLocaleString()}. -->`)
+  lines.push(`<!-- DEVLOG: Write two short paragraphs. The first says what a reader can do now; the second says why it matters or gives one concrete number. Keep each under 80 words. Do not start with the commit count. Suggested facts: ${stats.commits} commits, ${stats.filesChanged} files, +${stats.insertions.toLocaleString()} / −${stats.deletions.toLocaleString()}. -->`)
   lines.push('')
-  lines.push(`The last ${daysLabel(range.days)} produced **${stats.commits} commits** across **${stats.filesChanged} files**. This is what changed, why it matters, and how to try it.`)
+  lines.push('**Status:** <!-- DEVLOG: Live / Preview / Not yet deployed. Be exact and do not claim a deploy that was not smoke-tested. -->')
   lines.push('')
-  lines.push('Here is the short version:')
+  lines.push(`**Try it:** [banksia.io](https://banksia.io). **Feedback:** [open an issue](https://github.com/ausbitbank/banksia.io/issues).`)
   lines.push('')
-  lines.push(shortVersion(context))
+  lines.push('The short version:')
   lines.push('')
-  lines.push('Everything below is grouped by the part of the site you actually use. Technical readers can follow the workstream links at the end of each section.')
+  lines.push(shortVersion(primary, context))
+  lines.push('')
+  if (secondary.length) {
+    lines.push('The rest of the range is in **Also shipped** at the end. Technical readers can follow the workstream links in each section.')
+  } else {
+    lines.push('Technical readers can follow the workstream links at the end of each section.')
+  }
   lines.push('')
   lines.push('---')
   lines.push('')
 
-  for (const section of context.suggested.sections || []) {
+  for (const section of primary) {
     lines.push(`## ${section.title}`)
     lines.push('')
-    const images = sectionImages(section, plan, results)
+    const images = sectionImages(section, plan, results, EDITORIAL.devlog.maxSectionImages)
     for (const image of images) {
       const url = image.url || image.file
       lines.push(`![${image.alt || image.name}](${url})`)
       if (image.caption) lines.push(`*${image.caption}*`)
       lines.push('')
     }
-    lines.push(`<!-- DEVLOG: Write 2–4 plain-English paragraphs for "${section.title}". ${section.promise} -->`)
+    lines.push(`<!-- DEVLOG: Write 2–3 short paragraphs (about ${EDITORIAL.devlog.targetWords / EDITORIAL.devlog.maxSections} words total). ${section.promise} -->`)
     lines.push('')
     lines.push('_Write the user-visible change first, then the one detail or number that proves it._')
     lines.push('')
-    const docs = unique(section.surfaces.flatMap(key => {
-      const surface = context.surfaces.find(item => item.key === key)
-      return surface?.docs || []
-    }))
-    const links = unique(section.surfaces.map(key => docLinks(key, context)).filter(Boolean)).join(', ')
-    if (docs.length || links) {
-      lines.push(`**Under the hood:** ${links || docs.join(', ')}`)
+    lines.push(tryItForSection(section, context))
+    lines.push('')
+    const links = sectionDocs(section, context, EDITORIAL.devlog.maxUnderTheHoodLinks)
+    if (links) {
+      lines.push(`**Under the hood:** ${links}`)
       lines.push('')
     }
     lines.push('---')
     lines.push('')
   }
 
-  lines.push('## The long tail: bugs, edges and paper cuts')
+  if (secondary.length) {
+    lines.push('## Also shipped')
+    lines.push('')
+    lines.push('<!-- DEVLOG: Keep each item to one line. Link the issue, PR or workstream when one exists. Drop anything that is not user-visible. -->')
+    lines.push('')
+    for (const section of secondary) lines.push(secondaryLine(section, context))
+    lines.push('')
+    lines.push('---')
+    lines.push('')
+  }
+
+  lines.push('## Thanks')
   lines.push('')
-  lines.push('<!-- DEVLOG: Mention the issue sweep and the paper cuts that mattered. Keep it specific and short. -->')
+  lines.push('<!-- DEVLOG: Thank external reporters, reviewers and commenters by handle. Say what their feedback changed. Keep it to 2–4 sentences. -->')
   const praise = praiseFromContext(context) || readTextSafe(`${WORK_DIR}/${slug}/praise.md`).trim()
   if (praise) {
     lines.push('')
@@ -179,7 +268,7 @@ export function draft (args) {
   if (context.issues?.length) {
     lines.push('')
     lines.push('Issues touched in this range:')
-    for (const issue of context.issues.slice(0, 12)) {
+    for (const issue of context.issues.slice(0, 8)) {
       lines.push(`- #${issue.number} ${issue.title} — @${issue.author || 'unknown'}`)
     }
   }
@@ -195,23 +284,31 @@ export function draft (args) {
   writeText(out, lines.join('\n'))
 
   const description = String(meta.description || '')
-  const bytes = Buffer.byteLength(lines.join('\n'))
+  const body = lines.join('\n')
+  const words = body.split(/\s+/).filter(Boolean).length
+  const bytes = Buffer.byteLength(body)
   const report = {
     out,
+    type: 'devlog',
     bytes,
+    words,
     maxBytes: HIVE_MAX_BODY_BYTES,
     description,
     descriptionLength: description.length,
     descriptionMax: DESCRIPTION_MAX,
+    sections: primary.length,
+    alsoShipped: secondary.length,
     images: (results?.shots || []).length,
-    placeholders: (lines.join('\n').match(/DEVLOG:/g) || []).length
+    placeholders: (body.match(/DEVLOG:/g) || []).length
   }
   writeJson(`${WORK_DIR}/${slug}/draft-report.json`, report)
   console.log(`Draft: ${out}`)
-  console.log(`  ${bytes} bytes (limit ${HIVE_MAX_BODY_BYTES}), ${description.length}/${DESCRIPTION_MAX} description chars`)
-  console.log(`  ${report.images} captured images, ${report.placeholders} editor placeholders`)
+  console.log(`  ${bytes} bytes (limit ${HIVE_MAX_BODY_BYTES}), ${words} words, ${description.length}/${DESCRIPTION_MAX} description chars`)
+  console.log(`  ${primary.length} main sections, ${secondary.length} also-shipped items, ${report.images} captured images`)
+  console.log(`  ${report.placeholders} editor placeholders`)
   if (description.length > DESCRIPTION_MAX) console.warn(`  ⚠ description is ${description.length - DESCRIPTION_MAX} chars over the preview limit`)
   if (bytes > HIVE_MAX_BODY_BYTES) console.warn('  ⚠ body exceeds the Hive limit')
+  if (words > EDITORIAL.devlog.maxWords) console.warn(`  ⚠ ${words} words is over the ${EDITORIAL.devlog.maxWords}-word devlog budget; move detail to a feature tour`)
   return report
 }
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { collect } from './lib/devlog/collect.mjs'
+import { planTour } from './lib/devlog/tour.mjs'
 import { shots, listRecipes } from './lib/devlog/shots.mjs'
 import { draft } from './lib/devlog/draft.mjs'
 import { check } from './lib/devlog/check.mjs'
@@ -14,12 +15,13 @@ devlog — build a Hive development blog post from git, GitHub and the live site
 
 Usage:
   node scripts/devlog.mjs collect  [range] [--slug <slug>] [--tests] [--no-comments]
+  node scripts/devlog.mjs tour     --surface <key> [--slug <slug>] [--title "..."]
   node scripts/devlog.mjs shots    --slug <slug> [--only home,wallet] [--build]
   node scripts/devlog.mjs sync     --slug <slug> [--dry-run] [--host hurgenburgen]
-  node scripts/devlog.mjs draft    --slug <slug> [--force] [--out <file>]
-  node scripts/devlog.mjs check    <post.md> [--description "..."] [--strict]
-  node scripts/devlog.mjs package  --slug <slug> [--amend] [--tag] [--push]
-  node scripts/devlog.mjs record   --slug <slug> --url <hive-post-url> [--title "..."]
+  node scripts/devlog.mjs draft    --slug <slug> [--type devlog|tour] [--sections blog,vault] [--max-sections 5] [--force] [--out <file>]
+  node scripts/devlog.mjs check    <post.md> [--type devlog|tour] [--description "..."] [--strict]
+  node scripts/devlog.mjs package  --slug <slug> [--amend] [--tag] [--tag-target <commit>] [--push]
+  node scripts/devlog.mjs record   --slug <slug> --url <hive-post-url> [--type devlog|tour] [--account banksia-io]
   node scripts/devlog.mjs status
   node scripts/devlog.mjs recipes
 
@@ -33,7 +35,8 @@ Range:
 
 Outputs:
   ${WORK_DIR}/<slug>/brief.md          the evidence pack to read first
-  ${WORK_DIR}/<slug>/context.json      machine-readable collection
+  ${WORK_DIR}/<slug>/context.json      machine-readable range collection
+  ${WORK_DIR}/<slug>/tour.json         one-surface feature-tour context
   ${WORK_DIR}/<slug>/shots.json        editable screenshot plan
   ${WORK_DIR}/<slug>/shots-results.json
   ${WORK_DIR}/<slug>/meta.json         title, 120-char description, tags
@@ -43,21 +46,33 @@ Outputs:
   docs/devlog-posts.json               published-post history and previous-post link
 
 Rules:
-  - Body limit ${HIVE_MAX_BODY_BYTES} bytes; aim for 30–40 KB with image URLs.
+  - One post, one job. A range devlog covers 3–5 user-visible changes; a
+    feature tour covers one feature or page.
+  - Split a section into a feature tour when it needs more than ~350 words,
+    more than two screenshots, or explains money, keys, identity or moderation.
+  - Body limit ${HIVE_MAX_BODY_BYTES} bytes, but aim for 15–30 KB. The limit is
+    a rail, not a target.
   - Preview description max ${DESCRIPTION_MAX} characters.
-  - Open with the user-visible change, then an "Under the hood" link block.
+  - Open with the user-visible change, then a "Try it" route. Keep the
+    "Under the hood" line to at most two links.
   - Thank external issue reporters, PR authors, reviewers and commenters.
   - Crop screenshots to the feature; omit global chrome.
   - Commit screenshots only. Never commit the draft or .devlog working data.
   - Images are served from ${IMAGE_BASE}/; run sync after capture and before publishing.
+  - Publish the series from @banksia-io. Record the account and type so the
+    next post links the previous devlog, not an unrelated tour.
 
 Examples:
-  node scripts/devlog.mjs collect --since 2026-11-18 --until 2026-11-21 --slug 2026-11-21
-  node scripts/devlog.mjs shots --slug 2026-11-21 --only home,wallet,lightning
-  node scripts/devlog.mjs sync --slug 2026-11-21
-  node scripts/devlog.mjs draft --slug 2026-11-21
-  node scripts/devlog.mjs check docs/blog/2026-11-21.md --description "128 commits in 3 days: ..."
-  node scripts/devlog.mjs package --slug 2026-11-21 --amend
+  node scripts/devlog.mjs collect --since 2026-11-27 --until 2026-12-01 --slug 2026-12-01
+  node scripts/devlog.mjs tour --surface blog --slug tour-blog
+  node scripts/devlog.mjs shots --slug 2026-12-01 --only home,wallet,lightning
+  node scripts/devlog.mjs shots --slug tour-blog
+  node scripts/devlog.mjs sync --slug 2026-12-01
+  node scripts/devlog.mjs draft --slug 2026-12-01
+  node scripts/devlog.mjs draft --slug tour-blog --type tour
+  node scripts/devlog.mjs check docs/blog/2026-12-01.md
+  node scripts/devlog.mjs check docs/blog/tour-blog.md --type tour --strict
+  node scripts/devlog.mjs package --slug 2026-12-01 --amend
 
 Read docs/DEVLOG.md before writing. It contains the editorial checklist and the shot recipe schema.
 `.trim()
@@ -92,6 +107,10 @@ async function main () {
   }
   if (command === 'collect') {
     await collect(args)
+    return
+  }
+  if (command === 'tour') {
+    planTour(args)
     return
   }
   if (command === 'shots') {

@@ -1,64 +1,366 @@
 # Devlog pipeline
 
 `scripts/devlog.mjs` turns a commit range into a publishable Hive development
-blog post. It exists so a future agent does not start from a blank page, a
-`git log` dump and a screenshot folder.
+post, or scaffolds a feature tour for one surface. It exists so a future agent
+does not start from a blank page, a `git log` dump and a screenshot folder.
 
 The tool cannot write the final prose. It collects the evidence, proposes the
 structure, captures and crops the screenshots, scaffolds the draft, and enforces
-the Hive limits. The agent still writes the story.
+the editorial and chain limits. The agent still writes the story.
 
-## The editorial contract
+## The series
 
-Every devlog must satisfy four readers at once:
+The build series is one series, not one series per account.
+
+- Posts up to 2026-11-23 were published from `@ausbitbank`.
+- Since the Banksia rebrand, publish from **`@banksia-io`** and use
+  `https://banksia.io/@banksia-io/<permlink>` for new post URLs. Link the older
+  posts when they are the previous update; do not rewrite or migrate them.
+- `docs/devlog-posts.json` is the canonical history. Each entry records the
+  `type` (`devlog` or `tour`) and the publishing `account`. The next range
+  devlog links the previous **devlog**, never an unrelated feature tour.
+- A cross-post from `@ausbitbank` should be a short pointer to the Banksia post,
+  not a second full copy. Two full copies split the comments and the search
+  result.
+- Range devlogs are tagged `devlog-<slug>`. Feature tours are tagged
+  `tour-<slug>` or not tagged at all. Never give a tour a `devlog-*` tag: the
+  next `collect` uses the newest `devlog-*` tag as the start of its range.
+
+## Who the post is for
+
+Every post has to satisfy four readers at once:
 
 1. **The non-technical Hive user.** They want to know what changed, why it is
    useful and how to try it. Open with the user-visible change, not the
    implementation. Use a concrete example or a number.
-2. **The technical reader.** They want the real detail. Give each section a
-   short **Under the hood** paragraph and link the full workstream document.
+2. **The technical reader.** They want the real detail. Give each section one
+   short **Under the hood** line and link the full workstream document.
 3. **The contributor.** Anyone who filed an issue, opened a PR, reviewed a PR,
-   commented with a reproduction or helped in any other way gets named. The
-   script collects GitHub issue authors, PR authors, reviewers, issue
-   commenters and commit authors, and excludes the project owner.
-4. **The chain.** A Hive comment body is capped at **65,535 bytes**. The
-   preview description is capped at **120 characters**. Images are URLs, not
-   base64. Aim for 30–40 KB with 12–24 images.
+   commented with a reproduction or helped in any other way gets named.
+4. **The chain.** A Hive comment body is capped at **65,535 bytes**. The preview
+   description is capped at **120 characters**. Images are URLs, not base64.
+   Aim for 15–30 KB with 6–12 images.
 
-The voice is first person, plain English, dry humour, no hype. “We” is fine for
-the project; “I” is fine for decisions. Do not claim something is live unless it
+## Two formats
+
+### Range devlog
+
+A time-boxed release note. It answers "what changed since last time, and what
+should I try first?" It is a briefing, not a manual.
+
+- Cadence: every one to two weeks, or when three or more user-visible changes
+  have shipped. Do not publish one per commit burst.
+- Budget: **3–5 main sections**, 1,200–2,200 words, **15–30 KB**, one or two
+  screenshots per section. The 65 KB chain limit is a rail, not a target.
+- Every section ends with a route and one short **Under the hood** line.
+- Small fixes go in **Also shipped**, not in their own section.
+- A section that needs more than about 350 words, more than two screenshots, or
+  a step-by-step explanation is a feature tour wearing a devlog costume.
+
+### Feature tour
+
+A guided walkthrough of one feature or one page. It answers "how do I use this,
+why is it useful, and how do I get there?" It should still make sense in three
+months, when the range update is stale.
+
+- Publish when the feature ships, or in the days after the range devlog that
+  mentions it.
+- Budget: **1 feature**, 700–1,600 words, **12–22 KB**, **5–8 screenshots**,
+  one screenshot per step.
+- Required blocks: the short version, who it is for, how to get there, a
+  walkthrough, why it works this way, limits and status, and a feedback link.
+- Link the workstream document and the latest range devlog at the end.
+
+### Choosing the format
+
+| Signal | Range devlog | Feature tour |
+| --- | --- | --- |
+| New page, new route or a multi-step flow | Short mention + link | **Tour** |
+| Money, keys, identity, moderation or privacy model | Short mention + link | **Tour** |
+| Needs more than ~350 words to explain | Link only | **Tour** |
+| Needs more than two screenshots | One representative shot | **Tour** |
+| Small change to an existing page | **Section** | Too small |
+| Performance, refactor, dependency or CI work | **Also shipped** or omit | No |
+| Bug fix with a visible outcome | **Also shipped** | Only if it is a regression story |
+| A rebrand or a new product surface | A short framing post | **Tour first, then the range update** |
+
+Rules of thumb:
+
+- One range devlog links at most **two** feature tours. If more than two
+  features deserve a tour, stagger the tours across the week.
+- For a launch-level change (rebrand, accounts, payments, moderation), publish
+  the tour first or on the same day. The range devlog then becomes a short
+  "what else shipped" update.
+- Do not split a feature into a tour and a devlog section that repeat each
+  other. The devlog gives the two-sentence version and the link; the tour owns
+  the detail.
+
+### Launch notes are a third format
+
+A paid service gets a **launch note**, not a devlog. It is close to a product
+listing: availability, price and billing, what you get, what it is **not**, how
+to start, limits and fair use, privacy, and cancellation. Keep it under about
+900 words and link the feature tour for the walkthrough.
+
+The custom-domain and managed-relay posts are launch notes. Existing examples
+live in [`docs/promotion/`](promotion/). They are not part of the build series,
+they do not get a `devlog-*` tag, and the next range devlog should not link one
+as "last time". Link the tour or the product page instead.
+
+## Worked example: the 27 November – 1 December range
+
+This range is 307 commits across 835 files. It should not be one post. A
+sensible split:
+
+- **Range devlog — "A blog that is yours".** Three main sections: blogs plus
+  custom domains, Vault, and the platform/reliability work. **Also shipped**:
+  the shop, moderation changes and the smaller fixes. Link the first two tours.
+- **Tour 1 — "Your blog, on your domain".** Publish first. `/settings/blog`,
+  `/blogs`, `/domains` and a blog host. Themes, layouts, sections, custom CSS,
+  DNS, billing and the limits.
+- **Tour 2 — "Members-only writing with Vault".** Publish a few days later.
+  Creator setup, reader unlock, the key model, the relay and cancellation.
+- **Tour 3 — "A shop on your blog".** Publish later, or fold the storefront
+  into the blog tour. The devlog links at most two tours, so this one waits for
+  its own slot.
+
+The split is the point: the devlog stays a 10-minute read, and each tour gets
+enough room to show the actual steps. This is an example, not a promise of
+dates.
+
+## The devlog template
+
+```md
+# <Outcome a reader would repeat, not a commit count>
+*Build update for <start> to <end>.*
+
+Last time: [<previous devlog title>](<url>).
+
+<Two short paragraphs. What can the reader do now? Why does it matter? One
+concrete number is enough.>
+
+**Status:** Live / Preview / Not yet deployed. <One sentence of honesty.>
+
+**Try it:** [banksia.io](https://banksia.io). **Feedback:** [open an issue](...).
+
+The short version:
+
+- **<Section title>.** <One line, ideally under 15 words.>
+- **<Section title>.** <One line.>
+- **<Section title>.** <One line.>
+
+---
+
+## <Outcome headline>
+
+![<Specific alt text>](<https://files.banksia.io/...>)
+*<Caption that adds context; do not repeat the alt text.>*
+
+<Two or three short paragraphs. Lead with the user-visible change, then the
+one detail or number that proves it.>
+
+**Try it:** [/route](https://banksia.io/route) · [/another-route](...).
+
+**Under the hood:** [W84](...) — <one sentence, at most two links.>
+
+---
+
+## <Next outcome headline>
+
+...
+
+## Also shipped
+
+- **<Small change>.** <One line.> [#<issue>](...)
+- **<Small change>.** <One line.>
+
+## Thanks
+
+<2–4 sentences. Name the people whose reports changed the work.>
+
+## What's next
+
+- <Concrete next step.>
+- <Concrete next step.>
+- <Concrete next step.>
+
+The code is open source at [github.com/ausbitbank/banksia.io](...).
+```
+
+### What makes a good devlog
+
+- The title is an outcome. "Looks, words and sats" is better than "107 commits
+  across 657 files". Put the commit and file totals in the intro or omit them.
+- The first 100 words contain no implementation detail, no protocol jargon and
+  no commit count. A Hive user who has never read the code should understand
+  the change.
+- One section = one idea. If a section needs sub-headings, it is a tour.
+- Paragraphs are short: aim for 60–90 words, never more than 110.
+- Every section has a **Try it** line with a real route or click path.
+- The **Under the hood** line is one sentence and at most two links. The full
+  workstream list belongs in the workstream document, not the post.
+- State the status: **Live**, **Preview** (in the build, not on the live host),
+  or **Not yet deployed**. Do not say "live" without a deploy or live smoke.
+- **Also shipped** is a list, not a second post. Five to eight one-line items.
+- **Thanks** names handles and says what the feedback changed. It is not a
+  generic "thanks to everyone".
+- **What's next** is three concrete steps, never dates.
+
+## The feature tour template
+
+```md
+# Feature tour: <feature or page>
+*Feature tour · <surface>*
+
+<Hero image, only if it shows the feature better than the walkthrough.>
+
+<Two short paragraphs. Who is this for and what problem does it solve?>
+
+**The short version:** <One or two sentences a reader can repeat.>
+
+**Who it is for:** <Name the reader and the task.>
+
+**How to get there:**
+
+1. Open [/route](https://banksia.io/route).
+2. <The next click.>
+3. <The first thing to try.>
+
+## What it does
+
+<Two or three short paragraphs. What is new, what does it replace, and what
+does it deliberately not do?>
+
+## Walkthrough
+
+### Step 1 — <Name the step>
+
+![<Specific alt text>](<...>)
+*<What to notice in this screenshot.>*
+
+<One short paragraph: what the reader should see and what to do next.>
+
+### Step 2 — <Name the step>
+
+...
+
+## Why it works this way
+
+<The safety, privacy, money or moderation model. This is the part that makes
+the feature trustworthy.>
+
+## Limits and status
+
+<What is live, what is preview, what is deferred. No dates.>
+
+## Under the hood
+
+[W84](...) — <one sentence.>
+
+## Try it and tell us
+
+Start at [/route](https://banksia.io/route). If something is confusing or a step
+is missing, [open an issue](...) or reply to the post.
+```
+
+### What makes a good tour
+
+- The reader can finish it without reading another post.
+- Every step has a screenshot of the state the reader should see, not just the
+  landing page.
+- "How to get there" is literal: the URL and the first two or three clicks.
+- The safety or money model is explained before the technical detail.
+- Limits are stated plainly. A tour that hides a rough edge is a support ticket
+  generator.
+- The tour links the latest range devlog so a reader who arrived from search
+  can find the rest of the update.
+
+## Voice and readability
+
+The voice is first person, plain English, dry humour, no hype. "We" is fine for
+the project; "I" is fine for decisions. Do not claim something is live unless it
 was deployed or explicitly verified. Do not promise dates.
+
+- Headings are sentences a non-technical reader would understand. Avoid
+  changelog voice ("implemented X", "add support for Y").
+- Prefer "you can now…", "the page shows…", "the queue refuses…".
+- Bold UI labels and the one claim that matters. Do not bold whole sentences or
+  every noun phrase.
+- Use bullets for steps and lists, not for prose that happens to have line
+  breaks.
+- A screenshot is not a decoration. If it does not show a distinct state, drop
+  it.
+- One number per section is usually enough. The intro can carry the commit and
+  file totals.
+- No "coming soon" unless the roadmap has the item. No dates in **What's next**.
 
 ## One post, end to end
 
+### Range devlog
+
 ```sh
 # 1. Collect the evidence for the range
-node scripts/devlog.mjs collect --since 2026-11-18 --until 2026-11-21 --slug 2026-11-21
+node scripts/devlog.mjs collect --since 2026-11-27 --until 2026-12-01 --slug 2026-12-01
 
 # 2. Read the brief and the machine-readable context
-less .devlog/2026-11-21/brief.md
-jq '.surfaces, .contributors' .devlog/2026-11-21/context.json
+less .devlog/2026-12-01/brief.md
+jq '.surfaces, .contributors, .suggested.sections' .devlog/2026-12-01/context.json
 
-# 3. Capture the proposed screenshots (edits the plan first)
-node scripts/devlog.mjs shots --slug 2026-11-21
+# 3. Capture the proposed screenshots (edit the plan first)
+node scripts/devlog.mjs shots --slug 2026-12-01
 
 # 4. Publish the images to the asset host
-node scripts/devlog.mjs sync --slug 2026-11-21
+node scripts/devlog.mjs sync --slug 2026-12-01
 
-# 5. Scaffold the draft
-node scripts/devlog.mjs draft --slug 2026-11-21
+# 5. Scaffold the draft. Name the main sections if the score-based pick is wrong.
+node scripts/devlog.mjs draft --slug 2026-12-01 --sections blog,vault,platform
 
-# 6. Write the real post in docs/blog/2026-11-21.md
+# 6. Write the real post in docs/blog/2026-12-01.md
 #    Replace every <!-- DEVLOG: ... --> placeholder.
+#    Move any section that is too big into a tour.
 
-# 7. Validate size, images, links, description and praise
-node scripts/devlog.mjs check docs/blog/2026-11-21.md --strict
+# 7. Validate size, images, links, description and editorial budget
+node scripts/devlog.mjs check docs/blog/2026-12-01.md --strict
 
 # 8. Commit only the screenshots, then push when ready
-node scripts/devlog.mjs package --slug 2026-11-21 --amend --tag
+node scripts/devlog.mjs package --slug 2026-12-01 --amend --tag
 
 # 9. Record the published URL so the next post links back to it
-node scripts/devlog.mjs record --slug 2026-11-21 --url https://banksia.io/@ausbitbank/...
+node scripts/devlog.mjs record --slug 2026-12-01 \
+  --url https://banksia.io/@banksia-io/... \
+  --type devlog --account banksia-io
+```
+
+### Feature tour
+
+```sh
+# 1. Scaffold the tour context from a surface
+node scripts/devlog.mjs tour --surface blog --slug tour-blog
+
+# 2. Read the brief
+less .devlog/tour-blog/brief.md
+
+# 3. Edit .devlog/tour-blog/shots.json, then capture the steps
+node scripts/devlog.mjs shots --slug tour-blog
+
+# 4. Publish the images
+node scripts/devlog.mjs sync --slug tour-blog
+
+# 5. Scaffold the tour
+node scripts/devlog.mjs draft --slug tour-blog --type tour
+
+# 6. Write the real post in docs/blog/tour-blog.md
+
+# 7. Validate the tour budget and links
+node scripts/devlog.mjs check docs/blog/tour-blog.md --type tour --strict
+
+# 8. Package the screenshots. A tour gets a tour-* tag, never devlog-*
+node scripts/devlog.mjs package --slug tour-blog --type tour --amend --tag
+
+# 9. Record it
+node scripts/devlog.mjs record --slug tour-blog \
+  --url https://banksia.io/@banksia-io/... \
+  --type tour --account banksia-io
 ```
 
 `bun run devlog -- help` is equivalent. The working directory `.devlog/` is
@@ -67,20 +369,23 @@ ignored by git. The draft is **not** committed. Only
 
 ## Range selection
 
-Prefer tags over dates. After publishing a post, create a `devlog-*` tag:
+Prefer tags over dates. After publishing a range devlog, create a `devlog-*`
+tag:
 
 ```sh
-git tag devlog-2026-11-21
+git tag devlog-2026-12-01
 ```
 
 The next `collect` with no range uses the newest `devlog-*` tag and collects
-everything after it. That is the regular update workflow.
+everything after it. That is the regular update workflow. The tag belongs on
+the last commit that the post actually covers, not on a later screenshot or
+housekeeping commit. A feature tour must not use a `devlog-*` tag.
 
 Explicit ranges:
 
 ```sh
 # Date range, inclusive
-node scripts/devlog.mjs collect --since 2026-11-18 --until 2026-11-21
+node scripts/devlog.mjs collect --since 2026-11-27 --until 2026-12-01
 
 # Commit range
 node scripts/devlog.mjs collect --from 70c28f4 --to HEAD
@@ -89,27 +394,48 @@ node scripts/devlog.mjs collect --from 70c28f4 --to HEAD
 node scripts/devlog.mjs collect --last 3
 ```
 
-Date-only values are expanded to local midnight, which avoids git’s surprising
+Date-only values are expanded to local midnight, which avoids git's surprising
 date-only timezone parsing. The tool derives the diff base from the first
-commit’s parent, so `+insertions / −deletions` match the actual range.
+commit's parent, so `+insertions / −deletions` match the actual range.
 
 ## What `collect` produces
 
 | File | Use |
 | --- | --- |
 | `.devlog/<slug>/brief.md` | The human evidence pack. Read this first. |
-| `.devlog/<slug>/context.json` | Commits, files, surfaces, workstreams, issues, PRs, contributors, metrics. |
+| `.devlog/<slug>/context.json` | Commits, files, surfaces, workstreams, issues, PRs, contributors, metrics, scored sections. |
 | `.devlog/<slug>/meta.json` | Suggested title, 120-char description and tags. |
 | `.devlog/<slug>/shots.json` | Editable screenshot plan. |
 | `.devlog/<slug>/praise.md` | Ready-to-paste contributor paragraph. |
 | `docs/devlog-posts.json` | Published-post history and the previous-post link. |
 
+`draft` selects the **five highest-scoring sections** by default and puts the
+rest in **Also shipped**. Use `--sections blog,vault,platform` to name the main
+sections yourself, `--max-sections 3` for a quiet week, or `--all-sections` only
+for an exceptional round-up. The score is a hint, not an editor: broad surfaces
+such as `platform` can outrank a more interesting feature. If a selected section
+is still too big, that is the signal to split it into a feature tour.
+
+## What `tour` produces
+
+| File | Use |
+| --- | --- |
+| `.devlog/<slug>/brief.md` | Surface routes, workstreams, screenshot plan and writing rules. |
+| `.devlog/<slug>/tour.json` | Machine-readable surface context. |
+| `.devlog/<slug>/meta.json` | Title, description and tags. |
+| `.devlog/<slug>/shots.json` | Editable screenshot plan for the walkthrough. |
+
+`tour --surface <key>` uses the same `SURFACES` map as `collect`. If the
+surface has no screenshot recipes, add one to `SHOT_RECIPES` first. The tour
+draft reads `tour.json`, not `context.json`.
+
 ### Surfaces
 
-`collect` maps changed files and commit scopes to product surfaces: home,
-post, compose, search, communities, account, wallet, connections, delegations,
-witnesses, proposals, nodes, magi, markets, lightning, blocks and platform. A
-surface with no changed files is dropped.
+`collect` maps changed files and commit scopes to product surfaces: theme, home,
+post, compose, search, communities, account, join, moderation, blog, shop,
+vault, domains, wallet, connections, delegations, witnesses, proposals, nodes,
+magi, markets, lightning, blocks and platform. A surface with no changed files
+is dropped.
 
 For each surface the brief gives you:
 
@@ -118,6 +444,11 @@ For each surface the brief gives you:
 - the workstream documents it maps to;
 - the issues referenced by those commits;
 - candidate facts and a suggested screenshot set.
+
+When a new page or product surface becomes a regular part of the product, add
+it to `SURFACES` and `SECTIONS` before the next collection. A surface that is
+missing from the map is invisible to the tool and usually becomes a rushed,
+under-sourced section in the post.
 
 ### Workstreams
 
@@ -133,7 +464,7 @@ The tool reads GitHub issues and PRs created or closed/merged in the range,
 plus issue comments and PR reviews. It combines those with git commit authors,
 excludes `ausbitbank`, bots and deleted accounts, and ranks by contribution.
 `praise.md` contains a ready-to-paste sentence. Adjust the wording, but do not
-drop the handles. The long-tail section should name the people whose reports
+drop the handles. The thanks section should name the people whose reports
 changed the work, with issue ranges where possible.
 
 `--no-comments` skips the per-issue comment lookups. `--no-github` skips GitHub
@@ -147,20 +478,21 @@ sections. Perf comes from `docs/performance/latest.json`, with deltas against
 the first entry in `history.jsonl`.
 
 Use numbers selectively. One number per section is usually enough. The intro
-can carry the commit/file total and the test count.
+can carry the commit/file total and the test count; the title should not.
 
 ## Screenshots
 
 ### The plan
 
 `shots.json` is intentionally editable. Each entry selects a recipe and can
-override the route, alt text, caption, crop, actions or viewport.
+override the route, alt text, caption, crop, actions or viewport. A feature tour
+plan is generated by `tour`; a range plan is generated by `collect`.
 
 ```json
 {
-  "slug": "2026-11-21",
+  "slug": "2026-12-01",
   "baseUrl": "http://127.0.0.1:4173",
-  "output": "docs/screenshots/devlog/2026-11-21",
+  "output": "docs/screenshots/devlog/2026-12-01",
   "vars": {
     "account": "ausbitbank",
     "post": "@worldmappin/travel-digest-3105",
@@ -177,7 +509,9 @@ override the route, alt text, caption, crop, actions or viewport.
 
 `shots` starts `dist/spa` itself if nothing is listening on the base URL. Pass
 `--build` to rebuild first. Pass `--only home,wallet` to re-shoot one or two
-recipes. `--recipe` is not needed; edit `enabled` or use `--only`.
+recipes. `--recipe` is not needed; edit `enabled` or use `--only`. The default
+`account` variable is `ausbitbank` because it has the most useful demo data;
+that is a screenshot detail, not the publishing account.
 
 Capture behaviour:
 
@@ -186,7 +520,7 @@ Capture behaviour:
 - Runs a small action language: `clickRole`, `clickText`, `clickSelector`,
   `fill`, `type`, `scrollY`, `scrollToText`, `scrollToSelector`,
   `wheelSelector`, `waitMs`, `waitForText`, `press`.
-- Crops with Playwright’s `clip`, so ImageMagick is not required for capture.
+- Crops with Playwright's `clip`, so ImageMagick is not required for capture.
 - Writes `NN-<recipe>.png` plus `shots-results.json` and a contact sheet.
 - Records dimensions, bytes and SHA-256.
 
@@ -210,14 +544,22 @@ The goal is the feature, not the browser.
 - Prefer a 1280px-wide crop of a 1440px viewport. The 80px side margins are
   usually empty.
 
+### Screenshot count by format
+
+| Format | Images | Rule |
+| --- | --- | --- |
+| Range devlog | 3–8 | One or two per main section; no gallery. |
+| Feature tour | 5–8 | One per walkthrough step; a hero only if it adds. |
+
 ### Recipes
 
 `node scripts/devlog.mjs recipes` lists the built-in recipes. They cover the
 surfaces that existed at the time of writing: home, content browser, dashboard
-editor, widget library, post, composer, search, communities, account, wallet,
-wallet Lightning/Magi, connections, witnesses, witness analytics, proposals,
-proposal analytics, markets, internal market, HBD, nodes Magi, Magi contract,
-Lightning, block and mobile home.
+editor, widget library, post, quick look, composer, search, communities,
+account, join, moderation, blog, shop, vault, domains, wallet, wallet
+Lightning/Magi, connections, witnesses, witness analytics, proposals, proposal
+analytics, markets, internal market, HBD, nodes Magi, Magi contract, Lightning,
+block and mobile home.
 
 Add a recipe in `scripts/lib/devlog/config.mjs` when a new surface becomes
 important. Keep the default crop honest; the plan can override it per post.
@@ -226,37 +568,20 @@ important. Keep the default crop honest; the plan can override it per post.
 
 `draft` writes a scaffold with:
 
-- the title, date range, stats and short-version bullets;
-- one H2 per changed section, in the editorial order;
+- the title, date range, previous-post link, status placeholder and stats;
+- a five-item short version selected from the highest-scoring sections;
+- one H2 per primary section, in the editorial order;
 - the selected screenshots with alt text and captions;
-- a placeholder for each section’s prose;
-- an **Under the hood** line with workstream links;
+- a **Try it** route and an **Under the hood** line with at most two links;
+- an **Also shipped** list for the remaining sections;
 - the contributor paragraph and touched issues;
-- a “What’s next” placeholder and closing links.
+- a **What's next** placeholder and closing links.
+
+For a tour, `draft --type tour` writes the feature-tour scaffold instead: the
+short version, who it is for, how to get there, a step per screenshot, why it
+works this way, limits and status, and the workstream link.
 
 Then the agent replaces the placeholders. The scaffold is not the post.
-
-Suggested section rhythm:
-
-1. **Plain-English lead.** What can the reader do now that they could not do
-   before?
-2. **One concrete detail.** A number, a flow, a comparison or a small story.
-3. **Under the hood.** One or two sentences of implementation detail and the
-   workstream link.
-
-Use short paragraphs and bullets. Headings should be sentences a non-technical
-reader would understand. Avoid changelog voice (“implemented X”). Prefer
-“you can now…”, “the page shows…”, “the queue refuses…”.
-
-The intro should include:
-
-- the previous post link if there is one;
-- the range and the commit/file total;
-- the six-bullet short version;
-- a statement that screenshots are from the current build.
-
-The long tail should name external reporters and link the issue/PR numbers. The
-closing should thank them again and link the repository.
 
 ## Validation
 
@@ -266,22 +591,42 @@ closing should thank them again and link the repository.
 - missing local images;
 - missing workstream documents;
 - descriptions over 120 characters;
-- more than five tags;
-- missing contributor handles in the long-tail section (warning).
+- more than five tags.
 
 `--strict` also fails on leftover `<!-- DEVLOG: ... -->` comments, `TODO` and
-the draft’s `_Write the user-visible change…_` placeholder.
+the draft's `_Write the user-visible change…_` placeholder.
+
+Prefer running without `--strict` first; the quality warnings are the useful
+part:
+
+- word count outside the format budget;
+- too many H2 sections;
+- a paragraph over 110 words;
+- more than two links in an **Under the hood** line;
+- a title that leads with a commit count.
 
 The check does not prove the prose is good. Read it once for tone: does the
 first paragraph make sense to someone who has never used Hive? Does every
-technical claim have a link?
+technical claim have a link? Could a reader find the feature from the **Try it**
+line?
 
 ## Publishing
 
 `package` stages **only** the screenshot directory and commits it. It never
 commits `.devlog/` or `docs/blog/`. `--amend` folds the images into the current
-local commit; `--tag` creates `devlog-<slug>` for the next range; `--push` is
-explicit and pushes both the commit and the tag.
+local commit; `--tag` creates `devlog-<slug>` for a range devlog and
+`tour-<slug>` for a tour; `--push` is explicit and pushes both the commit and
+the tag.
+
+For a range devlog, `--tag` points the tag at the **range head** from
+`context.json`, not at the screenshot commit. If the post is published before
+the screenshots are committed, tagging `HEAD` would skip every code commit made
+in between on the next `collect`. Pass `--tag-target <commit>` only when the
+range head needs to be overridden. A tour is tagged at `HEAD` or not tagged.
+
+If an older `devlog-*` tag was placed on a screenshot commit, run the next
+`collect` with an explicit `--from <range-head>` once, or move the tag
+deliberately. Do not force-push a tag without checking who else uses it.
 
 Images resolve from the asset host, whose docroot mirrors the repository path:
 
@@ -292,7 +637,7 @@ https://files.banksia.io/docs/screenshots/devlog/<slug>/
 Upload them after capturing and before publishing:
 
 ```sh
-node scripts/devlog.mjs sync --slug 2026-11-21
+node scripts/devlog.mjs sync --slug 2026-12-01
 ```
 
 `sync` rsyncs the slug directory to `hurgenburgen` and then `HEAD`s every URL,
@@ -308,24 +653,27 @@ the move still validate.
 After proof-reading and posting:
 
 ```sh
-git tag devlog-2026-11-21
+git tag devlog-2026-12-01
 git push --tags
-node scripts/devlog.mjs record --slug 2026-11-21 \
-  --url https://banksia.io/@ausbitbank/128-commits-in-three-days-...
+node scripts/devlog.mjs record --slug 2026-12-01 \
+  --url https://banksia.io/@banksia-io/... \
+  --type devlog --account banksia-io
 ```
 
 `docs/devlog-posts.json` is the published-post history. `collect` reads the
-newest entry and puts a **Last time:** link into the draft, so the next update
-continues the series without anyone pasting the previous URL by hand. The tag
-is still the source of truth for the commit range; the JSON is the source of
-truth for the public URL.
+newest **devlog** entry and puts a **Last time:** link into the draft, so the
+next update continues the series without anyone pasting the previous URL by
+hand. `record` stores the range head as the entry's `commit` when the context
+still exists. The tag is still the source of truth for the commit range; the
+JSON is the source of truth for the public URL and the publishing account.
 
 ## Extending the tool
 
 Add a surface in `SURFACES` when a new page becomes a regular part of the
 product. Add its workstream IDs, route templates, file patterns and default
 recipes. Add a section in `SECTIONS` if it deserves its own H2. The order of
-`SECTIONS` is the order of the draft.
+`SECTIONS` is the editorial order; `draft` ranks by commit activity inside that
+order.
 
 Add a recipe in `SHOT_RECIPES` for a new screenshot. Use `{{account}}`,
 `{{post}}`, `{{block}}` and `{{search}}` for variables. Keep the default alt
@@ -337,24 +685,47 @@ The module layout:
 scripts/devlog.mjs                  CLI
 scripts/lib/devlog/config.mjs       surfaces, sections, recipes, limits
 scripts/lib/devlog/collect.mjs      git/GitHub/docs collection + brief
+scripts/lib/devlog/tour.mjs         feature-tour plan and draft
 scripts/lib/devlog/shots.mjs        Playwright capture, crop, manifest
 scripts/lib/devlog/draft.mjs        markdown scaffold
-scripts/lib/devlog/check.mjs        Hive limits and link checks
+scripts/lib/devlog/check.mjs        Hive limits, links and editorial budget
 scripts/lib/devlog/history.mjs      published-post history and previous links
 scripts/lib/devlog/package.mjs      screenshot commit/tag/push
 scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 ```
 
+## Pre-publish checklist
+
+- [ ] The title is an outcome, not a commit count.
+- [ ] The first two paragraphs explain the change to a non-Hive reader.
+- [ ] The status line is honest: live, preview or not yet deployed.
+- [ ] There are 3–5 main sections in a devlog or one feature in a tour.
+- [ ] Every section has a **Try it** route or click path.
+- [ ] **Under the hood** is one sentence and at most two links.
+- [ ] Small items are in **Also shipped**, not their own sections.
+- [ ] Every screenshot shows a distinct state and has specific alt text.
+- [ ] The contributors are named, with what their feedback changed.
+- [ ] **What's next** has no dates.
+- [ ] No leftover `<!-- DEVLOG: ... -->`, `TODO` or scaffold text.
+- [ ] `check --strict` passes.
+- [ ] The images are synced to `files.banksia.io`.
+- [ ] `record` has the right `type` and `account`.
+- [ ] A range devlog got a `devlog-*` tag on the **range head**; a tour did not
+      get a `devlog-*` tag.
+
 ## Copy-paste prompt for the next agent
 
-> Read `docs/DEVLOG.md`. Run `node scripts/devlog.mjs collect` for the range
-> since the last `devlog-*` tag (or use the dates the user gives). Read
-> `.devlog/<slug>/brief.md` and `context.json`. Review the proposed shots,
-> edit `shots.json` to keep only shots that show a distinct changed feature,
-> then run `shots`. Write the post in `docs/blog/<slug>.md` using the scaffold:
-> plain-English first, one **Under the hood** paragraph per section with the
-> workstream links, contributor thanks with handles, and the suggested
-> 120-character description. Replace every `<!-- DEVLOG: ... -->` placeholder.
-> Run `check --strict`, fix the warnings, then show the user the draft and the
-> image contact sheet. Do not commit the draft or push without explicit
-> permission.
+> Read `docs/DEVLOG.md`. Decide the format first: a range devlog for several
+> user-visible changes, or a feature tour for one feature that needs more than
+> ~350 words or two screenshots. For a range devlog, run
+> `node scripts/devlog.mjs collect` since the last `devlog-*` tag (or use the
+> dates the user gives). For a tour, run
+> `node scripts/devlog.mjs tour --surface <key>`. Read the brief and the
+> context. Review the proposed shots, edit `shots.json` to keep only shots that
+> show a distinct step, then run `shots` and `sync`. Write the post in
+> `docs/blog/<slug>.md` using the scaffold: plain-English first, one **Try it**
+> route and one short **Under the hood** line per section, contributor thanks
+> with handles, and the suggested 120-character description. Replace every
+> `<!-- DEVLOG: ... -->` placeholder. Run `check --strict`, fix the warnings,
+> then show the user the draft and the image contact sheet. Do not commit the
+> draft or push without explicit permission.
