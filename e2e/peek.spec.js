@@ -36,6 +36,55 @@ test('quick look opens the post without leaving the feed and closes cleanly', as
   await expect(page.locator('.post-card').first()).toBeVisible()
 })
 
+test('clicking outside the quick look dismisses it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const card = await gotoFeedWithCards(page)
+
+  await card.locator('.post-card__peek').click()
+  const peek = page.locator('.post-peek')
+  await expect(peek).toBeVisible({ timeout: 15000 })
+  await page.waitForTimeout(400)
+
+  // Pick a spot in the feed beside the sheet that no link or control owns, so
+  // the click can only be the "click outside" dismissal.
+  const point = await page.evaluate(() => {
+    const sheet = document.querySelector('.post-peek')
+    if (!sheet) return null
+    const left = Math.floor(sheet.getBoundingClientRect().left)
+    for (let x = left - 16; x > 8; x -= 16) {
+      for (let y = 200; y < window.innerHeight - 40; y += 20) {
+        const element = document.elementFromPoint(x, y)
+        if (!element) continue
+        if (element.closest('.post-peek, a[href], button, input, label, .q-header, .q-drawer')) continue
+        return { x, y }
+      }
+    }
+    return null
+  })
+  expect(point).not.toBeNull()
+
+  await page.mouse.click(point.x, point.y)
+  await expect(peek).toBeHidden({ timeout: 15000 })
+  expect(new URL(page.url()).searchParams.has('peek')).toBe(false)
+  await expect(page.locator('.post-card').first()).toBeVisible()
+})
+
+test('a feed link still navigates after an outside click', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const card = await gotoFeedWithCards(page)
+  const href = await card.locator('.post-card__title a').getAttribute('href')
+
+  await card.locator('.post-card__peek').click()
+  const peek = page.locator('.post-peek')
+  await expect(peek).toBeVisible({ timeout: 15000 })
+  await page.waitForTimeout(400)
+
+  await card.locator('.post-card__title a').click()
+  await expect(page).toHaveURL(new RegExp(href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))
+  await expect(page.locator('.post-page')).toBeVisible({ timeout: 30000 })
+  await expect(peek).toBeHidden({ timeout: 15000 })
+})
+
 test('browser Back closes the quick look and leaves the feed in place', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const card = await gotoFeedWithCards(page)

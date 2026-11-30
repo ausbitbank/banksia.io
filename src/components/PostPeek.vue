@@ -425,7 +425,9 @@ export default {
       requestId: 0,
       openedByPush: false,
       navigatingAway: false,
-      ready: false
+      ready: false,
+      // Whether the last press started on the peek's own surface.
+      pressOnPeek: false
     }
   },
   computed: {
@@ -516,7 +518,13 @@ export default {
     // A ?peek= deep link opens the store from the immediate route watcher
     // before the nonce watcher exists, so start that first read here.
     this.ready = true
+    document.addEventListener('pointerdown', this.onPressStart, true)
+    document.addEventListener('click', this.onOutsideClick)
     if (this.peek.open && !this.fullPost && !this.loading) this.loadPost()
+  },
+  beforeUnmount () {
+    document.removeEventListener('pointerdown', this.onPressStart, true)
+    document.removeEventListener('click', this.onOutsideClick)
   },
   watch: {
     'peek.open': {
@@ -592,6 +600,33 @@ export default {
     },
     onDialogModel (open) {
       if (!open) this.requestClose()
+    },
+    // The sheet is non-modal (seamless), so there is no Quasar backdrop to
+    // catch an outside click. Dismiss it from anywhere else on the page while
+    // leaving menus, other dialogs and the vote popup alone.
+    isPeekSurface (target) {
+      return target instanceof Element &&
+        Boolean(target.closest('.post-peek, .q-menu, .q-tooltip, .q-dialog'))
+    },
+    onPressStart (event) {
+      this.pressOnPeek = this.isPeekSurface(event.target)
+    },
+    onOutsideClick (event) {
+      const startedOnPeek = this.pressOnPeek
+      this.pressOnPeek = false
+      if (!this.peek.open || this.isMobile) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      // A press on the sheet can release after its control replaced itself
+      // (the vote control swaps the buttons for the weight composer), leaving
+      // the click on the page. Keep that press with the sheet. Keyboard
+      // activation has no press detail and is judged by its target alone.
+      if (startedOnPeek && event.detail !== 0) return
+      if (this.isPeekSurface(target)) return
+      // Links close the peek through the route watchers; calling back() here
+      // would race the navigation the link is already starting.
+      if (target.closest('a[href]')) return
+      this.requestClose()
     },
     ensureRoutePeek () {
       if (!this.peek.open) return
