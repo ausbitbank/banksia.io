@@ -1314,6 +1314,8 @@
 .blog-settings__css :deep(textarea) {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  max-height: 22rem;
+  overflow-y: auto;
 }
 
 .blog-settings__actions {
