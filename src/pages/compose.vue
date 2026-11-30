@@ -113,6 +113,38 @@
             <span>Editing a comment. Comments have no title or category.</span>
           </div>
 
+          <q-input
+            v-if="!isEditingComment && !isEditing"
+            v-model="permlinkInput"
+            class="compose-permlink"
+            outlined
+            dense
+            label="Post URL slug (optional)"
+            aria-label="Post URL slug"
+            maxlength="255"
+            :prefix="'@' + (loggedInUser || 'you') + '/'"
+            :placeholder="draft.permlink ? '' : resolvedPermlink"
+            :hint="permlinkHint"
+          >
+            <template #append>
+              <q-btn
+                v-if="draft.permlink"
+                flat
+                dense
+                round
+                icon="undo"
+                aria-label="Use the automatic slug"
+                title="Use the automatic slug"
+                @click="clearPermlink"
+              />
+            </template>
+          </q-input>
+          <div v-else-if="isEditing && !isEditingComment" class="compose-permlink-locked">
+            <q-icon name="link" size="15px" aria-hidden="true" />
+            <span class="compose-permlink-locked__url">@{{ draft.editing.author }}/{{ draft.editing.permlink }}</span>
+            <span class="compose-hint">The URL is fixed after publishing.</span>
+          </div>
+
           <div
             class="compose-editor-panes"
             :class="{
@@ -1906,6 +1938,37 @@
   font-weight: 600;
 }
 
+.compose-permlink {
+  margin-top: 0.35rem;
+}
+
+.compose-permlink :deep(.q-field__prefix) {
+  color: var(--c-text-faint);
+}
+
+.compose-permlink-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px dashed color-mix(in srgb, var(--c-link) 26%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-link) 4%, transparent);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+}
+
+.compose-permlink-locked .compose-hint {
+  margin: 0;
+}
+
+.compose-permlink-locked__url {
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
 .compose-comment-notice {
   display: flex;
   align-items: center;
@@ -3664,6 +3727,7 @@ import {
   removeDraftById,
   removeDraftHistory,
   restoreDraftSnapshot,
+  sanitizePostPermlink,
   serializeDraftExport,
   togglePinnedDraftId,
   upsertDraft,
@@ -4023,6 +4087,28 @@ export default {
     descriptionMax () {
       return DESCRIPTION_MAX
     },
+    permlinkInput: {
+      get () {
+        return this.draft ? this.draft.permlink : ''
+      },
+      set (value) {
+        if (!this.draft || this.isEditing) return
+        this.draft.permlink = sanitizePostPermlink(value)
+      }
+    },
+    /** The slug that will be published: custom, fixed edit, or auto from the title. */
+    resolvedPermlink () {
+      if (!this.draft) return ''
+      if (this.draft.editing) return this.draft.editing.permlink
+      return this.draft.permlink || createPostPermlink(this.draft.title)
+    },
+    permlinkHint () {
+      if (!this.draft) return ''
+      if (this.draft.permlink) {
+        return 'Custom URL. Clear the field to auto-generate one from the title.'
+      }
+      return 'Leave blank to auto-generate from the title. Lowercase letters, numbers and hyphens.'
+    },
     collectionTag () {
       return COLLECTION_TAG
     },
@@ -4345,6 +4431,12 @@ export default {
         },
         { label: 'AI disclosure', value: this.aiToolSummary }
       ]
+      if (!this.isEditingComment) {
+        rows.splice(2, 0, {
+          label: 'Post URL',
+          value: '@' + (draft.editing?.author || this.loggedInUser || 'you') + '/' + this.resolvedPermlink
+        })
+      }
       if (draft.countdown) rows.push({ label: 'Countdown', value: new Date(draft.countdown).toLocaleString() })
       if (draft.portfolio) rows.push({ label: 'Portfolio', value: 'Shown' })
       if (draft.collection) rows.push({ label: 'Collection', value: 'Flagged' })
@@ -4959,7 +5051,7 @@ export default {
       try {
         if (!info.enabled) throw new Error('Vault is not configured for this blog.')
         const vault = await this.ensureVaultUnlocked()
-        const permlink = this.draft.editing ? this.draft.editing.permlink : createPostPermlink(this.draft.title)
+        const permlink = this.resolvedPermlink
         const prepared = await prepareVaultPublish({
           account: this.loggedInUser,
           permlink,
@@ -6121,6 +6213,10 @@ export default {
       if (!this.draft) return
       this.draft.countdown = ''
     },
+    clearPermlink () {
+      if (!this.draft || this.isEditing) return
+      this.draft.permlink = ''
+    },
     clearUploads () {
       this.recentUploads = clearUploadHistory(LocalStorage, this.loggedInUser)
     },
@@ -6264,6 +6360,7 @@ export default {
       return JSON.stringify({
         title: draft.title,
         body: draft.body,
+        permlink: draft.permlink,
         description: draft.description,
         coverImage: draft.coverImage,
         tags: draft.tags,
@@ -6674,7 +6771,7 @@ export default {
       try {
         const editing = this.draft.editing
         const isCommentEdit = Boolean(editing && editing.parentAuthor)
-        const permlink = editing ? editing.permlink : createPostPermlink(this.draft.title)
+        const permlink = this.resolvedPermlink
         const alsoReblog = Boolean(!editing && this.postingToCommunity && this.draft.alsoReblog)
         const vaultDraft = normalizeVaultDraft(this.draft.vault)
         let body = this.draft.body

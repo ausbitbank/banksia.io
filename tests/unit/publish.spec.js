@@ -78,6 +78,23 @@ describe('post construction', () => {
     })
   })
 
+  it('uses the draft permlink when none is passed explicitly', () => {
+    const custom = { ...draft, permlink: 'my-chosen-slug' }
+    const operation = buildPostOperation({ username: 'alice', draft: custom })
+    expect(operation[1].permlink).toBe('my-chosen-slug')
+    expect(operation[1].comment_options.permlink).toBe('my-chosen-slug')
+
+    const checked = publishChecklist(custom, { username: 'alice' })
+    expect(checked.find(item => item.id === 'permlink')).toMatchObject({
+      status: 'ok',
+      detail: '@alice/my-chosen-slug'
+    })
+
+    const auto = publishChecklist(draft, { username: 'alice' })
+    expect(auto.find(item => item.id === 'permlink').status).toBe('ok')
+    expect(auto.find(item => item.id === 'permlink').detail).toContain('Generated')
+  })
+
   it('marks a community post for a same-transaction blog reblog', () => {
     const reblogged = postQueueItem({
       username: 'alice',

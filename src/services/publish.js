@@ -21,6 +21,7 @@ import {
   normalizeCoverImage,
   normalizeCrossPost,
   normalizeDescription,
+  normalizePostPermlink,
   normalizeRewards,
   normalizeTag,
   normalizeTags,
@@ -339,8 +340,8 @@ export function buildPostOperation ({ username, draft, permlink, now = new Date(
     throw new Error('The comment parent permlink is not valid.')
   }
 
-  const postPermlink = String(permlink || '').trim() || createPostPermlink(draft && draft.title, now)
-  if (!/^[a-z0-9][a-z0-9-]{0,254}$/.test(postPermlink)) throw new Error('The post permlink is not valid.')
+  const postPermlink = String(permlink || (draft && draft.permlink) || '').trim() || createPostPermlink(draft && draft.title, now)
+  if (!PERMLINK_RE.test(postPermlink)) throw new Error('The post permlink is not valid.')
 
   // Merge onto the original metadata so an edit does not silently drop keys a
   // different client wrote (images, description, app-specific data). Keys this
@@ -485,6 +486,21 @@ export function publishChecklist (draft, { username = null, imageHealth = null }
       items.push(checklistItem('title', 'Title', 'warn', 'Long titles are truncated on cards and search results.'))
     } else {
       items.push(checklistItem('title', 'Title', 'ok', title))
+    }
+  }
+
+  if (!isCommentEdit) {
+    const editingPermlink = source.editing && source.editing.permlink
+    const chosenPermlink = editingPermlink || normalizePostPermlink(source.permlink)
+    const author = user || (source.editing && source.editing.author) || 'you'
+    if (editingPermlink) {
+      items.push(checklistItem('permlink', 'Post URL', 'ok', 'Fixed when editing: @' + author + '/' + chosenPermlink))
+    } else if (!chosenPermlink) {
+      items.push(checklistItem('permlink', 'Post URL', 'ok', 'Generated from the title with a timestamp for uniqueness.'))
+    } else if (!PERMLINK_RE.test(chosenPermlink)) {
+      items.push(checklistItem('permlink', 'Post URL', 'error', 'Use lowercase letters, numbers and hyphens only.'))
+    } else {
+      items.push(checklistItem('permlink', 'Post URL', 'ok', '@' + author + '/' + chosenPermlink))
     }
   }
 

@@ -27,6 +27,7 @@ import {
   removeDraftById,
   removeDraftHistory,
   restoreDraftSnapshot,
+  sanitizePostPermlink,
   serializeDraftExport,
   sortDrafts,
   togglePinnedDraftId,
@@ -189,12 +190,14 @@ describe('draft ownership selection', () => {
       owner: 'alice',
       title: 'Existing post',
       body: 'Body',
+      permlink: 'custom-slug',
       editing: { author: 'alice', permlink: 'existing', parentAuthor: '', parentPermlink: 'hive-1' },
       archivedAt: 123
     }, 1000)
     const copy = duplicateDraftAsNew(source, 'alice', 5000)
     expect(copy.id).not.toBe('edit-1')
     expect(copy.editing).toBeNull()
+    expect(copy.permlink).toBe('')
     expect(copy.archivedAt).toBeNull()
     expect(copy.title).toBe('Existing post')
     expect(copy.body).toBe('Body')
@@ -361,6 +364,20 @@ describe('draft length guidance', () => {
     expect(draft.community).toBe('bad-tag')
     expect(draft.beneficiaries).toEqual([])
     expect(draft.editing).toBeNull()
+  })
+
+  it('keeps a valid custom permlink and drops an invalid one', () => {
+    expect(normalizeDraft({ permlink: 'My-Custom-Slug' }, 1000).permlink).toBe('my-custom-slug')
+    expect(normalizeDraft({ permlink: 'not a slug!' }, 1000).permlink).toBe('')
+    expect(normalizeDraft({ permlink: '-leading-dash' }, 1000).permlink).toBe('')
+    expect(createDraft({ title: 'T', body: 'B' }, 1000).permlink).toBe('')
+  })
+
+  it('sanitises a typed slug into Hive characters', () => {
+    expect(sanitizePostPermlink('Héllo, World!')).toBe('hello-world')
+    expect(sanitizePostPermlink('My  Post')).toBe('my-post')
+    expect(sanitizePostPermlink('already-valid')).toBe('already-valid')
+    expect(sanitizePostPermlink('keep-trailing-')).toBe('keep-trailing-')
   })
 
   it('keeps edit state for the owner only', () => {

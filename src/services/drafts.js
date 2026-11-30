@@ -151,6 +151,32 @@ export function normalizeBeneficiaries (list) {
   return out
 }
 
+export const POST_PERMLINK_RE = /^[a-z0-9][a-z0-9-]{0,254}$/
+
+/**
+ * Coerce a typed slug into the characters Hive accepts. A trailing dash the
+ * author typed is kept so "my-post" does not drop the word separator; a dash
+ * produced by punctuation at the end is trimmed.
+ */
+export function sanitizePostPermlink (value) {
+  const text = cleanString(value, 255)
+  const keepTrailingDash = text.trimEnd().endsWith('-')
+  const slug = text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036F]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return keepTrailingDash && slug ? slug + '-' : slug
+}
+
+/** A stored permlink is either valid or empty; empty means auto-generate. */
+export function normalizePostPermlink (value) {
+  const text = cleanString(value, 255).trim().toLowerCase()
+  return POST_PERMLINK_RE.test(text) ? text : ''
+}
+
 export function normalizeCrossPost (value) {
   if (!value || typeof value !== 'object') return null
   const author = cleanString(value.author, 16).trim().toLowerCase()
@@ -220,6 +246,8 @@ export function normalizeDraft (raw, now = Date.now()) {
     owner: typeof source.owner === 'string' && ACCOUNT_RE.test(source.owner) ? source.owner : null,
     title: cleanString(source.title, MAX_TITLE_CHARS),
     body: cleanString(source.body, MAX_BODY_BYTES * 2),
+    // Empty means "generate from the title at publish time".
+    permlink: normalizePostPermlink(source.permlink),
     description: normalizeDescription(source.description),
     coverImage: normalizeCoverImage(source.coverImage),
     tags: normalizeTags(source.tags),
@@ -262,6 +290,8 @@ export function duplicateDraftAsNew (draft, owner, now = Date.now()) {
     id: undefined,
     owner: owner || null,
     editing: null,
+    // A duplicate gets its own auto-generated slug unless the author sets one.
+    permlink: '',
     archivedAt: null,
     createdAt: now,
     updatedAt: now
@@ -385,6 +415,7 @@ function snapshotFields (draft) {
   return {
     title: draft.title,
     body: draft.body,
+    permlink: draft.permlink,
     description: draft.description,
     coverImage: draft.coverImage,
     tags: draft.tags,
