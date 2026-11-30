@@ -63,7 +63,11 @@ export async function openHiveAuthLogin (page) {
   await page.goto('/')
   await waitForApp(page)
   await page.locator('.account-trigger').click()
-  await page.locator('.login-username input').fill('ausbitbank')
-  await page.locator('.login-username input').press('Enter')
-  await page.getByRole('button', { name: 'HiveAuth' }).click()
+  const input = page.locator('.login-username input')
+  await input.fill('ausbitbank')
+  await input.press('Enter')
+  // The username lookup opens a suggestion menu that can cover the login
+  // methods. Activate HiveAuth from the keyboard so the overlay cannot
+  // intercept the click; focusing the button also dismisses the menu.
+  await page.getByRole('button', { name: 'HiveAuth' }).press('Enter')
 }
