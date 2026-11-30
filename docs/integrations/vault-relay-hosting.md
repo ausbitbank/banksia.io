@@ -4,6 +4,10 @@ Status: **design and operator automation notes.** The self-hosted relay exists a
 <https://github.com/ausbitbank/banksia-vault-relay>. This document is the path
 from that open-source service to a tight, paid, managed relay offering.
 
+**Base protocol:** [`vault-protocol.md`](vault-protocol.md)
+**App-side companion:** [`vault-relay.md`](vault-relay.md)
+**Relay protocol:** <https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/PROTOCOL-RELAY.md>
+
 ## What already exists
 
 The open-source relay is not a prototype. It already provides:

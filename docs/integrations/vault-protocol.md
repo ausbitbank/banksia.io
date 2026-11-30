@@ -4,7 +4,10 @@
 pre-encryption compression, 2026-11-29.** The protocol is implemented,
 unit-tested, browser-tested and live-smoked in this repository. Relay/delegation
 is an optional companion extension (`banksia.vault.relay@1`, see
-[`vault-relay.md`](vault-relay.md)) and is not required by the base reader.
+[`vault-relay.md`](vault-relay.md), the
+[relay repository protocol](https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/PROTOCOL-RELAY.md)
+and the [hosting design](vault-relay-hosting.md)) and is not required by the
+base reader.
 Compression is additive (`comp: "gzip"`, `cbytes`) and keeps `v: 1`; see §9.5.1.
 Encrypted media, multi-tier and claim codes remain reserved; see §15. A
 security-audit checklist is in §17 and a frontend implementation checklist is in

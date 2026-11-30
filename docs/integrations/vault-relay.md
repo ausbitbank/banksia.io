@@ -3,6 +3,7 @@
 Status: **companion integration for the optional W90 relay.** The base
 `banksia.vault@1` protocol and self-sovereign issuer path are unchanged.
 
+**Base protocol:** [`vault-protocol.md`](vault-protocol.md)
 **Relay repository:** <https://github.com/ausbitbank/banksia-vault-relay>
 **Operator guide:** <https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/OPERATIONS.md>
 **Protocol:** <https://github.com/ausbitbank/banksia-vault-relay/blob/main/docs/PROTOCOL-RELAY.md>
