@@ -32,6 +32,7 @@ export const PRERENDER_ROUTES = [
   '/hbdstabilizer',
   '/compose',
   '/search',
+  '/domains',
   '/lightning',
   '/appearance',
   '/themes',

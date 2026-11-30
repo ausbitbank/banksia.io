@@ -11,7 +11,7 @@ import { BLOG_APEX_URL } from 'src/config/blog'
 import { fetchAccount, fetchAccountPosts, fetchPostContent, fetchRankedPosts } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { claimBlog, defaultBlogBlocks, readBlogSettings, updateBlog } from 'src/services/blogSettings'
-import { apexAccountUrl, blogBaseUrl, blogSettingsUrl, encodeBlogLabel, resolveBlogHost } from 'src/services/blogHost'
+import { apexAccountUrl, blogBaseUrl, blogSettingsUrl, encodeBlogLabel, resolveAppBlogHost } from 'src/services/blogHost'
 import { isBlogPost, sortBlogPosts } from 'src/services/blogPosts'
 import { isBlogPostVisible } from 'src/services/blogVisibility'
 import { readAccountTheme } from 'src/themes/account'
@@ -139,6 +139,8 @@ export const useBlogStore = defineStore('blog', {
     initialized: false,
     host: '',
     label: '',
+    custom: false,
+    customStatus: '',
     accountName: '',
     account: null,
     settings: null,
@@ -160,14 +162,18 @@ export const useBlogStore = defineStore('blog', {
   getters: {
     isBlog: (state) => Boolean(state.accountName),
     hostLabel: (state) => {
+      if (state.custom && state.host) return state.host
       const label = encodeBlogLabel(state.accountName)
       return label ? label + '.banksia.io' : ''
     },
-    baseUrl: (state) => blogBaseUrl(state.accountName),
+    baseUrl: (state) => (state.custom && state.host ? 'https://' + state.host : blogBaseUrl(state.accountName)),
     settingsUrl: (state) => blogSettingsUrl(state.accountName),
     apexAccountUrl: (state) => apexAccountUrl(state.accountName),
     apexUrl: () => BLOG_APEX_URL,
-    rssUrl: (state) => (state.accountName ? blogBaseUrl(state.accountName) + '/rss.xml' : ''),
+    rssUrl: (state) => {
+      const base = state.custom && state.host ? 'https://' + state.host : blogBaseUrl(state.accountName)
+      return state.accountName ? base + '/rss.xml' : ''
+    },
     profile (state) {
       return profileFromAccount(state.account)
     },
@@ -373,7 +379,7 @@ export const useBlogStore = defineStore('blog', {
     },
 
     init (hostname) {
-      const resolved = resolveBlogHost(hostname)
+      const resolved = resolveAppBlogHost(hostname)
       if (resolved.mode !== 'blog' || !resolved.account) {
         this.error = 'This host is not a Banksia blog.'
         return Promise.resolve(false)
@@ -384,6 +390,8 @@ export const useBlogStore = defineStore('blog', {
       this.reset()
       this.host = resolved.host
       this.label = resolved.label
+      this.custom = resolved.custom === true
+      this.customStatus = resolved.custom ? (resolved.status || 'active') : ''
       this.accountName = resolved.account
       this.initialized = true
       return this.load()
@@ -393,6 +401,8 @@ export const useBlogStore = defineStore('blog', {
       this.initialized = false
       this.host = ''
       this.label = ''
+      this.custom = false
+      this.customStatus = ''
       this.accountName = ''
       this.account = null
       this.settings = null

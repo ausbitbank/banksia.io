@@ -294,6 +294,29 @@ sequence.
   screen shows `@account`, the amount, the recurrence and the total.
 - A crafted blog/subscribe link cannot redirect the payment to another account:
   the product author is the recipient and must equal the requested blog.
+- The single-IP edge uses HAProxy only for TLS SNI routing. Known hosts stay on
+  nginx with their existing certificates; only unknown customer SNI reaches
+  Caddy. HAProxy does not terminate TLS or inspect content.
+- A custom domain is attached only when the blog's on-chain `customDomain`
+  declaration, DNS control (CNAME to the ingress or matching A/AAAA records,
+  plus `_banksia.<host>` TXT `banksia-verify=<account>`) and a payment from the
+  blog account agree. The TXT proof binds the hostname to one Hive account; the
+  routing record alone would let another account squat the same hostname. The
+  control plane never trusts the on-chain field alone.
+- The custom-domain control plane stores only public chain data, the hostname,
+  account and payment references. It holds no Hive key and never signs.
+- Caddy's on-demand TLS `ask` endpoint is loopback-only and denies unknown,
+  pending and released hostnames. nginx exposes only the claim/status API on the
+  apex; a custom-domain vhost returns 404 for `/api/domains`.
+- A custom-domain vhost must send HSTS **without** `includeSubDomains` or
+  `preload`. Reusing the apex policy would pin the customer's whole domain and
+  cannot be undone quickly.
+- The app never registers a service worker on a custom domain and unregisters an
+  existing one. This makes suspension effective for returning visitors and
+  prevents stale Banksia content surviving a domain transfer.
+- The custom-domain vhost sets `X-Banksia-Custom-Domain: 1`. If the claim
+  registry is unavailable, the metadata service returns a 503 page instead of
+  falling through to the explorer shell.
 
 ### Revocation and limits
 

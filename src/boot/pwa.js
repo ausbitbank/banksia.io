@@ -8,6 +8,7 @@ import {
   setOnlineStatus
 } from 'src/services/connectivity'
 import { isUpdateAvailable, requestSkipWaiting } from 'src/services/swUpdates'
+import { readInjectedBlogTenant } from 'src/services/blogHost'
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000
 
@@ -62,6 +63,18 @@ export default defineBoot(({ app }) => {
   })
 
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
+
+  // A custom domain belongs to the customer. Never install a Banksia service
+  // worker there: it would keep serving cached content after suspension and
+  // would survive the domain changing hands. Unregister any worker left by an
+  // earlier deployment.
+  const injected = readInjectedBlogTenant()
+  if (injected && injected.custom) {
+    navigator.serviceWorker.getRegistrations()
+      .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))
+      .catch(() => {})
+    return
+  }
 
   let promptedWorker = null
   let updateCheckAt = 0

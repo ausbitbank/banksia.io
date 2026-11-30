@@ -1,0 +1,25 @@
+# Hostnames that must remain on nginx.
+#
+# Exact matches only. `*.banksia.io` is handled separately by the HAProxy
+# `.banksia.io` suffix rule, so free blog subdomains do not need an entry here.
+#
+# Add every new non-customer hostname before pointing it at this machine.
+# Never add a customer custom domain here.
+
+banksia.io
+www.banksia.io
+domains.banksia.io
+# Some clients put the origin IP in SNI; keep it on nginx.
+185.130.44.77
+hive.ausbit.dev
+ausbit.dev
+www.ausbit.dev
+api.ausbit.dev
+arty.ausbit.dev
+files.ausbit.dev
+pc.ausbit.dev
+relay.ausbit.dev
+relay.banksia.io
+files.banksia.io
+litloot.com.au
+os.ausbit.dev

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   blogAccountFromHost,
   blogBaseUrl,
@@ -12,6 +12,8 @@ import {
   isReservedBlogLabel,
   isValidHiveAccountName,
   normalizeHostname,
+  readInjectedBlogTenant,
+  resolveAppBlogHost,
   resolveBlogHost
 } from '../../src/services/blogHost'
 
@@ -122,5 +124,44 @@ describe('blog URLs', () => {
   it('builds the apex settings URL', () => {
     expect(blogSettingsUrl('alice')).toBe('https://banksia.io/settings/blog?account=alice')
     expect(blogSettingsUrl('')).toBe('https://banksia.io/settings/blog')
+  })
+})
+
+describe('custom-domain runtime resolution', () => {
+  afterEach(() => {
+    document.head.innerHTML = ''
+  })
+
+  it('uses the server-injected tenant only for the matching custom host', () => {
+    document.head.innerHTML = [
+      '<meta name="banksia-blog-account" content="alice">',
+      '<meta name="banksia-blog-host" content="blog.alice.example">',
+      '<meta name="banksia-blog-status" content="degraded">',
+      '<meta name="banksia-custom-domain" content="1">'
+    ].join('')
+
+    expect(readInjectedBlogTenant()).toMatchObject({
+      account: 'alice',
+      host: 'blog.alice.example',
+      status: 'degraded',
+      custom: true
+    })
+    expect(resolveBlogHost('blog.alice.example').mode).toBe('apex')
+    expect(resolveAppBlogHost('blog.alice.example')).toMatchObject({
+      mode: 'blog',
+      account: 'alice',
+      custom: true,
+      status: 'degraded'
+    })
+    expect(resolveAppBlogHost('other.example').mode).toBe('apex')
+  })
+
+  it('does not trust an injected tenant without the custom-domain marker', () => {
+    document.head.innerHTML = [
+      '<meta name="banksia-blog-account" content="alice">',
+      '<meta name="banksia-blog-host" content="blog.alice.example">'
+    ].join('')
+    expect(readInjectedBlogTenant().custom).toBe(false)
+    expect(resolveAppBlogHost('blog.alice.example').mode).toBe('apex')
   })
 })

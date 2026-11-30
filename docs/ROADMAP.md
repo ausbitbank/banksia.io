@@ -284,7 +284,7 @@ principles that constrain it. Delivered work and its verification records live i
   with “access update” and “private key”. No signing or payment logic changed.
   Verified locally; not deployed. See
   [`docs/workstreams/W135-blog-link-share-polish.md`](workstreams/W135-blog-link-share-polish.md).
-- The next free workstream number is **W136**. **W90** remains the separate
+- The next free workstream number is **W138**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
@@ -442,9 +442,12 @@ Record: [`W82`](workstreams/W82-account-creation.md).
 The free account blog at `<account>.banksia.io` is deployed for public
 previews, and the claim flow is verified. Remaining work:
 
-- Custom domains via Cloudflare for SaaS custom hostnames, with a verification
-  UI. Keep custom-domain blogs read-only for signing and premium reads on the
-  apex.
+- ~~Custom domains via Cloudflare for SaaS custom hostnames, with a verification
+  UI.~~ Delivered without Cloudflare in
+  [`W137`](workstreams/W137-custom-domains.md): HAProxy SNI split + Caddy
+  on-demand TLS, a hostname/entitlement control plane, `/domains`, apex
+  A/AAAA support and a monthly `@banksia-io` HBD product. Keep custom-domain
+  blogs read-only for signing and premium reads on the apex.
 - Canonical policy for the duplicate: the apex
   `banksia.io/@author/permlink` page still canonicalizes to itself, so a
   claimed blog post exists at two URLs. Decide whether the apex post should

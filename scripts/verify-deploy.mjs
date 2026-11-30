@@ -81,7 +81,10 @@ async function routeCheck (baseUrl) {
         }
       }
       if (response.status >= 400) {
-        problems.push(route + ' returned HTTP ' + response.status)
+        const hint = response.status === 404
+          ? ' (the live nginx vhost may be stale; run scripts/apply-nginx-vhost-remote.sh)'
+          : ''
+        problems.push(route + ' returned HTTP ' + response.status + hint)
       }
     } catch (error) {
       const message = String(error?.message || error)

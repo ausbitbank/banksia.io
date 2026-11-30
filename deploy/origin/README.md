@@ -8,6 +8,8 @@ metadata from the Hive chain for:
 - blog hosts on `*.banksia.io`: page HTML, `/rss.xml`, `/rss`, `/sitemap.xml`
   and `/robots.txt`;
 - blog product pages and Hive Open Market `Product`/`Offer` JSON-LD;
+- custom-domain HTML (resolved from `domains.json`), including the suspended
+  and pending pages;
 - CSP reports on `/csp-report`.
 
 The SPA still renders in the browser. Crawlers and link unfurlers do not run
@@ -21,6 +23,7 @@ canonical and JSON-LD before Vue mounts.
 | `metadata-core.mjs` | Routing, Hive RPC, HTML rewriting, RSS/sitemap/robots and the in-memory cache. Runtime-neutral and unit-tested. |
 | `metadata-server.mjs` | Node HTTP wrapper, reads `/var/www/banksia.io/index.html`, exposes `/health`. Source here; the image uses the bundle from `scripts/deploy-metadata.sh`. |
 | `Dockerfile` | `node:24-bookworm-slim`, non-root user, healthcheck. Expects the bundle, not the source. |
+| `../custom-domains/store.mjs` | Read-only host resolver over `CUSTOM_DOMAIN_STORE` (default `/var/lib/banksia-custom-domains/domains.json`). |
 
 nginx side:
 
@@ -61,7 +64,8 @@ sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Docker publishes the service on `127.0.0.1:8790` only; the process listens on
-`0.0.0.0` inside the container. It mounts `/var/www/banksia.io` read-only and has
+`0.0.0.0` inside the container. It mounts `/var/www/banksia.io` and
+`~/banksia-custom-domains/data` read-only and has
 `--restart unless-stopped`, so it survives a reboot without a systemd unit or
 additional sudo rights.
 

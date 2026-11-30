@@ -5,8 +5,8 @@
   "cls": 0.1,
   "routes": {
     "/": {
-      "jsKb": 342,
-      "routeJsKb": 202,
+      "jsKb": 343,
+      "routeJsKb": 203,
       "totalKb": 580,
       "lcpMs": 2500
     },
@@ -18,7 +18,7 @@
     },
     "/b/1": {
       "jsKb": 289,
-      "routeJsKb": 148,
+      "routeJsKb": 149,
       "totalKb": 540,
       "lcpMs": 2500
     },
@@ -35,8 +35,8 @@
       "lcpMs": 3500
     },
     "/market": {
-      "jsKb": 282,
-      "routeJsKb": 141,
+      "jsKb": 283,
+      "routeJsKb": 142,
       "totalKb": 520,
       "lcpMs": 2000
     },
@@ -48,7 +48,7 @@
     },
     "/search?q=hive": {
       "jsKb": 288,
-      "routeJsKb": 146,
+      "routeJsKb": 148,
       "totalKb": 520,
       "lcpMs": 2000
     }

@@ -1,0 +1,666 @@
+// Custom-domain entitlement service.
+//
+// The service owns the claim lifecycle. It is deliberately boring: poll the
+// seller's public Hive history, verify DNS, read the owner's on-chain
+// declaration, and update one JSON document. Caddy and the metadata service
+// consume that document; neither talks to Hive or the store directly.
+
+import { promises as dns } from 'node:dns'
+import {
+  CUSTOM_DOMAIN_SELLER,
+  CUSTOM_DOMAIN_STATUS
+} from '../../src/config/customDomains.js'
+import {
+  customDomainAccess,
+  customDomainClaimView,
+  customDomainDnsInstructions,
+  customDomainDnsMatches,
+  customDomainLifecycle,
+  normalizeCustomHost,
+  parseCustomDomainProduct,
+  parseCustomDomainProductRef
+} from '../../src/services/customDomains.js'
+import { isValidHiveAccountName } from '../../src/services/blogHost.js'
+import { readBlogSettings } from '../../src/services/blogSettings.js'
+import {
+  applyCustomDomainPayment,
+  newCustomDomainClaim,
+  parseCustomDomainPaymentRow,
+  refreshCustomDomainClaim,
+  releaseCustomDomainClaim,
+  remember
+} from './lib.mjs'
+
+export class CustomDomainServiceError extends Error {
+  constructor (status, code, message) {
+    super(message)
+    this.name = 'CustomDomainServiceError'
+    this.status = status
+    this.code = code
+  }
+}
+
+function normaliseAccount (value) {
+  return String(value || '').trim().replace(/^@/, '').toLowerCase()
+}
+
+function timeMs (value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  const text = String(value || '').trim()
+  if (!text) return 0
+  const parsed = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+async function mapLimit (items, limit, fn) {
+  const list = Array.isArray(items) ? items : []
+  if (!list.length) return []
+  const results = new Array(list.length)
+  let next = 0
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, list.length)) }, async () => {
+    while (true) {
+      const index = next++
+      if (index >= list.length) return
+      results[index] = await fn(list[index], index)
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
+function withTimeout (promise, timeoutMs, label) {
+  if (!timeoutMs) return promise
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label + ' timed out')), timeoutMs)
+    promise.then(
+      value => { clearTimeout(timer); resolve(value) },
+      error => { clearTimeout(timer); reject(error) }
+    )
+  })
+}
+
+/** Direct DNS resolver. No third-party DNS API is involved. */
+export function createDnsResolver ({ timeoutMs = 5000 } = {}) {
+  async function safeResolve (fn, host) {
+    try {
+      const value = await withTimeout(fn(host), timeoutMs, 'DNS lookup')
+      return Array.isArray(value) ? value : []
+    } catch {
+      return []
+    }
+  }
+
+  async function safeResolveTxt (host) {
+    try {
+      const rows = await withTimeout(dns.resolveTxt(host), timeoutMs, 'DNS TXT lookup')
+      return (Array.isArray(rows) ? rows : [])
+        .map(parts => (Array.isArray(parts) ? parts.join('') : String(parts || '')))
+        .filter(Boolean)
+    } catch {
+      return []
+    }
+  }
+
+  return async function resolveDns (host) {
+    const name = String(host || '').trim()
+    if (!name) return { cname: [], ipv4: [], ipv6: [], txt: [] }
+    const [cname, ipv4, ipv6, txt] = await Promise.all([
+      safeResolve(dns.resolveCname.bind(dns), name),
+      safeResolve(dns.resolve4.bind(dns), name),
+      safeResolve(dns.resolve6.bind(dns), name),
+      safeResolveTxt('_banksia.' + name)
+    ])
+    return { cname, ipv4, ipv6, txt }
+  }
+}
+
+function defaultLogger (level = 'info') {
+  const order = { debug: 10, info: 20, warn: 30, error: 40 }
+  const min = order[level] || order.info
+  const emit = (name, line) => {
+    if ((order[name] || 20) < min) return
+    const payload = typeof line === 'string' ? { message: line } : line
+    console.log(JSON.stringify({ type: 'custom-domain-' + name, at: new Date().toISOString(), ...payload }))
+  }
+  return {
+    debug: line => emit('debug', line),
+    info: line => emit('info', line),
+    warn: line => emit('warn', line),
+    error: line => emit('error', line)
+  }
+}
+
+/**
+ * @param {object} options
+ * @param {object} options.store createStore() result
+ * @param {object} options.hive createHiveClient() result
+ * @param {Function} [options.resolveDns]
+ * @param {object} options.config createConfig() result
+ * @param {Function} [options.now]
+ * @param {object} [options.logger]
+ */
+export function createCustomDomainService ({
+  store,
+  hive,
+  resolveDns,
+  config,
+  now = () => Date.now(),
+  logger = defaultLogger(config && config.logLevel)
+} = {}) {
+  if (!store) throw new Error('A custom-domain store is required')
+  if (!hive) throw new Error('A Hive client is required')
+  if (!config) throw new Error('Custom-domain config is required')
+  const lookupDns = resolveDns || createDnsResolver({ timeoutMs: config.dnsTimeoutMs })
+
+  const productCache = new Map()
+  let ticking = null
+
+  function lifecycleOptions () {
+    return {
+      graceHours: config.graceHours,
+      cutoffDays: config.cutoffDays,
+      retainDays: config.retainDays
+    }
+  }
+
+  function view (claim, at = now()) {
+    const value = customDomainClaimView(claim, at, lifecycleOptions())
+    if (!value) return null
+    return {
+      ...value,
+      dns: customDomainDnsInstructions(claim.host, {
+        account: claim.account,
+        cnameTarget: config.cnameTarget,
+        ingressIpv4: config.ingressIpv4,
+        ingressIpv6: config.ingressIpv6
+      })
+    }
+  }
+
+  function publicConfig () {
+    return {
+      v: 1,
+      seller: config.seller,
+      product: config.productRef,
+      products: [
+        { id: 'monthly', label: 'Monthly', product: config.productRef, oneTime: false },
+        { id: 'annual', label: 'Annual', product: config.annualProductRef, oneTime: true }
+      ],
+      cnameTarget: config.cnameTarget,
+      ingressIpv4: config.ingressIpv4,
+      ingressIpv6: config.ingressIpv6,
+      recurrenceHours: config.recurrenceHours,
+      executions: config.executions,
+      graceHours: config.graceHours,
+      cutoffDays: config.cutoffDays,
+      retainDays: config.retainDays,
+      maxHostsPerAccount: config.maxHostsPerAccount
+    }
+  }
+
+  async function loadProduct (productRef = config.productRef, { force = false } = {}) {
+    const refKey = String(productRef || config.productRef).toLowerCase()
+    const at = now()
+    const cached = productCache.get(refKey)
+    if (!force && cached && at < cached.until) return cached.value
+    const ref = parseCustomDomainProductRef(refKey)
+    if (!ref) {
+      productCache.set(refKey, { value: null, until: at + config.productTtlMs })
+      return null
+    }
+    try {
+      const post = await hive.fetchPost(ref.author, ref.permlink)
+      const plan = parseCustomDomainProduct(post)
+      const value = plan && plan.author === config.seller ? plan : null
+      if (!value) logger.warn({ message: 'custom-domain product is missing or invalid', product: refKey })
+      productCache.set(refKey, { value, until: at + config.productTtlMs })
+      return value
+    } catch (error) {
+      logger.warn({ message: 'custom-domain product read failed', product: refKey, error: error && error.message })
+      productCache.set(refKey, { value: null, until: at + Math.min(config.productTtlMs, 60_000) })
+      return null
+    }
+  }
+
+  async function checkDns (host, account) {
+    try {
+      const answer = await lookupDns(host)
+      const match = customDomainDnsMatches(answer, {
+        account,
+        cnameTarget: config.cnameTarget,
+        ingressIpv4: config.ingressIpv4,
+        ingressIpv6: config.ingressIpv6
+      })
+      return {
+        cname: answer.cname || [],
+        ipv4: answer.ipv4 || [],
+        ipv6: answer.ipv6 || [],
+        txt: answer.txt || [],
+        ...match,
+        error: match.ok
+          ? ''
+          : match.routeOk
+            ? 'The _banksia TXT record does not prove this Hive account owns the hostname'
+            : 'DNS does not point at the Banksia custom-domain ingress'
+      }
+    } catch (error) {
+      return {
+        cname: [],
+        ipv4: [],
+        ipv6: [],
+        txt: [],
+        ok: false,
+        routeOk: false,
+        txtOk: false,
+        cnameOk: false,
+        ipv4Ok: false,
+        ipv6Ok: false,
+        error: error && error.message ? error.message : 'DNS lookup failed'
+      }
+    }
+  }
+
+  function applyDns (claim, answer, at = now()) {
+    claim.dnsOk = answer.ok === true
+    claim.dnsCheckedAt = at
+    claim.dnsError = answer.ok ? '' : String(answer.error || 'DNS does not point at Banksia')
+    claim.updatedAt = at
+  }
+
+  async function readOnChainBlog (accountName) {
+    const account = await hive.fetchAccount(accountName)
+    if (!account) return null
+    const read = readBlogSettings(account)
+    return {
+      account,
+      claimed: read.claimed === true,
+      customDomain: String(read.settings && read.settings.customDomain || '').toLowerCase(),
+      settings: read.settings
+    }
+  }
+
+  async function claim ({ host, account, product } = {}) {
+    const name = normalizeCustomHost(host)
+    const owner = normaliseAccount(account)
+    const productRefs = [config.productRef, config.annualProductRef].filter(Boolean)
+    const requestedProduct = String(product || config.productRef).trim().toLowerCase()
+    if (!productRefs.includes(requestedProduct)) {
+      throw new CustomDomainServiceError(400, 'invalid_product', 'Unknown custom-domain plan.')
+    }
+    if (!name) throw new CustomDomainServiceError(400, 'invalid_host', 'Enter a bare hostname such as blog.example.com.')
+    if (!isValidHiveAccountName(owner)) {
+      throw new CustomDomainServiceError(400, 'invalid_account', 'A valid Hive account is required.')
+    }
+
+    let blog
+    try {
+      blog = await readOnChainBlog(owner)
+    } catch {
+      throw new CustomDomainServiceError(502, 'chain_unavailable', 'Could not read the blog metadata from Hive. Try again in a minute.')
+    }
+    if (!blog) throw new CustomDomainServiceError(404, 'account_missing', 'That Hive account does not exist.')
+    if (!blog.claimed) {
+      throw new CustomDomainServiceError(409, 'blog_unclaimed', 'Claim the free blog before attaching a custom domain.')
+    }
+    if (blog.customDomain !== name) {
+      throw new CustomDomainServiceError(428, 'onchain_pending', 'Save this hostname in the blog settings first, then wait for the transaction to confirm.')
+    }
+
+    const at = now()
+    const dnsAnswer = await checkDns(name, owner)
+    if (!dnsAnswer.ok) {
+      throw new CustomDomainServiceError(
+        409,
+        'dns_pending',
+        dnsAnswer.error || 'Add the routing record and the _banksia TXT record before claiming the hostname.'
+      )
+    }
+
+    return store.mutate(async state => {
+      const existing = state.claims[name]
+      if (existing && existing.account !== owner && !timeMs(existing.releasedAt)) {
+        throw new CustomDomainServiceError(409, 'host_taken', 'That hostname is already attached to another blog.')
+      }
+      const activeForAccount = Object.values(state.claims).filter(item =>
+        item.account === owner && !timeMs(item.releasedAt)
+      ).length
+      if ((!existing || timeMs(existing.releasedAt)) && activeForAccount >= config.maxHostsPerAccount) {
+        throw new CustomDomainServiceError(409, 'host_limit', 'This account has reached the custom-domain limit.')
+      }
+
+      let record = existing
+      if (existing && timeMs(existing.releasedAt) && existing.account !== owner) {
+        remember(state, 'host-reassigned', {
+          host: name,
+          from: existing.account,
+          to: owner
+        })
+        record = null
+      }
+      if (!record) {
+        record = newCustomDomainClaim({
+          host: name,
+          account: owner,
+          product: requestedProduct,
+          now: at
+        })
+        state.claims[name] = record
+        remember(state, 'claim-created', { host: name, account: owner })
+      } else {
+        record.releasedAt = 0
+        record.releaseReason = ''
+        // A plan switch applies to the next payment. Reset the stored price so
+        // an annual payment cannot be accepted at the old monthly price.
+        if (record.product !== requestedProduct) {
+          record.product = requestedProduct
+          record.price = 0
+        }
+      }
+
+      record.account = owner
+      record.onchainSeenAt = at
+      record.onchainCheckedAt = at
+      record.onchainError = ''
+      record.updatedAt = at
+      applyDns(record, dnsAnswer, at)
+      refreshCustomDomainClaim(record, { now: at, ...lifecycleOptions() })
+      return view(record, at)
+    })
+  }
+
+  async function verify ({ host } = {}) {
+    const name = normalizeCustomHost(host)
+    if (!name) throw new CustomDomainServiceError(400, 'invalid_host', 'Invalid hostname.')
+    const at = now()
+    const state = await store.load()
+    const proposed = state.claims[name]
+    if (!proposed) throw new CustomDomainServiceError(404, 'not_found', 'That hostname has not been claimed.')
+    const dnsAnswer = await checkDns(name, proposed.account)
+    let blog = null
+    try {
+      blog = await readOnChainBlog(proposed.account)
+    } catch {
+      blog = null
+    }
+    return store.mutate(async current => {
+      const claim = current.claims[name]
+      if (!claim) throw new CustomDomainServiceError(404, 'not_found', 'That hostname has not been claimed.')
+      applyDns(claim, dnsAnswer, at)
+      if (blog) {
+        claim.onchainCheckedAt = at
+        claim.onchainError = ''
+        const onChain = String(blog.settings && blog.settings.customDomain || '').toLowerCase()
+        if (onChain === claim.host) {
+          claim.onchainSeenAt = at
+        } else if (at - timeMs(claim.onchainSeenAt) >= config.addGraceMs) {
+          // The owner cleared or replaced the declaration. Release immediately
+          // once the broadcast grace window has passed; a fresh claim is not
+          // released while its account_update2 is still confirming.
+          releaseCustomDomainClaim(claim, { now: at, reason: 'onchain-cleared' })
+          remember(current, 'claim-released', {
+            host: claim.host,
+            account: claim.account,
+            reason: 'onchain-cleared'
+          })
+        }
+      } else {
+        claim.onchainError = 'On-chain metadata could not be read'
+      }
+      refreshCustomDomainClaim(claim, { now: at, ...lifecycleOptions() })
+      return view(claim, at)
+    })
+  }
+
+  async function status ({ host } = {}) {
+    const name = normalizeCustomHost(host)
+    if (!name) throw new CustomDomainServiceError(400, 'invalid_host', 'Invalid hostname.')
+    const state = await store.load()
+    const claim = state.claims[name]
+    if (!claim) throw new CustomDomainServiceError(404, 'not_found', 'That hostname has not been claimed.')
+    return view(claim)
+  }
+
+  async function list ({ account } = {}) {
+    const owner = normaliseAccount(account)
+    if (!isValidHiveAccountName(owner)) {
+      throw new CustomDomainServiceError(400, 'invalid_account', 'A valid Hive account is required.')
+    }
+    const state = await store.load()
+    return Object.values(state.claims)
+      .filter(claim => claim.account === owner)
+      .sort((a, b) => String(a.host).localeCompare(String(b.host)))
+      .map(claim => view(claim))
+  }
+
+  async function ask ({ host } = {}) {
+    const name = normalizeCustomHost(host)
+    if (!name) return false
+    const state = await store.load()
+    const claim = state.claims[name]
+    if (!claim || claim.dnsOk !== true) return false
+    const lifecycle = customDomainLifecycle(claim, now(), lifecycleOptions())
+    return customDomainAccess(lifecycle.status).tls === true
+  }
+
+  async function release ({ host, reason = 'operator' } = {}) {
+    const name = normalizeCustomHost(host)
+    if (!name) throw new CustomDomainServiceError(400, 'invalid_host', 'Invalid hostname.')
+    const at = now()
+    return store.mutate(async state => {
+      const claim = state.claims[name]
+      if (!claim) throw new CustomDomainServiceError(404, 'not_found', 'That hostname has not been claimed.')
+      releaseCustomDomainClaim(claim, { now: at, reason })
+      remember(state, 'claim-released', { host: name, account: claim.account, reason })
+      return view(claim, at)
+    })
+  }
+
+  async function pollPayments (state) {
+    let rows
+    try {
+      rows = await hive.fetchAccountHistory(config.seller, {
+        pages: config.historyPages,
+        limit: config.historyLimit
+      })
+    } catch (error) {
+      logger.warn({ message: 'seller history read failed', error: error && error.message })
+      return { scanned: 0, applied: 0 }
+    }
+
+    const accounts = new Map()
+    let applied = 0
+    for (const row of rows) {
+      const payment = parseCustomDomainPaymentRow(row, config.seller)
+      if (!payment) continue
+      if (state.payments[payment.id]) continue
+      if (!Number.isFinite(payment.amount) || payment.amount < config.minPrice) continue
+
+      let claim = state.claims[payment.host]
+      const productRef = claim ? claim.product : payment.product
+      if (![config.productRef, config.annualProductRef].includes(productRef)) continue
+      const plan = await loadProduct(productRef)
+      if (!plan) continue
+      if (!claim) {
+        // A payer can pay before opening /domains. Auto-create the claim only
+        // when the on-chain declaration and the DNS TXT proof both name this
+        // payer; otherwise one account could squat a domain it does not own.
+        const dns = await checkDns(payment.host, payment.blog)
+        if (!dns.ok) {
+          logger.warn({ message: 'custom-domain payment waiting for DNS', host: payment.host, id: payment.id })
+          continue
+        }
+        let blog
+        if (!accounts.has(payment.blog)) {
+          try {
+            blog = await readOnChainBlog(payment.blog)
+          } catch {
+            blog = null
+          }
+          accounts.set(payment.blog, blog)
+        } else {
+          blog = accounts.get(payment.blog)
+        }
+        if (!blog || !blog.claimed || blog.customDomain !== payment.host) continue
+        claim = newCustomDomainClaim({
+          host: payment.host,
+          account: payment.blog,
+          product: payment.product,
+          now: payment.at || now()
+        })
+        claim.onchainSeenAt = now()
+        claim.onchainCheckedAt = now()
+        applyDns(claim, dns, now())
+        state.claims[payment.host] = claim
+        remember(state, 'claim-auto-created', { host: claim.host, account: claim.account })
+      }
+
+      if (claim.account !== payment.payer) continue
+      if (timeMs(claim.releasedAt)) {
+        if (claim.releaseReason === 'onchain-cleared') continue
+        claim.releasedAt = 0
+        claim.releaseReason = ''
+      }
+
+      // Do not activate a hostname whose DNS has not reached the ingress. The
+      // payment stays in chain history and is retried; paying early must not
+      // create a domain that cannot obtain a certificate.
+      if (claim.dnsOk !== true) {
+        const answer = await checkDns(claim.host, claim.account)
+        applyDns(claim, answer, now())
+      }
+      if (claim.dnsOk !== true) {
+        logger.warn({ message: 'custom-domain payment waiting for DNS', host: claim.host, id: payment.id })
+        continue
+      }
+
+      const result = applyCustomDomainPayment(claim, payment, plan, { now: now() })
+      if (!result.ok) {
+        logger.warn({ message: 'custom-domain payment rejected', id: payment.id, host: payment.host, reason: result.reason })
+        continue
+      }
+      state.payments[payment.id] = {
+        ...payment,
+        appliedAt: new Date().toISOString(),
+        periods: result.periods,
+        paidThrough: result.paidThrough
+      }
+      remember(state, 'payment-applied', {
+        host: payment.host,
+        account: payment.payer,
+        txid: payment.id,
+        amount: payment.amountLabel,
+        periods: result.periods
+      })
+      applied++
+    }
+    return { scanned: rows.length, applied }
+  }
+
+  async function refreshDns (state) {
+    const at = now()
+    const claims = Object.values(state.claims).filter(claim =>
+      !timeMs(claim.releasedAt) && at - timeMs(claim.dnsCheckedAt) >= config.dnsIntervalMs
+    )
+    await mapLimit(claims, 4, async claim => {
+      const answer = await checkDns(claim.host, claim.account)
+      applyDns(claim, answer, now())
+    })
+  }
+
+  async function syncOnChain (state) {
+    const at = now()
+    const claims = Object.values(state.claims).filter(claim =>
+      !timeMs(claim.releasedAt) && at - timeMs(claim.onchainCheckedAt) >= config.onchainIntervalMs
+    )
+    if (!claims.length) return
+    const names = [...new Set(claims.map(claim => claim.account))]
+    let accounts
+    try {
+      accounts = await hive.fetchAccounts(names)
+    } catch (error) {
+      logger.warn({ message: 'on-chain claim sync failed', error: error && error.message })
+      return
+    }
+    const byName = new Map(accounts.map(account => [normaliseAccount(account.name), account]))
+    for (const claim of claims) {
+      const account = byName.get(claim.account)
+      if (!account) {
+        claim.onchainError = 'Account not found'
+        claim.onchainCheckedAt = at
+        continue
+      }
+      const read = readBlogSettings(account)
+      const onChain = String(read.settings && read.settings.customDomain || '').toLowerCase()
+      claim.onchainCheckedAt = at
+      claim.onchainError = ''
+      if (onChain === claim.host) {
+        claim.onchainSeenAt = at
+        continue
+      }
+      // A fresh claim is allowed to race the account_update2 broadcast.
+      if (at - timeMs(claim.onchainSeenAt) < config.addGraceMs) continue
+      releaseCustomDomainClaim(claim, { now: at, reason: 'onchain-cleared' })
+      remember(state, 'claim-released', {
+        host: claim.host,
+        account: claim.account,
+        reason: 'onchain-cleared'
+      })
+    }
+  }
+
+  function refreshStatuses (state) {
+    const at = now()
+    for (const claim of Object.values(state.claims)) {
+      const previous = claim.status
+      refreshCustomDomainClaim(claim, { now: at, ...lifecycleOptions() })
+      if (claim.status !== previous) {
+        remember(state, 'status-changed', {
+          host: claim.host,
+          account: claim.account,
+          from: previous,
+          to: claim.status
+        })
+      }
+    }
+  }
+
+  async function tick () {
+    if (ticking) return ticking
+    ticking = (async () => {
+      const result = await store.mutate(async state => {
+        const payments = await pollPayments(state)
+        await refreshDns(state)
+        await syncOnChain(state)
+        refreshStatuses(state)
+        return {
+          claims: Object.keys(state.claims).length,
+          payments: payments.applied,
+          scanned: payments.scanned,
+          products: [config.productRef, config.annualProductRef].filter(Boolean),
+          at: new Date(now()).toISOString()
+        }
+      })
+      logger.info({ message: 'custom-domain tick', ...result })
+      return result
+    })()
+    try {
+      return await ticking
+    } finally {
+      ticking = null
+    }
+  }
+
+  return {
+    config: publicConfig,
+    loadProduct,
+    claim,
+    verify,
+    status,
+    list,
+    ask,
+    release,
+    tick
+  }
+}
+
+export { CUSTOM_DOMAIN_SELLER, CUSTOM_DOMAIN_STATUS }

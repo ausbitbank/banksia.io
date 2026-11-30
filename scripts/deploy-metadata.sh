@@ -35,6 +35,8 @@ rsync -az --delete "$STAGE/" "$REMOTE:~/$REMOTE_DIR/"
 
 echo "==> Building and restarting container"
 ssh "$REMOTE" "set -e
+  mkdir -p ~/banksia-custom-domains/data
+  chmod 700 ~/banksia-custom-domains ~/banksia-custom-domains/data
   docker build -q -t banksia-metadata:local ~/'$REMOTE_DIR' >/dev/null
   docker rm -f banksia-metadata >/dev/null 2>&1 || true
   docker run -d \
@@ -43,12 +45,17 @@ ssh "$REMOTE" "set -e
     --read-only \
     --tmpfs /tmp:size=16m \
     --security-opt no-new-privileges \
+    --user \"\$(id -u):\$(id -g)\" \
     --memory 512m \
     --cpus 2 \
     --log-opt max-size=10m \
     --log-opt max-file=3 \
     -p 127.0.0.1:$PORT:8790 \
+    -e CUSTOM_DOMAIN_GRACE_HOURS=${CUSTOM_DOMAIN_GRACE_HOURS:-24} \
+    -e CUSTOM_DOMAIN_CUTOFF_DAYS=${CUSTOM_DOMAIN_CUTOFF_DAYS:-7} \
+    -e CUSTOM_DOMAIN_RETAIN_DAYS=${CUSTOM_DOMAIN_RETAIN_DAYS:-30} \
     -v /var/www/banksia.io:/var/www/banksia.io:ro \
+    -v ~/banksia-custom-domains/data:/var/lib/banksia-custom-domains:ro \
     banksia-metadata:local >/dev/null
 "
 

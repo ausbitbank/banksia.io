@@ -1,0 +1,27 @@
+# Banksia custom-domain TLS edge — direct-ingress profile.
+#
+# Use this only when Caddy owns a dedicated public IP and can bind 443 on it.
+# The default profile for a single public IP is the `Caddyfile` in this
+# directory, which is fronted by HAProxy and binds only loopback.
+
+{
+	email {$ACME_EMAIL:ops@banksia.io}
+	storage file_system /var/lib/caddy
+	on_demand_tls {
+		ask http://127.0.0.1:8785/ask
+	}
+}
+
+https:// {
+	bind {$CUSTOM_DOMAIN_EDGE_IP}
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		header_up Host {host}
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto https
+		header_up X-Real-IP {remote_host}
+	}
+}

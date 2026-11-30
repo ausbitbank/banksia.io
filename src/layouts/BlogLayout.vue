@@ -9,6 +9,13 @@
   >
     <a class="blog-skip" href="#blog-main">Skip to content</a>
 
+    <div v-if="blog.customStatus === 'degraded'" class="blog-billing-banner" role="status">
+      <strong>Custom domain overdue.</strong>
+      The blog is still readable, but the owner needs to renew it at
+      <a :href="apexUrl + '/domains?account=' + accountName">Banksia custom domains</a>
+      before the domain is suspended.
+    </div>
+
     <header class="blog-header">
       <div class="blog-header__inner">
         <router-link to="/" class="blog-brand" :aria-label="title + ' home'">
@@ -113,6 +120,20 @@ html[data-blog] body {
   color: var(--c-text);
   font-family: var(--font-body);
   line-height: 1.6;
+}
+
+.blog-billing-banner {
+  padding: 0.7rem 1rem;
+  background: var(--c-warning-soft);
+  color: var(--c-text);
+  border-bottom: 1px solid var(--c-warning);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.blog-billing-banner a {
+  color: var(--c-primary);
+  font-weight: 700;
 }
 
 .blog-shell--light { color-scheme: light; }

@@ -11,7 +11,7 @@
 // The same helper is imported by the SPA and by the origin metadata service,
 // so the browser and the server always agree on which account a host serves.
 
-import { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH, RESERVED_BLOG_LABELS } from '../config/blog'
+import { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH, RESERVED_BLOG_LABELS } from '../config/blog.js'
 
 export { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH }
 
@@ -113,6 +113,54 @@ export function resolveBlogHost (hostname, { domain = BLOG_DOMAIN, allowLocalhos
   // Unknown hosts (including custom domains, which are not enabled yet) keep
   // the normal explorer behaviour rather than rendering an arbitrary blog.
   return { mode: 'apex', host, label: '', account: '', reason: 'unknown-host' }
+}
+
+/**
+ * Read the server-injected custom-domain tenant.
+ *
+ * The origin metadata service adds these meta tags for a hostname that is not
+ * on `*.banksia.io`. The browser cannot query the domain registry, so this is
+ * the one trusted bridge between the edge and the SPA route table.
+ */
+export function readInjectedBlogTenant () {
+  if (typeof document === 'undefined' || !document.querySelector) return null
+  const read = name => {
+    const element = document.querySelector('meta[name="' + name + '"]')
+    return element ? String(element.getAttribute('content') || '').trim() : ''
+  }
+  const account = read('banksia-blog-account').toLowerCase()
+  if (!isValidHiveAccountName(account)) return null
+  return {
+    account,
+    host: normalizeHostname(read('banksia-blog-host')),
+    status: read('banksia-blog-status').toLowerCase(),
+    custom: read('banksia-custom-domain') === '1'
+  }
+}
+
+/**
+ * Resolve the blog tenant for the running app.
+ *
+ * Known `*.banksia.io` hosts keep the pure host rule. A custom domain uses the
+ * server-injected account; without that tag it remains an ordinary explorer
+ * request, which is the safe fallback.
+ */
+export function resolveAppBlogHost (hostname) {
+  const resolved = resolveBlogHost(hostname)
+  if (resolved.mode === 'blog') return resolved
+  const injected = readInjectedBlogTenant()
+  const host = normalizeHostname(hostname)
+  if (!injected || !injected.custom || !injected.account) return resolved
+  if (injected.host && injected.host !== host) return resolved
+  return {
+    mode: 'blog',
+    host,
+    label: '',
+    account: injected.account,
+    reason: 'custom',
+    custom: true,
+    status: injected.status || 'active'
+  }
 }
 
 /** Convenience wrapper: the blog account for a Host value, or ''. */

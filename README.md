@@ -99,6 +99,7 @@ searches live in your browser.
 | `/@:author/:permlink` | Content-first post page, comments, replies and a native markdown composer |
 | `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue filters, product pages and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
 | `/blogs` | Free Hive blog landing page: preview any account's `username.banksia.io`, see the reading themes, read the free/paid story and open the claim flow. |
+| `/domains` | Paid custom-domain hosting: declare a subdomain or apex in blog metadata, verify DNS, pay `@banksia-io` monthly in HBD and track active/grace/degraded/suspended status. The blog stays read-only. |
 | `/settings/blog` | Claim or edit an account blog. Writes `banksia.io.blog` to posting metadata with the posting key: title, theme, reader mode, layouts, typography, sections, custom CSS, branding, portfolio, shop source/tag/featured products/layout/sort, paid membership offer, pinned posts, contributors, community and a generated social card. |
 | `/subscribe`, `/subscriptions` | Join a blog membership with a direct HBD payment and manage recurring payments, payment history and device reader keys. No platform fee, no escrow and no Banksia-held funds. |
 | `/settings/blog/vault` | Creator membership dashboard: subscribers, renewals, access updates, premium posts, revenue CSV, share links, relay status and passphrase-encrypted vault backup. Content is encrypted in the browser; the posting key signs public setup and access updates. |
@@ -341,6 +342,10 @@ The dev server opens at <http://localhost:8080>.
 | `bun run verify:deploy` | Verify the deployed site's routes, headers and metadata |
 | `bun run nginx:ips` | Refresh the trusted Cloudflare real-IP ranges |
 | `bun run cf:blog-dns` | Create/update the proxied `*.banksia.io` blog record (DNS-edit token required) |
+| `bun scripts/publish-custom-domain-product.mjs` | Print or broadcast the `@banksia-io` custom-domain HOM product (verify WIF first) |
+| `./scripts/deploy-custom-domains.sh` | Build/deploy the custom-domain entitlement control plane |
+| `bash scripts/apply-single-ip-edge-remote.sh` | Dry-run the HAProxy/Caddy/nginx single-IP edge cutover |
+| `bash scripts/apply-single-ip-edge-remote.sh --apply` | Apply the single-IP edge cutover in a maintenance window |
 | `bun run v4vapp:contract` | Run the read-only v4v.app bridge contract check |
 | `bun run icons:subset` | Regenerate the subsetted Material Icons font |
 | `bun run devlog` | Collect, screenshot, draft and validate a development blog post |
@@ -443,11 +448,12 @@ old `/var/www/hive.ausbit.dev` build if the new path is empty, so the domain swi
 is zero-downtime. Before activation it runs
 [`scripts/check-nginx-host.sh`](scripts/check-nginx-host.sh), which aborts if the one
 shared vhost stops serving both `banksia.io` and `hive.ausbit.dev`, if the docroot
-moves, if the `/about` route is missing, if a second enabled vhost claims either
-host, or if a docroot directory named like a route (for example `join/`) would
-redirect `/join` to `/join/` and back. SPA deploys never write nginx config, so
-sync the vhost whenever a prerendered route creates a directory. The same
-script installs the metadata proxy config and snippets:
+moves, if the `/about`, `/domains` or `/api/domains` locations are missing, if a
+second enabled vhost claims either host, or if a docroot directory named like a
+route (for example `join/`) would redirect `/join` to `/join/` and back. SPA
+deploys never write nginx config, so sync the vhost whenever a prerendered route
+or proxy location is added. The same script installs the metadata and
+custom-domain proxy config and snippets:
 
 ```bash
 bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply

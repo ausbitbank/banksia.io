@@ -13,7 +13,11 @@ WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8790 \
-    APP_ROOT=/var/www/banksia.io
+    APP_ROOT=/var/www/banksia.io \
+    CUSTOM_DOMAIN_STORE=/var/lib/banksia-custom-domains/domains.json \
+    CUSTOM_DOMAIN_GRACE_HOURS=24 \
+    CUSTOM_DOMAIN_CUTOFF_DAYS=7 \
+    CUSTOM_DOMAIN_RETAIN_DAYS=30
 
 COPY metadata-server.mjs ./metadata-server.mjs
 

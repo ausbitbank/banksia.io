@@ -17,6 +17,7 @@ import { readBlogSettings } from '../../src/services/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
 import { isBlogPostVisible } from '../../src/services/blogVisibility.js'
+import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
 
 const HIVE_RPCS = [
@@ -209,9 +210,26 @@ function tagged (response, value) {
   return copy
 }
 
-function blogTenant (url) {
+async function blogTenant (url, resolveCustomHost = null) {
   const resolved = resolveBlogHost(url.hostname)
-  return resolved.mode === 'blog' ? resolved : null
+  if (resolved.mode === 'blog') return resolved
+  if (typeof resolveCustomHost !== 'function') return null
+  let custom
+  try {
+    custom = await resolveCustomHost(url.hostname)
+  } catch {
+    custom = null
+  }
+  if (!custom || !custom.account) return null
+  return {
+    mode: 'blog',
+    host: url.hostname,
+    label: '',
+    account: custom.account,
+    reason: 'custom',
+    custom: true,
+    status: custom.status || 'pending'
+  }
 }
 
 /**
@@ -406,7 +424,6 @@ async function blogMetadata (url, tenant) {
   const inCommunity = Boolean(community) &&
     [post.community, post.category].some(value => String(value || '').toLowerCase() === community)
   if (postAuthor !== tenant.account && !allowedAuthors.includes(postAuthor) && !inCommunity) return null
-
   if (!isBlogPostVisible(post, settings, tenant.account)) return null
 
   const canonicalPath = blogPostPathFor(post.permlink, post.author, tenant.account)
@@ -524,12 +541,93 @@ async function blogRobots (url, tenant) {
   })
 }
 
+const CUSTOM_DOMAIN_PAGE_COPY = {
+  pending: {
+    status: 402,
+    title: 'This custom domain is not active yet',
+    body: 'The domain has been declared, but Banksia has not verified both DNS and payment. The owner can finish setup in /domains on banksia.io.'
+  },
+  suspended: {
+    status: 402,
+    title: 'This custom domain is suspended',
+    body: 'The hosting subscription for this domain is past its cutoff. The owner can renew it in /domains on banksia.io.'
+  },
+  released: {
+    status: 410,
+    title: 'This custom domain is no longer hosted by Banksia',
+    body: 'The domain is no longer attached to a Banksia blog. Open banksia.io to find the free blog address.'
+  },
+  unavailable: {
+    status: 503,
+    title: 'Custom domain temporarily unavailable',
+    body: 'Banksia could not read the custom-domain registry. This is a temporary service problem, not a problem with the blog.'
+  }
+}
+
+function customDomainPage (status, url) {
+  const key = CUSTOM_DOMAIN_PAGE_COPY[status] ? status : 'unavailable'
+  const copy = CUSTOM_DOMAIN_PAGE_COPY[key]
+  const host = escapeHtml(url.hostname)
+  const html = [
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="robots" content="noindex, nofollow">',
+    '<title>' + escapeHtml(copy.title) + '</title>',
+    '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f1e7;color:#2b2118;font:16px/1.6 system-ui,sans-serif}main{max-width:42rem;padding:2rem;text-align:center}h1{font-size:1.6rem;margin:0 0 .75rem}p{margin:0 0 1rem}a{color:#8a3b12;font-weight:600}code{background:#e9dfcf;padding:.1rem .35rem;border-radius:.25rem}</style>',
+    '</head><body><main>',
+    '<h1>' + escapeHtml(copy.title) + '</h1>',
+    '<p>' + escapeHtml(copy.body) + '</p>',
+    '<p><code>' + host + '</code></p>',
+    '<p><a href="https://banksia.io/domains">Open Banksia custom domains</a></p>',
+    '</main></body></html>'
+  ].join('')
+  return new Response(html, {
+    status: copy.status,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-hive-meta': 'custom-' + key,
+      'x-robots-tag': 'noindex, nofollow'
+    }
+  })
+}
+
+/**
+ * A custom domain must always reach the blog route table, even when the
+ * requested path has no chain metadata (for example /domains or a typo). If the
+ * shell went out without the injected tenant, the SPA would fall back to the
+ * explorer route table on a customer's domain.
+ */
+function customBlogShellResponse (shell, tenant, url) {
+  const html = rewriteHead(stripHomeSnapshot(shell), {
+    title: 'Blog',
+    description: '',
+    image: '',
+    type: 'website',
+    path: url.pathname,
+    origin: 'https://' + url.hostname,
+    siteName: '',
+    noindex: true,
+    blogAccount: tenant.account,
+    blogHost: url.hostname,
+    blogStatus: tenant.status || 'active',
+    blogCustom: true
+  })
+  return htmlResponse(html, 'blog-custom-shell', { cacheable: false })
+}
+
 async function handleBlog (request, tenant, { shell, cache } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
   }
   const url = new URL(request.url)
-  const key = cacheKey(url)
+
+  if (tenant.custom) {
+    const access = customDomainAccess(tenant.status)
+    if (!access.serveBlog) return customDomainPage(tenant.status, url)
+  }
+
+  const key = cacheKey(url) + (tenant.custom ? '|custom|' + tenant.status : '')
 
   if (url.pathname === '/rss.xml' || url.pathname === '/rss') {
     return cachedResponse(cache, key, () => blogRss(url, tenant))
@@ -549,13 +647,24 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
   try {
     const meta = await blogMetadata(url, tenant)
     if (!meta) {
+      if (tenant.custom) return customBlogShellResponse(shell, tenant, url)
       return negativeShellResponse(cache, key, shell, 'blog-miss', request.method)
     }
+    if (tenant.custom) {
+      meta.blogAccount = tenant.account
+      meta.blogHost = url.hostname
+      meta.blogStatus = tenant.status || 'active'
+      meta.blogCustom = true
+    }
     const html = rewriteHead(stripHomeSnapshot(shell), meta)
-    const response = htmlResponse(html, 'blog', { cacheable: request.method === 'GET' })
+    const tag = tenant.custom
+      ? 'blog-custom' + (tenant.status === 'degraded' ? '-degraded' : '')
+      : 'blog'
+    const response = htmlResponse(html, tag, { cacheable: request.method === 'GET' })
     if (request.method === 'GET') cacheSet(cache, key, response)
     return response
   } catch {
+    if (tenant.custom) return customBlogShellResponse(shell, tenant, url)
     return negativeShellResponse(cache, key, shell, 'blog-error', request.method)
   }
 }
@@ -586,6 +695,12 @@ export function rewriteHead (html, meta) {
   setMeta('name', 'twitter:title', meta.title)
   setMeta('name', 'twitter:description', meta.description)
   setMeta('name', 'twitter:image', meta.image)
+  if (meta.blogAccount) {
+    setMeta('name', 'banksia-blog-account', meta.blogAccount)
+    setMeta('name', 'banksia-blog-host', meta.blogHost || '')
+    setMeta('name', 'banksia-blog-status', meta.blogStatus || 'active')
+    setMeta('name', 'banksia-custom-domain', '1')
+  }
   if (meta.rss) {
     next = next.replace(/<link\b[^>]*type=["']?application\/rss\+xml["']?[^>]*>/gi, '')
     next = next.replace('</head>', () => '<link rel="alternate" type="application/rss+xml" title="' + escapeHtml((meta.siteName || 'Blog') + ' RSS') + '" href="' + escapeHtml(meta.rss) + '">\n  </head>')
@@ -732,7 +847,7 @@ async function handleApex (request, { shell, cache } = {}) {
  * Route one metadata request. Returns null when the request is not a metadata
  * route; the server then serves the untouched shell.
  */
-export async function handle (request, { shell = '', cache = null } = {}) {
+export async function handle (request, { shell = '', cache = null, resolveCustomHost = null } = {}) {
   const url = new URL(request.url)
 
   // CSP reports are accepted on every host, including blog hosts.
@@ -740,8 +855,14 @@ export async function handle (request, { shell = '', cache = null } = {}) {
     return handleCspReport(request)
   }
 
-  const tenant = blogTenant(url)
+  const tenant = await blogTenant(url, resolveCustomHost)
   if (tenant) return handleBlog(request, tenant, { shell, cache })
+
+  // The custom-domain vhost sets this header. If the registry is unavailable,
+  // fail closed instead of serving the explorer on a customer's domain.
+  if (request.headers.get('x-banksia-custom-domain') === '1') {
+    return customDomainPage('unavailable', url)
+  }
 
   return handleApex(request, { shell, cache })
 }

@@ -1,0 +1,40 @@
+# Banksia custom-domain TLS edge — single-public-IP profile.
+#
+# HAProxy owns the public IP:443 and forwards only customer SNI to this Caddy
+# listener on 127.0.0.1:8444. Existing hosts stay on nginx (127.0.0.1:443).
+#
+# Why the unusual port:
+#   - `https_port 8444` lets Caddy accept TLS from HAProxy without owning 443.
+#   - `auto_https disable_redirects` and no HTTP site means Caddy never binds
+#     port 80. HAProxy routes customer TLS straight to this listener, so
+#     ACME's TLS-ALPN-01 challenge is answered here.
+#
+# Caddy still sees the customer's SNI/Host. TLS termination and on-demand
+# certificate issuance happen here; nginx only serves the blog on loopback 8080.
+#
+# Firewall 8444 to loopback/HAProxy only. Only HAProxy should be reachable on
+# the public 443.
+
+{
+	email {$ACME_EMAIL:ops@banksia.io}
+	https_port 8444
+	auto_https disable_redirects
+	storage file_system /var/lib/caddy
+	on_demand_tls {
+		ask http://127.0.0.1:8785/ask
+	}
+}
+
+https:// {
+	bind 127.0.0.1
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		header_up Host {host}
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto https
+		header_up X-Real-IP {remote_host}
+	}
+}

@@ -805,7 +805,15 @@
                   dense
                   readonly
                   label="Custom domain"
-                  hint="Custom domains are on the roadmap. Until then, this field is read-only."
+                  hint="Managed from the paid custom-domain flow, not this form."
+                />
+                <q-btn
+                  flat
+                  no-caps
+                  color="primary"
+                  icon="language"
+                  label="Manage custom domain"
+                  :to="'/domains?account=' + accountName"
                 />
               </div>
             </q-card-section>

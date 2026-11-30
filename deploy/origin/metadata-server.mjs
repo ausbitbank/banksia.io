@@ -9,12 +9,20 @@ import http from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createMemoryCache, handle, handleCspReport } from './metadata-core.mjs'
+import { createHostResolver } from '../custom-domains/store.mjs'
 
 const PORT = Number(process.env.PORT || 8790)
 const HOST = process.env.HOST || '127.0.0.1'
 const APP_ROOT = process.env.APP_ROOT || '/var/www/banksia.io'
 const SHELL_PATH = join(APP_ROOT, 'index.html')
 const CSP_LIMIT = 8192
+const CUSTOM_DOMAIN_STORE = process.env.CUSTOM_DOMAIN_STORE || '/var/lib/banksia-custom-domains/domains.json'
+const resolveCustomHost = createHostResolver({
+  file: CUSTOM_DOMAIN_STORE,
+  graceHours: Number(process.env.CUSTOM_DOMAIN_GRACE_HOURS || 24),
+  cutoffDays: Number(process.env.CUSTOM_DOMAIN_CUTOFF_DAYS || 7),
+  retainDays: Number(process.env.CUSTOM_DOMAIN_RETAIN_DAYS || 30)
+})
 
 const cache = createMemoryCache({
   max: Number(process.env.CACHE_MAX || 2000),
@@ -49,7 +57,7 @@ function requestHeaders (req) {
   const headers = new Headers()
   // The core only inspects the Accept and User-Agent headers. Keeping the
   // allow-list avoids passing connection-level headers through the Fetch API.
-  for (const key of ['accept', 'user-agent', 'content-type', 'referer']) {
+  for (const key of ['accept', 'user-agent', 'content-type', 'referer', 'x-banksia-custom-domain']) {
     const value = req.headers[key]
     if (Array.isArray(value)) headers.set(key, value.join(', '))
     else if (value !== undefined) headers.set(key, value)
@@ -150,7 +158,7 @@ async function onRequest (req, res) {
         method: req.method,
         headers: requestHeaders(req)
       })
-      response = await handle(request, { shell, cache })
+      response = await handle(request, { shell, cache, resolveCustomHost: resolveCustomHost.resolve })
       if (!response) response = shellResponse(shell)
     }
 

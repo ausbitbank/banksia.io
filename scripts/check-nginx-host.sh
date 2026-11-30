@@ -32,10 +32,21 @@ grep -q 'location = /about' "$CONF" || {
   echo "error: $CONF is missing the /about location" >&2
   exit 1
 }
+grep -q 'location = /domains' "$CONF" || {
+  echo "error: $CONF is missing the /domains location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -q 'location = /api/domains' "$CONF" || {
+  echo "error: $CONF is missing the /api/domains location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 
 # The metadata migration moved the theme shells and the chain-aware HTML into
 # nginx. A stale vhost keeps serving 404s while the sidecar looks healthy, so
-# fail the deploy when any of these markers disappeared.
+# fail the deploy when any of these markers disappeared. /domains and
+# /api/domains are included here because SPA deploys never install nginx: a
+# missing location turns a route that the build does ship into a post-deploy
+# 404 (and hides the custom-domain control plane).
 grep -q 'include snippets/banksia-metadata-proxy.conf;' "$CONF" || {
   echo "error: $CONF is missing the metadata proxy include" >&2
   exit 1
@@ -63,6 +74,11 @@ META_SNIPPET=/etc/nginx/snippets/banksia-metadata-proxy.conf
 [ -f "$META_SNIPPET" ] || { echo "error: $META_SNIPPET is missing" >&2; exit 1; }
 grep -q 'limit_req zone=banksia_meta_rl' "$META_SNIPPET" || {
   echo "error: $META_SNIPPET is missing the banksia_meta_rl limit_req" >&2
+  exit 1
+}
+CUSTOM_API_SNIPPET=/etc/nginx/snippets/banksia-custom-domains-api.conf
+[ -f "$CUSTOM_API_SNIPPET" ] || {
+  echo "error: $CUSTOM_API_SNIPPET is missing; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
 for f in /etc/nginx/sites-enabled/*; do

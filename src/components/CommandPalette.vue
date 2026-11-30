@@ -369,6 +369,7 @@ export const COMMANDS = [
   { label: 'Muted posts', category: 'Explore', description: 'Posts hidden by your local moderation policy', icon: 'visibility_off', path: '/muted', keywords: 'muted hidden moderation filtered' },
   { label: 'Communities', category: 'Explore', featured: true, description: 'Discover Hive communities by topic and activity', icon: 'forum', path: '/communities', keywords: 'community communities discover browse directory join subscribe' },
   { label: 'Blogs', category: 'Explore', featured: true, description: 'Clean reading pages at username.banksia.io', icon: 'rss_feed', path: '/blogs', keywords: 'blogs blog reading pages claim host custom domain' },
+  { label: 'Custom domains', category: 'Explore', description: 'Attach your own domain to a Banksia blog', icon: 'language', path: '/domains', keywords: 'custom domain dns cname apex https blog hosting certificate' },
   { label: 'Vault relays', category: 'Explore', description: 'Run your own relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay relay node managed provider offline grants self-host' },
   { label: 'Short posts', category: 'Explore', featured: true, description: 'Snaps, Waves, Threads, D.Buzz and Moments', icon: 'bolt', path: '/shorts', keywords: 'microblog snaps waves threads dbuzz moments short' },
   { label: 'Snaps', category: 'Explore', description: 'PeakD image-first short posts', icon: 'bolt', path: '/shorts/snaps', keywords: 'snaps peakd images short' },

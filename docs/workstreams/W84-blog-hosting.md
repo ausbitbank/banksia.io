@@ -271,8 +271,10 @@ whole metadata object, so the profile, theme and other apps' keys survive.
 
 - Premium entitlements and premium themes. Verify entitlement from chain state,
   never from the user-writable blog object.
-- Custom domains via Cloudflare for SaaS custom hostnames, with a verification
-  UI. Keep custom-domain blogs read-only for signing.
+- ~~Custom domains via Cloudflare for SaaS custom hostnames.~~ Implemented
+  without Cloudflare in [W137](W137-custom-domains.md): Caddy on-demand TLS,
+  a hostname/entitlement control plane and a paid `@banksia-io` product. Keep
+  custom-domain blogs read-only for signing.
 - Canonical policy for the duplicate: the apex
   `banksia.io/@author/permlink` page still canonicalizes to itself, so a
   claimed blog post exists at two URLs. Decide whether the apex post should
