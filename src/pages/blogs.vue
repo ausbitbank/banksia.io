@@ -104,6 +104,11 @@
             Readers can follow the blog, and shared links show the real title and cover.
           </li>
           <li>
+            <strong>Your own domain, optional.</strong>
+            Keep your registrar and DNS and serve the same blog on a hostname you
+            own, with HTTPS managed for you.
+          </li>
+          <li>
             <strong>Hive comments, votes and Lightning tips.</strong>
             Readers open the post on Banksia to interact; the blog stays clean and read-only.
           </li>
@@ -160,7 +165,10 @@
             sitemap and link previews. You can also sell members-only posts with
             Banksia Vault: set a price in HBD, get paid directly, and keep the
             content encrypted in the reader's browser. Banksia takes 0% and holds
-            no funds. Custom domains are planned.
+            no funds. Custom domains are available as a paid hosting add-on:
+            keep your registrar and DNS, and Banksia serves the same blog on your
+            own hostname with managed HTTPS.
+            <router-link to="/domains">Connect a domain</router-link>.
           </p>
         </div>
         <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/settings/blog" />
@@ -180,7 +188,12 @@
           <dt>Can I still publish free posts?</dt>
           <dd>Yes. Free and members-only posts live side by side, and every premium post keeps a public teaser for search and sharing.</dd>
           <dt>Can I use my own domain?</dt>
-          <dd>Custom domains are planned. The free address is <code>username.banksia.io</code>.</dd>
+          <dd>
+            Yes. Custom domains are a paid hosting add-on: point a hostname you
+            already own at Banksia and the same blog is served there with managed
+            HTTPS, alongside the free <code>username.banksia.io</code> address.
+            <router-link to="/domains">Set up a custom domain</router-link>.
+          </dd>
           <dt>What happens if I stop using Banksia?</dt>
           <dd>Your posts stay on Hive and your profile metadata is portable. The blog is a reading surface, not a silo.</dd>
         </dl>
@@ -583,7 +596,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'Free Hive blogs — banksia.io',
-      description: 'Every Hive account has a clean reading page at username.banksia.io. All your posts, five themes, RSS and link previews. Claim it free.',
+      description: 'Every Hive account has a clean reading page at username.banksia.io. All your posts, five themes, RSS, link previews and optional custom domains. Claim it free.',
       url: '/blogs',
       type: 'website',
       jsonLd: {

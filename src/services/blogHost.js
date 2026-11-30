@@ -110,8 +110,8 @@ export function resolveBlogHost (hostname, { domain = BLOG_DOMAIN, allowLocalhos
     return { mode: 'blog', host, label, account, reason: '' }
   }
 
-  // Unknown hosts (including custom domains, which are not enabled yet) keep
-  // the normal explorer behaviour rather than rendering an arbitrary blog.
+  // Unknown hosts without an injected custom-domain tenant keep the normal
+  // explorer behaviour rather than rendering an arbitrary blog.
   return { mode: 'apex', host, label: '', account: '', reason: 'unknown-host' }
 }
 
