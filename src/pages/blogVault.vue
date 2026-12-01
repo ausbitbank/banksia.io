@@ -2428,7 +2428,7 @@ export default {
      */
     async rebuildRows (history, { withDevices = false } = {}) {
       const now = Date.now()
-      const blocked = new Set(readVaultBlocks(this.accountName))
+      const blocked = this.blockedAccounts()
       const rows = subscriberRows(history, this.plan, { now }).map(row => ({
         ...row,
         blocked: blocked.has(normalizeAccount(row.account))
@@ -2797,8 +2797,17 @@ export default {
       this.closeMemberDetail()
       await this.reissueGrant(row)
     },
+    blockedAccounts () {
+      const onChain = this.vaultSettings && Array.isArray(this.vaultSettings.revoked)
+        ? this.vaultSettings.revoked
+        : []
+      return new Set([
+        ...onChain.map(normalizeAccount),
+        ...readVaultBlocks(this.accountName)
+      ])
+    },
     applyBlocks () {
-      const blocked = new Set(readVaultBlocks(this.accountName))
+      const blocked = this.blockedAccounts()
       this.rows = this.rows.map(row => ({
         ...row,
         blocked: blocked.has(normalizeAccount(row.account))
@@ -2810,22 +2819,49 @@ export default {
         }
       }
     },
+    persistRevoked (revoked) {
+      const next = {
+        ...this.vaultSettings,
+        updatedAt: new Date().toISOString()
+      }
+      const cleaned = [...new Set((Array.isArray(revoked) ? revoked : []).map(normalizeAccount).filter(Boolean))]
+      if (cleaned.length) next.revoked = cleaned
+      else delete next.revoked
+      const update = updateBlog(this.account, { ...this.blogSettings, vault: next })
+      if (!update.ok || !update.operation) {
+        return { ok: false, error: update.error || 'The public revocation list could not be updated.' }
+      }
+      this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
+      this.vaultSettings = next
+      return { ok: true }
+    },
     revokeMember (row) {
       this.actionError = ''
       this.actionNotice = ''
       if (!row || !this.isOwner) return
       this.$q.dialog({
         title: 'Revoke access for @' + row.account + '?',
-        message: 'This blocks @' + row.account + ' on this device and queues an access update ' +
-          'without their keys. Their recurring payment is not cancelled, and a relay may ' +
-          'still grant a future renewal. Access ends when the update is approved and broadcast.',
+        message: 'This blocks @' + row.account + ' and saves the account in your public ' +
+          'revocation list, then queues an access update without their keys. Your relay ' +
+          'honours the list. Their recurring payment is not cancelled. Access ends when ' +
+          'the update is approved and broadcast.',
         cancel: true,
         persistent: true,
         ok: { label: 'Revoke access', color: 'negative', unelevated: true, noCaps: true }
       }).onOk(async () => {
         blockVaultAccount(this.accountName, row.account)
+        const saved = this.persistRevoked([
+          ...((this.vaultSettings && this.vaultSettings.revoked) || []),
+          row.account
+        ])
         this.applyBlocks()
         this.actionNotice = 'Blocked @' + row.account + '.'
+        if (!saved.ok) {
+          this.actionError = 'Blocked on this device, but the public revocation list ' +
+            'could not be updated, so a relay may still grant a renewal. ' + saved.error
+          return
+        }
+        this.actionNotice += ' The public revocation list is queued as a posting update.'
         if (!this.vault) {
           this.actionError = 'Vault is locked, so the access update was not queued. ' +
             'Unlock the vault to publish it; until then their current grant remains.'
@@ -2856,8 +2892,17 @@ export default {
         ok: { label: 'Restore access', color: 'primary', unelevated: true, noCaps: true }
       }).onOk(async () => {
         unblockVaultAccount(this.accountName, row.account)
+        const saved = this.persistRevoked(
+          ((this.vaultSettings && this.vaultSettings.revoked) || [])
+            .filter(name => normalizeAccount(name) !== normalizeAccount(row.account))
+        )
         this.applyBlocks()
         this.actionNotice = 'Restored @' + row.account + '.'
+        if (!saved.ok) {
+          this.actionError = 'Restored on this device, but the public revocation list ' +
+            'could not be updated, so a relay may still omit this member. ' + saved.error
+          return
+        }
         if (!this.vault) {
           this.actionError = 'Vault is locked, so the access update was not queued. ' +
             'Unlock the vault to publish it.'

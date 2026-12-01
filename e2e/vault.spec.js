@@ -984,6 +984,13 @@ test('creator can revoke and restore a member', async ({ page }) => {
   await expect(page.locator('.vault-banner--warning')).toContainText('Unlock the vault')
   expect(await page.evaluate(() => localStorage.getItem('banksia_vault_blocks:alice')))
     .toContain('bob')
+  const revokeQueue = await readQueue(page)
+  const revokeUpdate = revokeQueue.items
+    .map(item => item[2])
+    .filter(operation => operation && operation[0] === 'account_update2')
+    .pop()
+  const revokedMetadata = JSON.parse(revokeUpdate[1].posting_json_metadata)
+  expect(revokedMetadata['banksia.io'].blog.vault.revoked).toEqual(['bob'])
 
   await page.getByRole('button', { name: 'Restore access for @bob' }).click()
   const restore = page.getByRole('dialog').filter({ hasText: 'Restore access for @bob?' })
@@ -993,6 +1000,13 @@ test('creator can revoke and restore a member', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Re-issue access for @bob' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('banksia_vault_blocks:alice')))
     .toBeNull()
+  const restoreQueue = await readQueue(page)
+  const restoreUpdate = restoreQueue.items
+    .map(item => item[2])
+    .filter(operation => operation && operation[0] === 'account_update2')
+    .pop()
+  const restoredMetadata = JSON.parse(restoreUpdate[1].posting_json_metadata)
+  expect(restoredMetadata['banksia.io'].blog.vault.revoked).toBeUndefined()
 })
 
 test('revoking a member publishes a bulletin without their key', async ({ page }) => {

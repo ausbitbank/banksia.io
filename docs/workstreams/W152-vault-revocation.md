@@ -34,17 +34,32 @@ explicit block that survives reloads.
 
 - `bunx vitest run tests/unit/vault-blocks.spec.js` — **3 tests** passing.
 - `bunx playwright test e2e/vault.spec.js --config=playwright.config.js` —
-  **29/29** passing, including revoke/restore persistence and a two-member
-  bulletin that contains only the non-revoked reader key.
+  **29/29** passing, including revoke/restore persistence, the queued
+  `account_update2` revocation list, and a two-member bulletin that contains
+  only the non-revoked reader key.
+- Relay: `npm run typecheck` and `npm test` — **108 tests** passing, including a
+  revoked-account bulletin test and the revocation parser.
 - `bun run build` — succeeded.
 - ESLint clean for the changed files.
 
-## Limitations
+## Durable revocation
 
-- The block list is **local to this browser/device**. Another creator device or
-  a relay does not see it and may grant a future renewal. A durable, relay-aware
-  revocation list is a protocol/control-plane follow-up.
+- `blog.vault.revoked` is a creator-signed, public array of up to 30 Hive
+  accounts. Revoking writes it through the normal posting queue; restoring
+  removes the account.
+- The dashboard merges the public list with a local block list, so a queued
+  metadata update takes effect immediately on this device.
+- The relay reads the public list (up to 1,000 entries for forward
+  compatibility), omits revoked accounts and their registered device keys, and
+  skips revoked gift recipients.
+- A block list larger than 30 accounts needs a signed comment-based document;
+  the current limit keeps the vault object inside its 1,200-byte budget.
+
+## Remaining
+
 - Revocation is effective when the new bulletin is approved and broadcast; the
   UI states this.
 - The reader's recurring payment is not cancelled by the creator. Supporting a
   refund-and-cancel runbook remains manual.
+- The public list is visible in account metadata, like the rest of the blog
+  settings. It contains no key material or payment data.

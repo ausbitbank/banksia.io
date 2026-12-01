@@ -32,7 +32,7 @@ const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 const VAULT_KEYS = [
   'v', 'enabled', 'product', 'container', 'bulletin', 'relay', 'price', 'period',
   'recurrence', 'executions', 'tier', 'archive', 'watermark',
-  'productTitle', 'productDescription', 'benefits', 'updatedAt'
+  'productTitle', 'productDescription', 'benefits', 'revoked', 'updatedAt'
 ]
 const BULLETIN_KEYS = ['author', 'permlink']
 const RELAY_KEYS = [
@@ -187,6 +187,36 @@ function normalizeBenefits (value, errors) {
       continue
     }
     if (!out.includes(text)) out.push(text)
+  }
+  return out
+}
+
+/**
+ * Creator-signed list of Hive accounts whose grants must be omitted.
+ *
+ * The list is public advertising metadata, like the rest of blog.vault. It is
+ * capped so the vault object stays inside the 1,200-byte budget; a high-volume
+ * creator needs a signed comment-based list instead.
+ */
+function normalizeRevoked (value, errors) {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) {
+    errors.push('vault.revoked must be an array of Hive accounts')
+    return []
+  }
+  if (value.length > 30) errors.push('vault.revoked supports at most 30 accounts')
+  const out = []
+  for (const item of value.slice(0, 30)) {
+    if (typeof item !== 'string') {
+      errors.push('vault.revoked must contain only Hive account names')
+      continue
+    }
+    const name = item.trim().replace(/^@/, '').toLowerCase()
+    if (!isValidHiveAccountName(name)) {
+      errors.push('vault.revoked contains an invalid Hive account: ' + item)
+      continue
+    }
+    if (!out.includes(name)) out.push(name)
   }
   return out
 }
@@ -459,6 +489,7 @@ export function normalizeVaultSettings (input, options = {}) {
   const productTitle = productCopy(input.productTitle, 'vault.productTitle', 80, errors)
   const productDescription = productCopy(input.productDescription, 'vault.productDescription', 600, errors, { multiline: true })
   const benefits = normalizeBenefits(input.benefits, errors)
+  const revoked = normalizeRevoked(input.revoked, errors)
 
   const watermark = input.watermark !== false
   if (input.watermark !== undefined && typeof input.watermark !== 'boolean') {
@@ -503,6 +534,7 @@ export function normalizeVaultSettings (input, options = {}) {
     productTitle,
     productDescription,
     benefits,
+    ...(revoked.length ? { revoked } : {}),
     updatedAt
   }
 

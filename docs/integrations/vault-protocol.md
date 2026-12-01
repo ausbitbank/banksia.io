@@ -310,6 +310,7 @@ grants access and never contains keys.
   "productTitle": "Notes from the garden",
   "productDescription": "Weekly essays, field notes and the full archive.",
   "benefits": ["Weekly essays", "Full archive"],
+  "revoked": [],
   "updatedAt": "2026-11-27T00:00:00Z"
 }
 ```
@@ -330,6 +331,12 @@ grants access and never contains keys.
   the product/subscribe page, not entitlement.
 - `price` is display copy; the product post's `price` and
   `subscription_recurrence` are normative for payment.
+- `revoked` is an optional array of at most 30 lowercase Hive accounts. It is a
+  durable, public revocation list written with the creator's posting authority.
+  Grant issuers MUST omit every listed account and all of its registered reader
+  keys, including gift grants. An absent or empty list means no revocations. The
+  relay reads this list (up to 1,000 entries for forward compatibility) before
+  building a bulletin. A larger list needs a signed comment-based document.
 - No entitlement, grant, reader key or private material may appear here.
 
 ### 7.2 Post metadata — `json_metadata.banksia_vault`
@@ -2119,7 +2126,8 @@ document and the on-chain objects.
 - [ ] One-time transfers use the 40-day window; recurrent fills require
       `remaining_executions >= 0`.
 - [ ] Grant issuance rejects a reader key that is not a valid P-256 point and
-      omits revoked readers from the next bulletin.
+      omits revoked readers (`blog.vault.revoked` and any local block list) from
+      the next bulletin.
 
 ### 17.3 Payments and replay
 

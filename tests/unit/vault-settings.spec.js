@@ -375,4 +375,20 @@ describe('blog settings integration', () => {
     expect(read.settings.vault.product).toBe('alice/membership')
   })
 
+  it('normalizes a creator-signed revoked account list', () => {
+    const result = normalizeVaultSettings({
+      ...VALID_VAULT,
+      revoked: ['@Bob', 'bob', 'carol']
+    })
+    expect(result.ok).toBe(true)
+    expect(result.settings.revoked).toEqual(['bob', 'carol'])
+
+    const invalid = normalizeVaultSettings({
+      ...VALID_VAULT,
+      revoked: ['not a name']
+    })
+    expect(invalid.ok).toBe(false)
+    expect(invalid.errors.join(' ')).toContain('vault.revoked')
+  })
+
 })
