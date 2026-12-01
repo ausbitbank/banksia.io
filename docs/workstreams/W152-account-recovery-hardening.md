@@ -155,10 +155,10 @@ workstream without adding owner-key custody to the live origin:
 
 - `bun run lint` — clean (theme-token check clean; one pre-existing unused
   variable warning in `src/pages/subscribe.vue`, outside this workstream).
-- `bun run test` — **316 files / 2,946 tests passed**, including new offline
-  signer, security notification, recovery card, owner template, key age,
-  recovery mode, SmartLock audit, watchlist authority and queue auto-send
-  coverage.
+- `bun run test` — **317 files / 2,950 tests passed** in the shared worktree,
+  including new offline signer, security notification, recovery card, owner
+  template, key age, recovery mode, SmartLock audit, watchlist authority and
+  queue auto-send coverage.
 - `bun run build` — succeeded; build stamp recorded in the final report.
 - `bunx playwright test e2e/recovery.spec.js e2e/witness-key.spec.js
   --config=playwright.functional.config.js` — **9/9 passed**, including the
@@ -178,11 +178,11 @@ workstream without adding owner-key custody to the live origin:
 
 ## Deployment
 
-- Deployed commit `721640e` with `ROOT="$PWD" ./scripts/deploy.sh` from a clean
-  detached worktree at `/tmp/opencode/banksia-deploy-recovery2`.
-- Live build stamp: `20261201T091309Z-721640e3edff`
+- Deployed commit `77b980c` with `ROOT="$PWD" ./scripts/deploy.sh` from a clean
+  detached worktree at `/tmp/opencode/banksia-deploy-signer`.
+- Live build stamp: `20261201T095803Z-77b980c57ce9`
   (`/var/www/banksia.io/version.json` and `sw.js`).
-- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T091251Z.tar.gz`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T095744Z.tar.gz`.
 - The nginx vhost did not change; no new route was added. `check-nginx-host.sh`
   passed against the existing shared vhost during deploy.
 - Live smoke: `/recovery` returns 200, `/recovery/@ausbitbank` returns 200 with
