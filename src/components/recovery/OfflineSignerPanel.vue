@@ -59,8 +59,8 @@
             <code>{{ packet.digest }}</code>
           </div>
           <div class="offline-signer__actions">
-            <q-btn no-caps dense outline color="primary" icon="content_copy" label="Copy packet" @click="copyPacket" />
-            <q-btn no-caps dense outline color="primary" icon="download" label="Download packet + instructions" @click="downloadPacket" />
+            <q-btn no-caps dense outline color="primary" icon="content_copy" label="Copy signing packet" @click="copyPacket" />
+            <q-btn no-caps dense outline color="primary" icon="download" label="Download signing packet + instructions" @click="downloadPacket" />
           </div>
 
           <ol class="offline-signer__steps">
@@ -69,8 +69,8 @@
               <code>npm install hive-tx</code>
             </li>
             <li>
-              Download the signer script below and put it in the same folder as the packet.
-              You do not need to clone the repository.
+              Download the signer script below and put it in the same folder as the signing packet
+              (<code>{{ packetFilename }}</code>). The operation JSON from step 1 is not a signing packet.
             </li>
             <li>
               Run:

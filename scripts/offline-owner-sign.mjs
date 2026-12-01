@@ -63,7 +63,15 @@ function promptHidden (label) {
 
 function parsePacket (value) {
   if (!value || typeof value !== 'object') throw new Error('The signing packet is not valid JSON.')
-  if (value.kind !== PACKET_KIND) throw new Error('That file is not a Banksia owner signing packet.')
+  if (value.kind === 'banksia-signed-owner-transaction') {
+    throw new Error('That file is already a signed transaction. Paste it into Banksia instead of signing it again.')
+  }
+  if (value.kind !== PACKET_KIND) {
+    if (value.operation && value.mode) {
+      throw new Error('That is an owner operation JSON, not an offline signing packet. In Banksia open Recover → Change owner keys → 2 Sign & broadcast, press Prepare offline packet, then download the signing packet. The operation JSON is for an owner-capable wallet, not this script.')
+    }
+    throw new Error('That file is not a Banksia owner signing packet. Create one with Prepare offline packet in the recovery console.')
+  }
   if (!/^[0-9a-f]{64}$/i.test(String(value.digest || ''))) throw new Error('The signing packet has no valid digest.')
   if (!value.transaction || !Array.isArray(value.transaction.operations) || !value.transaction.operations.length) {
     throw new Error('The signing packet has no transaction.')

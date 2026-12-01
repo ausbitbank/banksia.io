@@ -26,6 +26,7 @@
           @click="setMode(item.id)"
         />
       </div>
+      <p v-if="modeHint" class="recovery-owner__mode-hint">{{ modeHint }}</p>
 
       <div v-if="mode === 'recovery-account'" class="recovery-owner__form">
         <q-input v-model.trim="newRecoveryAccount" dense outlined label="New recovery account" placeholder="trusted-account" />
@@ -124,9 +125,13 @@
 
         <div class="recovery-owner__actions">
           <q-btn no-caps outline color="primary" icon="content_copy" label="Copy operation JSON" @click="copyOperation" />
-          <q-btn no-caps outline color="primary" icon="download" label="Download packet" @click="downloadOperation" />
+          <q-btn no-caps outline color="primary" icon="download" label="Download operation JSON" @click="downloadOperation" />
           <q-btn no-caps flat color="primary" icon="open_in_new" label="@hive.recovery" href="https://hive.blog/@hive.recovery" target="_blank" rel="noopener noreferrer" />
         </div>
+        <p class="recovery-owner__hint">
+          This JSON is for an owner-capable wallet or tool. It is not the offline signing packet.
+          To sign offline, switch to <strong>2 Sign &amp; broadcast</strong> and press <strong>Prepare offline packet</strong>.
+        </p>
 
         <q-banner v-if="mode === 'complete-recovery'" class="recovery-owner__banner" rounded>
           <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
@@ -203,6 +208,13 @@ const OPERATION_LABELS = {
   full: 'Full account authority reset',
   'recovery-account': 'Recovery account change',
   'complete-recovery': 'Recover account'
+}
+
+const MODE_HINTS = {
+  owner: 'Use this while you still control the owner key and want to replace it. This is not the trustee recovery request.',
+  full: 'Replace owner, active, posting and memo together. Use after a compromise when you still control the owner key.',
+  'recovery-account': 'Change which account can file a future recovery request. The change takes effect after 30 days.',
+  'complete-recovery': 'Use only after the trustee filed a recovery request. Sign with the new owner key and a previous owner key less than 30 days old.'
 }
 
 export default {
@@ -283,6 +295,9 @@ export default {
     },
     operationLabel () {
       return OPERATION_LABELS[this.mode] || 'Owner operation'
+    },
+    modeHint () {
+      return MODE_HINTS[this.mode] || ''
     },
     signatureHint () {
       if (this.mode === 'complete-recovery') {
@@ -443,13 +458,13 @@ export default {
       }
     },
     downloadOperation () {
-      const name = (this.account?.name || 'account') + '-' + this.mode + '-owner-operation.json'
+      const name = (this.account?.name || 'account') + '-' + this.mode + '-operation.json'
       const payload = {
         createdAt: new Date().toISOString(),
         account: this.account?.name || '',
         authority: 'owner',
         mode: this.mode,
-        note: 'Public operation packet. Sign with an owner-capable tool.',
+        note: 'Public owner operation JSON. This is not an offline signing packet; use the offline signer panel to export one.',
         operation: this.operation
       }
       const status = exportFile(name, JSON.stringify(payload, null, 2), 'application/json')
@@ -502,6 +517,13 @@ export default {
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.6rem;
+}
+
+.recovery-owner__mode-hint {
+  margin: 0.4rem 0 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
 }
 
 .recovery-owner__form {

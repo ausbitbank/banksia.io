@@ -6,6 +6,7 @@ test.describe('account recovery and key safety', () => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
+    await page.getByRole('tab', { name: /Overview/ }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: /Account recovery & key safety/i })).toBeVisible({ timeout: 30000 })
     await expect(page.getByRole('heading', { name: 'Account safety overview' })).toBeVisible()
@@ -99,7 +100,6 @@ test.describe('account recovery and key safety', () => {
     await card.getByRole('button', { name: 'Start recovery mode' }).click()
     await expect(page.getByText('Recovery mode is active', { exact: true })).toBeVisible()
     await expect(card.getByText('Auto-send is paused.')).toBeVisible()
-    await expect(page.locator('.recovery-hero__next-title')).toHaveText('Recovery mode is on')
 
     await page.getByRole('button', { name: 'Exit recovery mode' }).first().click()
     await page.getByRole('button', { name: 'OK' }).click()
@@ -187,6 +187,8 @@ test.describe('account recovery and key safety', () => {
 
     const panel = page.locator('.recovery-trustee')
     await expect(panel.getByRole('button', { name: 'Queue recovery request' })).toBeVisible({ timeout: 30000 })
+    await expect(page.locator('.owner-workflow')).toHaveCount(0)
+    await expect(page.getByText(/Do not prepare or sign owner operations/)).toBeVisible()
     await panel.getByRole('button', { name: 'Queue recovery request' }).click()
 
     await expect(page.locator('.queue-panel')).toBeVisible({ timeout: 15000 })

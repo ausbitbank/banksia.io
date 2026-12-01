@@ -26,13 +26,32 @@ queue item; no owner key is requested.
   - **Templates** — `OwnerTemplateCard`.
 - The workflow header says “Change owner keys”, explains the path, and shows
   `Step 1 of 3` or `Operation ready`.
-- Preparing an operation in step 1 enables step 2 without remounting it.
-  Panels are kept alive, so the prepared packet survives sub-tab switches.
+- Preparing an operation enables step 2 without remounting it. Panels are kept
+  alive, so the prepared packet survives sub-tab switches.
+- Each operation mode now explains when to use it. **Replace owner** is for a
+  key you still control; **Complete recovery** is only after a trustee files a
+  request and needs a new owner key plus a previous owner key under 30 days.
+- The operation download is labelled **Download operation JSON** and
+  `ausbitbank-owner-operation.json`, with a note that it is not the offline
+  signing packet.
+- The signing packet download is labelled **Download signing packet +
+  instructions** and ends in `-owner-signing-packet.json`.
+- The offline signer script detects an operation JSON and tells the user to go
+  to **2 Sign & broadcast → Prepare offline packet**. It also refuses an
+  already-signed transaction.
 - Applying a template switches back to **1 Prepare** and places the authority in
   the owner handoff.
 - The recovery page delegates `setMode`, `applyOwnerKey` and `applyKeySet` to the
   workflow ref, so the existing finding actions and key-tool handoff still work.
 - The Recover tab now shows one owner workflow block instead of three cards.
+
+### Trustee mode
+
+- A signed-in trustee sees only the trustee request packet and filing controls.
+  The owner drill, recovery-account card and owner workflow are hidden, with a
+  clear note that owner operations are not theirs to sign.
+- A signed-in viewer who is neither the account nor the trustee sees an explicit
+  “signed in as @x, not @account” warning above the owner workflow.
 
 ### Trustee request link
 

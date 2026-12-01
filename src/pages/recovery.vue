@@ -199,7 +199,14 @@
           </q-tab-panel>
 
           <q-tab-panel name="recover" class="recovery-panel">
+            <q-banner v-if="consoleMode === 'trustee'" rounded class="recovery-trustee-mode">
+              <template #avatar><q-icon name="support_agent" color="primary" aria-hidden="true" /></template>
+              <strong>You are the trustee.</strong>
+              File or cancel the request below with your active key. Do not prepare or sign owner operations — the account owner completes recovery after you file.
+            </q-banner>
+
             <recovery-drill-card
+              v-if="consoleMode !== 'trustee'"
               id="recovery-drill"
               :account="account"
               :owner-history="window.entries"
@@ -208,6 +215,7 @@
             />
 
             <recovery-account-card
+              v-if="consoleMode !== 'trustee'"
               :account="account"
               :health="health"
               :pending-change="pendingChange"
@@ -226,12 +234,28 @@
               @link="trusteeLink = $event"
             />
 
-            <owner-workflow
-              ref="ownerWorkflow"
-              :account="account"
-              :owner-history="window.entries"
-              :pending-request="recoveryRequest"
-            />
+            <q-banner v-if="consoleMode === 'trustee'" rounded class="recovery-trustee-mode">
+              <template #avatar><q-icon name="info" color="primary" aria-hidden="true" /></template>
+              <strong>After you file</strong>
+              <div>
+                @{{ name }} has 24 hours to complete recovery with a new owner key and a recent previous owner key. That step is signed by the owner, not by you.
+              </div>
+            </q-banner>
+
+            <template v-if="consoleMode !== 'trustee'">
+              <q-banner v-if="signedIn && !isSelf" rounded class="recovery-trustee-mode">
+                <template #avatar><q-icon name="info" color="primary" aria-hidden="true" /></template>
+                <strong>You are signed in as @{{ signedIn }}, not @{{ name }}.</strong>
+                Owner operations must be signed by @{{ name }} or in an offline owner tool. The workflows below prepare the operation only.
+              </q-banner>
+
+              <owner-workflow
+                ref="ownerWorkflow"
+                :account="account"
+                :owner-history="window.entries"
+                :pending-request="recoveryRequest"
+              />
+            </template>
           </q-tab-panel>
 
           <q-tab-panel name="harden" class="recovery-panel">
@@ -1152,6 +1176,20 @@ export default {
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
+}
+
+.recovery-trustee-mode {
+  border: 1px solid color-mix(in srgb, var(--c-link) 32%, transparent);
+  background: color-mix(in srgb, var(--c-link) 5%, transparent);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.recovery-trustee-mode strong {
+  display: block;
+  color: var(--c-text);
+  font-size: var(--fs-xs);
 }
 
 .recovery-main,
