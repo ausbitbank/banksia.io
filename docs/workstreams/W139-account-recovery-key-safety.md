@@ -36,7 +36,8 @@ active.
    recovery-account changes, missing/inactive/self recovery accounts, baseline
    mismatches, shared keys, owner/active account authorities, open power-down,
    recurring transfers, orders, savings withdrawals, voting proxies, witness
-   signing problems. Findings are descriptive, never proof of compromise.
+   signing problems and curated warning-list matches. Findings are descriptive,
+   never proof of compromise.
 5. **Trustee handoff** — a public-key-only recovery packet and public link. The
    page derives a short comparison code and can attach a recoverable owner-key
    signature over the packet. The trustee verifies that proof against the
@@ -96,6 +97,7 @@ active.
 | Local baseline | `src/services/recoveryBaseline.js` |
 | Owner drill | `src/services/recoveryDrill.js`, `src/components/recovery/RecoveryDrillCard.vue` |
 | Trustee proof | `src/services/recoveryPacketProof.js` |
+| Warning lists | `src/services/accountSafety.js`, `src/services/moderationData.js` |
 | Account menu | `src/components/userLogin.vue` |
 | Key generation | `src/services/keyTools.js`, `src/services/hiveTx.js` |
 | Page | `src/pages/recovery.vue` |

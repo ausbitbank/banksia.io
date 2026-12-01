@@ -272,6 +272,8 @@ import {
 } from 'src/services/accountRecovery'
 import { authorityRisk } from 'src/services/authority'
 import { authorityFingerprint, authorityPublicKeys, authorityCardSummary } from 'src/services/authorityFingerprint'
+import { DEFAULT_SAFETY_SOURCES, safetySummary } from 'src/services/accountSafety'
+import { fetchModerationListNames } from 'src/services/moderationData'
 import { exportFile } from 'quasar'
 import {
   loadKnownRecoveryChanges,
@@ -345,6 +347,7 @@ export default {
       knownChanges: [],
       fingerprint: null,
       ownerVerification: null,
+      warningList: null,
       incomingPacket: null,
       routeError: '',
       loadError: '',
@@ -423,6 +426,7 @@ export default {
         exposures: this.exposures,
         keyReferences: this.keyReferences,
         witness: this.witness,
+        warningList: this.warningList,
         knownChanges: this.knownChanges
       })
       const recoveryIds = new Set(recovery.map(item => item.id))
@@ -539,6 +543,7 @@ export default {
         this.baseline = null
         this.knownChanges = []
         this.ownerVerification = null
+        this.warningList = null
       }
       try {
         const [accountResult, ownerResult, requestResult, pendingResult, historyResult, declineResult] = await Promise.allSettled([
@@ -583,17 +588,33 @@ export default {
         if (token === this.loadToken) this.loading = false
       }
     },
+    async loadWarningReads () {
+      const results = await Promise.allSettled(
+        DEFAULT_SAFETY_SOURCES.map(async source => {
+          const names = await fetchModerationListNames(source.owner, source.type)
+          return { id: source.id, names }
+        })
+      )
+      return results.map((result, index) => {
+        if (result.status === 'fulfilled') return result.value
+        return {
+          id: DEFAULT_SAFETY_SOURCES[index].id,
+          error: result.reason?.message || 'List read failed'
+        }
+      })
+    },
     async loadSecondary (loadedAccount, token) {
       const keys = authorityPublicKeys(loadedAccount)
       const recoveryName = accountParam(loadedAccount.recovery_account)
-      const [keysResult, witnessResult, recoveryAccountResult, recurringResult, ordersResult, savingsResult, fingerprintResult] = await Promise.allSettled([
+      const [keysResult, witnessResult, recoveryAccountResult, recurringResult, ordersResult, savingsResult, fingerprintResult, warningResult] = await Promise.allSettled([
         keys.length ? apiGetKeyReferences(keys) : Promise.resolve({ accounts: [] }),
         apiGetWitnessByAccount(loadedAccount.name),
         recoveryName ? apiGetAccounts([recoveryName]) : Promise.resolve([]),
         apiFindRecurrentTransfers(loadedAccount.name),
         apiGetOpenOrders(loadedAccount.name),
         apiGetSavingsWithdrawFrom(loadedAccount.name),
-        authorityFingerprint(loadedAccount)
+        authorityFingerprint(loadedAccount),
+        this.loadWarningReads()
       ])
       if (token !== this.loadToken) return
 
@@ -611,6 +632,9 @@ export default {
       this.ordersChecked = ordersResult.status === 'fulfilled'
       this.savingsChecked = savingsResult.status === 'fulfilled'
       this.fingerprint = fingerprintResult.status === 'fulfilled' ? fingerprintResult.value : null
+      this.warningList = warningResult.status === 'fulfilled'
+        ? safetySummary({ account: loadedAccount.name, reads: warningResult.value })
+        : null
       this.baseline = loadRecoveryBaseline(loadedAccount.name)
       this.ownerVerification = loadOwnerVerification(loadedAccount.name)
       this.knownChanges = loadKnownRecoveryChanges(loadedAccount.name)
