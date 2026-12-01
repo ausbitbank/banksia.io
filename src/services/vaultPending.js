@@ -74,8 +74,8 @@ export async function getPendingGrantCount (account, { force = false, now = Date
         ...options,
         ...VAULT_HISTORY_FILTER
       }),
-      pages: 3,
-      since: vaultHistorySince(now, 90)
+      pages: 10,
+      since: vaultHistorySince(now, 400)
     })
     const rows = subscriberRows(history.rows, plan, { now })
     if (!rows.length) {

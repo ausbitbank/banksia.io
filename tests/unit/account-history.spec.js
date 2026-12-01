@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from '../../src/services/accountHistory'
+import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from '../../src/services/accountHistory'
 
 function row (index, timestamp = '2026-11-27T12:00:00') {
   return [index, { timestamp, op: ['transfer', { from: 'bob', to: 'alice' }] }]
@@ -57,6 +57,57 @@ describe('collectAccountHistory', () => {
   it('defaults the window to 400 days', () => {
     const now = Date.parse('2026-11-27T00:00:00Z')
     expect(vaultHistorySince(now)).toBe(now - 400 * 24 * 60 * 60 * 1000)
+  })
+})
+
+describe('collectHistorySinceIndex', () => {
+  it('returns only rows newer than the last seen index', async () => {
+    const calls = []
+    const result = await collectHistorySinceIndex({
+      account: 'alice',
+      afterIndex: 900,
+      fetchPage: async (_account, options) => {
+        calls.push(options)
+        return [row(901), row(902), row(903)]
+      }
+    })
+    expect(result.rows.map(item => item[0])).toEqual([901, 902, 903])
+    expect(result.pages).toBe(1)
+    expect(result.complete).toBe(true)
+    expect(calls[0]).toMatchObject({ from: -1, limit: 100, force: true })
+  })
+
+  it('stops once a page reaches the known history', async () => {
+    const calls = []
+    const result = await collectHistorySinceIndex({
+      account: 'alice',
+      afterIndex: 900,
+      limit: 3,
+      fetchPage: async (_account, { from }) => {
+        calls.push(from)
+        if (from === -1) return [row(901), row(902), row(903)]
+        return [row(898), row(899), row(900)]
+      }
+    })
+    expect(result.rows.map(item => item[0])).toEqual([901, 902, 903])
+    expect(result.pages).toBe(2)
+    expect(calls).toEqual([-1, 900])
+  })
+
+  it('follows bursts up to the page cap', async () => {
+    const result = await collectHistorySinceIndex({
+      account: 'alice',
+      afterIndex: 10,
+      pages: 2,
+      limit: 2,
+      fetchPage: async (_account, { from }) => {
+        if (from === -1) return [row(13), row(14)]
+        return [row(11), row(12)]
+      }
+    })
+    expect(result.rows.map(item => item[0])).toEqual([11, 12, 13, 14])
+    expect(result.pages).toBe(2)
+    expect(result.complete).toBe(false)
   })
 })
 

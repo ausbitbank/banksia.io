@@ -118,3 +118,72 @@ export async function collectAccountHistory ({
 export function vaultHistorySince (now = Date.now(), days = 400) {
   return now - Math.max(1, days) * 24 * 60 * 60 * 1000
 }
+
+/**
+ * Fetch only history rows newer than `afterIndex`.
+ *
+ * The dashboard already holds a full history scan. Auto-issue needs to see a
+ * payment that arrives while the tab is open, so it reads the newest page(s)
+ * and stops as soon as it reaches a row it already has. The page cap keeps a
+ * burst from turning into a full re-scan. Rows are returned oldest first, the
+ * same contract as `collectAccountHistory`.
+ */
+export async function collectHistorySinceIndex ({
+  account,
+  fetchPage,
+  afterIndex = 0,
+  pages = 3,
+  limit = 100,
+  force = true
+} = {}) {
+  const name = normalizeAccount(account)
+  const after = Number.isFinite(Number(afterIndex)) ? Number(afterIndex) : 0
+  const pageCount = Math.max(1, Math.min(10, Number(pages) || 3))
+  const pageSize = Math.max(1, Math.min(1000, Number(limit) || 100))
+  if (!name || typeof fetchPage !== 'function') {
+    return { rows: [], pages: 0, scanned: 0, complete: true }
+  }
+
+  const byIndex = new Map()
+  let from = -1
+  let usedPages = 0
+  let scanned = 0
+  let complete = false
+
+  while (usedPages < pageCount) {
+    const batch = await fetchPage(name, { from, limit: pageSize, force })
+    usedPages++
+    if (!Array.isArray(batch) || batch.length === 0) {
+      complete = true
+      break
+    }
+    scanned += batch.length
+    let oldest = null
+    for (const row of batch) {
+      const index = rowIndex(row)
+      if (index === null) continue
+      if (oldest === null || index < oldest) oldest = index
+      if (index > after) byIndex.set(index, row)
+    }
+    if (oldest !== null && oldest <= after) {
+      complete = true
+      break
+    }
+    if (batch.length < pageSize) {
+      complete = true
+      break
+    }
+    if (oldest === null || oldest <= 0) {
+      complete = true
+      break
+    }
+    from = oldest - 1
+  }
+
+  return {
+    rows: [...byIndex.values()].sort((a, b) => (rowIndex(a) || 0) - (rowIndex(b) || 0)),
+    pages: usedPages,
+    scanned,
+    complete
+  }
+}

@@ -796,6 +796,12 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   await expect(page.getByRole('heading', { name: 'Premium content' })).toBeVisible()
   await expect(page.locator('.vault-error')).toHaveCount(0)
 
+  // The row action must do something even while the vault is locked: tell the
+  // creator to unlock instead of silently selecting the row.
+  await page.locator('.vault-table').first().locator('tbody tr').first()
+    .getByRole('button', { name: 'Re-issue' }).click()
+  await expect(page.locator('.vault-banner--warning')).toContainText('Unlock the vault')
+
   const html = await page.content()
   expect(html).not.toContain(fixture.wif)
   expect(html).not.toContain(fixture.contentKey)
@@ -803,6 +809,35 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   expect(html).not.toContain('BEGIN PRIVATE KEY')
 
   await axeAtBothWidths(page, 'vault dashboard')
+})
+
+test('creator dashboard discovers payments that arrive after load', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = []
+  loginAs(page, 'alice', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  const table = page.locator('.vault-table').first()
+  await expect(page.getByRole('heading', { name: 'Subscribers' })).toBeVisible()
+  await expect(table).toContainText('No members yet')
+
+  // The dashboard is already open; a new payment now arrives on chain.
+  state.histories[BLOG].push(vaultHistoryRow({
+    index: 1,
+    trxId: 'pay-after-load',
+    readerKey: reader.readerKey,
+    sub: 'afterloadreader01',
+    type: 'transfer',
+    timestamp: '2026-11-26T10:00:00'
+  }))
+  await page.getByRole('button', { name: 'Check now' }).click()
+
+  await expect(table).not.toContainText('No members yet')
+  await expect(table.locator('tbody tr').first()).toContainText('@bob')
+  await expect(page.getByText('Last payment check:')).not.toContainText('not yet')
 })
 
 test('creator dashboard merges registered device keys into the subscriber row', async ({ page }) => {
@@ -840,6 +875,100 @@ test('creator dashboard merges registered device keys into the subscriber row', 
   await expect(table.locator('tbody tr')).toHaveCount(1)
   await expect(table.locator('tbody tr').first()).toContainText('+1 device')
   await expect(table.locator('tbody tr').first()).toContainText('not granted')
+})
+
+test('creator dashboard re-issues a member grant from the row action', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-reissue',
+      readerKey: reader.readerKey,
+      sub: 'reissuereader0001',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    })
+  ]
+  loginAs(page, 'alice', 'keychain')
+  await page.addInitScript(({ key, envelope }) => {
+    localStorage.setItem(key, envelope)
+  }, {
+    key: VAULT_STORAGE_PREFIX + BLOG,
+    envelope: JSON.stringify(fixture.creatorEnvelope)
+  })
+  await page.exposeFunction('__signVaultPayload', payload =>
+    fixture.utils.signMessage(payload, fixture.privateKey))
+  await page.addInitScript(() => {
+    window.hive_keychain = {
+      requestSignBuffer: (account, message, keyType, callback) => {
+        window.__signVaultPayload(message)
+          .then(signature => callback({ success: true, result: signature }))
+          .catch(error => callback({ success: false, message: String(error && error.message || error) }))
+      }
+    }
+  })
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Unlock the vault' })).toBeVisible()
+  // Keep the automatic passer from racing this deliberate one-row action.
+  await page.getByRole('switch', { name: 'Give access while this tab is open' }).click()
+  await page.getByLabel('Vault passphrase').fill(CREATOR_PASSPHRASE)
+  await page.getByRole('button', { name: 'Unlock vault' }).click()
+  await expect(page.locator('.vault-banner--ok')).toContainText('Vault unlocked')
+
+  const table = page.locator('.vault-table').first()
+  await expect(table.locator('tbody tr')).toHaveCount(1)
+  await table.getByRole('button', { name: 'Re-issue' }).click()
+
+  await expect(page.locator('.vault-banner--ok')).toContainText('Re-issued @bob')
+  const queue = await readQueue(page)
+  expect(queue).not.toBeNull()
+  const bulletins = queue.items
+    .map(item => item[2])
+    .filter(operation => operation && operation[0] === 'comment')
+    .map(operation => {
+      try {
+        return JSON.parse(operation[1].json_metadata || '{}').banksia_vault_bulletin
+      } catch {
+        return null
+      }
+    })
+    .filter(Boolean)
+  expect(bulletins).toHaveLength(1)
+  expect(bulletins[0].entries).toHaveLength(1)
+  expect(bulletins[0].entries[0].rkt).toBe(reader.rkt)
+
+  await page.locator('details.vault-advanced-tools > summary').click()
+  await page.getByRole('button', { name: 'Lock vault now' }).click()
+  await expect(page.getByRole('heading', { name: 'Unlock the vault' })).toBeVisible()
+})
+
+test('creator dashboard hides owner controls from a read-only viewer', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-readonly',
+      readerKey: reader.readerKey,
+      sub: 'readonlyreader001',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    })
+  ]
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault?account=' + BLOG, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText(/viewing @alice read-only/i)).toBeVisible()
+  await expect(page.locator('.vault-table').first()).toContainText('@bob')
+  await expect(page.getByLabel('Vault passphrase')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Issue grants' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Re-issue access for @bob' })).toHaveCount(0)
 })
 
 test('creator dashboard reads a v2 sharded bulletin without fetching every shard', async ({ page }) => {

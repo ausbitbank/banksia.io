@@ -113,6 +113,19 @@
               {{ autoIssueState.label }}
             </p>
             <p class="vault-muted vault-muted--small vault-auto__detail">{{ autoIssueState.detail }}</p>
+            <p class="vault-muted vault-muted--small vault-auto__detail">
+              Last payment check: {{ paymentCheckLabel }}.
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="primary"
+                label="Check now"
+                :loading="paymentChecking"
+                :disable="busy === 'issue'"
+                @click="checkPaymentsNow"
+              />
+            </p>
             <q-select
               v-if="autoIssue"
               v-model="autoIssueBatch"
@@ -131,7 +144,11 @@
 
         <section aria-labelledby="vault-overview-title">
           <h2 id="vault-overview-title" class="vault-section-title">Overview</h2>
-          <div class="vault-grid">
+          <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
+            <template #avatar><q-icon name="error_outline" /></template>
+            Members and revenue cannot be shown until the membership plan loads. {{ planError }}
+          </q-banner>
+          <div v-else class="vault-grid">
             <q-card flat bordered class="vault-card">
               <q-card-section>
                 <p class="vault-metric-label">Active members</p>
@@ -140,14 +157,15 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Monthly recurring</p>
+                <p class="vault-metric-label">Recurring revenue</p>
                 <p class="vault-metric">{{ summary.mrr.toFixed(3) }} HBD</p>
+                <p class="vault-muted vault-muted--small">{{ recurrencePhrase }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">New this period</p>
-                <p class="vault-metric">{{ newThisPeriod }}</p>
+                <p class="vault-metric-label">Payments this period</p>
+                <p class="vault-metric">{{ paymentsThisPeriod }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
@@ -158,7 +176,7 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Failed / expired</p>
+                <p class="vault-metric-label">Expired access</p>
                 <p class="vault-metric">{{ summary.expired }}</p>
               </q-card-section>
             </q-card>
@@ -169,13 +187,12 @@
               </q-card-section>
             </q-card>
           </div>
-          <p v-if="planError" class="vault-error" role="alert">{{ planError }}</p>
-          <p v-else-if="plan" class="vault-muted">
+          <p v-if="!planError && plan" class="vault-muted">
             Plan @{{ plan.author }} · {{ plan.priceLabel }} {{ recurrencePhrase }} · {{ plan.executions }} payments.
           </p>
         </section>
 
-        <section v-if="!vault" aria-labelledby="vault-unlock-title">
+        <section v-if="!vault && isOwner" aria-labelledby="vault-unlock-title">
           <h2 id="vault-unlock-title" class="vault-section-title">Unlock the vault</h2>
           <q-card flat bordered class="vault-card vault-card--pad">
             <q-card-section>
@@ -248,7 +265,7 @@
             <q-card-section>
               <div class="vault-toolbar">
                 <div>
-                  <p class="vault-muted vault-muted--flush">
+                  <p v-if="!planError" class="vault-muted vault-muted--flush">
                     {{ rows.length }} subscriber{{ rows.length === 1 ? '' : 's' }} · {{ selected.length }} selected
                   </p>
                   <p v-if="historyTruncated" class="vault-error" role="alert">
@@ -265,7 +282,11 @@
                   @click="load"
                 />
               </div>
-              <div class="vault-table-wrap">
+              <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
+                <template #avatar><q-icon name="error_outline" /></template>
+                Members cannot be shown until the membership plan loads. {{ planError }}
+              </q-banner>
+              <div v-else class="vault-table-wrap">
                 <table class="vault-table">
                   <caption class="vault-visually-hidden">Subscribers derived from verified payments</caption>
                   <thead>
@@ -304,11 +325,21 @@
                         <span class="vault-pill" :class="'vault-pill--' + row.grantStatus">{{ grantLabel(row) }}</span>
                       </td>
                       <td>
-                        <div class="vault-row-actions">
-                          <q-btn flat dense no-caps size="sm" label="Re-issue" @click="selectForReissue(row)" />
+                        <div v-if="isOwner" class="vault-row-actions">
+                          <q-btn
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            label="Re-issue"
+                            :aria-label="'Re-issue access for @' + row.account"
+                            :disable="!isOwner || busy === 'issue'"
+                            @click="reissueGrant(row)"
+                          />
                           <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
                           <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
                         </div>
+                        <span v-else class="vault-muted">—</span>
                       </td>
                     </tr>
                     <tr v-if="!rows.length">
@@ -346,8 +377,8 @@
                 300 entries and about 60 KB; larger issuances switch to signed shards automatically.
               </p>
               <p v-if="bulletinTooLarge" class="vault-error" role="alert">This bulletin is too large for one comment. Split it into parts before publishing.</p>
-              <p v-if="!vault" class="vault-muted">Unlock the vault to wrap the ring key and issue grants.</p>
-              <div class="vault-actions">
+              <p v-if="!vault && isOwner" class="vault-muted">Unlock the vault to wrap the ring key and issue grants.</p>
+              <div v-if="isOwner" class="vault-actions">
                 <q-btn
                   unelevated
                   no-caps
@@ -514,6 +545,9 @@
                 <div><dt>Ring period</dt><dd>{{ vault ? vault.ringKid : 'locked' }}</dd></div>
                 <div><dt>Content keys</dt><dd>{{ kids.length ? kids.join(', ') : 'locked' }}</dd></div>
               </dl>
+              <div v-if="vault && isOwner" class="vault-actions">
+                <q-btn flat no-caps color="warning" icon="lock" label="Lock vault now" @click="lockVault" />
+              </div>
 
               <div class="vault-subsection">
                 <h3 class="vault-subtitle">Rotate period</h3>
@@ -528,8 +562,21 @@
                     autocomplete="current-password"
                     class="vault-input"
                   />
+                  <q-input
+                    v-model="rotateConfirm"
+                    type="password"
+                    outlined
+                    dense
+                    label="Confirm passphrase"
+                    autocomplete="current-password"
+                    class="vault-input"
+                  />
                   <q-btn type="submit" unelevated no-caps color="primary" label="Rotate period" :disable="!vault || !isOwner" :loading="busy === 'rotate'" />
                 </form>
+                <p class="vault-muted vault-muted--small">
+                  A typo here re-encrypts the vault with a passphrase you did not
+                  mean to set. Confirm it, and export a backup afterwards.
+                </p>
               </div>
 
               <div class="vault-subsection">
@@ -541,6 +588,15 @@
                     outlined
                     dense
                     label="Passphrase for the export"
+                    autocomplete="current-password"
+                    class="vault-input"
+                  />
+                  <q-input
+                    v-model="exportConfirm"
+                    type="password"
+                    outlined
+                    dense
+                    label="Confirm export passphrase"
                     autocomplete="current-password"
                     class="vault-input"
                   />
@@ -609,11 +665,17 @@
           <h2 id="vault-revenue-title" class="vault-section-title">Revenue</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
-              <p class="vault-muted">
-                {{ payments.length }} verified {{ payments.length === 1 ? 'payment' : 'payments' }}
-                from up to 10,000 account-history rows. The CSV is built in this browser.
-              </p>
-              <q-btn outline no-caps color="primary" label="Download payments CSV" :disable="!payments.length" @click="downloadCsv" />
+              <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
+                <template #avatar><q-icon name="error_outline" /></template>
+                Revenue cannot be shown until the membership plan loads. {{ planError }}
+              </q-banner>
+              <template v-else>
+                <p class="vault-muted">
+                  {{ payments.length }} verified {{ payments.length === 1 ? 'payment' : 'payments' }}
+                  from the latest 3,000 verified payments. The CSV is built in this browser.
+                </p>
+                <q-btn outline no-caps color="primary" label="Download payments CSV" :disable="!payments.length" @click="downloadCsv" />
+              </template>
             </q-card-section>
           </q-card>
         </section>
@@ -1227,7 +1289,7 @@ import { planVaultCleanup } from 'src/services/vaultCleanup'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
 import { collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
-import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
+import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
 import {
   AUTO_ISSUE_BATCH_OPTIONS,
   hasQueuedVaultBulletin,
@@ -1267,7 +1329,7 @@ import { readerKeyThumbprint, sha256Hex } from 'src/services/vaultCrypto'
 import { readReaderDevices } from 'src/services/vaultDevices'
 import { loadBulletinEntries, verifyBulletin } from 'src/services/vaultUnlock'
 import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vaultSigning'
-import { getCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vaultSession'
+import { getCreatorVault, lockCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vaultSession'
 import { exportCreatorVault, importCreatorVault, rotatePeriod, saveCreatorVault } from 'src/services/vaultKeys'
 import {
   normalizePortalUrl,
@@ -1325,6 +1387,11 @@ export default {
       history: [],
       historyScanned: 0,
       historyTruncated: false,
+      historyLoaded: false,
+      historyCursor: 0,
+      lastPaymentCheckAt: 0,
+      paymentChecking: false,
+      autoIssueRunning: false,
       rows: [],
       summary: { active: 0, expiring: 0, expired: 0, mrr: 0, currency: 'HBD' },
       payments: [],
@@ -1347,7 +1414,9 @@ export default {
       passphrase: '',
       unlockError: '',
       rotatePassphrase: '',
+      rotateConfirm: '',
       exportPassphrase: '',
+      exportConfirm: '',
       importPassphrase: '',
       importFile: null,
       keyError: '',
@@ -1520,6 +1589,14 @@ export default {
         visible: this.tabVisible
       })
     },
+    paymentCheckLabel () {
+      if (!this.lastPaymentCheckAt) return 'not yet'
+      try {
+        return new Date(this.lastPaymentCheckAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      } catch {
+        return 'recently'
+      }
+    },
     recurrencePhrase () {
       return this.plan ? vaultRecurrencePhrase(this.plan.recurrence) : 'each period'
     },
@@ -1545,7 +1622,7 @@ export default {
       }
       return keys.size
     },
-    newThisPeriod () {
+    paymentsThisPeriod () {
       if (!this.period) return 0
       return this.rows.filter(row => periodFor(row.lastPayment) === this.period).length
     },
@@ -1851,17 +1928,95 @@ export default {
         })
         const history = collected.rows
         this.history = history
+        this.historyLoaded = true
         this.historyScanned = collected.scanned
         this.historyTruncated = collected.truncated
-        const now = Date.now()
-        const rows = subscriberRows(history, this.plan, { now })
-        const withDevices = await this.attachDeviceKeys(rows)
-        this.rows = await this.enrichRows(withDevices, now)
-        this.summary = summarizeSubscribers(this.rows, { now })
-        const payments = collectVaultPayments(history, this.plan, { now })
-        this.payments = payments.payments
+        this.historyCursor = history.reduce((max, row) => {
+          const index = Number(Array.isArray(row) ? row[0] : 0)
+          return Number.isInteger(index) && index > max ? index : max
+        }, 0)
+        this.lastPaymentCheckAt = Date.now()
+        await this.rebuildRows(history, { withDevices: true })
       } catch {
         this.actionError = 'Subscriber history could not be loaded.'
+      }
+    },
+    /**
+     * Rebuild subscriber rows from the in-memory history. Device metadata is
+     * only re-read when a payment is new; ordinary refreshes keep the rows they
+     * already have so a 30-second timer does not hammer Hive.
+     */
+    async rebuildRows (history, { withDevices = false } = {}) {
+      const now = Date.now()
+      const rows = subscriberRows(history, this.plan, { now })
+      const prepared = withDevices ? await this.attachDeviceKeys(rows) : this.reuseDevices(rows)
+      this.rows = await this.enrichRows(prepared, now)
+      this.summary = summarizeSubscribers(this.rows, { now })
+      const payments = collectVaultPayments(history, this.plan, { now })
+      this.payments = payments.payments
+    },
+    reuseDevices (rows) {
+      const previous = new Map()
+      for (const row of Array.isArray(this.rows) ? this.rows : []) {
+        const key = row.readerKey + ':' + normalizeAccount(row.account)
+        if (Array.isArray(row.devices) && row.devices.length) previous.set(key, row.devices)
+      }
+      return (Array.isArray(rows) ? rows : []).map(row => {
+        const devices = previous.get(row.readerKey + ':' + normalizeAccount(row.account))
+        return devices ? { ...row, devices } : row
+      })
+    },
+    /**
+     * Fetch payments newer than the last known history row. This is what makes
+     * auto-issue see a payment that arrives after the dashboard loaded; the
+     * full scan only runs on load or an explicit refresh.
+     */
+    async refreshSubscribers ({ force = false } = {}) {
+      if (!this.plan || !this.accountName) return false
+      if (this.paymentChecking) return false
+      if (!this.historyLoaded) {
+        await this.loadSubscribers()
+        return false
+      }
+      this.paymentChecking = true
+      try {
+        const collected = await collectHistorySinceIndex({
+          account: this.accountName,
+          fetchPage: (name, options) => fetchAccountHistoryFiltered(name, { ...options, ...VAULT_HISTORY_FILTER }),
+          afterIndex: this.historyCursor,
+          pages: force ? 10 : 3,
+          limit: force ? 1000 : 100,
+          force: true
+        })
+        this.lastPaymentCheckAt = Date.now()
+        this.historyScanned += collected.scanned
+        if (!collected.rows.length) return false
+        const merged = new Map()
+        for (const row of this.history) {
+          const index = Number(Array.isArray(row) ? row[0] : NaN)
+          if (Number.isInteger(index)) merged.set(index, row)
+        }
+        let cursor = this.historyCursor
+        for (const row of collected.rows) {
+          const index = Number(Array.isArray(row) ? row[0] : NaN)
+          if (!Number.isInteger(index) || index <= 0) continue
+          merged.set(index, row)
+          if (index > cursor) cursor = index
+        }
+        const history = [...merged.values()].sort((a, b) => {
+          const ai = Number(Array.isArray(a) ? a[0] : 0)
+          const bi = Number(Array.isArray(b) ? b[0] : 0)
+          return ai - bi
+        })
+        this.history = history
+        this.historyCursor = cursor
+        await this.rebuildRows(history, { withDevices: true })
+        return true
+      } catch {
+        if (force) this.actionError = 'New payments could not be checked.'
+        return false
+      } finally {
+        this.paymentChecking = false
       }
     },
     async attachDeviceKeys (rows) {
@@ -2011,6 +2166,13 @@ export default {
         this.busy = ''
       }
     },
+    lockVault () {
+      lockCreatorVault()
+      this.vault = null
+      this.passphrase = ''
+      this.actionNotice = 'Vault locked on this device.'
+      this.stopAutoIssue()
+    },
     autoIssueInterval () {
       // Background tabs are usually throttled by the browser; poll less often
       // but keep issuing while the tab is left open.
@@ -2038,34 +2200,55 @@ export default {
     },
     async autoIssueTick () {
       if (!this.autoIssue || !this.isOwner || !this.vault || !this.plan) return
-      // Device requests live in reader account metadata, not the creator's
-      // payment history. Refresh those keys each tick so a phone that just
-      // authorized itself does not wait for a full dashboard reload.
-      if (!this.busy) await this.refreshDeviceKeys()
-      const queuedBulletin = hasQueuedVaultBulletin(
-        this.$hiveStore.queue,
-        this.$hiveStore.queueMeta,
-        this.accountName
-      )
-      if (!shouldAutoIssue({
-        enabled: this.autoIssue,
-        visible: true,
-        hasVault: Boolean(this.vault),
-        isOwner: this.isOwner,
-        hasPlan: Boolean(this.plan),
-        busy: Boolean(this.busy),
-        pendingCount: this.pendingCount,
-        queuedBulletin,
-        lastAttemptAt: this.autoIssueLastAt,
-        holdUntil: this.autoIssueHoldUntil,
-        intervalMs: this.autoIssueInterval()
-      })) return
-      this.autoIssueLastAt = Date.now()
+      if (this.autoIssueRunning) return
+      this.autoIssueRunning = true
+      try {
+        // Payments are chain history, not account metadata. Without this read a
+        // payment that arrives after the dashboard loads is invisible until a
+        // manual refresh, so the timer below would do nothing.
+        if (!this.busy && !this.paymentChecking) await this.refreshSubscribers()
+        // Device requests live in reader account metadata, not the creator's
+        // payment history. Refresh those keys each tick so a phone that just
+        // authorized itself does not wait for a full dashboard reload.
+        if (!this.busy) await this.refreshDeviceKeys()
+        const queuedBulletin = hasQueuedVaultBulletin(
+          this.$hiveStore.queue,
+          this.$hiveStore.queueMeta,
+          this.accountName
+        )
+        if (!shouldAutoIssue({
+          enabled: this.autoIssue,
+          visible: true,
+          hasVault: Boolean(this.vault),
+          isOwner: this.isOwner,
+          hasPlan: Boolean(this.plan),
+          busy: Boolean(this.busy),
+          pendingCount: this.pendingCount,
+          queuedBulletin,
+          lastAttemptAt: this.autoIssueLastAt,
+          holdUntil: this.autoIssueHoldUntil,
+          intervalMs: this.autoIssueInterval()
+        })) return
+        this.autoIssueLastAt = Date.now()
+        this.autoIssueError = ''
+        const count = this.pendingCount
+        const ok = await this.issuePending({ auto: true })
+        if (ok) this.autoIssueNotice = 'Queued grants for ' + count + ' pending reader' + (count === 1 ? '' : 's') + '.'
+        else this.autoIssueError = this.actionError || 'Auto-issue could not queue the grants.'
+      } finally {
+        this.autoIssueRunning = false
+      }
+    },
+    async checkPaymentsNow () {
+      this.autoIssueNotice = ''
       this.autoIssueError = ''
-      const count = this.pendingCount
-      const ok = await this.issuePending({ auto: true })
-      if (ok) this.autoIssueNotice = 'Queued grants for ' + count + ' pending reader' + (count === 1 ? '' : 's') + '.'
-      else this.autoIssueError = this.actionError || 'Auto-issue could not queue the grants.'
+      const added = await this.refreshSubscribers({ force: true })
+      if (this.actionError) {
+        this.autoIssueError = this.actionError
+        return
+      }
+      this.autoIssueNotice = added ? 'New payments found.' : 'No new payments since the last check.'
+      if (added) this.autoIssueTick()
     },
     async issuePending (options = {}) {
       this.selected = this.rows.filter(row => row.pending).map(row => row.readerKey)
@@ -2084,9 +2267,35 @@ export default {
         if (input && typeof input.focus === 'function') input.focus()
       }
     },
-    selectForReissue (row) {
+    /**
+     * Re-issue the row from the action itself. Selecting a row only mattered
+     * for the batch button, so clicking "Re-issue" appeared to do nothing. The
+     * bulletin is cumulative: this keeps every active member's grant and wraps
+     * the selected reader with the current expiry from their last payment.
+     */
+    async reissueGrant (row) {
+      if (!row || !this.isOwner || this.busy === 'issue') return
+      this.actionError = ''
+      this.actionNotice = ''
+      if (!this.vault) {
+        this.actionError = 'Unlock the vault before re-issuing access for @' + row.account + '.'
+        this.runNextStep('unlock')
+        this.$q.notify({ type: 'warning', message: this.actionError, timeout: 4000 })
+        return
+      }
+      if (!this.plan) {
+        this.actionError = this.planError || 'The product plan is not available.'
+        this.$q.notify({ type: 'warning', message: this.actionError, timeout: 4000 })
+        return
+      }
       if (!this.selected.includes(row.readerKey)) this.selected.push(row.readerKey)
-      this.actionNotice = 'Selected @' + row.account + ' for the next bulletin.'
+      const ok = await this.issueGrants()
+      if (!ok) {
+        if (this.actionError) this.$q.notify({ type: 'warning', message: this.actionError, timeout: 4000 })
+        return
+      }
+      this.actionNotice = 'Re-issued @' + row.account + '. ' + this.actionNotice
+      this.$q.notify({ type: 'positive', message: 'Re-issue queued for @' + row.account + '.', timeout: 3000 })
     },
     copyCancelLink (row) {
       const origin = typeof location !== 'undefined' ? location.origin : ''
@@ -2234,6 +2443,21 @@ export default {
           // re-wraps once so every tuple has the canonical expiry string.
           existingEntries: canReuseEntries ? this.bulletinEntries : []
         })
+        // A payment scan can be truncated on a busy account. The current
+        // bulletin is cumulative and still represents valid grants, so carry
+        // forward every unexpired entry the new scan did not see rather than
+        // silently locking those members out.
+        const nowMs = Date.now()
+        const carried = canReuseEntries
+          ? this.bulletinEntries.filter(entry => {
+              if (!entry || typeof entry.rkt !== 'string' || !entry.rkt) return false
+              const expiry = Date.parse(entry.expires)
+              return Number.isFinite(expiry) && expiry > nowMs &&
+                !entries.some(item => item && item.rkt === entry.rkt)
+            })
+          : []
+        const entriesForIssue = carried.length ? [...entries, ...carried] : entries
+        const finalUseShards = currentIsV2 || entriesForIssue.length > BULLETIN_MAX_ENTRIES
         const currentSeq = Number(this.currentBulletin && this.currentBulletin.seq) || 0
         const seq = Math.max(Number(this.nextSequence) || 1, currentSeq + 1)
         const reusePermlink = this.currentBulletinAuthor === this.accountName &&
@@ -2246,9 +2470,9 @@ export default {
         let partOperations = []
         let shardOperations = []
         let currentShards = []
-        if (useShards) {
-          const shardCount = shardCountForEntries(entries.length)
-          const sharded = await this.buildShardedBulletin({ entries, shardCount, seq })
+        if (finalUseShards) {
+          const shardCount = shardCountForEntries(entriesForIssue.length)
+          const sharded = await this.buildShardedBulletin({ entries: entriesForIssue, shardCount, seq })
           bulletin = sharded.bulletin
           shardOperations = sharded.operations
           currentShards = sharded.shards
@@ -2259,7 +2483,7 @@ export default {
             seq,
             keyring: this.vault.keyring,
             ringKey: this.vault.ringKey,
-            entries,
+            entries: entriesForIssue,
             signer: this.accountName,
             issued: new Date().toISOString(),
             compact: true,
@@ -2333,21 +2557,26 @@ export default {
         this.nextSequence = seq + 1
         this.currentShards = currentShards
         this.currentBulletinRingId = ringId
-        this.currentBulletin = { ...bulletin, entries }
+        this.currentBulletin = { ...bulletin, entries: entriesForIssue }
         this.currentBulletinPermlink = permlink
         this.currentBulletinAuthor = this.accountName
         this.latestBulletin = bulletin
         this.selected = []
         this.rows = await this.enrichRows(this.rows, Date.now())
         this.autoIssueHoldUntil = Date.now() + Math.max(60000, this.autoIssueInterval() * 2)
-        const shardNote = useShards
+        const shardNote = finalUseShards
           ? ' across ' + currentShards.length + ' shard' + (currentShards.length === 1 ? '' : 's') +
             ' (' + shardOperations.length + ' updated)'
           : (partOperations.length ? ' across ' + partOperations.length + ' parts' : '')
         this.actionNotice = (reusePermlink ? 'Updated bulletin ' : 'Bulletin ') + permlink +
-          ' queued with ' + entries.length + ' grant' +
-          (entries.length === 1 ? '' : 's') + shardNote +
+          ' queued with ' + entriesForIssue.length + ' grant' +
+          (entriesForIssue.length === 1 ? '' : 's') + shardNote +
           '. Approve all posting operations in your signing queue.'
+        // The menu badge caches for a minute; clear it so the next open reads
+        // the new state instead of the pre-issue count.
+        import('src/services/vaultPending')
+          .then(module => module.clearPendingGrantCache(this.accountName))
+          .catch(() => {})
         return true
       } catch (error) {
         this.actionError = error && error.message ? error.message : 'The grants could not be issued.'
@@ -2377,7 +2606,11 @@ export default {
           blog: this.accountName,
           period: this.period,
           signer: this.accountName,
-          keepPermlinks: pointerPermlink ? [pointerPermlink] : []
+          keepPermlinks: pointerPermlink ? [pointerPermlink] : [],
+          // Readers cache the bulletin for five minutes. Deleting a superseded
+          // comment too early makes an in-flight read look like a tampered
+          // bulletin, so keep a 15-minute grace window.
+          minAgeMs: 15 * 60 * 1000
         })
         if (!plan.deletions.length) {
           this.cleanupNotice = 'No old bulletin comments to delete.'
@@ -2742,6 +2975,10 @@ export default {
         this.keyError = 'Enter the passphrase to save the rotated vault.'
         return
       }
+      if (this.rotatePassphrase !== this.rotateConfirm) {
+        this.keyError = 'The rotation passphrases do not match.'
+        return
+      }
       this.busy = 'rotate'
       try {
         const next = rotatePeriod(this.vault)
@@ -2749,6 +2986,7 @@ export default {
         setCreatorVaultSession(this.accountName, next)
         this.vault = next
         this.rotatePassphrase = ''
+        this.rotateConfirm = ''
         this.actionNotice = 'Rotated to ' + next.ringKid + '.'
         if (this.relaySettings && !this.relaySelfHosted) {
           // The managed relay should never wait for a separate upload click.
@@ -2775,11 +3013,16 @@ export default {
         this.keyError = 'Enter the passphrase for the export.'
         return
       }
+      if (this.exportPassphrase !== this.exportConfirm) {
+        this.keyError = 'The export passphrases do not match.'
+        return
+      }
       this.busy = 'export'
       try {
         const data = await exportCreatorVault(this.vault, this.exportPassphrase)
         download('banksia-vault-' + this.accountName + '.json', JSON.stringify(data, null, 2))
         this.exportPassphrase = ''
+        this.exportConfirm = ''
         this.actionNotice = 'Encrypted vault export downloaded.'
       } catch (error) {
         this.keyError = error && error.message ? error.message : 'The vault could not be exported.'
@@ -2798,6 +3041,17 @@ export default {
         this.keyError = 'Enter the passphrase for the import.'
         return
       }
+      const confirmed = await new Promise(resolve => {
+        this.$q.dialog({
+          title: 'Replace the vault on this device?',
+          message: 'Importing overwrites the encrypted vault stored for @' + this.accountName +
+            ' on this device. Export the current vault first if you might need it.',
+          cancel: true,
+          ok: 'Import',
+          persistent: true
+        }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+      })
+      if (!confirmed) return
       this.busy = 'import'
       try {
         const text = await this.importFile.text()

@@ -1432,6 +1432,7 @@ export default {
       this.loggedInUser = ''
       this.loginType = ''
       this.$hiveStore.clearNotificationsState()
+      this.lockCreatorVaultOnLogout()
       this.$q.notify({
         type: 'warning',
         message: 'HiveAuth session expired. Sign in again.',
@@ -1472,9 +1473,15 @@ export default {
       this.loggedInUser = ''
       this.loginType = ''
       this.$hiveStore.clearNotificationsState()
+      this.lockCreatorVaultOnLogout()
       // The read-only v4v.app session lives in an async chunk; clear it if that
       // chunk is loaded without pulling it into the main bundle.
       window.dispatchEvent(new CustomEvent('hive:auth-logout'))
+    },
+    lockCreatorVaultOnLogout () {
+      import('src/services/vaultSession')
+        .then(module => module.lockCreatorVault())
+        .catch(() => {})
     }
   },
   mounted () {
