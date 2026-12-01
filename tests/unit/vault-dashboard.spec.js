@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   STALE_PENDING_MS,
   autoIssueStatus,
+  deliveryStatusFor,
   formatWait,
   nextStepFor,
   pendingWaitSummary
@@ -105,6 +106,16 @@ describe('nextStepFor', () => {
     expect(step.action).toBe('issue')
   })
 
+  it('credits the relay instead of warning that nobody will issue access', () => {
+    const waiting = nextStepFor({ ...owner, relayActive: true, autoIssue: false, pendingCount: 2 })
+    expect(waiting.detail).toContain('Your relay is set up')
+    expect(waiting.detail).not.toContain('nobody will issue')
+
+    const ready = nextStepFor({ ...owner, relayActive: true, autoIssue: false, pendingCount: 0 })
+    expect(ready.detail).toContain('Your relay watches')
+    expect(ready.detail).not.toContain('Automatic access is off')
+  })
+
   it('tells a blog with no payments to share the membership page', () => {
     const step = nextStepFor({ ...owner, pendingCount: 0, subscriberCount: 0 })
     expect(step.id).toBe('share')
@@ -132,6 +143,53 @@ describe('nextStepFor', () => {
   })
 })
 
+describe('deliveryStatusFor', () => {
+  it('describes a healthy relay as automatic without mentioning the tab watcher', () => {
+    const summary = deliveryStatusFor({
+      relayConfigured: true,
+      relayAccount: 'ausbit-relay',
+      service: { state: 'on', tone: 'positive' },
+      health: { tone: 'positive', label: 'Healthy' }
+    })
+    expect(summary).toMatchObject({ relay: true, tone: 'positive', label: 'Automatic access via relay' })
+    expect(summary.detail).toContain('@ausbit-relay')
+    expect(summary.detail).toContain('even when this tab is closed')
+  })
+
+  it('surfaces relay payment, refresh and unhealthy states at the top', () => {
+    expect(deliveryStatusFor({
+      relayConfigured: true,
+      service: { state: 'payment', tone: 'warning', detail: 'The last relay payment was short.' }
+    })).toMatchObject({ tone: 'warning', label: 'Relay payment needed' })
+
+    expect(deliveryStatusFor({
+      relayConfigured: true,
+      service: { state: 'refresh', tone: 'warning' }
+    }).label).toBe('Automatic access — refresh needed')
+
+    const unhealthy = deliveryStatusFor({
+      relayConfigured: true,
+      service: { state: 'on', tone: 'positive' },
+      health: { tone: 'negative', label: 'Relay reports a problem' }
+    })
+    expect(unhealthy.tone).toBe('negative')
+    expect(unhealthy.detail).toContain('relay reports a problem')
+  })
+
+  it('falls back to the tab watcher or manual access without a relay', () => {
+    expect(deliveryStatusFor({ autoIssue: true, hasVault: true })).toMatchObject({
+      relay: false,
+      tone: 'info',
+      label: 'Access is watched by this tab'
+    })
+    expect(deliveryStatusFor({ autoIssue: true, hasVault: false }).tone).toBe('warning')
+    expect(deliveryStatusFor({ autoIssue: false })).toMatchObject({
+      tone: 'neutral',
+      label: 'Access is manual'
+    })
+  })
+})
+
 describe('autoIssueStatus', () => {
   const base = { enabled: true, hasVault: true, hasPlan: true, batchSeconds: 30 }
 
@@ -140,6 +198,13 @@ describe('autoIssueStatus', () => {
     expect(status.running).toBe(false)
     expect(status.label).toBe('Automatic access is off')
     expect(status.detail).toContain('Give access now')
+  })
+
+  it('describes the tab watcher as a backup when a relay is active', () => {
+    const status = autoIssueStatus({ ...base, enabled: false, relayActive: true })
+    expect(status.label).toBe('Backup watcher is off')
+    expect(status.detail).toContain('relay already handles')
+    expect(status.detail).not.toContain('Nothing is issued')
   })
 
   it('pauses visibly when the vault is locked', () => {

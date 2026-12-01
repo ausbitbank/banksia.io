@@ -55,6 +55,50 @@
           You are viewing @{{ accountName }} read-only. Sign in as that account to unlock the vault or issue grants.
         </q-banner>
 
+        <section aria-labelledby="vault-delivery-title" class="vault-delivery">
+          <q-card flat bordered class="vault-card vault-delivery__card" :class="'vault-delivery__card--' + deliverySummary.tone">
+            <q-card-section>
+              <div class="vault-delivery__row">
+                <div class="vault-delivery__icon" aria-hidden="true">
+                  <q-icon :name="deliverySummary.relay ? 'autorenew' : 'touch_app'" size="22px" />
+                </div>
+                <div class="vault-delivery__copy">
+                  <p class="vault-delivery__kicker">Member access</p>
+                  <h2 id="vault-delivery-title" class="vault-delivery__title">{{ deliverySummary.label }}</h2>
+                  <p class="vault-muted">{{ deliverySummary.detail }}</p>
+                </div>
+                <q-btn
+                  v-if="isOwner || deliverySummary.relay"
+                  outline
+                  no-caps
+                  color="primary"
+                  :label="deliverySummary.actionLabel"
+                  @click="openRelayDetails"
+                />
+              </div>
+              <div v-if="deliverySummary.relay" class="vault-delivery__chips" aria-label="Relay status">
+                <span class="vault-chip">@{{ relayAccount || 'relay' }}</span>
+                <span class="vault-chip" :class="'vault-chip--' + relayService.tone">{{ relayService.label }}</span>
+                <span v-if="relayHealth" class="vault-chip" :class="'vault-chip--' + relayHealth.tone">
+                  {{ relayHealth.label }}
+                </span>
+                <span v-if="relayCertStatus.state === 'valid'" class="vault-chip vault-chip--positive">Certificate valid</span>
+                <span v-if="pendingCount" class="vault-chip vault-chip--warning">
+                  {{ pendingCount }} waiting
+                </span>
+              </div>
+            </q-card-section>
+          </q-card>
+        </section>
+
+        <nav class="vault-jump" aria-label="Dashboard sections">
+          <a href="#vault-overview-title">Overview</a>
+          <a href="#vault-subscribers-title">Members</a>
+          <a href="#vault-content-title">Posts</a>
+          <a href="#vault-revenue-title">Earnings</a>
+          <a href="#vault-settings-title">Settings</a>
+        </nav>
+
         <section aria-labelledby="vault-next-step-title" class="vault-next">
           <q-card flat bordered class="vault-card vault-next__card" :class="'vault-next__card--' + nextStep.tone">
             <q-card-section>
@@ -94,18 +138,24 @@
           <q-card-section>
             <div class="vault-auto__head">
               <div>
-                <h2 class="vault-section-title vault-section-title--flush">Give access automatically</h2>
-                <p class="vault-muted">
-                  When it is on, this tab checks payments every
-                  {{ autoIssueBatch }} seconds and queues access for new members.
-                  It runs only while this tab stays open and the vault is unlocked
-                  on this device. Closing the tab or locking the vault pauses it.
+                <h2 class="vault-section-title vault-section-title--flush">
+                  {{ relayActive ? 'Watch for payments in this tab too' : 'Automatic access while this tab is open' }}
+                </h2>
+                <p v-if="relayActive" class="vault-muted">
+                  Your relay already gives members access automatically, even when this
+                  tab is closed. Turn this on only if you also want this tab to check as a
+                  backup while it stays open and the vault is unlocked.
+                </p>
+                <p v-else class="vault-muted">
+                  Turn this on to check payments every {{ autoIssueBatch }} seconds and
+                  queue access for new members. It runs only while this tab stays open and
+                  the vault is unlocked. For hands-off access, set up a relay instead.
                 </p>
               </div>
               <q-toggle
                 v-model="autoIssue"
                 color="primary"
-                label="Give access while this tab is open"
+                :label="relayActive ? 'Watch in this tab too' : 'Keep this tab watching'"
               />
             </div>
             <p class="vault-auto__status" :class="'vault-auto__status--' + autoIssueState.tone" role="status">
@@ -649,20 +699,14 @@
         </section>
 
         <section aria-labelledby="vault-bulletins-title">
-          <h2 id="vault-bulletins-title" class="vault-section-title">Access updates</h2>
+          <h2 id="vault-bulletins-title" class="vault-section-title">Member access</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <dl class="vault-facts">
-                <div><dt>Current period</dt><dd>{{ period || '—' }}</dd></div>
-                <div><dt>Current sequence</dt><dd>{{ currentSequence }}</dd></div>
-                <div><dt>Next sequence</dt><dd>{{ nextSequence }}</dd></div>
-                <div><dt>Entries</dt><dd>{{ bulletinEntries.length }}</dd></div>
-                <div><dt>Strategy</dt><dd>{{ bulletinStrategy }}</dd></div>
-                <div v-if="bulletinShardCount"><dt>Shards</dt><dd>{{ bulletinShardCount }}</dd></div>
-                <div><dt>Est. per change</dt><dd>{{ estimatedIssueLabel }}</dd></div>
-                <div><dt>Size</dt><dd>{{ bulletinBytes }} bytes</dd></div>
-                <div><dt>Pending grants</dt><dd>{{ pendingCount }}</dd></div>
-                <div><dt>Signer</dt><dd>@{{ accountName }}</dd></div>
+                <div><dt>Active members</dt><dd>{{ summary.active }}</dd></div>
+                <div><dt>Waiting for access</dt><dd>{{ pendingCount }}</dd></div>
+                <div><dt>Last access update</dt><dd>{{ lastBulletinLabel }}</dd></div>
+                <div><dt>Handled by</dt><dd>{{ relayActive ? '@' + (relayAccount || 'relay') : 'You' }}</dd></div>
               </dl>
               <p v-if="bulletinWarning" class="vault-error" role="alert">{{ bulletinWarning }}</p>
               <p v-if="!bulletinShardCount && grantTargetCount > 250" class="vault-error" role="alert">
@@ -670,56 +714,71 @@
                 300 entries and about 60 KB; larger issuances switch to signed shards automatically.
               </p>
               <p v-if="bulletinTooLarge" class="vault-error" role="alert">This bulletin is too large for one comment. Split it into parts before publishing.</p>
-              <p v-if="!vault && isOwner" class="vault-muted">Unlock the vault to wrap the ring key and issue grants.</p>
+              <p v-if="!vault && isOwner" class="vault-muted">Unlock the vault to wrap the ring key and update member access.</p>
               <div v-if="isOwner" class="vault-actions">
                 <q-btn
                   unelevated
                   no-caps
                   color="primary"
-                  label="Issue grants"
+                  label="Update member access"
                   :disable="!vault || !isOwner || !plan || busy === 'issue'"
                   :loading="busy === 'issue'"
                   @click="issueGrants"
                 />
-                <q-btn flat no-caps label="Refresh access updates" :loading="busy === 'refresh'" @click="load" />
-                <q-btn
-                  flat
-                  no-caps
-                  color="primary"
-                  label="Delete old access-update comments"
-                  :disable="!isOwner || cleanupBusy === 'cleanup'"
-                  :loading="cleanupBusy === 'cleanup'"
-                  @click="cleanupBulletins"
-                />
+                <q-btn flat no-caps label="Refresh" :loading="busy === 'refresh'" @click="load" />
               </div>
-              <p v-if="cleanupNotice" class="vault-muted vault-muted--small" role="status">{{ cleanupNotice }}</p>
-              <p v-if="cleanupError" class="vault-error" role="alert">{{ cleanupError }}</p>
-              <p class="vault-muted vault-muted--small">
-                Issuing reuses the current bulletin comment when this account authored it, so the
-                sequence advances by editing that comment instead of posting another one. A new
-                comment and an <code>account_update2</code> pointer write are used only when the
-                current bulletin belongs to another signer (for example a relay).
-              </p>
+              <details class="vault-advanced-details">
+                <summary>Technical details</summary>
+                <dl class="vault-facts">
+                  <div><dt>Current period</dt><dd>{{ period || '—' }}</dd></div>
+                  <div><dt>Current sequence</dt><dd>{{ currentSequence }}</dd></div>
+                  <div><dt>Next sequence</dt><dd>{{ nextSequence }}</dd></div>
+                  <div><dt>Entries</dt><dd>{{ bulletinEntries.length }}</dd></div>
+                  <div><dt>Strategy</dt><dd>{{ bulletinStrategy }}</dd></div>
+                  <div v-if="bulletinShardCount"><dt>Shards</dt><dd>{{ bulletinShardCount }}</dd></div>
+                  <div><dt>Est. per change</dt><dd>{{ estimatedIssueLabel }}</dd></div>
+                  <div><dt>Size</dt><dd>{{ bulletinBytes }} bytes</dd></div>
+                  <div><dt>Signer</dt><dd>@{{ accountName }}</dd></div>
+                </dl>
+                <div v-if="isOwner" class="vault-actions">
+                  <q-btn
+                    flat
+                    no-caps
+                    color="primary"
+                    label="Clean up old access updates"
+                    :disable="!isOwner || cleanupBusy === 'cleanup'"
+                    :loading="cleanupBusy === 'cleanup'"
+                    @click="cleanupBulletins"
+                  />
+                </div>
+                <p v-if="cleanupNotice" class="vault-muted vault-muted--small" role="status">{{ cleanupNotice }}</p>
+                <p v-if="cleanupError" class="vault-error" role="alert">{{ cleanupError }}</p>
+                <p class="vault-muted vault-muted--small">
+                  An access update reuses the current comment when this account authored it, so
+                  the sequence advances by editing it instead of posting another one. A new
+                  comment and an <code>account_update2</code> pointer write are used only when the
+                  current update belongs to another signer (for example a relay).
+                </p>
+              </details>
             </q-card-section>
           </q-card>
         </section>
 
         <details class="vault-advanced-tools" :open="advancedOpen" @toggle="advancedOpen = $event.target.open">
-          <summary>Automatic access, keys and backups</summary>
+          <summary>Relay, keys and backups</summary>
           <p class="vault-muted vault-muted--small">
-            Let a relay issue grants while you are offline, rotate keys, or export
-            an encrypted backup. You do not need any of these to start selling
-            memberships.
+            Set up a relay for hands-off access, rotate keys, or export an encrypted
+            backup. You do not need any of these to start selling memberships.
           </p>
 
         <section aria-labelledby="vault-relay-title">
-          <h2 id="vault-relay-title" class="vault-section-title">Automatic member access</h2>
+          <h2 id="vault-relay-title" class="vault-section-title">Relay setup</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <p class="vault-muted">
-                Keeps grants flowing while this dashboard is offline. It never
-                receives your posting or active key and cannot move funds. It is
-                optional, and turning it off leaves the normal paywall.
+                A relay gives new members access while this dashboard is closed. It never
+                receives your posting or active key and cannot move funds. It is optional; turning
+                it off leaves the normal paywall.
               </p>
 
               <div class="vault-relay-status" role="status">
@@ -1163,6 +1222,132 @@
 
 .vault-head {
   margin-bottom: 1.2rem;
+}
+
+.vault-delivery {
+  margin-bottom: 0.9rem;
+}
+
+.vault-delivery__card {
+  border-left-width: 4px;
+}
+
+.vault-delivery__card--positive {
+  border-left-color: var(--c-positive);
+}
+
+.vault-delivery__card--warning {
+  border-left-color: var(--c-warning);
+}
+
+.vault-delivery__card--negative {
+  border-left-color: var(--c-negative);
+}
+
+.vault-delivery__card--info {
+  border-left-color: var(--c-primary);
+}
+
+.vault-delivery__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.vault-delivery__icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  background: var(--c-surface-2);
+  color: var(--c-primary);
+  flex: 0 0 auto;
+}
+
+.vault-delivery__copy {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.vault-delivery__kicker {
+  margin: 0 0 0.2rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.vault-delivery__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+}
+
+.vault-delivery__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding-left: 3.2rem;
+}
+
+.vault-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  white-space: nowrap;
+}
+
+.vault-chip--positive {
+  border-color: color-mix(in srgb, var(--c-positive) 50%, var(--c-border));
+  color: var(--c-positive);
+}
+
+.vault-chip--warning {
+  border-color: color-mix(in srgb, var(--c-warning) 55%, var(--c-border));
+  color: var(--c-warning);
+}
+
+.vault-chip--negative {
+  border-color: color-mix(in srgb, var(--c-negative) 55%, var(--c-border));
+  color: var(--c-negative);
+}
+
+.vault-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1.1rem;
+}
+
+.vault-jump a {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  text-decoration: none;
+}
+
+.vault-jump a:hover,
+.vault-jump a:focus-visible {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+
+@media (max-width: 599px) {
+  .vault-delivery__chips {
+    padding-left: 0;
+  }
 }
 
 .vault-kicker {
@@ -1766,6 +1951,18 @@
   border-top: 1px solid var(--c-border-subtle);
 }
 
+.vault-advanced-details {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.vault-advanced-details > summary {
+  cursor: pointer;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
 .vault-advanced-tools > summary {
   cursor: pointer;
   color: var(--c-link);
@@ -1851,7 +2048,7 @@ import {
   writeAutoIssueBatch,
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
-import { autoIssueStatus, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
+import { autoIssueStatus, deliveryStatusFor, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
 import {
   VAULT_RELAY_DEFAULT_PORTAL,
   VAULT_RELAY_INTEGRATION_URL,
@@ -2197,6 +2394,7 @@ export default {
         subscriberCount: this.rows.length,
         oldestPendingMs: this.pendingWait.oldestMs,
         autoIssue: this.autoIssue,
+        relayActive: this.relayActive,
         batchSeconds: this.autoIssueBatch
       })
     },
@@ -2211,7 +2409,8 @@ export default {
         hasPlan: Boolean(this.plan),
         pendingCount: this.pendingCount,
         batchSeconds: this.autoIssueBatch,
-        visible: this.tabVisible
+        visible: this.tabVisible,
+        relayActive: this.relayActive
       })
     },
     paymentCheckLabel () {
@@ -2284,6 +2483,19 @@ export default {
     relayHealth () {
       if (!this.relayAccount) return null
       return relayHealthSummary(this.relayStatus, { now: this.clockNow })
+    },
+    relayActive () {
+      return Boolean(this.relaySettings)
+    },
+    deliverySummary () {
+      return deliveryStatusFor({
+        relayConfigured: Boolean(this.relaySettings),
+        relayAccount: this.relayAccount,
+        service: this.relayService,
+        health: this.relayHealth,
+        autoIssue: this.autoIssue,
+        hasVault: Boolean(this.vault)
+      })
     },
     relaySelfHosted () {
       return Boolean(this.relayState && this.relayState.selfHosted)
@@ -3027,6 +3239,16 @@ export default {
         const input = this.$refs.passphraseInput
         if (input && typeof input.focus === 'function') input.focus()
       }
+    },
+    openRelayDetails () {
+      this.advancedOpen = true
+      this.$nextTick(() => {
+        if (typeof document === 'undefined') return
+        const target = document.getElementById('vault-relay-title')
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      })
     },
     /**
      * Re-issue the row from the action itself. Selecting a row only mattered

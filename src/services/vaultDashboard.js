@@ -87,6 +87,7 @@ export function nextStepFor ({
   subscriberCount = 0,
   oldestPendingMs = 0,
   autoIssue = false,
+  relayActive = false,
   batchSeconds = 30
 } = {}) {
   const pending = Math.max(0, Number(pendingCount) || 0)
@@ -130,9 +131,11 @@ export function nextStepFor ({
   }
 
   if (pending > 0) {
-    const autoDetail = autoIssue
-      ? 'Automatic access checks every ' + seconds + ' seconds only while this tab stays open and the vault is unlocked. Closing the tab pauses it.'
-      : 'Automatic access is off, so nobody will issue these grants until you do.'
+    const autoDetail = relayActive
+      ? 'Your relay is set up to give access automatically, even while this tab is closed.'
+      : autoIssue
+        ? 'Automatic access checks every ' + seconds + ' seconds only while this tab stays open and the vault is unlocked. Closing the tab pauses it.'
+        : 'Automatic access is off, so nobody will issue these grants until you do.'
     const waitDetail = waiting ? ' The oldest waiting payment has been waiting ' + waiting + '.' : ''
     return step(
       'pending',
@@ -170,12 +173,74 @@ export function nextStepFor ({
     'ready',
     'ok',
     'You’re up to date',
-    autoIssue
-      ? 'Every active member has access. Auto-issue is watching for new payments while this tab and the vault stay open.'
-      : 'Every active member has access. Automatic access is off, so refresh or give access again when a new payment arrives.',
+    relayActive
+      ? 'Every active member has access. Your relay watches for new payments, even while this tab is closed.'
+      : autoIssue
+        ? 'Every active member has access. Auto-issue is watching for new payments while this tab and the vault stay open.'
+        : 'Every active member has access. Automatic access is off, so refresh or give access again when a new payment arrives.',
     '',
     ''
   )
+}
+
+/**
+ * One plain-language summary of how new members get access.
+ *
+ * A relay is the set-and-forget path; the tab watcher is a fallback; otherwise
+ * access is manual. Technical states stay in the relay card.
+ */
+export function deliveryStatusFor ({
+  relayConfigured = false,
+  relayAccount = '',
+  service = null,
+  health = null,
+  autoIssue = false,
+  hasVault = false
+} = {}) {
+  if (relayConfigured) {
+    const state = service && service.state ? service.state : 'on'
+    let tone = service && service.tone ? service.tone : 'positive'
+    let label = 'Automatic access via relay'
+    let detail = 'New members get access through @' + (relayAccount || 'your relay') +
+      ', even when this tab is closed.'
+    if (state === 'refresh') {
+      tone = 'warning'
+      label = 'Automatic access — refresh needed'
+      detail = 'The relay is connected. This period’s access bundle has not reached it yet.'
+    } else if (state === 'payment') {
+      label = 'Relay payment needed'
+      detail = service && service.detail ? service.detail : 'The relay needs a current subscription payment.'
+    } else if (state === 'fix') {
+      label = 'Relay needs attention'
+      detail = service && service.detail ? service.detail : 'The relay certificate or setup needs attention.'
+    } else if (state === 'self') {
+      label = 'Self-hosted automatic access'
+      detail = 'Your relay runs where you host it. Refresh its bundle after each key rotation.'
+    }
+    if (health && health.tone !== 'positive') {
+      tone = health.tone === 'negative' ? 'negative' : 'warning'
+      detail += ' Live status: ' + String(health.label || '').toLowerCase() + '.'
+    }
+    return { relay: true, tone, label, detail, actionLabel: 'View relay details' }
+  }
+  if (autoIssue) {
+    return {
+      relay: false,
+      tone: hasVault ? 'info' : 'warning',
+      label: hasVault ? 'Access is watched by this tab' : 'This tab will watch after you unlock',
+      detail: hasVault
+        ? 'New members get access while this tab stays open. Closing it makes them wait. A relay is the set-and-forget option.'
+        : 'Unlock the vault and keep this tab open to give access automatically. A relay is the set-and-forget option.',
+      actionLabel: 'Set up automatic access'
+    }
+  }
+  return {
+    relay: false,
+    tone: 'neutral',
+    label: 'Access is manual',
+    detail: 'New members wait until you press Give access. Set up a relay to make it automatic.',
+    actionLabel: 'Set up automatic access'
+  }
 }
 
 /**
@@ -192,7 +257,8 @@ export function autoIssueStatus ({
   hasPlan = true,
   pendingCount = 0,
   batchSeconds = 30,
-  visible = true
+  visible = true,
+  relayActive = false
 } = {}) {
   const seconds = Math.max(1, Number(batchSeconds) || 30)
   if (!isOwner) {
@@ -207,16 +273,18 @@ export function autoIssueStatus ({
     return {
       running: false,
       tone: 'off',
-      label: 'Automatic access is off',
-      detail: 'New members will wait until you press Give access now. Nothing is issued in the background.'
+      label: relayActive ? 'Backup watcher is off' : 'Automatic access is off',
+      detail: relayActive
+        ? 'Your relay already handles new members. Turn this on only if you want this tab to check as a backup.'
+        : 'New members will wait until you press Give access now. Nothing is issued in the background.'
     }
   }
   if (!hasVault) {
     return {
       running: false,
       tone: 'paused',
-      label: 'On, but paused — vault locked',
-      detail: 'Unlock the vault below. Automatic access resumes while this tab stays open.'
+      label: relayActive ? 'Backup watcher paused — vault locked' : 'On, but paused — vault locked',
+      detail: 'Unlock the vault below. The watcher resumes while this tab stays open.'
     }
   }
   if (!hasPlan) {
@@ -246,7 +314,7 @@ export function autoIssueStatus ({
   return {
     running: true,
     tone: 'on',
-    label: 'On — watching for new payments',
-    detail: 'Checking every ' + seconds + ' seconds while this tab and the vault stay open. Closing the tab stops automatic access.'
+    label: relayActive ? 'Backup watcher on — also checking this tab' : 'On — watching for new payments',
+    detail: 'Checking every ' + seconds + ' seconds while this tab and the vault stay open. Closing the tab stops this watcher.'
   }
 }

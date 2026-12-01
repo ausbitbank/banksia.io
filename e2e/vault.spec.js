@@ -890,6 +890,8 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   await mockHive(page, state)
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.vault-title')).toContainText('Creator dashboard')
+  await expect(page.locator('#vault-delivery-title')).toContainText(/watched by this tab|watch after you unlock|manual/i)
+  await expect(page.locator('.vault-jump')).toBeVisible()
   await expect(page.locator('.vault-next__title')).toContainText('Unlock or import your vault')
   await expect(page.getByRole('button', { name: 'Go to unlock' })).toBeVisible()
   await expect(page.locator('.vault-auto__status')).toContainText('vault locked')
@@ -1096,7 +1098,7 @@ test('revoking a member publishes a bulletin without their key', async ({ page }
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Unlock the vault' })).toBeVisible()
-  await page.getByRole('switch', { name: 'Give access while this tab is open' }).click()
+  await page.getByRole('switch', { name: 'Keep this tab watching' }).click()
   await page.getByLabel('Vault passphrase').fill(CREATOR_PASSPHRASE)
   await page.getByRole('button', { name: 'Unlock vault' }).click()
   await expect(page.locator('.vault-banner--ok')).toContainText('Vault unlocked')
@@ -1265,7 +1267,7 @@ test('creator dashboard re-issues a member grant from the row action', async ({ 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Unlock the vault' })).toBeVisible()
   // Keep the automatic passer from racing this deliberate one-row action.
-  await page.getByRole('switch', { name: 'Give access while this tab is open' }).click()
+  await page.getByRole('switch', { name: 'Keep this tab watching' }).click()
   await page.getByLabel('Vault passphrase').fill(CREATOR_PASSPHRASE)
   await page.getByRole('button', { name: 'Unlock vault' }).click()
   await expect(page.locator('.vault-banner--ok')).toContainText('Vault unlocked')
@@ -1318,7 +1320,7 @@ test('creator dashboard hides owner controls from a read-only viewer', async ({ 
   await expect(page.getByText(/viewing @alice read-only/i)).toBeVisible()
   await expect(page.locator('.vault-table').first()).toContainText('@bob')
   await expect(page.getByLabel('Vault passphrase')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Issue grants' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Update member access' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Re-issue access for @bob' })).toHaveCount(0)
 })
 
@@ -1347,7 +1349,8 @@ test('creator dashboard reads a v2 sharded bulletin without fetching every shard
   await mockHive(page, state)
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Access updates' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Member access' })).toBeVisible()
+  await page.getByText('Technical details', { exact: true }).click()
   await expect(page.getByText('sharded (v2)')).toBeVisible()
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(1)
   await expect(page.locator('.vault-table').first().locator('tbody tr').first()).toContainText('expires')
