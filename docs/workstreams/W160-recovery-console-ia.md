@@ -1,7 +1,7 @@
 # W160 — Recovery console information architecture
 
 Date: 2026-12-01
-Status: implemented and verified locally
+Status: implemented, deployed and verified locally
 
 ## Scope
 
@@ -82,6 +82,17 @@ hidden critical or warning finding gets a status dot.
   — **2/2 passed** at 1440 and 390.
 - Manual browser check at 1440 and 390: Overview, Review, Recover and Harden
   render without page errors; a prepared offline packet survives tab switches.
+
+## Deployment
+
+- Deployed commit `117e513` with `ROOT="$PWD" ./scripts/deploy.sh` from a clean
+  detached worktree at `/tmp/opencode/banksia-deploy-console`.
+- Live build stamp: `20261201T114148Z-117e513d9539`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T114129Z.tar.gz`.
+- Live smoke: `/recovery`, `/recovery/@ausbitbank` and
+  `/recovery/@ausbitbank?view=recover` return 200; `/settings/recovery` returns
+  301. The live page shows the hero, all four tabs and their sections at 1440,
+  has no horizontal overflow at 390, and produced no page errors.
 
 ## Remaining
 
