@@ -289,14 +289,31 @@ principles that constrain it. Delivered work and its verification records live i
   Graph card and JSON-LD with a `noindex` “Post not found” page. A loaded post
   still sets its article metadata as before. See
   [`docs/workstreams/W136-blog-post-notfound-meta.md`](workstreams/W136-blog-post-notfound-meta.md).
+- W139 adds the account recovery and key safety console at `/recovery`:
+  authority timeline, 30-day owner recovery window, pending trustee requests,
+  recovery-account health, baseline fingerprints, public-key trustee request
+  links, owner-operation packets for external signing, active-authority panic
+  actions, and a fresh witness signing-keypair generator. It also hardens the
+  queue so owner-only operations fail closed instead of asking for active
+  authority. See
+  [`docs/workstreams/W139-account-recovery-key-safety.md`](workstreams/W139-account-recovery-key-safety.md).
+- W140 polishes the Hive Open Market shop. Authoring, parsing and checkout share
+  the HOM price and recurrence bounds; one-time products omit
+  `subscription_recurrence`; a chain failure surfaces as an error instead of an
+  empty catalogue; checkout falls back to the local cart and can remove
+  unavailable lines; subscription re-adds no longer stack quantities; mixed
+  HBD/HIVE price sorting is grouped and labelled; product descriptions render
+  through the sanitised post renderer; and the “You bought this” badge is read
+  from recent public history instead of dead cross-origin storage. See
+  [`docs/workstreams/W140-shop-polish.md`](workstreams/W140-shop-polish.md).
 - Local verification on 2026-11-30 on the integrated `origin/master` (W121–W124
   plus W136): `bun run lint` clean, `bun run test` green with **2,644 tests
   across 279 files**, `bun run build` succeeded, `bun run perf:check` passed,
   and `bun run test:e2e:full` passed **243 checks** with no retries. The blog
   post not-found state is axe-clean at 1440×900 and 390×844. Owner authority
-  remains read-only pending wallet support, and the batch testnet smoke remains
-  an operator run.
-- The next free workstream number is **W139**. **W90** remains the separate
+  remains unsignable in dApp wallets; W139 adds an external owner-operation
+  handoff, and the batch testnet smoke remains an operator run.
+- The next free workstream number is **W141**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

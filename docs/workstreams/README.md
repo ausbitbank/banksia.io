@@ -38,7 +38,7 @@ delivered independently. The filename disambiguates them:
 - **W73** — the moderation policy phases, downvote transparency, lists and the
   data spike.
 
-The next free workstream number is **W139**. **W90** remains the separate
+The next free workstream number is **W141**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -198,3 +198,5 @@ service.
 | [W136-blog-post-notfound-meta](W136-blog-post-notfound-meta.md) | Noindex and fresh metadata for missing/disallowed blog posts |
 | [W137-custom-domains](W137-custom-domains.md) | Paid custom blog domains on a Caddy on-demand-TLS edge |
 | [W138-blog-visibility](W138-blog-visibility.md) | Hide individual blog posts or posts carrying configured tags |
+| [W139-account-recovery-key-safety](W139-account-recovery-key-safety.md) | Recovery audit, trustee handoff, owner packets, panic actions and witness keypair |
+| [W140-shop-polish](W140-shop-polish.md) | Shop money/recurrence bounds, checkout recovery, honest sorting and chain-backed purchase badge |

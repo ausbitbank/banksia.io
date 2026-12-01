@@ -35,7 +35,6 @@ const ACTIVE_OPERATIONS = new Set([
   'limit_order_cancel',
   'limit_order_create',
   'limit_order_create2',
-  'recover_account',
   'recurrent_transfer',
   'remove_proposal',
   'request_account_recovery',
@@ -49,6 +48,16 @@ const ACTIVE_OPERATIONS = new Set([
   'withdraw_vesting',
   'witness_set_properties',
   'witness_update'
+])
+
+// Owner-only operations cannot be expressed by the posting/active queue. Keep
+// them named here so an accidental queue item fails closed instead of asking
+// for the wrong key.
+const OWNER_OPERATIONS = new Set([
+  'change_recovery_account',
+  'decline_voting_rights',
+  'recover_account',
+  'set_reset_account'
 ])
 
 function operationOf (action) {
@@ -75,12 +84,19 @@ export function requiredAuthority (operation) {
   if (name === 'account_update2') {
     // Only posting_json_metadata (and the empty legacy json_metadata repair)
     // may be signed with the posting key. Any authority or key field escalates.
-    const active = Boolean(body && (body.owner || body.active || body.posting || body.memo_key || body.json_metadata))
+    // An owner field is owner-only, not active.
+    if (body && body.owner) return 'owner'
+    const active = Boolean(body && (body.active || body.posting || body.memo_key || body.json_metadata))
     return active ? 'active' : 'posting'
+  }
+
+  if (name === 'account_update') {
+    return body && body.owner ? 'owner' : 'active'
   }
 
   if (POSTING_OPERATIONS.has(name)) return 'posting'
   if (ACTIVE_OPERATIONS.has(name)) return 'active'
+  if (OWNER_OPERATIONS.has(name)) return 'owner'
   return null
 }
 
@@ -95,6 +111,9 @@ export function queueAuthorityError (action, user = '') {
   if (keyType !== 'posting' && keyType !== 'active') return 'Queue item has an unknown authority.'
   const required = requiredAuthority(operation)
   if (!required) return 'This operation has no known signing authority.'
+  if (required === 'owner') {
+    return 'This operation needs owner authority. Banksia cannot queue owner signing; use the owner-operation handoff.'
+  }
   if (required !== keyType) {
     return 'This operation needs the ' + required + ' key, not the ' + keyType + ' key.'
   }

@@ -68,6 +68,36 @@
         </div>
       </section>
 
+      <section class="settings-section" aria-labelledby="settings-security-title">
+        <div class="settings-section__head">
+          <q-icon name="health_and_safety" size="18px" color="red" aria-hidden="true" />
+          <div>
+            <h3 id="settings-security-title" class="settings-section__title">Security</h3>
+            <p class="settings-section__hint">Review authority changes, recovery readiness and witness signing keys.</p>
+          </div>
+        </div>
+        <div class="settings-fields">
+          <q-btn
+            outline
+            no-caps
+            color="primary"
+            icon="health_and_safety"
+            label="Account recovery & key safety"
+            to="/recovery"
+            v-close-popup
+          />
+          <q-btn
+            flat
+            dense
+            no-caps
+            icon="gavel"
+            label="Witness signing key"
+            to="/witness"
+            v-close-popup
+          />
+        </div>
+      </section>
+
       <section class="settings-section" aria-labelledby="settings-blog-title">
         <div class="settings-section__head">
           <q-icon name="web" size="18px" color="primary" aria-hidden="true" />

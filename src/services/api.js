@@ -416,6 +416,42 @@ export function apiGetOpenOrders (account, options = {}) {
   return rpcRequest('condenser_api.get_open_orders', [account], options)
 }
 
+export function apiGetSavingsWithdrawFrom (account, options = {}) {
+  return rpcRequest('condenser_api.get_savings_withdraw_from', [account], options)
+}
+
+export function apiGetOwnerHistory (account, options = {}) {
+  return rpcRequest('condenser_api.get_owner_history', [account], options)
+}
+
+export function apiGetRecoveryRequest (account, options = {}) {
+  return rpcRequest('condenser_api.get_recovery_request', [account], options)
+}
+
+export function apiFindChangeRecoveryAccountRequests (accounts, options = {}) {
+  const names = (Array.isArray(accounts) ? accounts : [accounts]).filter(Boolean)
+  return rpcRequest('database_api.find_change_recovery_account_requests', { accounts: names }, options)
+}
+
+export function apiFindAccountRecoveryRequests (accounts, options = {}) {
+  const names = (Array.isArray(accounts) ? accounts : [accounts]).filter(Boolean)
+  return rpcRequest('database_api.find_account_recovery_requests', { accounts: names }, options)
+}
+
+export function apiFindDeclineVotingRightsRequests (accounts, options = {}) {
+  const names = (Array.isArray(accounts) ? accounts : [accounts]).filter(Boolean)
+  return rpcRequest('database_api.find_decline_voting_rights_requests', { accounts: names }, options)
+}
+
+export function apiFindRecurrentTransfers (account, options = {}) {
+  return rpcRequest('condenser_api.find_recurrent_transfers', [account], options)
+}
+
+export function apiGetKeyReferences (keys, options = {}) {
+  const list = (Array.isArray(keys) ? keys : [keys]).filter(Boolean)
+  return rpcRequest('account_by_key_api.get_key_references', { keys: list }, options)
+}
+
 export function bridgeRequest (method, params = {}, options = {}) {
   return rpcRequest('bridge.' + method, params, options)
 }

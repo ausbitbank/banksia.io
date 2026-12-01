@@ -6,7 +6,19 @@
           <div class="authority-risk__eyebrow">Authority review</div>
           <h2 class="authority-risk__title">Authority risk</h2>
         </div>
-        <q-badge :color="badgeColor" :text-color="badgeTextColor" :label="badgeLabel" />
+        <div class="authority-risk__head-actions">
+          <q-btn
+            flat
+            dense
+            no-caps
+            size="sm"
+            color="primary"
+            icon="health_and_safety"
+            label="Recovery check"
+            :to="'/recovery/@' + account.name"
+          />
+          <q-badge :color="badgeColor" :text-color="badgeTextColor" :label="badgeLabel" />
+        </div>
       </div>
 
       <p class="authority-risk__summary">
@@ -147,6 +159,13 @@ export default {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.authority-risk__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   flex-wrap: wrap;
 }
 

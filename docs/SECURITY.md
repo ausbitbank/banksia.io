@@ -412,6 +412,34 @@ bundle initialise. It also conflicts with a strict `script-src` policy because i
 injects its own script. If a performance feature is needed, use Brotli, HTTP/3
 and asset caching instead.
 
+## Account recovery key model
+
+`/recovery` is a read-only public-chain audit plus an owner-operation handoff. It
+does not add a fourth signer or an owner-key custody path.
+
+- All recovery reads are public JSON-RPC: account authorities, owner history,
+  recovery requests, recovery-account changes, account history, key references,
+  witness state and open fund-moving mechanisms.
+- The page can queue active-authority cleanup actions (cancel power-down,
+  recurring transfer, order, savings withdrawal, voting proxy) and the trustee's
+  `request_account_recovery`.
+- Owner-only operations (`account_update` carrying `owner`,
+  `change_recovery_account`, `recover_account`, `decline_voting_rights`) are
+  emitted as public JSON packets for Keychain's Change Keys tool,
+  `@hive.recovery`, `cli_wallet`, beem or another reviewed owner-capable tool.
+  Banksia never asks for an owner private key and the queue rejects owner
+  operations.
+- Trusted authority baselines are SHA-256 fingerprints of public
+  owner/active/posting/memo state. They are stored in `localStorage` and contain
+  no key material. Recovery request links contain only the account name, new
+  owner public authority, timestamp, nonce and an optional note.
+- Generated recovery keys are displayed once, never stored, and are cleared when
+  the tool is reset or the page is closed. The witness signing-key dialog follows
+  the same rule for the block-signing WIF.
+- A recovery account is a trust relationship, not a password reset. The page
+  states that a previous owner key less than 30 days old is required to complete
+  recovery, and that losing every owner key is not recoverable through this flow.
+
 ## SmartLock key model
 
 - Imported posting/active/memo keys are encrypted in the browser with SJCL

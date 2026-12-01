@@ -132,6 +132,18 @@
                 >
                   <template #prepend><q-icon name="key" aria-hidden="true" /></template>
                 </q-input>
+                <div class="witness-edit__key-actions">
+                  <q-btn
+                    flat
+                    dense
+                    no-caps
+                    color="primary"
+                    icon="enhanced_encryption"
+                    label="Generate a fresh signing keypair"
+                    @click="keypairDialog = true"
+                  />
+                  <span>Generates a public/private pair locally. The private key is never stored.</span>
+                </div>
 
                 <div class="witness-edit__keys" role="group" aria-labelledby="saved-keys-title">
                   <div class="witness-edit__keys-head">
@@ -376,6 +388,12 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <witness-signing-key-dialog
+      v-model="keypairDialog"
+      :account="$hiveStore.accounts[username] || null"
+      @use="applyGeneratedSigningKey"
+    />
   </q-page>
 </template>
 
@@ -500,6 +518,21 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.witness-edit__key-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: -0.15rem;
+}
+
+.witness-edit__key-actions span {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
 }
 
 .witness-edit__keys-head {
@@ -682,6 +715,7 @@ import { copyToClipboard } from 'quasar'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
 import HealthStatCard from 'components/health/HealthStatCard.vue'
+import WitnessSigningKeyDialog from 'components/witness/WitnessSigningKeyDialog.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchWitnessByAccount, fetchWitnessesByVote } from 'src/services/chainData'
 import {
@@ -714,7 +748,7 @@ function cloneForm (form) {
 
 export default {
   name: 'WitnessEdit',
-  components: { jsonViewer, HealthStatCard },
+  components: { jsonViewer, HealthStatCard, WitnessSigningKeyDialog },
   data () {
     return {
       witness: null,
@@ -730,6 +764,7 @@ export default {
       disabledKey: DISABLED_SIGNING_KEY,
       savedKeys: loadSavedKeys(),
       keyDialog: false,
+      keypairDialog: false,
       keyLabel: '',
       keyError: ''
     }
@@ -876,6 +911,15 @@ export default {
       this.$q.notify({
         type: 'info',
         message: 'Using saved key “' + saved.label + '”. The transaction preview is updated.'
+      })
+    },
+    applyGeneratedSigningKey (publicKey) {
+      this.form.signingKey = publicKey
+      this.attempted = false
+      this.$q.notify({
+        type: 'info',
+        message: 'Fresh public signing key placed in the form.',
+        caption: 'Review the witness update, then queue it with your active key.'
       })
     },
     deleteSavedKey (saved) {

@@ -29,15 +29,22 @@ describe('requiredAuthority', () => {
     expect(requiredAuthority(['account_update2', { memo_key: 'STM...' }])).toBe('active')
     expect(requiredAuthority(['account_update2', { posting: {} }])).toBe('active')
     expect(requiredAuthority(['account_update2', { active: {} }])).toBe('active')
+    expect(requiredAuthority(['account_update2', { owner: {} }])).toBe('owner')
+  })
+
+  it('classifies owner-bearing account updates and owner-only recovery operations', () => {
+    expect(requiredAuthority(['account_update', { account: 'alice', posting: {} }])).toBe('active')
+    expect(requiredAuthority(['account_update', { account: 'alice', owner: {} }])).toBe('owner')
+    expect(requiredAuthority(['recover_account', {}])).toBe('owner')
+    expect(requiredAuthority(['change_recovery_account', {}])).toBe('owner')
+    expect(requiredAuthority(['decline_voting_rights', {}])).toBe('owner')
+    expect(requiredAuthority(['request_account_recovery', {}])).toBe('active')
   })
 
   it('returns null for malformed or unknown operations', () => {
     expect(requiredAuthority(null)).toBeNull()
     expect(requiredAuthority([])).toBeNull()
     expect(requiredAuthority(['unknown_op', {}])).toBeNull()
-    // Owner-authority operations cannot be represented by the active queue.
-    expect(requiredAuthority(['change_recovery_account', {}])).toBeNull()
-    expect(requiredAuthority(['decline_voting_rights', {}])).toBeNull()
   })
 })
 
@@ -50,6 +57,11 @@ describe('queueAuthorityError', () => {
   it('rejects a mismatched declared authority', () => {
     expect(queueAuthorityError(['alice', 'posting', ['transfer', {}]], 'alice')).toContain('needs the active key')
     expect(queueAuthorityError(['alice', 'active', ['vote', {}]], 'alice')).toContain('needs the posting key')
+  })
+
+  it('rejects owner operations even when the item claims active authority', () => {
+    expect(queueAuthorityError(['alice', 'active', ['recover_account', {}]], 'alice')).toContain('owner authority')
+    expect(queueAuthorityError(['alice', 'active', ['account_update', { account: 'alice', owner: {} }]], 'alice')).toContain('owner authority')
   })
 
   it('rejects an item owned by another account', () => {

@@ -132,6 +132,21 @@ export async function toPublicKey (wif) {
   return PrivateKey.from(wif).createPublic().toString()
 }
 
+/** Generate an independent secp256k1 keypair. The witness signing key uses this shape. */
+export async function generateRandomKeypair () {
+  const { PrivateKey } = await getHiveTx()
+  const privateKey = PrivateKey.randomKey()
+  return {
+    privateKey: privateKey.toString(),
+    publicKey: privateKey.createPublic().toString()
+  }
+}
+
+export async function isValidPublicKey (publicKey) {
+  const { utils } = await getHiveTx()
+  return utils.isValidPublicKey(String(publicKey || '').trim())
+}
+
 export async function isValidWif (wif) {
   const { utils } = await getHiveTx()
   return utils.isValidWif(wif)

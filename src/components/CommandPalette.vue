@@ -383,6 +383,7 @@ export const COMMANDS = [
   { label: 'Latest blocks', category: 'Chain', featured: true, description: 'Live chain activity', icon: 'view_agenda', path: '/blocks', keywords: 'chain explorer block blocks' },
   { label: 'Witnesses', category: 'Chain', featured: true, description: 'Vote and manage witnesses', icon: 'how_to_vote', path: '/witnesses', keywords: 'governance votes witness validators' },
   { label: 'Witness settings', category: 'Chain', description: 'Review, update or register a witness', icon: 'tune', path: '/witness', keywords: 'witness settings signing key register update' },
+  { label: 'Account recovery', category: 'Chain', featured: true, description: 'Review authority changes, recovery window and trustee options', icon: 'health_and_safety', path: '/recovery', keywords: 'recovery recover key change compromised authority owner trustee keychain lost stolen' },
   { label: 'Proposals', category: 'Chain', featured: true, description: 'Decentralized Hive Fund', icon: 'account_balance', path: '/proposals', keywords: 'dhf dao governance proposals funding' },
   { label: 'Markets', category: 'Chain', featured: true, description: 'HIVE and HBD charts', icon: 'show_chart', path: '/markets', keywords: 'prices trading charts market' },
   { label: 'Internal market', category: 'Chain', description: 'Trade HIVE and HBD', icon: 'store', path: '/market', keywords: 'exchange order book trade swap' },

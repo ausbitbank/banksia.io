@@ -11,6 +11,19 @@
       dense
       round
       size="sm"
+      icon="health_and_safety"
+      color="primary"
+      title="Open account recovery & key safety"
+      aria-label="Open account recovery & key safety"
+      class="authorities__edit"
+      :to="'/recovery/@' + account.name"
+    />
+    <q-btn
+      v-if="loggedInUser === account.name"
+      flat
+      dense
+      round
+      size="sm"
       :icon="editorEnabled ? 'close' : 'edit'"
       :color="editorEnabled ? 'grey' : 'primary'"
       :title="editorEnabled ? 'Stop editing authorities' : 'Edit account authorities'"
