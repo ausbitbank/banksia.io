@@ -1,7 +1,7 @@
 # W161 — Owner workflow and withdrawal routes
 
 Date: 2026-12-01
-Status: implemented and verified locally
+Status: implemented, deployed and verified locally
 
 ## Scope
 
@@ -77,7 +77,19 @@ queue item; no owner key is requested.
   - a mocked external withdrawal route with its warning and cancel button,
   - axe on the recovery tabs at 1440,
   - 390px overflow.
-- A11y route checks and live deployment are recorded in the final verification.
+- A11y route checks — **2/2 passed** for `/recovery` and
+  `/recovery/@ausbitbank` at 1440 and 390.
+- Live build stamp: `20261201T124008Z-30ef766edc7f`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T123950Z.tar.gz`.
+
+## Live smoke
+
+- `/recovery/@ausbitbank` renders the owner workflow with
+  **1 Prepare / 2 Sign & broadcast / Templates**.
+- With a mocked external withdrawal route, the live page shows the warning
+  finding, the route row (`@attacker · 50%`) and **Queue cancel**.
+- Switching to **2 Sign & broadcast** shows the offline signer.
+- 390px viewport has no horizontal overflow and no page errors occurred.
 
 ## Remaining
 
