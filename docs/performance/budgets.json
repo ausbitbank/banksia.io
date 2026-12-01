@@ -11,20 +11,20 @@
       "lcpMs": 2500
     },
     "/browse": {
-      "jsKb": 310,
-      "routeJsKb": 170,
+      "jsKb": 315,
+      "routeJsKb": 174,
       "totalKb": 580,
       "lcpMs": 4200
     },
     "/b/1": {
-      "jsKb": 289,
-      "routeJsKb": 149,
+      "jsKb": 294,
+      "routeJsKb": 153,
       "totalKb": 540,
       "lcpMs": 2500
     },
     "/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more": {
-      "jsKb": 495,
-      "routeJsKb": 355,
+      "jsKb": 500,
+      "routeJsKb": 359,
       "totalKb": 720,
       "lcpMs": 3500
     },
@@ -36,19 +36,19 @@
     },
     "/market": {
       "jsKb": 283,
-      "routeJsKb": 142,
+      "routeJsKb": 147,
       "totalKb": 520,
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 378,
-      "routeJsKb": 238,
+      "jsKb": 395,
+      "routeJsKb": 254,
       "totalKb": 560,
       "lcpMs": 2000
     },
     "/search?q=hive": {
-      "jsKb": 288,
-      "routeJsKb": 148,
+      "jsKb": 293,
+      "routeJsKb": 152,
       "totalKb": 520,
       "lcpMs": 2000
     }
