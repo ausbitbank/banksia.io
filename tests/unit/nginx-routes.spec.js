@@ -36,6 +36,13 @@ describe('nginx prerender coverage', () => {
   })
 })
 
+describe('nginx token routes', () => {
+  it('accepts the uppercase Hive-Engine symbols the app links to', () => {
+    expect(CONFIG).toContain('location ~ "^/token/(?<token>[A-Za-z0-9._-]+)$" {')
+    expect(CONFIG).toContain('location ~ "^/@(?<acct>[a-z0-9.-]+)/wallet/(?<token>[A-Za-z0-9._-]+)$" {')
+  })
+})
+
 describe('nginx cache policy', () => {
   it('revalidates the HTML shell so a deploy is picked up immediately', () => {
     expect(CONFIG).toContain('add_header Cache-Control $hive_cache_control always;')

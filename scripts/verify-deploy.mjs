@@ -66,7 +66,11 @@ async function routeCheck (baseUrl) {
     // Client-only recovery subroutes are not prerendered one file per account,
     // but the vhost must still answer them with a 200 noindex shell.
     '/recovery/@hive.blog',
-    '/settings/recovery'
+    '/settings/recovery',
+    // Token symbols are uppercase in app links. The vhost regex must accept
+    // that or these return a real 404 while /token/leo works.
+    '/token/LEO',
+    '/@hive.blog/wallet/LEO'
   ]
   for (const route of routes) {
     const target = new URL(route, baseUrl).toString()

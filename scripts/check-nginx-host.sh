@@ -110,6 +110,17 @@ done
 DOCROOT=/var/www/banksia.io
 [ -d "$DOCROOT" ] || { echo "error: docroot $DOCROOT is missing" >&2; exit 1; }
 
+# Hive-Engine symbols are uppercase (LEO, SWAP.HIVE). A lowercase-only route
+# regex makes every token link a real 404 even though the SPA route exists.
+grep -Fq 'location ~ "^/token/(?<token>[A-Za-z0-9._-]+)$"' "$CONF" || {
+  echo "error: $CONF is missing the uppercase-aware /token/ route; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/wallet/(?<token>[A-Za-z0-9._-]+)$"' "$CONF" || {
+  echo "error: $CONF is missing the uppercase-aware wallet token route; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+
 # A directory in the docroot named like a route (/join/, /create/, /shorts/)
 # makes nginx answer /join with 301 /join/, while the vhost's no-trailing-slash
 # rule answers /join/ with 301 /join: the browser reports "page isn't
