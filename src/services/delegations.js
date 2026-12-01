@@ -23,6 +23,36 @@ export function delegationHp (delegation, globalProps) {
   return vestsToHp(delegationVests(delegation), globalProps)
 }
 
+/** Convert a Hive Power amount into the VESTS string the chain expects. */
+export function hpToDelegationVests (hp, globalProps) {
+  const amount = Number(hp)
+  const shares = parseAmount(globalProps?.total_vesting_shares)
+  const fund = parseAmount(globalProps?.total_vesting_fund_hive)
+  if (!Number.isFinite(amount) || amount <= 0 || !shares || !fund) return ''
+  const vests = (amount * shares) / fund
+  const rounded = Number(vests.toFixed(6))
+  return Number.isFinite(rounded) && rounded > 0 ? rounded.toFixed(6) + ' VESTS' : ''
+}
+
+/**
+ * The active-authority operation every wallet delegation action queues.
+ * A zero amount is the on-chain way to remove an existing delegation.
+ */
+export function delegationOperation (delegator, delegatee, vests) {
+  const from = String(delegator || '').trim().replace(/^@/, '').toLowerCase()
+  const to = String(delegatee || '').trim().replace(/^@/, '').toLowerCase()
+  const amount = Number(vests)
+  if (!from || !to) throw new Error('A delegator and delegatee are required.')
+  if (!Number.isFinite(amount) || amount < 0) throw new Error('The delegation amount is invalid.')
+  const formatted = amount.toFixed(6)
+  if (amount > 0 && Number(formatted) === 0) throw new Error('The delegation amount is too small.')
+  return ['delegate_vesting_shares', {
+    delegator: from,
+    delegatee: to,
+    vesting_shares: formatted + ' VESTS'
+  }]
+}
+
 /**
  * VESTS the account can delegate right now: owned stake minus outgoing
  * delegations and the part already committed to an active powerdown.

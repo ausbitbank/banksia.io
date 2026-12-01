@@ -170,15 +170,6 @@
         <p class="wallet-pending__note">Interest is paid once per month into your HBD savings balance.</p>
       </section>
 
-      <section class="wallet-pending__item wallet-pending__wide" aria-labelledby="wallet-delegations-title">
-        <div class="wallet-pending__item-head">
-          <h3 id="wallet-delegations-title"><q-icon name="redeem" color="teal" aria-hidden="true" /> Delegations</h3>
-          <span class="wallet-pending__value">
-            {{ tidyNumber(portfolio.delegatedHp) }} HP out · {{ tidyNumber(portfolio.receivedHp) }} HP in
-          </span>
-        </div>
-        <delegations :username="username" />
-      </section>
     </q-card-section>
   </q-card>
 </template>
@@ -259,10 +250,6 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 2%, transparent);
-}
-
-.wallet-pending__wide {
-  grid-column: 1 / -1;
 }
 
 .wallet-pending__item-head {
@@ -409,8 +396,7 @@ import { buildPortfolio, formatUsd, hasPendingRewards, tidyAmount, tidyNumber, t
 export default {
   name: 'WalletPendingPanel',
   components: {
-    claimRewards: defineAsyncComponent(() => import('components/claimRewards.vue')),
-    delegations: defineAsyncComponent(() => import('components/delegations.vue'))
+    claimRewards: defineAsyncComponent(() => import('components/claimRewards.vue'))
   },
   props: {
     headingId: { type: String, default: 'wallet-pending-title' },

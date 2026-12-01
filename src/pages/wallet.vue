@@ -116,6 +116,16 @@
           />
         </section>
 
+        <section id="delegations" class="wallet-section" aria-labelledby="wallet-delegations-title">
+          <wallet-delegations
+            ref="walletDelegations"
+            heading-id="wallet-delegations-title"
+            :username="username"
+            :logged-in="isOwner"
+            @open-delegation="openDelegation"
+          />
+        </section>
+
         <section id="recent" class="wallet-section" aria-labelledby="wallet-recent-title">
           <wallet-activity
             heading-id="wallet-recent-title"
@@ -240,7 +250,13 @@
         <savings-dialog :tokenName="savingsTokenName" network="hive" :username="username" :type="savingsType" />
       </q-dialog>
       <q-dialog v-model="delegationDialogVisible">
-        <delegation-dialog :username="username" tokenName="HIVE" :amountVestsSuggest="0" />
+        <delegation-dialog
+          :key="delegationDialogKey"
+          :username="username"
+          :to-modify="delegationDialogTarget"
+          :delegations="delegationDialogRows"
+          :amount-hp-suggest="delegationDialogHp"
+        />
       </q-dialog>
       <q-dialog v-model="convertDialogVisible">
         <convert-dialog :username="username" :tokenName="convertTokenName" />
@@ -434,6 +450,7 @@ import WalletPendingStrip from 'components/wallet/WalletPendingStrip.vue'
 import WalletPendingPanel from 'components/wallet/WalletPendingPanel.vue'
 import WalletActivity from 'components/wallet/WalletActivity.vue'
 import WalletRecurring from 'components/wallet/WalletRecurring.vue'
+import WalletDelegations from 'components/wallet/WalletDelegations.vue'
 import LightningReceivedCard from 'components/lightning/LightningReceivedCard.vue'
 import HiveEngineTokens from 'components/wallet/HiveEngineTokens.vue'
 import MagiBalances from 'components/wallet/MagiBalances.vue'
@@ -489,6 +506,7 @@ export default {
     WalletPendingPanel,
     WalletActivity,
     WalletRecurring,
+    WalletDelegations,
     LightningReceivedCard,
     HiveEngineTokens,
     MagiBalances,
@@ -510,6 +528,10 @@ export default {
       savingsType: 'deposit',
       savingsTokenName: 'HIVE',
       delegationDialogVisible: false,
+      delegationDialogTarget: '',
+      delegationDialogHp: 0,
+      delegationDialogRows: [],
+      delegationDialogKey: 0,
       convertDialogVisible: false,
       convertTokenName: 'HIVE',
       hivePriceUsd: 0,
@@ -866,6 +888,13 @@ export default {
         // memo simply stays visible.
       }
     },
+    openDelegation ({ delegatee = '', hp = 0, delegations = [] } = {}) {
+      this.delegationDialogTarget = delegatee
+      this.delegationDialogHp = hp
+      this.delegationDialogRows = delegations
+      this.delegationDialogKey += 1
+      this.delegationDialogVisible = true
+    },
     onAssetAction (asset, action) {
       if (action === 'transfer') {
         if (asset === 'hbd') this.transferHbd = true
@@ -881,7 +910,7 @@ export default {
         return
       }
       if (action === 'delegate') {
-        this.delegationDialogVisible = true
+        this.$refs.walletDelegations?.openDelegate()
         return
       }
       if (action === 'deposit-savings' || action === 'withdraw-savings') {

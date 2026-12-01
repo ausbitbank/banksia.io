@@ -1,156 +1,500 @@
 <template>
-  <q-card flat bordered style="min-width: 100px; max-width: 95%" v-if="account !== undefined">
-    <q-card-section header class="text-h5 text-center text-bold">
-      Delegate {{ tokenName }}
+  <q-card flat bordered class="delegation-dialog">
+    <q-card-section class="delegation-dialog__head">
+      <div>
+        <div class="delegation-dialog__eyebrow">Hive Power</div>
+        <h2 class="delegation-dialog__title">{{ isEditing ? 'Update delegation' : 'Delegate Hive Power' }}</h2>
+      </div>
+      <q-btn flat round dense icon="close" aria-label="Close delegation dialog" v-close-popup />
     </q-card-section>
-    <q-card-section v-if="network === 'hive' & tokenName === 'HIVE'" class="text-center">
-      <div>You currently have <b @click="amountVests = parseFloat(availableStake)" class="text-primary cursor-pointer">{{ tidyNumber(vestToHive(availableStake)) }}</b> {{ tokenName }} available for delegating.</div>
+
+    <q-card-section class="delegation-dialog__body">
+      <div class="delegation-dialog__available">
+        <span class="delegation-dialog__available-label">Available to delegate</span>
+        <strong class="delegation-dialog__available-value">{{ tidyNumber(availableHp) }} <small>HP</small></strong>
+        <span class="delegation-dialog__available-meta">
+          {{ maxHp > 0 ? 'Up to ' + tidyNumber(maxHp) + ' HP for this account' : 'No free Hive Power is available' }}
+        </span>
+      </div>
+
+      <q-input
+        v-model="to"
+        label="Delegate to"
+        outlined
+        dense
+        autocomplete="off"
+        :disable="isEditing"
+        :error="Boolean(toError)"
+        :error-message="toError"
+        :hint="isEditing ? 'Remove this delegation to choose a different account.' : 'Hive account name, without the @'"
+        class="delegation-dialog__field"
+      />
+
+      <div v-if="currentDelegation" class="delegation-dialog__current">
+        <div class="delegation-dialog__current-copy">
+          <span class="delegation-dialog__current-label">Currently delegated</span>
+          <strong class="delegation-dialog__current-value">{{ tidyNumber(currentHp) }} <small>HP</small></strong>
+          <span class="delegation-dialog__current-meta">{{ delegationAge(currentDelegation.min_delegation_time) }}</span>
+        </div>
+        <q-btn
+          v-if="!confirmingCancel"
+          flat
+          dense
+          no-caps
+          color="red"
+          icon="link_off"
+          label="Remove delegation"
+          @click="confirmingCancel = true"
+        />
+        <div v-else class="delegation-dialog__confirm" role="alert">
+          <p class="delegation-dialog__confirm-text">
+            Remove the {{ tidyNumber(currentHp) }} HP delegation to @{{ normalizedTo }}?
+          </p>
+          <div class="delegation-dialog__confirm-actions">
+            <q-btn flat dense no-caps label="Keep" @click="confirmingCancel = false" />
+            <q-btn unelevated dense no-caps color="red" label="Remove" v-close-popup @click="cancelDelegation" />
+          </div>
+        </div>
+      </div>
+
+      <div class="delegation-dialog__amount">
+        <div class="delegation-dialog__amount-head">
+          <span class="delegation-dialog__amount-label">Amount</span>
+          <div class="delegation-dialog__amount-actions">
+            <q-btn
+              v-if="currentDelegation"
+              flat
+              dense
+              no-caps
+              color="primary"
+              label="Use current"
+              @click="amountHp = tidyNumberValue(currentHp)"
+            />
+            <q-btn flat dense no-caps color="primary" label="Use max" :disable="maxHp <= 0" @click="amountHp = maxAmountHp" />
+          </div>
+        </div>
+
+        <q-slider
+          v-model="amountHp"
+          :min="0"
+          :max="sliderMax"
+          :step="0.001"
+          :disable="maxHp <= 0"
+          color="primary"
+          label
+          aria-label="Delegation amount in Hive Power"
+          :label-value="tidyNumber(amountHp) + ' HP'"
+          class="delegation-dialog__slider"
+        />
+
+        <q-input
+          v-model.number="amountHp"
+          type="number"
+          label="Hive Power amount"
+          outlined
+          dense
+          min="0"
+          :max="maxHp"
+          step="0.001"
+          suffix="HP"
+          :error="Boolean(amountError)"
+          :error-message="amountError"
+          class="delegation-dialog__field"
+        />
+
+        <p class="delegation-dialog__vests">
+          On chain: <span>{{ vestsPreview }}</span>
+        </p>
+      </div>
     </q-card-section>
-    <q-card-section>
-        <q-input v-model="to" label="Account to delegate to" style="max-width:250px; margin:auto"/>
-        <q-card flat bordered v-if="alreadyDelegatedToUser" style="margin:auto; text-center" class="q-ma-sm q-pa-sm">
-          Currently delegating <b class="text-primary cursor-pointer" @click="amountVests = alreadyDelegatedToUser">{{ tidyNumber(vestToHive(alreadyDelegatedToUser)) }}</b> {{ tokenName }} to {{ to }} since {{ timeDelta(alreadyDelegatedToUserDate) }}<br />
-          <q-btn flat label="Cancel Delegation" @click="amountVests = 0.000000; delegateHive()" icon="cancel" color="red" v-close-popup/>
-        </q-card>
-        <q-slider label :label-value="'Hive: ' + amountHive" v-model="amountVests" markers :min="0" :max="availableStake" style="max-width: 350px;margin:auto" />
-        <q-input v-model.number="amountVests" label="Delegation amount (VESTS)" style="max-width:250px; margin:auto" />
-        <q-input readonly v-model.number="amountHive" label="Delegation amount (HIVE)" style="max-width:250px; margin:auto" />
-        <q-btn flat :disable="delegationButtonDisabled" :label="delegationButtonLabel" :color="delegationButtonColor" @click="delegateHive()" v-close-popup/>
-        <q-btn flat label="Close without changes" color="primary" v-close-popup />
+
+    <q-card-section class="delegation-dialog__footer">
+      <span class="delegation-dialog__authority">
+        <q-icon name="key" aria-hidden="true" />
+        Signed with your active key
+      </span>
+      <div class="delegation-dialog__footer-actions">
+        <q-btn flat no-caps label="Close" v-close-popup />
+        <q-btn
+          unelevated
+          no-caps
+          color="primary"
+          :label="delegationButtonLabel"
+          :disable="delegationButtonDisabled"
+          v-close-popup
+          @click="delegateHive"
+        />
+      </div>
     </q-card-section>
   </q-card>
 </template>
+
 <script>
-import moment from 'src/utils/time'
-import { availableDelegationVests } from 'src/services/delegations'
-import { vestToHive } from 'src/services/wallet'
+import { isValidHiveAccountName } from 'src/services/blogHost'
+import { availableDelegationVests, delegationOperation, hpToDelegationVests } from 'src/services/delegations'
+import { parseAmount, relativeTime, vestsToHp } from 'src/services/witnesses'
+import { tidyNumber } from 'src/services/wallet'
+
 export default {
   name: 'delegationDialog',
-  data () {
-    return {
-      amountVests: this.amountVestsSuggest,
-      memo: '',
-      err: false,
-      log: '',
-      sent: false,
-      to: this.toModify
-    }
-  },
   props: {
-    tokenName: {
-      type: String,
-      required: true,
-      default: 'HIVE'
-    },
-    network: {
-      type: String,
-      required: false,
-      default: 'hive'
-    },
     username: {
       type: String,
       required: true
     },
     toModify: {
       type: String,
-      required: false,
       default: ''
-    },
-    precision: {
-      type: Number,
-      required: false,
-      default: 3
     },
     delegations: {
       type: Array,
-      required: false,
-      default () { return [] }
+      default: () => []
     },
-    amountVestsSuggest: {
+    amountHpSuggest: {
       type: Number,
-      required: false,
-      default: 0.000000
+      default: 0
     }
   },
-  components: {},
+  data () {
+    return {
+      to: this.toModify || '',
+      amountHp: this.initialAmountHp(),
+      confirmingCancel: false
+    }
+  },
   computed: {
-    delegationButtonLabel: function () {
-      if (this.alreadyDelegatedToUser) {
-        return 'Update Delegation'
-      } else {
-        return 'New Delegation'
-      }
+    globalProps () {
+      return this.$hiveStore.globalProps
     },
-    delegationButtonColor: function () {
-      if (this.alreadyDelegatedToUser) {
-        return 'red'
-      } else {
-        return 'green'
-      }
+    account () {
+      return this.$hiveStore.accounts[this.username]
     },
-    delegationButtonDisabled: function () {
-      if (this.to === '' || this.to.length < 3) { return true }
-      // A zero delegation removes the existing delegation on chain. Require an
-      // explicit positive amount instead of letting the default 0 revoke one.
-      return !(Number(this.amountVests) > 0)
+    normalizedTo () {
+      return String(this.to || '').trim().replace(/^@/, '').toLowerCase()
     },
-    availableStake: function () {
-      if (this.network === 'hive' & this.tokenName === 'HIVE') {
-        return availableDelegationVests(this.$hiveStore.accounts[this.username])
-      } else { return null }
+    toError () {
+      if (!this.normalizedTo) return ''
+      if (!isValidHiveAccountName(this.normalizedTo)) return 'Enter a valid Hive account name.'
+      if (this.normalizedTo === String(this.username).toLowerCase()) return 'Choose a different account.'
+      return ''
     },
-    alreadyDelegatedToUser: function () {
-      if (this.to !== '' && this.delegations.length > 0) {
-        var dele = this.delegations.find(d => d.delegatee === this.to)
-        if (dele !== undefined) {
-          return parseFloat(dele.vesting_shares.split(' ')[0])
-        } else { return null }
-      } else {
-        return null
-      }
+    currentDelegation () {
+      if (!this.normalizedTo) return null
+      return this.delegations.find(delegation => String(delegation.delegatee).toLowerCase() === this.normalizedTo) || null
     },
-    alreadyDelegatedToUserDate: function () {
-      if (this.to !== '' && this.delegations.length > 0) {
-        var dele = this.delegations.find(d => d.delegatee === this.to)
-        if (dele !== undefined) {
-          return dele.min_delegation_time
-        } else { return null }
-      } else {
-        return null
-      }
+    currentVests () {
+      return this.currentDelegation ? parseAmount(this.currentDelegation.vesting_shares) : 0
     },
-    account: function () { return this.$hiveStore.accounts[this.username] },
-    loggedInUser: function () { return this.$hiveStore.user.username },
-    globalProps: function () { return this.$hiveStore.globalProps },
-    amountHive: function () { return this.vestToHive(this.amountVests) },
-    amountHiveWeekly: function () { return (this.amountHive / 13).toFixed(3) },
-    disableUnstake: function () { if (this.account.vesting_withdraw_rate !== '0.000000 VESTS') { return true } else { return false } }
+    currentHp () {
+      return vestsToHp(this.currentVests, this.globalProps)
+    },
+    availableVests () {
+      return availableDelegationVests(this.account)
+    },
+    availableHp () {
+      return vestsToHp(this.availableVests, this.globalProps)
+    },
+    maxVests () {
+      return this.availableVests + this.currentVests
+    },
+    maxHp () {
+      return vestsToHp(this.maxVests, this.globalProps)
+    },
+    sliderMax () {
+      return Math.max(this.maxHp, 0.001)
+    },
+    isEditing () {
+      return Boolean(this.currentDelegation)
+    },
+    amountNumber () {
+      return Number(this.amountHp)
+    },
+    convertedVests () {
+      return hpToDelegationVests(this.amountNumber, this.globalProps)
+    },
+    amountError () {
+      if (!this.normalizedTo) return ''
+      if (!this.globalProps || this.globalProps.empty) return 'Chain properties are still loading. Try again in a moment.'
+      if (!Number.isFinite(this.amountNumber) || this.amountNumber <= 0) return 'Enter an amount greater than zero.'
+      if (this.amountNumber > this.maxHp + 0.001) return 'You can delegate up to ' + tidyNumber(this.maxHp) + ' HP.'
+      if (!this.convertedVests) return 'The amount is too small to delegate.'
+      return ''
+    },
+    delegationButtonDisabled () {
+      return !this.normalizedTo || Boolean(this.toError) || Boolean(this.amountError)
+    },
+    delegationButtonLabel () {
+      return this.isEditing ? 'Update delegation' : 'Delegate HP'
+    },
+    maxAmountHp () {
+      return Math.max(0, Math.floor(this.maxHp * 1000) / 1000)
+    },
+    vestsPreview () {
+      return this.convertedVests ? tidyNumber(parseAmount(this.convertedVests), 6) + ' VESTS' : '—'
+    }
+  },
+  watch: {
+    toModify (value) {
+      this.to = value || ''
+      this.confirmingCancel = false
+    },
+    amountHpSuggest () {
+      this.amountHp = this.initialAmountHp()
+    }
   },
   methods: {
-    setUsername (u) { this.toAccount = u },
+    initialAmountHp () {
+      const value = Number(this.amountHpSuggest)
+      return Number.isFinite(value) && value > 0 ? Number(value.toFixed(3)) : 0
+    },
+    tidyNumber,
+    tidyNumberValue (value) {
+      return Number(Number(value).toFixed(3))
+    },
+    relativeTime,
+    delegationAge (timestamp) {
+      const label = relativeTime(timestamp)
+      if (!label || label === 'never') return 'Start date unknown'
+      return (label.startsWith('in ') ? 'Starts ' : 'Started ') + label
+    },
     delegateHive () {
-      const vests = Number(this.amountVests)
-      if (!Number.isFinite(vests) || vests <= 0) return
-      this.$hiveStore.addToQueue([this.username, 'active', ['delegate_vesting_shares', { delegator: this.username, delegatee: this.to, vesting_shares: vests.toFixed(6) + ' VESTS' }]])
+      if (this.delegationButtonDisabled) return
+      try {
+        this.$hiveStore.addToQueue([
+          this.username,
+          'active',
+          delegationOperation(this.username, this.normalizedTo, parseAmount(this.convertedVests))
+        ])
+        this.$q.notify({
+          type: 'positive',
+          message: (this.isEditing ? 'Delegation update' : 'Delegation') + ' queued for signing.'
+        })
+      } catch (error) {
+        this.$q.notify({ type: 'negative', message: error?.message || 'The delegation could not be queued.' })
+      }
     },
-    vestToHive (vests) { if (this.globalProps) { return vestToHive(vests, this.globalProps).toFixed(3) } else { return null } },
-    tidyNumber (x) {
-      var parts = x.toString().split('.')
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-      return parts.join('.')
-    },
-    timeDelta (timestamp) {
-      var now = moment.utc()
-      var stamp = moment.utc(timestamp)
-      var diff = stamp.diff(now, 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
-    },
-    cancelPowerdown () { this.unstakeHive('0.000') },
-    unstakeHive () { this.$hiveStore.addToQueue([this.username, 'active', ['withdraw_vesting', { account: this.username, vesting_shares: this.amountVests.toFixed(6) + ' VESTS' }]]) }
+    cancelDelegation () {
+      if (!this.currentDelegation) return
+      try {
+        this.$hiveStore.addToQueue([
+          this.username,
+          'active',
+          delegationOperation(this.username, this.normalizedTo, 0)
+        ])
+        this.$q.notify({ type: 'positive', message: 'Delegation removal queued for signing.' })
+      } catch (error) {
+        this.$q.notify({ type: 'negative', message: error?.message || 'The delegation could not be removed.' })
+      }
+    }
   },
   mounted () {
-    if (this.globalProps.empty) { this.$hiveStore.getGlobalProps() }
-    if (this.$hiveStore.accounts[this.username] === undefined) { this.$hiveStore.getAccount(this.username) }
+    if (!this.globalProps || this.globalProps.empty) this.$hiveStore.getGlobalProps()
+    if (this.account === undefined) this.$hiveStore.getAccount(this.username)
   }
 }
 </script>
+
+<style scoped>
+.delegation-dialog {
+  width: min(440px, 92vw);
+  max-width: 92vw;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--c-dialog, var(--c-card));
+}
+
+.delegation-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.9rem 1rem 0.7rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.delegation-dialog__eyebrow {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.delegation-dialog__title {
+  margin: 0.12rem 0 0;
+  color: var(--c-text);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.delegation-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0.9rem 1rem;
+}
+
+.delegation-dialog__available {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.delegation-dialog__available-label,
+.delegation-dialog__current-label,
+.delegation-dialog__amount-label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.delegation-dialog__available-value,
+.delegation-dialog__current-value {
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.delegation-dialog__available-value small,
+.delegation-dialog__current-value small {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.delegation-dialog__available-meta {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.delegation-dialog__current-label,
+.delegation-dialog__current-meta {
+  color: var(--c-text-subtle);
+}
+
+.delegation-dialog__current-meta {
+  font-size: var(--fs-2xs);
+}
+
+.delegation-dialog__field {
+  width: 100%;
+}
+
+.delegation-dialog__current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 30%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-warning) 7%, transparent);
+}
+
+.delegation-dialog__current-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.delegation-dialog__confirm {
+  flex: 1 1 100%;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.delegation-dialog__confirm-text {
+  margin: 0 0 0.4rem;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.delegation-dialog__confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.delegation-dialog__amount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.delegation-dialog__amount-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.delegation-dialog__amount-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.delegation-dialog__slider {
+  margin: 0.15rem 0.35rem 0;
+}
+
+.delegation-dialog__vests {
+  margin: 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.delegation-dialog__vests span {
+  color: var(--c-text-subtle);
+}
+
+.delegation-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.delegation-dialog__authority {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.delegation-dialog__footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 599px) {
+  .delegation-dialog__head,
+  .delegation-dialog__body,
+  .delegation-dialog__footer {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .delegation-dialog__footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+</style>

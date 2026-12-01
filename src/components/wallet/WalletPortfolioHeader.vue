@@ -253,6 +253,7 @@ export default {
     tabs () {
       const tabs = [
         { section: 'overview', label: 'Overview' },
+        { section: 'delegations', label: 'Delegations' },
         { section: 'recent', label: 'Recent' },
         { section: 'activity', label: 'Activity' },
         { section: 'recurring', label: 'Recurring' },

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   availableDelegationVests,
   delegationHp,
+  delegationOperation,
   delegationVests,
   extractDelegationEvents,
+  hpToDelegationVests,
   summarizeDelegations
 } from '../../src/services/delegations'
 
@@ -50,6 +52,33 @@ describe('extractDelegationEvents', () => {
     const history = [historyEntry(1, 'vote', { voter: 'bob', author: 'alice' })]
     expect(extractDelegationEvents(history, 'bob')).toEqual([])
     expect(extractDelegationEvents(history, '')).toEqual([])
+  })
+})
+
+describe('delegation operations', () => {
+  it('normalizes account names and builds update and removal operations', () => {
+    expect(delegationOperation(' @Alice ', 'Bob', 1234.5)).toEqual([
+      'delegate_vesting_shares',
+      { delegator: 'alice', delegatee: 'bob', vesting_shares: '1234.500000 VESTS' }
+    ])
+    expect(delegationOperation('alice', 'bob', 0)[1].vesting_shares).toBe('0.000000 VESTS')
+  })
+
+  it('rejects missing accounts and unsafe amounts', () => {
+    expect(() => delegationOperation('', 'bob', 1)).toThrow()
+    expect(() => delegationOperation('alice', '', 1)).toThrow()
+    expect(() => delegationOperation('alice', 'bob', -1)).toThrow()
+    expect(() => delegationOperation('alice', 'bob', Number.NaN)).toThrow()
+    expect(() => delegationOperation('alice', 'bob', 0.0000001)).toThrow()
+  })
+})
+
+describe('hpToDelegationVests', () => {
+  it('converts positive Hive Power and rejects empty input', () => {
+    expect(hpToDelegationVests(1, GLOBAL_PROPS)).toBe('1.000000 VESTS')
+    expect(hpToDelegationVests(0, GLOBAL_PROPS)).toBe('')
+    expect(hpToDelegationVests(0.0000001, GLOBAL_PROPS)).toBe('')
+    expect(hpToDelegationVests(1, null)).toBe('')
   })
 })
 
