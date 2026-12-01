@@ -319,7 +319,7 @@
                   class="vault-filters__select"
                 />
               </div>
-              <div v-if="!planError" class="vault-table-wrap">
+              <div v-if="!planError" class="vault-table-wrap vault-table-wrap--members">
                 <table class="vault-table">
                   <caption class="vault-visually-hidden">Subscribers derived from verified payments</caption>
                   <thead>
@@ -358,21 +358,31 @@
                         <span class="vault-pill" :class="'vault-pill--' + row.grantStatus">{{ grantLabel(row) }}</span>
                       </td>
                       <td>
-                        <div v-if="isOwner" class="vault-row-actions">
+                        <div class="vault-row-actions">
                           <q-btn
                             flat
                             dense
                             no-caps
                             size="sm"
-                            label="Re-issue"
-                            :aria-label="'Re-issue access for @' + row.account"
-                            :disable="!isOwner || busy === 'issue'"
-                            @click="reissueGrant(row)"
+                            label="Details"
+                            :aria-label="'Member details for @' + row.account"
+                            @click="openMemberDetail(row)"
                           />
-                          <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
-                          <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
+                          <template v-if="isOwner">
+                            <q-btn
+                              flat
+                              dense
+                              no-caps
+                              size="sm"
+                              label="Re-issue"
+                              :aria-label="'Re-issue access for @' + row.account"
+                              :disable="!isOwner || busy === 'issue'"
+                              @click="reissueGrant(row)"
+                            />
+                            <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
+                            <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
+                          </template>
                         </div>
-                        <span v-else class="vault-muted">—</span>
                       </td>
                     </tr>
                     <tr v-if="!filteredRows.length">
@@ -388,6 +398,56 @@
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div v-if="!planError" class="vault-member-cards">
+                <q-card v-for="row in filteredRows" :key="'card:' + row.readerKey + ':' + row.account" flat bordered class="vault-member-card">
+                  <q-card-section>
+                    <div class="vault-member-card__head">
+                      <div>
+                        <p class="vault-member-card__account">@{{ row.account }}</p>
+                        <p class="vault-muted vault-muted--small">
+                          {{ row.plan }} · {{ row.devices && row.devices.length > 1 ? row.devices.length + ' devices' : '1 device' }}
+                        </p>
+                      </div>
+                      <span class="vault-pill" :class="'vault-pill--' + row.grantStatus">{{ grantLabel(row) }}</span>
+                    </div>
+                    <dl class="vault-facts">
+                      <div><dt>Last payment</dt><dd>{{ shortDate(row.lastPayment) }}</dd></div>
+                      <div><dt>Next payment</dt><dd>{{ row.nextPayment ? shortDate(row.nextPayment) : 'one-off' }}</dd></div>
+                    </dl>
+                    <div class="vault-row-actions">
+                      <q-btn
+                        flat
+                        dense
+                        no-caps
+                        size="sm"
+                        label="Details"
+                        :aria-label="'Member details for @' + row.account"
+                        @click="openMemberDetail(row)"
+                      />
+                      <q-btn
+                        v-if="isOwner"
+                        flat
+                        dense
+                        no-caps
+                        size="sm"
+                        label="Re-issue"
+                        :aria-label="'Re-issue access for @' + row.account"
+                        :disable="busy === 'issue'"
+                        @click="reissueGrant(row)"
+                      />
+                    </div>
+                  </q-card-section>
+                </q-card>
+                <div v-if="!filteredRows.length" class="vault-empty">
+                  <template v-if="!rows.length">
+                    No members yet. Share your membership page above; a card
+                    appears here after a reader’s first verified payment.
+                  </template>
+                  <template v-else>
+                    No members match this search or filter.
+                  </template>
+                </div>
               </div>
             </q-card-section>
           </q-card>
@@ -822,6 +882,79 @@
           </q-card>
         </section>
       </template>
+
+      <q-dialog v-model="memberDetailOpen" position="right" @hide="closeMemberDetail">
+        <q-card v-if="memberDetail" class="vault-member-dialog">
+          <q-card-section class="vault-member-dialog__head">
+            <div>
+              <p class="vault-kicker">Member</p>
+              <h2 class="vault-member-dialog__title">@{{ memberDetail.account }}</h2>
+              <p class="vault-muted vault-muted--small">
+                {{ memberDetail.plan }} · {{ memberDetail.devices && memberDetail.devices.length > 1 ? memberDetail.devices.length + ' devices' : '1 device' }}
+              </p>
+            </div>
+            <q-btn flat round dense icon="close" aria-label="Close member details" v-close-popup />
+          </q-card-section>
+          <q-card-section>
+            <dl class="vault-facts">
+              <div><dt>Access</dt><dd>{{ grantLabel(memberDetail) }}</dd></div>
+              <div><dt>Status</dt><dd>{{ memberDetail.active ? 'Active' : 'Expired' }}</dd></div>
+              <div><dt>Reader key</dt><dd><code class="vault-break">{{ memberDetail.readerKey }}</code></dd></div>
+              <div><dt>Thumbprint</dt><dd><code>{{ memberDetail.rkt }}</code></dd></div>
+              <div><dt>Last payment</dt><dd>{{ shortDate(memberDetail.lastPayment) }}</dd></div>
+              <div><dt>Next payment</dt><dd>{{ memberDetail.nextPayment ? shortDate(memberDetail.nextPayment) : 'one-off' }}</dd></div>
+            </dl>
+
+            <h3 class="vault-subtitle">Payment history</h3>
+            <div v-if="memberDetailPayments.length" class="vault-table-wrap">
+              <table class="vault-table">
+                <caption class="vault-visually-hidden">Verified payments for @{{ memberDetail.account }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Transaction</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="payment in memberDetailPayments" :key="payment.txid || payment.timestamp">
+                    <td>{{ shortDate(payment.timestamp) }}</td>
+                    <td>{{ payment.amount }}</td>
+                    <td>
+                      <router-link v-if="payment.txid" :to="'/tx/' + payment.txid">
+                        {{ payment.txid.slice(0, 8) }}…
+                      </router-link>
+                      <span v-else>—</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-else class="vault-muted vault-muted--small">
+              No verified payments for this member in the current history window.
+            </p>
+
+            <div class="vault-actions">
+              <q-btn
+                v-if="isOwner"
+                unelevated
+                no-caps
+                color="primary"
+                label="Re-issue access"
+                :disable="busy === 'issue'"
+                :loading="busy === 'issue'"
+                @click="reissueFromDetail"
+              />
+              <q-btn
+                flat
+                no-caps
+                label="Manage subscriptions"
+                :to="'/subscriptions?account=' + memberDetail.account"
+              />
+            </div>
+          </q-card-section>
+        </q-card>
+      </q-dialog>
     </div>
   </q-page>
 </template>
@@ -1136,6 +1269,43 @@
   overflow-x: auto;
 }
 
+.vault-member-cards {
+  display: none;
+}
+
+.vault-member-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.vault-member-card__account {
+  margin: 0;
+  font-weight: 600;
+}
+
+.vault-member-dialog {
+  width: min(34rem, 92vw);
+  max-width: 34rem;
+}
+
+.vault-member-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.vault-member-dialog__title {
+  margin: 0.1rem 0 0;
+  font-size: var(--fs-lg);
+}
+
+.vault-break {
+  overflow-wrap: anywhere;
+}
+
 .vault-table {
   width: 100%;
   border-collapse: collapse;
@@ -1413,6 +1583,17 @@
     max-width: none;
   }
 }
+
+@media (max-width: 699px) {
+  .vault-table-wrap--members {
+    display: none;
+  }
+
+  .vault-member-cards {
+    display: grid;
+    gap: 0.6rem;
+  }
+}
 </style>
 
 <script>
@@ -1537,6 +1718,8 @@ export default {
       memberFilter: 'all',
       invalidPayments: [],
       duplicatePayments: [],
+      memberDetail: null,
+      memberDetailOpen: false,
       summary: { active: 0, expiring: 0, expired: 0, mrr: 0, currency: 'HBD' },
       payments: [],
       period: '',
@@ -1725,6 +1908,17 @@ export default {
       return [...this.invalidPayments, ...this.duplicatePayments]
         .slice()
         .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    },
+    memberDetailPayments () {
+      if (!this.memberDetail) return []
+      const account = normalizeAccount(this.memberDetail.account)
+      const readerKey = this.memberDetail.readerKey
+      const exact = this.payments.filter(payment =>
+        normalizeAccount(payment.from) === account && (!readerKey || payment.readerKey === readerKey))
+      const matches = exact.length
+        ? exact
+        : this.payments.filter(payment => normalizeAccount(payment.from) === account)
+      return matches.slice().sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     },
     pendingWait () {
       // A near-expiry renewal still has a current grant, so it is not a member
@@ -2487,6 +2681,20 @@ export default {
       }
       this.actionNotice = 'Re-issued @' + row.account + '. ' + this.actionNotice
       this.$q.notify({ type: 'positive', message: 'Re-issue queued for @' + row.account + '.', timeout: 3000 })
+    },
+    openMemberDetail (row) {
+      if (!row) return
+      this.memberDetail = row
+      this.memberDetailOpen = true
+    },
+    closeMemberDetail () {
+      this.memberDetail = null
+    },
+    async reissueFromDetail () {
+      const row = this.memberDetail
+      if (!row) return
+      this.closeMemberDetail()
+      await this.reissueGrant(row)
     },
     copyCancelLink (row) {
       const origin = typeof location !== 'undefined' ? location.origin : ''

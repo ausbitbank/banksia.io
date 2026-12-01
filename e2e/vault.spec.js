@@ -956,6 +956,38 @@ test('creator dashboard reports payments that could not be applied', async ({ pa
   await expect(section.getByRole('link', { name: /pay-dup/ })).toBeVisible()
 })
 
+test('creator dashboard opens member details and uses cards on mobile', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-details',
+      readerKey: reader.readerKey,
+      sub: 'detailreader00001',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    })
+  ]
+  loginAs(page, 'alice', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Member details for @bob' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: '@bob' })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Payment history' })).toBeVisible()
+  await expect(dialog).toContainText('5.000 HBD')
+  await dialog.getByRole('button', { name: 'Close member details' }).click()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.vault-table-wrap--members')).toBeHidden()
+  await expect(page.locator('.vault-member-card').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Member details for @bob' }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: '@bob' })).toBeVisible()
+})
+
 test('creator dashboard merges registered device keys into the subscriber row', async ({ page }) => {
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)
