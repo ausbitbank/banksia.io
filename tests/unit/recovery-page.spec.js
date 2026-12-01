@@ -63,6 +63,9 @@ function pageContext (overrides = {}) {
     isSelf: true,
     $hiveStore: { addToQueue: vi.fn(), queue: [], queueMeta: [] },
     $q: { notify: vi.fn() },
+    $nextTick: fn => { if (typeof fn === 'function') fn() },
+    setTab: vi.fn(),
+    runAction: vi.fn(),
     loadSecondary: vi.fn().mockResolvedValue(),
     addError: RecoveryPage.methods.addError,
     recordLatestAuthorityChange: vi.fn(),
@@ -159,15 +162,17 @@ describe('recovery page actions', () => {
   })
 
   it('routes signal actions to the owner panel and timeline', () => {
-    const openOwnerMode = vi.fn()
-    const scrollTo = vi.fn()
-    const ctx = pageContext({ openOwnerMode, scrollTo })
+    const setTab = vi.fn()
+    const runAction = vi.fn()
+    const ctx = pageContext({ setTab, runAction })
 
     RecoveryPage.methods.handleAction.call(ctx, { action: 'change-recovery-account' })
-    expect(openOwnerMode).toHaveBeenCalledWith('recovery-account')
+    expect(setTab).toHaveBeenCalledWith('recover', { scroll: false })
+    expect(runAction).toHaveBeenCalledWith('change-recovery-account')
 
     RecoveryPage.methods.handleAction.call(ctx, { action: 'open-owner-timeline' })
-    expect(scrollTo).toHaveBeenCalledWith('authority-timeline')
+    expect(setTab).toHaveBeenCalledWith('review', { scroll: false })
+    expect(runAction).toHaveBeenCalledWith('open-owner-timeline')
   })
 
   it('places a generated owner key in both handoff panels', () => {

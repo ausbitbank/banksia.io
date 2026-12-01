@@ -14,7 +14,7 @@
       </p>
 
       <ul v-else class="recovery-findings__list">
-        <li v-for="item in findings" :key="item.id" :class="'recovery-findings__item recovery-findings__item--' + item.severity">
+        <li v-for="item in visible" :key="item.id" :class="'recovery-findings__item recovery-findings__item--' + item.severity">
           <q-icon :name="item.icon || 'info'" size="17px" aria-hidden="true" />
           <div class="recovery-findings__body">
             <div class="recovery-findings__label">{{ item.label }}</div>
@@ -33,6 +33,18 @@
           </div>
         </li>
       </ul>
+
+      <q-btn
+        v-if="hiddenCount > 0"
+        flat
+        dense
+        no-caps
+        color="primary"
+        icon="expand_more"
+        class="recovery-findings__more"
+        :label="'Show all ' + findings.length + ' signals in Review'"
+        @click="$emit('show-all')"
+      />
 
       <p class="recovery-findings__note">
         Signals are descriptive, not proof of compromise. Confirm unexpected changes with your own records or trustee before signing.
@@ -65,9 +77,20 @@ const ACTION_LABELS = {
 export default {
   name: 'RecoveryFindingsCard',
   props: {
-    findings: { type: Array, default: () => [] }
+    findings: { type: Array, default: () => [] },
+    limit: { type: Number, default: 0 }
   },
-  emits: ['action'],
+  emits: ['action', 'show-all'],
+  computed: {
+    visible () {
+      const rows = Array.isArray(this.findings) ? this.findings : []
+      return this.limit > 0 ? rows.slice(0, this.limit) : rows
+    },
+    hiddenCount () {
+      const rows = Array.isArray(this.findings) ? this.findings : []
+      return this.limit > 0 ? Math.max(0, rows.length - this.limit) : 0
+    }
+  },
   methods: {
     actionLabel (item) {
       return ACTION_LABELS[item.action] || 'Review'
@@ -178,6 +201,10 @@ export default {
 
 .recovery-findings__action {
   margin: 0.25rem 0 0 -0.35rem;
+}
+
+.recovery-findings__more {
+  margin: 0.3rem 0 0 -0.35rem;
 }
 
 .recovery-findings__note {

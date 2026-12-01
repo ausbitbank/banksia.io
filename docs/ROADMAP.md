@@ -323,7 +323,14 @@ principles that constrain it. Delivered work and its verification records live i
   [`docs/recovery-testnet-smoke.md`](recovery-testnet-smoke.md) and was not
   executed because no testnet node or funded accounts were available. See
   [`docs/workstreams/W152-account-recovery-hardening.md`](workstreams/W152-account-recovery-hardening.md).
-- The next free workstream number is **W153**. **W90** remains the separate
+- W160 restructures the recovery console around the visitor's situation. A
+  checkup, incident or trustee mode selects the default tab and a single next
+  action; Overview, Review, Recover and Harden replace the 18-card wall, with
+  deep links (`?view=review`), status dots for hidden findings, a collapsed
+  readiness checklist and top-three signals. No feature or authority check was
+  removed. See
+  [`docs/workstreams/W160-recovery-console-ia.md`](workstreams/W160-recovery-console-ia.md).
+- The next free workstream number is **W161**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

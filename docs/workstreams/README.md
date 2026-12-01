@@ -38,7 +38,7 @@ delivered independently. The filename disambiguates them:
 - **W73** — the moderation policy phases, downvote transparency, lists and the
   data spike.
 
-The next free workstream number is **W153**. **W90** remains the separate
+The next free workstream number is **W161**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -201,3 +201,4 @@ service.
 | [W139-account-recovery-key-safety](W139-account-recovery-key-safety.md) | Recovery audit, trustee handoff, owner-key drill, owner packets, panic actions and witness keypair |
 | [W140-shop-polish](W140-shop-polish.md) | Shop money/recurrence bounds, checkout recovery, honest sorting and chain-backed purchase badge |
 | [W152-account-recovery-hardening](W152-account-recovery-hardening.md) | Offline owner signer, recovery alerts, printable QR card, multisig templates, key age, recovery mode, SmartLock review and watchlist authority alerts |
+| [W160-recovery-console-ia](W160-recovery-console-ia.md) | Mode-aware recovery console with hero, tabs, deep links and progressive disclosure |

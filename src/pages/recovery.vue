@@ -1,6 +1,6 @@
 <template>
   <q-page class="net-page recovery-page">
-    <div class="net-shell">
+    <div class="net-shell recovery-shell">
       <page-header
         eyebrow="Security"
         title="Account recovery & key safety"
@@ -13,21 +13,28 @@
       </page-header>
 
       <div class="recovery-lookup">
-        <q-input
-          v-model.trim="lookup"
-          dense
-          outlined
-          label="Account to review"
-          placeholder="username"
-          class="recovery-lookup__input"
-          @keyup.enter="openAccount"
-        >
-          <template #prepend><span class="recovery-lookup__at">@</span></template>
-        </q-input>
-        <q-btn no-caps outline color="primary" icon="search" label="Check account" @click="openAccount" />
-        <span v-if="signedIn" class="recovery-lookup__signed">
-          Signed in as <router-link :to="'/@' + signedIn">@{{ signedIn }}</router-link>
-        </span>
+        <template v-if="lookupOpen || !name">
+          <q-input
+            v-model.trim="lookup"
+            dense
+            outlined
+            label="Account to review"
+            placeholder="username"
+            class="recovery-lookup__input"
+            @keyup.enter="openAccount"
+          >
+            <template #prepend><span class="recovery-lookup__at">@</span></template>
+          </q-input>
+          <q-btn no-caps outline color="primary" icon="search" label="Check account" @click="openAccount" />
+          <q-btn v-if="name" flat dense no-caps color="primary" label="Cancel" @click="lookupOpen = false" />
+        </template>
+        <template v-else>
+          <span class="recovery-lookup__signed">
+            Reviewing <strong>@{{ name }}</strong>
+            <template v-if="signedIn"> · signed in as <router-link :to="'/@' + signedIn">@{{ signedIn }}</router-link></template>
+          </span>
+          <q-btn flat dense no-caps color="primary" icon="person_search" label="Check another account" @click="lookupOpen = true" />
+        </template>
       </div>
 
       <data-notice
@@ -65,29 +72,31 @@
       </q-card>
 
       <template v-else-if="account">
-        <q-card flat bordered class="recovery-banner" :class="'recovery-banner--' + level">
-          <div class="recovery-banner__body">
-            <q-icon :name="levelIcon" size="26px" :aria-label="levelLabel" />
-            <div class="recovery-banner__text">
-              <h2 class="recovery-banner__title">{{ levelLabel }}</h2>
-              <p>
-                <template v-if="findings.length">
-                  {{ findings.length }} public signal{{ findings.length === 1 ? '' : 's' }} across {{ window.changedRecently ? 'a recent owner change' : 'the current authorities' }} and recovery state.
-                </template>
-                <template v-else>
-                  No recovery-relevant signal was found. This is not proof the owner key is still in your hands.
-                </template>
-              </p>
-            </div>
-            <div class="recovery-banner__actions">
-              <q-btn flat dense no-caps color="primary" label="Review signals" @click="scrollTo('recovery-findings')" />
-              <q-btn flat dense no-caps color="primary" label="Recovery steps" @click="scrollTo('recovery-trustee')" />
-            </div>
-          </div>
-        </q-card>
+        <recovery-console-hero
+          :mode="consoleMode"
+          :level="level"
+          :level-label="levelLabel"
+          :next-action="nextAction"
+          :finding-count="findings.length"
+          :recovery-mode="Boolean($hiveStore.recoveryMode?.active)"
+          @action="runNextAction"
+          @tab="setTab"
+        />
 
-        <div class="recovery-grid">
-          <main class="recovery-main" aria-label="Recovery review">
+        <recovery-section-nav
+          :model-value="activeTab"
+          :alerts="tabAlerts"
+          :mode="consoleMode"
+          @update:model-value="onTabChange"
+        />
+
+        <q-tab-panels
+          v-model="activeTab"
+          :animated="false"
+          keep-alive
+          class="recovery-panels"
+        >
+          <q-tab-panel name="overview" class="recovery-panel">
             <recovery-status-card
               :account="account"
               :level="level"
@@ -100,91 +109,48 @@
               :baseline="baselineForView"
               :owner-verification="ownerVerification"
               :loading="loading"
+              :show-level="false"
             />
 
-            <recovery-drill-card
-              :account="account"
-              :owner-history="window.entries"
-              :verified="ownerVerification"
-              @verified="onOwnerVerified"
+            <recovery-findings-card
+              :findings="findings"
+              :limit="3"
+              @action="handleAction"
+              @show-all="setTab('review')"
             />
 
+            <authority-timeline :events="overviewTimeline" />
+
+            <div v-if="timeline.length > overviewTimeline.length" class="recovery-more">
+              <q-btn flat no-caps color="primary" icon="expand_more" :label="'Show all ' + timeline.length + ' changes in Review'" @click="setTab('review')" />
+            </div>
+
+            <q-expansion-item
+              id="recovery-explainer"
+              class="home-card recovery-mini recovery-explainer"
+              icon="help_outline"
+              label="What recovery can do — plain language"
+              caption="One paragraph, no jargon. Open when you need the background."
+            >
+              <q-card-section>
+                <ul class="recovery-explainer__list">
+                  <li>The trustee files a 24-hour recovery request with active authority.</li>
+                  <li>You complete it with a new owner key and a previous owner key that is less than 30 days old.</li>
+                  <li>If the attacker changed your owner key, your old key is what makes recovery possible.</li>
+                  <li>If you only lost every owner key and have no old key, the chain cannot restore the account.</li>
+                  <li>Owner operations cannot be signed by Keychain, HiveAuth or SmartLock dApp sessions. Banksia hands them to an owner-capable tool or the offline signer instead.</li>
+                </ul>
+                <p class="recovery-mini__hint">
+                  More background: <a href="https://hive.blog/@hive.recovery" target="_blank" rel="noopener noreferrer">@hive.recovery</a>.
+                </p>
+              </q-card-section>
+            </q-expansion-item>
+          </q-tab-panel>
+
+          <q-tab-panel name="review" class="recovery-panel">
             <recovery-findings-card id="recovery-findings" :findings="findings" @action="handleAction" />
 
             <authority-timeline id="authority-timeline" :events="timeline" />
-
-            <trustee-request-panel
-              id="recovery-trustee"
-              ref="trusteePanel"
-              :account="account"
-              :incoming="incomingPacket"
-              :signed-in="signedIn"
-              :owner-history="window.entries"
-              :has-existing-request="Boolean(request && !request.expired)"
-              @link="trusteeLink = $event"
-            />
-
-            <owner-operation-panel
-              id="recovery-owner"
-              ref="ownerPanel"
-              :account="account"
-              :owner-history="window.entries"
-              :pending-request="recoveryRequest"
-              @operation="ownerOperation = $event"
-            />
-
-            <offline-signer-panel
-              :account="account"
-              :operation="ownerOperation"
-              :owner-history="window.entries"
-            />
-
-            <owner-template-card
-              :account-name="account.name"
-              @apply="applyOwnerTemplate"
-            />
-
-            <account-key-tool-card
-              ref="keyTools"
-              :account="account"
-              @use-owner="applyOwnerKey"
-              @use-key-set="applyKeySet"
-            />
-          </main>
-
-          <aside class="recovery-side" aria-label="Recovery context">
-            <recovery-mode-card :signed-in="signedIn" />
-
-            <security-notifications-card
-              :account="name"
-              :signed-in="signedIn"
-              :fingerprint="fingerprint?.hash || ''"
-              :baseline="baselineForView"
-              :request="recoveryRequest"
-              @refresh="load"
-            />
-
-            <recovery-account-card
-              :account="account"
-              :health="health"
-              :pending-change="pendingChange"
-              :window="window"
-              @change="openOwnerMode('recovery-account')"
-            />
-
-            <panic-actions-card
-              id="recovery-panic"
-              :account="account"
-              :exposures="exposures"
-              :recurrent-transfers="recurrentTransfers"
-              :open-orders="openOrders"
-              :savings-withdrawals="savingsWithdrawals"
-              @cancel-powerdown="cancelPowerdown"
-              @cancel-recurring="cancelRecurring"
-              @cancel-order="cancelOrder"
-              @cancel-savings="cancelSavings"
-              @clear-proxy="clearProxy"
-            />
 
             <q-card id="recovery-key-reuse" flat bordered class="home-card recovery-mini">
               <q-card-section>
@@ -207,6 +173,91 @@
                 </p>
               </q-card-section>
             </q-card>
+
+            <key-age-card
+              :account="account"
+              :timeline="timeline"
+              :witness="witness"
+              :fingerprint="fingerprint"
+            />
+
+            <panic-actions-card
+              id="recovery-panic"
+              :account="account"
+              :exposures="exposures"
+              :recurrent-transfers="recurrentTransfers"
+              :open-orders="openOrders"
+              :savings-withdrawals="savingsWithdrawals"
+              @cancel-powerdown="cancelPowerdown"
+              @cancel-recurring="cancelRecurring"
+              @cancel-order="cancelOrder"
+              @cancel-savings="cancelSavings"
+              @clear-proxy="clearProxy"
+            />
+          </q-tab-panel>
+
+          <q-tab-panel name="recover" class="recovery-panel">
+            <recovery-drill-card
+              id="recovery-drill"
+              :account="account"
+              :owner-history="window.entries"
+              :verified="ownerVerification"
+              @verified="onOwnerVerified"
+            />
+
+            <recovery-account-card
+              :account="account"
+              :health="health"
+              :pending-change="pendingChange"
+              :window="window"
+              @change="openOwnerMode('recovery-account')"
+            />
+
+            <trustee-request-panel
+              id="recovery-trustee"
+              ref="trusteePanel"
+              :account="account"
+              :incoming="incomingPacket"
+              :signed-in="signedIn"
+              :owner-history="window.entries"
+              :has-existing-request="Boolean(request && !request.expired)"
+              @link="trusteeLink = $event"
+            />
+
+            <owner-operation-panel
+              id="recovery-owner"
+              ref="ownerPanel"
+              :account="account"
+              :owner-history="window.entries"
+              :pending-request="recoveryRequest"
+              @operation="ownerOperation = $event"
+            />
+
+            <offline-signer-panel
+              id="recovery-offline-signer"
+              :account="account"
+              :operation="ownerOperation"
+              :owner-history="window.entries"
+            />
+
+            <owner-template-card
+              :account-name="account.name"
+              @apply="applyOwnerTemplate"
+            />
+          </q-tab-panel>
+
+          <q-tab-panel name="harden" class="recovery-panel">
+            <security-notifications-card
+              id="recovery-notifications"
+              :account="name"
+              :signed-in="signedIn"
+              :fingerprint="fingerprint?.hash || ''"
+              :baseline="baselineForView"
+              :request="recoveryRequest"
+              @refresh="load"
+            />
+
+            <recovery-mode-card id="recovery-mode" :signed-in="signedIn" />
 
             <q-card id="recovery-baseline" flat bordered class="home-card recovery-mini">
               <q-card-section>
@@ -244,41 +295,25 @@
             </q-card>
 
             <recovery-card-card
+              id="recovery-card"
               :account="account"
               :fingerprint="fingerprint"
               :trustee-request-link="trusteeLink"
             />
 
-            <key-age-card
+            <account-key-tool-card
+              id="recovery-key-tools"
+              ref="keyTools"
               :account="account"
-              :timeline="timeline"
-              :witness="witness"
-              :fingerprint="fingerprint"
+              @use-owner="applyOwnerKey"
+              @use-key-set="applyKeySet"
             />
-
-            <q-card class="home-card recovery-mini recovery-explainer">
-              <q-card-section>
-                <div class="recovery-mini__eyebrow">Plain language</div>
-                <h2 class="recovery-mini__title">What recovery can do</h2>
-                <ul class="recovery-explainer__list">
-                  <li>The trustee files a 24-hour recovery request with active authority.</li>
-                  <li>You complete it with a new owner key and a previous owner key that is less than 30 days old.</li>
-                  <li>If the attacker changed your owner key, your old key is what makes recovery possible.</li>
-                  <li>If you only lost every owner key and have no old key, the chain cannot restore the account.</li>
-                  <li>Owner operations cannot be signed by Keychain, HiveAuth or SmartLock dApp sessions. Banksia hands them to an owner-capable tool instead.</li>
-                </ul>
-                <p class="recovery-mini__hint">
-                  More background: <a href="https://hive.blog/@hive.recovery" target="_blank" rel="noopener noreferrer">@hive.recovery</a>.
-                </p>
-              </q-card-section>
-            </q-card>
-          </aside>
-        </div>
+          </q-tab-panel>
+        </q-tab-panels>
       </template>
     </div>
   </q-page>
 </template>
-
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -297,7 +332,18 @@ import RecoveryCardCard from 'components/recovery/RecoveryCardCard.vue'
 import KeyAgeCard from 'components/recovery/KeyAgeCard.vue'
 import SecurityNotificationsCard from 'components/recovery/SecurityNotificationsCard.vue'
 import RecoveryModeCard from 'components/recovery/RecoveryModeCard.vue'
+import RecoveryConsoleHero from 'components/recovery/RecoveryConsoleHero.vue'
+import RecoverySectionNav from 'components/recovery/RecoverySectionNav.vue'
 import AccountKeyToolCard from 'components/recovery/AccountKeyToolCard.vue'
+import { keyAgeReport } from 'src/services/keyAge'
+import {
+  RECOVERY_CONSOLE_TABS,
+  recoveryActionTab,
+  recoveryConsoleMode,
+  recoveryDefaultTab,
+  recoveryNextAction,
+  recoveryTabAlerts
+} from 'src/services/recoveryConsole'
 import {
   RECOVERY_HISTORY_FILTER,
   exposureSummary,
@@ -372,11 +418,16 @@ export default {
     KeyAgeCard,
     SecurityNotificationsCard,
     RecoveryModeCard,
+    RecoveryConsoleHero,
+    RecoverySectionNav,
     AccountKeyToolCard
   },
   data () {
     return {
       lookup: '',
+      lookupOpen: false,
+      activeTab: 'overview',
+      tabTouched: false,
       account: null,
       recoveryAccount: null,
       ownerHistory: [],
@@ -439,6 +490,14 @@ export default {
     },
     timeline () {
       return summariseAuthorityHistory(this.historyRows, { account: this.name, limit: 24 })
+    },
+    overviewTimeline () {
+      return this.timeline.slice(0, 6)
+    },
+    keyAgeModel () {
+      return this.account
+        ? keyAgeReport({ account: this.account, timeline: this.timeline, witness: this.witness })
+        : null
     },
     exposures () {
       const summary = exposureSummary({
@@ -521,6 +580,33 @@ export default {
         ...this.baseline,
         currentFingerprint: this.fingerprint?.hash || ''
       }
+    },
+    consoleMode () {
+      return recoveryConsoleMode({
+        incomingPacket: this.incomingPacket,
+        signedIn: this.signedIn,
+        recoveryAccount: this.account?.recovery_account || '',
+        recoveryMode: Boolean(this.$hiveStore.recoveryMode?.active),
+        findings: this.findings,
+        request: this.request
+      })
+    },
+    nextAction () {
+      if (!this.account) return null
+      return recoveryNextAction({
+        mode: this.consoleMode,
+        findings: this.findings,
+        request: this.request,
+        ownerVerification: this.ownerVerification,
+        baseline: this.baselineForView,
+        keyAge: this.keyAgeModel,
+        isSelf: this.isSelf,
+        recoveryMode: Boolean(this.$hiveStore.recoveryMode?.active),
+        hasIncomingPacket: Boolean(this.incomingPacket)
+      })
+    },
+    tabAlerts () {
+      return recoveryTabAlerts(this.findings)
     }
   },
   watch: {
@@ -528,11 +614,22 @@ export default {
       immediate: true,
       handler () {
         this.lookup = this.name
+        this.lookupOpen = false
         if (this.name) this.load()
       }
     },
+    consoleMode (value, oldValue) {
+      if (this.tabTouched) return
+      if (!oldValue) {
+        this.setTab(recoveryDefaultTab(value), { scroll: false })
+        return
+      }
+      if (value === 'incident' && oldValue === 'checkup') this.setTab('review', { scroll: false })
+      else if (value === 'trustee' && oldValue !== 'trustee') this.setTab('recover', { scroll: false })
+    },
     '$route.fullPath' () {
       this.parseRoute()
+      this.syncTabFromRoute()
     }
   },
   mounted () {
@@ -543,6 +640,7 @@ export default {
       noindex: true
     })
     this.parseRoute()
+    this.syncTabFromRoute()
   },
   methods: {
     shortKey,
@@ -555,9 +653,47 @@ export default {
         this.routeError = error?.message || 'The recovery request link is not valid.'
       }
     },
+    syncTabFromRoute () {
+      const requested = String(this.$route?.query?.view || '').trim()
+      if (!RECOVERY_CONSOLE_TABS.some(tab => tab.id === requested)) return
+      this.tabTouched = true
+      this.activeTab = requested
+    },
+    setTab (tab, { scroll = false, updateRoute = true } = {}) {
+      if (!RECOVERY_CONSOLE_TABS.some(item => item.id === tab)) return
+      this.activeTab = tab
+      if (updateRoute) {
+        const query = { ...this.$route.query }
+        if (tab === 'overview') delete query.view
+        else query.view = tab
+        if (String(this.$route.query.view || '') !== String(query.view || '')) {
+          this.$router.replace({ query }).catch(() => {})
+        }
+      }
+      if (scroll) {
+        this.$nextTick(() => {
+          const target = document.querySelector('.recovery-panel:not([style*="display: none"])')
+          target?.scrollIntoView({ block: 'start' })
+        })
+      }
+    },
+    onTabChange (tab) {
+      this.tabTouched = true
+      this.setTab(tab)
+    },
+    runNextAction () {
+      const next = this.nextAction
+      if (!next) return
+      if (next.tab) this.setTab(next.tab, { scroll: false })
+      this.$nextTick(() => {
+        if (next.action) this.runAction(next.action)
+        else if (next.anchor) this.scrollTo(next.anchor)
+      })
+    },
     openAccount () {
       const name = accountParam(this.lookup)
       if (!name) return
+      this.lookupOpen = false
       if (name === this.signedIn) this.$router.push('/recovery')
       else this.$router.push('/recovery/@' + name)
     },
@@ -708,24 +844,36 @@ export default {
       target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
     },
     openOwnerMode (mode) {
-      this.$refs.ownerPanel?.setMode(mode)
-      this.scrollTo('recovery-owner')
+      this.setTab('recover', { scroll: false })
+      this.$nextTick(() => {
+        this.$refs.ownerPanel?.setMode(mode)
+        this.scrollTo('recovery-owner')
+      })
     },
     applyOwnerKey (payload) {
-      this.$refs.ownerPanel?.applyOwnerKey(payload.authority)
-      this.$refs.trusteePanel?.applyOwnerAuthority(payload.authority)
-      this.scrollTo('recovery-owner')
+      this.setTab('recover', { scroll: false })
+      this.$nextTick(() => {
+        this.$refs.ownerPanel?.applyOwnerKey(payload.authority)
+        this.$refs.trusteePanel?.applyOwnerAuthority(payload.authority)
+        this.scrollTo('recovery-owner')
+      })
       this.$q.notify({ type: 'info', message: 'New owner public key placed in the handoff forms.' })
     },
     applyKeySet (payload) {
-      this.$refs.ownerPanel?.applyKeySet(payload)
-      this.scrollTo('recovery-owner')
+      this.setTab('recover', { scroll: false })
+      this.$nextTick(() => {
+        this.$refs.ownerPanel?.applyKeySet(payload)
+        this.scrollTo('recovery-owner')
+      })
       this.$q.notify({ type: 'info', message: 'New key set placed in the full reset form.' })
     },
     applyOwnerTemplate ({ authority }) {
       if (!authority) return
-      this.$refs.ownerPanel?.applyOwnerKey(authority)
-      this.scrollTo('recovery-owner')
+      this.setTab('recover', { scroll: false })
+      this.$nextTick(() => {
+        this.$refs.ownerPanel?.applyOwnerKey(authority)
+        this.scrollTo('recovery-owner')
+      })
       this.$q.notify({
         type: 'info',
         message: 'Owner template placed in the handoff.',
@@ -734,6 +882,10 @@ export default {
     },
     handleAction (item) {
       const action = item?.action || ''
+      this.setTab(recoveryActionTab(action), { scroll: false })
+      this.$nextTick(() => this.runAction(action))
+    },
+    runAction (action = '') {
       if (action === 'open-owner-timeline') return this.scrollTo('authority-timeline')
       if (action === 'open-recovery-window') return this.scrollTo('recovery-trustee')
       if (action === 'review-recovery-request') return this.scrollTo('recovery-trustee')
@@ -741,13 +893,17 @@ export default {
       if (action === 'edit-owner-authority') return this.openOwnerMode('owner')
       if (action === 'edit-active-authority') return this.$router.push('/@' + this.name)
       if (action === 'review-key-reuse') return this.scrollTo('recovery-key-reuse')
-      if (action === 'explain-recovery') return this.scrollTo('recovery-trustee')
+      if (action === 'explain-recovery') return this.scrollTo('recovery-explainer')
       if (action === 'review-voting-rights') return this.scrollTo('recovery-trustee')
       if (action === 'witness-settings') return this.$router.push('/witness')
       if (action === 'open-safety') return this.$router.push('/@' + this.name)
       if (action === 'review-recurring' || action === 'review-orders' || action === 'review-savings') return this.scrollTo('recovery-panic')
       if (action === 'cancel-powerdown') return this.cancelPowerdown()
       if (action === 'clear-proxy') return this.clearProxy()
+      if (action === 'mark-baseline') return this.scrollTo('recovery-baseline')
+      if (action === 'open-key-age') return this.scrollTo('recovery-key-age')
+      if (action === 'open-owner-drill') return this.scrollTo('recovery-drill')
+      if (action === 'review-notifications') return this.scrollTo('recovery-notifications')
       return this.scrollTo('recovery-findings')
     },
     queueActive (operation, label) {
@@ -980,6 +1136,30 @@ export default {
   grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.85fr);
   align-items: start;
   gap: var(--space-3);
+}
+
+.recovery-panels {
+  background: transparent;
+}
+
+.recovery-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+}
+
+.recovery-more {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.recovery-explainer {
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
 }
 
 .recovery-main,

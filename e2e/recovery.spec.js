@@ -2,34 +2,52 @@ import { test, expect } from './fixtures'
 import { loginAs, runAxe, waitForApp } from './helpers'
 
 test.describe('account recovery and key safety', () => {
-  test('renders the public recovery audit and owner handoff', async ({ page }) => {
+  test('renders the guided recovery console across all tabs', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
 
     await expect(page.getByRole('heading', { level: 1, name: /Account recovery & key safety/i })).toBeVisible({ timeout: 30000 })
     await expect(page.getByRole('heading', { name: 'Account safety overview' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Prove you still hold an owner key' })).toBeVisible()
-    await expect(page.getByText('banksia.io/recovery-drill/v1|account=ausbitbank')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What needs review' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recent key and recovery changes' })).toBeVisible()
+    expect(await runAxe(page)).toEqual([])
+
+    await page.getByRole('tab', { name: /Review/ }).click()
+    await expect(page.getByRole('heading', { name: 'Rotation reminders' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Shared keys' })).toBeVisible()
+    expect(await runAxe(page)).toEqual([])
+
+    await page.getByRole('tab', { name: /Recover/ }).click()
+    await expect(page.getByRole('heading', { name: 'Prove you still hold an owner key' })).toBeVisible()
+    await expect(page.getByText('banksia.io/recovery-drill/v1|account=ausbitbank')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery account' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Prepare an owner operation' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Generate fresh keys' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Sign without the live origin' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Multisig owner setups' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Rotation reminders' })).toBeVisible()
+    expect(await runAxe(page)).toEqual([])
+
+    await page.getByRole('tab', { name: /Harden/ }).click()
+    await expect(page.getByRole('heading', { name: 'Generate fresh keys' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery alerts' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery card & QR' })).toBeVisible()
     await expect(page.getByText('Sign in as @ausbitbank to enable background checks and notifications.')).toBeVisible()
-
     expect(await runAxe(page)).toEqual([])
+  })
+
+  test('deep-links the recovery tabs', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.goto('/recovery/@ausbitbank?view=review', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    await expect(page.getByRole('tab', { name: /Review/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('heading', { name: 'Rotation reminders' })).toBeVisible({ timeout: 30000 })
   })
 
   test('prepares an offline owner signing packet with a digest', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
+    await page.getByRole('tab', { name: /Recover/ }).click()
     const panel = page.locator('.offline-signer')
     await expect(panel.getByRole('heading', { name: 'Sign without the live origin' })).toBeVisible({ timeout: 30000 })
     await panel.getByRole('button', { name: 'Prepare offline packet' }).click()
@@ -51,6 +69,7 @@ test.describe('account recovery and key safety', () => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
+    await page.getByRole('tab', { name: /Recover/ }).click()
     const card = page.locator('.recovery-templates')
     await expect(card.getByRole('heading', { name: 'Multisig owner setups' })).toBeVisible({ timeout: 30000 })
     await card.getByRole('button', { name: '2-of-3 keys' }).click()
@@ -69,10 +88,12 @@ test.describe('account recovery and key safety', () => {
     await page.goto('/recovery', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     const card = page.locator('.recovery-mode-card')
+    await page.getByRole('tab', { name: /Harden/ }).click()
     await expect(card).toBeVisible({ timeout: 30000 })
     await card.getByRole('button', { name: 'Start recovery mode' }).click()
     await expect(page.getByText('Recovery mode is active', { exact: true })).toBeVisible()
     await expect(card.getByText('Auto-send is paused.')).toBeVisible()
+    await expect(page.locator('.recovery-hero__next-title')).toHaveText('Recovery mode is on')
 
     await page.getByRole('button', { name: 'Exit recovery mode' }).first().click()
     await page.getByRole('button', { name: 'OK' }).click()
@@ -93,12 +114,23 @@ test.describe('account recovery and key safety', () => {
     }))
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth + 1)
     expect(await runAxe(page)).toEqual([])
+
+    for (const tab of ['Review', 'Recover', 'Harden']) {
+      await page.getByRole('tab', { name: new RegExp(tab) }).click()
+      await page.waitForTimeout(400)
+      const tabOverflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth
+      }))
+      expect(tabOverflow.scrollWidth, tab + ' overflow').toBeLessThanOrEqual(tabOverflow.innerWidth + 1)
+    }
   })
 
   test('generates a fresh owner keypair locally', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
+    await page.getByRole('tab', { name: /Harden/ }).click()
     await expect(page.getByRole('heading', { name: 'Generate fresh keys' })).toBeVisible({ timeout: 30000 })
 
     await page.getByRole('button', { name: 'Generate owner key' }).click()
@@ -114,6 +146,7 @@ test.describe('account recovery and key safety', () => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
+    await page.getByRole('tab', { name: /Recover/ }).click()
 
     const panel = page.locator('.recovery-trustee')
     await expect(panel.getByRole('heading', { name: 'Ask your trustee to file a request' })).toBeVisible({ timeout: 30000 })

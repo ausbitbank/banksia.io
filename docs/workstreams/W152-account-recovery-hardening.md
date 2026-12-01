@@ -202,3 +202,6 @@ workstream without adding owner-key custody to the live origin:
   node exposing `account_by_key_api.get_key_references`.
 - Browser notifications depend on the browser's Notification API; the in-app
   fallback is the primary signal and remains when permission is denied.
+- [`W160`](W160-recovery-console-ia.md) restructures `/recovery` into a
+  mode-aware console with Overview, Review, Recover and Harden tabs. The
+  security behaviour in this record is unchanged.

@@ -6,7 +6,7 @@
           <div class="recovery-card__eyebrow">Recovery status</div>
           <h2 class="recovery-card__title">Account safety overview</h2>
         </div>
-        <q-badge :color="badgeColor" :text-color="badgeTextColor" :label="levelLabel" />
+        <q-badge v-if="showLevel" :color="badgeColor" :text-color="badgeTextColor" :label="levelLabel" />
       </div>
 
       <p class="recovery-status__summary">
@@ -36,11 +36,17 @@
         </div>
       </div>
 
-      <div class="recovery-status__checklist">
-        <div class="recovery-status__checklist-head">
-          <span>Readiness checklist</span>
-          <span class="recovery-status__count">{{ checklist.label }}</span>
-        </div>
+      <q-expansion-item
+        class="recovery-status__checklist"
+        dense
+        :default-opened="level === 'urgent'"
+      >
+        <template #header>
+          <div class="recovery-status__checklist-head">
+            <span>Readiness checklist</span>
+            <span class="recovery-status__count">{{ checklist.label }}</span>
+          </div>
+        </template>
         <ul>
           <li v-for="item in checklist.items" :key="item.id" :class="'recovery-status__item recovery-status__item--' + item.status">
             <q-icon :name="statusIcon(item.status)" size="16px" aria-hidden="true" />
@@ -50,7 +56,7 @@
             </div>
           </li>
         </ul>
-      </div>
+      </q-expansion-item>
 
       <p class="recovery-status__note">
         A clear checklist is not a guarantee. Recovery depends on keeping a recent owner key and a trustee you can actually reach.
@@ -75,7 +81,8 @@ export default {
     checklist: { type: Object, default: () => ({ items: [], label: 'Not checked' }) },
     baseline: { type: Object, default: null },
     ownerVerification: { type: Object, default: null },
-    loading: { type: Boolean, default: false }
+    loading: { type: Boolean, default: false },
+    showLevel: { type: Boolean, default: true }
   },
   computed: {
     badgeColor () {
@@ -213,8 +220,13 @@ export default {
 
 .recovery-status__checklist {
   margin-top: 0.8rem;
-  padding-top: 0.65rem;
+  padding-top: 0.2rem;
   border-top: 1px solid var(--border-subtle);
+}
+
+.recovery-status__checklist :deep(.q-item) {
+  min-height: 34px;
+  padding: 0;
 }
 
 .recovery-status__checklist-head {
@@ -222,6 +234,8 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  width: 100%;
+  padding-right: 0.4rem;
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   letter-spacing: 0.05em;
