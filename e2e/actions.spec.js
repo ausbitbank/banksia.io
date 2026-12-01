@@ -59,7 +59,7 @@ async function mockRecipientLookup (page) {
     await page.route(host + '/**', async route => {
       let payload = {}
       try { payload = route.request().postDataJSON() || {} } catch {}
-      if (payload.method !== 'condenser_api.lookup_accounts') return route.continue()
+      if (payload.method !== 'condenser_api.lookup_accounts') return route.fallback()
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
