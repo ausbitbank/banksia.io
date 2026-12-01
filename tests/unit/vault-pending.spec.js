@@ -10,6 +10,9 @@ const state = {
   ref: { author: 'alice', permlink: 'membership' },
   rows: [],
   resolved: { bulletin: { blog: 'alice' } },
+  staleBulletin: null,
+  staleMerged: null,
+  relayDelegated: false,
   verified: { ok: true },
   merged: { entries: [] },
   thumbprint: async key => 'rkt:' + key,
@@ -26,6 +29,9 @@ function resetState () {
   state.ref = { author: 'alice', permlink: 'membership' }
   state.rows = []
   state.resolved = { bulletin: { blog: 'alice' } }
+  state.staleBulletin = null
+  state.staleMerged = null
+  state.relayDelegated = false
   state.verified = { ok: true }
   state.merged = { entries: [] }
   state.thumbprint = async key => 'rkt:' + key
@@ -72,9 +78,17 @@ vi.mock('../../src/services/vaultBulletin', () => ({
 }))
 
 vi.mock('../../src/services/vaultUnlock', () => ({
-  resolveBulletin: vi.fn(async () => state.resolved),
-  verifyBulletin: vi.fn(async () => state.verified),
-  loadBulletinEntries: vi.fn(async () => state.merged)
+  resolveBulletin: vi.fn(async ({ allowRelay } = {}) => (
+    allowRelay || !state.staleBulletin ? state.resolved : { bulletin: state.staleBulletin }
+  )),
+  verifyBulletin: vi.fn(async ({ allowDelegation } = {}) => (
+    state.relayDelegated && !allowDelegation
+      ? { ok: false, reason: 'delegation-unsupported' }
+      : state.verified
+  )),
+  loadBulletinEntries: vi.fn(async ({ bulletin }) => (
+    bulletin === state.staleBulletin ? state.staleMerged : state.merged
+  ))
 }))
 
 vi.mock('../../src/services/vaultCrypto', () => ({
@@ -182,6 +196,53 @@ describe('getPendingGrantCount', () => {
     }
 
     expect(await getPendingGrantCount('alice', { now: NOW })).toBe(3)
+  })
+
+  it('counts against relay-authored bulletins, not a stale creator bulletin', async () => {
+    const { getPendingGrantCount } = await load()
+    state.relayDelegated = true
+    state.staleBulletin = { blog: 'alice', stale: true }
+    state.rows = [
+      { readerKey: 'reader-granted', active: true },
+      { readerKey: 'reader-pending-a', active: true },
+      { readerKey: 'reader-pending-b', active: true }
+    ]
+    // The creator-authored bulletin is old and says every reader is granted,
+    // which is exactly what made the badge wrong for relay-managed vaults.
+    state.staleMerged = {
+      entries: [
+        { rkt: 'rkt:reader-granted', expires: new Date(NOW + 10 * DAY).toISOString() },
+        { rkt: 'rkt:reader-pending-a', expires: new Date(NOW + 10 * DAY).toISOString() },
+        { rkt: 'rkt:reader-pending-b', expires: new Date(NOW + 10 * DAY).toISOString() }
+      ]
+    }
+    // The newer relay bulletin only grants the first reader.
+    state.merged = {
+      entries: [
+        { rkt: 'rkt:reader-granted', expires: new Date(NOW + 10 * DAY).toISOString() }
+      ]
+    }
+
+    expect(await getPendingGrantCount('alice', { now: NOW })).toBe(2)
+  })
+
+  it('keeps the last known count when a read fails, then expires it', async () => {
+    const { getPendingGrantCount } = await load()
+    state.rows = [
+      { readerKey: 'reader-missing', active: true },
+      { readerKey: 'reader-valid', active: true }
+    ]
+    state.merged = {
+      entries: [
+        { rkt: 'rkt:reader-valid', expires: new Date(NOW + 10 * DAY).toISOString() }
+      ]
+    }
+
+    expect(await getPendingGrantCount('alice', { now: NOW })).toBe(1)
+
+    state.failures.account = true
+    expect(await getPendingGrantCount('alice', { now: NOW + 2 * 60 * 1000 })).toBe(1)
+    expect(await getPendingGrantCount('alice', { now: NOW + 11 * 60 * 1000 })).toBe(0)
   })
 
   it('skips readers whose key cannot be thumbprinted', async () => {

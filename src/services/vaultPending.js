@@ -2,8 +2,9 @@
 //
 // This does not issue anything. It gives the creator a visible badge on any
 // Banksia page ("N subscribers need a grant") and links to the dashboard, where
-// the existing manual/auto-issue flow does the signing. Results are cached
-// briefly so opening the menu repeatedly does not hammer Hive.
+// the existing manual/auto-issue flow does the signing. Relay-authored bulletins
+// are included so a delegated grant is never reported as pending. Results are
+// cached briefly so opening the menu repeatedly does not hammer Hive.
 
 import { fetchAccount, fetchAccountHistoryFiltered, fetchPostContent } from './chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from './accountHistory'
@@ -15,6 +16,7 @@ import { loadBulletinEntries, resolveBulletin, verifyBulletin } from './vaultUnl
 import { readerKeyThumbprint } from './vaultCrypto'
 
 const CACHE_MS = 60 * 1000
+const STALE_MS = 10 * 60 * 1000
 const PENDING_WINDOW_MS = 24 * 60 * 60 * 1000
 const cache = new Map()
 
@@ -25,6 +27,16 @@ function normalizeAccount (value) {
 function remember (name, count, now) {
   cache.set(name, { at: now, count })
   return count
+}
+
+/**
+ * Keep showing the last good count while a read is failing, so a flaky Hive
+ * node does not make the badge blink between "N pending" and nothing. The
+ * fallback expires so a genuinely stale badge cannot live forever.
+ */
+function lastKnown (name, now) {
+  const cached = cache.get(name)
+  return cached && now - cached.at < STALE_MS ? cached.count : 0
 }
 
 /**
@@ -79,12 +91,12 @@ export async function getPendingGrantCount (account, { force = false, now = Date
       }
     }
 
-    const resolved = await resolveBulletin({ blog: name, settings: vault.settings, force: true })
-    if (!resolved) return 0
-    const verified = await verifyBulletin({ bulletin: resolved.bulletin })
-    if (!verified.ok) return 0
+    const resolved = await resolveBulletin({ blog: name, settings: vault.settings, force: true, allowRelay: true })
+    if (!resolved) return lastKnown(name, now)
+    const verified = await verifyBulletin({ bulletin: resolved.bulletin, allowDelegation: true })
+    if (!verified.ok) return lastKnown(name, now)
     const merged = await loadBulletinEntries({ bulletin: resolved.bulletin, readerRkts: rkts })
-    if (!merged) return 0
+    if (!merged) return lastKnown(name, now)
     const entries = Array.isArray(merged.entries) ? merged.entries : []
 
     let count = 0
@@ -103,7 +115,7 @@ export async function getPendingGrantCount (account, { force = false, now = Date
     cache.set(name, { at: now, count })
     return count
   } catch {
-    return 0
+    return lastKnown(name, now)
   }
 }
 
