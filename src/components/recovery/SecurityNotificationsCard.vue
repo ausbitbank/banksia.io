@@ -22,12 +22,17 @@
         <q-toggle
           :model-value="enabled"
           color="primary"
-          :disable="busy"
+          :disable="busy || !monitoringAllowed"
           :label="enabled ? 'Browser notifications on' : 'Browser notifications off'"
           @update:model-value="setEnabled"
         />
         <span class="recovery-notify__permission">Permission: {{ permission }}</span>
         <q-btn v-if="enabled && permission === 'granted'" flat dense no-caps size="sm" color="primary" icon="notifications_active" label="Test" @click="test" />
+      </div>
+
+      <div v-if="!monitoringAllowed" class="recovery-notify__status recovery-notify__status--muted">
+        <q-icon name="person_off" size="14px" aria-hidden="true" />
+        <span>Sign in as @{{ account }} to enable background checks and notifications. The in-app list still shows what this visit found.</span>
       </div>
 
       <div v-if="enabled && permission === 'denied'" class="recovery-notify__status recovery-notify__status--warn" role="status">
@@ -82,6 +87,7 @@ export default {
   name: 'SecurityNotificationsCard',
   props: {
     account: { type: String, default: '' },
+    signedIn: { type: String, default: '' },
     fingerprint: { type: String, default: '' },
     baseline: { type: Object, default: null },
     request: { type: Object, default: null }
@@ -100,6 +106,11 @@ export default {
     }
   },
   computed: {
+    monitoringAllowed () {
+      const signedIn = String(this.signedIn || '').trim().replace(/^@/, '').toLowerCase()
+      const account = String(this.account || '').trim().replace(/^@/, '').toLowerCase()
+      return Boolean(account && signedIn && signedIn === account)
+    },
     recentAlerts () {
       return [...(this.state?.alerts || [])].sort((a, b) => Number(b.at) - Number(a.at)).slice(0, 8)
     }
@@ -110,6 +121,11 @@ export default {
       handler () {
         this.load()
       }
+    },
+    signedIn () {
+      if (!this.monitoringAllowed) this.stopPoll()
+      else this.schedulePoll()
+      this.scheduleEvaluate()
     },
     fingerprint () {
       this.scheduleEvaluate()
@@ -167,7 +183,7 @@ export default {
       })
       if (alerts.length) {
         appendSecurityAlerts(this.account, alerts)
-        if (deliver && this.enabled && this.permission === 'granted') {
+        if (deliver && this.enabled && this.permission === 'granted' && this.monitoringAllowed) {
           const visibility = document.hidden ? 'hidden' : 'visible'
           for (const alert of alerts) {
             deliverSecurityNotification(alert, {
@@ -186,6 +202,10 @@ export default {
     },
     async setEnabled (value) {
       if (!this.account) return
+      if (value && !this.monitoringAllowed) {
+        this.$q.notify({ type: 'info', message: 'Sign in as @' + this.account + ' to enable notifications.' })
+        return
+      }
       this.busy = true
       try {
         if (!value) {
@@ -254,7 +274,7 @@ export default {
     },
     schedulePoll () {
       this.stopPoll()
-      if (!this.account) return
+      if (!this.account || !this.monitoringAllowed) return
       const interval = document.hidden ? HIDDEN_INTERVAL_MS : VISIBLE_INTERVAL_MS
       this.pollTimer = setTimeout(() => {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {

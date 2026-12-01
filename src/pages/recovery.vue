@@ -157,6 +157,7 @@
 
             <security-notifications-card
               :account="name"
+              :signed-in="signedIn"
               :fingerprint="fingerprint?.hash || ''"
               :baseline="baselineForView"
               :request="recoveryRequest"

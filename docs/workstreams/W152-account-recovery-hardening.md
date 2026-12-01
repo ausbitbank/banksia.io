@@ -55,8 +55,9 @@ workstream without adding owner-key custody to the live origin:
   when permission is granted, the user opted in, and the tab is hidden. A
   visible tab shows the in-app alert instead.
 - Checking runs at 2 minutes while visible and 5 minutes while hidden, pauses
-  while offline, and stops on unmount/logout. The card is only mounted on the
-  recovery page.
+  while offline, stops on unmount/logout, and is disabled while signed out. The
+  card is only mounted on the recovery page. It has no animation; the page's
+  scroll-into-view already respects `prefers-reduced-motion`.
 - No private data, key material or background server is involved.
 
 ### Printable cards and QR

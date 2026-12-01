@@ -21,6 +21,7 @@ test.describe('account recovery and key safety', () => {
     await expect(page.getByRole('heading', { name: 'Rotation reminders' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery alerts' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery card & QR' })).toBeVisible()
+    await expect(page.getByText('Sign in as @ausbitbank to enable background checks and notifications.')).toBeVisible()
 
     expect(await runAxe(page)).toEqual([])
   })
