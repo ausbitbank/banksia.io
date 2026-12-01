@@ -407,59 +407,55 @@
                           <q-btn
                             flat
                             dense
-                            no-caps
-                            size="sm"
-                            label="Details"
-                            :aria-label="'Member details for @' + row.account"
-                            @click="openMemberDetail(row)"
-                          />
-                          <template v-if="isOwner">
-                            <q-btn
-                              v-if="row.blocked"
-                              flat
-                              dense
-                              no-caps
-                              size="sm"
-                              color="primary"
-                              label="Restore"
-                              :aria-label="'Restore access for @' + row.account"
-                              @click="restoreMember(row)"
-                            />
-                            <template v-else>
-                              <q-btn
-                                flat
-                                dense
-                                no-caps
-                                size="sm"
-                                label="Re-issue"
-                                :aria-label="'Re-issue access for @' + row.account"
-                                :disable="!isOwner || busy === 'issue'"
-                                @click="reissueGrant(row)"
-                              />
-                              <q-btn
-                                v-if="row.amount"
-                                flat
-                                dense
-                                no-caps
-                                size="sm"
-                                label="Refund"
-                                :aria-label="'Refund @' + row.account"
-                                @click="refundMember(row)"
-                              />
-                              <q-btn
-                                flat
-                                dense
-                                no-caps
-                                size="sm"
-                                color="negative"
-                                label="Revoke"
-                                :aria-label="'Revoke access for @' + row.account"
-                                @click="revokeMember(row)"
-                              />
-                              <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
-                              <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
-                            </template>
-                          </template>
+                            round
+                            icon="more_horiz"
+                            :aria-label="'Actions for @' + row.account"
+                          >
+                            <q-menu>
+                              <q-list dense style="min-width: 12rem">
+                                <q-item clickable v-close-popup @click="openMemberDetail(row)">
+                                  <q-item-section>Details</q-item-section>
+                                </q-item>
+                                <template v-if="isOwner">
+                                  <q-item
+                                    v-if="row.blocked"
+                                    clickable
+                                    v-close-popup
+                                    @click="restoreMember(row)"
+                                  >
+                                    <q-item-section>Restore access</q-item-section>
+                                  </q-item>
+                                  <template v-else>
+                                    <q-item
+                                      clickable
+                                      v-close-popup
+                                      :disable="busy === 'issue'"
+                                      @click="reissueGrant(row)"
+                                    >
+                                      <q-item-section>Re-issue access</q-item-section>
+                                    </q-item>
+                                    <q-item
+                                      v-if="row.amount"
+                                      clickable
+                                      v-close-popup
+                                      @click="refundMember(row)"
+                                    >
+                                      <q-item-section>Refund</q-item-section>
+                                    </q-item>
+                                    <q-item clickable v-close-popup @click="copyCancelLink(row)">
+                                      <q-item-section>Copy cancel link</q-item-section>
+                                    </q-item>
+                                    <q-item clickable v-close-popup @click="copyText(row.readerKey)">
+                                      <q-item-section>Copy reader key</q-item-section>
+                                    </q-item>
+                                    <q-item clickable v-close-popup @click="revokeMember(row)">
+                                      <q-item-section class="text-negative">Revoke access</q-item-section>
+                                    </q-item>
+                                  </template>
+                                </template>
+                              </q-list>
+                            </q-menu>
+                          </q-btn>
                         </div>
                       </td>
                     </tr>
@@ -565,16 +561,46 @@
           </q-card>
         </section>
 
-        <section v-if="attentionPayments.length" aria-labelledby="vault-attention-title">
+        <section
+          v-if="visibleAttentionPayments.length || dismissedAttentionCount"
+          aria-labelledby="vault-attention-title"
+        >
           <h2 id="vault-attention-title" class="vault-section-title">Payments needing attention</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
-              <p class="vault-muted">
-                {{ attentionPayments.length }} payment{{ attentionPayments.length === 1 ? '' : 's' }}
-                matched this product but were not applied. Duplicates were already used for a
-                grant; an invalid or failed renewal needs a manual grant or refund.
-              </p>
-              <div class="vault-table-wrap">
+              <div class="vault-toolbar">
+                <p class="vault-muted vault-muted--flush">
+                  <template v-if="visibleAttentionPayments.length">
+                    {{ visibleAttentionPayments.length }} payment{{ visibleAttentionPayments.length === 1 ? '' : 's' }}
+                    could not be applied. Duplicates were already used for a grant; an invalid
+                    or failed renewal needs a manual grant or refund.
+                  </template>
+                  <template v-else>
+                    All {{ dismissedAttentionCount }} dismissed payment{{ dismissedAttentionCount === 1 ? '' : 's' }} are hidden.
+                  </template>
+                </p>
+                <div class="vault-row-actions">
+                  <q-btn
+                    v-if="visibleAttentionPayments.length"
+                    flat
+                    dense
+                    no-caps
+                    icon="done_all"
+                    label="Dismiss all shown"
+                    @click="dismissAllAttention"
+                  />
+                  <q-btn
+                    v-if="dismissedAttentionCount"
+                    flat
+                    dense
+                    no-caps
+                    icon="restore"
+                    label="Restore dismissed"
+                    @click="restoreDismissals"
+                  />
+                </div>
+              </div>
+              <div v-if="visibleAttentionPayments.length" class="vault-table-wrap">
                 <table class="vault-table">
                   <caption class="vault-visually-hidden">Payments that could not be applied</caption>
                   <thead>
@@ -584,10 +610,11 @@
                       <th scope="col">Amount</th>
                       <th scope="col">Why</th>
                       <th scope="col">Transaction</th>
+                      <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="payment in attentionPayments" :key="(payment.txid || '') + ':' + payment.code">
+                    <tr v-for="payment in visibleAttentionPayments" :key="(payment.txid || '') + ':' + payment.code">
                       <td>{{ shortDate(payment.timestamp) }}</td>
                       <td>{{ payment.from ? '@' + payment.from : '—' }}</td>
                       <td>{{ payment.amount || '—' }}</td>
@@ -598,10 +625,25 @@
                         </router-link>
                         <span v-else>—</span>
                       </td>
+                      <td>
+                        <q-btn
+                          flat
+                          dense
+                          no-caps
+                          size="sm"
+                          label="Dismiss"
+                          :aria-label="'Dismiss payment ' + (payment.txid || payment.timestamp)"
+                          @click="dismissAttention(payment)"
+                        />
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+              <p class="vault-muted vault-muted--small">
+                Dismissals are stored in this browser. Outgoing refunds and unrelated dust
+                transfers are ignored automatically.
+              </p>
             </q-card-section>
           </q-card>
         </section>
@@ -1513,8 +1555,13 @@
 
 .vault-row-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.15rem;
+}
+
+.vault-table-wrap--members .vault-table th,
+.vault-table-wrap--members .vault-table td {
+  white-space: nowrap;
 }
 
 .vault-pill {
@@ -1785,6 +1832,12 @@ import {
   vaultNotificationPermission,
   vaultNotificationsSupported
 } from 'src/services/vaultAlerts'
+import {
+  clearVaultDismissals,
+  dismissVaultPayment,
+  dismissVaultPaymentsBefore,
+  readVaultDismissals
+} from 'src/services/vaultDismissals'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
 import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
@@ -1896,6 +1949,7 @@ export default {
       memberFilter: 'all',
       invalidPayments: [],
       duplicatePayments: [],
+      dismissals: { txids: [], before: '' },
       memberDetail: null,
       memberDetailOpen: false,
       activity: [],
@@ -2093,6 +2147,19 @@ export default {
         .slice()
         .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     },
+    visibleAttentionPayments () {
+      const state = this.dismissals
+      return this.attentionPayments.filter(payment => {
+        const txid = String(payment.txid || '').trim()
+        if (txid && state.txids.includes(txid)) return false
+        if (!state.before) return true
+        const time = Date.parse(String(payment.timestamp || ''))
+        return !Number.isFinite(time) || time > Date.parse(state.before)
+      })
+    },
+    dismissedAttentionCount () {
+      return this.attentionPayments.length - this.visibleAttentionPayments.length
+    },
     memberDetailPayments () {
       if (!this.memberDetail) return []
       const account = normalizeAccount(this.memberDetail.account)
@@ -2271,6 +2338,7 @@ export default {
   created () {
     this.accountName = this.resolveAccount()
     this.activity = readVaultActivity(this.accountName)
+    this.dismissals = readVaultDismissals(this.accountName)
     const relayPrefill = normalizeAccount(this.$route.query.relay)
     if (relayPrefill && isValidHiveAccountName(relayPrefill)) {
       this.relayAccount = relayPrefill
@@ -2556,6 +2624,25 @@ export default {
     },
     markActivityRead () {
       this.activity = markVaultActivityRead(this.accountName)
+    },
+    dismissAttention (payment) {
+      if (!payment) return
+      if (payment.txid) this.dismissals = dismissVaultPayment(this.accountName, payment)
+      else this.dismissals = dismissVaultPaymentsBefore(this.accountName, payment.timestamp)
+      this.actionNotice = 'Payment dismissed from this browser.'
+    },
+    dismissAllAttention () {
+      const newest = this.visibleAttentionPayments.reduce((latest, payment) => {
+        const time = Date.parse(String(payment.timestamp || ''))
+        return Number.isFinite(time) && time > latest ? time : latest
+      }, 0)
+      if (!newest) return
+      this.dismissals = dismissVaultPaymentsBefore(this.accountName, new Date(newest).toISOString())
+      this.actionNotice = 'Dismissed payments up to ' + this.shortDate(new Date(newest).toISOString()) + '.'
+    },
+    restoreDismissals () {
+      this.dismissals = clearVaultDismissals(this.accountName)
+      this.actionNotice = 'Dismissed payments restored.'
     },
     async enableVaultAlerts () {
       const granted = await requestVaultNotificationPermission()

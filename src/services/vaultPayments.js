@@ -588,6 +588,26 @@ function subscriberFrom (payment, plan, now) {
 }
 
 /**
+ * Whether a failed payment plausibly intended this Vault product.
+ *
+ * The chain history contains unrelated tips, dust, old wallet transfers and
+ * memo spam. Only rows that pay the blog and carry a Vault memo (or name the
+ * product/Banksia) belong in the actionable list.
+ */
+function looksLikeVaultIntent (body, plan, author) {
+  if (!isPlainObject(body)) return false
+  if (author && normalizeAccount(body.to) !== author) return false
+  const memo = typeof body.memo === 'string' ? body.memo : ''
+  if (!memo.trim()) return false
+  if (parseVaultMemo(memo)) return true
+  const product = plan && (plan.product || (plan.author && plan.permlink
+    ? plan.author + '/' + plan.permlink
+    : ''))
+  if (product && memo.toLowerCase().includes(String(product).toLowerCase())) return true
+  return /banksia/i.test(memo)
+}
+
+/**
  * Collect verified payments and one subscriber per reader key and payer from
  * history.
  *
@@ -600,6 +620,7 @@ function subscriberFrom (payment, plan, now) {
 export function collectVaultPayments (history, plan, { now = Date.now(), limit = 3000 } = {}) {
   const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const source = Array.isArray(history) ? history : []
+  const author = normalizeAccount(plan && (plan.author || plan.recipient || plan.to))
   const ordered = source.slice().sort((a, b) => {
     const ta = timestampMs(Array.isArray(a) && isPlainObject(a[1]) ? a[1].timestamp : a && a.timestamp)
     const tb = timestampMs(Array.isArray(b) && isPlainObject(b[1]) ? b[1].timestamp : b && b.timestamp)
@@ -616,10 +637,16 @@ export function collectVaultPayments (history, plan, { now = Date.now(), limit =
     if (!record) continue
     const name = record.op[0]
     if (name !== 'transfer' && name !== 'fill_recurrent_transfer' && name !== 'failed_recurrent_transfer') continue
+    const body = isPlainObject(record.op[1]) ? record.op[1] : null
+    // The creator's own outgoing transfers are refunds, payouts or tests. They
+    // are never a membership payment and must not appear as unapplied rows.
+    if (author && normalizeAccount(body && body.from) === author) continue
     const result = verifyVaultPayment(row, plan, { now: nowMs, seenTxIds: seen })
     if (!result.ok) {
       if (result.code === 'duplicate') duplicates.push(result)
-      else invalid.push(result)
+      else if (name === 'failed_recurrent_transfer'
+        ? (!author || normalizeAccount(body && body.to) === author)
+        : looksLikeVaultIntent(body, plan, author)) invalid.push(result)
       continue
     }
     if (result.txid) seen.add(result.txid)

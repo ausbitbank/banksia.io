@@ -455,6 +455,13 @@ async function seedReaderKey (page) {
   })
 }
 
+async function clickMemberAction (page, action, account = 'bob') {
+  const row = page.locator('.vault-table').first().locator('tbody tr')
+    .filter({ hasText: '@' + account }).first()
+  await row.getByRole('button', { name: 'Actions for @' + account }).click()
+  await page.locator('.q-menu').last().getByText(action, { exact: true }).click()
+}
+
 async function axeAtBothWidths (page, label) {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
@@ -907,8 +914,7 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
 
   // The row action must do something even while the vault is locked: tell the
   // creator to unlock instead of silently selecting the row.
-  await page.locator('.vault-table').first().locator('tbody tr').first()
-    .getByRole('button', { name: 'Re-issue' }).click()
+  await clickMemberAction(page, 'Re-issue access')
   await expect(page.locator('.vault-banner--warning')).toContainText('Unlock the vault')
 
   const html = await page.content()
@@ -981,6 +987,12 @@ test('creator dashboard reports payments that could not be applied', async ({ pa
   await expect(section.getByRole('heading', { name: 'Payments needing attention' })).toBeVisible()
   await expect(section).toContainText('Already used for a grant')
   await expect(section.getByRole('link', { name: /pay-dup/ })).toBeVisible()
+
+  await section.getByRole('button', { name: /Dismiss payment/ }).click()
+  await expect(section).toContainText('All 1 dismissed payment')
+  await expect(section.getByRole('button', { name: 'Restore dismissed' })).toBeVisible()
+  await section.getByRole('button', { name: 'Restore dismissed' }).click()
+  await expect(section).toContainText('Already used for a grant')
 })
 
 test('creator can revoke and restore a member', async ({ page }) => {
@@ -1001,13 +1013,12 @@ test('creator can revoke and restore a member', async ({ page }) => {
   await mockHive(page, state)
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
-  await page.getByRole('button', { name: 'Revoke access for @bob' }).click()
+  await clickMemberAction(page, 'Revoke access')
   const revoke = page.getByRole('dialog').filter({ hasText: 'Revoke access for @bob?' })
   await expect(revoke).toContainText('recurring payment is not cancelled')
   await revoke.getByRole('button', { name: 'Revoke access', exact: true }).click()
 
   await expect(page.locator('.vault-table').first()).toContainText('Blocked')
-  await expect(page.getByRole('button', { name: 'Restore access for @bob' })).toBeVisible()
   await expect(page.locator('.vault-banner--warning')).toContainText('Unlock the vault')
   expect(await page.evaluate(() => localStorage.getItem('banksia_vault_blocks:alice')))
     .toContain('bob')
@@ -1019,12 +1030,15 @@ test('creator can revoke and restore a member', async ({ page }) => {
   const revokedMetadata = JSON.parse(revokeUpdate[1].posting_json_metadata)
   expect(revokedMetadata['banksia.io'].blog.vault.revoked).toEqual(['bob'])
 
-  await page.getByRole('button', { name: 'Restore access for @bob' }).click()
+  await clickMemberAction(page, 'Restore access')
   const restore = page.getByRole('dialog').filter({ hasText: 'Restore access for @bob?' })
   await restore.getByRole('button', { name: 'Restore access', exact: true }).click()
 
   await expect(page.locator('.vault-table').first()).not.toContainText('Blocked')
-  await expect(page.getByRole('button', { name: 'Re-issue access for @bob' })).toBeVisible()
+  await page.locator('.vault-table').first()
+    .getByRole('button', { name: 'Actions for @bob' }).click()
+  await expect(page.locator('.q-menu').last()).toContainText('Re-issue access')
+  await page.keyboard.press('Escape')
   expect(await page.evaluate(() => localStorage.getItem('banksia_vault_blocks:alice')))
     .toBeNull()
   const restoreQueue = await readQueue(page)
@@ -1087,7 +1101,7 @@ test('revoking a member publishes a bulletin without their key', async ({ page }
   await page.getByRole('button', { name: 'Unlock vault' }).click()
   await expect(page.locator('.vault-banner--ok')).toContainText('Vault unlocked')
 
-  await page.getByRole('button', { name: 'Revoke access for @bob' }).click()
+  await clickMemberAction(page, 'Revoke access')
   const dialog = page.getByRole('dialog').filter({ hasText: 'Revoke access for @bob?' })
   await dialog.getByRole('button', { name: 'Revoke access', exact: true }).click()
   await expect(page.locator('.vault-banner--ok')).toContainText('Access update queued without @bob')
@@ -1127,7 +1141,7 @@ test('creator dashboard opens member details and uses cards on mobile', async ({
   await mockHive(page, state)
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
-  await page.getByRole('button', { name: 'Member details for @bob' }).click()
+  await clickMemberAction(page, 'Details')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: '@bob' })).toBeVisible()
   await expect(dialog.getByRole('heading', { name: 'Payment history' })).toBeVisible()
@@ -1159,7 +1173,7 @@ test('creator can queue a refund for a member payment', async ({ page }) => {
   await mockHive(page, state)
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
-  await page.getByRole('button', { name: 'Refund @bob' }).click()
+  await clickMemberAction(page, 'Refund')
   const dialog = page.getByRole('dialog').filter({ hasText: 'Refund @bob?' })
   await expect(dialog).toContainText('Access is not revoked')
   await dialog.getByRole('button', { name: 'Queue refund' }).click()
@@ -1258,7 +1272,7 @@ test('creator dashboard re-issues a member grant from the row action', async ({ 
 
   const table = page.locator('.vault-table').first()
   await expect(table.locator('tbody tr')).toHaveCount(1)
-  await table.getByRole('button', { name: 'Re-issue' }).click()
+  await clickMemberAction(page, 'Re-issue access')
 
   await expect(page.locator('.vault-banner--ok')).toContainText('Re-issued @bob')
   const queue = await readQueue(page)

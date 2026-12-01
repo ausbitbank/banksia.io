@@ -430,6 +430,18 @@ describe('collectVaultPayments', () => {
     })
   })
 
+  it('ignores creator outgoing refunds and unrelated dust', () => {
+    const collected = collectVaultPayments([
+      transferRow({ from: 'alice', to: 'bob', amount: '0.001 HBD', memo: 'refund', txid: 'out-1', index: 20 }),
+      transferRow({ from: 'magi.network', to: 'alice', amount: '0.001 HIVE', memo: '', txid: 'dust-1', index: 21 }),
+      transferRow({ from: 'ausbitbank', to: 'alice', amount: '1500.000 HIVE', memo: '', txid: 'old-1', index: 22 }),
+      transferRow({ from: 'bob', to: 'alice', amount: '5.000 HBD', memo: 'thanks', txid: 'nomemo-1', index: 23 })
+    ], PLAN, { now: NOW })
+
+    expect(collected.invalid).toHaveLength(0)
+    expect(collected.payments).toHaveLength(0)
+  })
+
   it('honours the history limit by keeping the newest rows', () => {
     const collected = collectVaultPayments(history, PLAN, { now: NOW, limit: 2 })
     expect(collected.payments).toHaveLength(2)
