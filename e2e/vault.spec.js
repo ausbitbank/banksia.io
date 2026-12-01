@@ -1183,6 +1183,7 @@ test('reader subscriptions show the plan, next payment and an open-transfer canc
   await expect(page.locator('.subs-item')).toContainText(PRICE + ' every 730 hours')
   await expect(page.locator('.subs-facts').first()).toContainText('Next payment')
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add reminder' })).toBeVisible()
   await expect(page.locator('.subs-table').first().locator('tbody tr')).toHaveCount(1)
 
   await axeAtBothWidths(page, 'subscriptions')

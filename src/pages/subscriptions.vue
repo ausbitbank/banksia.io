@@ -147,6 +147,14 @@
                       @click="useDevice(plan)"
                     />
                     <q-btn flat no-caps color="primary" label="Restore access" :to="'/@' + plan.author + '/' + plan.permlink" />
+                    <q-btn
+                      v-if="plan.nextPayment || plan.accessUntil"
+                      flat
+                      no-caps
+                      icon="event"
+                      label="Add reminder"
+                      @click="downloadReminder(plan)"
+                    />
                   </div>
                 </q-card-section>
               </q-card>
@@ -594,6 +602,7 @@ import {
   parseVaultAmount,
   parseVaultMemo
 } from 'src/services/vaultPayments'
+import { buildRenewalReminder } from 'src/services/vaultReminders'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const OPERATIONS = new Set(['transfer', 'fill_recurrent_transfer', 'recurrent_transfer'])
@@ -1300,6 +1309,31 @@ export default {
       if (!day) return '—'
       const relative = relativeDayLabel(value)
       return relative ? day + ' · ' + relative : day
+    },
+    downloadReminder (plan) {
+      this.actionError = ''
+      if (!plan || !this.subject) return
+      const text = buildRenewalReminder({
+        account: this.subject,
+        author: plan.author,
+        amount: plan.amount,
+        nextPayment: plan.nextPayment,
+        accessUntil: plan.accessUntil
+      })
+      if (!text) {
+        this.actionError = 'No renewal or access-end date is available for this plan.'
+        return
+      }
+      const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = 'banksia-renewal-' + plan.author + '.ics'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+      this.notice = 'Calendar reminder downloaded for @' + plan.author + '.'
     },
     renewLocation (plan) {
       if (!plan || !plan.author) return ''
