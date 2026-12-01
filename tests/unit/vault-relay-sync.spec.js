@@ -116,6 +116,43 @@ describe('relay status', () => {
     expect(status.state).toBe('payment')
   })
 
+  it('reports a short relay payment instead of calling it missing', () => {
+    const status = relayServiceStatus({
+      configured: true,
+      certStatus: valid,
+      state: { lastClaim: 'unpaid', uploadedPeriod: '2026-11' },
+      vault: vault('2026-12'),
+      payment: {
+        found: true,
+        amountLabel: '0.001 HBD',
+        amountShort: true,
+        expectedLabel: '5.000 HBD',
+        overdue: false
+      },
+      now
+    })
+    expect(status.state).toBe('payment')
+    expect(status.detail).toContain('0.001 HBD')
+    expect(status.detail).toContain('5.000 HBD')
+  })
+
+  it('does not report payment trouble when a sufficient payment covers the plan', () => {
+    const status = relayServiceStatus({
+      configured: true,
+      certStatus: valid,
+      state: { lastClaim: 'unpaid', uploadedPeriod: '2026-12', uploadedAt: '2026-12-01T09:00:00.000Z' },
+      vault: vault('2026-12'),
+      payment: {
+        found: true,
+        amountLabel: '5.000 HBD',
+        amountShort: false,
+        overdue: false
+      },
+      now
+    })
+    expect(status.state).toBe('on')
+  })
+
   it('reports a pending or stale bundle as a refresh', () => {
     expect(relayServiceStatus({
       configured: true,
@@ -318,5 +355,26 @@ describe('relay billing summary', () => {
       now
     })
     expect(summary.overdue).toBe(true)
+  })
+
+  it('marks a payment below the provider plan amount as short', () => {
+    const summary = relayPaymentSummary([
+      row('transfer', {
+        from: BLOG,
+        to: 'relayco',
+        amount: '0.001 HBD',
+        memo: JSON.stringify({ product: 'relayco/managed' })
+      }, '2026-11-29T08:12:06')
+    ], {
+      blog: BLOG,
+      provider: 'relayco',
+      product: 'relayco/managed',
+      recurrenceHours: 730,
+      expectedAmount: '5.000 HBD',
+      now
+    })
+    expect(summary.amountShort).toBe(true)
+    expect(summary.amountLabel).toBe('0.001 HBD')
+    expect(summary.expectedLabel).toBe('5.000 HBD')
   })
 })

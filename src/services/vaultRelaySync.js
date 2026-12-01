@@ -179,7 +179,7 @@ export function relayCertificateRenewalDue (certStatus, { now = Date.now(), days
  *
  * States: off, fix, payment, refresh, on. Only `on` needs no explanation.
  */
-export function relayServiceStatus ({ configured = false, certStatus = null, state = null, vault = null, selfHosted = false } = {}) {
+export function relayServiceStatus ({ configured = false, certStatus = null, state = null, vault = null, selfHosted = false, payment = null } = {}) {
   const stored = state && typeof state === 'object' ? state : {}
   if (!configured) {
     return { state: 'off', tone: 'neutral', label: 'Off', detail: 'Turn it on to keep grants flowing while you are offline.' }
@@ -205,11 +205,18 @@ export function relayServiceStatus ({ configured = false, certStatus = null, sta
     }
   }
   if (stored.lastClaim === 'unpaid') {
-    return {
-      state: 'payment',
-      tone: 'warning',
-      label: 'Payment needed',
-      detail: 'The relay has no current subscription payment for this blog.'
+    if (!(payment && payment.found && !payment.amountShort && !payment.overdue)) {
+      const detail = payment && payment.found
+        ? (payment.amountShort
+            ? 'The last relay payment was ' + payment.amountLabel + '; the provider plan is ' + payment.expectedLabel + '.'
+            : 'The last relay payment was ' + payment.amountLabel + ' but its period has ended.')
+        : 'No relay payment from this blog was found. If another account pays for it, contact the relay operator.'
+      return {
+        state: 'payment',
+        tone: 'warning',
+        label: 'Payment needed',
+        detail
+      }
     }
   }
   if (relayNeedsBundle({ state: stored, vault })) {
@@ -442,11 +449,13 @@ export function relayPaymentSummary (rows, {
   provider,
   product,
   recurrenceHours = 0,
+  expectedAmount = '',
   now = Date.now()
 } = {}) {
   const owner = normalizeAccount(blog)
   const payee = normalizeAccount(provider)
   const ref = String(product || '').trim().toLowerCase()
+  const expected = typeof expectedAmount === 'string' ? expectedAmount.match(HBD_RE) : null
   if (!ACCOUNT_RE.test(owner) || !ACCOUNT_RE.test(payee)) return null
   const list = Array.isArray(rows) ? rows : []
   let best = null
@@ -477,11 +486,13 @@ export function relayPaymentSummary (rows, {
       trxid: String(record.trxid || ''),
       type: name,
       amountLabel: amount[0],
+      amountValue: Number(amount[1]),
       recurrenceHours: recurrence
     }
   }
   if (!best) return null
   const paidUntil = best.recurrenceHours ? best.at + best.recurrenceHours * 3600000 : 0
+  const amountShort = Boolean(expected && best.amountValue < Number(expected[1]))
   return {
     found: true,
     at: best.at,
@@ -489,6 +500,9 @@ export function relayPaymentSummary (rows, {
     trxid: best.trxid,
     type: best.type,
     amountLabel: best.amountLabel,
+    amountValue: best.amountValue,
+    expectedLabel: expected ? expected[0] : '',
+    amountShort,
     recurrenceHours: best.recurrenceHours,
     paidUntil,
     overdue: Boolean(paidUntil && now > paidUntil),

@@ -1858,7 +1858,7 @@ import {
   VAULT_RELAY_OPS_URL,
   VAULT_RELAY_REPO_URL
 } from 'src/config/relay'
-import { parseRelayAccountStatus, relayHealthSummary } from 'src/services/vaultRelayProvider'
+import { parseRelayAccountStatus, parseRelayProvider, relayHealthSummary } from 'src/services/vaultRelayProvider'
 import { relayOperatorCommands } from 'src/services/vaultRelaySetup'
 import {
   BULLETIN_MAX_BYTES,
@@ -2009,6 +2009,9 @@ export default {
       relayError: '',
       relayState: null,
       relayStatus: null,
+      relayProviderDetected: '',
+      relayProviderPrice: '',
+      relayProviderHours: 0,
       relaySyncBusy: false,
       relayCatchUpBusy: false,
       connectMode: false
@@ -2274,6 +2277,7 @@ export default {
         state: this.relayState,
         vault: this.vault,
         selfHosted: this.relaySelfHosted,
+        payment: this.relayPayment,
         now: this.clockNow
       })
     },
@@ -2285,7 +2289,7 @@ export default {
       return Boolean(this.relayState && this.relayState.selfHosted)
     },
     relayProviderRef () {
-      return this.relayState && this.relayState.provider ? this.relayState.provider : ''
+      return (this.relayState && this.relayState.provider) || this.relayProviderDetected || ''
     },
     relayProviderPath () {
       return this.relayProviderRef ? '/relays/' + this.relayProviderRef : ''
@@ -2297,15 +2301,22 @@ export default {
         blog: this.accountName,
         provider: reference.split('/')[0],
         product: reference,
-        recurrenceHours: (this.relayState && this.relayState.providerHours) || 0,
+        recurrenceHours: (this.relayState && this.relayState.providerHours) || this.relayProviderHours || 0,
+        expectedAmount: this.relayProviderPrice,
         now: this.clockNow
       })
     },
     relayPaidLabel () {
       const payment = this.relayPayment
-      if (payment && payment.paidUntil) {
-        return (payment.overdue ? 'Relay payment was due ' : 'Relay paid until ') +
-          this.shortDate(new Date(payment.paidUntil).toISOString())
+      if (payment && payment.found) {
+        if (payment.amountShort) {
+          return 'Last relay payment ' + payment.amountLabel + ' · provider plan ' + payment.expectedLabel + '.'
+        }
+        if (payment.paidUntil) {
+          return (payment.overdue ? 'Relay payment was due ' : 'Relay paid until ') +
+            this.shortDate(new Date(payment.paidUntil).toISOString()) + '.'
+        }
+        return 'Last relay payment ' + payment.amountLabel + '.'
       }
       if (this.relayProviderRef) return 'Relay plan: @' + this.relayProviderRef.split('/')[0]
       return ''
@@ -2443,6 +2454,7 @@ export default {
         await this.loadBulletins()
         await this.loadRelayStatus()
         await this.loadSubscribers()
+        await this.detectRelayProvider()
         this.loadContent()
       } catch (error) {
         this.error = error && error.message ? error.message : 'The dashboard could not be loaded.'
@@ -2462,6 +2474,60 @@ export default {
         this.relayStatus = parseRelayAccountStatus(account)
       } catch {
         this.relayStatus = null
+      }
+    },
+    /**
+     * Find the managed relay plan from payments the blog already made. Older
+     * dashboards stored the relay account and portal but not the provider
+     * product reference, so a real payment looked like "no subscription".
+     */
+    async detectRelayProvider () {
+      this.relayProviderDetected = ''
+      this.relayProviderPrice = ''
+      this.relayProviderHours = 0
+      if (!this.relayAccount || !Array.isArray(this.history)) return
+      const candidates = new Map()
+      for (const row of this.history) {
+        const record = Array.isArray(row) ? row[1] : row
+        const op = record && Array.isArray(record.op) ? record.op : null
+        if (!op || op[0] !== 'transfer') continue
+        const body = op[1]
+        if (!body || normalizeAccount(body.from) !== normalizeAccount(this.accountName)) continue
+        let product = ''
+        try {
+          const memo = JSON.parse(String(body.memo || ''))
+          product = memo && typeof memo.product === 'string' ? memo.product : ''
+        } catch {
+          // Not a product memo; ignore.
+        }
+        if (!product) continue
+        const [author, permlink] = product.split('/')
+        if (!author || !permlink) continue
+        const at = Date.parse(record.timestamp || '') || 0
+        if (!candidates.has(product) || candidates.get(product).at < at) {
+          candidates.set(product, { product, at })
+        }
+      }
+      const refs = []
+      if (this.relayState && this.relayState.provider) refs.push(this.relayState.provider)
+      refs.push(...[...candidates.values()].sort((a, b) => b.at - a.at).map(item => item.product))
+      for (const ref of [...new Set(refs)].slice(0, 8)) {
+        const [author, permlink] = ref.split('/')
+        try {
+          const post = await fetchPostContent(author, permlink)
+          const provider = parseRelayProvider(post)
+          if (!provider || normalizeAccount(provider.relay && provider.relay.relayAccount) !== normalizeAccount(this.relayAccount)) continue
+          this.relayProviderDetected = ref
+          this.relayProviderPrice = provider.priceLabel || provider.amount || ''
+          this.relayProviderHours = Number(provider.recurrenceHours) || 0
+          this.relayState = writeRelayState(this.accountName, {
+            provider: ref,
+            providerHours: this.relayProviderHours
+          })
+          return
+        } catch {
+          // Try the next candidate.
+        }
       }
     },
     async loadPlan () {
