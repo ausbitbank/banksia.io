@@ -1,7 +1,7 @@
 # W162 — Mainstream-readiness audit
 
 Date: 2026-12-02
-Status: implemented and verified locally; not deployed
+Status: implemented, deployed and live-smoked
 
 ## Goal
 
@@ -30,6 +30,7 @@ Four read-only audits ran against `dist/spa` served by `scripts/serve-dist.mjs`:
 | Area | Finding | Fix |
 | --- | --- | --- |
 | Account subpages | `/@account/wallet`, `/transfers`, `/upvotes`, `/downvotes`, `/followers`, `/following`, `/communities` and `/token` rendered two page-level `h1` elements: the shared account header plus the page title. | The account header now takes `headingTag="div"` on pages with their own `h1` (the existing `/tip` pattern), keeping one `h1` per page and the same visual styling. |
+| Production token routes | A live smoke found `/token/LEO` and `/@account/wallet/LEO` returning a real 404 while `/token/leo` worked: the nginx token locations only matched lowercase. | Both locations accept `[A-Za-z0-9._-]`; the host check asserts them, the post-deploy gate probes `/token/LEO` and `/@hive.blog/wallet/LEO`, and a config unit test prevents a case regression. |
 | Hive-Engine token page | axe found unnamed icon-only refresh/settings buttons, invalid `role="list"` children (clickable items become buttons), a nested interactive trade row, and a 400px minimum width that overflowed narrow phones. | Every icon button has an `aria-label`/`title`; metric lists use `role="group"`; the trade history row is no longer clickable; the summary card is `width: 100%; max-width: 500px`. |
 | Token metadata | A missing or non-JSON `metadata` field, or a missing market field, could break rendering. | Metadata parsing is guarded, and the four market metrics go through one numeric parser so a missing value renders `0` instead of `NaN` or a thrown render error. |
 | Followers / following tabs | The count badge used the default white-on-primary pairing inside an 85%-opacity inactive tab, failing AA on the blue theme. | Badges use the theme's paired `--c-on-primary` colour and inactive tabs stay fully opaque. The same pattern was fixed in `/orders`. |
@@ -83,6 +84,22 @@ Four read-only audits ran against `dist/spa` served by `scripts/serve-dist.mjs`:
   links. Every audited route is free of horizontal overflow at 320px.
 - Live spot checks: paid post payout, `/token/LEO` at 390px and the wallet page
   at 1440px/390px were reviewed visually after the heading change.
+
+## Deployment
+
+- Committed as `724425f` (`fix(a11y): make account pages and loading states
+  accessible`) and `1834302` (`fix(nginx): accept uppercase Hive-Engine token
+  routes`); both pushed to `origin/master`.
+- Deployed to `/var/www/banksia.io` on 2026-12-02. The live build is
+  `20261201T234558Z-18343027fd9c` from the clean `origin/master` worktree.
+- Post-deploy smoke: `verify:deploy` passed; `/token/LEO`,
+  `/token/SWAP.HIVE`, `/@ausbitbank/wallet/LEO` and `/@ausbitbank/wallet`
+  return 200; the audited production routes are axe-clean at 1440px and
+  390px with one `h1`; the 2021 post still reports 128.845 HBD.
+- The nginx token regex fix was applied with a rollback backup at
+  `hurgenburgen:/etc/nginx/banksia.io.bak-20261201T233859Z`.
+- Deploy backups: `~/banksia-backups/banksia.io-20261201T233104Z.tar.gz`,
+  `banksia.io-20261201T234048Z.tar.gz` and `banksia.io-20261201T234535Z.tar.gz`.
 
 ## Notes
 
