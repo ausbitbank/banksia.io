@@ -122,7 +122,7 @@ active.
 ## Verification
 
 - `bun run lint` — clean, including the theme-token check.
-- `bun run test` — **302 files / 2,864 tests passed**, including the new
+- `bun run test` — **302 files / 2,867 tests passed**, including the new
   recovery model, owner builders, packet round-trip, baseline storage, key
   tools, fingerprint, queue authority and page-action suites.
 - `bun run build` — succeeded. The recovery route is a lazy chunk.
