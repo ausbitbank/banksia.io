@@ -112,8 +112,8 @@ queue item; no owner key is requested.
   - 390px overflow.
 - A11y route checks — **2/2 passed** for `/recovery` and
   `/recovery/@ausbitbank` at 1440 and 390.
-- Live build stamp: `20261201T125832Z-45b295e6fc9f`.
-- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T125814Z.tar.gz`.
+- Live build stamp: `20261201T133545Z-375732b9a9e2`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T133526Z.tar.gz`.
 
 ## Live smoke
 
