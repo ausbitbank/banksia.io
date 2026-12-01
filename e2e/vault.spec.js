@@ -74,7 +74,9 @@ const BOB_ACCOUNT = {
   name: 'bob',
   created: '2025-01-01T00:00:00',
   json_metadata: '',
-  posting_json_metadata: JSON.stringify({ profile: { name: 'Bob' } })
+  posting_json_metadata: JSON.stringify({ profile: { name: 'Bob' } }),
+  hbd_balance: '100.000 HBD',
+  balance: '10.000 HIVE'
 }
 
 function accountFor (postingKey) {
@@ -726,6 +728,18 @@ test('subscribe warns when the account already pays for the membership', async (
   await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: /already have a recurring payment/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0)
+})
+
+test('subscribe warns when the wallet is short of HBD', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  state.accounts.bob = { ...BOB_ACCOUNT, hbd_balance: '0.001 HBD' }
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText(/Your wallet shows 0\.001 HBD/i)).toBeVisible()
+  await expect(page.getByText(/Add HBD before paying/i)).toBeVisible()
 })
 
 test('subscribe queues exactly one active recurrent transfer with the public reader key', async ({ page }) => {

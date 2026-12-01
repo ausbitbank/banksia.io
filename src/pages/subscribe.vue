@@ -138,6 +138,13 @@
               instead of starting a second payment.
             </q-banner>
 
+            <q-banner v-if="balance && !balance.enough" rounded class="subscribe-note subscribe-note--warning">
+              <template #avatar><q-icon name="account_balance_wallet" /></template>
+              Your wallet shows {{ balance.have.toFixed(3) }} {{ balance.currency }};
+              this membership costs {{ balance.need.toFixed(3) }} {{ balance.currency }}.
+              Add {{ balance.currency }} before paying, or pay from another wallet.
+            </q-banner>
+
             <div class="subscribe-modes" role="radiogroup" aria-labelledby="subscribe-mode-label">
               <p id="subscribe-mode-label" class="subscribe-label">Payment</p>
               <label
@@ -652,7 +659,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchPostContent } from 'src/services/chainData'
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
@@ -840,6 +847,7 @@ export default {
       alreadyMember: null,
       openTransfer: null,
       hasLocalKey: false,
+      balance: null,
       readerKey: null,
       keyError: '',
       keyLoading: false,
@@ -1022,6 +1030,7 @@ export default {
       this.alreadyMember = null
       this.openTransfer = null
       this.hasLocalKey = false
+      this.balance = null
       const account = this.loggedInUser
       const plan = this.plan
       if (!account || !plan) {
@@ -1030,13 +1039,24 @@ export default {
       }
       try {
         const keyModule = await loadOptionalModule(READER_KEY_MODULES, '../services/vaultReaderKey.js')
-        const [existing, transfers] = await Promise.all([
+        const [existing, transfers, accountData] = await Promise.all([
           keyModule && typeof keyModule.getReaderKey === 'function'
             ? keyModule.getReaderKey(plan.author, account).catch(() => null)
             : null,
-          hive.api.callAsync('condenser_api.find_recurrent_transfers', [account]).catch(() => [])
+          hive.api.callAsync('condenser_api.find_recurrent_transfers', [account]).catch(() => []),
+          fetchAccount(account, { force: true }).catch(() => null)
         ])
         if (account !== this.loggedInUser || !this.plan || this.plan.author !== plan.author) return
+        const price = String(plan.priceLabel || plan.amount || '').match(/^([\d.]+)\s*(HBD|HIVE)$/i)
+        if (price && accountData) {
+          const currency = price[2].toUpperCase()
+          const raw = currency === 'HBD' ? accountData.hbd_balance : accountData.balance
+          const have = Number(String(raw || '').trim().split(/\s+/)[0])
+          const need = Number(price[1])
+          if (Number.isFinite(have) && Number.isFinite(need) && need > 0) {
+            this.balance = { have, need, currency, enough: have >= need }
+          }
+        }
         const list = Array.isArray(transfers)
           ? transfers
           : (transfers && Array.isArray(transfers.transfers) ? transfers.transfers : [])
