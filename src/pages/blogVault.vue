@@ -379,6 +379,16 @@
                               :disable="!isOwner || busy === 'issue'"
                               @click="reissueGrant(row)"
                             />
+                            <q-btn
+                              v-if="row.amount"
+                              flat
+                              dense
+                              no-caps
+                              size="sm"
+                              label="Refund"
+                              :aria-label="'Refund @' + row.account"
+                              @click="refundMember(row)"
+                            />
                             <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
                             <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
                           </template>
@@ -435,6 +445,16 @@
                         :aria-label="'Re-issue access for @' + row.account"
                         :disable="busy === 'issue'"
                         @click="reissueGrant(row)"
+                      />
+                      <q-btn
+                        v-if="isOwner && row.amount"
+                        flat
+                        dense
+                        no-caps
+                        size="sm"
+                        label="Refund"
+                        :aria-label="'Refund @' + row.account"
+                        @click="refundMember(row)"
                       />
                     </div>
                   </q-card-section>
@@ -944,6 +964,13 @@
                 :disable="busy === 'issue'"
                 :loading="busy === 'issue'"
                 @click="reissueFromDetail"
+              />
+              <q-btn
+                v-if="isOwner && memberDetail.amount"
+                flat
+                no-caps
+                label="Refund"
+                @click="refundMember(memberDetail)"
               />
               <q-btn
                 flat
@@ -1609,7 +1636,7 @@ import { deleteCommentQueueItem } from 'src/services/comments'
 import { planVaultCleanup } from 'src/services/vaultCleanup'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
-import { collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
+import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
 import {
   AUTO_ISSUE_BATCH_OPTIONS,
@@ -2695,6 +2722,37 @@ export default {
       if (!row) return
       this.closeMemberDetail()
       await this.reissueGrant(row)
+    },
+    refundMember (row) {
+      this.actionError = ''
+      this.actionNotice = ''
+      if (!row || !this.isOwner) return
+      if (!row.amount) {
+        this.actionError = 'No payment amount is available to refund @' + row.account + '.'
+        return
+      }
+      this.$q.dialog({
+        title: 'Refund @' + row.account + '?',
+        message: 'Queue a ' + row.amount + ' HBD refund to @' + row.account +
+          '? This uses your active key. Access is not revoked: their membership continues until it expires.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Queue refund', color: 'primary', unelevated: true, noCaps: true }
+      }).onOk(() => {
+        const operation = buildOneTimeTransferOperation({
+          from: this.accountName,
+          to: row.account,
+          amount: row.amount,
+          memo: 'Banksia Vault refund'
+        })
+        if (!operation) {
+          this.actionError = 'The refund could not be prepared.'
+          return
+        }
+        this.$hiveStore.addToQueue([this.accountName, 'active', operation])
+        this.actionNotice = 'Refund of ' + row.amount + ' to @' + row.account +
+          ' queued. Approve it in your signing queue.'
+      })
     },
     copyCancelLink (row) {
       const origin = typeof location !== 'undefined' ? location.origin : ''

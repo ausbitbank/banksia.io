@@ -988,6 +988,42 @@ test('creator dashboard opens member details and uses cards on mobile', async ({
   await expect(page.getByRole('dialog').getByRole('heading', { name: '@bob' })).toBeVisible()
 })
 
+test('creator can queue a refund for a member payment', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-refund',
+      readerKey: reader.readerKey,
+      sub: 'refundreader0001',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    })
+  ]
+  loginAs(page, 'alice', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Refund @bob' }).click()
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Refund @bob?' })
+  await expect(dialog).toContainText('Access is not revoked')
+  await dialog.getByRole('button', { name: 'Queue refund' }).click()
+
+  const queue = await readQueue(page)
+  expect(queue).not.toBeNull()
+  const transfer = queue.items
+    .map(item => item[2])
+    .find(operation => operation && operation[0] === 'transfer')
+  expect(transfer[1]).toMatchObject({
+    from: BLOG,
+    to: 'bob',
+    amount: PRICE,
+    memo: 'Banksia Vault refund'
+  })
+})
+
 test('creator dashboard merges registered device keys into the subscriber row', async ({ page }) => {
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)
