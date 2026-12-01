@@ -1,7 +1,7 @@
 # W152 — Account recovery hardening: offline signing, alerts and rotation
 
 Date: 2026-12-01
-Status: implemented and verified locally
+Status: implemented, deployed and verified locally
 
 ## Scope
 
@@ -169,6 +169,20 @@ workstream without adding owner-key custody to the live origin:
 - Live testnet recovery smoke — **not executed**; see
   `docs/recovery-testnet-smoke.md` for the operator runbook and the recorded
   blocker (no reachable testnet node or funded accounts in this environment).
+
+## Deployment
+
+- Deployed commit `448599c` with `ROOT="$PWD" ./scripts/deploy.sh` from a clean
+  detached worktree at `/tmp/opencode/banksia-deploy-recovery`.
+- Live build stamp: `20261201T090202Z-448599cc60ff`
+  (`/var/www/banksia.io/version.json` and `sw.js`).
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T090144Z.tar.gz`.
+- The nginx vhost did not change; no new route was added. `check-nginx-host.sh`
+  passed against the existing shared vhost during deploy.
+- Live smoke: `/recovery` returns 200, `/recovery/@ausbitbank` returns 200 with
+  `<meta name="robots" content="noindex, follow">`, and `/settings/recovery`
+  returns 301 to `/recovery`. The live recovery page renders all new cards, the
+  document is 390px wide at a 390px viewport, and no page errors were seen.
 
 ## Remaining
 
