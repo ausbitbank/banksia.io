@@ -165,6 +165,35 @@ test.describe('account recovery and key safety', () => {
     await expect(panel.getByText('Owner-key signature (hex)')).toBeVisible()
   })
 
+  test('trustee fills a request link and the signing queue opens', async ({ page }) => {
+    test.setTimeout(120000)
+    const packet = Buffer.from(JSON.stringify({
+      v: 1,
+      a: 'hive.blog',
+      o: {
+        weight_threshold: 1,
+        key_auths: [['STM6LLegbAgLAy28EHrffBVuANFWcFgmqRMW13wBmTExqFE9SCkg4', 1]],
+        account_auths: []
+      },
+      r: 'ausbitbank',
+      t: Date.now(),
+      n: 'abcdef0123456789',
+      m: ''
+    })).toString('base64url')
+
+    await loginAs(page, 'ausbitbank')
+    await page.goto('/recovery/request#recovery=' + packet, { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+
+    const panel = page.locator('.recovery-trustee')
+    await expect(panel.getByRole('button', { name: 'Queue recovery request' })).toBeVisible({ timeout: 30000 })
+    await panel.getByRole('button', { name: 'Queue recovery request' }).click()
+
+    await expect(page.locator('.queue-panel')).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.queue-panel')).toContainText(/request account recovery/i)
+    await expect(page.locator('.queue-panel')).toContainText('@ausbitbank')
+  })
+
   test('shows an external withdrawal route and its warning', async ({ page }) => {
     test.setTimeout(120000)
     await page.route('**/*', async route => {

@@ -34,6 +34,18 @@ queue item; no owner key is requested.
   workflow ref, so the existing finding actions and key-tool handoff still work.
 - The Recover tab now shows one owner workflow block instead of three cards.
 
+### Trustee request link
+
+- The tab query sync now preserves the URL hash. Previously, opening
+  `/recovery/request#recovery=…` could lose the packet when the console switched
+  to the trustee tab, which made the link look like the owner’s creation form.
+  The packet now survives tab changes and reloads.
+- Filing a request or cancellation queues the operation under the signed-in
+  trustee with active authority, opens the signing queue automatically and
+  shows an **Open signing queue** button for later.
+- The queue is the broadcast step: Keychain/HiveAuth prompt for the trustee’s
+  active key, or SmartLock/paused auto-send waits for an explicit press.
+
 ### Withdrawal routes
 
 - `condenser_api.get_withdraw_routes` is read with the other recovery reads.
@@ -68,12 +80,14 @@ queue item; no owner key is requested.
 ## Verification
 
 - `bun run lint` — clean.
-- `bun run test` — **319 files / 2,987 tests passed**.
+- `bun run test` — **320 files / 2,990 tests passed**.
 - `bun run build` — succeeded.
 - `bunx playwright test e2e/recovery.spec.js e2e/witness-key.spec.js
-  --config=playwright.functional.config.js` — **11/11 passed**, including:
+  --config=playwright.functional.config.js` — **12/12 passed**, including:
   - the owner workflow sub-tabs,
   - offline packet preparation,
+  - a trustee opening a request link, queueing the request and seeing the
+    signing queue open,
   - a mocked external withdrawal route with its warning and cancel button,
   - axe on the recovery tabs at 1440,
   - 390px overflow.

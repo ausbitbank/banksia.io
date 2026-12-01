@@ -656,7 +656,7 @@ export default {
         if (tab === 'overview') delete query.view
         else query.view = tab
         if (String(this.$route.query.view || '') !== String(query.view || '')) {
-          this.$router.replace({ query }).catch(() => {})
+          this.$router.replace({ query, hash: this.$route.hash }).catch(() => {})
         }
       }
       if (scroll) {

@@ -156,28 +156,39 @@
           You are signed in as @{{ signedIn }}, not the listed trustee. Open the link with the trustee account or copy it to them.
         </p>
         <template v-else>
-          <q-btn
-            no-caps
-            unelevated
-            color="primary"
-            icon="support_agent"
-            label="Queue recovery request"
-            :disable="expired || busy || proofState.state === 'invalid'"
-            :loading="busy"
-            @click="fileRequest"
-          />
-          <q-btn
-            v-if="hasExistingRequest"
-            no-caps
-            flat
-            color="negative"
-            icon="cancel"
-            label="Queue cancel current request"
-            :loading="busy"
-            @click="cancelRequest"
-          />
+          <div class="recovery-trustee__actions">
+            <q-btn
+              no-caps
+              unelevated
+              color="primary"
+              icon="support_agent"
+              label="Queue recovery request"
+              :disable="expired || busy || proofState.state === 'invalid'"
+              :loading="busy"
+              @click="fileRequest"
+            />
+            <q-btn
+              v-if="queued"
+              no-caps
+              outline
+              color="primary"
+              icon="schedule"
+              label="Open signing queue"
+              @click="openQueue"
+            />
+            <q-btn
+              v-if="hasExistingRequest"
+              no-caps
+              flat
+              color="negative"
+              icon="cancel"
+              label="Queue cancel current request"
+              :loading="busy"
+              @click="cancelRequest"
+            />
+          </div>
           <p class="recovery-trustee__hint">
-            This queues a `request_account_recovery` operation. Review it in the signing queue before approving it.
+            This adds `request_account_recovery` to your signing queue and opens it. Approve the transaction with the trustee’s active key; the request expires 24 hours after broadcast.
           </p>
         </template>
       </div>
@@ -204,6 +215,7 @@ import {
 } from 'src/services/recoveryPacket'
 import { verifyRecoveryPacketProof } from 'src/services/recoveryPacketProof'
 import { describeAuthority } from 'src/services/accountRecovery'
+import { openSigningQueue } from 'src/utils/openSigningQueue'
 
 const EMPTY_AUTHORITY = { weight_threshold: 1, key_auths: [], account_auths: [] }
 
@@ -230,7 +242,8 @@ export default {
       proofState: { state: 'idle', reason: '', checked: 0, matchedKey: '', source: '', label: '' },
       proofBusy: false,
       error: '',
-      busy: false
+      busy: false,
+      queued: false
     }
   },
   computed: {
@@ -431,10 +444,12 @@ export default {
           newOwnerAuthority: this.packet.o
         })
         this.$hiveStore.addToQueue([this.signedIn, 'active', operation])
+        this.queued = true
+        openSigningQueue()
         this.$q.notify({
           type: 'positive',
           message: 'Recovery request queued.',
-          caption: 'Review it in the signing queue. It expires 24 hours after broadcast.'
+          caption: 'Review the transaction in the signing queue and approve it in your wallet. It expires 24 hours after broadcast.'
         })
       } catch (error) {
         this.error = error?.message || 'Could not build the recovery request.'
@@ -451,6 +466,8 @@ export default {
           accountToRecover: this.effectiveTarget
         })
         this.$hiveStore.addToQueue([this.signedIn, 'active', operation])
+        this.queued = true
+        openSigningQueue()
         this.$q.notify({ type: 'positive', message: 'Recovery request cancellation queued.' })
       } catch (error) {
         this.error = error?.message || 'Could not build the cancellation.'
@@ -461,6 +478,9 @@ export default {
     copy (value, label) {
       copyToClipboard(String(value || ''))
       this.$q.notify({ type: 'positive', message: label + ' copied.' })
+    },
+    openQueue () {
+      openSigningQueue()
     },
     async renderLinkQr (value) {
       const link = String(value || '').trim()
