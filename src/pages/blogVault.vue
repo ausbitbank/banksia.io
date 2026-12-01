@@ -266,7 +266,8 @@
               <div class="vault-toolbar">
                 <div>
                   <p v-if="!planError" class="vault-muted vault-muted--flush">
-                    {{ rows.length }} subscriber{{ rows.length === 1 ? '' : 's' }} · {{ selected.length }} selected
+                    {{ filteredRows.length }}<template v-if="filteredRows.length !== rows.length"> of {{ rows.length }}</template>
+                    subscriber{{ rows.length === 1 ? '' : 's'}} · {{ selected.length }} selected
                   </p>
                   <p v-if="historyTruncated" class="vault-error" role="alert">
                     Scanned {{ historyScanned }} history rows and hit the page cap. Older payments may be missing; use a HAF index for very high-volume accounts.
@@ -295,7 +296,30 @@
                 <template #avatar><q-icon name="error_outline" /></template>
                 Members cannot be shown until the membership plan loads. {{ planError }}
               </q-banner>
-              <div v-else class="vault-table-wrap">
+              <div v-else class="vault-filters">
+                <q-input
+                  v-model="memberQuery"
+                  dense
+                  outlined
+                  clearable
+                  label="Search members"
+                  placeholder="Account or reader key"
+                  class="vault-filters__search"
+                >
+                  <template #prepend><q-icon name="search" /></template>
+                </q-input>
+                <q-select
+                  v-model="memberFilter"
+                  :options="memberFilterOptions"
+                  dense
+                  outlined
+                  emit-value
+                  map-options
+                  label="Show"
+                  class="vault-filters__select"
+                />
+              </div>
+              <div v-if="!planError" class="vault-table-wrap">
                 <table class="vault-table">
                   <caption class="vault-visually-hidden">Subscribers derived from verified payments</caption>
                   <thead>
@@ -311,7 +335,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="row in rows" :key="row.readerKey + ':' + row.account">
+                    <tr v-for="row in filteredRows" :key="row.readerKey + ':' + row.account">
                       <td>
                         <q-checkbox
                           v-model="selected"
@@ -351,10 +375,15 @@
                         <span v-else class="vault-muted">—</span>
                       </td>
                     </tr>
-                    <tr v-if="!rows.length">
+                    <tr v-if="!filteredRows.length">
                       <td colspan="8" class="vault-empty">
-                        No members yet. Share your membership page above; a row
-                        appears here after a reader’s first verified payment.
+                        <template v-if="!rows.length">
+                          No members yet. Share your membership page above; a row
+                          appears here after a reader’s first verified payment.
+                        </template>
+                        <template v-else>
+                          No members match this search or filter.
+                        </template>
                       </td>
                     </tr>
                   </tbody>
@@ -1025,6 +1054,24 @@
   margin-bottom: 0.6rem;
 }
 
+.vault-filters {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+
+.vault-filters__search {
+  flex: 1 1 18rem;
+  min-width: 12rem;
+}
+
+.vault-filters__select {
+  flex: 0 1 12rem;
+  min-width: 10rem;
+}
+
 .vault-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -1427,6 +1474,8 @@ export default {
       paymentChecking: false,
       autoIssueRunning: false,
       rows: [],
+      memberQuery: '',
+      memberFilter: 'all',
       summary: { active: 0, expiring: 0, expired: 0, mrr: 0, currency: 'HBD' },
       payments: [],
       period: '',
@@ -1582,6 +1631,30 @@ export default {
       if (!bulletin) return ''
       const raw = bulletin.v === 2 && this.latestBulletin ? this.latestBulletin : bulletin
       return isBulletinTooLarge(raw).reason
+    },
+    memberFilterOptions () {
+      return [
+        { label: 'All members', value: 'all' },
+        { label: 'Needs access', value: 'pending' },
+        { label: 'Active', value: 'active' },
+        { label: 'Expiring soon', value: 'expiring' },
+        { label: 'Expired', value: 'expired' }
+      ]
+    },
+    filteredRows () {
+      const query = String(this.memberQuery || '').trim().toLowerCase().replace(/^@/, '')
+      return this.rows.filter(row => {
+        if (query) {
+          const account = String(row.account || '').toLowerCase()
+          const key = (String(row.readerKey || '') + ' ' + String(row.rkt || '')).toLowerCase()
+          if (!account.includes(query) && !key.includes(query)) return false
+        }
+        if (this.memberFilter === 'pending') return Boolean(row.pending)
+        if (this.memberFilter === 'active') return Boolean(row.active) && row.grantStatus === 'valid' && !row.pending
+        if (this.memberFilter === 'expiring') return row.grantStatus === 'valid' && Boolean(row.pending)
+        if (this.memberFilter === 'expired') return !row.active || row.grantStatus === 'expired'
+        return true
+      })
     },
     pendingCount () {
       return this.rows.filter(row => row.pending).length
