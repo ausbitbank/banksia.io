@@ -471,6 +471,22 @@
                 <span class="vault-pill" :class="'vault-pill--' + relayService.tone">{{ relayService.label }}</span>
                 <span class="vault-muted vault-muted--small">{{ relayService.detail }}</span>
               </div>
+              <div v-if="relayHealth" class="vault-relay-status" role="status">
+                <span class="vault-pill" :class="'vault-pill--' + relayHealth.tone">{{ relayHealth.label }}</span>
+                <span class="vault-muted vault-muted--small">{{ relayHealth.detail }}</span>
+              </div>
+              <q-banner
+                v-if="pendingCount && relayHealth && relayHealth.tone !== 'positive'"
+                rounded
+                class="vault-banner vault-banner--warning"
+                role="alert"
+              >
+                <template #avatar><q-icon name="warning" /></template>
+                <strong>{{ pendingCount }}</strong>
+                {{ pendingCount === 1 ? 'member is' : 'members are' }} waiting for access,
+                and the relay is not reporting healthy ({{ relayHealth.label }}). Check the
+                relay before relying on automatic access.
+              </q-banner>
 
               <p v-if="relayPaidLabel" class="vault-muted vault-muted--small">
                 {{ relayPaidLabel }}
@@ -532,6 +548,8 @@
                   <div><dt>Certificate expires</dt><dd>{{ relayCertStatus.expiresAt ? shortDate(relayCertStatus.expiresAt) : '—' }}</dd></div>
                   <div><dt>Last bundle period</dt><dd>{{ relayState && relayState.uploadedPeriod ? relayState.uploadedPeriod : 'none' }}</dd></div>
                   <div><dt>Latest delegated bulletin</dt><dd>{{ relayLatestLabel }}</dd></div>
+                  <div v-if="relayHealth"><dt>Live status</dt><dd>{{ relayHealth.detail }}</dd></div>
+                  <div v-if="relayState && relayState.lastError"><dt>Last relay error</dt><dd>{{ relayState.lastError }}</dd></div>
                 </dl>
                 <p v-if="relayCertStatus.reason" class="vault-muted vault-muted--small">
                   Delegated bulletins are ignored in this state ({{ relayCertStatus.reason }}).
@@ -1387,7 +1405,7 @@ import {
   VAULT_RELAY_OPS_URL,
   VAULT_RELAY_REPO_URL
 } from 'src/config/relay'
-import { parseRelayAccountStatus } from 'src/services/vaultRelayProvider'
+import { parseRelayAccountStatus, relayHealthSummary } from 'src/services/vaultRelayProvider'
 import { relayOperatorCommands } from 'src/services/vaultRelaySetup'
 import {
   BULLETIN_MAX_BYTES,
@@ -1530,6 +1548,7 @@ export default {
       relayNotice: '',
       relayError: '',
       relayState: null,
+      relayStatus: null,
       relaySyncBusy: false,
       relayCatchUpBusy: false,
       connectMode: false
@@ -1762,6 +1781,10 @@ export default {
         now: this.clockNow
       })
     },
+    relayHealth () {
+      if (!this.relayAccount) return null
+      return relayHealthSummary(this.relayStatus, { now: this.clockNow })
+    },
     relaySelfHosted () {
       return Boolean(this.relayState && this.relayState.selfHosted)
     },
@@ -1920,6 +1943,7 @@ export default {
         if (!this.configured) return
         await this.loadPlan()
         await this.loadBulletins()
+        await this.loadRelayStatus()
         await this.loadSubscribers()
         this.loadContent()
       } catch (error) {
@@ -1930,6 +1954,16 @@ export default {
         // Repair a stale certificate or bundle in the background. This never
         // blocks the dashboard and does nothing while the vault is locked.
         this.catchUpRelay()
+      }
+    },
+    async loadRelayStatus () {
+      this.relayStatus = null
+      if (!this.relayAccount) return
+      try {
+        const account = await fetchAccount(this.relayAccount, { force: true })
+        this.relayStatus = parseRelayAccountStatus(account)
+      } catch {
+        this.relayStatus = null
       }
     },
     async loadPlan () {
@@ -3034,6 +3068,7 @@ export default {
         return false
       } finally {
         this.relaySyncBusy = false
+        this.loadRelayStatus()
       }
     },
     async connectRelay () {

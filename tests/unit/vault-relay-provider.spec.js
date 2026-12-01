@@ -7,6 +7,7 @@ import {
   relayProviderAuthorizePath,
   relayProviderBilling,
   relayProviderStatusLabel,
+  relayHealthSummary,
   withRelayStatus
 } from '../../src/services/vaultRelayProvider'
 
@@ -170,5 +171,43 @@ describe('relay provider listings', () => {
     expect(relayProviderStatusLabel(status, { now: Date.parse('2026-12-08T06:05:00.000Z') }))
       .toBe('Last report 9d ago · 3/7 tenants')
     expect(parseRelayAccountStatus({ name: 'other-relay', posting_json_metadata: '{}' })).toBeNull()
+  })
+})
+
+describe('relayHealthSummary', () => {
+  const now = Date.parse('2026-12-01T12:00:00.000Z')
+  function status (patch = {}) {
+    return {
+      ok: true,
+      updatedAtMs: now - 5 * 60 * 1000,
+      tenants: 3,
+      capacity: { maxTenants: 7 },
+      ...patch
+    }
+  }
+
+  it('does not claim health without a published status', () => {
+    expect(relayHealthSummary(null, { now })).toMatchObject({
+      tone: 'warning',
+      label: 'No live status'
+    })
+  })
+
+  it('reports an unhealthy relay and a stale report distinctly', () => {
+    expect(relayHealthSummary(status({ ok: false }), { now })).toMatchObject({
+      tone: 'negative',
+      label: 'Relay reports a problem'
+    })
+    expect(relayHealthSummary(status({ updatedAtMs: now - 2 * 24 * 60 * 60 * 1000 }), { now })).toMatchObject({
+      tone: 'warning',
+      label: 'Status is stale'
+    })
+  })
+
+  it('reports a fresh, healthy relay with capacity', () => {
+    const health = relayHealthSummary(status(), { now })
+    expect(health.tone).toBe('positive')
+    expect(health.label).toBe('Healthy')
+    expect(health.detail).toContain('3/7 tenants')
   })
 })

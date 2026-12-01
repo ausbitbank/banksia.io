@@ -325,6 +325,25 @@ export function relayStatusFresh (status, { now = Date.now(), maxAgeMs = 7 * 24 
   return relayStatusAge(status, now) <= maxAgeMs
 }
 
+/** A dashboard health line built from the relay's published status. */
+export function relayHealthSummary (status, { now = Date.now(), maxAgeMs = 24 * 60 * 60 * 1000 } = {}) {
+  if (!status) {
+    return {
+      tone: 'warning',
+      label: 'No live status',
+      detail: 'The relay has not published a status document yet, so health cannot be confirmed.'
+    }
+  }
+  const detail = relayProviderStatusLabel(status, { now, maxAgeMs })
+  if (!status.ok) {
+    return { tone: 'negative', label: 'Relay reports a problem', detail }
+  }
+  if (!relayStatusFresh(status, { now, maxAgeMs })) {
+    return { tone: 'warning', label: 'Status is stale', detail }
+  }
+  return { tone: 'positive', label: 'Healthy', detail }
+}
+
 function relativeAge (ms) {
   const minutes = Math.round(ms / 60000)
   if (minutes < 1) return 'just now'
