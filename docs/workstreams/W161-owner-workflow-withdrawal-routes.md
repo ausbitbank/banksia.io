@@ -93,13 +93,16 @@ queue item; no owner key is requested.
   - 390px overflow.
 - A11y route checks — **2/2 passed** for `/recovery` and
   `/recovery/@ausbitbank` at 1440 and 390.
-- Live build stamp: `20261201T124008Z-30ef766edc7f`.
-- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T123950Z.tar.gz`.
+- Live build stamp: `20261201T125832Z-45b295e6fc9f`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T125814Z.tar.gz`.
 
 ## Live smoke
 
 - `/recovery/@ausbitbank` renders the owner workflow with
   **1 Prepare / 2 Sign & broadcast / Templates**.
+- A trustee request link keeps its `#recovery=` packet, shows
+  **You are the trustee**, and **Queue recovery request** opens the signing
+  queue with `request_account_recovery` owned by `@ausbitbank`.
 - With a mocked external withdrawal route, the live page shows the warning
   finding, the route row (`@attacker · 50%`) and **Queue cancel**.
 - Switching to **2 Sign & broadcast** shows the offline signer.
