@@ -57,6 +57,19 @@
           {{ actionError }}
         </q-banner>
 
+        <q-banner v-if="renewalsSoon.length" rounded class="subs-banner subs-banner--warning" role="status">
+          <template #avatar><q-icon name="schedule" /></template>
+          <template v-if="renewalsSoon.length === 1">
+            Your access to @{{ renewalsSoon[0].author }} ends
+            {{ dateWithRelative(renewalsSoon[0].accessUntil) }}. Renew from the
+            plan below to keep reading.
+          </template>
+          <template v-else>
+            {{ renewalsSoon.length }} memberships end within 7 days. Renew from
+            the plans below to keep reading.
+          </template>
+        </q-banner>
+
         <section aria-labelledby="subs-memberships-title">
           <h2 id="subs-memberships-title" class="subs-section-title">Memberships</h2>
 
@@ -949,6 +962,14 @@ export default {
         if (plan && plan.product) summaries[plan.product] = membershipSummary(plan, now)
       }
       return summaries
+    },
+    renewalsSoon () {
+      const now = Date.now()
+      const window = 7 * 24 * 60 * 60 * 1000
+      return this.plans.filter(plan => {
+        const until = Date.parse(plan && plan.accessUntil ? plan.accessUntil : '')
+        return Number.isFinite(until) && until > now && until - now <= window
+      })
     }
   },
   created () {

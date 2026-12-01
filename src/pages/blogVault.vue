@@ -276,6 +276,15 @@
                   flat
                   dense
                   no-caps
+                  icon="download"
+                  label="Members CSV"
+                  :disable="!rows.length"
+                  @click="downloadMembersCsv"
+                />
+                <q-btn
+                  flat
+                  dense
+                  no-caps
                   icon="refresh"
                   label="Refresh"
                   :loading="busy === 'refresh'"
@@ -640,7 +649,7 @@
                       <th scope="col">Mode</th>
                       <th scope="col">Key</th>
                       <th scope="col">Size</th>
-                      <th scope="col">Re-encrypt</th>
+                      <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -649,13 +658,38 @@
                       <td>{{ post.meta.mode }}</td>
                       <td><code>{{ post.meta.kid }}</code></td>
                       <td>{{ post.meta.bytes }} bytes</td>
-                      <td><q-btn flat dense no-caps size="sm" label="Re-encrypt" disable aria-describedby="vault-reencrypt-note" /></td>
+                      <td>
+                        <div v-if="isOwner" class="vault-row-actions">
+                          <q-btn
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            label="Edit"
+                            :to="'/compose?edit=@' + accountName + '/' + post.permlink"
+                          />
+                          <q-btn
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            label="View"
+                            :to="'/@' + accountName + '/' + post.permlink"
+                          />
+                        </div>
+                        <span v-else class="vault-muted">—</span>
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <p v-if="!contentError" id="vault-reencrypt-note" class="vault-muted vault-muted--small">
-                Re-encrypting published posts is post-MVP. Rotate the period and publish new posts instead.
+              <div v-if="isOwner" class="vault-actions">
+                <q-btn outline no-caps color="primary" icon="edit" label="Write a members-only post" to="/compose" />
+              </div>
+              <p v-if="!contentError" class="vault-muted vault-muted--small">
+                Editing a post loads the decrypted members-only text when this
+                device has the content key; publishing the edit re-encrypts it with
+                the current period key. The list covers the latest 100 posts.
               </p>
             </q-card-section>
           </q-card>
@@ -3086,6 +3120,31 @@ export default {
         ].map(csvCell).join(','))
       }
       download('banksia-vault-payments-' + this.accountName + '.csv', lines.join('\n'), 'text/csv')
+    },
+    downloadMembersCsv () {
+      if (!this.rows.length) return
+      const header = [
+        'account', 'reader_key', 'devices', 'plan', 'status', 'grant_status',
+        'last_payment', 'next_payment', 'grant_expires'
+      ]
+      const lines = [header.map(csvCell).join(',')]
+      for (const row of this.rows) {
+        const status = row.pending
+          ? (row.grantStatus === 'valid' ? 'expiring' : 'pending')
+          : (row.active ? 'active' : 'expired')
+        lines.push([
+          row.account,
+          row.readerKey,
+          Array.isArray(row.devices) ? row.devices.length : 1,
+          row.plan,
+          status,
+          row.grantStatus,
+          row.lastPayment,
+          row.nextPayment,
+          row.grantExpires
+        ].map(csvCell).join(','))
+      }
+      download('banksia-vault-members-' + this.accountName + '.csv', lines.join('\n'), 'text/csv')
     },
     shortKey (value) {
       if (!value) return 'unknown'

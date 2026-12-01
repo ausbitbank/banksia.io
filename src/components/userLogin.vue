@@ -962,6 +962,7 @@ export default {
         { title: 'Communities', icon: 'forum', to: this.linkCommunities(user) },
         { title: 'Replies', icon: 'comment', to: this.linkReplies(user) },
         { title: 'Profile', icon: 'perm_identity', to: this.getAccountLink(user) },
+        { title: 'Memberships', icon: 'workspace_premium', to: '/subscriptions?account=' + user },
         { title: 'Wallet', icon: 'account_balance', to: this.getWalletLink(user) },
         { title: 'Market', icon: 'store', to: '/market' },
         { title: 'Recovery check', icon: 'health_and_safety', to: '/recovery', badge: recoveryBadge, badgeLabel: this.recoveryRequestActive ? this.recoveryRequestLabel : '' }

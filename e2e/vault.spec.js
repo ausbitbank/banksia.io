@@ -830,6 +830,7 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(2)
   await expect(page.locator('.vault-table').first().locator('tbody tr').first().locator('code')).toContainText('…')
   await expect(page.getByRole('button', { name: 'Download payments CSV' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Members CSV' })).toBeEnabled()
   await expect(page.getByRole('heading', { name: 'Premium content' })).toBeVisible()
   await expect(page.locator('.vault-error')).toHaveCount(0)
 
