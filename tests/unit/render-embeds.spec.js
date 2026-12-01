@@ -56,6 +56,16 @@ describe('blocked phishing links', () => {
     expect(anchor.getAttribute('href')).toBe('https://example.com/verify')
     expect(anchor.hasAttribute('data-blocked-link')).toBe(false)
   })
+
+  it('keeps render-helper video classes on an unblocked video link', async () => {
+    const wrapper = mount(render, {
+      props: { input: 'https://youtu.be/dQw4w9WgXcQ' },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.element.querySelector('a.markdown-video-link')).toBeTruthy())
+    expect(wrapper.element.querySelector('a.markdown-video-link').getAttribute('role')).toBe('button')
+  })
 })
 
 describe('threeSpeakEmbedUrl', () => {

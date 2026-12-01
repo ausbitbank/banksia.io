@@ -258,10 +258,13 @@ function installPurifyHooks () {
       }
       const classes = (node.getAttribute('class') || '').split(/\s+/).filter(Boolean)
       const isVideo = !blocked && classes.includes('markdown-video-link')
-      const nextClasses = classes.filter(name => !name.startsWith('markdown-video-link'))
-      if (blocked) nextClasses.push('markdown-blocked-link')
-      if (nextClasses.length) node.setAttribute('class', nextClasses.join(' '))
-      else node.removeAttribute('class')
+      if (blocked) {
+        // Drop the video affordances so a blocked destination cannot look
+        // playable; ordinary links keep their render-helper classes.
+        const nextClasses = classes.filter(name => !name.startsWith('markdown-video-link'))
+        nextClasses.push('markdown-blocked-link')
+        node.setAttribute('class', nextClasses.join(' '))
+      }
       if (isVideo) {
         node.setAttribute('aria-label', 'Play video')
         node.setAttribute('role', 'button')
