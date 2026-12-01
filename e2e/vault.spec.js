@@ -746,6 +746,14 @@ test('subscribe queues exactly one active recurrent transfer with the public rea
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)
   loginAs(page, 'bob', 'keychain')
+  await page.addInitScript(() => {
+    window.hive_keychain = {
+      requestHandshake: callback => callback({ success: true }),
+      requestBroadcast: (_account, _operations, _keyType, callback) => {
+        callback({ success: true, result: { id: 'fake-subscribe-tx', tx_id: 'fake-subscribe-tx' } })
+      }
+    }
+  })
   await mockHive(page, state)
 
   await page.goto('/subscribe?blog=alice&product=alice%2Fmembership&redirect=%2F%40alice%2Fmembers-post', { waitUntil: 'domcontentloaded' })
@@ -799,6 +807,23 @@ test('subscribe queues exactly one active recurrent transfer with the public rea
   const back = page.getByRole('link', { name: 'Back to the blog post' })
   await expect(back).toBeVisible({ timeout: 20000 })
   await expect(back).toHaveAttribute('href', '/@alice/members-post')
+})
+
+test('subscribe reports a failed queue item and offers retry', async ({ page, context }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('checkbox').click()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: /^Pay / }).click()
+
+  await expect(page.getByRole('heading', { name: 'Payment was not sent' })).toBeVisible()
+  await expect(page.locator('.subscribe-status')).toContainText('offline')
+  await expect(page.getByRole('button', { name: 'Retry payment' })).toBeVisible()
+  await context.setOffline(false)
 })
 
 test('creator dashboard derives subscribers, revenue and masked keys', async ({ page }) => {

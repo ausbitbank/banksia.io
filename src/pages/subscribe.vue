@@ -237,7 +237,11 @@
         <q-card v-if="queued" flat bordered class="subscribe-card subscribe-status" aria-live="polite">
           <q-card-section>
             <h2 class="subscribe-subtitle">
-              {{ granted ? 'You’re in — access granted' : 'Payment added to your signing queue' }}
+              <template v-if="granted">You’re in — access granted</template>
+              <template v-else-if="paymentQueueStatus === 'failed'">Payment was not sent</template>
+              <template v-else-if="paymentQueueStatus === 'sent'">Payment sent — waiting for access</template>
+              <template v-else-if="paymentQueueStatus === 'broadcasting'">Sending payment…</template>
+              <template v-else>Payment added to your signing queue</template>
             </h2>
             <p class="subscribe-muted">
               <template v-if="granted">
@@ -248,13 +252,20 @@
                   Your membership is active. Return to the post; it will unlock automatically.
                 </template>
               </template>
+              <template v-else-if="paymentQueueStatus === 'failed'">
+                {{ paymentQueueError || 'The wallet did not sign the payment.' }}
+                Check your balance and approvals, then retry.
+              </template>
+              <template v-else-if="paymentQueueStatus === 'sent'">
+                Your payment is on chain. The writer still needs to issue access;
+                this page checks automatically and will unlock the post when it arrives.
+              </template>
               <template v-else>
-                Approve the payment in your wallet or the signing queue. Keep this page
-                open: it checks automatically and will unlock the post as soon as the
-                writer issues access.
+                Approve the payment in your wallet or the signing queue. Keep this
+                page open: it starts checking as soon as the payment is sent.
               </template>
             </p>
-            <p v-if="queued && !granted" class="subscribe-muted">
+            <p v-if="queued && !granted && paymentQueueStatus !== 'failed'" class="subscribe-muted">
               Most access arrives within a minute. If the writer is offline, it can take
               longer — you can close this page and check
               <router-link to="/subscriptions">your subscriptions</router-link> later.
@@ -273,16 +284,41 @@
                 label="Back to the blog post"
                 :to="returnPath"
               />
-              <q-btn v-else flat no-caps label="Check again" :loading="checking" @click="checkBulletin" />
-              <q-btn
-                v-if="!granted"
-                outline
-                no-caps
-                color="primary"
-                icon="schedule"
-                label="Review in signing queue"
-                @click="reviewQueue"
-              />
+              <template v-else-if="paymentQueueStatus === 'failed'">
+                <q-btn
+                  unelevated
+                  no-caps
+                  color="primary"
+                  label="Retry payment"
+                  @click="retryPayment"
+                />
+                <q-btn
+                  outline
+                  no-caps
+                  color="primary"
+                  icon="schedule"
+                  label="Review in signing queue"
+                  @click="reviewQueue"
+                />
+              </template>
+              <template v-else>
+                <q-btn
+                  v-if="paymentQueueStatus === 'sent'"
+                  flat
+                  no-caps
+                  label="Check again"
+                  :loading="checking"
+                  @click="checkBulletin"
+                />
+                <q-btn
+                  outline
+                  no-caps
+                  color="primary"
+                  icon="schedule"
+                  label="Review in signing queue"
+                  @click="reviewQueue"
+                />
+              </template>
               <q-btn flat no-caps label="Manage subscriptions" to="/subscriptions" />
             </div>
           </q-card-section>
@@ -856,6 +892,7 @@ export default {
       paymentMode: 'recurring',
       accepted: false,
       queued: false,
+      queueItem: null,
       granted: false,
       checking: false,
       pollError: '',
@@ -960,6 +997,17 @@ export default {
       } catch {
         return ''
       }
+    },
+    paymentQueueMeta () {
+      if (!this.queueItem) return null
+      const index = this.$hiveStore.queue.indexOf(this.queueItem)
+      return index >= 0 ? this.$hiveStore.queueMeta[index] : null
+    },
+    paymentQueueStatus () {
+      return this.paymentQueueMeta ? String(this.paymentQueueMeta.status || '') : ''
+    },
+    paymentQueueError () {
+      return this.paymentQueueMeta ? String(this.paymentQueueMeta.error || '') : ''
     }
   },
   watch: {
@@ -968,8 +1016,19 @@ export default {
       this.readerKey = null
       this.paidRkt = ''
       this.queued = false
+      this.queueItem = null
       this.granted = false
       this.checkMembership()
+    },
+    paymentQueueStatus (value) {
+      if (value === 'sent') {
+        this.pollError = ''
+        return
+      }
+      if (value === 'failed') {
+        this.stopPolling()
+        this.pollError = this.paymentQueueError || 'The payment was not signed.'
+      }
     }
   },
   created () {
@@ -1162,9 +1221,19 @@ export default {
       // wait for a grant that was never requested.
       this.paidRkt = paidRkt
       this.operation = result.operation
-      this.$hiveStore.addToQueue([this.loggedInUser, 'active', result.operation])
+      this.queueItem = this.$hiveStore.addToQueue([this.loggedInUser, 'active', result.operation])
       this.queued = true
       this.startPolling()
+    },
+    async retryPayment () {
+      if (!this.queueItem) return
+      this.stopPolling()
+      this.$hiveStore.removeFromQueue(this.queueItem)
+      this.queueItem = null
+      this.queued = false
+      this.granted = false
+      this.pollError = ''
+      await this.pay()
     },
     startPolling () {
       this.stopPolling()
