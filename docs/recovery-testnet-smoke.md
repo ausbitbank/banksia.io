@@ -71,10 +71,12 @@ authority and the smoke will fail for the wrong reason.
    **Complete recovery**. Use the new owner authority and the recent owner
    authority from step 2.
 2. Press **Prepare offline packet**. Record the digest and expiry.
-3. Move the downloaded packet to the offline machine and run:
+3. Move the downloaded packet to the offline machine. Download the signer
+   script from the same panel (or from
+   `scripts/offline-owner-sign.mjs`), install Node 20+ and `hive-tx`, then run:
 
    ```bash
-   node scripts/offline-owner-sign.mjs alice-test-owner-signing-packet.json signed.json
+   node offline-owner-sign.mjs alice-test-owner-signing-packet.json signed.json
    ```
 
    Sign once with the **new owner key** and repeat the packet/signature step for

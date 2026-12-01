@@ -28,6 +28,11 @@ workstream without adding owner-key custody to the live origin:
 - The exported packet contains the public transaction, the chain id, the exact
   32-byte signing digest, the pre-broadcast transaction id, the expected public
   owner keys and step-by-step instructions.
+- The panel shows the exact steps in the page, a copyable run command, a
+  "Download signer script" button that exports the deployed
+  `scripts/offline-owner-sign.mjs` (bundled via Vite `?raw`, so it is the same
+  reviewed source as the repository) and a direct GitHub source link. A user who
+  only has the website does not need to find or clone the repository.
 - `scripts/offline-owner-sign.mjs` runs on an offline machine, reads the WIF
   without echo (or from a deliberate `BANKSIA_OWNER_WIF`), signs the digest and
   refuses a key outside the packet's prepared authority. It never touches the

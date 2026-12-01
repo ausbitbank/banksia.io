@@ -62,9 +62,42 @@
             <q-btn no-caps dense outline color="primary" icon="content_copy" label="Copy packet" @click="copyPacket" />
             <q-btn no-caps dense outline color="primary" icon="download" label="Download packet + instructions" @click="downloadPacket" />
           </div>
-          <p class="offline-signer__hint">
-            On the offline machine run <code>node scripts/offline-owner-sign.mjs &lt;packet.json&gt;</code>. The script prompts for the owner WIF without echo and never uses the network.
-          </p>
+
+          <ol class="offline-signer__steps">
+            <li>
+              On the offline machine, install Node 20+ and the only dependency:
+              <code>npm install hive-tx</code>
+            </li>
+            <li>
+              Download the signer script below and put it in the same folder as the packet.
+              You do not need to clone the repository.
+            </li>
+            <li>
+              Run:
+              <code>{{ signerCommand }}</code>
+            </li>
+            <li>
+              Type the owner WIF when prompted. It is hidden, never written to disk and never sent anywhere.
+            </li>
+            <li>
+              Move <code>signed-transaction.json</code> back to this machine and paste it below.
+            </li>
+          </ol>
+
+          <div class="offline-signer__actions">
+            <q-btn no-caps outline color="primary" icon="download" label="Download signer script" @click="downloadSigner" />
+            <q-btn no-caps flat color="primary" icon="content_copy" label="Copy run command" @click="copyCommand" />
+            <q-btn
+              no-caps
+              flat
+              color="primary"
+              icon="open_in_new"
+              label="Signer source on GitHub"
+              href="https://github.com/ausbitbank/banksia.io/blob/master/scripts/offline-owner-sign.mjs"
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+          </div>
         </div>
 
         <div class="offline-signer__paste">
@@ -149,6 +182,7 @@ import {
 import { normalizeAuthority } from 'src/services/authority'
 import { apiBroadcastTransaction, apiGetGlobalProps, apiGetTransaction } from 'src/services/api'
 import { verifyOperationInTransaction } from 'src/services/ownerOperationVerification'
+import signerScript from '../../../scripts/offline-owner-sign.mjs?raw'
 
 const TTL_OPTIONS = [
   { label: '15 minutes', value: 15 * 60 * 1000 },
@@ -225,6 +259,12 @@ export default {
     },
     minimumSignatures () {
       return this.isCompleteRecovery ? 2 : 1
+    },
+    packetFilename () {
+      return (this.packet?.account || this.account?.name || 'account') + '-owner-signing-packet.json'
+    },
+    signerCommand () {
+      return 'node offline-owner-sign.mjs ' + this.packetFilename
     },
     expectedKeyWeights () {
       const weights = {}
@@ -364,9 +404,24 @@ export default {
         ...this.packet,
         instructions: offlineSigningInstructions(this.packet)
       }
-      const name = this.packet.account + '-owner-signing-packet.json'
-      const status = exportFile(name, JSON.stringify(payload, null, 2), 'application/json')
+      const status = exportFile(this.packetFilename, JSON.stringify(payload, null, 2), 'application/json')
       if (status !== true) this.$q.notify({ type: 'negative', message: 'The browser could not download the packet.' })
+    },
+    downloadSigner () {
+      const status = exportFile('offline-owner-sign.mjs', signerScript, 'text/plain')
+      if (status !== true) {
+        this.$q.notify({ type: 'negative', message: 'The browser could not download the signer script.' })
+        return
+      }
+      this.$q.notify({
+        type: 'positive',
+        message: 'Signer script downloaded.',
+        caption: 'Install Node 20+ and run npm install hive-tx on the offline machine.'
+      })
+    },
+    copyCommand () {
+      copyToClipboard(this.signerCommand)
+      this.$q.notify({ type: 'positive', message: 'Run command copied.' })
     }
   }
 }
@@ -497,6 +552,30 @@ export default {
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.55rem;
+}
+
+.offline-signer__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+}
+
+.offline-signer__steps code {
+  display: inline-block;
+  margin-top: 0.1rem;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-shadow) 20%, transparent);
+  color: var(--c-text-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-2xs);
+  overflow-wrap: anywhere;
 }
 
 .offline-signer__paste {

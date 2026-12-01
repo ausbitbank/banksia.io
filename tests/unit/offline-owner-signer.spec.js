@@ -76,7 +76,9 @@ describe('offline owner signing packets', () => {
     expect(text).toContain('Digest: ' + DIGEST)
     expect(text).toContain('Never paste it into a website')
     expect(text.toLowerCase()).not.toContain('5k')
-    expect(text).toContain('scripts/offline-owner-sign.mjs')
+    expect(text).toContain('offline-owner-sign.mjs')
+    expect(text).toContain('npm install hive-tx')
+    expect(text).toContain('github.com/ausbitbank/banksia.io')
   })
 
   it('accepts signatures in the shapes a signer may produce', () => {

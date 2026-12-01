@@ -37,6 +37,14 @@ test.describe('account recovery and key safety', () => {
     await expect(panel.locator('.offline-signer__digest code')).toHaveText(/^[0-9a-f]{64}$/)
     await expect(panel.getByText('Ref block')).toBeVisible()
     await expect(panel.getByText(/Do not paste an owner private key/)).toBeVisible()
+    await expect(panel.getByText('npm install hive-tx')).toBeVisible()
+    await expect(panel.getByRole('link', { name: 'Signer source on GitHub' })).toHaveAttribute('href', /offline-owner-sign\.mjs/)
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('button', { name: 'Download signer script' }).click()
+    ])
+    expect(download.suggestedFilename()).toBe('offline-owner-sign.mjs')
   })
 
   test('builds and validates a 2-of-3 owner template', async ({ page }) => {
