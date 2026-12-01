@@ -34,8 +34,18 @@ export const BULLETIN_MAX_BYTES = 60000
 export const BULLETIN_V2_VERSION = 2
 export const BULLETIN_SHARD_TARGET = 200
 export const BULLETIN_SHARD_MIN = 8
-export const BULLETIN_SHARD_MAX = 1024
-export const BULLETIN_SHARD_COUNTS = Object.freeze([8, 16, 32, 64, 128, 256, 512, 1024])
+// 512 shards keeps the signed manifest (~34 KB with a 10-year keyring) and
+// every shard under the 60 KB comment budget. 1024 shard hashes alone would
+// consume most of the manifest budget before the keyring is added.
+export const BULLETIN_SHARD_MAX = 512
+export const BULLETIN_SHARD_COUNTS = Object.freeze([8, 16, 32, 64, 128, 256, 512])
+// Legacy plots a reader with the first hex byte, which can only fill 256
+// shards. Above that the index uses the first 32 bits, so every shard is
+// reachable. The manifest carries `shardAlg: 2` only when the wide index is
+// used; older manifests keep the legacy plot.
+export const BULLETIN_SHARD_ALG_LEGACY = 1
+export const BULLETIN_SHARD_ALG_WIDE = 2
+export const BULLETIN_SHARD_ALG_WIDE_FROM = 256
 export const READER_REGISTRY_ID = 'banksia.vault.reader_key'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -121,11 +131,19 @@ export function epochExpires (epoch) {
   return Number.isInteger(value) && value > 0 ? new Date(value * 1000).toISOString() : ''
 }
 
-/** Deterministic shard for a reader key thumbprint. */
-export function shardIndexForRkt (rkt, shardCount) {
+/**
+ * Deterministic shard for a reader key thumbprint.
+ *
+ * `shardAlg` 2 reads the first 32 bits so shard counts above 256 are fully
+ * addressable. Legacy manifests (no `shardAlg`) use the first byte, which is
+ * kept for backward compatibility.
+ */
+export function shardIndexForRkt (rkt, shardCount, shardAlg = BULLETIN_SHARD_ALG_LEGACY) {
   const count = Math.trunc(Number(shardCount))
   if (!Number.isInteger(count) || count < 1) return -1
-  const first = parseInt(String(rkt || '').slice(0, 2), 16)
+  const hex = String(rkt || '')
+  const width = Number(shardAlg) === BULLETIN_SHARD_ALG_WIDE ? 8 : 2
+  const first = parseInt(hex.slice(0, width), 16)
   if (!Number.isFinite(first)) return -1
   return first % count
 }
@@ -216,15 +234,19 @@ export async function shardHash (shard) {
  * permlink. Changed or new shards get revision `previous + 1` (or 1) and a fresh
  * content hash. The caller publishes only `changed` shards plus the manifest.
  */
-export async function planShardUpdates ({ blog, period, shardCount, entries, existingShards = [] } = {}) {
+export async function planShardUpdates ({ blog, period, shardCount, entries, existingShards = [], shardAlg } = {}) {
   const owner = normalizeAccount(blog)
   if (!isValidHiveAccountName(owner) || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(String(period || ''))) {
     throw codedError('BULLETIN_BAD_BLOG', 'A valid blog and period are required for shards.')
   }
   const count = Math.trunc(Number(shardCount))
   if (!BULLETIN_SHARD_COUNTS.includes(count)) {
-    throw codedError('BULLETIN_BAD_SHARDS', 'The shard count must be a power of two between 8 and 1024.')
+    throw codedError('BULLETIN_BAD_SHARDS', 'The shard count must be a power of two between 8 and 512.')
   }
+  const wide = shardAlg === undefined
+    ? count > BULLETIN_SHARD_ALG_WIDE_FROM
+    : Number(shardAlg) === BULLETIN_SHARD_ALG_WIDE
+  const alg = wide ? BULLETIN_SHARD_ALG_WIDE : BULLETIN_SHARD_ALG_LEGACY
   const existingByIndex = new Map()
   for (const shard of Array.isArray(existingShards) ? existingShards : []) {
     if (shard && Number.isInteger(shard.index) && shard.index >= 0 && shard.index < count) {
@@ -237,7 +259,7 @@ export async function planShardUpdates ({ blog, period, shardCount, entries, exi
     const rkt = Array.isArray(entry) ? expandRkt(entry[0]) : (entry && entry.rkt)
     const tuple = Array.isArray(entry) && (entry.length === 5 || entry.length === 6) ? entry : compactShardEntry(entry)
     if (!tuple || !rkt) throw codedError('BULLETIN_BAD_SHARDS', 'A compact shard entry could not be built.')
-    const index = shardIndexForRkt(rkt, count)
+    const index = shardIndexForRkt(rkt, count, alg)
     if (index < 0) throw codedError('BULLETIN_BAD_SHARDS', 'A reader key could not be assigned to a shard.')
     const list = grouped.get(index) || []
     list.push(tuple)
@@ -270,7 +292,7 @@ export async function planShardUpdates ({ blog, period, shardCount, entries, exi
     descriptors.push([index, rev, hash])
     shards.push({ index, rev, hash, permlink, entries: tuples, object: shard, changed: true })
   }
-  return { shards, descriptors }
+  return { shards, descriptors, shardAlg: alg }
 }
 
 /** Parse `json_metadata.banksia_vault_shard` without inventing fields. */
@@ -668,7 +690,8 @@ export async function buildVaultShardedBulletin ({
   delegation = null,
   signAdapter,
   compact = true,
-  ringId = ''
+  ringId = '',
+  shardAlg
 } = {}) {
   const owner = normalizeAccount(blog)
   if (!isValidHiveAccountName(owner)) throw codedError('BULLETIN_BAD_BLOG', 'A valid blog account is required.')
@@ -678,8 +701,11 @@ export async function buildVaultShardedBulletin ({
   if (!isPlainObject(keyring)) throw codedError('BULLETIN_BAD_KEYRING', 'The keyring must be an object.')
   const count = Math.trunc(Number(shardCount))
   if (!BULLETIN_SHARD_COUNTS.includes(count)) {
-    throw codedError('BULLETIN_BAD_SHARDS', 'The shard count must be a power of two between 8 and 1024.')
+    throw codedError('BULLETIN_BAD_SHARDS', 'The shard count must be a power of two between 8 and 512.')
   }
+  const alg = shardAlg === undefined
+    ? (count > BULLETIN_SHARD_ALG_WIDE_FROM ? BULLETIN_SHARD_ALG_WIDE : BULLETIN_SHARD_ALG_LEGACY)
+    : (Number(shardAlg) === BULLETIN_SHARD_ALG_WIDE ? BULLETIN_SHARD_ALG_WIDE : BULLETIN_SHARD_ALG_LEGACY)
   const signingAccount = normalizeAccount(signer || owner)
   if (!isValidHiveAccountName(signingAccount)) throw codedError('BULLETIN_BAD_SIGNER', 'The bulletin signer is invalid.')
   const descriptors = (Array.isArray(shards) ? shards : []).map(descriptor => {
@@ -710,6 +736,7 @@ export async function buildVaultShardedBulletin ({
     keyring: sealed,
     shardCount: count,
     shards: descriptors,
+    ...(alg === BULLETIN_SHARD_ALG_WIDE ? { shardAlg: BULLETIN_SHARD_ALG_WIDE } : {}),
     signer: signingAccount,
     ...(ringId ? { ringId: String(ringId) } : {}),
     ...(delegation ? { delegation } : {})

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BULLETIN_MAX_BYTES,
   BULLETIN_MAX_ENTRIES,
+  BULLETIN_SHARD_ALG_LEGACY,
+  BULLETIN_SHARD_ALG_WIDE,
   BULLETIN_WARN_ENTRIES,
   buildBulletinEntries,
   buildReaderRegistry,
@@ -20,9 +23,11 @@ import {
   planShardUpdates,
   readerRegistryOperation,
   shardCountForEntries,
+  shardIndexForRkt,
   subscriberRows
 } from '../../src/services/vaultBulletin'
 import {
+  base64UrlEncode,
   generateReaderKeyPair,
   openKeyring,
   randomKey,
@@ -42,6 +47,19 @@ const BLOG = 'alice'
 const PERIOD = '2026-11'
 const NOW = Date.parse('2026-11-21T00:00:00Z')
 const SUB = 'abcdefghijklmnop'
+
+function syntheticTuples (count) {
+  return Array.from({ length: count }, (_, i) => {
+    const bytes = new Uint8Array(8)
+    // The first byte varies for the legacy plot; the low bits of the 32-bit
+    // big-endian plot vary for the wide plot.
+    bytes[0] = i & 0xff
+    bytes[1] = (i >> 16) & 0xff
+    bytes[2] = (i >> 8) & 0xff
+    bytes[3] = i & 0xff
+    return [base64UrlEncode(bytes), 'A'.repeat(87), 'A'.repeat(16), 'A'.repeat(64), 1790000000]
+  })
+}
 
 const PRODUCT_POST = {
   author: BLOG,
@@ -369,6 +387,96 @@ describe('vault bulletin construction', () => {
     })
     expect(moved.shards.some(shard => shard.changed === false)).toBe(true)
     expect(moved.shards.filter(shard => shard.changed).length).toBeGreaterThan(0)
+  })
+
+  it('chooses power-of-two shard counts across the supported member range', () => {
+    expect(shardCountForEntries(1)).toBe(8)
+    expect(shardCountForEntries(1_600)).toBe(8)
+    expect(shardCountForEntries(1_601)).toBe(16)
+    expect(shardCountForEntries(10_000)).toBe(64)
+    expect(shardCountForEntries(102_400)).toBe(512)
+    expect(shardCountForEntries(102_401)).toBe(512)
+    expect(shardCountForEntries(300_000)).toBe(512)
+  })
+
+  it('plots readers across every shard above 256', () => {
+    const rkts = Array.from({ length: 4096 }, (_, i) => [
+      i & 0xff,
+      (i >> 16) & 0xff,
+      (i >> 8) & 0xff,
+      i & 0xff,
+      0, 0, 0, 0
+    ].map(byte => byte.toString(16).padStart(2, '0')).join(''))
+    const legacy = new Set(rkts.map(rkt => shardIndexForRkt(rkt, 512, BULLETIN_SHARD_ALG_LEGACY)))
+    const wide = new Set(rkts.map(rkt => shardIndexForRkt(rkt, 512, BULLETIN_SHARD_ALG_WIDE)))
+    expect(legacy.size).toBe(256)
+    expect(wide.size).toBe(512)
+  })
+
+  it('plans 10,000 grants into shards that fit the comment budget', async () => {
+    const entries = syntheticTuples(10_000)
+    const shardCount = shardCountForEntries(entries.length)
+    const plan = await planShardUpdates({ blog: BLOG, period: PERIOD, shardCount, entries })
+
+    expect(shardCount).toBe(64)
+    expect(plan.shardAlg).toBe(BULLETIN_SHARD_ALG_LEGACY)
+    expect(plan.shards).toHaveLength(64)
+    for (const shard of plan.shards) {
+      expect(shard.entries.length).toBeLessThanOrEqual(200)
+      const bytes = new TextEncoder().encode(JSON.stringify({
+        app: 'banksia.io',
+        banksia_vault_shard: shard.object
+      })).length
+      expect(bytes).toBeLessThan(BULLETIN_MAX_BYTES)
+    }
+  })
+
+  it('plans 60,000 grants across 512 wide-indexed shards', async () => {
+    const entries = syntheticTuples(60_000)
+    const shardCount = shardCountForEntries(entries.length)
+    const plan = await planShardUpdates({ blog: BLOG, period: PERIOD, shardCount, entries })
+
+    expect(shardCount).toBe(512)
+    expect(plan.shardAlg).toBe(BULLETIN_SHARD_ALG_WIDE)
+    expect(plan.shards).toHaveLength(512)
+    const counts = plan.shards.map(shard => shard.entries.length)
+    expect(Math.max(...counts)).toBeLessThanOrEqual(200)
+    expect(Math.min(...counts)).toBeGreaterThan(50)
+    for (const shard of plan.shards) {
+      const bytes = new TextEncoder().encode(JSON.stringify({
+        app: 'banksia.io',
+        banksia_vault_shard: shard.object
+      })).length
+      expect(bytes).toBeLessThan(BULLETIN_MAX_BYTES)
+    }
+  })
+
+  it('keeps the 512-shard manifest inside the budget with a mature keyring', async () => {
+    const count = 512
+    const shards = Array.from({ length: count }, (_, i) => [i, 1, 'A'.repeat(43)])
+    const keyring = {}
+    for (let i = 0; i < 120; i++) {
+      keyring['2026-' + String((i % 12) + 1).padStart(2, '0') + '-' + i] = await randomKey()
+    }
+    const manifest = await buildVaultShardedBulletin({
+      blog: BLOG,
+      period: PERIOD,
+      seq: 1,
+      keyring,
+      ringKey: await randomKey(),
+      shardCount: count,
+      shards,
+      shardAlg: BULLETIN_SHARD_ALG_WIDE,
+      signer: BLOG,
+      issued: '2026-11-21T00:00:00Z',
+      signAdapter: { sign: async () => 'S'.repeat(86) }
+    })
+    expect(manifest.shards).toHaveLength(count)
+    expect(manifest.shardAlg).toBe(BULLETIN_SHARD_ALG_WIDE)
+    const size = bulletinSize(manifest)
+    expect(size).toBeLessThan(BULLETIN_MAX_BYTES)
+    // Headroom for future archive keyring growth, not just today's fit.
+    expect(size).toBeLessThan(45000)
   })
 
   it('signs and parses a v2 sharded manifest', async () => {

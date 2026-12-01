@@ -29,6 +29,7 @@ const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const THUMBPRINT_RE = /^[0-9a-f]{16}$/
 const BULLETIN_PERMLINK_RE = /^vault-(\d{4}-\d{2})-(\d+)(?:-\d+)?$/
+// 1024 stays accepted for manifests published before the 512-shard cap.
 const SHARD_COUNTS = new Set([8, 16, 32, 64, 128, 256, 512, 1024])
 
 function isPlainObject (value) {
@@ -314,6 +315,7 @@ export function parseBulletin (jsonMetadata) {
     const keyring = normalizeKeyring(raw.keyring)
     if (!keyring) return null
     if (raw.ringId !== undefined && (typeof raw.ringId !== 'string' || !raw.ringId)) return null
+    if (raw.shardAlg !== undefined && raw.shardAlg !== 1 && raw.shardAlg !== 2) return null
 
     if (raw.v === 2) {
       const shardCount = Number(raw.shardCount)

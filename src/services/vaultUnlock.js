@@ -29,6 +29,8 @@ import {
 } from './vaultGrant'
 import { MAX_PARTS, decryptVaultParts } from './vaultPayload'
 import {
+  BULLETIN_SHARD_ALG_LEGACY,
+  BULLETIN_SHARD_ALG_WIDE,
   expandShardEntry,
   parseShard,
   shardHash,
@@ -635,8 +637,11 @@ export async function loadBulletinEntries ({
   const rkts = Array.isArray(readerRkts) && readerRkts.length
     ? readerRkts
     : (readerRkt ? [readerRkt] : [])
+  const shardAlg = Number(bulletin.shardAlg) === BULLETIN_SHARD_ALG_WIDE
+    ? BULLETIN_SHARD_ALG_WIDE
+    : BULLETIN_SHARD_ALG_LEGACY
   const indexes = new Set(
-    rkts.map(rkt => shardIndexForRkt(rkt, count)).filter(index => index >= 0)
+    rkts.map(rkt => shardIndexForRkt(rkt, count, shardAlg)).filter(index => index >= 0)
   )
   const wanted = all
     ? bulletin.shards

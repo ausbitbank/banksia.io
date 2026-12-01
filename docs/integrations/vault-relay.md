@@ -157,7 +157,7 @@ other on these points.
 | Custom container | Provider listing; portal reads `blog.vault.container` | Token, inbox request and relay config preserve it |
 | Status metadata | `posting_json_metadata["banksia.io"].vault_relay` v1 | `src/status.ts` publishes the same shape |
 | Certificate | 365-day default, revocable; signing payload `banksia.vault.delegation.v1\|…` | Accepts any valid window; repo recommends 90 days for a smaller blast radius |
-| Delegated bulletin | v1/v2 payload, `keyringHash`, `certHash`, exact delegate key | `src/bulletin.ts` uses the same payload and shard tuple |
+| Delegated bulletin | v1/v2 payload, `keyringHash`, `certHash`, exact delegate key, `shardAlg: 2` above 256 shards | `src/bulletin.ts` uses the same payload, shard tuple and wide index |
 | Stale bundle | Lazy rotation uploads the current `ringKid` | `allowStaleBundle` keeps an approved bundle across a month boundary |
 
 The relay repository recommends a 90-day certificate. Banksia issues 365 days by

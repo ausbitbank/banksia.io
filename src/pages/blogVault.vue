@@ -372,8 +372,19 @@
                     subscriber{{ rows.length === 1 ? '' : 's'}} · {{ selected.length }} selected
                   </p>
                   <p v-if="historyTruncated" class="vault-error" role="alert">
-                    Scanned {{ historyScanned }} history rows and hit the page cap. Older payments may be missing; use a HAF index for very high-volume accounts.
+                    Scanned {{ historyScanned }} history rows and hit the page cap. Older payments may be missing.
                   </p>
+                  <q-btn
+                    v-if="historyTruncated"
+                    flat
+                    dense
+                    no-caps
+                    color="primary"
+                    icon="history"
+                    label="Load older members"
+                    :loading="busy === 'history'"
+                    @click="loadOlderMembers"
+                  />
                 </div>
                 <q-btn
                   flat
@@ -435,7 +446,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="row in filteredRows" :key="row.readerKey + ':' + row.account">
+                    <tr v-for="row in visibleMemberRows" :key="row.readerKey + ':' + row.account">
                       <td>
                         <q-checkbox
                           v-model="selected"
@@ -529,7 +540,7 @@
                 </table>
               </div>
               <div v-if="!planError" class="vault-member-cards">
-                <q-card v-for="row in filteredRows" :key="'card:' + row.readerKey + ':' + row.account" flat bordered class="vault-member-card">
+                <q-card v-for="row in visibleMemberRows" :key="'card:' + row.readerKey + ':' + row.account" flat bordered class="vault-member-card">
                   <q-card-section>
                     <div class="vault-member-card__head">
                       <div>
@@ -611,6 +622,20 @@
                     No members match this search or filter.
                   </template>
                 </div>
+              </div>
+              <div v-if="hiddenMemberCount" class="vault-toolbar">
+                <p class="vault-muted vault-muted--flush">
+                  Showing {{ visibleMemberRows.length }} of {{ filteredRows.length }} members.
+                </p>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="primary"
+                  icon="expand_more"
+                  :label="'Show ' + nextMemberBatch + ' more'"
+                  @click="showMoreMembers"
+                />
               </div>
             </q-card-section>
           </q-card>
@@ -1103,7 +1128,7 @@
                 </div>
                 <p class="vault-muted vault-muted--small">
                   {{ payments.length }} verified {{ payments.length === 1 ? 'payment' : 'payments' }}
-                  from the latest 3,000 verified payments. The CSV is built in this browser.
+                  from the scanned payment history. The CSV is built in this browser.
                 </p>
                 <q-btn outline no-caps color="primary" label="Download payments CSV" :disable="!payments.length" @click="downloadCsv" />
               </template>
@@ -2181,12 +2206,14 @@ export default {
       historyTruncated: false,
       historyLoaded: false,
       historyCursor: 0,
+      historyOldestIndex: 0,
       lastPaymentCheckAt: 0,
       paymentChecking: false,
       autoIssueRunning: false,
       rows: [],
       memberQuery: '',
       memberFilter: 'all',
+      memberDisplayLimit: 100,
       invalidPayments: [],
       duplicatePayments: [],
       dismissals: { txids: [], before: '' },
@@ -2381,6 +2408,16 @@ export default {
         if (this.memberFilter === 'expired') return !row.active || row.grantStatus === 'expired'
         return true
       })
+    },
+    visibleMemberRows () {
+      const limit = Math.max(1, Number(this.memberDisplayLimit) || 100)
+      return this.filteredRows.slice(0, limit)
+    },
+    hiddenMemberCount () {
+      return Math.max(0, this.filteredRows.length - this.visibleMemberRows.length)
+    },
+    nextMemberBatch () {
+      return Math.min(100, this.hiddenMemberCount)
     },
     pendingCount () {
       return this.rows.filter(row => row.pending && !row.blocked).length
@@ -2690,6 +2727,12 @@ export default {
     },
     pendingCount (value) {
       if (value > 0) this.autoIssueTick()
+    },
+    memberQuery () {
+      this.memberDisplayLimit = 100
+    },
+    memberFilter () {
+      this.memberDisplayLimit = 100
     }
   },
   methods: {
@@ -2889,6 +2932,37 @@ export default {
         this.bulletinError = 'The bulletin container could not be loaded. Grants cannot be issued until it is available.'
       }
     },
+    /**
+     * Merge history rows by account-history index and keep both ends of the
+     * window. The same helper serves a fresh scan, an incremental refresh and
+     * the "load older members" continuation, so the cursor and oldest index
+     * cannot drift apart.
+     */
+    mergeHistoryRows (rows) {
+      const merged = new Map()
+      const record = row => {
+        const index = Number(Array.isArray(row) ? row[0] : NaN)
+        if (Number.isInteger(index)) merged.set(index, row)
+      }
+      for (const row of this.history) record(row)
+      for (const row of Array.isArray(rows) ? rows : []) record(row)
+      const history = [...merged.values()].sort((a, b) => {
+        const ai = Number(Array.isArray(a) ? a[0] : 0)
+        const bi = Number(Array.isArray(b) ? b[0] : 0)
+        return ai - bi
+      })
+      this.history = history
+      this.historyCursor = history.reduce((max, row) => {
+        const index = Number(Array.isArray(row) ? row[0] : 0)
+        return Number.isInteger(index) && index > max ? index : max
+      }, 0)
+      this.historyOldestIndex = history.reduce((min, row) => {
+        const index = Number(Array.isArray(row) ? row[0] : 0)
+        if (!Number.isInteger(index) || index <= 0) return min
+        return min === 0 || index < min ? index : min
+      }, 0)
+      return history
+    },
     async loadSubscribers () {
       if (!this.plan) {
         this.rows = []
@@ -2902,15 +2976,12 @@ export default {
           pages: 10,
           since: vaultHistorySince()
         })
-        const history = collected.rows
-        this.history = history
+        this.history = []
+        const history = this.mergeHistoryRows(collected.rows)
         this.historyLoaded = true
         this.historyScanned = collected.scanned
         this.historyTruncated = collected.truncated
-        this.historyCursor = history.reduce((max, row) => {
-          const index = Number(Array.isArray(row) ? row[0] : 0)
-          return Number.isInteger(index) && index > max ? index : max
-        }, 0)
+        this.memberDisplayLimit = 100
         this.lastPaymentCheckAt = Date.now()
         await this.rebuildRows(history, { withDevices: true, initial: true })
       } catch {
@@ -3023,25 +3094,7 @@ export default {
         this.lastPaymentCheckAt = Date.now()
         this.historyScanned += collected.scanned
         if (!collected.rows.length) return false
-        const merged = new Map()
-        for (const row of this.history) {
-          const index = Number(Array.isArray(row) ? row[0] : NaN)
-          if (Number.isInteger(index)) merged.set(index, row)
-        }
-        let cursor = this.historyCursor
-        for (const row of collected.rows) {
-          const index = Number(Array.isArray(row) ? row[0] : NaN)
-          if (!Number.isInteger(index) || index <= 0) continue
-          merged.set(index, row)
-          if (index > cursor) cursor = index
-        }
-        const history = [...merged.values()].sort((a, b) => {
-          const ai = Number(Array.isArray(a) ? a[0] : 0)
-          const bi = Number(Array.isArray(b) ? b[0] : 0)
-          return ai - bi
-        })
-        this.history = history
-        this.historyCursor = cursor
+        const history = this.mergeHistoryRows(collected.rows)
         await this.rebuildRows(history, { withDevices: true })
         return true
       } catch {
@@ -3050,6 +3103,42 @@ export default {
       } finally {
         this.paymentChecking = false
       }
+    },
+    /**
+     * Continue the account-history scan below the oldest row already held.
+     * This is ordinary read pagination: each press fetches up to 10 more pages
+     * and merges them, so a creator with more than the initial 10,000 rows can
+     * reach every active member instead of relying on a HAF index.
+     */
+    async loadOlderMembers () {
+      if (!this.plan || !this.accountName || this.busy) return
+      const oldest = Number(this.historyOldestIndex)
+      if (!Number.isInteger(oldest) || oldest <= 1) {
+        this.historyTruncated = false
+        return
+      }
+      this.busy = 'history'
+      try {
+        const collected = await collectAccountHistory({
+          account: this.accountName,
+          fetchPage: (name, options) => fetchAccountHistoryFiltered(name, { ...options, ...VAULT_HISTORY_FILTER }),
+          pages: 10,
+          since: vaultHistorySince(),
+          from: oldest - 1
+        })
+        this.historyScanned += collected.scanned
+        this.historyTruncated = collected.truncated
+        if (!collected.rows.length) return
+        const history = this.mergeHistoryRows(collected.rows)
+        await this.rebuildRows(history, { withDevices: true })
+      } catch {
+        this.actionError = 'Older subscriber history could not be loaded.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    showMoreMembers () {
+      this.memberDisplayLimit += 100
     },
     async attachDeviceKeys (rows) {
       const list = Array.isArray(rows) ? rows : []
@@ -3597,6 +3686,7 @@ export default {
         ringKey: this.vault.ringKey,
         shardCount,
         shards: plan.descriptors,
+        shardAlg: plan.shardAlg,
         signer: this.accountName,
         issued: new Date().toISOString(),
         ringId,

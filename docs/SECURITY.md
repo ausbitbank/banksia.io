@@ -345,10 +345,21 @@ sequence.
   in [`integrations/vault-relay.md`](integrations/vault-relay.md) adds
   certificate-gated delegated signing, but it is not required for the base
   paywall.
-- Grant issuance and the reader manager page backwards through account history
-  in 1,000-row pages up to 10 pages over a rolling window; the payment collector
-  caps at the most recent 3,000 rows. Older subscribers are not discovered until
-  an index is added.
+- Grant issuance and the reader manager scan account history in 1,000-row
+  pages over a 400-day window. The dashboard loads the newest 10 pages and
+  keeps every scanned payment; the *Load older members* action continues from
+  the oldest held row, 10 pages at a time, up to a 500-page safety cap per pass.
+  The payment collector no longer truncates at 3,000 rows. At extreme volume
+  (beyond the page cap) the `btracker_endpoints.get_recurrent_transfers` HAF
+  API is still the better source for active plans. The member table renders 100
+  rows at a time so a large list does not become a large DOM.
+- V2 shard count is capped at 512 and the signed manifest carries one hash per
+  shard. Above 256 shards the reader plot uses 32 bits of the `rkt` thumbprint
+  and the manifest sets `shardAlg: 2`; legacy manifests keep the first-byte
+  plot. With a 120-period keyring, a 512-shard manifest is ~34 KB and a
+  140,000-member plan leaves every shard under 56 KB, so both stay inside the
+  60 KB comment budget. The practical ceiling is ~140,000 members per blog;
+  above that a shard exceeds 60 KB and issuance fails closed.
 - Cancellation queues a zero-amount `recurrent_transfer` with the matching
   recipient, recurrence, memo and the plan's non-zero `pair_id` extension when
   one is available. This was verified live on 2026-11-27: the plan was removed

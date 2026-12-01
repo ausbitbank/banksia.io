@@ -28,6 +28,8 @@ describe('collectAccountHistory', () => {
     expect(result.scanned).toBe(8)
     expect(result.complete).toBe(true)
     expect(result.truncated).toBe(false)
+    expect(result.oldestIndex).toBe(897)
+    expect(result.newestIndex).toBe(904)
     expect(calls[0].from).toBe(-1)
     expect(calls[1].from).toBe(900)
   })
@@ -46,6 +48,42 @@ describe('collectAccountHistory', () => {
     })
     expect(result.rows.map(item => item[0])).toEqual([9, 10, 11])
     expect(result.pages).toBe(2)
+    expect(result.truncated).toBe(true)
+  })
+
+  it('continues below a known oldest index and reports the new oldest', async () => {
+    const calls = []
+    const result = await collectAccountHistory({
+      account: 'alice',
+      fetchPage: async (_account, options) => {
+        calls.push(options)
+        return [row(497), row(498), row(499), row(500)]
+      },
+      pages: 1,
+      limit: 5,
+      from: 500
+    })
+    expect(result.rows.map(item => item[0])).toEqual([497, 498, 499, 500])
+    expect(result.oldestIndex).toBe(497)
+    expect(result.newestIndex).toBe(500)
+    expect(result.complete).toBe(true)
+    expect(calls[0].from).toBe(500)
+  })
+
+  it('allows deep pagination beyond the old fifty-page cap', async () => {
+    let page = 0
+    const result = await collectAccountHistory({
+      account: 'alice',
+      fetchPage: async () => {
+        page += 1
+        return [row(100000 - page * 10), row(100000 - page * 10 + 1)]
+      },
+      pages: 60,
+      limit: 2,
+      since: 0
+    })
+    expect(result.pages).toBe(60)
+    expect(result.scanned).toBe(120)
     expect(result.truncated).toBe(true)
   })
 

@@ -7,6 +7,9 @@
 
 const DEFAULT_PAGE_LIMIT = 1000
 const DEFAULT_PAGES = 10
+// A safety valve, not a product limit: the scan still stops at `since`, the end
+// of history, or this cap. 500 pages is 500,000 rows per pass.
+const MAX_PAGES = 500
 
 /**
  * Hive operation bitmask for Vault payments and plans:
@@ -43,10 +46,12 @@ function rowTime (row) {
  *
  * `fetchPage(account, { from, limit, force })` must return rows shaped
  * `[index, { op, timestamp, trx_id }]`. `since` may be epoch ms, a Date or an
- * ISO string; older rows stop the scan. `pages` is the safety cap.
+ * ISO string; older rows stop the scan. `from` continues an older scan from a
+ * previous result's `oldestIndex` minus one. `pages` is the safety cap.
  *
  * @returns {Promise<{ rows: object[], pages: number, scanned: number,
- *   complete: boolean, truncated: boolean }>}
+ *   complete: boolean, truncated: boolean, oldestIndex: number|null,
+ *   newestIndex: number|null }>}
  */
 export async function collectAccountHistory ({
   account,
@@ -54,19 +59,21 @@ export async function collectAccountHistory ({
   pages = DEFAULT_PAGES,
   limit = DEFAULT_PAGE_LIMIT,
   since = 0,
+  from = -1,
   force = true
 } = {}) {
   const name = normalizeAccount(account)
-  const pageCount = Math.max(1, Math.min(50, Number(pages) || DEFAULT_PAGES))
+  const pageCount = Math.max(1, Math.min(MAX_PAGES, Number(pages) || DEFAULT_PAGES))
   const pageSize = Math.max(1, Math.min(1000, Number(limit) || DEFAULT_PAGE_LIMIT))
   const sinceMs = since instanceof Date
     ? since.getTime()
     : (typeof since === 'number' ? since : timestampMs(since))
   if (!name || typeof fetchPage !== 'function') {
-    return { rows: [], pages: 0, scanned: 0, complete: true, truncated: false }
+    return { rows: [], pages: 0, scanned: 0, complete: true, truncated: false, oldestIndex: null, newestIndex: null }
   }
 
-  let cursor = -1
+  const start = Number(from)
+  let cursor = Number.isFinite(start) ? Math.trunc(start) : -1
   let scanned = 0
   let usedPages = 0
   let complete = false
@@ -110,7 +117,9 @@ export async function collectAccountHistory ({
     pages: usedPages,
     scanned,
     complete,
-    truncated: !complete
+    truncated: !complete,
+    oldestIndex: rows.length ? rowIndex(rows[0]) : null,
+    newestIndex: rows.length ? rowIndex(rows[rows.length - 1]) : null
   }
 }
 

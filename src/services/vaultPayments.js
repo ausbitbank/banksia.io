@@ -612,12 +612,14 @@ function looksLikeVaultIntent (body, plan, author) {
  * history.
  *
  * Only the newest `limit` rows are kept, whatever order the caller passes (the
- * account-history collector returns oldest first). The selected rows are then
- * sorted newest first, deduplicated by txid, and split into payments,
- * subscribers (gifts excluded), gifts, duplicates and invalid rows. The
- * caller's array is never mutated.
+ * account-history collector returns oldest first). The default keeps every row
+ * the caller scanned: the scan is already bounded by its time window and page
+ * cap, and a second 3,000-row cap silently hid older active members. The
+ * selected rows are then sorted newest first, deduplicated by txid, and split
+ * into payments, subscribers (gifts excluded), gifts, duplicates and invalid
+ * rows. The caller's array is never mutated.
  */
-export function collectVaultPayments (history, plan, { now = Date.now(), limit = 3000 } = {}) {
+export function collectVaultPayments (history, plan, { now = Date.now(), limit = Number.POSITIVE_INFINITY } = {}) {
   const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const source = Array.isArray(history) ? history : []
   const author = normalizeAccount(plan && (plan.author || plan.recipient || plan.to))

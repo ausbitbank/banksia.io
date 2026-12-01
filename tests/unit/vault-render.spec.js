@@ -42,9 +42,15 @@ import { useVaultStore } from '../../src/stores/vault'
 import VaultLockedSection from '../../src/components/blog/VaultLockedSection.vue'
 import VaultPaywall from '../../src/components/blog/VaultPaywall.vue'
 import {
+  BULLETIN_SHARD_ALG_WIDE,
+  buildBulletinShard,
   buildVaultBulletinBundle,
   buildVaultShardedBulletin,
-  planShardUpdates
+  compactShardEntry,
+  planShardUpdates,
+  shardHash,
+  shardIndexForRkt,
+  shardPermlink
 } from '../../src/services/vaultBulletin'
 
 const BLOG = 'alice'
@@ -1099,5 +1105,47 @@ describe('sharded bulletins', () => {
       json_metadata: JSON.stringify({ banksia_vault_shard: target === permlink ? tampered : byPermlink.get(target) })
     })
     expect(await loadBulletinEntries({ bulletin: manifest, readerRkt: fixture.rkt, fetchPost: badFetch })).toBeNull()
+
+    // Wide-index manifests (shardAlg: 2) plot readers across more than 256
+    // shards; the reader must use the manifest's index, not the legacy byte.
+    const wideCount = 512
+    const wideIndex = shardIndexForRkt(fixture.rkt, wideCount, BULLETIN_SHARD_ALG_WIDE)
+    const wideShard = buildBulletinShard({
+      blog: fixture.blog,
+      period: PERIOD,
+      shard: wideIndex,
+      rev: 1,
+      entries: [compactShardEntry(fixture.entry)]
+    })
+    const wideDescriptors = Array.from({ length: wideCount }, (_, i) => [i, 1, 'A'.repeat(43)])
+    wideDescriptors[wideIndex] = [wideIndex, 1, await shardHash(wideShard)]
+    const wideManifest = await buildVaultShardedBulletin({
+      blog: fixture.blog,
+      period: PERIOD,
+      seq: 2,
+      keyring: fixture.keyring,
+      ringKey: fixture.ringKey,
+      shardCount: wideCount,
+      shards: wideDescriptors,
+      shardAlg: BULLETIN_SHARD_ALG_WIDE,
+      signer: fixture.blog,
+      issued: '2026-11-27T12:00:00Z',
+      signAdapter: { sign: async text => 'sig:' + text }
+    })
+    const widePermlink = shardPermlink(PERIOD, wideIndex, 1)
+    const wideFetch = async (author, permlink) => ({
+      author,
+      permlink,
+      json_metadata: JSON.stringify({
+        banksia_vault_shard: permlink === widePermlink ? wideShard : null
+      })
+    })
+    const wideLoaded = await loadBulletinEntries({
+      bulletin: wideManifest,
+      readerRkt: fixture.rkt,
+      fetchPost: wideFetch
+    })
+    expect(wideLoaded.shards).toHaveLength(1)
+    expect(wideLoaded.entries).toHaveLength(1)
   })
 })
