@@ -53,6 +53,31 @@ async function mockLiquidBalances (page) {
   }
 }
 
+/** The recipient typeahead reads live account suggestions; keep it deterministic. */
+async function mockRecipientLookup (page) {
+  for (const host of HIVE_API_HOSTS) {
+    await page.route(host + '/**', async route => {
+      let payload = {}
+      try { payload = route.request().postDataJSON() || {} } catch {}
+      if (payload.method !== 'condenser_api.lookup_accounts') return route.continue()
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result: ['alice'] })
+      })
+    })
+  }
+}
+
+async function chooseRecipient (page, dialog) {
+  const to = dialog.locator('.q-select input').first()
+  await to.fill('alice')
+  const option = page.locator('.q-menu').getByRole('option', { name: 'alice', exact: true })
+  await option.click()
+  await expect(to).toHaveValue('alice')
+}
+
 test.describe('action flows', () => {
   test('compose autosaves and restores a local draft', async ({ page }) => {
     test.setTimeout(120000)
@@ -974,6 +999,7 @@ test.describe('action flows', () => {
     test.setTimeout(120000)
     await loginAs(page)
     await mockLiquidBalances(page)
+    await mockRecipientLookup(page)
     await page.goto('/@ausbitbank/wallet')
     await waitForApp(page)
     const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
@@ -983,9 +1009,7 @@ test.describe('action flows', () => {
 
     const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
     await expect(dialog).toBeVisible()
-    const to = dialog.locator('.q-select input').first()
-    await to.fill('alice')
-    await to.press('Enter')
+    await chooseRecipient(page, dialog)
     await dialog.locator('.q-field', { hasText: 'Amount' }).locator('input').fill('0.001')
     await dialog.getByRole('button', { name: 'Send', exact: true }).click()
 
@@ -1000,6 +1024,7 @@ test.describe('action flows', () => {
       test.setTimeout(120000)
       await loginAs(page, 'ausbitbank', loginType)
       await mockLiquidBalances(page)
+      await mockRecipientLookup(page)
       await page.goto('/@ausbitbank/wallet')
       await waitForApp(page)
       const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
@@ -1009,9 +1034,7 @@ test.describe('action flows', () => {
 
       const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
       await expect(dialog).toBeVisible()
-      const to = dialog.locator('.q-select input').first()
-      await to.fill('alice')
-      await to.press('Enter')
+      await chooseRecipient(page, dialog)
       await dialog.locator('.q-field', { hasText: 'Amount' }).locator('input').fill('0.001')
 
       const memo = dialog.locator('.q-field', { hasText: 'Memo' }).locator('textarea')
