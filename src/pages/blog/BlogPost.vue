@@ -612,6 +612,12 @@ export default {
       this.vaultPlanError = ''
       this.publicBody = splitVaultBody(post.body, metadata.mode).publicBody
       this.vaultApexRequired = requiresApex()
+      // Show a neutral checking state instead of the join offer while the
+      // reader key and grant are resolved. A paying member should never see
+      // another "Join for …" button before their own access is checked.
+      if (this.readerAccount && !this.isPostOwner && !this.vaultApexRequired) {
+        this.vaultStateData = { status: 'checking', message: '' }
+      }
 
       const settings = readVaultSettings(this.blog.account).settings
       this.vaultSettings = settings
@@ -664,9 +670,20 @@ export default {
         return
       }
 
-      const existing = await store.readerKey(this.blogAccountName, this.readerAccount)
-      if (!existing) return
-      if (!mayAutoUnlock({ readerAccount: this.readerAccount, keyAccount: existing.account })) return
+      let existing
+      try {
+        existing = await store.readerKey(this.blogAccountName, this.readerAccount)
+      } catch {
+        existing = null
+      }
+      if (!existing) {
+        this.vaultStateData = { status: 'locked', message: '' }
+        return
+      }
+      if (!mayAutoUnlock({ readerAccount: this.readerAccount, keyAccount: existing.account })) {
+        this.vaultStateData = { status: 'locked', message: '' }
+        return
+      }
       if (requestId !== this.requestId) return
 
       this.vaultStateData = store.postState(this.blogAccountName, post.permlink)

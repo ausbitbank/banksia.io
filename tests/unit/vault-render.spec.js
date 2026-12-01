@@ -11,7 +11,8 @@ import {
   requiresApex,
   resolveBulletin,
   unlockWithGrant,
-  verifyBulletin
+  verifyBulletin,
+  vaultStatusMessage
 } from '../../src/services/vaultUnlock'
 import {
   buildBulletinSigningPayload,
@@ -579,6 +580,14 @@ describe('reader key lifecycle', { tags: ['slow'] }, () => {
   })
 })
 
+describe('pending membership copy', () => {
+  it('does not claim a payment arrived when only a reader key is present', () => {
+    const message = vaultStatusMessage('payment-pending')
+    expect(message).toMatch(/No active membership found/i)
+    expect(message).not.toMatch(/Payment received/i)
+  })
+})
+
 describe('auto-unlock policy', () => {
   it('requires a signed-in reader and a matching key owner', () => {
     expect(mayAutoUnlock({ readerAccount: '', keyAccount: 'bob' })).toBe(false)
@@ -841,6 +850,23 @@ describe('VaultLockedSection', () => {
 })
 
 describe('VaultPaywall', () => {
+  it('shows a neutral check instead of the join offer while membership resolves', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        status: 'checking',
+        readerAccount: 'bob'
+      }
+    })
+
+    expect(wrapper.text()).toContain('Checking your membership…')
+    expect(wrapper.text()).not.toContain('Join for')
+    expect(wrapper.text()).not.toContain('5.000 HBD')
+    expect(wrapper.findAll('button').length).toBe(0)
+  })
+
   it('shows the price, benefits and both real actions', () => {
     const wrapper = mount(VaultPaywall, {
       props: {

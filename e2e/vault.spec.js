@@ -691,6 +691,43 @@ test('a tampered ciphertext fails closed with a safe error', async ({ page }) =>
   expect(await page.content()).not.toContain(PREMIUM_TOKEN)
 })
 
+test('subscribe refuses to start a second membership for an existing member', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+  await page.goto('/about', { waitUntil: 'domcontentloaded' })
+
+  const reader = await seedReaderKey(page)
+  const { post } = await buildSignedBulletin(fixture, [reader], { expires: EXPIRES })
+  state.posts[BULLETIN_PERMLINK] = post
+  state.replies[CONTAINER] = [post]
+
+  await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: /already a member/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Manage membership' })).toBeVisible()
+})
+
+test('subscribe warns when the account already pays for the membership', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  state.recurrent.bob = [{
+    from: 'bob',
+    to: 'alice',
+    amount: '5.000 HBD',
+    recurrence: 730,
+    executions: 12,
+    memo: JSON.stringify({ product: 'alice/membership', quantity: 1 })
+  }]
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: /already have a recurring payment/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0)
+})
+
 test('subscribe queues exactly one active recurrent transfer with the public reader key', async ({ page }) => {
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)

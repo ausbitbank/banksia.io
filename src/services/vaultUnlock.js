@@ -700,7 +700,7 @@ export function vaultStatusMessage (code) {
       return 'Subscribe to read the rest of this post.'
     case 'payment-pending':
     case 'no-entry':
-      return 'Payment received — unlocking…'
+      return 'No active membership found on this device yet. If you just paid, access can take a minute.'
     case 'device-pending':
       return 'Waiting for the creator to grant this device.'
     case 'expired':

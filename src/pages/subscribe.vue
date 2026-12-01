@@ -86,9 +86,57 @@
           </q-card-section>
         </q-card>
 
-        <q-card v-if="!queued" flat bordered class="subscribe-card">
+        <q-card v-if="!queued && membershipChecking" flat bordered class="subscribe-card subscribe-status" aria-live="polite">
+          <q-card-section>
+            <h2 class="subscribe-subtitle">Checking your membership…</h2>
+            <p class="subscribe-muted">
+              If you already pay for this blog, we will show your access here. No
+              payment is needed while we check.
+            </p>
+          </q-card-section>
+        </q-card>
+
+        <q-card v-else-if="!queued && alreadyMember" flat bordered class="subscribe-card subscribe-status">
+          <q-card-section>
+            <h2 class="subscribe-subtitle">You’re already a member</h2>
+            <p class="subscribe-muted">
+              This device already holds access to @{{ plan.author }}’s members-only
+              posts<template v-if="alreadyMemberUntil"> until {{ alreadyMemberUntil }}</template>.
+              Paying again would start another subscription.
+            </p>
+            <div class="subscribe-actions">
+              <q-btn unelevated no-caps color="primary" label="Manage membership" to="/subscriptions" />
+              <q-btn flat no-caps label="Back to the blog" :to="'/@' + plan.author" />
+            </div>
+          </q-card-section>
+        </q-card>
+
+        <q-card v-else-if="!queued && openTransfer" flat bordered class="subscribe-card subscribe-status" role="status">
+          <q-card-section>
+            <h2 class="subscribe-subtitle">You already have a recurring payment</h2>
+            <p class="subscribe-muted">
+              This account already pays @{{ plan.author }} for this membership.
+              Access may still be waiting for the writer to issue it. Do not pay
+              again; check your subscriptions for the current status.
+            </p>
+            <div class="subscribe-actions">
+              <q-btn unelevated no-caps color="primary" label="Manage membership" to="/subscriptions" />
+              <q-btn flat no-caps label="Back to the blog" :to="'/@' + plan.author" />
+            </div>
+          </q-card-section>
+        </q-card>
+
+        <q-card v-if="!queued && !membershipChecking && !alreadyMember && !openTransfer" flat bordered class="subscribe-card">
           <q-card-section>
             <h2 class="subscribe-subtitle">Choose how to pay</h2>
+
+            <q-banner v-if="hasLocalKey" rounded class="subscribe-note subscribe-note--warning">
+              <template #avatar><q-icon name="key" /></template>
+              This device already has a membership key for @{{ plan.author }}. If
+              you have paid before, check
+              <router-link to="/subscriptions">your subscriptions</router-link>
+              instead of starting a second payment.
+            </q-banner>
 
             <div class="subscribe-modes" role="radiogroup" aria-labelledby="subscribe-mode-label">
               <p id="subscribe-mode-label" class="subscribe-label">Payment</p>
@@ -788,6 +836,10 @@ export default {
       productRef: '',
       returnTo: '',
       plan: null,
+      membershipChecking: false,
+      alreadyMember: null,
+      openTransfer: null,
+      hasLocalKey: false,
       readerKey: null,
       keyError: '',
       keyLoading: false,
@@ -884,21 +936,32 @@ export default {
       return Boolean(
         this.loggedInUser &&
         this.plan &&
-        this.readerKey &&
-        !this.keyLoading &&
-        (!this.readerKey.account || this.readerKey.account === this.loggedInUser) &&
         this.accepted &&
         !this.queued
       )
     },
     memoPreview () {
       return this.operation ? this.operation[1].memo : ''
+    },
+    alreadyMemberUntil () {
+      if (!this.alreadyMember || !this.alreadyMember.expires) return ''
+      const date = new Date(this.alreadyMember.expires)
+      if (!Number.isFinite(date.getTime())) return ''
+      try {
+        return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+      } catch {
+        return ''
+      }
     }
   },
   watch: {
     loggedInUser (value, previous) {
       if (value === previous || !this.plan) return
-      this.ensureKey()
+      this.readerKey = null
+      this.paidRkt = ''
+      this.queued = false
+      this.granted = false
+      this.checkMembership()
     }
   },
   created () {
@@ -947,11 +1010,69 @@ export default {
         }
         this.plan = result.plan
         this.syncQuery(parsed)
-        await this.ensureKey()
+        await this.checkMembership()
       } catch (error) {
         this.error = error && error.message ? error.message : 'The product could not be loaded.'
       } finally {
         this.loading = false
+      }
+    },
+    async checkMembership () {
+      this.membershipChecking = true
+      this.alreadyMember = null
+      this.openTransfer = null
+      this.hasLocalKey = false
+      const account = this.loggedInUser
+      const plan = this.plan
+      if (!account || !plan) {
+        this.membershipChecking = false
+        return
+      }
+      try {
+        const keyModule = await loadOptionalModule(READER_KEY_MODULES, '../services/vaultReaderKey.js')
+        const [existing, transfers] = await Promise.all([
+          keyModule && typeof keyModule.getReaderKey === 'function'
+            ? keyModule.getReaderKey(plan.author, account).catch(() => null)
+            : null,
+          hive.api.callAsync('condenser_api.find_recurrent_transfers', [account]).catch(() => [])
+        ])
+        if (account !== this.loggedInUser || !this.plan || this.plan.author !== plan.author) return
+        const list = Array.isArray(transfers)
+          ? transfers
+          : (transfers && Array.isArray(transfers.transfers) ? transfers.transfers : [])
+        this.openTransfer = list.find(row => {
+          if (!row || String(row.to || '').toLowerCase() !== plan.author.toLowerCase()) return false
+          const amount = Number(String(row.amount || '').trim().split(/\s+/)[0])
+          if (!Number.isFinite(amount) || amount <= 0) return false
+          // Only a recurring payment for this membership product is a duplicate.
+          let product = ''
+          try {
+            const memo = JSON.parse(String(row.memo || ''))
+            product = memo && typeof memo.product === 'string' ? memo.product : ''
+          } catch {
+            // Not a JSON purchase memo; a generic recurring payment is not a
+            // reason to block this membership.
+          }
+          return Boolean(plan.product) && product === plan.product
+        }) || null
+        if (!existing || !existing.rkt) return
+        this.hasLocalKey = true
+        this.readerKey = existing
+        const bulletin = await this.resolveViaUnlockModule()
+        if (!bulletin) return
+        const verified = await this.verifyViaUnlockModule(bulletin)
+        if (!verified) return
+        const merged = await this.entriesViaUnlockModule(bulletin, existing.rkt)
+        const entry = merged && Array.isArray(merged.entries)
+          ? merged.entries.find(item => item && item.rkt === existing.rkt)
+          : null
+        if (entry && Number.isFinite(Date.parse(entry.expires)) && Date.parse(entry.expires) > Date.now()) {
+          this.alreadyMember = { expires: entry.expires }
+        }
+      } catch {
+        // The check is advisory; the pay form stays available if a read fails.
+      } finally {
+        if (account === this.loggedInUser) this.membershipChecking = false
       }
     },
     async ensureKey () {
@@ -995,9 +1116,14 @@ export default {
       if (redirect) query.redirect = redirect
       this.$router.replace({ path: '/subscribe', query }).catch(() => {})
     },
-    pay () {
+    async pay () {
       this.operationError = ''
       if (!this.canSubscribe) return
+      if (!this.readerKey) await this.ensureKey()
+      if (!this.readerKey) {
+        this.operationError = this.keyError || 'A reader key could not be created on this device.'
+        return
+      }
       const readerKey = this.readerKey.publicKeyB64
       const paidRkt = this.readerKey.rkt
       const result = buildSubscribeOperation({

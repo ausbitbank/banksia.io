@@ -159,6 +159,8 @@
                   :plan="vaultPlan"
                   :blog="blogAccountName"
                   :reader-account="readerAccount"
+                  :owner="isPostOwner"
+                  :permlink="post ? post.permlink : ''"
                   @subscribe="onVaultSubscribe"
                   @use-device="onVaultUseDevice"
                   @restore="onVaultRestore"
@@ -1398,6 +1400,11 @@ export default {
     readerAccount () {
       return this.loggedInUser || ''
     },
+    isPostOwner () {
+      const reader = String(this.readerAccount || '').trim().toLowerCase()
+      const author = String(this.blogAccountName || '').trim().toLowerCase()
+      return Boolean(reader && author && reader === author)
+    },
     displayBody () {
       if (this.vaultMetadata) return this.publicBody
       return (this.post && this.post.body) || ''
@@ -1575,6 +1582,9 @@ export default {
       this.vaultPlanError = ''
       this.publicBody = splitVaultBody(post.body, metadata.mode).publicBody
       this.vaultApexRequired = requiresApex()
+      if (this.readerAccount && !this.isPostOwner && !this.vaultApexRequired) {
+        this.vaultStateData = { status: 'checking', message: '' }
+      }
 
       let account
       try {
@@ -1611,9 +1621,40 @@ export default {
 
       const store = useVaultStore()
       this.vaultStoreRef = store
-      const existing = await store.readerKey(post.author, this.readerAccount)
-      if (!existing) return
-      if (!mayAutoUnlock({ readerAccount: this.readerAccount, keyAccount: existing.account })) return
+      if (this.isPostOwner) {
+        const { getCreatorVault } = await import('src/services/vaultSession')
+        const vault = getCreatorVault(this.readerAccount)
+        if (!vault) {
+          this.vaultStateData = {
+            status: 'owner-locked',
+            message: 'Unlock your vault in the dashboard to preview the members-only section of your own post.'
+          }
+          return
+        }
+        await store.unlockAsOwner({
+          blog: this.blogAccountName,
+          permlink: post.permlink,
+          metadata,
+          vault
+        }).catch(() => {})
+        if (requestId !== this.vaultRequestId) return
+        this.vaultStateData = store.postState(post.author, post.permlink)
+        return
+      }
+      let existing
+      try {
+        existing = await store.readerKey(post.author, this.readerAccount)
+      } catch {
+        existing = null
+      }
+      if (!existing) {
+        this.vaultStateData = { status: 'locked', message: '' }
+        return
+      }
+      if (!mayAutoUnlock({ readerAccount: this.readerAccount, keyAccount: existing.account })) {
+        this.vaultStateData = { status: 'locked', message: '' }
+        return
+      }
 
       this.vaultStateData = store.postState(post.author, post.permlink)
       await store.unlockPost({

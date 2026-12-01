@@ -23,6 +23,14 @@
       <p class="banksia-locked__ended-body">{{ endedNote }}</p>
     </div>
 
+    <div v-if="status === 'checking'" class="banksia-locked__checking" role="status" aria-live="polite">
+      <p class="banksia-locked__checking-title">Checking your membership…</p>
+      <p class="banksia-locked__checking-body">
+        If you already subscribed, your access will appear here. No payment is needed.
+      </p>
+    </div>
+
+    <template v-if="status !== 'checking'">
     <div class="banksia-locked__offer">
       <p v-if="priceLabel" class="banksia-locked__price">
         <strong>{{ priceLabel }}</strong>
@@ -107,6 +115,7 @@
       <span aria-hidden="true">·</span>
       <span>Powered by Hive</span>
     </p>
+    </template>
   </section>
 </template>
 
@@ -360,6 +369,25 @@ export default {
   border: 1px solid var(--c-border);
   border-radius: calc(var(--skin-radius-card, 12px) - 4px);
   background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+}
+
+.banksia-locked__checking {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px solid var(--c-border);
+  border-radius: calc(var(--skin-radius-card, 12px) - 4px);
+  background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+}
+
+.banksia-locked__checking-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.banksia-locked__checking-body {
+  margin: 0.35rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
 }
 
 .banksia-locked__price {
