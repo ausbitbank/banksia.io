@@ -416,6 +416,10 @@ export function apiGetOpenOrders (account, options = {}) {
   return rpcRequest('condenser_api.get_open_orders', [account], options)
 }
 
+export function apiGetTransaction (trxId, options = {}) {
+  return rpcRequest('condenser_api.get_transaction', [String(trxId || '').trim()], options)
+}
+
 export function apiGetSavingsWithdrawFrom (account, options = {}) {
   return rpcRequest('condenser_api.get_savings_withdraw_from', [account], options)
 }

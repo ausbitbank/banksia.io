@@ -49,8 +49,10 @@ active.
 6. **Owner handoff** — builders for owner replacement, full key reset,
    recovery-account change and `recover_account`. The page validates
    satisfiable thresholds, duplicates, account names, self-delegation and
-   required memo key, shows the authority diff, and exports public JSON. It does
-   **not** request an owner private key or add an owner signing path.
+   required memo key, shows the authority diff, exports public JSON, and can
+   verify a pasted transaction id against the prepared operation after external
+   signing. It does **not** request an owner private key or add an owner signing
+   path.
 7. **Panic actions** — queue active-authority cancellations for power-down,
    recurring transfers, open orders, savings withdrawals and a voting proxy.
 8. **Trusted baseline** — a local SHA-256 fingerprint of the public
@@ -92,6 +94,7 @@ active.
 | --- | --- |
 | Recovery model | `src/services/accountRecovery.js` |
 | Owner builders | `src/services/recoveryOperations.js` |
+| Broadcast verification | `src/services/ownerOperationVerification.js` |
 | Public packet/link | `src/services/recoveryPacket.js` |
 | Fingerprint | `src/services/authorityFingerprint.js` |
 | Local baseline | `src/services/recoveryBaseline.js` |
@@ -122,7 +125,7 @@ active.
 ## Verification
 
 - `bun run lint` — clean, including the theme-token check.
-- `bun run test` — **302 files / 2,867 tests passed**, including the new
+- `bun run test` — **305 files / 2,884 tests passed**, including the new
   recovery model, owner builders, packet round-trip, baseline storage, key
   tools, fingerprint, queue authority and page-action suites.
 - `bun run build` — succeeded. The recovery route is a lazy chunk.

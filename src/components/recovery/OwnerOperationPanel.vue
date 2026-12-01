@@ -143,6 +143,29 @@
             Use Hive Keychain's Change Keys tool, @hive.recovery, `cli_wallet`, beem, or another tool you trust. Verify the operation JSON and the tool before signing.
           </div>
         </q-banner>
+
+        <div class="recovery-owner__verify">
+          <div class="recovery-owner__section-head">
+            <h3>Verify the broadcast</h3>
+            <span>After signing externally</span>
+          </div>
+          <p class="recovery-owner__hint">
+            Paste the transaction id returned by the signing tool. Banksia compares the chain transaction with the prepared operation.
+          </p>
+          <div class="recovery-owner__verify-row">
+            <q-input v-model.trim="txId" dense outlined label="Transaction ID" class="recovery-owner__verify-input" />
+            <q-btn no-caps outline color="primary" icon="fact_check" label="Verify transaction" :loading="verifyBusy" :disable="!txId || !operation" @click="verifyBroadcast" />
+          </div>
+          <p
+            v-if="verifyResult"
+            class="recovery-owner__verify-result"
+            :class="'recovery-owner__verify-result--' + verifyResult.state"
+            role="status"
+          >
+            {{ verifyResult.message }}
+            <router-link v-if="verifyResult.state === 'match' && txId" :to="'/tx/' + txId" class="recovery-owner__verify-link">Open transaction</router-link>
+          </p>
+        </div>
       </div>
 
       <p class="recovery-owner__note">
@@ -165,6 +188,8 @@ import {
   signatureSummary
 } from 'src/services/recoveryOperations'
 import { describeAuthority } from 'src/services/accountRecovery'
+import { apiGetTransaction } from 'src/services/api'
+import { verifyOperationInTransaction } from 'src/services/ownerOperationVerification'
 
 const MODES = [
   { id: 'owner', label: 'Replace owner' },
@@ -199,7 +224,10 @@ export default {
       },
       recentDraft: cloneAuthority(null),
       memoKey: '',
-      newRecoveryAccount: ''
+      newRecoveryAccount: '',
+      txId: '',
+      verifyBusy: false,
+      verifyResult: null
     }
   },
   computed: {
@@ -295,6 +323,9 @@ export default {
     }
   },
   watch: {
+    operationJson () {
+      this.verifyResult = null
+    },
     'account.name' () {
       this.resetDrafts()
       this.resetRecoveryOwner()
@@ -358,6 +389,42 @@ export default {
     copyOperation () {
       copyToClipboard(this.operationJson)
       this.$q.notify({ type: 'positive', message: 'Owner operation JSON copied.' })
+    },
+    async verifyBroadcast () {
+      this.verifyResult = null
+      const txId = String(this.txId || '').trim()
+      if (!txId) {
+        this.verifyResult = { state: 'error', message: 'Enter the transaction id first.' }
+        return
+      }
+      if (!this.operation) {
+        this.verifyResult = { state: 'error', message: 'Prepare a valid operation first.' }
+        return
+      }
+      this.verifyBusy = true
+      try {
+        const transaction = await apiGetTransaction(txId)
+        if (!transaction) {
+          this.verifyResult = { state: 'error', message: 'That transaction was not found on this node.' }
+          return
+        }
+        const result = verifyOperationInTransaction(this.operation, transaction)
+        this.verifyResult = {
+          state: result.match ? 'match' : 'mismatch',
+          count: result.count,
+          operationNames: result.operationNames,
+          message: result.match
+            ? 'This transaction contains the prepared owner operation.'
+            : 'This transaction does not contain the prepared owner operation.'
+        }
+      } catch (error) {
+        this.verifyResult = {
+          state: 'error',
+          message: error?.message || 'Could not read that transaction from the chain.'
+        }
+      } finally {
+        this.verifyBusy = false
+      }
     },
     downloadOperation () {
       const name = (this.account?.name || 'account') + '-' + this.mode + '-owner-operation.json'
@@ -550,5 +617,55 @@ export default {
 .recovery-owner__banner strong {
   display: block;
   color: var(--c-text);
+}
+
+.recovery-owner__verify {
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.recovery-owner__verify-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.recovery-owner__verify-input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.recovery-owner__verify-result {
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.recovery-owner__verify-result--match {
+  border: 1px solid color-mix(in srgb, var(--c-positive) 30%, transparent);
+  background: color-mix(in srgb, var(--c-positive) 5%, transparent);
+  color: var(--c-text-muted);
+}
+
+.recovery-owner__verify-result--mismatch,
+.recovery-owner__verify-result--error {
+  border: 1px solid color-mix(in srgb, var(--c-negative) 32%, transparent);
+  background: color-mix(in srgb, var(--c-negative) 5%, transparent);
+  color: var(--c-negative-soft);
+}
+
+.recovery-owner__verify-link {
+  margin-left: 0.35rem;
+  color: var(--c-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.recovery-owner__verify-link:hover {
+  text-decoration: underline;
 }
 </style>
