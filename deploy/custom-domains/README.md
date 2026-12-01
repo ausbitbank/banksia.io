@@ -9,11 +9,11 @@ surface. No Cloudflare for SaaS, no Workers and no per-hostname TLS fee.
 
 ```text
 customer DNS
-  CNAME blog.example.com -> domains.banksia.io (DNS-only A 185.130.44.77)
-  or A/AAAA example.com  -> 185.130.44.77
+  CNAME blog.example.com -> domains.banksia.io (DNS-only A $CUSTOM_DOMAIN_INGRESS_IPV4)
+  or A/AAAA example.com  -> $CUSTOM_DOMAIN_INGRESS_IPV4
               │
               ▼
-   HAProxy 185.130.44.77:443 (TLS passthrough; reads SNI)
+   HAProxy $CUSTOM_DOMAIN_INGRESS_IPV4:443 (TLS passthrough; reads SNI)
         ├── known host / *.banksia.io / no SNI ──► nginx 127.0.0.1:443
         │                                          (all existing certs/vhosts)
         └── any other SNI ───────────────────────► Caddy 127.0.0.1:8444
@@ -35,7 +35,7 @@ customer DNS
 nginx keeps terminating TLS for every existing host. Caddy only sees hostnames
 that are not in `known-hosts.txt` and are not under `.banksia.io`.
 
-**Listener placement.** HAProxy owns the public `185.130.44.77:443`. Every
+**Listener placement.** HAProxy owns the public `$CUSTOM_DOMAIN_INGRESS_IPV4:443`. Every
 existing nginx 443 server block moves to `127.0.0.1:443`; nginx keeps all
 certificates and behavior. Caddy binds `127.0.0.1:8444`. Port 80 stays with
 nginx; its default server redirects unknown hosts to HTTPS. hived/witness P2P
@@ -60,35 +60,41 @@ the HAProxy splitter.
    ```bash
    bun scripts/publish-custom-domain-product.mjs --one-time --status 2
    ```
-2. Install `haproxy` and Caddy on the host. Stop them before the cutover so
-   their package-default listeners cannot fight nginx:
+2. Install `haproxy` and Caddy on the host. Stop them before installing the
+   configs so their package-default listeners cannot fight nginx:
    ```bash
    sudo systemctl stop haproxy caddy 2>/dev/null || true
    ```
-   The cutover script installs the real configs and starts both.
-3. Configure the ingress IPv4 address and deploy the control plane:
+3. Load the operator values from `.env` for the commands below:
+   ```bash
+   set -a; . ./.env; set +a
+   ```
+   Install the splitter. Copy `known-hosts.example.txt` to `known-hosts.txt`
+   (gitignored) and replace the example hosts with the real inventory. Then:
+   ```bash
+   tmp="$(mktemp)"
+   sed "s/__PUBLIC_IP__/$CUSTOM_DOMAIN_INGRESS_IPV4/g" deploy/custom-domains/haproxy.cfg > "$tmp"
+   sudo install -m 644 "$tmp" /etc/haproxy/haproxy.cfg
+   rm -f "$tmp"
+   sudo install -m 644 deploy/custom-domains/known-hosts.txt /etc/haproxy/known-hosts.txt
+   sudo install -m 644 deploy/custom-domains/Caddyfile /etc/caddy/Caddyfile
+   sudo haproxy -c -f /etc/haproxy/haproxy.cfg
+   sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+   ```
+   Move every existing nginx `listen 443 ssl` to `listen 127.0.0.1:443 ssl` so
+   HAProxy owns the public port, then `sudo nginx -t && sudo systemctl reload
+   nginx`. Start the edge last with `sudo systemctl enable --now caddy haproxy`.
+4. Configure the ingress IPv4 address and deploy the control plane. Keep the
+   values in `.env` (see `.env.example`) so later runs do not need them inline:
    ```bash
    CUSTOM_DOMAIN_ADMIN_TOKEN="$(openssl rand -hex 32)" \
-   CUSTOM_DOMAIN_INGRESS_IPV4="185.130.44.77" \
+   CUSTOM_DOMAIN_INGRESS_IPV4="$CUSTOM_DOMAIN_INGRESS_IPV4" \
    ./scripts/deploy-custom-domains.sh
    ```
-4. Run the single-IP cutover from this checkout. Dry-run first:
-   ```bash
-   bash scripts/apply-single-ip-edge-remote.sh
-   ```
-   In a maintenance window:
-   ```bash
-   bash scripts/apply-single-ip-edge-remote.sh --apply
-   ```
-   The wrapper uploads the small config set and invokes the root script with
-   sudo. It backs up every changed file, migrates nginx 443 to loopback,
-   installs the HAProxy/Caddy configs, starts the new edge, runs a public health
-   check and rolls back automatically on failure. The generated rollback script
-   is printed at the end.
-5. Install the nginx vhosts **after** the cutover. The repo vhosts now listen on
+5. Install the nginx vhosts **after** the cutover. The repo vhosts listen on
    loopback; installing them before HAProxy would take 443 down:
    ```bash
-   bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply
+   bash scripts/apply-nginx-vhost-remote.sh --apply
    ```
 6. Mount the store into the metadata container by re-running:
    ```bash
@@ -97,9 +103,9 @@ the HAProxy splitter.
    It mounts `~/banksia-custom-domains/data` read-only at
    `/var/lib/banksia-custom-domains`.
 7. Make `domains.banksia.io` a **DNS-only** `A` record to
-   `185.130.44.77`. Do not leave it Cloudflare-proxied; customer CNAMEs resolve
-   to this record and HAProxy must receive the TLS connection. An explicit
-   DNS-only record overrides the proxied `*.banksia.io` wildcard.
+   `$CUSTOM_DOMAIN_INGRESS_IPV4`. Do not leave it Cloudflare-proxied; customer
+   CNAMEs resolve to this record and HAProxy must receive the TLS connection. An
+   explicit DNS-only record overrides the proxied `*.banksia.io` wildcard.
 8. Run `certbot renew --dry-run` after the switch.
 9. Verify:
    ```bash
@@ -112,13 +118,13 @@ Caddy uses `ops@banksia.io` for ACME and binds only `127.0.0.1:8444`. It uses
 TLS-ALPN-01 through HAProxy, so no port-80 binding is needed. Firewall 8444 to
 loopback/HAProxy; only HAProxy should be reachable on public 443.
 
-**Known-host maintenance.** `known-hosts.txt` must contain every existing
-hostname that should stay on nginx. Add new internal/site hostnames there before
-pointing DNS at this machine. Never add a customer domain. `*.banksia.io` is
-handled by the HAProxy suffix rule.
+**Known-host maintenance.** Copy `known-hosts.example.txt` to `known-hosts.txt`
+(gitignored) and keep every existing hostname that should stay on nginx in it.
+Add new internal/site hostnames there before pointing DNS at this machine. Never
+add a customer domain. `*.banksia.io` is handled by the HAProxy suffix rule.
 
 `Caddyfile` is the single-IP profile. `Caddyfile.direct` is the old dedicated-IP
-profile. `haproxy.cfg` and `known-hosts.txt` are the splitter.
+profile. `haproxy.cfg` and the local `known-hosts.txt` are the splitter.
 
 For local development run the source with Bun (it resolves the extensionless
 `src/` imports):

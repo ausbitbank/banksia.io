@@ -6,12 +6,28 @@
 # certbot/dns-cloudflare container. Install this script at ~/bin and run it from
 # the user crontab; it reloads nginx only when the certificate actually renews.
 #
-# The Cloudflare credentials file is the same one used by pc.ausbit.dev. It must
-# stay mode 600 and is mounted read-only into the container.
+# The Cloudflare credentials file must stay mode 600. Set
+# CLOUDFLARE_CREDENTIALS to its path, or use the default
+# ~/.config/banksia/cloudflare.ini.
+#
+# Optional host-local settings can live in a 600 env file so the path is not
+# baked into the repository or the crontab:
+#   ~/.config/banksia/certbot.env  ->  CLOUDFLARE_CREDENTIALS=/path/to/cloudflare.ini
 
 set -euo pipefail
 
-CREDENTIALS="${CLOUDFLARE_CREDENTIALS:-/home/ausbitbank/pc.ausbit.dev/secrets/cloudflare.ini}"
+ENV_FILE="${BANKSIA_ENV_FILE:-$HOME/.config/banksia/certbot.env}"
+if [ -f "$ENV_FILE" ]; then
+  # shellcheck disable=SC1091
+  . "$ENV_FILE"
+fi
+
+CREDENTIALS="${CLOUDFLARE_CREDENTIALS:-$HOME/.config/banksia/cloudflare.ini}"
+[ -f "$CREDENTIALS" ] || {
+  echo "error: Cloudflare credentials not found: $CREDENTIALS" >&2
+  echo "       set CLOUDFLARE_CREDENTIALS (shell or $ENV_FILE) or create the file with mode 600." >&2
+  exit 1
+}
 CERT_NAME="${CERT_NAME:-banksia-wildcard}"
 
 certbot_args=(

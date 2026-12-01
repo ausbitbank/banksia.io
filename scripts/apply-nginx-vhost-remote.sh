@@ -7,28 +7,39 @@
 # then loops /path -> /path/ -> /path in the browser. Use this script after
 # changing route shells or the vhost itself.
 #
-# Single-public-IP edge: run scripts/apply-single-ip-edge.sh first. The repo
-# banksia/files vhosts listen on loopback 443 after the cutover; installing
-# them before HAProxy is running would take 443 down.
+# Single-public-IP edge: the repo banksia/files vhosts listen on loopback 443.
+# Installing them before HAProxy is running would take 443 down.
 #
-#   bash scripts/apply-nginx-vhost-remote.sh            # dry run, shows the diff
-#   bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply
+#   bash scripts/apply-nginx-vhost-remote.sh            # dry run for REMOTE
+#   bash scripts/apply-nginx-vhost-remote.sh --apply    # apply to REMOTE
+#   bash scripts/apply-nginx-vhost-remote.sh <host> apply
+#
+# The host defaults to REMOTE from .env (or the first argument).
 #
 # The script backs up the live file, installs the repo copy, runs `nginx -t`,
 # reloads, and restores the backup automatically if the test fails.
 
 set -euo pipefail
 
-HOST="${1:-hurgenburgen}"
-MODE="${2:-dry-run}"
-
-case "$MODE" in
-  apply|dry-run) ;;
-  *) echo "usage: $0 [host] [apply|dry-run]" >&2; exit 2 ;;
-esac
+HOST=""
+MODE="dry-run"
+for arg in "$@"; do
+  case "$arg" in
+    apply|dry-run) MODE="$arg" ;;
+    --apply) MODE="apply" ;;
+    --dry-run) MODE="dry-run" ;;
+    -*) echo "usage: $0 [host] [apply|dry-run]" >&2; exit 2 ;;
+    *) HOST="$arg" ;;
+  esac
+done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+
+# shellcheck source=lib/deploy-env.sh
+. scripts/lib/deploy-env.sh
+HOST="${HOST:-${REMOTE:-}}"
+[ -n "$HOST" ] || { echo "error: pass a host or set REMOTE in .env" >&2; exit 1; }
 
 SRC_CONF=deploy/nginx/banksia.io.conf
 SRC_META=deploy/nginx/banksia-metadata.conf

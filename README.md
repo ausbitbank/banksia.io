@@ -316,6 +316,22 @@ bun run dev
 
 The dev server opens at <http://localhost:8080>.
 
+### Deployment configuration
+
+Copy [`.env.example`](.env.example) to `.env` and fill in the operator values.
+`REMOTE` is the SSH host or alias that runs the production stack; the scripts
+load the rest from the same file. Secrets (Cloudflare API token, custom-domain
+admin token, optional posting WIF) belong in `.env` and never in the repository.
+`.env` is gitignored, and `.env.example` documents every key. If the checkout is
+on a shared or permission-stripping mount, keep secrets in a 600-mode file
+elsewhere and point `BANKSIA_ENV_FILE` at it; the repo `.env` still supplies the
+non-secret settings. An explicit environment variable wins over both files, so
+one-off overrides still work:
+
+```bash
+REMOTE=staging ./scripts/deploy.sh
+```
+
 ## Commands
 
 | Command | Description |
@@ -344,8 +360,6 @@ The dev server opens at <http://localhost:8080>.
 | `bun run cf:blog-dns` | Create/update the proxied `*.banksia.io` blog record (DNS-edit token required) |
 | `bun scripts/publish-custom-domain-product.mjs` | Print or broadcast the `@banksia-io` custom-domain HOM product (verify WIF first) |
 | `./scripts/deploy-custom-domains.sh` | Build/deploy the custom-domain entitlement control plane |
-| `bash scripts/apply-single-ip-edge-remote.sh` | Dry-run the HAProxy/Caddy/nginx single-IP edge cutover |
-| `bash scripts/apply-single-ip-edge-remote.sh --apply` | Apply the single-IP edge cutover in a maintenance window |
 | `bun run v4vapp:contract` | Run the read-only v4v.app bridge contract check |
 | `bun run icons:subset` | Regenerate the subsetted Material Icons font |
 | `bun run devlog` | Collect, screenshot, draft and validate a devlog or feature tour |
@@ -412,14 +426,16 @@ mounts.
 
 ## Deployment
 
-The production site is served by nginx from `/var/www/banksia.io` on
-`hurgenburgen`, with history-mode fallback to `index.html`. The canonical
-virtual-host file is [`deploy/nginx/banksia.io.conf`](deploy/nginx/banksia.io.conf);
-it owns the security headers, the no-trailing-slash redirect, real 404
-statuses, the manifest content type and the SSI metadata shell for dynamic
-routes. The same vhost also lists `www.banksia.io` and the legacy
-`hive.ausbit.dev`, so old links keep working; canonical and Open Graph URLs always
-point at `banksia.io`. Install the vhost, then run
+The production site is served by nginx from `/var/www/banksia.io` on a single
+origin host, with history-mode fallback to `index.html`. Set `REMOTE` (the SSH
+host or alias) and `REMOTE_DIR` in a gitignored `.env`; see
+[`.env.example`](.env.example). The canonical virtual-host file is
+[`deploy/nginx/banksia.io.conf`](deploy/nginx/banksia.io.conf); it owns the
+security headers, the no-trailing-slash redirect, real 404 statuses, the
+manifest content type and the SSI metadata shell for dynamic routes. The same
+vhost also lists `www.banksia.io` and the legacy `hive.ausbit.dev`, so old links
+keep working; canonical and Open Graph URLs always point at `banksia.io`.
+Install the vhost, then run
 `certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev` once on the
 host so the certificate covers all three names.
 
@@ -435,7 +451,9 @@ touch it. Edge traffic-rule plans and the traffic analysis behind them live in
 
 The `*.banksia.io` origin certificate is a Let's Encrypt DNS-01 wildcard renewed
 by `~/bin/renew-wildcard-cert.sh`, installed from
-[`scripts/renew-wildcard-cert.sh`](scripts/renew-wildcard-cert.sh).
+[`scripts/renew-wildcard-cert.sh`](scripts/renew-wildcard-cert.sh). It reads the
+Cloudflare credentials from `CLOUDFLARE_CREDENTIALS` (or from
+`~/.config/banksia/certbot.env`, then `~/.config/banksia/cloudflare.ini`).
 
 ```bash
 ./scripts/deploy.sh
@@ -443,9 +461,7 @@ by `~/bin/renew-wildcard-cert.sh`, installed from
 
 The deploy script lints, builds, prerenders metadata-only crawler snapshots,
 creates a timestamped tarball backup, uploads the build to a staging directory and
-activates it with rsync. On the first run it seeds `/var/www/banksia.io` from the
-old `/var/www/hive.ausbit.dev` build if the new path is empty, so the domain switch
-is zero-downtime. Before activation it runs
+activates it with rsync. Before activation it runs
 [`scripts/check-nginx-host.sh`](scripts/check-nginx-host.sh), which aborts if the one
 shared vhost stops serving both `banksia.io` and `hive.ausbit.dev`, if the docroot
 moves, if the `/about`, `/domains` or `/api/domains` locations are missing, if a
@@ -456,7 +472,7 @@ or proxy location is added. The same script installs the metadata and
 custom-domain proxy config and snippets:
 
 ```bash
-bash scripts/apply-nginx-vhost-remote.sh hurgenburgen apply
+bash scripts/apply-nginx-vhost-remote.sh --apply
 ```
 
 The post-deploy gate (`scripts/verify-deploy.mjs`) also requests every
@@ -485,41 +501,39 @@ The build stamps a unique id into `sw.js` and `version.json`
 available" prompt fire for normal deploys rather than only when `sw.js` is
 edited.
 
-### banksia.io cutover
+### Host provisioning
+
+The `banksia.io` cutover is complete; the steps below are only needed when
+rebuilding a host from scratch.
 
 1. Point `banksia.io` and `www.banksia.io` at Cloudflare and add the zone.
-2. Install the vhost, enable it and disable the old symlink so only one server
+2. Install the vhost, enable it and disable any old symlink so only one server
    block owns the names:
    ```bash
-   scp deploy/nginx/banksia.io.conf hurgenburgen:/tmp/
-   ssh hurgenburgen 'sudo cp /tmp/banksia.io.conf /etc/nginx/sites-available/banksia.io'
-   ssh hurgenburgen 'sudo ln -sf /etc/nginx/sites-available/banksia.io /etc/nginx/sites-enabled/banksia.io'
-   ssh hurgenburgen 'sudo rm -f /etc/nginx/sites-enabled/hive.ausbit.dev'
-   ssh hurgenburgen 'sudo nginx -t && sudo systemctl reload nginx'
+   scp deploy/nginx/banksia.io.conf "$REMOTE:/tmp/"
+   ssh "$REMOTE" 'sudo install -m 644 /tmp/banksia.io.conf /etc/nginx/sites-available/banksia.io'
+   ssh "$REMOTE" 'sudo ln -sf /etc/nginx/sites-available/banksia.io /etc/nginx/sites-enabled/banksia.io'
+   ssh "$REMOTE" 'sudo rm -f /etc/nginx/sites-enabled/hive.ausbit.dev'
+   ssh "$REMOTE" 'sudo nginx -t && sudo systemctl reload nginx'
    ```
 3. Issue or expand the certificate so the same vhost covers all three names:
    ```bash
-   ssh hurgenburgen 'sudo certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev'
+   ssh "$REMOTE" 'sudo certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev'
    ```
    Keep the certbot-managed `ssl_certificate` lines it writes.
-4. Deploy the SPA with `./scripts/deploy.sh`. The first run seeds
-   `/var/www/banksia.io` from the old build and verifies both hosts.
+4. Deploy the SPA with `./scripts/deploy.sh`.
 5. Deploy the origin metadata service with `./scripts/deploy-metadata.sh`, install
    the `deploy/nginx/` conf.d and snippet files, issue the `*.banksia.io`
    wildcard certificate, and remove any legacy Worker routes. The origin vhost
    now handles account/post metadata, blog hosts, RSS, sitemap, robots and CSP.
 6. Confirm `https://banksia.io` and `https://hive.ausbit.dev` both return the app;
    canonical, Open Graph and JSON-LD URLs should always be `banksia.io`.
-7. Ask v4v.app to add `https://banksia.io` to its CORS allowlist and to register
-   the `banksia` app name. The legacy `hive.ausbit.dev` origin remains allowlisted,
-   so Lightning keeps working there during the transition.
 
 The origin also trusts Cloudflare's `CF-Connecting-IP` header so access logs
 record real visitor IPs instead of edge IPs. The trusted ranges live in
 `deploy/nginx/cloudflare-realip.conf` and are refreshed from Cloudflare with
-`bun run nginx:ips`. Apply the real-IP and JSON access-log block with
-`bash scripts/apply-nginx-remote.sh hurgenburgen dry-run` first; the same script
-with `apply` backs up the live config, tests it and reloads nginx. See
+`bun run nginx:ips`; the real-IP include and JSON access log ship in
+`banksia.io.conf`. See
 [`docs/analytics-review.md`](docs/analytics-review.md) for the traffic analysis
 that prompted it.
 

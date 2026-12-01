@@ -29,7 +29,7 @@ screenshots, refresh the mirror:
 
 ```sh
 rsync -a --chmod=D755,F644 docs/screenshots/ \
-  hurgenburgen:/var/www/files.banksia.io/docs/screenshots/
+  "$BANKSIA_ASSET_HOST:/var/www/files.banksia.io/docs/screenshots/"
 ```
 
 The in-repo files remain the canonical originals for now; the host is a mirror

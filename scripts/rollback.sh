@@ -14,7 +14,11 @@ if [ $# -lt 1 ]; then
   exit 1
 fi
 
-REMOTE="${REMOTE:-hurgenburgen}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/deploy-env.sh
+. "$ROOT/scripts/lib/deploy-env.sh"
+require_remote >/dev/null
+
 REMOTE_DIR="${REMOTE_DIR:-/var/www/banksia.io}"
 REMOTE_PARENT="$(dirname "$REMOTE_DIR")"
 REMOTE_NAME="$(basename "$REMOTE_DIR")"

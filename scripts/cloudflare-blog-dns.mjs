@@ -10,26 +10,28 @@
 // Required environment:
 //   CLOUDFLARE_API_TOKEN  API token with Zone:Read + DNS:Edit
 //   ORIGIN_IP             the nginx origin's public IPv4 address
+//                         (falls back to CUSTOM_DOMAIN_INGRESS_IPV4)
 //
 // Optional:
 //   CLOUDFLARE_ZONE_ID    skip the zone lookup
 //   CLOUDFLARE_ZONE_NAME  defaults to banksia.io
 //   DRY_RUN=1             same as --dry-run
 //
-// Get the origin address over SSH:
-//   ssh hurgenburgen 'curl -s -4 https://ifconfig.me'
+// Get the origin address over SSH (the deploy host is in .env as REMOTE):
+//   ssh "$REMOTE" 'curl -s -4 https://ifconfig.me'
 //
 // Do not add this record before the origin presents a certificate valid for
 // *.banksia.io and the vhost is applied: Cloudflare would return a TLS error
 // for every blog host.
 
+import './lib/env.mjs'
 import { isValidIpv4, planRecordChange, wildcardRecord } from './lib/cloudflare-dns.mjs'
 
 const API = 'https://api.cloudflare.com/client/v4'
 const token = process.env.CLOUDFLARE_API_TOKEN || process.env.CF_API_TOKEN || ''
 const zoneName = process.env.CLOUDFLARE_ZONE_NAME || 'banksia.io'
 const zoneIdEnv = process.env.CLOUDFLARE_ZONE_ID || ''
-const originIp = process.env.ORIGIN_IP || ''
+const originIp = process.env.ORIGIN_IP || process.env.CUSTOM_DOMAIN_INGRESS_IPV4 || ''
 const dryRun = process.env.DRY_RUN === '1' || process.argv.includes('--dry-run')
 
 function fail (message) {
@@ -67,7 +69,7 @@ async function main () {
     return fail('Set CLOUDFLARE_API_TOKEN (Zone:Read + DNS:Edit) before running this script.')
   }
   if (!isValidIpv4(originIp)) {
-    return fail('Set ORIGIN_IP to the nginx origin IPv4 address. Example:\n  ssh hurgenburgen \'curl -s -4 https://ifconfig.me\'')
+    return fail('Set ORIGIN_IP to the nginx origin IPv4 address (see .env.example).')
   }
 
   const desired = wildcardRecord(originIp, zoneName)

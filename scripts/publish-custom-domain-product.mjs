@@ -12,6 +12,8 @@
 //
 // The WIF is never printed, stored or passed as a CLI argument.
 
+// Load .env so HIVE_POSTING_WIF can come from the gitignored file.
+import './lib/env.mjs'
 import {
   buildCustomDomainProductOperation
 } from '../src/services/customDomains.js'

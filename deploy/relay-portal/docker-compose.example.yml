@@ -1,7 +1,7 @@
 # Full relay stack for https://relay.ausbit.dev
 #
 # Layout:
-#   /home/ausbitbank/relay/
+#   $HOME/relay/
 #     docker-compose.yml       # this file
 #     relay/                   # git clone of banksia-vault-relay
 #     portal/                  # deploy/relay-portal from the Banksia repo

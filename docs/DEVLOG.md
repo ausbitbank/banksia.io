@@ -640,7 +640,7 @@ Upload them after capturing and before publishing:
 node scripts/devlog.mjs sync --slug 2026-12-01
 ```
 
-`sync` rsyncs the slug directory to `hurgenburgen` and then `HEAD`s every URL,
+`sync` rsyncs the slug directory to `$BANKSIA_ASSET_HOST` and then `HEAD`s every URL,
 so a missing or unreadable file fails the command instead of shipping a broken
 post. `--dry-run` prints the rsync, `--no-verify` skips the URL check. The vhost
 is `deploy/nginx/files.banksia.io.conf`. The GitHub copies stay in the

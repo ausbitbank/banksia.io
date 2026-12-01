@@ -17,7 +17,7 @@ Usage:
   node scripts/devlog.mjs collect  [range] [--slug <slug>] [--tests] [--no-comments]
   node scripts/devlog.mjs tour     --surface <key> [--slug <slug>] [--title "..."]
   node scripts/devlog.mjs shots    --slug <slug> [--only home,wallet] [--build]
-  node scripts/devlog.mjs sync     --slug <slug> [--dry-run] [--host hurgenburgen]
+  node scripts/devlog.mjs sync     --slug <slug> [--dry-run] [--host <ssh-host>]
   node scripts/devlog.mjs draft    --slug <slug> [--type devlog|tour] [--sections blog,vault] [--max-sections 5] [--force] [--out <file>]
   node scripts/devlog.mjs check    <post.md> [--type devlog|tour] [--description "..."] [--strict]
   node scripts/devlog.mjs package  --slug <slug> [--amend] [--tag] [--tag-target <commit>] [--push]

@@ -1,9 +1,11 @@
+import '../env.mjs'
 import { exists, fileSize, formatBytes, listFiles, run } from './util.mjs'
 import { IMAGE_BASE, SHOT_ROOT } from './config.mjs'
 
 // The asset vhost mirrors the repository path, so published URLs are stable and
 // the devlog tooling does not reshape paths when the origin changes.
-export const ASSET_HOST = 'hurgenburgen'
+// Set BANKSIA_ASSET_HOST in .env or pass --host to sync.
+export const ASSET_HOST = process.env.BANKSIA_ASSET_HOST || ''
 export const ASSET_ROOT = '/var/www/files.banksia.io'
 
 // Both the current name and the pre-rename name resolve here while the old
@@ -44,6 +46,7 @@ export async function syncAssets (args) {
   if (!files.length) throw new Error(`No images in ${dir}`)
 
   const host = args.host || ASSET_HOST
+  if (!host) throw new Error('Set BANKSIA_ASSET_HOST in .env or pass --host <ssh-host>')
   const remoteDir = `${ASSET_ROOT}/${dir}/`
   const total = files.length
 

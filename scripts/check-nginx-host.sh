@@ -10,7 +10,12 @@
 
 set -euo pipefail
 
-HOST="${1:-hurgenburgen}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/deploy-env.sh
+. "$ROOT/scripts/lib/deploy-env.sh"
+
+HOST="${1:-${REMOTE:-}}"
+[ -n "$HOST" ] || { echo "error: pass a host or set REMOTE in .env" >&2; exit 1; }
 
 ssh "$HOST" bash -s <<'REMOTE'
 set -euo pipefail

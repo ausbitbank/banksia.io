@@ -1,0 +1,17 @@
+# Hostnames that must remain on nginx.
+#
+# Exact matches only. `*.banksia.io` is handled separately by the HAProxy
+# `.banksia.io` suffix rule, so free blog subdomains do not need an entry here.
+#
+# Add every new non-customer hostname before pointing it at this machine.
+# Never add a customer custom domain here.
+#
+# Copy this file to known-hosts.txt (gitignored) and replace the example hosts
+# with the real inventory before installing it as /etc/haproxy/known-hosts.txt.
+
+banksia.io
+www.banksia.io
+domains.banksia.io
+# Some clients put the origin IP in SNI; keep it on nginx.
+# Replace with the host's public IPv4 if that applies to you.
+203.0.113.10

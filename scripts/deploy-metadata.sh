@@ -16,7 +16,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-REMOTE="${REMOTE:-hurgenburgen}"
+# shellcheck source=lib/deploy-env.sh
+. scripts/lib/deploy-env.sh
+require_remote >/dev/null
+
 REMOTE_DIR="${REMOTE_DIR:-banksia-metadata}"
 PORT="${METADATA_PORT:-8790}"
 STAGE="$(mktemp -d)"

@@ -2,6 +2,9 @@
 #
 # Build and deploy the Banksia custom-domain control plane.
 #
+# Keep the token and ingress address in the gitignored .env (see .env.example),
+# or pass them for a single run:
+#
 #   CUSTOM_DOMAIN_ADMIN_TOKEN=... \
 #   CUSTOM_DOMAIN_INGRESS_IPV4=203.0.113.10 \
 #   ./scripts/deploy-custom-domains.sh
@@ -16,7 +19,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-REMOTE="${REMOTE:-hurgenburgen}"
+# shellcheck source=lib/deploy-env.sh
+. scripts/lib/deploy-env.sh
+require_remote >/dev/null
+
 REMOTE_DIR="${REMOTE_DIR:-banksia-custom-domains}"
 PORT="${CUSTOM_DOMAIN_PORT:-8784}"
 ASK_PORT="${CUSTOM_DOMAIN_ASK_PORT:-8785}"

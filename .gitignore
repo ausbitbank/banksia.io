@@ -30,6 +30,9 @@ yarn-error.log*
 .env.*
 !.env.example
 
+# Local deployment inventory (copy known-hosts.example.txt)
+deploy/custom-domains/known-hosts.txt
+
 # Vitest generated output
 .vitest/
 

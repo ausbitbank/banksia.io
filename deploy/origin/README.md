@@ -42,7 +42,7 @@ nginx side:
 ```
 
 The script bundles `metadata-server.mjs`, uploads it to
-`hurgenburgen:~/banksia-metadata`, builds the container and restarts
+`$REMOTE:~/banksia-metadata`, builds the container and restarts
 `banksia-metadata`. It waits for `/health` and prints the container log on
 failure. After health it also verifies the nginx proxy, so a healthy container
 that nginx is not actually routing to fails the deploy.
@@ -101,7 +101,7 @@ those hostnames to nginx. The certificate is a Let's Encrypt DNS-01 wildcard:
 docker run --rm \
   -v /etc/letsencrypt:/etc/letsencrypt \
   -v /var/lib/letsencrypt:/var/lib/letsencrypt \
-  -v /home/ausbitbank/pc.ausbit.dev/secrets/cloudflare.ini:/cloudflare.ini:ro \
+  -v "$HOME/.config/banksia/cloudflare.ini:/cloudflare.ini:ro" \
   certbot/dns-cloudflare:latest certonly \
   --dns-cloudflare --dns-cloudflare-credentials /cloudflare.ini \
   -d '*.banksia.io' -d banksia.io --cert-name banksia-wildcard \
@@ -115,9 +115,9 @@ Renewal is in `scripts/renew-wildcard-cert.sh`, installed as
 ## Logs
 
 ```bash
-ssh hurgenburgen 'docker logs --tail 100 banksia-metadata'
-ssh hurgenburgen 'docker logs -f banksia-metadata'
-ssh hurgenburgen 'tail -f /var/log/nginx/banksia.blog.access.log'
+ssh "$REMOTE" 'docker logs --tail 100 banksia-metadata'
+ssh "$REMOTE" 'docker logs -f banksia-metadata'
+ssh "$REMOTE" 'tail -f /var/log/nginx/banksia.blog.access.log'
 ```
 
 CSP reports are one compact JSON line each in the container log. Metadata

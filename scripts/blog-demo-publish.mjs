@@ -6,9 +6,11 @@
 //   bun scripts/blog-demo-publish.mjs
 //   HIVE_POSTING_WIF=... bun scripts/blog-demo-publish.mjs --broadcast
 //
-// The posting key is read from the environment only. It is never written to
-// disk, logged or included in the generated operations.
+// The posting key is read from the environment or the gitignored .env. It is
+// never written to disk by this script, logged or included in the generated
+// operations.
 
+import './lib/env.mjs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

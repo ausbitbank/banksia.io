@@ -1,8 +1,7 @@
 # Banksia Vault relay portal
 
-A small tokenised upload portal for the managed Banksia Vault relay on
-`hurgenburgen`. It is intentionally separate from the relay's GET-only admin
-surface:
+A small tokenised upload portal for a managed Banksia Vault relay. It is
+intentionally separate from the relay's GET-only admin surface:
 
 - The **portal** accepts an encrypted bundle from a creator with a one-time
   token.
@@ -13,7 +12,7 @@ surface:
 The relay account on chain is **`ausbit-relay`**. There is no
 `ausbitbank-relay` account; use `ausbit-relay` everywhere.
 
-The current hurgenburgen deployment uses:
+The reference deployment uses:
 
 - Provider account: `ausbitbank`
 - Relay account: `ausbit-relay`
@@ -27,7 +26,7 @@ The current hurgenburgen deployment uses:
 ## Server layout
 
 ```text
-/home/ausbitbank/relay/
+/home/<operator>/relay/
   docker-compose.yml          # deploy/relay-portal/docker-compose.example.yml
   relay/                      # git clone of banksia-vault-relay
   portal/                     # deploy/relay-portal from the Banksia repo
@@ -151,9 +150,9 @@ The portal should return:
 
 ## 6. Nginx and TLS
 
-`relay.ausbit.dev` needs a Cloudflare DNS record (proxied A to `185.130.44.77`
-or CNAME to `ausbit.dev`). The existing `*.ausbit.dev` certificate
-(`ausbit.dev-0001`) covers it.
+`relay.ausbit.dev` needs a Cloudflare DNS record (proxied A to the ingress IP
+from `CUSTOM_DOMAIN_INGRESS_IPV4`, or a CNAME to `ausbit.dev`). The existing
+`*.ausbit.dev` certificate (`ausbit.dev-0001`) covers it.
 
 ```bash
 sudo cp ~/relay/portal/nginx.conf.example /etc/nginx/sites-enabled/relay.ausbit.dev
@@ -180,7 +179,7 @@ systemctl --user enable --now banksia-relay-reload.path
 If user services stop when you log out:
 
 ```bash
-sudo loginctl enable-linger ausbitbank
+sudo loginctl enable-linger "$USER"
 ```
 
 Alternatively, restart manually after each upload:

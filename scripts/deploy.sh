@@ -10,7 +10,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-REMOTE="${REMOTE:-hurgenburgen}"
+# shellcheck source=lib/deploy-env.sh
+. scripts/lib/deploy-env.sh
+require_remote >/dev/null
+
 REMOTE_DIR="${REMOTE_DIR:-/var/www/banksia.io}"
 REMOTE_PARENT="$(dirname "$REMOTE_DIR")"
 REMOTE_NAME="$(basename "$REMOTE_DIR")"
@@ -37,7 +40,7 @@ echo "==> Checking nginx host config"
 bash scripts/check-nginx-host.sh "$REMOTE"
 
 echo "==> Ensuring $REMOTE_DIR exists"
-ssh "$REMOTE" "mkdir -p '$REMOTE_DIR'; if [ -d '/var/www/hive.ausbit.dev' ] && [ -z \"\$(ls -A '$REMOTE_DIR' 2>/dev/null)\" ]; then cp -a /var/www/hive.ausbit.dev/. '$REMOTE_DIR'/; fi"
+ssh "$REMOTE" "mkdir -p '$REMOTE_DIR'"
 
 echo "==> Backing up $REMOTE:$REMOTE_DIR"
 ssh "$REMOTE" "mkdir -p ~/banksia-backups && tar -C '$REMOTE_PARENT' -czf ~/'$BACKUP' '$REMOTE_NAME' && sha256sum ~/'$BACKUP'"
