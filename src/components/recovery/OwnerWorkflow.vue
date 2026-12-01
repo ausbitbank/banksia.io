@@ -61,6 +61,11 @@
         <owner-template-card :account-name="account?.name || ''" @apply="onApplyTemplate" />
       </q-tab-panel>
     </q-tab-panels>
+
+    <p class="owner-workflow__note">
+      Changing active or posting keys instead? Use the
+      <router-link :to="authoritiesLink">Permissions editor</router-link> on the account page. Owner changes stay here.
+    </p>
   </section>
 </template>
 
@@ -81,6 +86,11 @@ export default {
     return {
       tab: 'prepare',
       operation: null
+    }
+  },
+  computed: {
+    authoritiesLink () {
+      return this.account?.name ? '/@' + this.account.name + '#authorities' : '/'
     }
   },
   watch: {
@@ -203,5 +213,16 @@ export default {
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
   line-height: 1.45;
+}
+
+.owner-workflow__note {
+  margin: 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.owner-workflow__note a {
+  color: var(--c-link);
 }
 </style>

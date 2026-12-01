@@ -346,7 +346,13 @@ principles that constrain it. Delivered work and its verification records live i
   Chromium gate and a navigation/overflow crawl; stale bundle budgets were
   refreshed from a clean-HEAD measurement. See
   [`docs/workstreams/W162-mainstream-readiness-audit.md`](workstreams/W162-mainstream-readiness-audit.md).
-- The next free workstream number is **W163**. **W90** remains the separate
+- W163 links the recovery console to the existing account Permissions editor:
+  the account Authorities card has a `#authorities` anchor, Harden has an
+  **Existing Permissions editor** card, the owner workflow footer links to it,
+  and active-authority findings route there instead of the top of the account
+  page. See
+  [`docs/workstreams/W163-recovery-permissions-link.md`](workstreams/W163-recovery-permissions-link.md).
+- The next free workstream number is **W164**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

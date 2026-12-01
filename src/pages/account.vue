@@ -248,7 +248,7 @@
               </q-card-section>
             </q-card>
 
-            <q-card flat bordered class="account-card">
+            <q-card id="authorities" flat bordered class="account-card">
               <q-card-section>
                 <account-authorities :account="account" :witness="witness" v-on:authEdited="$hiveStore.getAccount(username, { force: true })" />
               </q-card-section>

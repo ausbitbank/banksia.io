@@ -161,6 +161,15 @@ describe('recovery page actions', () => {
     expect(operation[1].extensions).toEqual([{ type: 1, value: { pair_id: 42 } }])
   })
 
+  it('opens the account Permissions editor for active-authority changes', () => {
+    const push = vi.fn()
+    const ctx = pageContext({ $router: { push }, name: 'alice' })
+
+    RecoveryPage.methods.runAction.call(ctx, 'edit-active-authority')
+
+    expect(push).toHaveBeenCalledWith('/@alice#authorities')
+  })
+
   it('queues a withdrawal-route cancellation with percent zero', () => {
     const ctx = pageContext({
       account: { name: 'alice' },

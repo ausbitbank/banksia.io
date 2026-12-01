@@ -313,6 +313,12 @@
               :trustee-request-link="trusteeLink"
             />
 
+            <key-change-tools-card
+              :account="account"
+              :is-self="isSelf"
+              @owner="openOwnerMode('owner')"
+            />
+
             <account-key-tool-card
               id="recovery-key-tools"
               ref="keyTools"
@@ -344,6 +350,7 @@ import SecurityNotificationsCard from 'components/recovery/SecurityNotifications
 import RecoveryModeCard from 'components/recovery/RecoveryModeCard.vue'
 import RecoveryConsoleHero from 'components/recovery/RecoveryConsoleHero.vue'
 import RecoverySectionNav from 'components/recovery/RecoverySectionNav.vue'
+import KeyChangeToolsCard from 'components/recovery/KeyChangeToolsCard.vue'
 import AccountKeyToolCard from 'components/recovery/AccountKeyToolCard.vue'
 import { keyAgeReport } from 'src/services/keyAge'
 import {
@@ -430,6 +437,7 @@ export default {
     RecoveryModeCard,
     RecoveryConsoleHero,
     RecoverySectionNav,
+    KeyChangeToolsCard,
     AccountKeyToolCard
   },
   data () {
@@ -896,7 +904,7 @@ export default {
       if (action === 'review-recovery-request') return this.scrollTo('recovery-trustee')
       if (action === 'change-recovery-account' || action === 'review-recovery-account-change') return this.openOwnerMode('recovery-account')
       if (action === 'edit-owner-authority') return this.openOwnerMode('owner')
-      if (action === 'edit-active-authority') return this.$router.push('/@' + this.name)
+      if (action === 'edit-active-authority') return this.$router.push('/@' + this.name + '#authorities')
       if (action === 'review-key-reuse') return this.scrollTo('recovery-key-reuse')
       if (action === 'explain-recovery') return this.scrollTo('recovery-explainer')
       if (action === 'review-voting-rights') return this.scrollTo('recovery-trustee')

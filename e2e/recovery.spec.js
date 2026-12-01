@@ -71,6 +71,18 @@ test.describe('account recovery and key safety', () => {
     expect(download.suggestedFilename()).toBe('offline-owner-sign.mjs')
   })
 
+  test('links to the account Permissions editor for active and posting keys', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    await page.getByRole('tab', { name: /Harden/ }).click()
+    const link = page.getByRole('link', { name: 'Open Permissions editor' })
+    await expect(link).toHaveAttribute('href', '/@ausbitbank#authorities')
+    await link.click()
+    await expect(page.locator('#authorities')).toBeVisible({ timeout: 30000 })
+    await expect(page.getByRole('heading', { name: 'Authorities' })).toBeVisible()
+  })
+
   test('builds and validates a 2-of-3 owner template', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
