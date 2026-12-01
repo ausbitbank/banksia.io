@@ -134,7 +134,7 @@
           {{ actionError }}
         </q-banner>
 
-        <q-card v-if="isOwner" flat bordered class="vault-card vault-auto">
+        <q-card v-if="isOwner && !relayActive" flat bordered class="vault-card vault-auto">
           <q-card-section>
             <div class="vault-auto__head">
               <div>
@@ -309,13 +309,22 @@
               </form>
               <p v-if="unlockError" class="vault-error" role="alert">{{ unlockError }}</p>
               <p class="vault-muted vault-muted--small">
-                No local vault? Generate one in <router-link :to="setupPath">blog settings</router-link>.
+                No vault on this device? Import your encrypted backup. Do not create a
+                new vault for a blog that already sells memberships.
               </p>
+              <q-btn
+                flat
+                no-caps
+                color="primary"
+                icon="upload"
+                label="Import encrypted backup"
+                @click="openAdvancedSection('vault-keys-title')"
+              />
             </q-card-section>
           </q-card>
         </section>
 
-        <q-banner v-if="pendingCount" rounded class="vault-banner vault-banner--pending">
+        <q-banner v-if="pendingCount && nextStep.id !== 'pending'" rounded class="vault-banner vault-banner--pending">
           <template #avatar><q-icon name="notifications_active" /></template>
           <strong>{{ pendingCount }}</strong>
           {{ pendingCount === 1 ? 'new member needs' : 'new members need' }} access.
@@ -419,8 +428,6 @@
                     <tr>
                       <th scope="col"><span class="vault-visually-hidden">Select</span></th>
                       <th scope="col">Account</th>
-                      <th scope="col">Reader key</th>
-                      <th scope="col">Plan</th>
                       <th scope="col">Last payment</th>
                       <th scope="col">Next payment</th>
                       <th scope="col">Grant</th>
@@ -437,14 +444,12 @@
                           :aria-label="'Select @' + row.account"
                         />
                       </td>
-                      <td>@{{ row.account }}</td>
                       <td>
-                        <code>{{ shortKey(row.rkt) }}</code>
+                        @{{ row.account }}
                         <span v-if="row.devices && row.devices.length > 1" class="vault-muted">
-                          +{{ row.devices.length - 1 }} device{{ row.devices.length > 2 ? 's' : '' }}
+                          · {{ row.devices.length }} devices
                         </span>
                       </td>
-                      <td>{{ row.plan }}</td>
                       <td>{{ shortDate(row.lastPayment) }}</td>
                       <td>{{ row.nextPayment ? shortDate(row.nextPayment) : 'one-off' }}</td>
                       <td>
@@ -510,7 +515,7 @@
                       </td>
                     </tr>
                     <tr v-if="!filteredRows.length">
-                      <td colspan="8" class="vault-empty">
+                      <td colspan="6" class="vault-empty">
                         <template v-if="!rows.length">
                           No members yet. Share your membership page above; a row
                           appears here after a reader’s first verified payment.
@@ -530,7 +535,7 @@
                       <div>
                         <p class="vault-member-card__account">@{{ row.account }}</p>
                         <p class="vault-muted vault-muted--small">
-                          {{ row.plan }} · {{ row.devices && row.devices.length > 1 ? row.devices.length + ' devices' : '1 device' }}
+                          {{ row.devices && row.devices.length > 1 ? row.devices.length + ' devices' : '1 device' }}
                         </p>
                       </div>
                       <span class="vault-pill" :class="'vault-pill--' + (row.blocked ? 'negative' : row.grantStatus)">
@@ -771,6 +776,20 @@
             backup. You do not need any of these to start selling memberships.
           </p>
 
+          <div v-if="isOwner && relayActive" class="vault-subsection">
+            <h3 class="vault-subtitle">Backup watcher</h3>
+            <p class="vault-muted vault-muted--small">
+              The relay already gives access automatically. This tab can also check
+              while it stays open and the vault is unlocked.
+            </p>
+            <q-toggle v-model="autoIssue" color="primary" label="Watch in this tab too" />
+            <p class="vault-auto__status" :class="'vault-auto__status--' + autoIssueState.tone" role="status">
+              <q-icon :name="autoIssueState.running ? 'autorenew' : 'pause_circle'" size="16px" />
+              {{ autoIssueState.label }}
+            </p>
+            <p class="vault-muted vault-muted--small">{{ autoIssueState.detail }}</p>
+          </div>
+
         <section aria-labelledby="vault-relay-title">
           <h2 id="vault-relay-title" class="vault-section-title">Relay setup</h2>
           <q-card flat bordered class="vault-card">
@@ -1003,22 +1022,18 @@
               <div v-else-if="!premiumPosts.length" class="vault-muted">No premium posts found in the latest posts.</div>
               <div v-else class="vault-table-wrap">
                 <table class="vault-table">
-                  <caption class="vault-visually-hidden">Premium posts and their content key</caption>
+                  <caption class="vault-visually-hidden">Members-only posts</caption>
                   <thead>
                     <tr>
                       <th scope="col">Post</th>
-                      <th scope="col">Mode</th>
-                      <th scope="col">Key</th>
-                      <th scope="col">Size</th>
+                      <th scope="col">Access</th>
                       <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="post in premiumPosts" :key="post.permlink">
                       <td><router-link :to="'/@' + accountName + '/' + post.permlink">{{ post.title || post.permlink }}</router-link></td>
-                      <td>{{ post.meta.mode }}</td>
-                      <td><code>{{ post.meta.kid }}</code></td>
-                      <td>{{ post.meta.bytes }} bytes</td>
+                      <td>{{ post.meta.mode === 'post' ? 'Whole post' : 'Section' }}</td>
                       <td>
                         <div v-if="isOwner" class="vault-row-actions">
                           <q-btn
@@ -1057,15 +1072,36 @@
         </section>
 
         <section aria-labelledby="vault-revenue-title">
-          <h2 id="vault-revenue-title" class="vault-section-title">Revenue</h2>
+          <h2 id="vault-revenue-title" class="vault-section-title">Earnings</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
                 <template #avatar><q-icon name="error_outline" /></template>
-                Revenue cannot be shown until the membership plan loads. {{ planError }}
+                Earnings cannot be shown until the membership plan loads. {{ planError }}
               </q-banner>
               <template v-else>
-                <p class="vault-muted">
+                <div class="vault-grid vault-grid--compact">
+                  <q-card flat bordered class="vault-card">
+                    <q-card-section>
+                      <p class="vault-metric-label">This period</p>
+                      <p class="vault-metric">{{ revenueSummary.thisPeriod.toFixed(3) }} HBD</p>
+                    </q-card-section>
+                  </q-card>
+                  <q-card flat bordered class="vault-card">
+                    <q-card-section>
+                      <p class="vault-metric-label">All time</p>
+                      <p class="vault-metric">{{ revenueSummary.allTime.toFixed(3) }} HBD</p>
+                    </q-card-section>
+                  </q-card>
+                  <q-card flat bordered class="vault-card">
+                    <q-card-section>
+                      <p class="vault-metric-label">Active recurring</p>
+                      <p class="vault-metric">{{ revenueSummary.recurring.toFixed(3) }} HBD</p>
+                      <p class="vault-muted vault-muted--small">{{ recurrencePhrase }}</p>
+                    </q-card-section>
+                  </q-card>
+                </div>
+                <p class="vault-muted vault-muted--small">
                   {{ payments.length }} verified {{ payments.length === 1 ? 'payment' : 'payments' }}
                   from the latest 3,000 verified payments. The CSV is built in this browser.
                 </p>
@@ -1076,21 +1112,28 @@
         </section>
 
         <section aria-labelledby="vault-settings-title">
-          <h2 id="vault-settings-title" class="vault-section-title">Settings</h2>
+          <h2 id="vault-settings-title" class="vault-section-title">Plan &amp; settings</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <dl class="vault-facts">
-                <div><dt>Product</dt><dd>{{ vaultSettings.product }}</dd></div>
-                <div><dt>Container</dt><dd>@{{ accountName }}/{{ vaultSettings.container }}</dd></div>
                 <div><dt>Price</dt><dd>{{ plan ? plan.priceLabel : vaultSettings.price }}</dd></div>
-                <div><dt>Recurrence</dt><dd>{{ plan ? plan.recurrence + ' hours' : vaultSettings.recurrence + ' hours' }}</dd></div>
+                <div><dt>Billing</dt><dd>{{ recurrencePhrase }}</dd></div>
+                <div v-if="vaultSettings.productTitle"><dt>Name</dt><dd>{{ vaultSettings.productTitle }}</dd></div>
+                <div v-if="plan"><dt>Payments</dt><dd>{{ plan.executions }} in total</dd></div>
               </dl>
               <p class="vault-muted">
-                A new price applies to new subscriptions. Existing recurrent
-                transfers keep their original amount until the reader cancels and
-                creates a new one.
+                A new price applies to new subscriptions. Existing recurring payments
+                keep their original amount until the reader cancels and creates a new one.
               </p>
-              <q-btn outline no-caps color="primary" label="Edit blog and Vault settings" :to="setupPath" />
+              <q-btn outline no-caps color="primary" label="Edit plan and membership page" :to="setupPath" />
+              <details class="vault-advanced-details">
+                <summary>Technical details</summary>
+                <dl class="vault-facts">
+                  <div><dt>Product</dt><dd>{{ vaultSettings.product }}</dd></div>
+                  <div><dt>Container</dt><dd>@{{ accountName }}/{{ vaultSettings.container }}</dd></div>
+                  <div><dt>Recurrence</dt><dd>{{ plan ? plan.recurrence + ' hours' : vaultSettings.recurrence + ' hours' }}</dd></div>
+                </dl>
+              </details>
             </q-card-section>
           </q-card>
         </section>
@@ -2347,6 +2390,22 @@ export default {
         .slice()
         .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     },
+    revenueSummary () {
+      const valueOf = payment => {
+        const label = String(payment && payment.amount || '')
+        if (!/HBD$/i.test(label)) return 0
+        return Number(label.split(/\s+/)[0]) || 0
+      }
+      let thisPeriod = 0
+      let allTime = 0
+      for (const payment of this.payments) {
+        const value = valueOf(payment)
+        if (!value) continue
+        allTime += value
+        if (periodFor(payment.timestamp) === this.period) thisPeriod += value
+      }
+      return { thisPeriod, allTime, recurring: Number(this.summary.mrr) || 0 }
+    },
     visibleAttentionPayments () {
       const state = this.dismissals
       return this.attentionPayments.filter(payment => {
@@ -3241,10 +3300,13 @@ export default {
       }
     },
     openRelayDetails () {
+      this.openAdvancedSection('vault-relay-title')
+    },
+    openAdvancedSection (id) {
       this.advancedOpen = true
       this.$nextTick(() => {
         if (typeof document === 'undefined') return
-        const target = document.getElementById('vault-relay-title')
+        const target = document.getElementById(id)
         if (target && typeof target.scrollIntoView === 'function') {
           target.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }

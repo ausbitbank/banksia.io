@@ -901,7 +901,7 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
   await expect(activeCard.locator('.vault-metric')).toHaveText('2')
   await expect(page.getByRole('heading', { name: 'Subscribers' })).toBeVisible()
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(2)
-  await expect(page.locator('.vault-table').first().locator('tbody tr').first().locator('code')).toContainText('…')
+  await expect(page.locator('.vault-table').first().locator('tbody tr').first()).toContainText('@bob')
   const memberSearch = page.getByLabel('Search members')
   await memberSearch.fill('@bob')
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(2)
@@ -1226,7 +1226,7 @@ test('creator dashboard merges registered device keys into the subscriber row', 
   await expect(page.getByRole('heading', { name: 'Subscribers' })).toBeVisible()
   const table = page.locator('.vault-table').first()
   await expect(table.locator('tbody tr')).toHaveCount(1)
-  await expect(table.locator('tbody tr').first()).toContainText('+1 device')
+  await expect(table.locator('tbody tr').first()).toContainText('2 devices')
   await expect(table.locator('tbody tr').first()).toContainText('not granted')
 })
 
@@ -1350,7 +1350,8 @@ test('creator dashboard reads a v2 sharded bulletin without fetching every shard
 
   await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Member access' })).toBeVisible()
-  await page.getByText('Technical details', { exact: true }).click()
+  const memberAccess = page.locator('section[aria-labelledby="vault-bulletins-title"]')
+  await memberAccess.getByText('Technical details', { exact: true }).click()
   await expect(page.getByText('sharded (v2)')).toBeVisible()
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(1)
   await expect(page.locator('.vault-table').first().locator('tbody tr').first()).toContainText('expires')
