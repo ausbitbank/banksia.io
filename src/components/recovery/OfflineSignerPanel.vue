@@ -47,6 +47,11 @@
 
         <p v-if="prepareError" class="offline-signer__error" role="alert">{{ prepareError }}</p>
 
+        <p v-else-if="!packet" class="offline-signer__hint">
+          Press <strong>Prepare offline packet</strong> first. Then download the signing packet
+          (<code>{{ packetFilename }}</code>) for the script. The operation JSON from step 1 will not work with the signer.
+        </p>
+
         <div v-if="packet" class="offline-signer__packet">
           <div class="offline-signer__grid">
             <div><span>Account</span><strong>@{{ packet.account }}</strong></div>
