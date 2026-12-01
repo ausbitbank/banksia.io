@@ -22,6 +22,13 @@ import { VAULT_STORAGE_PREFIX, createCreatorVault, encryptVault } from '../src/s
 // so keep service workers out of these network-mocked tests.
 test.use({ serviceWorkers: 'block' })
 
+// These fixtures describe a fixed 2026-11 billing period. Pin the browser clock
+// so the dashboard's "current period" lookup and grant expiry checks do not
+// drift as the real calendar advances past the fixture dates.
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'))
+})
+
 const BLOG = 'alice'
 const PERIOD = '2026-11'
 const KID = '2026-11'
