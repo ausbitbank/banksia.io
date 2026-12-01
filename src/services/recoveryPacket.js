@@ -53,12 +53,34 @@ function normaliseNote (value) {
   return String(value || '').trim().replace(/\s+/g, ' ').slice(0, NOTE_MAX)
 }
 
+function normaliseSignature (value) {
+  const signature = String(value || '').trim().replace(/^0x/i, '')
+  if (!signature) return ''
+  if (!/^[0-9a-fA-F]{130}$/.test(signature)) {
+    throw new Error('The recovery proof signature must be a 130-character hexadecimal signature.')
+  }
+  return signature.toLowerCase()
+}
+
+/** Canonical owner authority text used inside the recovery proof challenge. */
+function proofAuthorityText (authority) {
+  return JSON.stringify({
+    threshold: Number(authority?.weight_threshold) || 0,
+    keys: Array.isArray(authority?.key_auths) ? authority.key_auths : [],
+    accounts: Array.isArray(authority?.account_auths) ? authority.account_auths : []
+  })
+}
+
 /**
  * Build a normalised public recovery request packet.
  *
  * `newOwnerAuthority` should be the full authority object that will be placed
  * in the `request_account_recovery` operation. A key-only authority is the
  * normal case; multisig authorities are accepted if they are satisfiable.
+ *
+ * `signature` is an optional recoverable signature over
+ * `recoveryRequestChallenge(packet)`, produced by a recent owner key. It is
+ * public data and lets the trustee verify key possession before filing.
  */
 export function buildRecoveryRequestPacket ({
   account,
@@ -66,7 +88,8 @@ export function buildRecoveryRequestPacket ({
   recoveryAccount = '',
   createdAt = Date.now(),
   nonce = randomNonce(),
-  note = ''
+  note = '',
+  signature = ''
 } = {}) {
   const name = String(account || '').trim().replace(/^@/, '').toLowerCase()
   const nameError = validateAccountName(name)
@@ -87,6 +110,7 @@ export function buildRecoveryRequestPacket ({
     const recoveryError = validateAccountName(recovery)
     if (recoveryError) throw new Error('Recovery account: ' + recoveryError)
   }
+  const proof = normaliseSignature(signature)
 
   return {
     v: RECOVERY_PACKET_VERSION,
@@ -95,8 +119,31 @@ export function buildRecoveryRequestPacket ({
     r: recovery,
     t: Math.trunc(created),
     n: claimNonce,
-    m: normaliseNote(note)
+    m: normaliseNote(note),
+    ...(proof ? { s: proof } : {})
   }
+}
+
+/**
+ * Exact text a recent owner key signs to prove the request came from someone
+ * who still holds a recovery-capable key. The proof covers the new owner
+ * authority, account, trustee, timestamp and nonce.
+ */
+export function recoveryRequestChallenge (packet) {
+  const name = String(packet?.a || '').trim().toLowerCase()
+  if (!name) throw new Error('The recovery packet has no account.')
+  const issued = Number(packet?.t)
+  if (!Number.isFinite(issued) || issued <= 0) throw new Error('The recovery packet has no timestamp.')
+  return 'banksia.io/recovery-request/v1' +
+    '|account=' + name +
+    '|recovery=' + String(packet?.r || '').trim().toLowerCase() +
+    '|issued=' + new Date(issued).toISOString() +
+    '|nonce=' + String(packet?.n || '') +
+    '|owner=' + proofAuthorityText(packet?.o)
+}
+
+export function recoveryPacketHasProof (packet) {
+  return Boolean(packet?.s)
 }
 
 export function encodeRecoveryPacket (packet) {
@@ -106,7 +153,8 @@ export function encodeRecoveryPacket (packet) {
     recoveryAccount: packet?.r,
     createdAt: packet?.t,
     nonce: packet?.n,
-    note: packet?.m
+    note: packet?.m,
+    signature: packet?.s
   })
   return base64UrlEncode(JSON.stringify(normalised))
 }
@@ -131,7 +179,8 @@ export function decodeRecoveryPacket (encoded) {
     recoveryAccount: parsed.r,
     createdAt: parsed.t,
     nonce: parsed.n,
-    note: parsed.m
+    note: parsed.m,
+    signature: parsed.s
   })
 }
 

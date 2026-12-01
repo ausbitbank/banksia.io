@@ -4,6 +4,7 @@
     <q-avatar class="account-trigger__avatar">
       <q-img :src="userAvatar" :alt="loggedInUser ? 'Avatar of @' + loggedInUser : 'Login'" v-if="loggedInUser !== '' && loggedInUser !== null" />
       <q-icon name="login" color="primary" title="Login" v-else />
+      <q-badge v-if="recoveryRequestActive" color="orange" floating label="!" aria-label="Recovery request active" />
     </q-avatar>
     <span class="account-trigger__name gt-xs">{{ loggedInUser }}</span>
     <q-icon name="expand_more" size="16px" class="account-trigger__chevron gt-xs" aria-hidden="true" />
@@ -81,6 +82,20 @@
 
           <nav class="account-menu" aria-label="Account menu">
             <div class="account-menu__heading">Your Hive</div>
+            <q-item
+              v-if="recoveryRequestActive"
+              clickable
+              to="/recovery"
+              class="account-menu__tile account-menu__tile--row account-menu__tile--warning"
+              @click="closeMenu"
+            >
+              <q-item-section avatar><q-icon name="support_agent" aria-hidden="true" /></q-item-section>
+              <q-item-section>
+                <q-item-label>Recovery request active</q-item-label>
+                <q-item-label caption>{{ recoveryRequestLabel }}</q-item-label>
+              </q-item-section>
+              <q-item-section side><q-badge color="orange" label="Review" /></q-item-section>
+            </q-item>
             <div class="account-menu__grid">
               <q-item v-for="link in menuLinks" :key="link.title" clickable :to="link.to" class="account-menu__tile" @click="closeMenu">
                 <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
@@ -515,6 +530,29 @@ a.account-menu__name:hover {
   color: var(--c-negative);
 }
 
+.account-menu .q-item.account-menu__tile--warning {
+  margin: 0.15rem 0.5rem 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 34%, transparent);
+  background: color-mix(in srgb, var(--c-warning) 7%, transparent);
+  color: var(--c-warning-soft);
+}
+
+.account-menu .q-item.account-menu__tile--warning .q-item__section--avatar .q-icon {
+  color: var(--c-warning);
+}
+
+.account-menu .q-item.account-menu__tile--warning .q-item__label--caption {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  white-space: normal;
+}
+
+.account-menu .q-item.account-menu__tile--warning:hover,
+.account-menu .q-item.account-menu__tile--warning:focus-visible {
+  background: color-mix(in srgb, var(--c-warning) 12%, transparent);
+  color: var(--c-text-strong);
+}
+
 .login-method {
   justify-content: center;
 }
@@ -764,7 +802,8 @@ import { copyToClipboard } from 'quasar'
 import { keychain } from '@hiveio/keychain'
 import settings from 'components/settings.vue'
 import userSearchBox from 'components/userSearchBox.vue'
-import { apiGetMedianHistoryPrice, apiGetRewardFund } from 'src/services/api'
+import { apiGetMedianHistoryPrice, apiGetRecoveryRequest, apiGetRewardFund } from 'src/services/api'
+import { normalizeRecoveryRequest } from 'src/services/accountRecovery'
 import { clearAllSessions as clearAllHiveAuthSessions, clearPending, loadPending, loadSession as loadHiveAuthSession } from 'src/services/hiveauth/session'
 import { estimateVoteValueUsd, formatRecharge, formatVoteValue, vpRechargeSeconds } from 'src/services/voteValue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -823,7 +862,9 @@ export default {
       hiveauthController: null,
       hiveauthStatus: null,
       hiveauthResuming: false,
-      vaultPending: 0
+      vaultPending: 0,
+      recoveryRequest: null,
+      recoveryRequestBusy: false
     }
   },
   computed: {
@@ -911,6 +952,7 @@ export default {
       const pendingLabel = pending
         ? pending + (pending === 1 ? ' subscriber needs a grant' : ' subscribers need a grant')
         : ''
+      const recoveryBadge = this.recoveryRequestActive ? '!' : ''
       return [
         { title: 'Feed', icon: 'rss_feed', to: this.linkFeed(user) },
         { title: 'Blog', icon: 'menu_book', to: this.linkBlog(user) },
@@ -921,14 +963,29 @@ export default {
         { title: 'Replies', icon: 'comment', to: this.linkReplies(user) },
         { title: 'Profile', icon: 'perm_identity', to: this.getAccountLink(user) },
         { title: 'Wallet', icon: 'account_balance', to: this.getWalletLink(user) },
-        { title: 'Market', icon: 'store', to: '/market' }
+        { title: 'Market', icon: 'store', to: '/market' },
+        { title: 'Recovery check', icon: 'health_and_safety', to: '/recovery', badge: recoveryBadge, badgeLabel: this.recoveryRequestActive ? this.recoveryRequestLabel : '' }
       ]
+    },
+    recoveryRequestActive () {
+      return Boolean(this.recoveryRequest && !this.recoveryRequest.expired)
+    },
+    recoveryRequestLabel () {
+      if (!this.recoveryRequestActive) return ''
+      const hours = Math.max(1, Math.ceil(this.recoveryRequest.hoursLeft || 0))
+      return 'Recovery request active · expires in about ' + hours + 'h'
     },
     account: {
       cache: false,
       get () {
         return this.$hiveStore.accounts[this.loggedInUser]
       }
+    }
+  },
+  watch: {
+    loggedInUser (value) {
+      if (value) this.refreshRecoveryRequest()
+      else this.recoveryRequest = null
     }
   },
   methods: {
@@ -941,6 +998,23 @@ export default {
       this.refreshSmartlockStatus()
       this.refreshVotingStats()
       this.refreshVaultPending()
+      this.refreshRecoveryRequest()
+    },
+    async refreshRecoveryRequest () {
+      const user = this.loggedInUser
+      if (!user) {
+        this.recoveryRequest = null
+        return
+      }
+      this.recoveryRequestBusy = true
+      try {
+        const raw = await apiGetRecoveryRequest(user)
+        this.recoveryRequest = normalizeRecoveryRequest(raw)
+      } catch {
+        this.recoveryRequest = null
+      } finally {
+        this.recoveryRequestBusy = false
+      }
     },
     async refreshVaultPending () {
       if (!this.loggedInUser) {

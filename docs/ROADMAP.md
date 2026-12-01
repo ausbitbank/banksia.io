@@ -291,12 +291,11 @@ principles that constrain it. Delivered work and its verification records live i
   [`docs/workstreams/W136-blog-post-notfound-meta.md`](workstreams/W136-blog-post-notfound-meta.md).
 - W139 adds the account recovery and key safety console at `/recovery`:
   authority timeline, 30-day owner recovery window, pending trustee requests,
-  recovery-account health, baseline fingerprints, public-key trustee request
-  links, signed owner-key recovery drills, owner-operation packets for external
-  signing, active-authority panic actions, and a fresh witness signing-keypair
-  generator. It also hardens the
-  queue so owner-only operations fail closed instead of asking for active
-  authority. See
+  recovery-account health, baseline fingerprints, signed public-key trustee
+  request links, signed owner-key recovery drills, account-menu recovery alerts,
+  owner-operation packets for external signing, active-authority panic actions,
+  and a fresh witness signing-keypair generator. It also hardens the queue so
+  owner-only operations fail closed instead of asking for active authority. See
   [`docs/workstreams/W139-account-recovery-key-safety.md`](workstreams/W139-account-recovery-key-safety.md).
 - W140 polishes the Hive Open Market shop. Authoring, parsing and checkout share
   the HOM price and recurrence bounds; one-time products omit

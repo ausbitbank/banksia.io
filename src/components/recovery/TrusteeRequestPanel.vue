@@ -38,6 +38,24 @@
           <code class="recovery-trustee__key">{{ ownerKeyLabel(incoming.o) }}</code>
         </div>
 
+        <div class="recovery-trustee__proof" :class="'recovery-trustee__proof--' + proofState.state">
+          <div class="recovery-trustee__proof-head">
+            <span>Owner-key proof</span>
+            <q-badge :color="proofStatusColor" :text-color="proofStatusColor === 'orange-9' ? 'black' : 'white'" :label="proofStatusLabel" />
+          </div>
+          <p v-if="proofState.state === 'checking'">Verifying the signature against the current and recent owner authorities…</p>
+          <p v-else-if="proofState.state === 'verified'">
+            Signature verified against {{ proofState.label.toLowerCase() }}.
+            <code>{{ proofState.matchedKey }}</code>
+          </p>
+          <p v-else-if="proofState.state === 'invalid'">
+            The attached proof is invalid. Do not file this request until the account owner explains or supplies a fresh packet.
+          </p>
+          <p v-else>
+            No owner-key proof is attached. Verify the person’s identity out-of-band and confirm they still hold a recent owner key before filing.
+          </p>
+        </div>
+
         <ul class="recovery-trustee__check">
           <li>Verify the person’s identity out-of-band. The link proves only that someone chose this new owner key.</li>
           <li>Read the comparison code back to them: <strong>{{ code }}</strong>.</li>
@@ -79,6 +97,44 @@
           <span>{{ ageLabel }}</span>
           <q-btn flat dense no-caps color="primary" icon="download" label="Download packet" @click="downloadPacket" />
         </div>
+
+        <div v-if="packet" class="recovery-trustee__proof">
+          <div class="recovery-trustee__proof-head">
+            <span>Owner-key proof (recommended)</span>
+            <q-badge :color="proofStatusColor" :text-color="proofStatusColor === 'orange-9' ? 'black' : 'white'" :label="proofStatusLabel" />
+          </div>
+          <p class="recovery-trustee__hint">
+            Sign this exact challenge with a current or recent owner key in a tool you trust. The signature is public and lets the trustee verify key possession before filing.
+          </p>
+          <div class="recovery-trustee__challenge">
+            <code>{{ proofChallenge }}</code>
+            <q-btn flat dense no-caps color="primary" icon="content_copy" label="Copy challenge" @click="copy(proofChallenge, 'Owner-key challenge')" />
+          </div>
+          <q-input
+            v-model.trim="proofSignature"
+            type="textarea"
+            autogrow
+            dense
+            outlined
+            label="Owner-key signature (hex)"
+            placeholder="Paste the signature produced by your owner-key tool"
+            class="recovery-trustee__proof-signature"
+          />
+          <div class="recovery-trustee__actions">
+            <q-btn no-caps unelevated color="primary" icon="verified_user" label="Attach proof and update link" :loading="busy" :disable="!proofSignature" @click="attachProof" />
+            <q-btn v-if="packet?.s" no-caps flat color="primary" icon="fact_check" label="Re-verify proof" :loading="proofBusy" @click="verifyProof" />
+          </div>
+          <p v-if="proofState.state === 'verified'" class="recovery-trustee__proof-note recovery-trustee__proof-note--ok">
+            Verified against {{ proofState.label.toLowerCase() }}. The link now carries the proof.
+          </p>
+          <p v-else-if="proofState.state === 'invalid'" class="recovery-trustee__proof-note recovery-trustee__proof-note--bad">
+            That proof is invalid. Update the link before sending it.
+          </p>
+          <p v-else-if="error" class="recovery-trustee__proof-note recovery-trustee__proof-note--bad">
+            {{ error }}
+          </p>
+        </div>
+
         <p v-if="link" class="recovery-trustee__hint">
           Send this link to @{{ effectiveRecovery || 'your trustee' }} through a channel you already trust. It contains no private keys, but it does contain your new public owner key.
         </p>
@@ -102,7 +158,7 @@
             color="primary"
             icon="support_agent"
             label="Queue recovery request"
-            :disable="expired || busy"
+            :disable="expired || busy || proofState.state === 'invalid'"
             :loading="busy"
             @click="fileRequest"
           />
@@ -139,8 +195,10 @@ import {
   buildRecoveryRequestPacket,
   recoveryPacketAgeHours,
   recoveryPacketCode,
-  recoveryPacketExpired
+  recoveryPacketExpired,
+  recoveryRequestChallenge
 } from 'src/services/recoveryPacket'
+import { verifyRecoveryPacketProof } from 'src/services/recoveryPacketProof'
 import { describeAuthority } from 'src/services/accountRecovery'
 
 const EMPTY_AUTHORITY = { weight_threshold: 1, key_auths: [], account_auths: [] }
@@ -150,6 +208,7 @@ export default {
   components: { AuthorityEditor },
   props: {
     account: { type: Object, default: null },
+    ownerHistory: { type: Array, default: () => [] },
     incoming: { type: Object, default: null },
     signedIn: { type: String, default: '' },
     hasExistingRequest: { type: Boolean, default: false }
@@ -161,6 +220,9 @@ export default {
       packet: this.incoming || null,
       link: '',
       code: '',
+      proofSignature: '',
+      proofState: { state: 'idle', reason: '', checked: 0, matchedKey: '', source: '', label: '' },
+      proofBusy: false,
       error: '',
       busy: false
     }
@@ -185,6 +247,27 @@ export default {
       if (hours < 1) return 'less than an hour ago'
       if (hours < 24) return Math.round(hours) + ' hours ago'
       return Math.round(hours / 24) + ' days ago'
+    },
+    proofChallenge () {
+      if (!this.packet) return ''
+      try {
+        return recoveryRequestChallenge(this.packet)
+      } catch {
+        return ''
+      }
+    },
+    proofStatusLabel () {
+      if (this.proofState.state === 'verified') return 'Owner-key proof verified'
+      if (this.proofState.state === 'invalid') return 'Owner-key proof invalid'
+      if (this.proofState.state === 'missing') return 'No owner-key proof'
+      if (this.proofState.state === 'checking') return 'Checking proof'
+      return 'Proof not attached'
+    },
+    proofStatusColor () {
+      if (this.proofState.state === 'verified') return 'green-9'
+      if (this.proofState.state === 'invalid') return 'red-9'
+      if (this.proofState.state === 'missing') return 'orange-9'
+      return 'grey-7'
     }
   },
   watch: {
@@ -195,11 +278,18 @@ export default {
         this.packet = value
         this.newOwnerAuthority = cloneAuthority(value.o)
         this.note = String(value.m || '')
-        this.refreshDerived()
+        this.proofSignature = String(value.s || '')
+        this.refreshDerived().then(() => this.verifyProof())
       }
     },
     'account.name' () {
       if (!this.incoming) this.reset()
+    },
+    ownerHistory: {
+      deep: true,
+      handler () {
+        if (this.packet?.s) this.verifyProof()
+      }
     }
   },
   methods: {
@@ -209,6 +299,8 @@ export default {
       this.packet = null
       this.link = ''
       this.code = ''
+      this.proofSignature = ''
+      this.proofState = { state: 'idle', reason: '', checked: 0, matchedKey: '', source: '', label: '' }
       this.error = ''
     },
     applyOwnerAuthority (authority) {
@@ -224,6 +316,8 @@ export default {
           recoveryAccount: this.effectiveRecovery,
           note: this.note
         })
+        this.proofSignature = ''
+        this.proofState = { state: 'idle', reason: '', checked: 0, matchedKey: '', source: '', label: '' }
         await this.refreshDerived()
       } catch (error) {
         this.error = error?.message || 'Could not create the recovery request link.'
@@ -241,8 +335,83 @@ export default {
       this.link = buildRecoveryRequestLink(this.packet)
       this.code = await recoveryPacketCode(this.packet)
     },
+    async verifyProof () {
+      if (!this.packet) return
+      this.proofBusy = true
+      this.proofState = { ...this.proofState, state: 'checking' }
+      try {
+        this.proofState = await verifyRecoveryPacketProof({
+          packet: this.packet,
+          account: this.account,
+          ownerHistory: this.ownerHistory
+        })
+      } catch (error) {
+        this.proofState = {
+          state: 'invalid',
+          reason: 'verification-error',
+          checked: 0,
+          matchedKey: '',
+          source: '',
+          label: '',
+          error: error?.message || ''
+        }
+      } finally {
+        this.proofBusy = false
+      }
+    },
+    async attachProof () {
+      this.error = ''
+      if (!this.packet) {
+        this.error = 'Create the recovery request link first.'
+        return
+      }
+      if (!this.proofSignature) {
+        this.error = 'Paste the owner-key signature first.'
+        return
+      }
+      this.busy = true
+      try {
+        const next = buildRecoveryRequestPacket({
+          account: this.packet.a,
+          newOwnerAuthority: this.packet.o,
+          recoveryAccount: this.packet.r,
+          createdAt: this.packet.t,
+          nonce: this.packet.n,
+          note: this.packet.m,
+          signature: this.proofSignature
+        })
+        const checked = await verifyRecoveryPacketProof({
+          packet: next,
+          account: this.account,
+          ownerHistory: this.ownerHistory
+        })
+        if (checked.state !== 'verified') {
+          this.proofState = checked
+          this.error = checked.reason === 'no-authority'
+            ? 'No key-based owner authority is available to verify this proof.'
+            : 'That signature does not match the current or a recent owner authority.'
+          return
+        }
+        this.packet = next
+        this.proofState = checked
+        await this.refreshDerived()
+        this.$q.notify({
+          type: 'positive',
+          message: 'Owner-key proof attached.',
+          caption: 'The recovery link now carries a verifiable signature over the request.'
+        })
+      } catch (error) {
+        this.error = error?.message || 'Could not attach the owner-key proof.'
+      } finally {
+        this.busy = false
+      }
+    },
     async fileRequest () {
       if (!this.packet) return
+      if (this.proofState.state === 'invalid') {
+        this.error = 'The attached owner-key proof is invalid. Resolve it before filing.'
+        return
+      }
       this.error = ''
       this.busy = true
       try {
@@ -461,6 +630,78 @@ export default {
   margin-top: 0.35rem;
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
+}
+
+.recovery-trustee__proof {
+  margin-top: 0.55rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.recovery-trustee__proof--verified {
+  border-color: color-mix(in srgb, var(--c-positive) 30%, transparent);
+  background: color-mix(in srgb, var(--c-positive) 4%, transparent);
+}
+
+.recovery-trustee__proof--invalid {
+  border-color: color-mix(in srgb, var(--c-negative) 32%, transparent);
+  background: color-mix(in srgb, var(--c-negative) 5%, transparent);
+}
+
+.recovery-trustee__proof-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--c-text-soft);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.recovery-trustee__challenge {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-shadow) 22%, transparent);
+}
+
+.recovery-trustee__challenge code {
+  flex: 1;
+  min-width: 0;
+  color: var(--c-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.recovery-trustee__proof-signature {
+  margin-top: 0.4rem;
+}
+
+.recovery-trustee__proof-signature :deep(textarea) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-2xs);
+}
+
+.recovery-trustee__proof-note {
+  margin: 0.4rem 0 0;
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.recovery-trustee__proof-note--ok {
+  color: var(--c-text-muted);
+}
+
+.recovery-trustee__proof-note--bad {
+  color: var(--c-negative-soft);
 }
 
 .recovery-trustee__meta code {

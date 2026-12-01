@@ -37,11 +37,14 @@ active.
    mismatches, shared keys, owner/active account authorities, open power-down,
    recurring transfers, orders, savings withdrawals, voting proxies, witness
    signing problems. Findings are descriptive, never proof of compromise.
-5. **Trustee handoff** — a public-key-only recovery packet and link. The page
-   derives a short comparison code, shows a trustee verification checklist, and
-   queues `request_account_recovery` with the trustee's active key when the
-   signed-in account is the listed recovery account. Existing requests can be
-   cancelled with a zero-threshold owner authority.
+5. **Trustee handoff** — a public-key-only recovery packet and public link. The
+   page derives a short comparison code and can attach a recoverable owner-key
+   signature over the packet. The trustee verifies that proof against the
+   current or a recent previous owner authority before filing. Invalid proofs
+   disable filing; a missing proof remains an explicit warning rather than a
+   false claim. The page queues `request_account_recovery` with the trustee's
+   active key when the signed-in account is the listed recovery account, and
+   can cancel an existing request with a zero-threshold owner authority.
 6. **Owner handoff** — builders for owner replacement, full key reset,
    recovery-account change and `recover_account`. The page validates
    satisfiable thresholds, duplicates, account names, self-delegation and
@@ -62,7 +65,11 @@ active.
     a tool they trust, and verifies the recoverable signature locally. It records
     the proven public key separately from the authority baseline. No private key
     is requested or transmitted.
-11. **Witness signing keypair** — `/witness` now opens a dialog that generates a
+11. **Account-menu visibility** — opening the account menu checks for an active
+    recovery request and shows an orange warning tile, a badge on the account
+    avatar and a `Recovery check` link. The menu fails quiet if the check cannot
+    be read.
+12. **Witness signing keypair** — `/witness` now opens a dialog that generates a
     fresh random secp256k1 pair with hive-tx, verifies the public key, warns on
     the null key or account-key reuse, and fills the form only after the user
     confirms the private key is saved. The WIF is never stored.
@@ -88,6 +95,8 @@ active.
 | Fingerprint | `src/services/authorityFingerprint.js` |
 | Local baseline | `src/services/recoveryBaseline.js` |
 | Owner drill | `src/services/recoveryDrill.js`, `src/components/recovery/RecoveryDrillCard.vue` |
+| Trustee proof | `src/services/recoveryPacketProof.js` |
+| Account menu | `src/components/userLogin.vue` |
 | Key generation | `src/services/keyTools.js`, `src/services/hiveTx.js` |
 | Page | `src/pages/recovery.vue` |
 | Recovery cards | `src/components/recovery/` |
@@ -111,7 +120,7 @@ active.
 ## Verification
 
 - `bun run lint` — clean, including the theme-token check.
-- `bun run test` — **301 files / 2,855 tests passed**, including the new
+- `bun run test` — **302 files / 2,864 tests passed**, including the new
   recovery model, owner builders, packet round-trip, baseline storage, key
   tools, fingerprint, queue authority and page-action suites.
 - `bun run build` — succeeded. The recovery route is a lazy chunk.

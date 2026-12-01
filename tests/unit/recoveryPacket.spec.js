@@ -7,12 +7,15 @@ import {
   recoveryPacketAgeHours,
   recoveryPacketCode,
   recoveryPacketExpired,
-  recoveryPacketFromLink
+  recoveryPacketFromLink,
+  recoveryPacketHasProof,
+  recoveryRequestChallenge
 } from '../../src/services/recoveryPacket'
 
 const KEY = 'STM6LLegbAgLAy28EHrffBVuANFWcFgmqRMW13wBmTExqFE9SCkg4'
 const OWNER = { weight_threshold: 1, key_auths: [[KEY, 1]], account_auths: [] }
 const NOW = Date.parse('2026-12-01T12:00:00Z')
+const SIGNATURE = '1f'.repeat(65)
 
 function packet (overrides = {}) {
   return buildRecoveryRequestPacket({
@@ -35,6 +38,27 @@ describe('recovery request packets', () => {
     expect(decoded).toEqual(original)
     expect(decoded.o.key_auths).toEqual([[KEY, 1]])
     expect(JSON.stringify(decoded)).not.toContain('5J')
+  })
+
+  it('round-trips an optional owner-key proof', () => {
+    const original = packet({ signature: SIGNATURE })
+    const decoded = recoveryPacketFromLink(buildRecoveryRequestLink(original, 'https://banksia.io'))
+
+    expect(recoveryPacketHasProof(decoded)).toBe(true)
+    expect(decoded.s).toBe(SIGNATURE)
+    expect(recoveryRequestChallenge(decoded)).toContain('banksia.io/recovery-request/v1')
+    expect(recoveryRequestChallenge(decoded)).toContain('account=alice')
+  })
+
+  it('rejects a malformed proof signature', () => {
+    expect(() => packet({ signature: 'not-a-signature' })).toThrow(/130-character/)
+  })
+
+  it('keeps the challenge stable across encoding and changes when the owner changes', () => {
+    const first = packet()
+    const second = packet({ newOwnerAuthority: { weight_threshold: 1, key_auths: [[KEY, 2]], account_auths: [] } })
+    expect(recoveryRequestChallenge(decodeRecoveryPacket(encodeRecoveryPacket(first)))).toBe(recoveryRequestChallenge(first))
+    expect(recoveryRequestChallenge(second)).not.toBe(recoveryRequestChallenge(first))
   })
 
   it('rejects invalid accounts, keys and nonces', () => {

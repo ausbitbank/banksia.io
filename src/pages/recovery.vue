@@ -119,6 +119,7 @@
               :account="account"
               :incoming="incomingPacket"
               :signed-in="signedIn"
+              :owner-history="window.entries"
               :has-existing-request="Boolean(request && !request.expired)"
             />
 
