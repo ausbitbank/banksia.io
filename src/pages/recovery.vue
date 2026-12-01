@@ -98,7 +98,15 @@
               :recovery-health="health"
               :checklist="checklist"
               :baseline="baselineForView"
+              :owner-verification="ownerVerification"
               :loading="loading"
+            />
+
+            <recovery-drill-card
+              :account="account"
+              :owner-history="window.entries"
+              :verified="ownerVerification"
+              @verified="onOwnerVerified"
             />
 
             <recovery-findings-card id="recovery-findings" :findings="findings" @action="handleAction" />
@@ -239,6 +247,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import DataNotice from 'components/ui/DataNotice.vue'
 import RecoveryStatusCard from 'components/recovery/RecoveryStatusCard.vue'
 import RecoveryFindingsCard from 'components/recovery/RecoveryFindingsCard.vue'
+import RecoveryDrillCard from 'components/recovery/RecoveryDrillCard.vue'
 import AuthorityTimeline from 'components/recovery/AuthorityTimeline.vue'
 import RecoveryAccountCard from 'components/recovery/RecoveryAccountCard.vue'
 import PanicActionsCard from 'components/recovery/PanicActionsCard.vue'
@@ -265,8 +274,10 @@ import { authorityFingerprint, authorityPublicKeys, authorityCardSummary } from 
 import { exportFile } from 'quasar'
 import {
   loadKnownRecoveryChanges,
+  loadOwnerVerification,
   loadRecoveryBaseline,
   recordKnownRecoveryChange,
+  saveOwnerVerification,
   saveRecoveryBaseline,
   clearRecoveryBaseline
 } from 'src/services/recoveryBaseline'
@@ -303,6 +314,7 @@ export default {
     DataNotice,
     RecoveryStatusCard,
     RecoveryFindingsCard,
+    RecoveryDrillCard,
     AuthorityTimeline,
     RecoveryAccountCard,
     PanicActionsCard,
@@ -331,6 +343,7 @@ export default {
       baseline: null,
       knownChanges: [],
       fingerprint: null,
+      ownerVerification: null,
       incomingPacket: null,
       routeError: '',
       loadError: '',
@@ -440,6 +453,7 @@ export default {
         pendingRecoveryChange: this.pendingRecoveryResponse,
         recoveryAccount: this.recoveryAccount,
         baseline: this.baselineForView,
+        ownerVerification: this.ownerVerification,
         exposures: this.exposures,
         keyReferences: this.keyReferences,
         witness: this.witness
@@ -523,6 +537,7 @@ export default {
         this.fingerprint = null
         this.baseline = null
         this.knownChanges = []
+        this.ownerVerification = null
       }
       try {
         const [accountResult, ownerResult, requestResult, pendingResult, historyResult, declineResult] = await Promise.allSettled([
@@ -596,6 +611,7 @@ export default {
       this.savingsChecked = savingsResult.status === 'fulfilled'
       this.fingerprint = fingerprintResult.status === 'fulfilled' ? fingerprintResult.value : null
       this.baseline = loadRecoveryBaseline(loadedAccount.name)
+      this.ownerVerification = loadOwnerVerification(loadedAccount.name)
       this.knownChanges = loadKnownRecoveryChanges(loadedAccount.name)
 
       this.addError('Key reuse', keysResult)
@@ -699,6 +715,20 @@ export default {
         executions: 2,
         extensions
       }], 'Recurring transfer cancellation')
+    },
+    onOwnerVerified (payload) {
+      if (!this.name) return
+      const saved = saveOwnerVerification(this.name, payload)
+      if (!saved) {
+        this.$q.notify({ type: 'negative', message: 'Could not store the owner-key verification in this browser.' })
+        return
+      }
+      this.ownerVerification = loadOwnerVerification(this.name)
+      this.$q.notify({
+        type: 'positive',
+        message: 'Owner key proven.',
+        caption: 'The signature matches the selected on-chain owner authority. Nothing was broadcast.'
+      })
     },
     markBaseline () {
       if (!this.isSelf || !this.fingerprint) return

@@ -9,6 +9,8 @@ test.describe('account recovery and key safety', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: /Account recovery & key safety/i })).toBeVisible({ timeout: 30000 })
     await expect(page.getByRole('heading', { name: 'Account safety overview' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Prove you still hold an owner key' })).toBeVisible()
+    await expect(page.getByText('banksia.io/recovery-drill/v1|account=ausbitbank')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What needs review' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recent key and recovery changes' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery account' })).toBeVisible()

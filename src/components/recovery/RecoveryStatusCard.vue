@@ -74,6 +74,7 @@ export default {
     recoveryHealth: { type: Object, default: null },
     checklist: { type: Object, default: () => ({ items: [], label: 'Not checked' }) },
     baseline: { type: Object, default: null },
+    ownerVerification: { type: Object, default: null },
     loading: { type: Boolean, default: false }
   },
   computed: {
@@ -121,6 +122,7 @@ export default {
       return this.baseline?.short ? this.baseline.short.slice(0, 8) + '…' : 'Not marked yet'
     },
     baselineHint () {
+      if (this.ownerVerification?.at) return 'Owner key proven ' + moment.utc(this.ownerVerification.at).fromNow()
       if (!this.baseline?.short) return 'Mark the current authorities after review'
       return this.baseline.ownerVerifiedAt ? 'Owner key drill recorded' : 'Stored in this browser only'
     }

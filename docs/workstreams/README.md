@@ -198,5 +198,5 @@ service.
 | [W136-blog-post-notfound-meta](W136-blog-post-notfound-meta.md) | Noindex and fresh metadata for missing/disallowed blog posts |
 | [W137-custom-domains](W137-custom-domains.md) | Paid custom blog domains on a Caddy on-demand-TLS edge |
 | [W138-blog-visibility](W138-blog-visibility.md) | Hide individual blog posts or posts carrying configured tags |
-| [W139-account-recovery-key-safety](W139-account-recovery-key-safety.md) | Recovery audit, trustee handoff, owner packets, panic actions and witness keypair |
+| [W139-account-recovery-key-safety](W139-account-recovery-key-safety.md) | Recovery audit, trustee handoff, owner-key drill, owner packets, panic actions and witness keypair |
 | [W140-shop-polish](W140-shop-polish.md) | Shop money/recurrence bounds, checkout recovery, honest sorting and chain-backed purchase badge |

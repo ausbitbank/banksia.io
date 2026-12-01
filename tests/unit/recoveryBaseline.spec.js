@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   clearRecoveryBaseline,
   loadKnownRecoveryChanges,
+  loadOwnerVerification,
   loadRecoveryBaseline,
   markOwnerVerified,
   recordKnownRecoveryChange,
+  saveOwnerVerification,
   saveRecoveryBaseline,
   wasRecoveryChangeRecorded
 } from '../../src/services/recoveryBaseline'
@@ -46,5 +48,23 @@ describe('recovery baseline storage', () => {
     expect(loadKnownRecoveryChanges('bob', storage)).toHaveLength(1)
     expect(wasRecoveryChangeRecorded('alice', 'tx1', storage)).toBe(true)
     expect(wasRecoveryChangeRecorded('alice', 'tx3', storage)).toBe(false)
+  })
+
+  it('records an owner-key drill separately from the authority baseline', () => {
+    const storage = memoryStorage()
+    saveOwnerVerification('alice', {
+      at: 1700000000000,
+      publicKey: 'STMowner',
+      authority: 'owner',
+      challenge: 'challenge'
+    }, storage)
+
+    expect(loadOwnerVerification('alice', storage)).toMatchObject({
+      at: 1700000000000,
+      publicKey: 'STMowner',
+      authority: 'owner'
+    })
+    expect(loadRecoveryBaseline('alice', storage)).toBeNull()
+    expect(loadOwnerVerification('bob', storage)).toBeNull()
   })
 })

@@ -292,8 +292,9 @@ principles that constrain it. Delivered work and its verification records live i
 - W139 adds the account recovery and key safety console at `/recovery`:
   authority timeline, 30-day owner recovery window, pending trustee requests,
   recovery-account health, baseline fingerprints, public-key trustee request
-  links, owner-operation packets for external signing, active-authority panic
-  actions, and a fresh witness signing-keypair generator. It also hardens the
+  links, signed owner-key recovery drills, owner-operation packets for external
+  signing, active-authority panic actions, and a fresh witness signing-keypair
+  generator. It also hardens the
   queue so owner-only operations fail closed instead of asking for active
   authority. See
   [`docs/workstreams/W139-account-recovery-key-safety.md`](workstreams/W139-account-recovery-key-safety.md).

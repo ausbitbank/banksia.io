@@ -57,7 +57,12 @@ active.
    require confirmation before use, download a backup, and import
    active/posting/memo keys to Hive Keychain. No generated private key is
    stored.
-10. **Witness signing keypair** — `/witness` now opens a dialog that generates a
+10. **Owner-key recovery drill** — the page builds a short public challenge,
+    lets the user sign it with a current or eligible previous owner authority in
+    a tool they trust, and verifies the recoverable signature locally. It records
+    the proven public key separately from the authority baseline. No private key
+    is requested or transmitted.
+11. **Witness signing keypair** — `/witness` now opens a dialog that generates a
     fresh random secp256k1 pair with hive-tx, verifies the public key, warns on
     the null key or account-key reuse, and fills the form only after the user
     confirms the private key is saved. The WIF is never stored.
@@ -82,6 +87,7 @@ active.
 | Public packet/link | `src/services/recoveryPacket.js` |
 | Fingerprint | `src/services/authorityFingerprint.js` |
 | Local baseline | `src/services/recoveryBaseline.js` |
+| Owner drill | `src/services/recoveryDrill.js`, `src/components/recovery/RecoveryDrillCard.vue` |
 | Key generation | `src/services/keyTools.js`, `src/services/hiveTx.js` |
 | Page | `src/pages/recovery.vue` |
 | Recovery cards | `src/components/recovery/` |
@@ -105,12 +111,15 @@ active.
 ## Verification
 
 - `bun run lint` — clean, including the theme-token check.
-- `bun run test` — **300 files / 2,846 tests passed**, including the new
+- `bun run test` — **301 files / 2,855 tests passed**, including the new
   recovery model, owner builders, packet round-trip, baseline storage, key
   tools, fingerprint, queue authority and page-action suites.
 - `bun run build` — succeeded. The recovery route is a lazy chunk.
 - `bunx playwright test e2e/recovery.spec.js e2e/witness-key.spec.js` —
   **4/4 passed**, including axe on the recovery audit at desktop width.
+- Live edge smoke: `/recovery`, `/recovery/@account` and `/recovery/request`
+  return HTTP 200 with `noindex`; `/settings/recovery` returns a 301 to
+  `/recovery`. The vhost and prerender route list now cover these paths.
 - `bun run test:e2e` — **186/187 passed**; the unrelated SmartLock memo test
   failed while the live wallet balance was still loading, then passed on an
   isolated rerun. The recovery and witness-key specs passed in the full run.
@@ -124,8 +133,6 @@ active.
 
 - Optional offline owner signer that consumes the exported public packet. This
   needs a separate security review and is not part of this slice.
-- A signed-challenge recovery drill to prove possession of an owner key without
-  revealing it.
 - Optional browser notifications for a new recovery request or authority change.
 - Key reuse checks are bounded to the checked public keys and depend on the
   node exposing `account_by_key_api.get_key_references`.

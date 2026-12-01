@@ -199,4 +199,21 @@ describe('recovery page actions', () => {
     RecoveryPage.methods.clearBaseline.call(ctx)
     expect(ctx.baseline).toBeNull()
   })
+
+  it('stores a verified owner-key drill separately from the baseline', () => {
+    const ctx = pageContext()
+    RecoveryPage.methods.onOwnerVerified.call(ctx, {
+      at: 1700000000000,
+      publicKey: 'STMowner',
+      authority: 'owner',
+      challenge: 'challenge'
+    })
+
+    expect(ctx.ownerVerification).toMatchObject({
+      at: 1700000000000,
+      publicKey: 'STMowner',
+      authority: 'owner'
+    })
+    expect(ctx.baseline).toBeNull()
+  })
 })

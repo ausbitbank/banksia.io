@@ -360,6 +360,18 @@ describe('recoveryChecklist', () => {
     expect(item.status).toBe('unknown')
     expect(item.detail).toContain('cannot be ruled out')
   })
+
+  it('records an owner-key drill as a positive checklist item', () => {
+    const before = recoveryChecklist({ account: account(), now: NOW })
+    expect(before.items.find(row => row.id === 'owner-drill').status).toBe('unknown')
+
+    const after = recoveryChecklist({
+      account: account(),
+      ownerVerification: { at: NOW - 60000, publicKey: 'STMowner' },
+      now: NOW
+    })
+    expect(after.items.find(row => row.id === 'owner-drill').status).toBe('ok')
+  })
 })
 
 describe('time constants', () => {

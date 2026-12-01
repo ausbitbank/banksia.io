@@ -804,6 +804,7 @@ export function recoveryChecklist ({
   pendingRecoveryChange = null,
   recoveryAccount = null,
   baseline = null,
+  ownerVerification = null,
   exposures = null,
   keyReferences = [],
   witness = null,
@@ -895,6 +896,15 @@ export function recoveryChecklist ({
     baseline?.fingerprint
       ? 'A trusted public authority fingerprint is stored in this browser.'
       : 'Mark the current authorities as trusted after reviewing them.'
+  ))
+
+  items.push(checklistItem(
+    'owner-drill',
+    ownerVerification?.at ? 'ok' : 'unknown',
+    'Owner key possession proven',
+    ownerVerification?.at
+      ? 'A signed challenge was verified on this device. It proves the key was held at that time, not that it is still held now.'
+      : 'Run the recovery drill to prove you still hold an owner key without revealing it.'
   ))
 
   const reused = keyReferences.filter(reference => reference.reused)

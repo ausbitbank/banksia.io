@@ -3,6 +3,7 @@
 
 export const RECOVERY_BASELINE_STORAGE_KEY = 'banksiaRecoveryBaselines'
 export const RECOVERY_CHANGE_STORAGE_KEY = 'banksiaRecoveryChanges'
+export const RECOVERY_OWNER_DRILL_STORAGE_KEY = 'banksiaRecoveryOwnerDrills'
 export const MAX_KNOWN_CHANGES = 20
 
 function storageTarget (storage) {
@@ -92,6 +93,32 @@ export function markOwnerVerified (account, { fingerprint = '', at = Date.now() 
     ownerFingerprint: String(fingerprint || '')
   }
   return writeObject(storageTarget(storage), RECOVERY_BASELINE_STORAGE_KEY, rows)
+}
+
+export function loadOwnerVerification (account, storage) {
+  const name = nameKey(account)
+  if (!name) return null
+  const row = readObject(storageTarget(storage), RECOVERY_OWNER_DRILL_STORAGE_KEY)[name]
+  if (!row || typeof row !== 'object' || !row.at) return null
+  return {
+    at: Number(row.at) || null,
+    publicKey: String(row.publicKey || ''),
+    authority: String(row.authority || 'owner'),
+    challenge: String(row.challenge || '')
+  }
+}
+
+export function saveOwnerVerification (account, { at = Date.now(), publicKey = '', authority = 'owner', challenge = '' } = {}, storage) {
+  const name = nameKey(account)
+  if (!name || !publicKey) return false
+  const rows = readObject(storageTarget(storage), RECOVERY_OWNER_DRILL_STORAGE_KEY)
+  rows[name] = {
+    at: Number(at) || Date.now(),
+    publicKey: String(publicKey),
+    authority: String(authority || 'owner'),
+    challenge: String(challenge || '')
+  }
+  return writeObject(storageTarget(storage), RECOVERY_OWNER_DRILL_STORAGE_KEY, rows)
 }
 
 export function loadKnownRecoveryChanges (account, storage) {
