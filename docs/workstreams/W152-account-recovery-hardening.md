@@ -173,11 +173,11 @@ workstream without adding owner-key custody to the live origin:
 
 ## Deployment
 
-- Deployed commit `448599c` with `ROOT="$PWD" ./scripts/deploy.sh` from a clean
-  detached worktree at `/tmp/opencode/banksia-deploy-recovery`.
-- Live build stamp: `20261201T090202Z-448599cc60ff`
+- Deployed commit `721640e` with `ROOT="$PWD" ./scripts/deploy.sh` from a clean
+  detached worktree at `/tmp/opencode/banksia-deploy-recovery2`.
+- Live build stamp: `20261201T091309Z-721640e3edff`
   (`/var/www/banksia.io/version.json` and `sw.js`).
-- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T090144Z.tar.gz`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T091251Z.tar.gz`.
 - The nginx vhost did not change; no new route was added. `check-nginx-host.sh`
   passed against the existing shared vhost during deploy.
 - Live smoke: `/recovery` returns 200, `/recovery/@ausbitbank` returns 200 with
