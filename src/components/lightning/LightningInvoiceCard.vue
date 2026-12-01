@@ -48,7 +48,7 @@
       <div class="lightning-invoice__qr" v-if="qrSrc">
         <img :src="qrSrc" :alt="'QR code for ' + amountLabel + ' Lightning invoice'" width="190" height="190" />
       </div>
-      <div v-else-if="qrLoading" class="lightning-invoice__qr lightning-invoice__qr--empty" aria-label="Generating QR code">
+      <div role="status" v-else-if="qrLoading" class="lightning-invoice__qr lightning-invoice__qr--empty" aria-label="Generating QR code">
         <q-spinner-dots size="34px" />
       </div>
       <div v-else class="lightning-invoice__qr lightning-invoice__qr--empty" aria-hidden="true">

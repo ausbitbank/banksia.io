@@ -104,7 +104,7 @@
                 </div>
               </q-banner>
 
-              <div class="join-key-list" aria-label="New account credentials">
+              <div role="group" class="join-key-list" aria-label="New account credentials">
                 <div v-for="row in keyRows" :key="row.label" class="join-key-row">
                   <span class="join-key-row__label">{{ row.label }}</span>
                   <code class="join-key-row__value">{{ row.value }}</code>

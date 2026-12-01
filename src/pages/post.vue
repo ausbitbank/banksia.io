@@ -1171,6 +1171,7 @@ import { setPageMeta, stripHtml as stripHtmlForMeta, BASE_URL, SITE_NAME } from 
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
+import { postPayoutValue } from 'src/services/posts'
 import { vaultPublicBody, vaultSummary } from 'src/services/blogPosts'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import moderation from 'src/mixins/moderation'
@@ -1365,12 +1366,8 @@ export default {
     },
     payoutDisplay () {
       if (!this.post) return ''
-      const pending = this.post.pending_payout_value
-      if (typeof pending === 'string' && parseFloat(pending) > 0) return pending
-      const total = this.post.total_payout_value
-      if (typeof total === 'string' && parseFloat(total) > 0) return total
-      if (typeof this.post.payout === 'number' && this.post.payout > 0) return this.post.payout.toFixed(3) + ' HBD'
-      return ''
+      const value = postPayoutValue(this.post)
+      return value > 0 ? value.toFixed(3) + ' HBD' : ''
     },
     maxPayoutCapped () {
       if (!this.post || typeof this.post.max_accepted_payout !== 'string') return false

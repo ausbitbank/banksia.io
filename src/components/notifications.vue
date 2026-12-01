@@ -85,7 +85,7 @@
             <span v-else>No notifications match this filter.</span>
           </div>
 
-          <q-list v-else separator aria-label="Notifications">
+          <q-list v-else separator role="group" aria-label="Notifications">
             <q-item
               v-for="notification in filteredNotifications"
               :key="notification.id"

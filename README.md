@@ -368,7 +368,7 @@ REMOTE=staging ./scripts/deploy.sh
 
 Unit tests live in `tests/unit/`; the Playwright suite lives in `e2e/` and runs
 against a built production bundle served by `scripts/serve-dist.mjs`. The repo
-currently has more than 2,300 unit tests and over 200 functional E2E checks.
+currently has about 3,000 unit tests and more than 240 functional E2E checks.
 
 ```bash
 bun run test:affected   # changed files only, slow coverage excluded

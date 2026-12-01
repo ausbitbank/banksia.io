@@ -15,7 +15,7 @@
         </p>
       </header>
 
-      <div v-if="loading" class="cart-loading" aria-busy="true" aria-label="Loading cart">
+      <div role="status" v-if="loading" class="cart-loading" aria-busy="true" aria-label="Loading cart">
         <q-card v-for="n in 3" :key="n" flat bordered class="cart-card">
           <q-card-section>
             <q-skeleton type="rect" height="22px" width="45%" />

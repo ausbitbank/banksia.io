@@ -25,11 +25,15 @@ const ROUTES = [
   '/health',
   '/@ausbitbank',
   '/@ausbitbank/wallet',
+  '/@ausbitbank/transfers',
   '/@ausbitbank/pos',
   '/@ausbitbank/tip',
   '/@ausbitbank/delegations',
   '/@ausbitbank/upvotes',
   '/@ausbitbank/downvotes',
+  '/@ausbitbank/followers',
+  '/@ausbitbank/communities',
+  '/token/LEO',
   '/c/hive-174578',
   '/recovery',
   '/recovery/@ausbitbank',
@@ -44,6 +48,10 @@ for (const route of ROUTES) {
       await page.goto(route, { waitUntil: 'domcontentloaded' })
       await waitForApp(page)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 25000 })
+      // The project standard is exactly one page-level h1. A shared account
+      // header and a page title that both render h1 is the regression this
+      // guards (the account header takes headingTag="div" on subpages).
+      await expect(page.locator('h1'), route + ' has exactly one h1').toHaveCount(1)
       await page.waitForTimeout(3500)
       const violations = await runAxe(page)
       expect(violations, route + ' at ' + viewport.width + 'px').toEqual([])

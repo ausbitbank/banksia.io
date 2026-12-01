@@ -6,6 +6,7 @@
       :globalProps="globalProps"
       :account="account"
       :showBalances="false"
+      headingTag="div"
     />
 
     <div class="dv-shell">
@@ -123,7 +124,7 @@
         <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load({ force: true })" />
       </div>
 
-      <div v-else-if="loading && !rows.length" class="dv-skeletons" :aria-label="'Loading ' + voteNounPlural">
+      <div role="status" v-else-if="loading && !rows.length" class="dv-skeletons" :aria-label="'Loading ' + voteNounPlural">
         <q-skeleton type="rect" height="86px" />
         <q-skeleton type="rect" height="260px" />
       </div>

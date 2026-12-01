@@ -64,7 +64,7 @@
     </div>
 
     <div class="wallet-activity__body">
-      <div v-if="loading && !entries.length" class="wallet-activity__state" aria-label="Loading transactions">
+      <div role="status" v-if="loading && !entries.length" class="wallet-activity__state" aria-label="Loading transactions">
         <q-skeleton type="rect" height="38px" />
         <q-skeleton type="rect" height="38px" />
         <q-skeleton type="rect" height="38px" />
@@ -359,7 +359,8 @@ export default {
       link.click()
       URL.revokeObjectURL(url)
       this.$q.notify({
-        message: 'Wallet CSV exported (' + this.filtered.length + ' loaded rows).',
+        message: 'Wallet CSV exported',
+        caption: 'Transfers and Lightning keepsats rows from the current filter.',
         color: 'primary',
         icon: 'download',
         timeout: 3000,

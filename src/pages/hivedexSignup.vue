@@ -145,7 +145,7 @@
                   </div>
                 </q-banner>
 
-                <div class="hivedex-key-list" aria-label="New account credentials">
+                <div role="group" class="hivedex-key-list" aria-label="New account credentials">
                   <div v-for="row in keyRows" :key="row.label" class="hivedex-key-row">
                     <span class="hivedex-key-row__label">{{ row.label }}</span>
                     <code class="hivedex-key-row__value">{{ row.value }}</code>

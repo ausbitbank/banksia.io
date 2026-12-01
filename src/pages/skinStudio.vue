@@ -164,7 +164,7 @@
                 Primary {{ contrastPrimary.toFixed(2) }}:1
               </span>
             </div>
-            <div v-if="isBoth" class="studio-meter" aria-label="Variant contrast summary">
+            <div role="group" v-if="isBoth" class="studio-meter" aria-label="Variant contrast summary">
               <span v-for="variant in variantMeters" :key="variant.mode" class="studio-meter__item" :class="contrastClass(variant.ratio)">
                 {{ variant.label }} {{ variant.ratio.toFixed(2) }}:1
               </span>

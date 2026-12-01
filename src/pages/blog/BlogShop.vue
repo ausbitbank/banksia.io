@@ -11,7 +11,7 @@
       </p>
     </header>
 
-    <div v-if="loading" class="shop-grid" aria-busy="true" aria-label="Loading shop">
+    <div role="status" v-if="loading" class="shop-grid" aria-busy="true" aria-label="Loading shop">
       <div v-for="n in 4" :key="n" class="shop-skeleton"></div>
     </div>
 

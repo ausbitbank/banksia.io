@@ -145,9 +145,8 @@
           class="post-card__stat post-card__stat--votes"
           :class="userVote ? 'post-card__stat--voted-' + userVote : null"
           :title="userVoteTitle || 'Votes'"
-          :aria-label="userVoteTitle || votes + ' votes'"
         >
-          <q-icon :name="userVote === 'down' ? 'thumb_down' : 'thumb_up'" aria-hidden="true" />{{ votes }}
+          <q-icon :name="userVote === 'down' ? 'thumb_down' : 'thumb_up'" aria-hidden="true" />{{ votes }}<span class="sr-only"> votes</span>
           <span v-if="userVote" class="post-card__voted-label">{{ userVote === 'down' ? 'Downvoted' : 'Upvoted' }}</span>
         </span>
         <span class="post-card__stat" title="Comments">

@@ -38,7 +38,7 @@
         {{ notice }}
       </q-banner>
 
-      <div v-if="loading" class="domains-loading" aria-busy="true" aria-label="Loading custom domains">
+      <div role="status" v-if="loading" class="domains-loading" aria-busy="true" aria-label="Loading custom domains">
         <q-skeleton type="rect" height="120px" />
         <q-skeleton type="rect" height="180px" class="q-mt-md" />
       </div>

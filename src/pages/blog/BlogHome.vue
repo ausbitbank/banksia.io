@@ -82,7 +82,7 @@
           </div>
         </div>
 
-        <div v-if="blog.postsLoading && !blog.posts.length" class="blog-grid" aria-busy="true" aria-label="Loading posts">
+        <div role="status" v-if="blog.postsLoading && !blog.posts.length" class="blog-grid" aria-busy="true" aria-label="Loading posts">
           <div v-for="n in 4" :key="n" class="blog-card-skeleton">
             <div class="blog-card-skeleton__media"></div>
             <div class="blog-card-skeleton__line"></div>

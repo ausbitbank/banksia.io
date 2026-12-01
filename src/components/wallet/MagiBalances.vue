@@ -34,7 +34,7 @@
         <template #action><q-btn flat no-caps color="primary" label="Retry" @click="load" /></template>
       </q-banner>
 
-      <div v-else-if="loading && !balances" class="wallet-magi__state" aria-label="Loading Magi balances">
+      <div role="status" v-else-if="loading && !balances" class="wallet-magi__state" aria-label="Loading Magi balances">
         <q-spinner-puff color="primary" size="2em" />
         <span>Reading Magi Network balances…</span>
       </div>

@@ -51,7 +51,7 @@
       <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="load({ force: true })" />
     </div>
 
-    <div v-else-if="loading && !entries.length" class="connections-grid" aria-label="Loading accounts">
+    <div role="status" v-else-if="loading && !entries.length" class="connections-grid" aria-label="Loading accounts">
       <div v-for="i in 8" :key="i" class="connection-card connection-card--skeleton">
         <q-skeleton type="circle" size="42px" />
         <q-skeleton type="text" width="55%" />

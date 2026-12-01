@@ -61,7 +61,7 @@
       </div>
     </div>
 
-    <div v-if="loading && posts.length === 0" class="browse-grid browse-grid--cards" aria-label="Loading posts">
+    <div role="status" v-if="loading && posts.length === 0" class="browse-grid browse-grid--cards" aria-label="Loading posts">
       <q-card v-for="i in 6" :key="i" flat bordered class="browse-skeleton">
         <q-skeleton height="170px" square />
         <q-card-section>

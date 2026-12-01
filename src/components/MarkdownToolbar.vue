@@ -15,7 +15,7 @@
       title="Heading"
       class="md-toolbar__dropdown"
     >
-      <q-list dense>
+      <q-list dense role="group" aria-label="Heading level">
         <q-item clickable v-close-popup @click="emitAction('heading1')">
           <q-item-section>Heading 1</q-item-section>
         </q-item>

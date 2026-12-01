@@ -17,7 +17,7 @@
         </p>
       </header>
 
-      <div v-if="loading" aria-busy="true" aria-label="Loading checkout">
+      <div role="status" v-if="loading" aria-busy="true" aria-label="Loading checkout">
         <q-card v-for="n in 3" :key="n" flat bordered class="checkout-card">
           <q-card-section>
             <q-skeleton type="rect" height="22px" width="45%" />

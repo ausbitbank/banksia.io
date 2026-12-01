@@ -1,7 +1,7 @@
 <template>
   <q-page class="communities-page">
     <profile-skin :account="account" :author="username" context="profile">
-    <account-header :globalProps="globalProps" :account="account" :showBalances="false" />
+    <account-header :globalProps="globalProps" :account="account" :showBalances="false" headingTag="div" />
 
     <div v-if="error && !loading" class="communities-shell">
       <q-card flat bordered class="communities-state">

@@ -49,7 +49,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await addWidget(page, 'My wallet')
     await expect(page.getByText('1 widget added')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Customise', exact: true })).toBeVisible()
 
@@ -66,7 +66,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   test('cancelling leaves the saved layout untouched', async ({ page }) => {
     await openEditor(page)
     await addWidget(page, 'Network stats')
-    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Cancel', exact: true }).click()
 
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
     expect(await readDashboard(page, GUEST_KEY)).toBeNull()
@@ -75,7 +75,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   test('reset returns to the built-in layout', async ({ page }) => {
     await openEditor(page)
     await addWidget(page, 'Network stats')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
 
     await openEditor(page)
@@ -152,9 +152,9 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await dialog.getByLabel('Network feed').click()
     await page.getByRole('option', { name: 'New' }).click()
     await dialog.locator('input[type="number"]').fill('9')
-    await page.getByRole('button', { name: 'Apply' }).click()
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
 
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     const stored = await readDashboard(page, GUEST_KEY)
     const posts = stored.widgets.find(widget => widget.type === 'posts')
     expect(posts.settings.source).toBe('created')
@@ -169,12 +169,12 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     const dialog = page.locator('.dw-settings')
     await dialog.getByLabel('Feed reference').fill('/@ausbitbank/feed')
-    await page.getByRole('button', { name: 'Apply' }).click()
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
 
     await expect(posts.locator('.home-eyebrow')).toHaveText('Feed')
     await expect(posts.locator('.home-panel__title')).toHaveText('@ausbitbank')
 
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     const card = page.locator('[data-widget-type="posts"]').first()
     await expect(card.locator('.home-panel__title')).toHaveText('@ausbitbank')
     await expect(card.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/@ausbitbank/feed')
@@ -193,7 +193,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
       await page.getByText('Configure', { exact: true }).click()
       const dialog = page.locator('.dw-settings')
       await dialog.getByLabel('Feed reference').fill(reference)
-      await page.getByRole('button', { name: 'Apply' }).click()
+      await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
     }
 
     await configure('/c/hive-174578')
@@ -216,7 +216,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await page.getByRole('button', { name: 'Masonry', exact: true }).click()
     await expect(page.locator('.home-editing.dw-grid--masonry')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.dw-grid--packed.dw-grid--masonry')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Masonry', exact: true })).toHaveCount(0)
 
@@ -309,12 +309,12 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await dialog.getByLabel('Account feed type').click()
     await page.getByRole('option', { name: 'Feed', exact: true }).click()
     await dialog.getByLabel('Feed reference').fill('/@ausbitbank/feed')
-    await page.getByRole('button', { name: 'Apply' }).click()
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
 
     await expect(card.locator('.home-eyebrow')).toHaveText('Feed')
     await expect(card.locator('.home-panel__title')).toHaveText('@ausbitbank')
 
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     const stored = await readDashboard(page, GUEST_KEY)
     const settings = stored.widgets.filter(widget => widget.type === 'posts')[1].settings
     expect(settings.feedSort).toBe('feed')
@@ -332,7 +332,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await expect(card.locator('.home-eyebrow')).toHaveText('Notifications')
     await expect(card.locator('.home-panel__title')).toHaveText('@ausbitbank')
 
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(card.locator('.home-panel__title')).toHaveText('@ausbitbank')
   })
 
@@ -564,7 +564,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     const dialog = page.locator('.dw-settings')
     await dialog.getByLabel('Accounts').fill('ausbitbank')
     await dialog.getByLabel('Accounts').press('Enter')
-    await page.getByRole('button', { name: 'Apply' }).click()
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
 
     await watch.scrollIntoViewIfNeeded()
@@ -628,7 +628,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await page.getByText('Configure', { exact: true }).click()
     const dialog = page.locator('.dw-settings')
     await dialog.getByLabel('Community').fill('hive-139531')
-    await page.getByRole('button', { name: 'Apply' }).click()
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
 
     const news = page.locator('[data-widget-type="newsDigest"]')

@@ -203,3 +203,4 @@ service.
 | [W152-account-recovery-hardening](W152-account-recovery-hardening.md) | Offline owner signer, recovery alerts, printable QR card, multisig templates, key age, recovery mode, SmartLock review and watchlist authority alerts |
 | [W160-recovery-console-ia](W160-recovery-console-ia.md) | Mode-aware recovery console with hero, tabs, deep links and progressive disclosure |
 | [W161-owner-workflow-withdrawal-routes](W161-owner-workflow-withdrawal-routes.md) | Owner prepare/sign/templates workflow and withdrawal-route warnings |
+| [W162-mainstream-readiness-audit](W162-mainstream-readiness-audit.md) | Live-browser a11y, heading, payout and link audit with lint guard |

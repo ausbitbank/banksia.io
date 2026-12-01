@@ -118,7 +118,7 @@
       @action="loadFeed({ force: true })"
     />
 
-    <div v-if="loading && posts.length === 0" class="community-feed__grid" aria-label="Loading community posts">
+    <div role="status" v-if="loading && posts.length === 0" class="community-feed__grid" aria-label="Loading community posts">
       <q-card v-for="i in 6" :key="i" flat bordered class="community-feed__skeleton">
         <q-skeleton height="150px" square />
         <q-card-section>

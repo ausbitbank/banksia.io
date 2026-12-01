@@ -49,12 +49,27 @@ export function postCommunityTitle (post) {
   return (post && post.community_title) || ''
 }
 
-/** Combined pending/paid payout as a number. */
+/** Parse an HBD amount from either a bridge number or a chain string. */
+function amountNumber (value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
+  const parsed = parseFloat(String(value ?? ''))
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+/**
+ * Combined pending/paid payout as a number.
+ *
+ * Bridge rows carry a numeric `payout`; condenser content (`get_content`, used
+ * by the post page and the quick look) does not, and reports a settled payout
+ * as `total_payout_value` plus `curator_payout_value`. Falling back to the
+ * author share alone under-reports every paid-out post.
+ */
 export function postPayoutValue (post) {
-  const pending = parseFloat(post && post.pending_payout_value)
-  const paid = Number(post && post.payout)
-  const values = [pending, paid].filter(value => Number.isFinite(value) && value > 0)
-  return values.length ? Math.max(...values) : 0
+  if (!post) return 0
+  const pending = amountNumber(post.pending_payout_value)
+  const paid = amountNumber(post.payout)
+  const settled = amountNumber(post.total_payout_value) + amountNumber(post.curator_payout_value)
+  return Math.max(pending, paid, settled, 0)
 }
 
 export function postPayoutLabel (post) {

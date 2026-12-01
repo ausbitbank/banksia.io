@@ -30,7 +30,7 @@
 
     <div class="dw-bar__actions">
       <q-btn-dropdown ref="layoutsMenu" no-caps flat dense icon="dashboard" label="Layouts" class="dw-bar__layouts">
-        <q-list style="min-width: 300px" aria-label="Dashboard templates and saved layouts">
+        <q-list style="min-width: 300px" role="group" aria-label="Dashboard templates and saved layouts">
           <q-item-label header>Templates</q-item-label>
           <q-item
             v-for="preset in presets"

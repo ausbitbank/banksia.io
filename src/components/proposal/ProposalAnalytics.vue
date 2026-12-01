@@ -93,7 +93,7 @@
             </div>
           </div>
 
-          <div class="prop-chips" aria-label="Proposal topics">
+          <div role="group" class="prop-chips" aria-label="Proposal topics">
             <span v-for="topic in analytics.topics.slice(0, 8)" :key="topic.topic" class="prop-chip">
               {{ topic.topic }} <b>{{ topic.count }}</b>
             </span>

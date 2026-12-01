@@ -62,7 +62,7 @@
         class="community-index-spotlights"
         aria-label="Community highlights"
       >
-        <div v-if="spotlightLoading && !shelves.length" class="community-index-shelf" aria-label="Loading community highlights">
+        <div role="status" v-if="spotlightLoading && !shelves.length" class="community-index-shelf" aria-label="Loading community highlights">
           <q-skeleton type="text" width="150px" />
           <div class="community-index-shelf__row">
             <q-skeleton v-for="i in 4" :key="i" type="rect" width="245px" height="56px" />
@@ -229,7 +229,7 @@
             <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="refresh" />
           </q-card>
 
-          <div v-else-if="loading && !cards.length" class="community-index-grid" aria-label="Loading communities">
+          <div v-else-if="loading && !cards.length" class="community-index-grid" role="status" aria-label="Loading communities">
             <q-card v-for="i in 6" :key="i" flat bordered class="community-index-skeleton">
               <div class="community-index-skeleton__row">
                 <q-skeleton type="rect" width="52px" height="52px" />

@@ -71,7 +71,7 @@
           </div>
         </div>
 
-        <div v-if="loading" class="relays-grid" aria-busy="true" aria-label="Loading relay providers">
+        <div role="status" v-if="loading" class="relays-grid" aria-busy="true" aria-label="Loading relay providers">
           <q-card v-for="n in 2" :key="n" flat bordered class="relays-card">
             <q-card-section>
               <q-skeleton type="rect" height="20px" width="45%" />

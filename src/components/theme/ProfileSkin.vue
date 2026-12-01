@@ -19,7 +19,7 @@
   >
     <atmosphere :theme="theme" :account="account" :calm="calm" />
 
-    <div class="skin-badge" aria-label="Profile skin">
+    <div role="group" class="skin-badge" aria-label="Profile skin">
       <span v-if="preview" class="skin-badge__label">
         <q-icon name="visibility" size="14px" aria-hidden="true" />
         Previewing your skin

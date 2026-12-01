@@ -64,7 +64,7 @@
           />
         </div>
 
-        <div v-if="loading" class="orders-list" aria-busy="true" aria-label="Loading orders">
+        <div role="status" v-if="loading" class="orders-list" aria-busy="true" aria-label="Loading orders">
           <q-card v-for="n in 4" :key="n" flat bordered class="orders-skeleton">
             <q-skeleton type="rect" height="20px" width="55%" />
             <q-skeleton type="rect" height="12px" width="80%" class="q-mt-md" />
@@ -395,6 +395,14 @@
 
 .orders-tab__count {
   margin-left: 0.35rem;
+  /* Match the connections tabs: --q-primary pairs with white by default, which
+     fails WCAG AA for the blue theme. Use the theme's on-primary colour. */
+  background: var(--c-primary) !important;
+  color: var(--c-on-primary) !important;
+}
+
+.orders-tabs :deep(.q-tab--inactive) {
+  opacity: 1;
 }
 
 .orders-refresh {

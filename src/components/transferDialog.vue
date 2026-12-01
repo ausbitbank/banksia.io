@@ -26,7 +26,7 @@
           aria-label="Choose a known exchange account"
         >
           <q-menu>
-            <q-list dense separator style="min-width: 240px">
+            <q-list dense separator style="min-width: 240px" role="group" aria-label="Known exchanges">
               <q-item-label header>Known {{ tokenName }} exchanges</q-item-label>
               <q-item
                 v-for="ea in exchanges"

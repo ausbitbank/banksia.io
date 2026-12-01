@@ -97,7 +97,7 @@
         <q-card dense flat bordered>
           <q-card-section>
           <q-spinner-pie color="primary" size="md" v-if="loadingActivities" />
-          <q-list separator dense v-if="activities !== null">
+          <q-list separator dense v-if="activities !== null" role="group" aria-label="Community activity">
           <q-item v-for="n in activities" :key="n.index" clickable dense>
             <q-item-section avatar>
               <router-link :to="n.url">

@@ -133,7 +133,7 @@
           </ul>
         </div>
 
-        <div class="product-fields__preview" aria-label="Product preview">
+        <div role="group" class="product-fields__preview" aria-label="Product preview">
           <div class="product-fields__preview-label">Shop card preview</div>
           <article class="product-preview">
             <div class="product-preview__media">

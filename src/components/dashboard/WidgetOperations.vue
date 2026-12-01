@@ -53,7 +53,7 @@
         <q-btn flat dense no-caps color="primary" label="Retry" @click="loadOperations()" />
       </div>
 
-      <div v-else-if="loading && !entries.length" class="dw-ops__skeleton" aria-label="Loading operations">
+      <div role="status" v-else-if="loading && !entries.length" class="dw-ops__skeleton" aria-label="Loading operations">
         <div v-for="i in 5" :key="i" class="dw-ops__skeleton-row">
           <q-skeleton type="circle" size="24px" />
           <div class="dw-ops__skeleton-body">

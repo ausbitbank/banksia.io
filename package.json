@@ -28,7 +28,7 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build && node scripts/cf-compat.mjs && node scripts/stamp-build.mjs && node scripts/generate-feed.mjs && node scripts/generate-home-snapshot.mjs",
-    "lint": "eslint . && node scripts/check-theme-tokens.mjs",
+    "lint": "eslint . && node scripts/check-theme-tokens.mjs && node scripts/check-aria-labels.mjs",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:fast": "vitest run --tags-filter=\"!slow\"",

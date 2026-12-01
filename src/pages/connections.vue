@@ -5,6 +5,7 @@
       :globalProps="globalProps"
       :account="account"
       :showBalances="false"
+      headingTag="div"
     />
 
     <div class="connections-shell">
@@ -175,6 +176,15 @@ export default {
 .connections-tab__count {
   margin-left: 0.3rem;
   font-size: var(--fs-2xs);
+  /* Quasar badges default to white on --q-primary, which fails WCAG AA for the
+     blue primary. Use the theme's paired on-primary colour instead, and keep
+     the count fully opaque inside an inactive tab. */
+  background: var(--c-primary) !important;
+  color: var(--c-on-primary) !important;
+}
+
+.connections-tabs :deep(.q-tab--inactive) {
+  opacity: 1;
 }
 
 @media (max-width: 599px) {

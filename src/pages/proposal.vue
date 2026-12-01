@@ -306,7 +306,7 @@
                 </div>
 
                 <template v-else>
-                  <div class="proposal-detail-avatars" aria-label="Voters">
+                  <div role="group" class="proposal-detail-avatars" aria-label="Voters">
                     <router-link
                       v-for="vote in topVoters"
                       :key="vote.voter"
@@ -327,7 +327,7 @@
                     :label="'View all ' + votes.length + ' votes'"
                     header-class="proposal-detail-faq__header"
                   >
-                    <q-list dense class="proposal-detail-voter-list">
+                    <q-list dense class="proposal-detail-voter-list" role="group" aria-label="Proposal voters">
                       <q-item v-for="vote in votes" :key="vote.voter" clickable :to="'/@' + vote.voter">
                         <q-item-section avatar>
                           <q-avatar size="24px">

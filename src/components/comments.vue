@@ -70,7 +70,7 @@
       </div>
     </div>
 
-    <div v-else-if="loading" class="comments__loading" aria-label="Loading comments">
+    <div role="status" v-else-if="loading" class="comments__loading" aria-label="Loading comments">
       <div v-for="i in 3" :key="i" class="comments__skeleton">
         <q-skeleton type="circle" size="26px" />
         <div class="comments__skeleton-lines">

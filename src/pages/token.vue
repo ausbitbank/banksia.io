@@ -2,11 +2,11 @@
   <q-page class="flex">
     <h1 class="sr-only">{{ token }} on Hive-Engine — price, order book and trades</h1>
     <div class="fit row wrap justify-center items-start content-start">
-      <account-header :globalProps="globalProps" :account="account" :showBalances="false" v-if="globalProps !== null && account !== null"/>
+      <account-header :globalProps="globalProps" :account="account" :showBalances="false" headingTag="div" v-if="globalProps !== null && account !== null"/>
       <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center bg-red" v-if="error">
         <div><q-icon name="warning" /> Token {{ token }} doesn't exist</div>
       </q-card>
-      <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center" style="max-width: 500px; min-width:400px" v-if="ti && mi">
+      <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center" style="width: 100%; max-width: 500px" v-if="ti && mi">
         <div class="text-h5">{{ ti.symbol }}</div>
         <q-card-section>
             <span class="text-caption">{{ ti.metadata.desc}}</span>
@@ -14,8 +14,8 @@
             <q-img :src="ti.metadata.icon" style="max-width: 50%" />
         </q-card-section>
         <q-card-section>
-          <q-list dense>
-            <q-item clickable @click="tradeForm.buy.price = mi.lastPrice; tradeForm.sell.price = mi.lastPrice">
+          <q-list dense role="group" aria-label="Market statistics">
+            <q-item clickable @click="tradeForm.buy.price = lastPrice; tradeForm.sell.price = lastPrice">
               <q-item-section>
                 <q-item-label class="text-bold">
                   Last Price
@@ -23,12 +23,12 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  {{ mi.lastPrice }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
+                  {{ tidyNumber(lastPrice) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
                 </q-item-label>
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ (hivePriceUsd * mi.lastPrice).toFixed(3) }}
+                  $ {{ (hivePriceUsd * lastPrice).toFixed(3) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -40,16 +40,16 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  <q-icon :name="parseFloat(mi.priceChangePercent.split(' ')[0]) > 0 ? 'arrow_upward' : 'arrow_downward'" :color="parseFloat(mi.priceChangePercent.split(' ')[0]) > 0 ? 'green' : 'red'" />{{ mi.priceChangePercent }}
+                  <q-icon :name="priceChange > 0 ? 'arrow_upward' : 'arrow_downward'" :color="priceChange > 0 ? 'green' : 'red'" aria-hidden="true" />{{ mi.priceChangePercent }}
                 </q-item-label>
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  <q-icon :name="parseFloat(mi.priceChangePercent.split(' ')[0]) > 0 ? 'arrow_upward' : 'arrow_downward'" :color="parseFloat(mi.priceChangePercent.split(' ')[0]) > 0 ? 'green' : 'red'" />{{ parseFloat(mi.priceChangeHive).toFixed(3) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
+                  <q-icon :name="priceChange > 0 ? 'arrow_upward' : 'arrow_downward'" :color="priceChange > 0 ? 'green' : 'red'" aria-hidden="true" />{{ priceChangeHive.toFixed(3) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
                 </q-item-label>
               </q-item-section>
             </q-item>
-            <q-item clickable @click="tradeForm.buy.price = mi.highestBid; tradeForm.sell.price = mi.highestBid">
+            <q-item clickable @click="tradeForm.buy.price = highestBid; tradeForm.sell.price = highestBid">
               <q-item-section>
                 <q-item-label class="text-bold">
                   Highest Bid
@@ -57,16 +57,16 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  {{ mi.highestBid }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
+                  {{ tidyNumber(highestBid) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
                 </q-item-label>
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ (hivePriceUsd * mi.highestBid).toFixed(3) }}
+                  $ {{ (hivePriceUsd * highestBid).toFixed(3) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
-            <q-item clickable @click="tradeForm.buy.price = mi.lowestAsk; tradeForm.sell.price = mi.lowestAsk">
+            <q-item clickable @click="tradeForm.buy.price = lowestAsk; tradeForm.sell.price = lowestAsk">
               <q-item-section>
                 <q-item-label class="text-bold">
                   Lowest Ask
@@ -74,12 +74,12 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  {{ mi.lowestAsk }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
+                  {{ tidyNumber(lowestAsk) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
                 </q-item-label>
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ (hivePriceUsd * mi.lowestAsk).toFixed(3) }}
+                  $ {{ (hivePriceUsd * lowestAsk).toFixed(3) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -91,12 +91,12 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  {{ tidyNumber(parseFloat(mi.volume).toFixed(3)) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
+                  {{ tidyNumber(volume) }} <q-icon name="img:/statics/hive.svg" alt="Hive" />
                 </q-item-label>
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ tidyNumber((hivePriceUsd * mi.volume).toFixed(3)) }}
+                  $ {{ tidyNumber((hivePriceUsd * volume).toFixed(3)) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -115,7 +115,7 @@
         <q-input v-model="token" label="token" dense class="text-center" />
         </q-form>
         <q-btn flat color="primary" label="change token" @click="token.toUpperCase();$router.push('/token/' + token); token = token; init()"/>
-        <q-btn icon="refresh" color="primary" flat dense @click="init()" />
+        <q-btn icon="refresh" color="primary" flat dense aria-label="Refresh token information" title="Refresh token information" @click="init()" />
       </q-card>
       <q-card dense flat bordered class="q-ma-sm q-pa-sm" v-if="loggedInUser === username && !error">
         <div class="text-center text-h5">Trade</div>
@@ -151,7 +151,7 @@
       <q-card dense flat bordered class="q-ma-sm q-pa-sm" v-if="buyBook && !error" style="max-width: 400px">
         <div class="text-h5 text-center">
           <q-icon name="trending_up" color="green"/> Buy Orders
-          <q-btn dense flat icon="settings" color="grey">
+          <q-btn dense flat icon="settings" color="grey" aria-label="Customise buy order columns" title="Customise buy order columns">
             <q-popup-proxy>
               <q-card flat bordered class="q-pa-sm">
                 <q-input label="How many orders" v-model="buyBookLimit" v-if="false" />
@@ -160,7 +160,7 @@
               </q-card>
             </q-popup-proxy>
           </q-btn>
-          <q-btn dense flat icon="refresh" color="primary" @click="getMyHiveEngineOrders(); getHiveEngineOrderBookBuy()" />
+          <q-btn dense flat icon="refresh" color="primary" aria-label="Refresh buy orders" title="Refresh buy orders" @click="getMyHiveEngineOrders(); getHiveEngineOrderBookBuy()" />
         </div>
         <q-list dense separator class="text-center">
         <q-item v-for="o in myOrders.buy" :key="o.index" class="text-bold">
@@ -178,7 +178,7 @@
       <q-card dense flat bordered class="q-ma-sm q-pa-sm" v-if="sellBook && !error">
         <div class="text-h5 text-center">
           <q-icon name="trending_down" color="red"/> Sell Orders
-          <q-btn dense flat icon="settings" color="grey">
+          <q-btn dense flat icon="settings" color="grey" aria-label="Customise sell order columns" title="Customise sell order columns">
             <q-popup-proxy>
               <q-card flat bordered class="q-pa-sm">
                 <q-input label="How many orders" v-model="sellBookLimit" v-if="false" />
@@ -187,7 +187,7 @@
               </q-card>
             </q-popup-proxy>
           </q-btn>
-          <q-btn dense flat icon="refresh" color="primary" @click="getMyHiveEngineOrders(); getHiveEngineOrderBookSell()" />
+          <q-btn dense flat icon="refresh" color="primary" aria-label="Refresh sell orders" title="Refresh sell orders" @click="getMyHiveEngineOrders(); getHiveEngineOrderBookSell()" />
         </div>
         <q-list dense separator class="text-center">
         <q-item v-for="o in myOrders.sell" :key="o.index" class="text-bold">
@@ -204,14 +204,14 @@
       <q-card dense flat bordered class="q-ma-sm q-pa-sm" v-if="th && !error">
         <div class="text-h5 text-center">
           Trade History
-          <q-btn dense flat icon="settings" color="grey">
+          <q-btn dense flat icon="settings" color="grey" aria-label="Change trade history limit" title="Change trade history limit">
             <q-popup-proxy>
               <q-card flat bordered class="q-pa-sm">
                 <q-input label="Trade History Limit" v-model.number="thLimit" :rules="[val => !!val && val <= 1000 || 'Maximum of 1000']"/>
               </q-card>
             </q-popup-proxy>
           </q-btn>
-          <q-btn icon="refresh" color="primary" flat dense @click="getHiveEngineTradeHistory()"/>
+          <q-btn icon="refresh" color="primary" flat dense aria-label="Refresh trade history" title="Refresh trade history" @click="getHiveEngineTradeHistory()"/>
         </div>
         <div class="text-center" v-if="sparkline.length > 3">
           <sparkline
@@ -224,7 +224,7 @@
           />
         </div>
         <q-list dense separator>
-        <q-item v-for="t in th" :key="t.index" clickable>
+        <q-item v-for="t in th" :key="t.index">
           <q-item-section>
             <q-item-label>
             <router-link :to="getAccountLink(t.buyer)">{{ t.buyer }}</router-link>
@@ -358,6 +358,25 @@ export default {
     safeTokenUrl: function () {
       if (this.ti && this.ti.metadata) { return safeExternalUrl(this.ti.metadata.url) }
       return null
+    },
+    /** Metrics arrive as strings and a missing field must not break the page. */
+    priceChange: function () {
+      return this.metricNumber(this.mi && this.mi.priceChangePercent)
+    },
+    priceChangeHive: function () {
+      return this.metricNumber(this.mi && this.mi.priceChangeHive)
+    },
+    lastPrice: function () {
+      return this.metricNumber(this.mi && this.mi.lastPrice)
+    },
+    highestBid: function () {
+      return this.metricNumber(this.mi && this.mi.highestBid)
+    },
+    lowestAsk: function () {
+      return this.metricNumber(this.mi && this.mi.lowestAsk)
+    },
+    volume: function () {
+      return this.metricNumber(this.mi && this.mi.volume)
     }
   },
   watch: {
@@ -380,7 +399,13 @@ export default {
             } else {
               this.error = false
               this.ti = response[0]
-              this.ti.metadata = JSON.parse(this.ti.metadata)
+              try {
+                this.ti.metadata = typeof this.ti.metadata === 'string'
+                  ? JSON.parse(this.ti.metadata)
+                  : (this.ti.metadata || {})
+              } catch {
+                this.ti.metadata = {}
+              }
             }
           })
           .catch(() => { console.error('Error connecting to Hive-Engine api') })
@@ -427,6 +452,10 @@ export default {
     },
     getAccountLink (account) { return '/@' + account },
     getTxLink (txid) { return '/tx/' + txid },
+    metricNumber (value) {
+      const parsed = parseFloat(String(value ?? '').split(' ')[0])
+      return Number.isFinite(parsed) ? parsed : 0
+    },
     async getPricesCoingecko () {
       try {
         const prices = await getHivePrices()

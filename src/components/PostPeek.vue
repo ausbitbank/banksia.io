@@ -69,7 +69,7 @@
           </div>
         </div>
 
-        <div v-else-if="loading && !body" class="post-peek__state" aria-label="Loading post">
+        <div role="status" v-else-if="loading && !body" class="post-peek__state" aria-label="Loading post">
           <q-skeleton type="rect" height="28px" width="64%" />
           <q-skeleton type="text" />
           <q-skeleton type="text" width="88%" />

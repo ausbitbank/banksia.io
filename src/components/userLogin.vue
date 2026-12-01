@@ -128,7 +128,7 @@
           </nav>
         </div>
       </div>
-      <q-list dense v-else class="account-menu--guest">
+      <q-list dense v-else class="account-menu--guest" role="group" aria-label="Log in to Hive">
         <div class="account-menu__head account-menu__head--guest">
           <div class="account-menu__ident">
             <span class="account-menu__name">Log in to Hive</span>

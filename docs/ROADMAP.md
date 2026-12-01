@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-11-30
+Last updated: 2026-12-02
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -337,7 +337,16 @@ principles that constrain it. Delivered work and its verification records live i
   appear in the authority timeline, and a route can be cancelled with active
   authority. See
   [`docs/workstreams/W161-owner-workflow-withdrawal-routes.md`](workstreams/W161-owner-workflow-withdrawal-routes.md).
-- The next free workstream number is **W162**. **W90** remains the separate
+- W162 is a mainstream-readiness audit of the built app against live chain data:
+  one `h1` on every account subpage, axe-clean Hive-Engine token trades, named
+  loading regions instead of illegal `aria-label` wrappers, readable tab count
+  badges, full paid-post payouts and a lint guard against generic-role ARIA
+  labels. No signing, payment, authority or crypto behaviour changed. Verified
+  with 2,991 unit tests, a 33-route axe pass at 1440px and 390px, the full
+  Chromium gate and a navigation/overflow crawl; stale bundle budgets were
+  refreshed from a clean-HEAD measurement. See
+  [`docs/workstreams/W162-mainstream-readiness-audit.md`](workstreams/W162-mainstream-readiness-audit.md).
+- The next free workstream number is **W163**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

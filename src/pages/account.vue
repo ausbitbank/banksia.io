@@ -305,7 +305,7 @@
       </profile-skin>
     </template>
 
-    <div v-else class="account-loading" aria-label="Loading account">
+    <div role="status" v-else class="account-loading" aria-label="Loading account">
       <q-skeleton type="rect" height="180px" />
       <q-skeleton type="rect" height="120px" class="q-mt-md" />
       <q-skeleton type="rect" height="320px" class="q-mt-md" />

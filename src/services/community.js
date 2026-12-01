@@ -6,6 +6,7 @@
 // nodes and a missing payout field should degrade to zero, not NaN.
 
 import { bridgeRequest } from './api'
+import { postPayoutValue } from './posts'
 import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import moment from '../utils/time'
 
@@ -19,7 +20,10 @@ function numberFrom (value) {
 }
 
 function postPayout (post) {
-  return numberFrom(post?.payout ?? post?.pending_payout_value ?? post?.total_payout_value)
+  // Bridge rows carry a numeric `payout`; condenser-style rows report the
+  // settled author and curator shares separately. Use the shared helper so a
+  // paid post is not counted as zero.
+  return postPayoutValue(post)
 }
 
 function postTime (post) {

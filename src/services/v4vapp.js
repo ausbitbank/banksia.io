@@ -5,13 +5,14 @@
 // outage failure is reported consistently instead of leaking raw fetch errors
 // into components.
 //
-// CORS was the original blocker. The legacy origin https://hive.ausbit.dev is
-// on v4v.app's allowlist (verified 2026-11-21, API 6.6.1). The Banksia origin
-// https://banksia.io must be added to that allowlist before Lightning calls
-// from the new domain succeed; the legacy host keeps working meanwhile. Keep
-// the failure states below distinct anyway — an offline browser, a slow bridge,
-// a rate limit and a lapsed allowlist need different copy, and only the last
-// one is a browser restriction.
+// CORS was the original blocker. Both production origins
+// (https://banksia.io and the legacy https://hive.ausbit.dev) are on v4v.app's
+// allowlist (re-verified 2026-12-01). Localhost origins are not, so a local
+// build reports the bridge as blocked and falls back to the cached/fee-default
+// states; that is expected and does not affect production. Keep the failure
+// states below distinct anyway — an offline browser, a slow bridge, a rate
+// limit and a lapsed allowlist need different copy, and only the last one is a
+// browser restriction.
 
 import { loadCached, invalidateCache } from './cache'
 import {

@@ -35,7 +35,7 @@
             :title="'Options for ' + meta.label"
           >
             <q-menu auto-close anchor="bottom right" self="top right">
-              <q-list style="min-width: 200px">
+              <q-list style="min-width: 200px" role="group" aria-label="Widget options">
                 <q-item v-if="configurable" clickable @click="$emit('configure', widget)">
                   <q-item-section avatar><q-icon name="tune" /></q-item-section>
                   <q-item-section>Configure</q-item-section>

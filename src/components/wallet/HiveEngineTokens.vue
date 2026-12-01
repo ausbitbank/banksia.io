@@ -25,7 +25,7 @@
       <template #action><q-btn flat no-caps color="primary" label="Retry" @click="init()" /></template>
     </q-banner>
 
-    <div v-else-if="loading && balances === null" class="wallet-tokens__state" aria-label="Loading Hive-Engine balances">
+    <div role="status" v-else-if="loading && balances === null" class="wallet-tokens__state" aria-label="Loading Hive-Engine balances">
       <q-spinner-puff color="primary" size="2em" />
       <span>Loading Hive-Engine balances…</span>
     </div>

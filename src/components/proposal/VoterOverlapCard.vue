@@ -41,7 +41,7 @@
           </div>
         </dl>
 
-        <div v-if="overlap.shared.length" class="voter-overlap__avatars" aria-label="Voters shared with the return proposal">
+        <div role="group" v-if="overlap.shared.length" class="voter-overlap__avatars" aria-label="Voters shared with the return proposal">
           <router-link
             v-for="voter in overlap.shared.slice(0, 12)"
             :key="voter"

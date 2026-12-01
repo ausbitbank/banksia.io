@@ -79,7 +79,7 @@ focus and no horizontal overflow.
 - Vue 3 Options API, Quasar 2 and Vite. Follow the structure and naming of the
   surrounding files.
 - Use the semantic theme tokens in `src/css/`; do not hard-code palette values.
-  `bun run lint` includes the theme-token scanner.
+  `bun run lint` includes the theme-token and ARIA-label scanners.
 - Put shared primitives under `src/components/ui/`, chain reads under
   `src/services/`, and persisted state under the appropriate Pinia store.
 - Sanitize all user-generated content and keep `noopener noreferrer` on external

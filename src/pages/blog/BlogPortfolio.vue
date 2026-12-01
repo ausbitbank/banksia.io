@@ -6,7 +6,7 @@
       <p v-if="description" class="portfolio-description">{{ description }}</p>
     </header>
 
-    <div v-if="loading" class="portfolio-grid" aria-busy="true" aria-label="Loading portfolio">
+    <div role="status" v-if="loading" class="portfolio-grid" aria-busy="true" aria-label="Loading portfolio">
       <div v-for="n in 6" :key="n" class="portfolio-skeleton"></div>
     </div>
 

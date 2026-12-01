@@ -37,7 +37,7 @@
     <vote v-on:Voted="showVoteEarly" :votes="post.active_votes || []" :author="post.author" :permlink="post.permlink" />
     <q-btn class="post-footer__action post-footer__more" dense icon="more_horiz" flat no-caps aria-label="More post actions" title="More post actions">
       <q-popup-proxy>
-        <q-list dense class="post-footer__menu">
+        <q-list dense class="post-footer__menu" role="group" aria-label="Post actions">
           <q-item v-if="!compact" clickable @click="postDialogVisible = true">
             <q-item-section avatar>
               <q-icon name="visibility" />

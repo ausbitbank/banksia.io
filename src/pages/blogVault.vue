@@ -27,7 +27,7 @@
         </div>
       </div>
 
-      <div v-else-if="loading" class="vault-grid" aria-busy="true" aria-label="Loading Vault dashboard">
+      <div role="status" v-else-if="loading" class="vault-grid" aria-busy="true" aria-label="Loading Vault dashboard">
         <q-card v-for="n in 4" :key="n" flat bordered class="vault-card">
           <q-card-section>
             <q-skeleton type="rect" height="18px" width="45%" />
@@ -76,7 +76,7 @@
                   @click="openRelayDetails"
                 />
               </div>
-              <div v-if="deliverySummary.relay" class="vault-delivery__chips" aria-label="Relay status">
+              <div role="group" v-if="deliverySummary.relay" class="vault-delivery__chips" aria-label="Relay status">
                 <span class="vault-chip">@{{ relayAccount || 'relay' }}</span>
                 <span class="vault-chip" :class="'vault-chip--' + relayService.tone">{{ relayService.label }}</span>
                 <span v-if="relayHealth" class="vault-chip" :class="'vault-chip--' + relayHealth.tone">
@@ -478,7 +478,7 @@
                             :aria-label="'Actions for @' + row.account"
                           >
                             <q-menu>
-                              <q-list dense style="min-width: 12rem">
+                              <q-list dense style="min-width: 12rem" role="group" aria-label="Member actions">
                                 <q-item clickable v-close-popup @click="openMemberDetail(row)">
                                   <q-item-section>Details</q-item-section>
                                 </q-item>

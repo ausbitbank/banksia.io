@@ -38,7 +38,7 @@
           />
         </div>
 
-        <div class="theme-grid" aria-label="Site themes">
+        <div role="group" class="theme-grid" aria-label="Site themes">
           <button
             v-for="item in themes"
             :key="item.id"

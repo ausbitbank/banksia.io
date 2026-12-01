@@ -33,7 +33,7 @@
     </div>
 
     <div class="wallet-recurring__body">
-      <div v-if="loading && !items.length" class="wallet-recurring__state" aria-label="Loading recurring payments">
+      <div role="status" v-if="loading && !items.length" class="wallet-recurring__state" aria-label="Loading recurring payments">
         <q-skeleton type="rect" height="54px" />
         <q-skeleton type="rect" height="54px" />
       </div>

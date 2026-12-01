@@ -31,7 +31,7 @@
       </div>
     </div>
 
-    <div v-if="downvotesOnly.length" class="votes-dialog__context" aria-label="Downvote context">
+    <div role="group" v-if="downvotesOnly.length" class="votes-dialog__context" aria-label="Downvote context">
       <span><strong>{{ context.distinctDown }}</strong> distinct downvoters</span>
       <span><strong>{{ context.distinctUp }}</strong> distinct upvoters</span>
       <span>top stake share <strong>{{ context.stakeConcentration }}%</strong></span>

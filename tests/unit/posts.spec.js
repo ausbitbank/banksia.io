@@ -62,6 +62,23 @@ describe('post preview helpers', () => {
     expect(postRebloggers(post({ reblogged_by: ['bob'] }))).toEqual(['bob'])
   })
 
+  it('reports the full settled payout from condenser content', () => {
+    // Condenser has no numeric `payout` and no author_payout_value; a paid post
+    // is the author share plus the curator share.
+    const paid = post({
+      pending_payout_value: '0.000 HBD',
+      payout: undefined,
+      total_payout_value: '5.000 HBD',
+      curator_payout_value: '2.000 HBD'
+    })
+    expect(postPayoutValue(paid)).toBe(7)
+    expect(postPayoutLabel(paid)).toBe('7.000 HBD')
+    // Some sources serialise the combined payout as a chain amount string.
+    expect(postPayoutValue(post({ pending_payout_value: '0.000 HBD', payout: '3.000 HBD' }))).toBe(3)
+    // A pending post must not be reduced by the zero settled fields.
+    expect(postPayoutValue(post({ pending_payout_value: '4.000 HBD', total_payout_value: '0.000 HBD', curator_payout_value: '0.000 HBD' }))).toBe(4)
+  })
+
   it('formats bridge and raw reputation values', () => {
     expect(formatPostReputation(73.44)).toBe('73.4')
     expect(formatPostReputation(74.2)).toBe('74.2')

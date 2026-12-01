@@ -1,9 +1,10 @@
 > **Banksia rename (2026-11-26):** the production origin is now
-> `https://banksia.io`. v4v.app's CORS allowlist and client app id were originally
-> registered for `https://hive.ausbit.dev`; add `https://banksia.io` to the
-> allowlist and register the new app id before relying on Lightning from the new
-> origin. The legacy host remains allowlisted, so it keeps working during the
-> transition.
+> `https://banksia.io`. v4v.app's CORS allowlist includes both
+> `https://banksia.io` and the legacy `https://hive.ausbit.dev` (re-verified
+> 2026-12-01: `GET /v1` and the cryptoprices preflight return matching
+> `access-control-allow-origin` headers). Localhost and `127.0.0.1:4173` are not
+> allowlisted, so a local build reports the bridge's `blocked` state by design;
+> production is unaffected.
 
 # v4vapp / Lightning integration study
 
@@ -221,7 +222,7 @@ Consequences for the UI:
 
 | Constraint | Detail | Mitigation |
 | --- | --- | --- |
-| **CORS** | **Resolved 2026-11-21.** `https://hive.ausbit.dev` is on the allowlist: `GET /v1` returns `access-control-allow-origin: https://hive.ausbit.dev` with `access-control-allow-credentials: true`; `OPTIONS` preflights allow `POST`, `Authorization` and `Content-Type`; `401`/`422` responses carry the header too, so the browser can read errors. Dev origins are inconsistent: preflights work for `localhost:3000`, `localhost:5173`, `localhost:8080` and `127.0.0.1:3000`, but **not** for `127.0.0.1:8080`, `127.0.0.1:5173` or `localhost:9000` (those get an ACAO on simple GETs but not on preflight, so POSTs fail). Unlisted origins such as Playwright's `127.0.0.1:4173` get no header at all, and there is no wildcard reflection. | Treat production as a tested invariant: `scripts/v4vapp-contract-check.mjs` asserts the header and the public contract daily in CI. For live dev use `http://localhost:8080` (or `localhost:3000`), never `127.0.0.1:8080`. Preview and E2E origins stay mocked; do not ask the operator for more origins. |
+| **CORS** | **Resolved 2026-11-21 for the legacy host; `banksia.io` re-verified 2026-12-01.** Both production origins are on the allowlist: `GET /v1` returns a matching `access-control-allow-origin`; `OPTIONS` preflights allow `POST`, `Authorization` and `Content-Type`; `401`/`422` responses carry the header too, so the browser can read errors. Dev origins are inconsistent: preflights work for `localhost:3000`, `localhost:5173`, `localhost:8080` and `127.0.0.1:3000`, but **not** for `127.0.0.1:8080`, `127.0.0.1:5173` or `localhost:9000` (those get an ACAO on simple GETs but not on preflight, so POSTs fail). Unlisted origins such as Playwright's `127.0.0.1:4173` get no header at all, and there is no wildcard reflection. | Treat production as a tested invariant: `scripts/v4vapp-contract-check.mjs` asserts the header and the public contract daily in CI. For live dev use `http://localhost:8080` (or `localhost:3000`), never `127.0.0.1:8080`. Preview and E2E origins stay mocked; do not ask the operator for more origins. |
 | **Unreachable vs blocked** | A browser cannot tell a CORS block from some network failures, but it can tell whether it is offline and whether the request timed out. | Keep four distinct UI states (`offline`, `timeout`, `degraded`, `blocked`). Only `blocked` mentions browser/CORS restrictions; an outage must not be blamed on the allowlist. |
 | **Refresh cookie** | v4v.app's httpOnly refresh cookie is first-party there; as a third-party cookie it may be blocked. | Use short-lived bearer tokens held in memory, re-auth on expiry. Do not build the product around silent refresh. |
 | **Custody** | Keepsats is an off-chain IOU. The on-chain `v4vapp_transfer` is an instruction/notification, not escrow. | Label "held by v4v.app (custodial)", default off, show operator + terms, never imply hive.ausbit.dev holds funds. |
