@@ -17,10 +17,11 @@
 
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
 # shellcheck source=lib/deploy-env.sh
-. scripts/lib/deploy-env.sh
+. "$ROOT/scripts/lib/deploy-env.sh"
 require_remote >/dev/null
 
 REMOTE_DIR="${REMOTE_DIR:-banksia-custom-domains}"
