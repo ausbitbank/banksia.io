@@ -416,6 +416,13 @@ export function apiGetOpenOrders (account, options = {}) {
   return rpcRequest('condenser_api.get_open_orders', [account], options)
 }
 
+export function apiBroadcastTransaction (transaction, options = {}) {
+  // Never retry a signed broadcast: a lost response is not evidence the
+  // transaction was rejected, and a second identical transaction can be
+  // reported as a duplicate. The caller reconciles by transaction id.
+  return rpcRequest('condenser_api.broadcast_transaction', [transaction], { ...options, retries: 0 })
+}
+
 export function apiGetTransaction (trxId, options = {}) {
   return rpcRequest('condenser_api.get_transaction', [String(trxId || '').trim()], options)
 }

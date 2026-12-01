@@ -16,6 +16,24 @@ function accountName (value) {
   return name
 }
 
+/// Parse a public-key list from an array or newline/comma separated text.
+/// Duplicates are rejected because an authority with the same key twice hides
+/// a copy-paste mistake and is not satisfiable the way the user expects.
+export function normalisePublicKeyList (value) {
+  const rows = Array.isArray(value)
+    ? value
+    : String(value || '').split(/[\s,;]+/)
+  const keys = []
+  for (const row of rows) {
+    const key = String(row || '').trim()
+    if (!key) continue
+    if (!HIVE_PUBLIC_KEY_RE.test(key)) throw new Error('“' + key + '” is not a valid Hive public key.')
+    if (keys.includes(key)) throw new Error('The same public key was entered more than once.')
+    keys.push(key)
+  }
+  return keys
+}
+
 /**
  * Generate a fresh random keypair. This is deliberately independent of the
  * account name and password so a new owner or signing key is not reusable as a

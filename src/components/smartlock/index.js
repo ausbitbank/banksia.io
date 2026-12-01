@@ -14,6 +14,7 @@ import {
   isUnlocked,
   touchActivity,
   lockExpired,
+  deviceAccounts,
   DEFAULT_SESSION_TIMEOUT_MS
 } from './store'
 import api from './api'
@@ -114,5 +115,6 @@ export default {
   removeAccount,
   touchActivity,
   lockExpired,
+  deviceAccounts,
   api
 }

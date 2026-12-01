@@ -145,9 +145,9 @@ active.
 
 ## Remaining
 
-- Optional offline owner signer that consumes the exported public packet. This
-  needs a separate security review and is not part of this slice.
-- Optional browser notifications for a new recovery request or authority change.
+- The optional offline owner signer and the other follow-ups are implemented in
+  [`W152-account-recovery-hardening.md`](W152-account-recovery-hardening.md).
 - Key reuse checks are bounded to the checked public keys and depend on the
   node exposing `account_by_key_api.get_key_references`.
-- A live testnet recovery smoke remains an operator run.
+- A live testnet recovery smoke remains an operator run; the runbook is
+  [`docs/recovery-testnet-smoke.md`](../recovery-testnet-smoke.md).

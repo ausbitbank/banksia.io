@@ -292,6 +292,7 @@
           label="Auto-lock after inactivity"
           aria-label="SmartLock auto-lock timeout"
         />
+        <smart-lock-device-card />
       </section>
     </div>
 
@@ -551,6 +552,7 @@ import {
 } from 'src/services/imageProxy'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { themeOptions } from 'src/themes/registry'
+import SmartLockDeviceCard from 'components/settings/SmartLockDeviceCard.vue'
 
 function weightToPercent (weight) {
   const value = Number(weight)
@@ -559,6 +561,7 @@ function weightToPercent (weight) {
 
 export default {
   name: 'settings',
+  components: { SmartLockDeviceCard },
   data () {
     return {
       voteWeightPost: Number(this.$hiveStore.user.settings.voteWeightPost) || 0,

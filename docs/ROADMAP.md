@@ -313,7 +313,17 @@ principles that constrain it. Delivered work and its verification records live i
   post not-found state is axe-clean at 1440×900 and 390×844. Owner authority
   remains unsignable in dApp wallets; W139 adds an external owner-operation
   handoff, and the batch testnet smoke remains an operator run.
-- The next free workstream number is **W141**. **W90** remains the separate
+- W152 finishes the W139 recovery follow-ups: an offline owner signer that
+  exports TAPOS/expiry packets and verifies recovered signer keys before
+  broadcast, opt-in browser notifications with an always-on in-app alert list,
+  printable recovery cards and locally rendered QR codes, single/2-of-2/2-of-3/
+  guardian owner templates, key-age reminders, a recovery-mode queue flag, a
+  SmartLock device review and local watchlist authority-change alerts. The live
+  testnet recovery smoke is documented as an operator run in
+  [`docs/recovery-testnet-smoke.md`](recovery-testnet-smoke.md) and was not
+  executed because no testnet node or funded accounts were available. See
+  [`docs/workstreams/W152-account-recovery-hardening.md`](workstreams/W152-account-recovery-hardening.md).
+- The next free workstream number is **W153**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

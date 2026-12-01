@@ -5,6 +5,11 @@ import { queueAuthorityError } from '../../services/queueAuthority'
 import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
 import { resetTelemetry } from '../../services/telemetry'
 import { setImageProxyMode } from '../../services/imageProxy'
+import {
+  endRecoveryMode as clearRecoveryModeFlag,
+  readRecoveryMode,
+  startRecoveryMode as writeRecoveryModeFlag
+} from '../../services/recoveryMode'
 
 function sessionKeyFor (state, base) {
   return scopedSessionKey(base, state.user?.username || '')
@@ -41,6 +46,31 @@ export function updateLoggedInUser (username) {
   if (previous !== username && typeof this.loadDashboard === 'function') {
     this.loadDashboard(username || null)
   }
+  // Recovery mode is scoped to the tab and the account. Switching identity must
+  // not carry an incident flag (or its paused sending) into another account.
+  this.recoveryMode = username ? readRecoveryMode(username) : { active: false, startedAt: 0, note: '' }
+}
+
+export function startRecoveryMode (note = '') {
+  const account = this.user?.username
+  if (!account) return false
+  const saved = writeRecoveryModeFlag(account, { note })
+  this.recoveryMode = saved ? readRecoveryMode(account) : { active: false, startedAt: 0, note: '' }
+  return saved
+}
+
+export function endRecoveryMode () {
+  const account = this.user?.username
+  if (!account) return false
+  const cleared = clearRecoveryModeFlag(account)
+  this.recoveryMode = { active: false, startedAt: 0, note: '' }
+  return cleared
+}
+
+export function refreshRecoveryMode () {
+  const account = this.user?.username
+  this.recoveryMode = account ? readRecoveryMode(account) : { active: false, startedAt: 0, note: '' }
+  return this.recoveryMode
 }
 
 export function updateLoginType (type) {

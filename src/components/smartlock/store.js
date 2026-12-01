@@ -1,4 +1,5 @@
 import { encryptKey, decryptKey } from './utils'
+import { summariseSmartlockAccounts } from '../../services/smartlockAudit'
 
 export const LOCKER_LOCALSTORAGE_KEY = 'ausbitdev_peaklock_v2'
 export const DEFAULT_SESSION_TIMEOUT_MS = 15 * 60 * 1000
@@ -183,4 +184,14 @@ export function remove (username) {
   localStorage.setItem(LOCKER_LOCALSTORAGE_KEY, JSON.stringify(locker))
 
   return true
+}
+
+/**
+ * Account metadata for the device review card. This reads the encrypted locker
+ * but returns only names, permission presence and in-memory session state.
+ */
+export function deviceAccounts ({ timeoutMs = DEFAULT_SESSION_TIMEOUT_MS, now = Date.now() } = {}) {
+  const session = {}
+  for (const account of Object.keys(unlocked)) session[account] = lastActivity[account] || 0
+  return summariseSmartlockAccounts({ locker: getLocker(), session, now, timeoutMs })
 }

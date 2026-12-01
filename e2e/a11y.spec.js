@@ -31,6 +31,8 @@ const ROUTES = [
   '/@ausbitbank/upvotes',
   '/@ausbitbank/downvotes',
   '/c/hive-174578',
+  '/recovery',
+  '/recovery/@ausbitbank',
   POST_ROUTE
 ]
 
@@ -48,6 +50,20 @@ for (const route of ROUTES) {
     }
   })
 }
+
+test('axe clean: settings popup', async ({ page }) => {
+  test.setTimeout(120000)
+  for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings' }).first()).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(700)
+    const violations = await runAxe(page)
+    expect(violations, 'settings popup at ' + viewport.width + 'px').toEqual([])
+  }
+})
 
 test('axe clean: custom dashboard templates', async ({ page }) => {
   test.setTimeout(180000)

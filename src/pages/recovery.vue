@@ -121,6 +121,7 @@
               :signed-in="signedIn"
               :owner-history="window.entries"
               :has-existing-request="Boolean(request && !request.expired)"
+              @link="trusteeLink = $event"
             />
 
             <owner-operation-panel
@@ -129,6 +130,18 @@
               :account="account"
               :owner-history="window.entries"
               :pending-request="recoveryRequest"
+              @operation="ownerOperation = $event"
+            />
+
+            <offline-signer-panel
+              :account="account"
+              :operation="ownerOperation"
+              :owner-history="window.entries"
+            />
+
+            <owner-template-card
+              :account-name="account.name"
+              @apply="applyOwnerTemplate"
             />
 
             <account-key-tool-card
@@ -140,6 +153,16 @@
           </main>
 
           <aside class="recovery-side" aria-label="Recovery context">
+            <recovery-mode-card :signed-in="signedIn" />
+
+            <security-notifications-card
+              :account="name"
+              :fingerprint="fingerprint?.hash || ''"
+              :baseline="baselineForView"
+              :request="recoveryRequest"
+              @refresh="load"
+            />
+
             <recovery-account-card
               :account="account"
               :health="health"
@@ -211,13 +234,26 @@
                 <div class="recovery-mini__actions">
                   <q-btn no-caps dense outline color="primary" icon="fingerprint" label="Mark current as trusted" :disable="!isSelf || !fingerprint" @click="markBaseline" />
                   <q-btn v-if="baseline" no-caps dense flat color="negative" icon="delete_outline" label="Clear" :disable="!isSelf" @click="clearBaseline" />
-                  <q-btn no-caps dense flat color="primary" icon="download" label="Recovery card" :disable="!fingerprint" @click="downloadRecoveryCard" />
+                  <q-btn no-caps dense flat color="primary" icon="download" label="JSON card" :disable="!fingerprint" @click="downloadRecoveryCard" />
                 </div>
                 <p class="recovery-mini__hint">
                   Only mark after you have reviewed the authorities and confirmed they are yours.
                 </p>
               </q-card-section>
             </q-card>
+
+            <recovery-card-card
+              :account="account"
+              :fingerprint="fingerprint"
+              :trustee-request-link="trusteeLink"
+            />
+
+            <key-age-card
+              :account="account"
+              :timeline="timeline"
+              :witness="witness"
+              :fingerprint="fingerprint"
+            />
 
             <q-card class="home-card recovery-mini recovery-explainer">
               <q-card-section>
@@ -254,6 +290,12 @@ import RecoveryAccountCard from 'components/recovery/RecoveryAccountCard.vue'
 import PanicActionsCard from 'components/recovery/PanicActionsCard.vue'
 import TrusteeRequestPanel from 'components/recovery/TrusteeRequestPanel.vue'
 import OwnerOperationPanel from 'components/recovery/OwnerOperationPanel.vue'
+import OfflineSignerPanel from 'components/recovery/OfflineSignerPanel.vue'
+import OwnerTemplateCard from 'components/recovery/OwnerTemplateCard.vue'
+import RecoveryCardCard from 'components/recovery/RecoveryCardCard.vue'
+import KeyAgeCard from 'components/recovery/KeyAgeCard.vue'
+import SecurityNotificationsCard from 'components/recovery/SecurityNotificationsCard.vue'
+import RecoveryModeCard from 'components/recovery/RecoveryModeCard.vue'
 import AccountKeyToolCard from 'components/recovery/AccountKeyToolCard.vue'
 import {
   RECOVERY_HISTORY_FILTER,
@@ -323,6 +365,12 @@ export default {
     PanicActionsCard,
     TrusteeRequestPanel,
     OwnerOperationPanel,
+    OfflineSignerPanel,
+    OwnerTemplateCard,
+    RecoveryCardCard,
+    KeyAgeCard,
+    SecurityNotificationsCard,
+    RecoveryModeCard,
     AccountKeyToolCard
   },
   data () {
@@ -349,6 +397,8 @@ export default {
       ownerVerification: null,
       warningList: null,
       incomingPacket: null,
+      ownerOperation: null,
+      trusteeLink: '',
       routeError: '',
       loadError: '',
       partialErrors: [],
@@ -544,6 +594,8 @@ export default {
         this.knownChanges = []
         this.ownerVerification = null
         this.warningList = null
+        this.ownerOperation = null
+        this.trusteeLink = ''
       }
       try {
         const [accountResult, ownerResult, requestResult, pendingResult, historyResult, declineResult] = await Promise.allSettled([
@@ -668,6 +720,16 @@ export default {
       this.$refs.ownerPanel?.applyKeySet(payload)
       this.scrollTo('recovery-owner')
       this.$q.notify({ type: 'info', message: 'New key set placed in the full reset form.' })
+    },
+    applyOwnerTemplate ({ authority }) {
+      if (!authority) return
+      this.$refs.ownerPanel?.applyOwnerKey(authority)
+      this.scrollTo('recovery-owner')
+      this.$q.notify({
+        type: 'info',
+        message: 'Owner template placed in the handoff.',
+        caption: 'Review the authority diff before preparing an operation.'
+      })
     },
     handleAction (item) {
       const action = item?.action || ''

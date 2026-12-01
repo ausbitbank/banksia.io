@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { loginAs, runAxe, waitForApp } from './helpers'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
 const ACCOUNT_KEY = 'hive:dashboard:v1:ausbitbank'
@@ -551,6 +551,48 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await alert.scrollIntoViewIfNeeded()
     await expect(alert).toContainText('Price alert')
     await expect(alert).toContainText('No target set')
+  })
+
+  test('alerts when a watched account authority changes', async ({ page }) => {
+    test.setTimeout(120000)
+    await openEditor(page)
+    await addWidget(page, 'Account watchlist')
+
+    const watch = page.locator('[data-widget-type="accountWatchlist"]')
+    await watch.getByRole('button', { name: /^Options for Account watchlist/ }).click()
+    await page.getByText('Configure', { exact: true }).click()
+    const dialog = page.locator('.dw-settings')
+    await dialog.getByLabel('Accounts').fill('ausbitbank')
+    await dialog.getByLabel('Accounts').press('Enter')
+    await page.getByRole('button', { name: 'Apply' }).click()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
+
+    await watch.scrollIntoViewIfNeeded()
+    await expect(watch).toContainText('@ausbitbank', { timeout: 30000 })
+    await expect(watch.locator('.dw-watch__authority')).toHaveCount(0)
+
+    // Simulate a stored snapshot from before an authority change. The widget
+    // must compare against local public state, not claim a server alert.
+    await page.evaluate(() => {
+      const key = 'banksiaWatchlistAuthorities'
+      const store = JSON.parse(localStorage.getItem(key) || '{}')
+      store.ausbitbank = { ...(store.ausbitbank || {}), owner: 'old-owner', at: Date.now() - 1000 }
+      localStorage.setItem(key, JSON.stringify(store))
+    })
+    await page.reload()
+    await waitForApp(page)
+    await watch.scrollIntoViewIfNeeded()
+    await expect(watch.locator('.dw-watch__authority')).toContainText('Authority change on a watched account')
+    await expect(watch.locator('.dw-watch__authority')).toContainText('Owner changed')
+
+    for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport)
+      await page.waitForTimeout(500)
+      expect(await runAxe(page), 'watchlist alert at ' + viewport.width + 'px').toEqual([])
+    }
+
+    await watch.getByRole('button', { name: 'I reviewed it' }).click()
+    await expect(watch.locator('.dw-watch__authority')).toHaveCount(0)
   })
 
   test('shows an honest guest state for the phase-3 action and context widgets', async ({ page }) => {

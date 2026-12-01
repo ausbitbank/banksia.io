@@ -16,8 +16,58 @@ test.describe('account recovery and key safety', () => {
     await expect(page.getByRole('heading', { name: 'Recovery account' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Prepare an owner operation' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Generate fresh keys' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign without the live origin' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Multisig owner setups' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Rotation reminders' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Recovery alerts' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Recovery card & QR' })).toBeVisible()
 
     expect(await runAxe(page)).toEqual([])
+  })
+
+  test('prepares an offline owner signing packet with a digest', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    const panel = page.locator('.offline-signer')
+    await expect(panel.getByRole('heading', { name: 'Sign without the live origin' })).toBeVisible({ timeout: 30000 })
+    await panel.getByRole('button', { name: 'Prepare offline packet' }).click()
+    await expect(panel.getByText('Digest to sign')).toBeVisible({ timeout: 30000 })
+    await expect(panel.locator('.offline-signer__digest code')).toHaveText(/^[0-9a-f]{64}$/)
+    await expect(panel.getByText('Ref block')).toBeVisible()
+    await expect(panel.getByText(/Do not paste an owner private key/)).toBeVisible()
+  })
+
+  test('builds and validates a 2-of-3 owner template', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    const card = page.locator('.recovery-templates')
+    await expect(card.getByRole('heading', { name: 'Multisig owner setups' })).toBeVisible({ timeout: 30000 })
+    await card.getByRole('button', { name: '2-of-3 keys' }).click()
+    await card.getByLabel(/Owner public keys/).fill([
+      'STM5BNNBcNUyK8A2LCkNTqRXgUQqpjZ8KWZqvTCqcNFvxZ1wzdBVa',
+      'STM5Q3cRD4aBmm1dSgxQf9y2KtPakZkgT3uEZM2QjHSsNVKivzTFK',
+      'STM5VGpnYt828QAEUSyLE8xpPLn7ERxgrJySt9K6gYPptVsTcpWxp'
+    ].join('\n'))
+    await card.getByRole('button', { name: 'Validate & preview' }).click()
+    await expect(card.getByText('Threshold 2 across 3 members.')).toBeVisible()
+  })
+
+  test('starts and exits recovery mode from the console', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page, 'ausbitbank')
+    await page.goto('/recovery', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    const card = page.locator('.recovery-mode-card')
+    await expect(card).toBeVisible({ timeout: 30000 })
+    await card.getByRole('button', { name: 'Start recovery mode' }).click()
+    await expect(page.getByText('Recovery mode is active', { exact: true })).toBeVisible()
+    await expect(card.getByText('Auto-send is paused.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Exit recovery mode' }).first().click()
+    await page.getByRole('button', { name: 'OK' }).click()
+    await expect(page.getByText('Recovery mode is active', { exact: true })).toHaveCount(0)
   })
 
   test('recovery page does not overflow at 390px', async ({ page }) => {
@@ -33,6 +83,7 @@ test.describe('account recovery and key safety', () => {
       innerWidth: window.innerWidth
     }))
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth + 1)
+    expect(await runAxe(page)).toEqual([])
   })
 
   test('generates a fresh owner keypair locally', async ({ page }) => {

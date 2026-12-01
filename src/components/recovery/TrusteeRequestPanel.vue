@@ -92,6 +92,10 @@
         </div>
         <div v-if="error" class="recovery-trustee__error" role="alert">{{ error }}</div>
         <q-input v-if="link" :model-value="link" readonly outlined dense label="Recovery request link" class="recovery-trustee__link" />
+        <div v-if="link && linkQr" class="recovery-trustee__qr">
+          <img :src="linkQr" alt="QR code for the recovery request link" width="128" height="128">
+          <span>Scan on the trustee's device. The QR is rendered locally and never sent to a QR service.</span>
+        </div>
         <div v-if="packet" class="recovery-trustee__meta">
           <span>Comparison code <code>{{ code }}</code></span>
           <span>{{ ageLabel }}</span>
@@ -206,6 +210,7 @@ const EMPTY_AUTHORITY = { weight_threshold: 1, key_auths: [], account_auths: [] 
 export default {
   name: 'TrusteeRequestPanel',
   components: { AuthorityEditor },
+  emits: ['link'],
   props: {
     account: { type: Object, default: null },
     ownerHistory: { type: Array, default: () => [] },
@@ -219,6 +224,7 @@ export default {
       note: '',
       packet: this.incoming || null,
       link: '',
+      linkQr: '',
       code: '',
       proofSignature: '',
       proofState: { state: 'idle', reason: '', checked: 0, matchedKey: '', source: '', label: '' },
@@ -271,6 +277,10 @@ export default {
     }
   },
   watch: {
+    link (value) {
+      this.renderLinkQr(value)
+      this.$emit('link', String(value || ''))
+    },
     incoming: {
       immediate: true,
       handler (value) {
@@ -452,6 +462,21 @@ export default {
       copyToClipboard(String(value || ''))
       this.$q.notify({ type: 'positive', message: label + ' copied.' })
     },
+    async renderLinkQr (value) {
+      const link = String(value || '').trim()
+      if (!link) {
+        this.linkQr = ''
+        return
+      }
+      try {
+        const { renderSVG } = await import('uqr')
+        this.linkQr = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+          renderSVG(link, { ecc: 'M', pixelSize: 5, border: 2 })
+        )
+      } catch {
+        this.linkQr = ''
+      }
+    },
     downloadPacket () {
       if (!this.packet) return
       const name = 'recovery-request-' + this.effectiveTarget + '.json'
@@ -616,6 +641,32 @@ export default {
 
 .recovery-trustee__link {
   margin-top: 0.45rem;
+}
+
+.recovery-trustee__qr {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.recovery-trustee__qr img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.recovery-trustee__qr span {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
 }
 
 .recovery-trustee__note {

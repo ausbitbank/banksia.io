@@ -4,6 +4,7 @@ import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE } from '../../services/hive
 import { DEFAULT_IMAGE_PROXY } from '../../services/imageProxy'
 import dashboardState from './dashboard'
 import { readStoredSettings, settingsStorageKey } from '../../services/userSettings'
+import { readRecoveryMode } from '../../services/recoveryMode'
 
 export { settingsStorageKey }
 
@@ -165,6 +166,9 @@ export default function () {
     queueMeta: restored.meta,
     queueRestored: activeQueueCount > 0,
     restoredQueueCount: activeQueueCount,
+    // Recovery mode is a session flag. It pauses automatic queue sending while
+    // an incident is being handled; it is not persisted outside the tab.
+    recoveryMode: username ? readRecoveryMode(username) : { active: false, startedAt: 0, note: '' },
     accounts: {},
     followCounts: {},
     posts: {},

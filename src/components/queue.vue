@@ -18,7 +18,7 @@
                 :color="autoSendActive ? 'green' : 'orange'"
                 :aria-label="autoSendBlockedBySigner ? 'SmartLock requires individual review' : (timerEnabled ? 'Pause auto-send' : 'Resume auto-send')"
                 :title="autoSendBlockedBySigner ? 'SmartLock requires individual review' : (timerEnabled ? 'Pause auto-send' : 'Resume auto-send')"
-                :disable="offline || autoSendBlockedBySigner"
+                :disable="offline || autoSendBlockedBySigner || recoveryModeActive"
                 @click="toggleTimer"
               />
               <q-btn
@@ -40,8 +40,13 @@
             <span v-if="counts.sent" class="queue-chip queue-chip--sent">Sent {{ counts.sent }}</span>
             <span class="queue-auto" :class="{ 'queue-auto--paused': !autoSendActive }">
               <q-icon :name="autoSendActive ? 'bolt' : 'pause'" size="13px" aria-hidden="true" />
-              {{ autoSendBlockedBySigner ? 'Review each action' : 'Auto-send ' + (timerEnabled ? 'on' : 'paused') }}
+              {{ recoveryModeActive ? 'Review each action' : (autoSendBlockedBySigner ? 'Review each action' : 'Auto-send ' + (timerEnabled ? 'on' : 'paused')) }}
             </span>
+          </div>
+
+          <div v-if="recoveryModeActive" class="queue-recovery">
+            <q-icon name="health_and_safety" size="14px" aria-hidden="true" />
+            <span>Recovery mode is active. Auto-send is paused; every action needs explicit review.</span>
           </div>
 
           <div v-if="offline" class="queue-offline">
@@ -74,7 +79,7 @@
               icon="send"
               label="Send all"
               :loading="bulkSending"
-              :disable="offline || !canSendAll"
+              :disable="offline || !canSendAll || recoveryModeActive"
               @click="sendAll"
             />
             <q-btn
@@ -258,7 +263,8 @@ export default {
     // actions one at a time. SmartLock can sign an unlocked posting key with no
     // separate approval, so its items are held for an explicit press.
     autoSendBlockedBySigner () { return this.loginType === 'smartlock' },
-    autoSendActive () { return this.timerEnabled && !this.autoSendBlockedBySigner },
+    recoveryModeActive () { return Boolean(this.$hiveStore.recoveryMode?.active) },
+    autoSendActive () { return this.timerEnabled && !this.autoSendBlockedBySigner && !this.recoveryModeActive },
     offline () {
       return this.$online ? !this.$online.online : (typeof navigator !== 'undefined' && navigator.onLine === false)
     },
@@ -412,7 +418,7 @@ export default {
     },
     scheduleNext () {
       this.clearBroadcastTimer()
-      if (this.autoSendBlockedBySigner) {
+      if (this.autoSendBlockedBySigner || this.recoveryModeActive) {
         this.bulkSending = false
         return
       }
@@ -438,7 +444,7 @@ export default {
       this.broadcastTimer = setTimeout(() => this.broadcastNext(), this.timerStart)
     },
     toggleTimer () {
-      if (this.autoSendBlockedBySigner) return
+      if (this.autoSendBlockedBySigner || this.recoveryModeActive) return
       this.timerEnabled = !this.timerEnabled
       if (this.timerEnabled) {
         this.scheduleNext()
@@ -452,7 +458,7 @@ export default {
       // failed or held item blocks everything behind it so a dependent action
       // cannot run first. Keychain and HiveAuth approve each broadcast in the
       // wallet, so active items are eligible; SmartLock is reviewed per action.
-      if (this.autoSendBlockedBySigner) return -1
+      if (this.autoSendBlockedBySigner || this.recoveryModeActive) return -1
       const meta = this.normalizedMeta
       for (let i = 0; i < meta.length; i++) {
         const entry = meta[i]
@@ -467,7 +473,27 @@ export default {
       if (index >= 0) this.broadcastAt(index, { auto: true })
     },
     manualBroadcast (index) {
+      return this.confirmManualBroadcast(index)
+    },
+    async confirmManualBroadcast (index) {
+      const action = this.queue[index]
+      if (!action) return
+      if (this.recoveryModeActive) {
+        const approved = await this.confirmRecoveryModeSend(action)
+        if (!approved) return
+      }
       return this.retryAfterReconcile(index)
+    },
+    confirmRecoveryModeSend (action) {
+      return new Promise(resolve => {
+        this.$q.dialog({
+          title: 'Recovery mode: review this action',
+          message: operationSummary(action) + ' Review the exact operation in the queue details before approving it in your wallet.',
+          persistent: true,
+          ok: { label: 'Continue to wallet', color: 'primary', noCaps: true },
+          cancel: { label: 'Cancel', noCaps: true, flat: true }
+        }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+      })
     },
     /**
      * A failed active broadcast may already be on chain. Check it before the
@@ -561,6 +587,18 @@ export default {
     },
     async broadcastAt (index, { auto = false } = {}) {
       if (this.broadcastingIndex !== null) return
+      if (auto && this.recoveryModeActive) {
+        this.$q.notify({
+          message: 'Recovery mode is active. Auto-send is paused; send each action explicitly.',
+          color: 'orange',
+          icon: 'health_and_safety',
+          position: 'top',
+          timeout: 5000
+        })
+        this.timerEnabled = false
+        this.bulkSending = false
+        return
+      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         this.$hiveStore.setQueueStatus(index, QUEUE_STATUS.FAILED, 'You are offline. Reconnect and retry.')
         this.$q.notify({ message: 'You are offline. Reconnect before broadcasting.', color: 'orange', icon: 'cloud_off', position: 'top', timeout: 5000 })
@@ -894,6 +932,20 @@ export default {
 
 .queue-offline {
   padding: 0.45rem 0.9rem 0;
+}
+
+.queue-recovery {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin: 0.45rem 0.9rem 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 34%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-warning) 6%, transparent);
+  color: var(--c-warning-soft);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
 }
 
 .queue-hiveauth {

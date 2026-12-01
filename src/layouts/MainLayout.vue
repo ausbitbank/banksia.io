@@ -151,6 +151,7 @@
       </div>
     </q-drawer>
     <q-page-container id="main-content" tabindex="-1">
+      <recovery-mode-banner v-if="loggedInUser !== null" />
       <account-welcome v-if="loggedInUser !== null" />
       <error-boundary :key="$route.path">
         <router-view />
@@ -519,6 +520,7 @@ import CommandPalette from 'components/CommandPalette.vue'
 import BackToTop from 'components/ui/BackToTop.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
+import RecoveryModeBanner from 'components/ui/RecoveryModeBanner.vue'
 import { useCartStore } from 'src/stores/cart'
 
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
@@ -542,7 +544,8 @@ export default {
     AccountWelcome,
     BackToTop,
     ErrorBoundary,
-    KeyboardShortcuts
+    KeyboardShortcuts,
+    RecoveryModeBanner
   },
   mounted () {
     window.addEventListener('hive:open-command-palette', this.openCommandPalette)

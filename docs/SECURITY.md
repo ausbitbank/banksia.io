@@ -429,6 +429,24 @@ does not add a fourth signer or an owner-key custody path.
   `@hive.recovery`, `cli_wallet`, beem or another reviewed owner-capable tool.
   Banksia never asks for an owner private key and the queue rejects owner
   operations.
+- The offline owner-signing flow exports a public transaction with TAPOS, an
+  expiry and the exact 32-byte signing digest. The user signs it with
+  `scripts/offline-owner-sign.mjs` (or another reviewed tool) on a machine that
+  holds the owner key, then pastes the signatures back. Banksia recomputes the
+  digest, recovers the signer public keys and refuses to broadcast unless they
+  match the current or an eligible recent owner authority. Only a transaction
+  and signatures cross back to the live origin; a WIF never does.
+- Opt-in browser notifications contain only an account name and a generic
+  "recovery request" or "authorities changed" message. Detection uses public
+  chain reads and local snapshots, never a Banksia server. The in-app alert list
+  is always written to `localStorage`, so denying permission does not hide the
+  signal.
+- Recovery mode is a per-account `sessionStorage` flag. It pauses queue
+  auto-send and requires an explicit per-action confirmation, but it does not
+  replace or relax the authority checks; owner-only actions still fail closed.
+- The SmartLock device review lists account names and which encrypted
+  permissions exist. It never renders ciphertext or a decrypted key, and its
+  lock/remove controls only affect this browser.
 - Trusted authority baselines are SHA-256 fingerprints of public
   owner/active/posting/memo state. They are stored in `localStorage` and contain
   no key material. Recovery request links contain only the account name, new

@@ -66,6 +66,17 @@ describe('queue auto-send selection', () => {
     expect(ctx.bulkSending).toBe(false)
   })
 
+  it('holds every action for individual review in recovery mode', () => {
+    const ctx = context([
+      ['alice', 'posting', ['vote', {}]],
+      ['alice', 'active', ['transfer', {}]]
+    ])
+    ctx.recoveryModeActive = true
+    expect(methods.nextAutoIndex.call(ctx)).toBe(-1)
+    ctx.nextAutoIndex = () => methods.nextAutoIndex.call(ctx)
+    expect(Queue.computed.canSendAll.call(ctx)).toBe(false)
+  })
+
   it('counts only explicit holds for wallet signers', () => {
     const wallet = context([
       ['alice', 'posting', ['vote', {}]],

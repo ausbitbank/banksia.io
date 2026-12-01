@@ -40,10 +40,10 @@
           <q-btn flat dense no-caps color="primary" icon="refresh" label="Reset" @click="resetRecoveryOwner" />
         </div>
         <authority-editor
-          :authority="drafts.owner"
+          :authority="recoveryOwner"
           label="New owner authority"
           :account-name="account?.name || ''"
-          @update:authority="drafts.owner = $event"
+          @update:authority="recoveryOwner = $event"
         />
 
         <div class="recovery-owner__section-head">
@@ -120,7 +120,7 @@
           <li v-for="(line, index) in diffLines" :key="index">{{ line }}</li>
         </ul>
 
-        <pre class="recovery-owner__json">{{ operationJson }}</pre>
+        <pre class="recovery-owner__json" tabindex="0">{{ operationJson }}</pre>
 
         <div class="recovery-owner__actions">
           <q-btn no-caps outline color="primary" icon="content_copy" label="Copy operation JSON" @click="copyOperation" />
@@ -213,6 +213,7 @@ export default {
     ownerHistory: { type: Array, default: () => [] },
     pendingRequest: { type: Object, default: null }
   },
+  emits: ['operation'],
   data () {
     return {
       mode: 'owner',
@@ -223,6 +224,7 @@ export default {
         posting: cloneAuthority(null)
       },
       recentDraft: cloneAuthority(null),
+      recoveryOwner: cloneAuthority(null),
       memoKey: '',
       newRecoveryAccount: '',
       txId: '',
@@ -250,7 +252,7 @@ export default {
           return {
             operation: buildRecoverAccount({
               accountToRecover: this.account.name,
-              newOwnerAuthority: this.drafts.owner,
+              newOwnerAuthority: this.recoveryOwner,
               recentOwnerAuthority: this.recentDraft
             }),
             error: ''
@@ -284,7 +286,7 @@ export default {
     },
     signatureHint () {
       if (this.mode === 'complete-recovery') {
-        const next = signatureSummary(this.drafts.owner)
+        const next = signatureSummary(this.recoveryOwner)
         const recent = signatureSummary(this.recentDraft)
         return next.label + ' + ' + recent.label
       }
@@ -326,9 +328,19 @@ export default {
     operationJson () {
       this.verifyResult = null
     },
-    'account.name' () {
-      this.resetDrafts()
-      this.resetRecoveryOwner()
+    operation: {
+      immediate: true,
+      handler (value) {
+        this.$emit('operation', value || null)
+      }
+    },
+    'account.name': {
+      immediate: true,
+      handler (value) {
+        if (!value) return
+        this.resetDrafts()
+        this.resetRecoveryOwner()
+      }
     },
     'account.owner': {
       handler () {
@@ -356,7 +368,7 @@ export default {
       this.memoKey = String(this.account?.memo_key || '')
     },
     resetRecoveryOwner () {
-      this.drafts.owner = this.pendingRequest?.new_owner_authority
+      this.recoveryOwner = this.pendingRequest?.new_owner_authority
         ? cloneAuthority(this.pendingRequest.new_owner_authority)
         : { weight_threshold: 1, key_auths: [], account_auths: [] }
       this.recentDraft = this.eligibleHistory[0]
@@ -367,7 +379,11 @@ export default {
       this.recentDraft = cloneAuthority(entry.previousOwnerAuthority)
     },
     applyOwnerKey (authority) {
-      if (this.mode !== 'complete-recovery') this.mode = 'owner'
+      if (this.mode === 'complete-recovery') {
+        this.recoveryOwner = cloneAuthority(authority)
+        return
+      }
+      this.mode = 'owner'
       this.drafts.owner = cloneAuthority(authority)
       this.memoKey = String(this.account?.memo_key || '')
     },

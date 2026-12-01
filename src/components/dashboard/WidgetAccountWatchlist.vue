@@ -25,6 +25,29 @@
         <span>{{ loadError }}</span>
       </q-card-section>
 
+      <q-card-section v-if="authoritySummary?.hasChanges" class="dw-watch__authority" role="status">
+        <div class="dw-watch__authority-head">
+          <q-icon name="gpp_maybe" size="16px" aria-hidden="true" />
+          <strong>Authority change on a watched account</strong>
+        </div>
+        <ul class="dw-watch__authority-list">
+          <li v-for="row in authoritySummary.changes" :key="row.account">
+            <router-link :to="'/recovery/@' + row.account">@{{ row.account }}</router-link>
+            <span>{{ row.labels.join(', ') }} changed</span>
+            <q-btn
+              flat
+              dense
+              no-caps
+              size="sm"
+              color="primary"
+              :label="'I reviewed it'"
+              @click.stop="acknowledge(row.account)"
+            />
+          </li>
+        </ul>
+        <p>Compared with a local snapshot of public data. Nothing was sent to a server.</p>
+      </q-card-section>
+
       <q-card-section v-if="!names.length" class="home-panel__state">
         <q-icon name="person_search" size="24px" aria-hidden="true" />
         <span>Add accounts in widget settings.</span>
@@ -122,6 +145,60 @@
   gap: 0.35rem;
   padding: 0.4rem 1rem;
   color: var(--c-warning);
+  font-size: var(--fs-2xs);
+}
+
+.dw-watch__authority {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.4rem 0.9rem 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 34%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-warning) 6%, transparent);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.dw-watch__authority-head {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-warning);
+}
+
+.dw-watch__authority-head strong {
+  color: var(--c-text);
+  font-size: var(--fs-2xs);
+}
+
+.dw-watch__authority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dw-watch__authority-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.dw-watch__authority-list a {
+  color: var(--c-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dw-watch__authority p {
+  margin: 0;
+  color: var(--c-text-faint);
   font-size: var(--fs-2xs);
 }
 
@@ -250,6 +327,11 @@
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchAccounts, fetchGlobalProps } from 'src/services/chainData'
 import { accountWatchlistSummary } from 'src/services/accountWatchlist'
+import {
+  acknowledgeWatchlistAuthority,
+  recordWatchlistSnapshots,
+  summariseWatchlistAuthority
+} from 'src/services/watchlistAuthority'
 import { formatCount } from 'src/services/network'
 import { FALLBACK_AVATAR } from 'src/utils/avatar'
 
@@ -270,7 +352,8 @@ export default {
       loading: true,
       loaded: false,
       loadError: '',
-      updatedAt: 0
+      updatedAt: 0,
+      authoritySummary: null
     }
   },
   computed: {
@@ -315,6 +398,20 @@ export default {
   },
   methods: {
     formatCount,
+    refreshAuthoritySummary () {
+      const summary = summariseWatchlistAuthority({ records: this.records })
+      if (summary.missing.length) {
+        // First sighting is the baseline, not a change. Record it so the next
+        // load can report a real authority change.
+        recordWatchlistSnapshots(this.records)
+      }
+      this.authoritySummary = summary
+    },
+    acknowledge (account) {
+      const record = this.records.find(row => String(row?.name || '').toLowerCase() === account)
+      if (record) acknowledgeWatchlistAuthority(account, record)
+      this.refreshAuthoritySummary()
+    },
     onAvatarError (event) {
       const image = event?.target
       if (!image || image.dataset.fallback) return
@@ -351,6 +448,7 @@ export default {
       if (accountsResult.status === 'fulfilled') {
         this.records = Array.isArray(accountsResult.value) ? accountsResult.value : []
         this.loaded = true
+        this.refreshAuthoritySummary()
       } else {
         console.error('Failed to load watchlist accounts', accountsResult.reason)
         this.loadError = this.loaded
