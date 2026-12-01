@@ -67,6 +67,33 @@
       <p class="recovery-panic__note">
         Cancelling an action does not remove the key that created it. Rotate any exposed key with the owner or active authority you still control.
       </p>
+
+      <div v-if="withdrawRoutes.length" class="recovery-panic__routes">
+        <div class="recovery-panic__routes-head">
+          <strong>Withdrawal routes</strong>
+          <span>{{ withdrawRoutes.length }} set</span>
+        </div>
+        <ul>
+          <li v-for="route in withdrawRoutes" :key="routeKey(route)">
+            <div>
+              <strong>@{{ route.to_account || route.to }}</strong>
+              <span>{{ percentLabel(route.percent) }}{{ route.auto_vest ? ' · paid as VESTS' : '' }}</span>
+            </div>
+            <q-btn
+              v-if="routeIsExternal(route)"
+              flat
+              dense
+              no-caps
+              color="primary"
+              label="Queue cancel"
+              @click="$emit('cancel-withdraw-route', route)"
+            />
+          </li>
+        </ul>
+        <p v-if="!externalRoutes.length" class="recovery-panic__routes-note">
+          Every route points back to this account. A route to another account would divert the Hive Power withdrawal.
+        </p>
+      </div>
     </q-card-section>
   </q-card>
 </template>
@@ -79,9 +106,19 @@ export default {
     exposures: { type: Object, default: () => ({ count: 0, items: [] }) },
     recurrentTransfers: { type: Array, default: () => [] },
     openOrders: { type: Array, default: () => [] },
-    savingsWithdrawals: { type: Array, default: () => [] }
+    savingsWithdrawals: { type: Array, default: () => [] },
+    withdrawRoutes: { type: Array, default: () => [] }
   },
-  emits: ['cancel-powerdown', 'cancel-recurring', 'cancel-order', 'cancel-savings', 'clear-proxy'],
+  emits: ['cancel-powerdown', 'cancel-recurring', 'cancel-order', 'cancel-savings', 'cancel-withdraw-route', 'clear-proxy'],
+  computed: {
+    externalRoutes () {
+      const owner = String(this.account?.name || '').trim().toLowerCase()
+      return (Array.isArray(this.withdrawRoutes) ? this.withdrawRoutes : []).filter(route => {
+        const destination = String(route?.to_account || route?.to || '').trim().toLowerCase()
+        return Number(route?.percent) > 0 && destination && destination !== owner
+      })
+    }
+  },
   methods: {
     recurrenceLabel (hours) {
       const value = Number(hours)
@@ -91,6 +128,19 @@ export default {
       if (value >= 720 && value <= 744) return 'monthly'
       if (value >= 8736 && value <= 8784) return 'yearly'
       return 'every ' + value + ' hours'
+    },
+    routeKey (route) {
+      return String(route?.id || '') + ':' + String(route?.to_account || route?.to || '') + ':' + String(route?.percent || 0)
+    },
+    routeIsExternal (route) {
+      const owner = String(this.account?.name || '').trim().toLowerCase()
+      const destination = String(route?.to_account || route?.to || '').trim().toLowerCase()
+      return Number(route?.percent) > 0 && destination && destination !== owner
+    },
+    percentLabel (value) {
+      const percent = Number(value)
+      if (!Number.isFinite(percent)) return 'unknown percent'
+      return (percent / 100).toFixed(percent % 100 === 0 ? 0 : 2) + '%'
     }
   }
 }
@@ -136,6 +186,67 @@ export default {
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
   line-height: 1.45;
+}
+
+.recovery-panic__routes {
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.recovery-panic__routes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--c-text-soft);
+  font-size: var(--fs-2xs);
+}
+
+.recovery-panic__routes-head span {
+  color: var(--c-text-faint);
+}
+
+.recovery-panic__routes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recovery-panic__routes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.recovery-panic__routes li div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.recovery-panic__routes li strong {
+  color: var(--c-text);
+  font-size: var(--fs-2xs);
+}
+
+.recovery-panic__routes li span,
+.recovery-panic__routes-note {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.recovery-panic__routes-note {
+  margin: 0.4rem 0 0;
 }
 
 .recovery-panic__empty {

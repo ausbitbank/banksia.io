@@ -71,6 +71,7 @@ const ACTION_LABELS = {
   'review-recurring': 'Review recurring transfers',
   'review-orders': 'Review open orders',
   'review-savings': 'Review savings withdrawals',
+  'review-withdraw-routes': 'Review withdrawal routes',
   'clear-proxy': 'Prepare clear proxy'
 }
 

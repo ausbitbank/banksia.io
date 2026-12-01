@@ -188,10 +188,12 @@
               :recurrent-transfers="recurrentTransfers"
               :open-orders="openOrders"
               :savings-withdrawals="savingsWithdrawals"
+              :withdraw-routes="withdrawRoutes"
               @cancel-powerdown="cancelPowerdown"
               @cancel-recurring="cancelRecurring"
               @cancel-order="cancelOrder"
               @cancel-savings="cancelSavings"
+              @cancel-withdraw-route="cancelWithdrawRoute"
               @clear-proxy="clearProxy"
             />
           </q-tab-panel>
@@ -224,25 +226,11 @@
               @link="trusteeLink = $event"
             />
 
-            <owner-operation-panel
-              id="recovery-owner"
-              ref="ownerPanel"
+            <owner-workflow
+              ref="ownerWorkflow"
               :account="account"
               :owner-history="window.entries"
               :pending-request="recoveryRequest"
-              @operation="ownerOperation = $event"
-            />
-
-            <offline-signer-panel
-              id="recovery-offline-signer"
-              :account="account"
-              :operation="ownerOperation"
-              :owner-history="window.entries"
-            />
-
-            <owner-template-card
-              :account-name="account.name"
-              @apply="applyOwnerTemplate"
             />
           </q-tab-panel>
 
@@ -325,9 +313,7 @@ import AuthorityTimeline from 'components/recovery/AuthorityTimeline.vue'
 import RecoveryAccountCard from 'components/recovery/RecoveryAccountCard.vue'
 import PanicActionsCard from 'components/recovery/PanicActionsCard.vue'
 import TrusteeRequestPanel from 'components/recovery/TrusteeRequestPanel.vue'
-import OwnerOperationPanel from 'components/recovery/OwnerOperationPanel.vue'
-import OfflineSignerPanel from 'components/recovery/OfflineSignerPanel.vue'
-import OwnerTemplateCard from 'components/recovery/OwnerTemplateCard.vue'
+import OwnerWorkflow from 'components/recovery/OwnerWorkflow.vue'
 import RecoveryCardCard from 'components/recovery/RecoveryCardCard.vue'
 import KeyAgeCard from 'components/recovery/KeyAgeCard.vue'
 import SecurityNotificationsCard from 'components/recovery/SecurityNotificationsCard.vue'
@@ -374,6 +360,7 @@ import {
   clearRecoveryBaseline
 } from 'src/services/recoveryBaseline'
 import {
+  buildCancelWithdrawVestingRoute,
   buildClearWitnessProxy,
   buildWithdrawVestingCancel
 } from 'src/services/recoveryOperations'
@@ -390,7 +377,8 @@ import {
   apiGetOwnerHistory,
   apiGetRecoveryRequest,
   apiGetSavingsWithdrawFrom,
-  apiGetWitnessByAccount
+  apiGetWitnessByAccount,
+  apiGetWithdrawRoutes
 } from 'src/services/api'
 
 const SEVERITY_ORDER = { critical: 0, warning: 1, info: 2 }
@@ -411,9 +399,7 @@ export default {
     RecoveryAccountCard,
     PanicActionsCard,
     TrusteeRequestPanel,
-    OwnerOperationPanel,
-    OfflineSignerPanel,
-    OwnerTemplateCard,
+    OwnerWorkflow,
     RecoveryCardCard,
     KeyAgeCard,
     SecurityNotificationsCard,
@@ -438,9 +424,11 @@ export default {
       recurrentTransfers: [],
       openOrders: [],
       savingsWithdrawals: [],
+      withdrawRoutes: [],
       recurrentChecked: false,
       ordersChecked: false,
       savingsChecked: false,
+      withdrawRoutesChecked: false,
       witness: null,
       pendingDeclineRights: false,
       baseline: null,
@@ -449,7 +437,6 @@ export default {
       ownerVerification: null,
       warningList: null,
       incomingPacket: null,
-      ownerOperation: null,
       trusteeLink: '',
       routeError: '',
       loadError: '',
@@ -504,11 +491,12 @@ export default {
         account: this.account,
         recurrentTransfers: this.recurrentTransfers,
         openOrders: this.openOrders,
-        savingsWithdrawals: this.savingsWithdrawals
+        savingsWithdrawals: this.savingsWithdrawals,
+        withdrawRoutes: this.withdrawRoutes
       })
       return {
         ...summary,
-        checked: this.recurrentChecked && this.ordersChecked && this.savingsChecked
+        checked: this.recurrentChecked && this.ordersChecked && this.savingsChecked && this.withdrawRoutesChecked
       }
     },
     keyReuseCount () {
@@ -571,6 +559,7 @@ export default {
         ownerVerification: this.ownerVerification,
         exposures: this.exposures,
         keyReferences: this.keyReferences,
+        withdrawRoutes: this.withdrawRoutes,
         witness: this.witness
       })
     },
@@ -722,16 +711,17 @@ export default {
         this.recurrentTransfers = []
         this.openOrders = []
         this.savingsWithdrawals = []
+        this.withdrawRoutes = []
         this.recurrentChecked = false
         this.ordersChecked = false
         this.savingsChecked = false
+        this.withdrawRoutesChecked = false
         this.witness = null
         this.fingerprint = null
         this.baseline = null
         this.knownChanges = []
         this.ownerVerification = null
         this.warningList = null
-        this.ownerOperation = null
         this.trusteeLink = ''
       }
       try {
@@ -795,13 +785,14 @@ export default {
     async loadSecondary (loadedAccount, token) {
       const keys = authorityPublicKeys(loadedAccount)
       const recoveryName = accountParam(loadedAccount.recovery_account)
-      const [keysResult, witnessResult, recoveryAccountResult, recurringResult, ordersResult, savingsResult, fingerprintResult, warningResult] = await Promise.allSettled([
+      const [keysResult, witnessResult, recoveryAccountResult, recurringResult, ordersResult, savingsResult, routesResult, fingerprintResult, warningResult] = await Promise.allSettled([
         keys.length ? apiGetKeyReferences(keys) : Promise.resolve({ accounts: [] }),
         apiGetWitnessByAccount(loadedAccount.name),
         recoveryName ? apiGetAccounts([recoveryName]) : Promise.resolve([]),
         apiFindRecurrentTransfers(loadedAccount.name),
         apiGetOpenOrders(loadedAccount.name),
         apiGetSavingsWithdrawFrom(loadedAccount.name),
+        apiGetWithdrawRoutes(loadedAccount.name),
         authorityFingerprint(loadedAccount),
         this.loadWarningReads()
       ])
@@ -817,9 +808,11 @@ export default {
       this.recurrentTransfers = recurringResult.status === 'fulfilled' && Array.isArray(recurringResult.value) ? recurringResult.value : []
       this.openOrders = ordersResult.status === 'fulfilled' && Array.isArray(ordersResult.value) ? ordersResult.value : []
       this.savingsWithdrawals = savingsResult.status === 'fulfilled' && Array.isArray(savingsResult.value) ? savingsResult.value : []
+      this.withdrawRoutes = routesResult.status === 'fulfilled' && Array.isArray(routesResult.value) ? routesResult.value : []
       this.recurrentChecked = recurringResult.status === 'fulfilled'
       this.ordersChecked = ordersResult.status === 'fulfilled'
       this.savingsChecked = savingsResult.status === 'fulfilled'
+      this.withdrawRoutesChecked = routesResult.status === 'fulfilled'
       this.fingerprint = fingerprintResult.status === 'fulfilled' ? fingerprintResult.value : null
       this.warningList = warningResult.status === 'fulfilled'
         ? safetySummary({ account: loadedAccount.name, reads: warningResult.value })
@@ -834,6 +827,7 @@ export default {
       this.addError('Recurring transfers', recurringResult)
       this.addError('Open orders', ordersResult)
       this.addError('Savings withdrawals', savingsResult)
+      this.addError('Withdrawal routes', routesResult)
       this.addError('Authority fingerprint', fingerprintResult)
     },
     scrollTo (id) {
@@ -846,14 +840,14 @@ export default {
     openOwnerMode (mode) {
       this.setTab('recover', { scroll: false })
       this.$nextTick(() => {
-        this.$refs.ownerPanel?.setMode(mode)
+        this.$refs.ownerWorkflow?.setMode(mode)
         this.scrollTo('recovery-owner')
       })
     },
     applyOwnerKey (payload) {
       this.setTab('recover', { scroll: false })
       this.$nextTick(() => {
-        this.$refs.ownerPanel?.applyOwnerKey(payload.authority)
+        this.$refs.ownerWorkflow?.applyOwnerKey(payload.authority)
         this.$refs.trusteePanel?.applyOwnerAuthority(payload.authority)
         this.scrollTo('recovery-owner')
       })
@@ -862,23 +856,10 @@ export default {
     applyKeySet (payload) {
       this.setTab('recover', { scroll: false })
       this.$nextTick(() => {
-        this.$refs.ownerPanel?.applyKeySet(payload)
+        this.$refs.ownerWorkflow?.applyKeySet(payload)
         this.scrollTo('recovery-owner')
       })
       this.$q.notify({ type: 'info', message: 'New key set placed in the full reset form.' })
-    },
-    applyOwnerTemplate ({ authority }) {
-      if (!authority) return
-      this.setTab('recover', { scroll: false })
-      this.$nextTick(() => {
-        this.$refs.ownerPanel?.applyOwnerKey(authority)
-        this.scrollTo('recovery-owner')
-      })
-      this.$q.notify({
-        type: 'info',
-        message: 'Owner template placed in the handoff.',
-        caption: 'Review the authority diff before preparing an operation.'
-      })
     },
     handleAction (item) {
       const action = item?.action || ''
@@ -898,6 +879,7 @@ export default {
       if (action === 'witness-settings') return this.$router.push('/witness')
       if (action === 'open-safety') return this.$router.push('/@' + this.name)
       if (action === 'review-recurring' || action === 'review-orders' || action === 'review-savings') return this.scrollTo('recovery-panic')
+      if (action === 'review-withdraw-routes') return this.scrollTo('recovery-panic')
       if (action === 'cancel-powerdown') return this.cancelPowerdown()
       if (action === 'clear-proxy') return this.clearProxy()
       if (action === 'mark-baseline') return this.scrollTo('recovery-baseline')
@@ -944,6 +926,16 @@ export default {
         from: this.name,
         request_id: Number(requestId)
       }], 'Savings withdrawal cancellation')
+    },
+    cancelWithdrawRoute (route) {
+      try {
+        this.queueActive(
+          buildCancelWithdrawVestingRoute(this.account, route),
+          'Withdrawal route cancellation'
+        )
+      } catch (error) {
+        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the route cancellation.' })
+      }
     },
     cancelRecurring (row) {
       const currency = String(row?.amount || '0.000 HBD').trim().split(/\s+/)[1] || 'HBD'

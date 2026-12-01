@@ -22,8 +22,11 @@ test.describe('account recovery and key safety', () => {
     await expect(page.getByRole('heading', { name: 'Prove you still hold an owner key' })).toBeVisible()
     await expect(page.getByText('banksia.io/recovery-drill/v1|account=ausbitbank')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recovery account' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Change owner keys' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Prepare an owner operation' })).toBeVisible()
+    await page.getByRole('tab', { name: /2 Sign/ }).click()
     await expect(page.getByRole('heading', { name: 'Sign without the live origin' })).toBeVisible()
+    await page.getByRole('tab', { name: /Templates/ }).click()
     await expect(page.getByRole('heading', { name: 'Multisig owner setups' })).toBeVisible()
     expect(await runAxe(page)).toEqual([])
 
@@ -48,6 +51,8 @@ test.describe('account recovery and key safety', () => {
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     await page.getByRole('tab', { name: /Recover/ }).click()
+    await expect(page.getByRole('tab', { name: /2 Sign/ })).toBeEnabled({ timeout: 30000 })
+    await page.getByRole('tab', { name: /2 Sign/ }).click()
     const panel = page.locator('.offline-signer')
     await expect(panel.getByRole('heading', { name: 'Sign without the live origin' })).toBeVisible({ timeout: 30000 })
     await panel.getByRole('button', { name: 'Prepare offline packet' }).click()
@@ -70,6 +75,7 @@ test.describe('account recovery and key safety', () => {
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     await page.getByRole('tab', { name: /Recover/ }).click()
+    await page.getByRole('tab', { name: /Templates/ }).click()
     const card = page.locator('.recovery-templates')
     await expect(card.getByRole('heading', { name: 'Multisig owner setups' })).toBeVisible({ timeout: 30000 })
     await card.getByRole('button', { name: '2-of-3 keys' }).click()
@@ -157,6 +163,43 @@ test.describe('account recovery and key safety', () => {
     await expect(panel.getByText('Owner-key proof (recommended)')).toBeVisible({ timeout: 15000 })
     await expect(panel.getByText(/banksia.io\/recovery-request\/v1\|account=ausbitbank/)).toBeVisible()
     await expect(panel.getByText('Owner-key signature (hex)')).toBeVisible()
+  })
+
+  test('shows an external withdrawal route and its warning', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.route('**/*', async route => {
+      const request = route.request()
+      if (request.method() !== 'POST') return route.fallback()
+      let body
+      try { body = request.postDataJSON() } catch { return route.fallback() }
+      if (body?.method !== 'condenser_api.get_withdraw_routes') return route.fallback()
+      if (body.params?.[0] !== 'ausbitbank') return route.fallback()
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: body.id,
+          result: [{
+            id: 1,
+            from_account: 'ausbitbank',
+            to_account: 'attacker',
+            percent: 5000,
+            auto_vest: false
+          }]
+        })
+      })
+    })
+
+    await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    await page.getByRole('tab', { name: /Review/ }).click()
+    const panic = page.locator('.recovery-panic')
+    await expect(panic.getByText('Withdrawal routes', { exact: true })).toBeVisible({ timeout: 30000 })
+    await expect(panic.getByText('@attacker')).toBeVisible()
+    await expect(panic.getByText('50%')).toBeVisible()
+    await expect(panic.getByRole('button', { name: 'Queue cancel' }).last()).toBeVisible()
+    await expect(page.getByText('Withdrawal routes divert Hive Power')).toBeVisible()
   })
 
   test('account menu warns about an active recovery request', async ({ page }) => {

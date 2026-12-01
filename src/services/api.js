@@ -423,6 +423,10 @@ export function apiBroadcastTransaction (transaction, options = {}) {
   return rpcRequest('condenser_api.broadcast_transaction', [transaction], { ...options, retries: 0 })
 }
 
+export function apiGetWithdrawRoutes (account, options = {}) {
+  return rpcRequest('condenser_api.get_withdraw_routes', [String(account || '').trim()], options)
+}
+
 export function apiGetTransaction (trxId, options = {}) {
   return rpcRequest('condenser_api.get_transaction', [String(trxId || '').trim()], options)
 }

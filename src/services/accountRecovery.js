@@ -27,6 +27,7 @@ export const RECOVERY_OPERATION_IDS = [
   operations.recover_account,
   operations.change_recovery_account,
   operations.decline_voting_rights,
+  operations.set_withdraw_vesting_route,
   operations.account_update2,
   operations.changed_recovery_account,
   operations.account_created,
@@ -163,6 +164,21 @@ function authorityEvent (row, account) {
       fields: [],
       summary: 'Account recovered',
       details: ['New owner authority: ' + describeAuthority(data.new_owner_authority).summary]
+    }
+  }
+
+  if (name === 'set_withdraw_vesting_route' && nameMatches(data.from_account)) {
+    const percent = Math.max(0, Number(data.percent) || 0)
+    const destination = normalizeAccountName(data.to_account)
+    return {
+      kind: percent > 0 ? 'withdraw-route' : 'withdraw-route-removed',
+      fields: [],
+      summary: percent > 0 ? 'Withdrawal route changed' : 'Withdrawal route removed',
+      details: [
+        percent > 0
+          ? (percent / 100) + '% to @' + destination + (data.auto_vest ? ' as VESTS' : '')
+          : 'Removed the route to @' + destination
+      ]
     }
   }
 
@@ -400,6 +416,7 @@ export function exposureSummary ({
   recurrentTransfers = [],
   openOrders = [],
   savingsWithdrawals = null,
+  withdrawRoutes = [],
   now = Date.now()
 } = {}) {
   const at = Number(now) || Date.now()
@@ -410,6 +427,12 @@ export function exposureSummary ({
   const orders = orderCount(openOrders)
   const savings = Array.isArray(savingsWithdrawals) ? savingsWithdrawals.length : Number(account?.savings_withdraw_requests || 0)
   const proxy = String(account?.proxy || '').trim()
+  const routes = Array.isArray(withdrawRoutes) ? withdrawRoutes : []
+  const accountName = normalizeAccountName(account?.name)
+  const externalRoutes = routes.filter(route => {
+    const destination = normalizeAccountName(route?.to_account || route?.to)
+    return Number(route?.percent) > 0 && destination && destination !== accountName
+  })
   const items = []
 
   if (powerDown) {
@@ -462,6 +485,20 @@ export function exposureSummary ({
       authority: 'active'
     })
   }
+  if (externalRoutes.length) {
+    items.push({
+      id: 'withdraw-routes',
+      severity: 'warning',
+      label: 'Withdrawal routes divert Hive Power',
+      detail: externalRoutes.map(route => {
+        const destination = normalizeAccountName(route.to_account || route.to)
+        const percent = Number(route.percent) / 100
+        return percent + '% to @' + destination + (route.auto_vest ? ' as VESTS' : '')
+      }).join(', ') + '. Cancel the route if this was not you.',
+      action: 'review-withdraw-routes',
+      authority: 'active'
+    })
+  }
 
   return {
     powerDown,
@@ -470,6 +507,8 @@ export function exposureSummary ({
     orders,
     savings,
     proxy,
+    withdrawRoutes: routes,
+    externalWithdrawRoutes: externalRoutes,
     items,
     count: items.length
   }
@@ -807,6 +846,7 @@ export function recoveryChecklist ({
   ownerVerification = null,
   exposures = null,
   keyReferences = [],
+  withdrawRoutes = null,
   witness = null,
   now = Date.now()
 } = {}) {
@@ -928,6 +968,22 @@ export function recoveryChecklist ({
       : exposures?.count
         ? exposures.count + ' open mechanism' + (exposures.count === 1 ? '' : 's') + ' could still move or influence funds.'
         : 'No power-down, open recurring transfer, order or savings withdrawal was found.'
+  ))
+
+  const ownerName = normalizeAccountName(account.name)
+  const routes = Array.isArray(withdrawRoutes) ? withdrawRoutes : null
+  const externalRoutes = routes
+    ? routes.filter(route => Number(route?.percent) > 0 && normalizeAccountName(route?.to_account || route?.to) !== ownerName)
+    : []
+  items.push(checklistItem(
+    'withdraw-routes',
+    routes === null ? 'unknown' : externalRoutes.length ? 'warn' : 'ok',
+    'Withdrawal routes point to you',
+    routes === null
+      ? 'Withdrawal routes were not read.'
+      : externalRoutes.length
+        ? externalRoutes.map(route => (Number(route.percent) / 100) + '% to @' + normalizeAccountName(route.to_account || route.to)).join(', ') + ' would receive the Hive Power withdrawal.'
+        : 'No withdrawal route sends Hive Power to another account.'
   ))
 
   if (witness) {

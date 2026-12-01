@@ -1,0 +1,90 @@
+# W161 — Owner workflow and withdrawal routes
+
+Date: 2026-12-01
+Status: implemented and verified locally
+
+## Scope
+
+Two follow-ups from W160:
+
+1. consolidate the owner operation, multisig templates and offline signer into
+   one workflow instead of three stacked cards;
+2. read, display and warn on vesting withdrawal routes, including route changes
+   in the authority timeline and an active-authority cancel action.
+
+No security model changed. Route cancellation is a normal active-authority
+queue item; no owner key is requested.
+
+## Behaviour
+
+### Owner workflow
+
+- `OwnerWorkflow.vue` wraps the three existing components in one section:
+  - **1 Prepare** — `OwnerOperationPanel`.
+  - **2 Sign & broadcast** — `OfflineSignerPanel`, disabled until an operation
+    exists.
+  - **Templates** — `OwnerTemplateCard`.
+- The workflow header says “Change owner keys”, explains the path, and shows
+  `Step 1 of 3` or `Operation ready`.
+- Preparing an operation in step 1 enables step 2 without remounting it.
+  Panels are kept alive, so the prepared packet survives sub-tab switches.
+- Applying a template switches back to **1 Prepare** and places the authority in
+  the owner handoff.
+- The recovery page delegates `setMode`, `applyOwnerKey` and `applyKeySet` to the
+  workflow ref, so the existing finding actions and key-tool handoff still work.
+- The Recover tab now shows one owner workflow block instead of three cards.
+
+### Withdrawal routes
+
+- `condenser_api.get_withdraw_routes` is read with the other recovery reads.
+  A failed read is shown as a partial error, and the checklist says “unknown”
+  rather than “clear”.
+- The **Review** tab lists every route with destination, percent and whether it
+  pays VESTS. External routes get a **Queue cancel** button.
+- `set_withdraw_vesting_route` was added to the recovery history filter. The
+  authority timeline now shows “Withdrawal route changed” or “Withdrawal route
+  removed” with the destination and percent.
+- A route to another account creates:
+  - a warning finding (`Withdrawal routes divert Hive Power`),
+  - an exposure item counted in “Stop the bleeding”,
+  - a readiness checklist warning (`Withdrawal routes point to you`),
+  - the cancel action `review-withdraw-routes` → Review → Panic card.
+- Cancelling queues `set_withdraw_vesting_route` with `percent: 0` for that
+  destination. It does not touch other routes.
+- A route that points back to the account is displayed but does not warn.
+
+## Components and services
+
+| Area | Files |
+| --- | --- |
+| Owner workflow | `src/components/recovery/OwnerWorkflow.vue`, `src/pages/recovery.vue` |
+| Withdrawal reads | `src/services/api.js` (`apiGetWithdrawRoutes`) |
+| Route builders | `src/services/recoveryOperations.js` |
+| Exposure/checklist/timeline | `src/services/accountRecovery.js` |
+| Route display/cancel | `src/components/recovery/PanicActionsCard.vue` |
+| Action routing | `src/services/recoveryConsole.js`, `RecoveryFindingsCard.vue` |
+| Tests | `tests/unit/accountRecovery.spec.js`, `recoveryOperations.spec.js`, `recovery-page.spec.js`, `e2e/recovery.spec.js` |
+
+## Verification
+
+- `bun run lint` — clean.
+- `bun run test` — **319 files / 2,987 tests passed**.
+- `bun run build` — succeeded.
+- `bunx playwright test e2e/recovery.spec.js e2e/witness-key.spec.js
+  --config=playwright.functional.config.js` — **11/11 passed**, including:
+  - the owner workflow sub-tabs,
+  - offline packet preparation,
+  - a mocked external withdrawal route with its warning and cancel button,
+  - axe on the recovery tabs at 1440,
+  - 390px overflow.
+- A11y route checks and live deployment are recorded in the final verification.
+
+## Remaining
+
+- The owner workflow still renders each step as a card inside the section. That
+  is intentional: one card visible at a time, no nested card chrome.
+- Withdrawal-route history is read from the node's filtered account history. A
+  node that rejects the operation filter falls back to unfiltered history, as
+  the rest of the timeline does.
+- A route change made in the same block as the page load may appear only after
+  the next refresh; there is no live block subscription.

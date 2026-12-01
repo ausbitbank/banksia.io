@@ -161,6 +161,28 @@ describe('recovery page actions', () => {
     expect(operation[1].extensions).toEqual([{ type: 1, value: { pair_id: 42 } }])
   })
 
+  it('queues a withdrawal-route cancellation with percent zero', () => {
+    const ctx = pageContext({
+      account: { name: 'alice' },
+      queueActive: vi.fn().mockReturnValue(true)
+    })
+    RecoveryPage.methods.cancelWithdrawRoute.call(ctx, {
+      to_account: 'bob',
+      percent: 5000,
+      auto_vest: true
+    })
+
+    expect(ctx.queueActive).toHaveBeenCalledWith(
+      ['set_withdraw_vesting_route', {
+        from_account: 'alice',
+        to_account: 'bob',
+        percent: 0,
+        auto_vest: true
+      }],
+      'Withdrawal route cancellation'
+    )
+  })
+
   it('routes signal actions to the owner panel and timeline', () => {
     const setTab = vi.fn()
     const runAction = vi.fn()
@@ -176,18 +198,18 @@ describe('recovery page actions', () => {
   })
 
   it('places a generated owner key in both handoff panels', () => {
-    const ownerPanel = { applyOwnerKey: vi.fn() }
+    const ownerWorkflow = { applyOwnerKey: vi.fn() }
     const trusteePanel = { applyOwnerAuthority: vi.fn() }
     const scrollTo = vi.fn()
     const ctx = pageContext({
-      $refs: { ownerPanel, trusteePanel },
+      $refs: { ownerWorkflow, trusteePanel },
       scrollTo
     })
     const authority = { weight_threshold: 1, key_auths: [['STMnew', 1]], account_auths: [] }
 
     RecoveryPage.methods.applyOwnerKey.call(ctx, { publicKey: 'STMnew', authority })
 
-    expect(ownerPanel.applyOwnerKey).toHaveBeenCalledWith(authority)
+    expect(ownerWorkflow.applyOwnerKey).toHaveBeenCalledWith(authority)
     expect(trusteePanel.applyOwnerAuthority).toHaveBeenCalledWith(authority)
     expect(scrollTo).toHaveBeenCalledWith('recovery-owner')
   })

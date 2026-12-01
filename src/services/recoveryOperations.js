@@ -231,6 +231,35 @@ export function buildClearWitnessProxy (account) {
   }]
 }
 
+/**
+ * Set one vesting withdrawal route. Cancelling a route is the same operation
+ * with `percent: 0`; Hive treats an empty route set as "send everything to the
+ * account itself".
+ */
+export function buildSetWithdrawVestingRoute ({ account, toAccount, percent, autoVest = false } = {}) {
+  const from = accountName(account?.name || account, 'Account')
+  const to = accountName(toAccount, 'Destination account')
+  const value = Number(percent)
+  if (!Number.isInteger(value) || value < 0 || value > 10000) {
+    throw new Error('Withdrawal route percent must be a whole number between 0 and 10000.')
+  }
+  return ['set_withdraw_vesting_route', {
+    from_account: from,
+    to_account: to,
+    percent: value,
+    auto_vest: Boolean(autoVest)
+  }]
+}
+
+export function buildCancelWithdrawVestingRoute (account, route = {}) {
+  return buildSetWithdrawVestingRoute({
+    account,
+    toAccount: route.to_account || route.to,
+    percent: 0,
+    autoVest: route.auto_vest
+  })
+}
+
 export function buildAccountWitnessVote (account, witness, approve = false) {
   const name = accountName(account?.name || account, 'Account')
   const target = accountName(witness, 'Witness')

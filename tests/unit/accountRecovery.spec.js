@@ -99,6 +99,30 @@ describe('summariseAuthorityHistory', () => {
     expect(events[1].summary).toContain('@trusted')
   })
 
+  it('keeps withdrawal route changes in the timeline', () => {
+    const rows = [
+      row('set_withdraw_vesting_route', {
+        from_account: 'alice',
+        to_account: 'bob',
+        percent: 5000,
+        auto_vest: true
+      }, '2026-11-26T10:00:00'),
+      row('set_withdraw_vesting_route', {
+        from_account: 'alice',
+        to_account: 'bob',
+        percent: 0,
+        auto_vest: false
+      }, '2026-11-26T11:00:00')
+    ]
+
+    const events = summariseAuthorityHistory(rows, { account: 'alice', now: NOW })
+
+    expect(events.map(event => event.kind)).toEqual(['withdraw-route-removed', 'withdraw-route'])
+    expect(events[1].summary).toBe('Withdrawal route changed')
+    expect(events[1].details).toEqual(['50% to @bob as VESTS'])
+    expect(events[0].details).toEqual(['Removed the route to @bob'])
+  })
+
   it('collapses repeated witness updates with the same signing key and caps witness noise', () => {
     const rows = []
     for (let index = 0; index < 10; index++) {
@@ -237,6 +261,35 @@ describe('exposureSummary', () => {
     expect(result.powerDown).toBe(false)
     expect(result.count).toBe(0)
   })
+
+  it('reports a withdrawal route that sends Hive Power to another account', () => {
+    const result = exposureSummary({
+      account: account(),
+      withdrawRoutes: [
+        { id: 1, to_account: 'alice', percent: 5000, auto_vest: false },
+        { id: 2, to_account: 'bob', percent: 5000, auto_vest: true }
+      ],
+      now: NOW
+    })
+
+    expect(result.externalWithdrawRoutes).toHaveLength(1)
+    expect(result.items.find(item => item.id === 'withdraw-routes')).toMatchObject({
+      severity: 'warning',
+      action: 'review-withdraw-routes'
+    })
+    expect(result.items.find(item => item.id === 'withdraw-routes').detail).toContain('50% to @bob as VESTS')
+  })
+
+  it('does not warn when every withdrawal route points back to the account', () => {
+    const result = exposureSummary({
+      account: account(),
+      withdrawRoutes: [{ id: 1, to_account: 'alice', percent: 10000, auto_vest: false }],
+      now: NOW
+    })
+
+    expect(result.externalWithdrawRoutes).toEqual([])
+    expect(result.items.find(item => item.id === 'withdraw-routes')).toBeUndefined()
+  })
 })
 
 describe('keyReferencesSummary', () => {
@@ -359,6 +412,25 @@ describe('recoveryChecklist', () => {
     const item = result.items.find(row => row.id === 'draining')
     expect(item.status).toBe('unknown')
     expect(item.detail).toContain('cannot be ruled out')
+  })
+
+  it('warns when a withdrawal route sends Hive Power to another account', () => {
+    const external = recoveryChecklist({
+      account: account(),
+      withdrawRoutes: [{ to_account: 'bob', percent: 5000 }],
+      now: NOW
+    })
+    expect(external.items.find(row => row.id === 'withdraw-routes')).toMatchObject({ status: 'warn' })
+
+    const own = recoveryChecklist({
+      account: account(),
+      withdrawRoutes: [{ to_account: 'alice', percent: 10000 }],
+      now: NOW
+    })
+    expect(own.items.find(row => row.id === 'withdraw-routes')).toMatchObject({ status: 'ok' })
+
+    const unknown = recoveryChecklist({ account: account(), now: NOW })
+    expect(unknown.items.find(row => row.id === 'withdraw-routes')).toMatchObject({ status: 'unknown' })
   })
 
   it('records an owner-key drill as a positive checklist item', () => {

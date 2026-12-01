@@ -61,6 +61,7 @@ export default {
       if (event.kind === 'witness') return 'gavel'
       if (event.kind === 'created') return 'person_add'
       if (event.kind === 'voting-rights') return 'how_to_vote'
+      if (event.kind === 'withdraw-route' || event.kind === 'withdraw-route-removed') return 'swap_horiz'
       return 'history'
     }
   }

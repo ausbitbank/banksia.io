@@ -6,6 +6,8 @@ import {
   buildCancelRecoveryRequest,
   buildChangeRecoveryAccount,
   buildClearWitnessProxy,
+  buildCancelWithdrawVestingRoute,
+  buildSetWithdrawVestingRoute,
   buildRecoverAccount,
   buildRequestAccountRecovery,
   buildWithdrawVestingCancel,
@@ -166,6 +168,26 @@ describe('recovery operation builders', () => {
   it('builds active-authority cleanup operations', () => {
     expect(buildWithdrawVestingCancel('alice')[1].vesting_shares).toBe('0.000000 VESTS')
     expect(buildClearWitnessProxy('alice')[1].proxy).toBe('')
+  })
+
+  it('builds and cancels a withdrawal route', () => {
+    const set = buildSetWithdrawVestingRoute({
+      account: 'alice',
+      toAccount: '@Bob',
+      percent: 5000,
+      autoVest: true
+    })
+    expect(set).toEqual(['set_withdraw_vesting_route', {
+      from_account: 'alice',
+      to_account: 'bob',
+      percent: 5000,
+      auto_vest: true
+    }])
+
+    const cancel = buildCancelWithdrawVestingRoute('alice', { to_account: 'bob', percent: 5000, auto_vest: true })
+    expect(cancel[1]).toMatchObject({ from_account: 'alice', to_account: 'bob', percent: 0, auto_vest: true })
+    expect(() => buildSetWithdrawVestingRoute({ account: 'alice', toAccount: 'bob', percent: 10001 }))
+      .toThrow(/between 0 and 10000/)
   })
 })
 

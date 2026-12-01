@@ -330,7 +330,14 @@ principles that constrain it. Delivered work and its verification records live i
   readiness checklist and top-three signals. No feature or authority check was
   removed. See
   [`docs/workstreams/W160-recovery-console-ia.md`](workstreams/W160-recovery-console-ia.md).
-- The next free workstream number is **W161**. **W90** remains the separate
+- W161 consolidates the owner operation, templates and offline signer into one
+  Prepare → Sign & broadcast → Templates workflow, and adds vesting withdrawal
+  routes to the recovery audit: current routes are displayed, external routes
+  warn in findings, the readiness checklist and the panic card, route changes
+  appear in the authority timeline, and a route can be cancelled with active
+  authority. See
+  [`docs/workstreams/W161-owner-workflow-withdrawal-routes.md`](workstreams/W161-owner-workflow-withdrawal-routes.md).
+- The next free workstream number is **W162**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

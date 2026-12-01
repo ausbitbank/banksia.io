@@ -96,9 +96,9 @@ hidden critical or warning finding gets a status dot.
 
 ## Remaining
 
-- The owner-operation, templates and offline-signer cards are grouped in
-  **Recover** but are still separate cards. Merging them into a single
-  choose → review → sign → broadcast stepper is the next consolidation step.
+- [`W161`](W161-owner-workflow-withdrawal-routes.md) consolidates the owner
+  operation, templates and offline signer into one prepare/sign/templates
+  workflow and adds withdrawal-route display and warnings.
 - The recovery-account and owner-proof facts still appear in both the readiness
   card and their detailed Recover sections. They are no longer visible at the
   same time, but a later pass can make the readiness rows deep-link instead of
