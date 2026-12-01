@@ -177,11 +177,11 @@ export function sortProposals (proposals = [], sort = 'votes') {
   })
 }
 
-export function filterProposals (proposals = [], { tab = 'all', search = '', votedIds = null } = {}) {
+export function filterProposals (proposals = [], { tab = 'all', search = '', votedIds = null, now = new Date() } = {}) {
   let filtered = proposals
 
   if (tab === 'active' || tab === 'upcoming' || tab === 'expired') {
-    filtered = filtered.filter(proposal => proposalPhase(proposal) === tab)
+    filtered = filtered.filter(proposal => proposalPhase(proposal, now) === tab)
   } else if (tab === 'voted') {
     if (!votedIds) return []
     const ids = votedIds instanceof Set ? votedIds : new Set(votedIds)
