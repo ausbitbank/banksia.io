@@ -924,6 +924,38 @@ test('creator dashboard discovers payments that arrive after load', async ({ pag
   await expect(page.getByText('Last payment check:')).not.toContainText('not yet')
 })
 
+test('creator dashboard reports payments that could not be applied', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-duplicate',
+      readerKey: reader.readerKey,
+      sub: 'duplicatereader1',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    }),
+    vaultHistoryRow({
+      index: 2,
+      trxId: 'pay-duplicate',
+      readerKey: reader.readerKey,
+      sub: 'duplicatereader1',
+      type: 'transfer',
+      timestamp: '2026-11-21T10:00:00'
+    })
+  ]
+  loginAs(page, 'alice', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  const section = page.locator('section').filter({ hasText: 'Payments needing attention' })
+  await expect(section.getByRole('heading', { name: 'Payments needing attention' })).toBeVisible()
+  await expect(section).toContainText('Already used for a grant')
+  await expect(section.getByRole('link', { name: /pay-dup/ })).toBeVisible()
+})
+
 test('creator dashboard merges registered device keys into the subscriber row', async ({ page }) => {
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)

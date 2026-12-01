@@ -410,6 +410,26 @@ describe('collectVaultPayments', () => {
     expect(collected.gifts[0].giftFor).toBe('erin')
   })
 
+  it('reports a failed recurring payment with public payment fields', () => {
+    const collected = collectVaultPayments([[
+      7,
+      {
+        timestamp: '2026-11-26T00:00:00',
+        trx_id: 'tx-failed-renewal',
+        op: ['failed_recurrent_transfer', { from: 'bob', to: 'alice', amount: '5.000 HBD' }]
+      }
+    ]], PLAN, { now: NOW })
+
+    expect(collected.invalid).toHaveLength(1)
+    expect(collected.invalid[0]).toMatchObject({
+      code: 'renewal',
+      from: 'bob',
+      to: 'alice',
+      amount: '5.000 HBD',
+      txid: 'tx-failed-renewal'
+    })
+  })
+
   it('honours the history limit by keeping the newest rows', () => {
     const collected = collectVaultPayments(history, PLAN, { now: NOW, limit: 2 })
     expect(collected.payments).toHaveLength(2)

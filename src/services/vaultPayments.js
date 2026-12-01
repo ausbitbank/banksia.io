@@ -407,6 +407,16 @@ function emptyResult (record) {
   }
 }
 
+/** Best-effort public fields for a payment that failed verification. */
+function failureSummary (record) {
+  const body = record && Array.isArray(record.op) && isPlainObject(record.op[1]) ? record.op[1] : null
+  return {
+    from: normalizeAccount(body && body.from),
+    to: normalizeAccount(body && body.to),
+    amount: body && typeof body.amount === 'string' ? body.amount : ''
+  }
+}
+
 /**
  * Verify one chain payment against a plan derived from the HOM product post.
  *
@@ -423,7 +433,7 @@ export function verifyVaultPayment (rowOrOp, plan, options = {}) {
   const opts = isPlainObject(options) ? options : {}
   const now = Number.isFinite(Number(opts.now)) ? Number(opts.now) : Date.now()
   let record = null
-  const failed = (code, reason) => ({ ...emptyResult(record), code, reason })
+  const failed = (code, reason) => ({ ...emptyResult(record), ...failureSummary(record), code, reason })
 
   try {
     record = paymentRecord(rowOrOp, opts)
@@ -440,6 +450,9 @@ export function verifyVaultPayment (rowOrOp, plan, options = {}) {
           ? 'A zero-amount recurrent_transfer is a cancellation, not a payment'
           : 'An open recurrent_transfer is a plan, not a payment; wait for fill_recurrent_transfer'
       }
+    }
+    if (name === 'failed_recurrent_transfer') {
+      return failed('renewal', 'The recurring payment failed; the reader may need to renew')
     }
     if (name !== 'transfer' && name !== 'fill_recurrent_transfer') {
       return failed('unsupported', 'Only transfer and fill_recurrent_transfer are payments (' + String(name) + ')')
@@ -602,7 +615,7 @@ export function collectVaultPayments (history, plan, { now = Date.now(), limit =
     const record = paymentRecord(row, {})
     if (!record) continue
     const name = record.op[0]
-    if (name !== 'transfer' && name !== 'fill_recurrent_transfer') continue
+    if (name !== 'transfer' && name !== 'fill_recurrent_transfer' && name !== 'failed_recurrent_transfer') continue
     const result = verifyVaultPayment(row, plan, { now: nowMs, seenTxIds: seen })
     if (!result.ok) {
       if (result.code === 'duplicate') duplicates.push(result)

@@ -393,6 +393,47 @@
           </q-card>
         </section>
 
+        <section v-if="attentionPayments.length" aria-labelledby="vault-attention-title">
+          <h2 id="vault-attention-title" class="vault-section-title">Payments needing attention</h2>
+          <q-card flat bordered class="vault-card">
+            <q-card-section>
+              <p class="vault-muted">
+                {{ attentionPayments.length }} payment{{ attentionPayments.length === 1 ? '' : 's' }}
+                matched this product but were not applied. Duplicates were already used for a
+                grant; an invalid or failed renewal needs a manual grant or refund.
+              </p>
+              <div class="vault-table-wrap">
+                <table class="vault-table">
+                  <caption class="vault-visually-hidden">Payments that could not be applied</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">From</th>
+                      <th scope="col">Amount</th>
+                      <th scope="col">Why</th>
+                      <th scope="col">Transaction</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="payment in attentionPayments" :key="(payment.txid || '') + ':' + payment.code">
+                      <td>{{ shortDate(payment.timestamp) }}</td>
+                      <td>{{ payment.from ? '@' + payment.from : '—' }}</td>
+                      <td>{{ payment.amount || '—' }}</td>
+                      <td>{{ payment.code === 'duplicate' ? 'Already used for a grant' : payment.reason }}</td>
+                      <td>
+                        <router-link v-if="payment.txid" :to="'/tx/' + payment.txid">
+                          {{ payment.txid.slice(0, 8) }}…
+                        </router-link>
+                        <span v-else>—</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </q-card-section>
+          </q-card>
+        </section>
+
         <section aria-labelledby="vault-bulletins-title">
           <h2 id="vault-bulletins-title" class="vault-section-title">Access updates</h2>
           <q-card flat bordered class="vault-card">
@@ -1494,6 +1535,8 @@ export default {
       rows: [],
       memberQuery: '',
       memberFilter: 'all',
+      invalidPayments: [],
+      duplicatePayments: [],
       summary: { active: 0, expiring: 0, expired: 0, mrr: 0, currency: 'HBD' },
       payments: [],
       period: '',
@@ -1677,6 +1720,11 @@ export default {
     },
     pendingCount () {
       return this.rows.filter(row => row.pending).length
+    },
+    attentionPayments () {
+      return [...this.invalidPayments, ...this.duplicatePayments]
+        .slice()
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     },
     pendingWait () {
       // A near-expiry renewal still has a current grant, so it is not a member
@@ -2095,6 +2143,8 @@ export default {
       this.summary = summarizeSubscribers(this.rows, { now })
       const payments = collectVaultPayments(history, this.plan, { now })
       this.payments = payments.payments
+      this.invalidPayments = payments.invalid
+      this.duplicatePayments = payments.duplicates
     },
     reuseDevices (rows) {
       const previous = new Map()
