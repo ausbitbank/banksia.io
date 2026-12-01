@@ -61,8 +61,14 @@ async function edgeHeaders (url) {
  */
 async function routeCheck (baseUrl) {
   const problems = []
-  for (const route of PRERENDER_ROUTES) {
-    if (route === '/404') continue
+  const routes = [
+    ...PRERENDER_ROUTES.filter(route => route !== '/404'),
+    // Client-only recovery subroutes are not prerendered one file per account,
+    // but the vhost must still answer them with a 200 noindex shell.
+    '/recovery/@hive.blog',
+    '/settings/recovery'
+  ]
+  for (const route of routes) {
     const target = new URL(route, baseUrl).toString()
     try {
       const response = await fetch(target, {

@@ -16,6 +16,7 @@ export const PRERENDER_ROUTES = [
   '/communities',
   '/witnesses',
   '/witness',
+  '/recovery',
   '/proposals',
   '/hbd',
   '/market',

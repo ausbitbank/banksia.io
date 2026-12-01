@@ -55,6 +55,18 @@ grep -Eq 'location = /settings/blog[[:space:]]*\{' "$CONF" || {
   echo "error: $CONF is missing the /settings/blog location" >&2
   exit 1
 }
+grep -Eq 'location = /recovery[[:space:]]*\{' "$CONF" || {
+  echo "error: $CONF is missing the /recovery location" >&2
+  exit 1
+}
+grep -Eq 'location \^~ /recovery/[[:space:]]*\{' "$CONF" || {
+  echo "error: $CONF is missing the /recovery/ prefix location" >&2
+  exit 1
+}
+grep -Eq 'location = /settings/recovery[[:space:]]*\{' "$CONF" || {
+  echo "error: $CONF is missing the /settings/recovery alias" >&2
+  exit 1
+}
 grep -Fq 'if ($uri ~ "^(.+?)/+$")' "$CONF" || {
   echo "error: vhost is missing the normalized \$uri trailing-slash rule" >&2
   exit 1
