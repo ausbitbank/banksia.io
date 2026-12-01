@@ -145,6 +145,12 @@
               Add {{ balance.currency }} before paying, or pay from another wallet.
             </q-banner>
 
+            <q-banner v-if="rc && rc.low" rounded class="subscribe-note subscribe-note--warning">
+              <template #avatar><q-icon name="bolt" /></template>
+              This account has about {{ rc.percent.toFixed(0) }}% resource credits.
+              The payment may fail to broadcast; power up or wait for credits to regenerate.
+            </q-banner>
+
             <div class="subscribe-modes" role="radiogroup" aria-labelledby="subscribe-mode-label">
               <p id="subscribe-mode-label" class="subscribe-label">Payment</p>
               <label
@@ -275,6 +281,12 @@
               {{ plan.priceLabel }} to @{{ plan.author }}.
             </p>
             <p v-if="pollError" class="subscribe-error" role="alert">{{ pollError }}</p>
+            <p v-if="notificationsSupported && !granted" class="subscribe-muted">
+              <template v-if="notificationPermission === 'granted'">Desktop alert is on for this browser.</template>
+              <template v-else>
+                <q-btn flat dense no-caps color="primary" label="Alert me when access arrives" @click="enableAccessAlert" />
+              </template>
+            </p>
             <div class="subscribe-actions">
               <q-btn
                 v-if="granted"
@@ -709,6 +721,13 @@ import {
 import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/vaultCrypto'
 import { bulletinFromReplies } from 'src/services/vaultBulletin'
 import { hive } from 'src/services/hive'
+import { parseRcAccount } from 'src/services/vaultPreflight'
+import {
+  requestVaultNotificationPermission,
+  showVaultNotification,
+  vaultNotificationPermission,
+  vaultNotificationsSupported
+} from 'src/services/vaultAlerts'
 
 const POLL_INTERVAL_MS = 5000
 const POLL_SLOW_INTERVAL_MS = 30000
@@ -884,6 +903,7 @@ export default {
       openTransfer: null,
       hasLocalKey: false,
       balance: null,
+      rc: null,
       readerKey: null,
       keyError: '',
       keyLoading: false,
@@ -900,7 +920,8 @@ export default {
       pollStartedAt: 0,
       returnTimer: null,
       operationError: '',
-      operation: null
+      operation: null,
+      notificationPermission: vaultNotificationPermission()
     }
   },
   computed: {
@@ -988,6 +1009,9 @@ export default {
     memoPreview () {
       return this.operation ? this.operation[1].memo : ''
     },
+    notificationsSupported () {
+      return vaultNotificationsSupported()
+    },
     alreadyMemberUntil () {
       if (!this.alreadyMember || !this.alreadyMember.expires) return ''
       const date = new Date(this.alreadyMember.expires)
@@ -1049,6 +1073,13 @@ export default {
     signIn () {
       openLogin()
     },
+    async enableAccessAlert () {
+      await requestVaultNotificationPermission()
+      this.notificationPermission = vaultNotificationPermission()
+      if (this.notificationPermission === 'granted') {
+        this.pollError = ''
+      }
+    },
     reviewQueue () {
       openSigningQueue()
     },
@@ -1090,6 +1121,7 @@ export default {
       this.openTransfer = null
       this.hasLocalKey = false
       this.balance = null
+      this.rc = null
       const account = this.loggedInUser
       const plan = this.plan
       if (!account || !plan) {
@@ -1098,14 +1130,16 @@ export default {
       }
       try {
         const keyModule = await loadOptionalModule(READER_KEY_MODULES, '../services/vaultReaderKey.js')
-        const [existing, transfers, accountData] = await Promise.all([
+        const [existing, transfers, accountData, rcPayload] = await Promise.all([
           keyModule && typeof keyModule.getReaderKey === 'function'
             ? keyModule.getReaderKey(plan.author, account).catch(() => null)
             : null,
           hive.api.callAsync('condenser_api.find_recurrent_transfers', [account]).catch(() => []),
-          fetchAccount(account, { force: true }).catch(() => null)
+          fetchAccount(account, { force: true }).catch(() => null),
+          hive.api.callAsync('rc_api.find_rc_accounts', { accounts: [account] }).catch(() => null)
         ])
         if (account !== this.loggedInUser || !this.plan || this.plan.author !== plan.author) return
+        this.rc = parseRcAccount(rcPayload, account)
         const price = String(plan.priceLabel || plan.amount || '').match(/^([\d.]+)\s*(HBD|HIVE)$/i)
         if (price && accountData) {
           const currency = price[2].toUpperCase()
@@ -1322,9 +1356,16 @@ export default {
           ? merged.entries.find(item => item && item.rkt === rkt)
           : null
         if (entry && Number.isFinite(Date.parse(entry.expires)) && Date.parse(entry.expires) > Date.now()) {
+          const wasGranted = this.granted
           this.granted = true
           this.stopPolling()
           this.scheduleReturn()
+          if (!wasGranted) {
+            showVaultNotification('Membership access granted', 'Your @' + this.plan.author + ' membership is active.', {
+              tag: 'vault-access:' + this.plan.author,
+              href: this.returnPath
+            })
+          }
         }
       } catch {
         this.pollError = 'Your access could not be checked yet. This page will retry automatically.'

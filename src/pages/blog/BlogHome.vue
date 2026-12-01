@@ -70,7 +70,16 @@
       <section v-else-if="block.type === 'archive'" class="blog-section">
         <div class="blog-section__head">
           <h2>{{ block.title || (hasPinnedBlock ? 'Archive' : 'Latest posts') }}</h2>
-          <span v-if="blog.postCount" class="blog-section__count">{{ blog.postCount }} loaded</span>
+          <div class="blog-section__actions">
+            <q-toggle
+              v-if="hasMemberPosts"
+              v-model="membersOnly"
+              dense
+              color="primary"
+              label="Members only"
+            />
+            <span v-if="blog.postCount" class="blog-section__count">{{ blog.postCount }} loaded</span>
+          </div>
         </div>
 
         <div v-if="blog.postsLoading && !blog.posts.length" class="blog-grid" aria-busy="true" aria-label="Loading posts">
@@ -81,8 +90,13 @@
           </div>
         </div>
 
-        <p v-else-if="!blog.posts.length" class="blog-empty">
-          No posts yet. When @{{ accountName }} publishes on Hive, it will appear here.
+        <p v-else-if="!visibleArchivePosts.length" class="blog-empty">
+          <template v-if="membersOnly">
+            No members-only posts yet. Public posts are hidden while this filter is on.
+          </template>
+          <template v-else>
+            No posts yet. When @{{ accountName }} publishes on Hive, it will appear here.
+          </template>
         </p>
 
         <template v-else>
@@ -332,6 +346,13 @@
   color: var(--c-text-muted);
 }
 
+.blog-section__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .blog-custom-section__text {
   margin: 0;
   color: var(--c-text-soft);
@@ -447,10 +468,14 @@ import { simpleMarkdownToHtml } from 'src/utils/safeHtml'
 import { useBlogStore } from 'src/stores/blog'
 import BlogPostCard from 'src/components/blog/BlogPostCard.vue'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
+import { vaultSummary } from 'src/services/blogPosts'
 
 export default {
   name: 'BlogHome',
   components: { BlogPostCard, BlogMembershipCallout },
+  data () {
+    return { membersOnly: false }
+  },
   computed: {
     blog () {
       return useBlogStore()
@@ -490,6 +515,13 @@ export default {
     },
     archivePosts () {
       return this.blog.archivePosts
+    },
+    visibleArchivePosts () {
+      if (!this.membersOnly) return this.archivePosts
+      return this.archivePosts.filter(post => Boolean(vaultSummary(post && post.json_metadata)))
+    },
+    hasMemberPosts () {
+      return this.archivePosts.some(post => Boolean(vaultSummary(post && post.json_metadata)))
     },
     showHero () {
       return this.blog.hero !== 'minimal'
@@ -562,10 +594,10 @@ export default {
       return this.blockLayout(block) === 'list'
     },
     blockFeaturePost (block) {
-      return this.blockLayout(block) === 'magazine' ? (this.archivePosts[0] || null) : null
+      return this.blockLayout(block) === 'magazine' ? (this.visibleArchivePosts[0] || null) : null
     },
     blockRestPosts (block) {
-      return this.blockLayout(block) === 'magazine' ? this.archivePosts.slice(1) : this.archivePosts
+      return this.blockLayout(block) === 'magazine' ? this.visibleArchivePosts.slice(1) : this.visibleArchivePosts
     },
     renderTextBlock (value) {
       return simpleMarkdownToHtml(value)

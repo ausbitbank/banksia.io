@@ -126,6 +126,12 @@
                 @click="checkPaymentsNow"
               />
             </p>
+            <p v-if="notificationsSupported" class="vault-muted vault-muted--small">
+              <template v-if="notificationPermission === 'granted'">Desktop alerts are on for this browser.</template>
+              <template v-else>
+                <q-btn flat dense no-caps color="primary" label="Enable desktop alerts" @click="enableVaultAlerts" />
+              </template>
+            </p>
             <q-select
               v-if="autoIssue"
               v-model="autoIssueBatch"
@@ -141,6 +147,43 @@
             <p v-if="autoIssueError" class="vault-error" role="alert">{{ autoIssueError }}</p>
           </q-card-section>
         </q-card>
+
+        <section v-if="activity.length" aria-labelledby="vault-activity-title">
+          <h2 id="vault-activity-title" class="vault-section-title">Activity</h2>
+          <q-card flat bordered class="vault-card">
+            <q-card-section>
+              <div class="vault-toolbar">
+                <p class="vault-muted vault-muted--flush">
+                  {{ activity.filter(event => !event.read).length }} unread ·
+                  {{ activity.length }} recent
+                </p>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  icon="done_all"
+                  label="Mark all read"
+                  :disable="!activity.some(event => !event.read)"
+                  @click="markActivityRead"
+                />
+              </div>
+              <ul class="vault-activity">
+                <li
+                  v-for="event in activity.slice(0, 6)"
+                  :key="event.id"
+                  class="vault-activity__item"
+                  :class="{ 'vault-activity__item--unread': !event.read }"
+                >
+                  <div>
+                    <p class="vault-activity__title">{{ event.title }}</p>
+                    <p class="vault-muted vault-muted--small">{{ event.detail }}</p>
+                  </div>
+                  <time class="vault-activity__time">{{ shortDate(event.createdAt) }}</time>
+                </li>
+              </ul>
+            </q-card-section>
+          </q-card>
+        </section>
 
         <section aria-labelledby="vault-overview-title">
           <h2 id="vault-overview-title" class="vault-section-title">Overview</h2>
@@ -1361,6 +1404,41 @@
   overflow-x: auto;
 }
 
+.vault-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.vault-activity__item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+}
+
+.vault-activity__item--unread {
+  border-color: color-mix(in srgb, var(--c-primary) 45%, var(--c-border));
+}
+
+.vault-activity__title {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+.vault-activity__time {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  white-space: nowrap;
+}
+
 .vault-member-cards {
   display: none;
 }
@@ -1700,6 +1778,13 @@ import { isValidHiveAccountName } from 'src/services/blogHost'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { planVaultCleanup } from 'src/services/vaultCleanup'
 import { blockVaultAccount, readVaultBlocks, unblockVaultAccount } from 'src/services/vaultBlocks'
+import { markVaultActivityRead, readVaultActivity, recordVaultActivity } from 'src/services/vaultActivity'
+import {
+  requestVaultNotificationPermission,
+  showVaultNotification,
+  vaultNotificationPermission,
+  vaultNotificationsSupported
+} from 'src/services/vaultAlerts'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
 import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
@@ -1813,6 +1898,8 @@ export default {
       duplicatePayments: [],
       memberDetail: null,
       memberDetailOpen: false,
+      activity: [],
+      notificationPermission: vaultNotificationPermission(),
       summary: { active: 0, expiring: 0, expired: 0, mrr: 0, currency: 'HBD' },
       payments: [],
       period: '',
@@ -2043,6 +2130,9 @@ export default {
         batchSeconds: this.autoIssueBatch
       })
     },
+    notificationsSupported () {
+      return vaultNotificationsSupported()
+    },
     autoIssueState () {
       return autoIssueStatus({
         enabled: this.autoIssue,
@@ -2180,6 +2270,7 @@ export default {
   },
   created () {
     this.accountName = this.resolveAccount()
+    this.activity = readVaultActivity(this.accountName)
     const relayPrefill = normalizeAccount(this.$route.query.relay)
     if (relayPrefill && isValidHiveAccountName(relayPrefill)) {
       this.relayAccount = relayPrefill
@@ -2416,7 +2507,7 @@ export default {
           return Number.isInteger(index) && index > max ? index : max
         }, 0)
         this.lastPaymentCheckAt = Date.now()
-        await this.rebuildRows(history, { withDevices: true })
+        await this.rebuildRows(history, { withDevices: true, initial: true })
       } catch {
         this.actionError = 'Subscriber history could not be loaded.'
       }
@@ -2426,8 +2517,9 @@ export default {
      * only re-read when a payment is new; ordinary refreshes keep the rows they
      * already have so a 30-second timer does not hammer Hive.
      */
-    async rebuildRows (history, { withDevices = false } = {}) {
+    async rebuildRows (history, { withDevices = false, initial = false } = {}) {
       const now = Date.now()
+      const knownTxids = new Set((this.payments || []).map(payment => payment.txid).filter(Boolean))
       const blocked = this.blockedAccounts()
       const rows = subscriberRows(history, this.plan, { now }).map(row => ({
         ...row,
@@ -2440,6 +2532,36 @@ export default {
       this.payments = payments.payments
       this.invalidPayments = payments.invalid
       this.duplicatePayments = payments.duplicates
+      if (!initial) {
+        for (const payment of payments.payments.filter(item => item.txid && !knownTxids.has(item.txid)).slice(0, 5)) {
+          this.recordActivity({
+            id: 'pay:' + payment.txid,
+            type: 'payment',
+            title: 'New member payment',
+            detail: '@' + payment.from + ' paid ' + payment.amount,
+            href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
+          })
+        }
+      }
+    },
+    recordActivity (event) {
+      if (!this.accountName || !event || !event.id) return
+      this.activity = recordVaultActivity(this.accountName, event)
+      if (this.notificationPermission === 'granted') {
+        showVaultNotification(event.title, event.detail, {
+          tag: event.id,
+          href: event.href || '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
+        })
+      }
+    },
+    markActivityRead () {
+      this.activity = markVaultActivityRead(this.accountName)
+    },
+    async enableVaultAlerts () {
+      const granted = await requestVaultNotificationPermission()
+      this.notificationPermission = vaultNotificationPermission()
+      if (granted) this.actionNotice = 'Desktop alerts are on for this browser.'
+      else if (this.notificationPermission === 'denied') this.actionNotice = 'Desktop alerts were blocked in the browser settings.'
     },
     reuseDevices (rows) {
       const previous = new Map()
@@ -2856,6 +2978,13 @@ export default {
         ])
         this.applyBlocks()
         this.actionNotice = 'Blocked @' + row.account + '.'
+        this.recordActivity({
+          id: 'revoke:' + row.account + ':' + Date.now(),
+          type: 'revoke',
+          title: 'Member access revoked',
+          detail: '@' + row.account,
+          href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
+        })
         if (!saved.ok) {
           this.actionError = 'Blocked on this device, but the public revocation list ' +
             'could not be updated, so a relay may still grant a renewal. ' + saved.error
@@ -2898,6 +3027,13 @@ export default {
         )
         this.applyBlocks()
         this.actionNotice = 'Restored @' + row.account + '.'
+        this.recordActivity({
+          id: 'restore:' + row.account + ':' + Date.now(),
+          type: 'restore',
+          title: 'Member access restored',
+          detail: '@' + row.account,
+          href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
+        })
         if (!saved.ok) {
           this.actionError = 'Restored on this device, but the public revocation list ' +
             'could not be updated, so a relay may still omit this member. ' + saved.error
@@ -2945,6 +3081,13 @@ export default {
         this.$hiveStore.addToQueue([this.accountName, 'active', operation])
         this.actionNotice = 'Refund of ' + row.amount + ' to @' + row.account +
           ' queued. Approve it in your signing queue.'
+        this.recordActivity({
+          id: 'refund:' + row.account + ':' + Date.now(),
+          type: 'refund',
+          title: 'Refund queued',
+          detail: '@' + row.account + ' · ' + row.amount,
+          href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
+        })
       })
     },
     copyCancelLink (row) {
@@ -3248,6 +3391,13 @@ export default {
         import('src/services/vaultPending')
           .then(module => module.clearPendingGrantCache(this.accountName))
           .catch(() => {})
+        this.recordActivity({
+          id: 'grant:' + permlink + ':' + seq,
+          type: 'grant',
+          title: 'Access update queued',
+          detail: entriesForIssue.length + ' grant' + (entriesForIssue.length === 1 ? '' : 's') + ' to approve',
+          href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
+        })
         return true
       } catch (error) {
         this.actionError = error && error.message ? error.message : 'The grants could not be issued.'

@@ -176,6 +176,7 @@
                       <th scope="col">Amount</th>
                       <th scope="col">Transaction</th>
                       <th scope="col">Status</th>
+                      <th scope="col">Receipt</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -189,9 +190,20 @@
                         <span v-else>—</span>
                       </td>
                       <td>{{ payment.statusLabel }}</td>
+                      <td>
+                        <q-btn
+                          flat
+                          dense
+                          no-caps
+                          size="sm"
+                          label="Download"
+                          :aria-label="'Download receipt for ' + payment.amount"
+                          @click="downloadReceipt(payment)"
+                        />
+                      </td>
                     </tr>
                     <tr v-if="!payments.length">
-                      <td colspan="5" class="subs-empty">No Vault payments found in the last 1,000 history rows.</td>
+                      <td colspan="6" class="subs-empty">No Vault payments found in the last 1,000 history rows.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -603,6 +615,7 @@ import {
   parseVaultMemo
 } from 'src/services/vaultPayments'
 import { buildRenewalReminder } from 'src/services/vaultReminders'
+import { buildVaultReceiptHtml, receiptFileName } from 'src/services/vaultReceipts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const OPERATIONS = new Set(['transfer', 'fill_recurrent_transfer', 'recurrent_transfer'])
@@ -926,8 +939,8 @@ export function readerPayments (history, account) {
   return payments.sort((a, b) => timestampMs(b.timestamp) - timestampMs(a.timestamp))
 }
 
-function download (filename, text) {
-  const blob = new Blob([text], { type: 'application/json' })
+function download (filename, text, type = 'application/json') {
+  const blob = new Blob([text], { type })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
@@ -1309,6 +1322,21 @@ export default {
       if (!day) return '—'
       const relative = relativeDayLabel(value)
       return relative ? day + ' · ' + relative : day
+    },
+    downloadReceipt (payment) {
+      this.actionError = ''
+      if (!payment) return
+      const html = buildVaultReceiptHtml({
+        account: this.subject,
+        creator: payment.author,
+        amount: payment.amount,
+        timestamp: payment.timestamp,
+        txid: payment.txid,
+        block: payment.block,
+        product: payment.product
+      })
+      download(receiptFileName(payment), html, 'text/html;charset=utf-8')
+      this.notice = 'Receipt downloaded for @' + payment.author + '.'
     },
     downloadReminder (plan) {
       this.actionError = ''

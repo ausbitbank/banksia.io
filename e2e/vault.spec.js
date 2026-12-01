@@ -321,6 +321,7 @@ function makeState (fixture) {
     replies: { [CONTAINER]: [] },
     histories: { alice: [], bob: [] },
     recurrent: { alice: [], bob: [] },
+    rcAccounts: {},
     accountPosts: { alice: [fixture.premiumPost, fixture.productPost] }
   }
 }
@@ -355,13 +356,18 @@ async function mockHive (page, state) {
         const rcParams = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
           ? body.params
           : {}
-        const names = Array.isArray(rcParams.accounts) ? rcParams.accounts : []
+        const names = Array.isArray(rcParams.accounts)
+          ? rcParams.accounts
+          : (params[0] && Array.isArray(params[0].accounts) ? params[0].accounts : [])
         result = {
-          rc_accounts: names.map(name => ({
+          rc_accounts: names.map(name => state.rcAccounts[name] || {
             account: name,
-            max_rc: '10000000000',
-            rc_manabar: { current_mana: '10000000000', last_updated: 0 }
-          }))
+            max_rc: '1000000000',
+            rc_manabar: {
+              current_mana: '1000000000',
+              last_update_time: String(Math.floor(Date.now() / 1000))
+            }
+          })
         }
         break
       }
@@ -742,6 +748,25 @@ test('subscribe warns when the wallet is short of HBD', async ({ page }) => {
   await expect(page.getByText(/Add HBD before paying/i)).toBeVisible()
 })
 
+test('subscribe warns when resource credits are low', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  state.rcAccounts.bob = {
+    account: 'bob',
+    max_rc: '1000000',
+    rc_manabar: {
+      current_mana: '1000',
+      last_update_time: String(Math.floor(Date.now() / 1000))
+    }
+  }
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText(/about 0% resource credits/i)).toBeVisible()
+  await expect(page.getByText(/payment may fail to broadcast/i)).toBeVisible()
+})
+
 test('subscribe queues exactly one active recurrent transfer with the public reader key', async ({ page }) => {
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)
@@ -922,6 +947,8 @@ test('creator dashboard discovers payments that arrive after load', async ({ pag
   await expect(table).not.toContainText('No members yet')
   await expect(table.locator('tbody tr').first()).toContainText('@bob')
   await expect(page.getByText('Last payment check:')).not.toContainText('not yet')
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
+  await expect(page.locator('.vault-activity')).toContainText('New member payment')
 })
 
 test('creator dashboard reports payments that could not be applied', async ({ page }) => {
@@ -1346,6 +1373,7 @@ test('reader subscriptions show the plan, next payment and an open-transfer canc
   await expect(page.locator('.subs-facts').first()).toContainText('Next payment')
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add reminder' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Download receipt/ }).first()).toBeVisible()
   await expect(page.locator('.subs-table').first().locator('tbody tr')).toHaveCount(1)
 
   await axeAtBothWidths(page, 'subscriptions')

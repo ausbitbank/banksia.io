@@ -1,0 +1,58 @@
+// Browser notifications for Vault events.
+//
+// This is deliberately foreground-only: Banksia has no push backend and the
+// service worker does not subscribe to anything. The creator opts in from the
+// dashboard, and a notification is shown while a Banksia tab is open. Nothing
+// is sent to a server.
+
+export function vaultNotificationsSupported () {
+  try {
+    return typeof window !== 'undefined' && typeof window.Notification === 'function'
+  } catch {
+    return false
+  }
+}
+
+export function vaultNotificationPermission () {
+  if (!vaultNotificationsSupported()) return 'unsupported'
+  try {
+    return window.Notification.permission || 'default'
+  } catch {
+    return 'unsupported'
+  }
+}
+
+export async function requestVaultNotificationPermission () {
+  if (!vaultNotificationsSupported()) return false
+  try {
+    if (window.Notification.permission === 'granted') return true
+    if (window.Notification.permission === 'denied') return false
+    const result = await window.Notification.requestPermission()
+    return result === 'granted'
+  } catch {
+    return false
+  }
+}
+
+export function showVaultNotification (title, body, { tag = '', href = '' } = {}) {
+  if (!vaultNotificationsSupported() || window.Notification.permission !== 'granted') return false
+  try {
+    const notification = new window.Notification(String(title || 'Banksia Vault'), {
+      body: String(body || ''),
+      tag: String(tag || ''),
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png'
+    })
+    notification.onclick = () => {
+      try {
+        window.focus()
+        if (href) window.location.assign(href)
+      } catch {
+        // The notification still dismisses.
+      }
+    }
+    return true
+  } catch {
+    return false
+  }
+}
