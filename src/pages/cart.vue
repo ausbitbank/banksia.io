@@ -594,11 +594,23 @@ export default {
 
       this.products = products
       this.productErrors = productErrors
+      this.normalizeSubscriptionLines()
 
       if (items.length && Object.keys(products).length === 0) {
         this.error = 'None of the products in your cart could be loaded from Hive.'
       }
       this.loading = false
+    },
+    normalizeSubscriptionLines () {
+      // A subscription is a single recurring payment. Older carts could stack
+      // the same product into a quantity checkout would then clamp to one.
+      for (const item of this.items) {
+        const key = item.author + '/' + item.permlink
+        const product = this.products[key]
+        if (product && product.subscription && item.quantity !== 1) {
+          this.cart.setQuantity(key, 1)
+        }
+      }
     },
     lineTitle (line) {
       return line.product ? line.product.title : line.permlink

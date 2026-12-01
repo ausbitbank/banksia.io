@@ -1731,8 +1731,8 @@ export default {
     shopSortOptions () {
       return [
         { label: 'Newest first', value: 'newest' },
-        { label: 'Price: low to high', value: 'price-asc' },
-        { label: 'Price: high to low', value: 'price-desc' }
+        { label: 'Price: low to high (per currency)', value: 'price-asc' },
+        { label: 'Price: high to low (per currency)', value: 'price-desc' }
       ]
     },
     metadataBytes () {

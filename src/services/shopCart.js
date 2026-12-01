@@ -16,7 +16,6 @@ import {
 import { isMembershipProduct } from './shopMembership'
 
 export const CART_STORAGE_KEY = 'banksia:shop-cart'
-export const PURCHASES_STORAGE_KEY = 'banksia:shop-purchases'
 export const MAX_CART_QUANTITY = 99
 export const MAX_SUBSCRIPTION_EXECUTIONS = 12
 
@@ -222,8 +221,14 @@ export function buildCheckoutOperations (products, items, username, { executions
 export function validateCheckout (products, items, username) {
   const list = Array.isArray(items) ? items : []
   const errors = []
+  const invalid = []
   const lines = []
   const catalog = indexProducts(products)
+
+  const reject = (key, reason) => {
+    errors.push(reason)
+    invalid.push({ key, reason })
+  }
 
   if (!String(username || '').trim()) {
     errors.push('Sign in with your Hive account to continue to checkout.')
@@ -232,42 +237,42 @@ export function validateCheckout (products, items, username) {
   }
   if (list.length === 0) {
     errors.push('Your cart is empty.')
-    return { ok: false, errors, lines }
+    return { ok: false, errors, invalid, lines }
   }
 
   for (const value of list) {
     const item = normalizeItem(value)
     if (!item) {
-      errors.push('A cart item has an invalid Hive account or permlink.')
+      reject('', 'A cart item has an invalid Hive account or permlink.')
       continue
     }
     const key = cartItemKey(item)
     const product = catalog.get(key)
     if (!product) {
-      errors.push('@' + key + ' could not be loaded from Hive.')
+      reject(key, '@' + key + ' could not be loaded from Hive.')
       continue
     }
     if (isMembershipProduct(product)) {
-      errors.push('@' + key + ' is a Banksia Vault membership. Use the Subscribe page so your reader key can be attached.')
+      reject(key, '@' + key + ' is a Banksia Vault membership. Use the Subscribe page so your reader key can be attached.')
       continue
     }
     if (!isSupportedProduct(product)) {
-      errors.push('@' + key + ' uses a currency Banksia does not support yet.')
+      reject(key, '@' + key + ' uses a currency Banksia does not support yet.')
       continue
     }
     if (product.status !== 1) {
-      errors.push('@' + key + ' is ' + String(product.statusLabel || 'unavailable').toLowerCase() + '.')
+      reject(key, '@' + key + ' is ' + String(product.statusLabel || 'unavailable').toLowerCase() + '.')
       continue
     }
     const rawQuantity = Number(value.quantity)
     if (!product.subscription && (!Number.isInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > MAX_CART_QUANTITY)) {
-      errors.push('Quantity for @' + key + ' must be between 1 and ' + MAX_CART_QUANTITY + '.')
+      reject(key, 'Quantity for @' + key + ' must be between 1 and ' + MAX_CART_QUANTITY + '.')
       continue
     }
     const quantity = product.subscription ? 1 : clampQuantity(rawQuantity)
     const totalLabel = productTotalLabel(product, quantity)
     if (!totalLabel || !(Number.parseFloat(totalLabel) > 0)) {
-      errors.push('@' + key + ' has a price that cannot be paid safely.')
+      reject(key, '@' + key + ' has a price that cannot be paid safely.')
       continue
     }
     lines.push({
@@ -282,51 +287,7 @@ export function validateCheckout (products, items, username) {
     })
   }
 
-  return { ok: errors.length === 0, errors, lines }
-}
-
-function defaultStorage () {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null
-  } catch {
-    return null
-  }
-}
-
-/**
- * Remember purchased product keys locally for the "You bought this" badge.
- * Pass a storage object (localStorage-like) in tests.
- */
-export function recordPurchases (products, storage) {
-  const store = storage || defaultStorage()
-  if (!store) return []
-  let existing = {}
-  try {
-    const raw = JSON.parse(store.getItem(PURCHASES_STORAGE_KEY) || '{}')
-    if (Array.isArray(raw)) {
-      existing = Object.fromEntries(raw.filter(key => typeof key === 'string').map(key => [key, true]))
-    } else if (raw && typeof raw === 'object') {
-      existing = { ...raw }
-    }
-  } catch {
-    existing = {}
-  }
-
-  const now = new Date().toISOString()
-  const keys = []
-  for (const product of Array.isArray(products) ? products : [products]) {
-    if (!product || !product.author || !product.permlink) continue
-    const key = cartItemKey(product)
-    existing[key] = now
-    keys.push(key)
-  }
-
-  try {
-    store.setItem(PURCHASES_STORAGE_KEY, JSON.stringify(existing))
-  } catch {
-    // Private mode and quota failures leave the in-memory purchase list intact.
-  }
-  return keys
+  return { ok: errors.length === 0, errors, invalid, lines }
 }
 
 /** Format a per-currency total without ever adding HBD and HIVE together. */

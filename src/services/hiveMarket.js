@@ -9,6 +9,11 @@
 // Reads are paginated with an opaque cursor and never throw on a malformed
 // post: bad products are skipped so one bad row cannot break a shop page.
 
+import {
+  SHOP_MAX_PRODUCT_PRICE,
+  SHOP_MAX_RECURRENCE_HOURS,
+  SHOP_MIN_RECURRENCE_HOURS
+} from 'src/config/blog'
 import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import { blogPostImage } from './blogPosts'
 import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from './chainData'
@@ -114,17 +119,26 @@ export function normalizeProduct (post) {
   const milli = Math.round(price * 1000)
   // HOM prices are positive assets with at most three decimals. Reject values
   // that would round to zero or overflow the transfer amount.
-  if (!ticker || !Number.isFinite(price) || price <= 0 || price > 1e12 ||
+  if (!ticker || !Number.isFinite(price) || price <= 0 || price > SHOP_MAX_PRODUCT_PRICE ||
     milli < 1 || Math.abs(price * 1000 - milli) > 1e-6) return null
   const statusValue = meta.status === undefined ? 1 : Number(meta.status)
   // HOM only defines 1/2/3. A malformed status must not be treated as active.
   if (!STATUS_LABELS[statusValue]) return null
   const status = statusValue
-  const recurrenceHours = Number(meta.subscription_recurrence) || 0
-  // The protocol requires at least 24 hours between recurring payments.
+  const recurrenceRaw = Number(meta.subscription_recurrence)
+  const recurrenceHours = Number.isFinite(recurrenceRaw) && recurrenceRaw > 0 ? recurrenceRaw : 0
   const wantsSubscription = meta.subscription === 1 || meta.subscription === true ||
     String(meta.subscription) === '1'
-  const subscription = wantsSubscription && recurrenceHours >= 24
+  // The indexer accepts a recurring product only when the recurrence is a whole
+  // number of hours inside the protocol window. A malformed recurrence must not
+  // be downgraded to a one-time transfer: that would take money for a product
+  // HOM itself would not list.
+  if (wantsSubscription && (
+    !Number.isInteger(recurrenceHours) ||
+    recurrenceHours < SHOP_MIN_RECURRENCE_HOURS ||
+    recurrenceHours > SHOP_MAX_RECURRENCE_HOURS
+  )) return null
+  const subscription = wantsSubscription
   const tags = Array.isArray(meta.tags)
     ? meta.tags.filter(tag => typeof tag === 'string' && tag.trim()).slice(0, 6)
     : []
@@ -144,7 +158,7 @@ export function normalizeProduct (post) {
     status,
     statusLabel: STATUS_LABELS[status],
     subscription,
-    recurrenceHours,
+    recurrenceHours: subscription ? recurrenceHours : 0,
     tags,
     post
   }
@@ -286,13 +300,10 @@ async function collectChain ({ author, tag, start, need, includeInactive, seen }
   let exhausted = false
 
   for (let page = 0; page < MAX_CHAIN_PAGES && items.length < need; page += 1) {
-    let rows
-    try {
-      const params = chainParams({ author, tag, start: cursor })
-      rows = author ? await fetchAccountPosts(params) : await fetchRankedPosts(params)
-    } catch {
-      rows = null
-    }
+    const params = chainParams({ author, tag, start: cursor })
+    // A node failure is not an empty catalogue. Let the page show a retryable
+    // error instead of claiming the shop has no products.
+    const rows = author ? await fetchAccountPosts(params) : await fetchRankedPosts(params)
     if (!Array.isArray(rows) || rows.length === 0) {
       exhausted = true
       break

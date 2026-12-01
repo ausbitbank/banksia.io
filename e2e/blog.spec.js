@@ -707,6 +707,40 @@ test('cart imports a product link and groups it by seller', async ({ page }) => 
   await axeAtBothWidths(page, 'cart')
 })
 
+test('checkout without an items query uses the local cart', async ({ page }) => {
+  await loginAs(page, 'ausbitbank')
+  await mockHive(page, { posts: PRODUCTS })
+  await page.addInitScript(items => {
+    localStorage.setItem('banksia:shop-cart', JSON.stringify({ items }))
+  }, [{ author: 'alice', permlink: 'managed-hosting', quantity: 2 }])
+
+  await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.checkout-line__title')).toHaveText('Managed Hive hosting')
+  await expect(page.locator('.checkout-line__amount')).toHaveText('50.000 HBD')
+  await expect(page.getByRole('button', { name: 'Queue 1 payment' })).toBeEnabled()
+})
+
+test('checkout removes an unavailable line from the local cart', async ({ page }) => {
+  await loginAs(page, 'ausbitbank')
+  await mockHive(page, { posts: PRODUCTS })
+  await page.addInitScript(items => {
+    localStorage.setItem('banksia:shop-cart', JSON.stringify({ items }))
+  }, [
+    { author: 'alice', permlink: 'managed-hosting', quantity: 1 },
+    { author: 'alice', permlink: 'deleted-product', quantity: 1 }
+  ])
+
+  await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.checkout-line')).toHaveCount(1)
+  await expect(page.locator('.checkout-errors')).toContainText('could not be loaded from Hive')
+  await page.getByRole('button', { name: 'Remove 1 unavailable item' }).click()
+
+  await expect(page.locator('.checkout-errors')).toHaveCount(0)
+  await expect(page.locator('.checkout-line')).toHaveCount(1)
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('banksia:shop-cart')))
+  expect(stored.items).toEqual([{ author: 'alice', permlink: 'managed-hosting', quantity: 1 }])
+})
+
 test('checkout re-fetches products and queues one transfer per line', async ({ page }) => {
   await loginAs(page, 'ausbitbank')
   await mockHive(page, { posts: PRODUCTS })

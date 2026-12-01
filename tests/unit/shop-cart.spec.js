@@ -6,7 +6,6 @@ import {
   buildPaymentOperation,
   checkoutUrl,
   parseCheckoutItems,
-  recordPurchases,
   serializeCheckoutItems,
   totalsByTicker,
   validateCheckout
@@ -39,16 +38,6 @@ function productPost (metadata = {}) {
 
 function product (metadata = {}, post = {}) {
   return parseProductMetadata({ ...productPost(metadata), ...post })
-}
-
-function fakeStorage (initial = {}) {
-  const values = new Map(Object.entries(initial))
-  return {
-    getItem: key => values.has(key) ? values.get(key) : null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: key => values.delete(key),
-    dump: () => Object.fromEntries(values)
-  }
 }
 
 beforeEach(() => {
@@ -197,6 +186,12 @@ describe('checkout validation', () => {
     expect(result.errors.join(' ')).toContain('uses a currency Banksia does not support')
     expect(result.errors.join(' ')).toContain('@nobody/missing could not be loaded')
     expect(result.errors.join(' ')).toContain('Quantity for @alice/managed-hosting')
+    expect(result.invalid.map(entry => entry.key)).toEqual([
+      'carol/old',
+      'dave/token',
+      'nobody/missing',
+      'alice/managed-hosting'
+    ])
   })
 
   it('requires a signed-in account and a non-empty cart', () => {
@@ -219,33 +214,6 @@ describe('checkout validation', () => {
     expect(lines.map(line => line.operation[0])).toEqual(['transfer', 'transfer'])
     expect(lines.map(line => line.totalLabel)).toEqual(['50.000 HBD', '14.000 HIVE'])
     expect(lines[1].item.quantity).toBe(4)
-  })
-})
-
-describe('purchase recording', () => {
-  it('records product keys and keeps earlier purchases', () => {
-    const storage = fakeStorage({
-      'banksia:shop-purchases': JSON.stringify({ 'old/post': '2026-01-01T00:00:00.000Z' })
-    })
-    const keys = recordPurchases([product(), product({}, { author: 'Bob', permlink: 'art' })], storage)
-    expect(keys).toEqual(['alice/managed-hosting', 'bob/art'])
-    const stored = JSON.parse(storage.getItem('banksia:shop-purchases'))
-    expect(stored['old/post']).toBe('2026-01-01T00:00:00.000Z')
-    expect(stored['alice/managed-hosting']).toMatch(/^\d{4}-\d{2}-\d{2}T/)
-    expect(stored['bob/art']).toBeTruthy()
-  })
-
-  it('tolerates malformed and legacy storage', () => {
-    const malformed = fakeStorage({ 'banksia:shop-purchases': '{not json' })
-    expect(recordPurchases([product()], malformed)).toEqual(['alice/managed-hosting'])
-    expect(JSON.parse(malformed.getItem('banksia:shop-purchases'))).toHaveProperty('alice/managed-hosting')
-
-    const legacy = fakeStorage({ 'banksia:shop-purchases': JSON.stringify(['old/post']) })
-    recordPurchases([product()], legacy)
-    expect(JSON.parse(legacy.getItem('banksia:shop-purchases'))).toMatchObject({
-      'old/post': true,
-      'alice/managed-hosting': expect.any(String)
-    })
   })
 })
 

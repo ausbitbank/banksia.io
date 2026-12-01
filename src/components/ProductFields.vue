@@ -72,10 +72,11 @@
           dense
           type="number"
           min="24"
+          :max="maxRecurrenceHours"
           step="1"
           label="Repeat every (hours)"
           aria-label="Subscription recurrence in hours"
-          hint="Minimum 24 hours. 730 hours is about 30 days."
+          :hint="'24 to ' + maxRecurrenceHours + ' hours. 730 hours is about 30 days.'"
           :disable="disabled"
           @update:model-value="setRecurrence"
         />
@@ -350,6 +351,7 @@
 <script>
 import {
   PRODUCT_CURRENCIES,
+  PRODUCT_MAX_RECURRENCE_HOURS,
   PRODUCT_MAX_TAGS,
   PRODUCT_STATUS_LABELS,
   normalizeProductFields,
@@ -375,6 +377,7 @@ export default {
   data () {
     return {
       maxTags: PRODUCT_MAX_TAGS,
+      maxRecurrenceHours: PRODUCT_MAX_RECURRENCE_HOURS,
       currencyOptions: [
         { label: 'HBD (HIVE:HBD)', value: 'HIVE:HBD' },
         { label: 'HIVE (HIVE:HIVE)', value: 'HIVE:HIVE' }

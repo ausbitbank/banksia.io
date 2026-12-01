@@ -97,7 +97,9 @@
           Seller edited this product on {{ seller.lastUpdateLabel }}.
         </p>
 
-        <p v-if="purchased" class="product-badge">You bought this</p>
+        <p v-if="purchased" class="product-badge" title="Found in your recent Hive transfer history">
+          You bought this
+        </p>
 
         <ul v-if="product.tags && product.tags.length" class="product-tags" aria-label="Product tags">
           <li v-for="tag in product.tags" :key="tag">#{{ tag }}</li>
@@ -189,7 +191,7 @@
 
       <section class="product-description" aria-label="Product description">
         <h2 class="product-description__title">Description</h2>
-        <p v-if="product.body" class="product-body">{{ product.body }}</p>
+        <render v-if="product.body" :input="product.body" class="postbody product-body" />
         <p v-else class="product-body product-body--empty">No description was provided for this product.</p>
       </section>
 
@@ -574,7 +576,6 @@
   margin: 0;
   color: var(--c-text);
   line-height: 1.75;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -656,20 +657,23 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccount, fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchAccountHistory, fetchPostContent } from 'src/services/chainData'
 import { isPurchasable, isSupportedProduct } from 'src/services/blogShop'
 import { normalizeProduct, productJsonLd } from 'src/services/hiveMarket'
 import { blogProductPath, parseProductRoute } from 'src/services/blogProductPath'
 import { blogPostExcerpt, formatBlogDate } from 'src/services/blogPosts'
-import { PURCHASES_STORAGE_KEY, serializeCheckoutItems } from 'src/services/shopCart'
+import { serializeCheckoutItems } from 'src/services/shopCart'
+import { findProductPurchase } from 'src/services/shopOrders'
 import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
 import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { buildSellerTrust } from 'src/services/shopSeller'
 import { useBlogStore } from 'src/stores/blog'
 import { useCartStore } from 'src/stores/cart'
+import Render from 'components/render.vue'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 
 const MAX_QUANTITY = 99
+const PURCHASE_HISTORY_LIMIT = 200
 
 function recurrenceLabel (product) {
   const hours = Number(product && product.recurrenceHours) || 0
@@ -681,35 +685,9 @@ function recurrenceLabel (product) {
   return 'every ' + hours + (hours === 1 ? ' hour' : ' hours')
 }
 
-function matchesPurchase (value, key) {
-  if (!value) return false
-  if (typeof value === 'string') return value.trim().toLowerCase() === key
-  if (Array.isArray(value)) return value.some(entry => matchesPurchase(entry, key))
-  if (typeof value !== 'object') return false
-  if (typeof value.key === 'string' && value.key.trim().toLowerCase() === key) return true
-  if (value.author && value.permlink) {
-    return (String(value.author) + '/' + String(value.permlink)).toLowerCase() === key
-  }
-  if (Object.prototype.hasOwnProperty.call(value, key) && value[key]) return true
-  if (Array.isArray(value.items) && matchesPurchase(value.items, key)) return true
-  return Object.keys(value).some(name => name.toLowerCase() === key && Boolean(value[name]))
-}
-
-function purchaseRecorded (author, permlink) {
-  if (typeof window === 'undefined') return false
-  const key = (String(author) + '/' + String(permlink)).toLowerCase()
-  try {
-    const raw = window.localStorage.getItem(PURCHASES_STORAGE_KEY)
-    if (!raw) return false
-    return matchesPurchase(JSON.parse(raw), key)
-  } catch {
-    return false
-  }
-}
-
 export default {
   name: 'BlogProduct',
-  components: { ShareMenu },
+  components: { Render, ShareMenu },
   data () {
     return {
       product: null,
@@ -721,12 +699,16 @@ export default {
       quantity: 1,
       cartMessage: '',
       purchased: false,
-      requestId: 0
+      requestId: 0,
+      purchaseRequest: 0
     }
   },
   computed: {
     blog () {
       return useBlogStore()
+    },
+    username () {
+      return this.$hiveStore?.user?.username || ''
     },
     shopTitle () {
       return this.blog.shop.title || 'Shop'
@@ -783,7 +765,7 @@ export default {
     payUrl () {
       if (!this.product) return 'https://banksia.io/pay'
       const reference = encodeURIComponent(this.product.author + '/' + this.product.permlink)
-      return 'https://banksia.io/pay?product=' + reference + '&quantity=1'
+      return 'https://banksia.io/pay?product=' + reference + '&quantity=' + this.cartQuantity
     },
     ctaUrl () {
       return this.membership ? this.membershipUrl : this.payUrl
@@ -817,21 +799,19 @@ export default {
     '$route.params.permlink': 'load',
     '$route.params.author': 'load',
     'blog.accountName': 'load',
-    'blog.settings': 'refreshMeta'
+    'blog.error': 'load',
+    'blog.loading' (value) {
+      // The initial load can finish with no account (not a blog host, or a
+      // failed read). Without this the page would stay on its skeleton.
+      if (!value && !this.blog.accountName) this.load()
+    },
+    'blog.settings': 'refreshMeta',
+    username () {
+      this.loadPurchase()
+    }
   },
   created () {
     this.load()
-  },
-  mounted () {
-    this.loadPurchases()
-    if (typeof window !== 'undefined') {
-      window.addEventListener('storage', this.loadPurchases)
-    }
-  },
-  beforeUnmount () {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', this.loadPurchases)
-    }
   },
   methods: {
     async load () {
@@ -871,8 +851,8 @@ export default {
           return
         }
         this.product = product
-        this.loadPurchases()
         this.updateMeta()
+        this.loadPurchase()
         this.loadSeller(requestId)
       } catch (error) {
         if (requestId !== this.requestId) return
@@ -893,12 +873,25 @@ export default {
         if (requestId === this.requestId) this.seller = null
       }
     },
-    loadPurchases () {
-      if (!this.product) {
-        this.purchased = false
-        return
+    async loadPurchase () {
+      this.purchased = false
+      const account = this.username
+      if (!account || !this.product) return
+      const requestId = this.requestId
+      const purchaseRequest = ++this.purchaseRequest
+      try {
+        const rows = await fetchAccountHistory(account, { limit: PURCHASE_HISTORY_LIMIT })
+        if (requestId !== this.requestId ||
+          purchaseRequest !== this.purchaseRequest ||
+          !this.product) return
+        this.purchased = Boolean(findProductPurchase(rows, account, this.product))
+      } catch {
+        // The badge is a convenience. A history read failure must not hide the
+        // product or block payment.
+        if (requestId === this.requestId && purchaseRequest === this.purchaseRequest) {
+          this.purchased = false
+        }
       }
-      this.purchased = purchaseRecorded(this.product.author, this.product.permlink)
     },
     refreshMeta () {
       if (this.product) this.updateMeta()
@@ -908,6 +901,13 @@ export default {
       this.cartMessage = ''
       try {
         const cart = useCartStore()
+        const key = this.product.author + '/' + this.product.permlink
+        // A subscription is one recurring line. Re-adding it must not inflate a
+        // quantity that checkout would silently clamp back to one.
+        if (this.product.subscription && cart.has(key)) {
+          this.cartMessage = 'This subscription is already in your cart.'
+          return
+        }
         const added = cart.add({
           author: this.product.author,
           permlink: this.product.permlink,

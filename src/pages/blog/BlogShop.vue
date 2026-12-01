@@ -45,8 +45,8 @@
           <label class="shop-control__label" for="shop-sort">Sort by</label>
           <select id="shop-sort" v-model="sortValue" class="shop-control__input">
             <option value="newest">Newest</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
+            <option value="price-asc">Price: low to high (per currency)</option>
+            <option value="price-desc">Price: high to low (per currency)</option>
           </select>
         </div>
 
@@ -78,6 +78,9 @@
       </div>
 
       <p class="shop-results" role="status">{{ resultsLabel }}</p>
+      <p v-if="priceSortMixed" class="shop-results shop-results--note">
+        Price sorting groups HBD and HIVE separately. Currencies are not converted.
+      </p>
 
       <div v-if="!products.length" class="shop-state">
         <h2>No products yet</h2>
@@ -321,6 +324,10 @@
   margin: 0 0 0.75rem;
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
+}
+
+.shop-results--note {
+  margin-top: -0.45rem;
 }
 
 .shop-grid {
@@ -691,6 +698,14 @@ export default {
       }
       return items
     },
+    priceSortActive () {
+      return this.sortValue === 'price-asc' || this.sortValue === 'price-desc'
+    },
+    priceSortMixed () {
+      if (!this.priceSortActive) return false
+      const tickers = new Set(this.filteredProducts.map(product => product.ticker).filter(Boolean))
+      return tickers.size > 1
+    },
     sortedProducts () {
       const items = this.filteredProducts.slice()
       const featured = this.featuredKeys
@@ -702,9 +717,14 @@ export default {
       }
       const byNewest = (left, right) => productTime(right) - productTime(left)
 
-      if (this.sortValue === 'price-asc' || this.sortValue === 'price-desc') {
+      if (this.priceSortActive) {
         const direction = this.sortValue === 'price-asc' ? 1 : -1
         return items.sort((left, right) => {
+          // HBD and HIVE have no fixed exchange rate here. Comparing raw
+          // numbers across tickers would claim 3 HIVE is cheaper than 5 HBD;
+          // group currencies first and sort by price only within a ticker.
+          const ticker = String(left.ticker || '').localeCompare(String(right.ticker || ''))
+          if (ticker) return ticker
           const difference = (Number(left.price) - Number(right.price)) * direction
           if (difference) return difference
           return byNewest(left, right)

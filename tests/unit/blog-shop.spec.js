@@ -54,7 +54,7 @@ describe('Hive Open Market products', () => {
     const product = parseProductMetadata(productPost({ subscription: 1, subscription_recurrence: 730 }))
     expect(product.subscription).toBe(true)
     expect(product.recurrenceHours).toBe(730)
-    expect(parseProductMetadata(productPost({ subscription: 1, subscription_recurrence: 0 })).subscription).toBe(false)
+    expect(parseProductMetadata(productPost({ subscription: 1, subscription_recurrence: 0 }))).toBeNull()
   })
 
   it('handles inactive and out-of-stock products', () => {

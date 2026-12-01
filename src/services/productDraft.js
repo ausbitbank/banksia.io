@@ -5,6 +5,11 @@
 // and body; only the commercial fields live in metadata. Everything here is
 // pure so the composer, the publish builder and the tests share one contract.
 
+import {
+  SHOP_MAX_PRODUCT_PRICE,
+  SHOP_MAX_RECURRENCE_HOURS,
+  SHOP_MIN_RECURRENCE_HOURS
+} from 'src/config/blog'
 import { sanitizeTag } from '../utils/hiveTag'
 
 export const PRODUCT_CONTENT_TYPE = 'product'
@@ -13,7 +18,9 @@ export const PRODUCT_CURRENCIES = ['HIVE:HBD', 'HIVE:HIVE']
 export const PRODUCT_MAX_TAGS = 6
 export const PRODUCT_MAX_IMAGES = 20
 export const PRODUCT_DESCRIPTION_MAX = 2000
-export const PRODUCT_MIN_RECURRENCE_HOURS = 24
+export const PRODUCT_MIN_RECURRENCE_HOURS = SHOP_MIN_RECURRENCE_HOURS
+export const PRODUCT_MAX_RECURRENCE_HOURS = SHOP_MAX_RECURRENCE_HOURS
+export const PRODUCT_MAX_PRICE = SHOP_MAX_PRODUCT_PRICE
 export const PRODUCT_DEFAULT_RECURRENCE_HOURS = 730
 export const PRODUCT_PRICE_MAX_DECIMALS = 3
 export const PRODUCT_DEFAULT_CURRENCY = 'HIVE:HBD'
@@ -182,9 +189,11 @@ export function buildProductMetadata (fields) {
     currency: value.currency,
     price,
     subscription: value.subscription ? 1 : 0,
-    subscription_recurrence: value.subscription ? value.recurrenceHours : 0,
     status: value.status
   }
+  // The HOM indexer wants a null/absent recurrence on one-time products. Do not
+  // write `0`, which another client could read as a malformed subscription.
+  if (value.subscription) metadata.subscription_recurrence = value.recurrenceHours
   if (value.tags.length) metadata.tags = value.tags
   if (value.image.length) metadata.image = value.image
   return metadata
@@ -245,6 +254,8 @@ export function validateProductFields (fields, { title = null, description = nul
       errors.push('The product price must be greater than zero.')
     } else if (!PRICE_RE.test(priceText)) {
       errors.push('Use a plain price with at most 3 decimal places, such as 0.001.')
+    } else if (amount > PRODUCT_MAX_PRICE) {
+      errors.push('The product price is too large for a Hive transfer.')
     } else {
       value.price = amount.toFixed(PRODUCT_PRICE_MAX_DECIMALS)
     }
@@ -257,8 +268,14 @@ export function validateProductFields (fields, { title = null, description = nul
 
   if (value.subscription) {
     const hours = Number(source.recurrenceHours ?? source.subscription_recurrence)
-    if (!Number.isInteger(hours) || hours < PRODUCT_MIN_RECURRENCE_HOURS) {
-      errors.push('Recurring products need a whole number of hours, at least ' + PRODUCT_MIN_RECURRENCE_HOURS + '.')
+    if (!Number.isInteger(hours) ||
+      hours < PRODUCT_MIN_RECURRENCE_HOURS ||
+      hours > PRODUCT_MAX_RECURRENCE_HOURS) {
+      errors.push(
+        'Recurring products need a whole number of hours, at least ' +
+        PRODUCT_MIN_RECURRENCE_HOURS + ' and at most ' + PRODUCT_MAX_RECURRENCE_HOURS +
+        ' (about one year).'
+      )
     } else {
       value.recurrenceHours = hours
     }

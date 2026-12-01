@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildCancelOperation,
   collectOrders,
+  findProductPurchase,
   formatRecurrence,
   orderFromHistoryRow,
   parseAmount,
@@ -251,6 +252,18 @@ describe('collectOrders', () => {
   it('returns empty lists for missing or non-array input', () => {
     expect(collectOrders(null, 'buyer')).toEqual({ purchases: [], sales: [] })
     expect(collectOrders([], 'buyer')).toEqual({ purchases: [], sales: [] })
+  })
+
+  it('finds a purchase only when the buyer paid for that product', () => {
+    const rows = [
+      historyRow({ index: 1, trxId: 'buy', from: 'buyer', to: 'alice' }),
+      historyRow({ index: 2, trxId: 'sell', from: 'someone', to: 'buyer', memo: '{"product":"buyer/other","quantity":1}' })
+    ]
+    expect(findProductPurchase(rows, 'buyer', { author: 'Alice', permlink: 'managed-hosting' }))
+      .toMatchObject({ id: 'buy:1', kind: 'purchase', amount: '25.000 HBD' })
+    expect(findProductPurchase(rows, 'buyer', { author: 'alice', permlink: 'another' })).toBeNull()
+    expect(findProductPurchase(rows, 'someone', { author: 'alice', permlink: 'managed-hosting' })).toBeNull()
+    expect(findProductPurchase(null, 'buyer', { author: 'alice', permlink: 'managed-hosting' })).toBeNull()
   })
 })
 

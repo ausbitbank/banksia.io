@@ -3,8 +3,9 @@
 Protocol reference, current implementation, honest limitations and the plan to
 become a competitive shop surface.
 
-Last verified: 2026-11-27
-Implementation: W88 (`docs/workstreams/W88-shop-refinements.md`)
+Last verified: 2026-12-01
+Implementation: W88 (`docs/workstreams/W88-shop-refinements.md`) and W140
+(`docs/workstreams/W140-shop-polish.md`)
 
 This document is deliberately split into **verified protocol facts**,
 **what Banksia does today**, **what is still weak**, and **future plans**. Do
@@ -26,6 +27,9 @@ what it is: a direct Hive transfer with no escrow or buyer protection.
   checkout, and queue one exact Hive operation per line for wallet approval.
 - `/orders` reads purchases, sales and active subscriptions from public account
   history and can queue a subscription cancellation.
+- Product pages render the description through the normal sanitised post
+  renderer and, for a signed-in buyer, show a “You bought this” badge derived
+  from recent public transfer history rather than cross-origin local storage.
 - The blog host remains read-only: no keys, no broadcasting, no custom
   JavaScript.
 
@@ -228,8 +232,8 @@ Banksia queues cancellations; it never broadcasts them.
 
 | Surface | Behaviour |
 | --- | --- |
-| `username.banksia.io/shop` | Catalog with search, tag chips, sort, sold-out toggle and load-more. Source is the owner's account or a Hive tag; featured products first. |
-| `username.banksia.io/shop/<permlink>` | Owner product detail. |
+| `username.banksia.io/shop` | Catalog with search, tag chips, sort, sold-out toggle and load-more. Source is the owner's account or a Hive tag; featured products first. A price sort groups HBD and HIVE separately because there is no conversion. |
+| `username.banksia.io/shop/<permlink>` | Owner product detail, including a sanitised markdown description and a chain-backed purchase badge for the signed-in buyer. |
 | `username.banksia.io/shop/@author/<permlink>` | Third-party product detail. |
 | `/compose` | Product mode: price, currency, subscription + recurrence, status, tags, image, preview and validation. |
 | `/cart` | Local cart, grouped by seller, quantity rules, per-ticker subtotals. |
@@ -292,8 +296,9 @@ account read hides the card instead of blocking the product.
 - Purchases, subscriptions and cancellations are active-key operations queued
   on `banksia.io`.
 - The blog host never holds keys and never broadcasts.
-- The cart is localStorage. Orders are re-read from public history. There is no
-  Banksia order database.
+- The cart is localStorage. Orders and the product-page purchase badge are
+  re-read from public history. There is no Banksia order database and no
+  purchase list in local storage.
 - Product titles, descriptions, tags and seller names are rendered as text, not
   HTML.
 - The exact amount, seller and memo come from the fetched product post, never
@@ -318,6 +323,7 @@ account read hides the card instead of blocking the product.
 | No auto-renewal reminders | Subscription may run longer than intended | `/orders` shows remaining executions; cancel queued | Buyer must act |
 | Vault memo mismatch | A plain transfer cannot unlock members-only content | Shop routes memberships to `/subscribe`; cart/pay guards refuse them | Other clients must implement the same check |
 | Order history bound | Older orders not walked | 3,000 recent rows | Long-tail history |
+| Badge history bound | A very old purchase may not show “You bought this” | Most recent 200 rows on the product page; `/orders` walks more | Badge is a convenience, not a receipt |
 | Blog read-only | No one-click buy on the blog host | Apex checkout link with cart items | Extra navigation step |
 
 ### 4.1 Threat model and defences
@@ -680,6 +686,10 @@ for a card-first global marketplace, and the UI should not pretend otherwise.
 | 2026-11-27 | Blog host stays read-only | No key custody, no custom JS, smaller attack surface |
 | 2026-11-27 | Cart is local; checkout re-fetches | URL/localStorage cannot be trusted for money |
 | 2026-11-27 | One operation per line | HOM has no combined-payment memo |
+| 2026-12-01 | Reject recurring products outside 24–8760 hours | Matches the indexer; a downgrade to one-time would take money for an invalid offer |
+| 2026-12-01 | Omit recurrence on one-time products | The indexer expects null/absent, not a malformed `0` |
+| 2026-12-01 | Group price sorting by ticker | HBD and HIVE have no fixed rate here; raw cross-currency comparison is false |
+| 2026-12-01 | Read the purchase badge from chain history | Local storage is origin-scoped and cannot see apex checkout from a blog host |
 | 2026-11-27 | HBD stays `priceCurrency: "HBD"` | schema.org allows tickers; do not fake ISO/USD |
 | 2026-11-27 | No server-side order DB | Public history + local cache is enough for now |
 | 2026-11-27 | Escrow/reviews/shipping are extensions, not HOM core | Keep compatibility with other clients |

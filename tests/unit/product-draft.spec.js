@@ -130,12 +130,21 @@ describe('product validation', () => {
     expect(validateProductFields(defaultProductFields(), { title: '', description: '' }).ok).toBe(true)
   })
 
-  it('rejects zero, negative and over-precise prices', () => {
+  it('rejects zero, negative, over-precise and oversized prices', () => {
     expect(valid({ price: '0' }).errors.join(' ')).toMatch(/greater than zero/)
     expect(valid({ price: '-5' }).errors.join(' ')).toMatch(/greater than zero/)
     expect(valid({ price: '1.2345' }).errors.join(' ')).toMatch(/3 decimal places/)
     expect(valid({ price: '' }).errors.join(' ')).toMatch(/Enter a product price/)
     expect(valid({ price: '1.234' }).ok).toBe(true)
+    expect(valid({ price: '1000000000001' }).errors.join(' ')).toMatch(/too large/)
+  })
+
+  it('keeps recurring products inside the HOM recurrence window', () => {
+    expect(valid({ subscription: true, recurrenceHours: 24 }).ok).toBe(true)
+    expect(valid({ subscription: true, recurrenceHours: 8760 }).ok).toBe(true)
+    expect(valid({ subscription: true, recurrenceHours: 23 }).errors.join(' ')).toMatch(/at least 24/)
+    expect(valid({ subscription: true, recurrenceHours: 8761 }).errors.join(' ')).toMatch(/at most 8760/)
+    expect(valid({ subscription: true, recurrenceHours: 12.5 }).errors.join(' ')).toMatch(/whole number/)
   })
 
   it('only accepts the supported Hive currencies', () => {
@@ -189,10 +198,9 @@ describe('product metadata', () => {
       image: ['https://images.hive.blog/hosting.png']
     })
     expect(buildProductMetadata(defaultProductFields())).toEqual({})
-    expect(buildProductMetadata(fields({ subscription: false }))).toMatchObject({
-      subscription: 0,
-      subscription_recurrence: 0
-    })
+    const oneTime = buildProductMetadata(fields({ subscription: false }))
+    expect(oneTime).toMatchObject({ subscription: 0 })
+    expect(oneTime).not.toHaveProperty('subscription_recurrence')
   })
 
   it('round-trips through published metadata', () => {

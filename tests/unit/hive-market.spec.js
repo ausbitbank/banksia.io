@@ -98,17 +98,26 @@ describe('normalizeProduct', () => {
     }))
     expect(product.subscription).toBe(true)
     expect(product.recurrenceHours).toBe(730)
+    // A recurring product with an out-of-range recurrence is not a valid HOM
+    // product. Downgrading it to a one-time transfer would take money for an
+    // offer the indexer itself would reject.
     expect(normalizeProduct(productPost({
       meta: { subscription: 1, subscription_recurrence: 0 }
-    })).subscription).toBe(false)
-    // The protocol minimum recurrence is 24 hours.
+    }))).toBeNull()
     expect(normalizeProduct(productPost({
       meta: { subscription: 1, subscription_recurrence: 12 }
-    })).subscription).toBe(false)
+    }))).toBeNull()
+    expect(normalizeProduct(productPost({
+      meta: { subscription: 1, subscription_recurrence: 8761 }
+    }))).toBeNull()
     // The indexer casts JSON booleans, so accept `true` as well as 1.
     expect(normalizeProduct(productPost({
       meta: { subscription: true, subscription_recurrence: 24 }
     })).subscription).toBe(true)
+    // A one-time product ignores a stale recurrence value.
+    expect(normalizeProduct(productPost({
+      meta: { subscription: 0, subscription_recurrence: 730 }
+    })).recurrenceHours).toBe(0)
   })
 
   it('rejects a status the protocol does not define', () => {
@@ -131,6 +140,7 @@ describe('normalizeProduct', () => {
     expect(normalizeProduct(productPost({ meta: { price: 0.0004 } }))).toBeNull()
     expect(normalizeProduct(productPost({ meta: { price: 1.2345 } }))).toBeNull()
     expect(normalizeProduct(productPost({ meta: { price: 1e308 } }))).toBeNull()
+    expect(normalizeProduct(productPost({ meta: { price: 1e12 + 1 } }))).toBeNull()
     expect(normalizeProduct(null)).toBeNull()
   })
 
@@ -305,6 +315,12 @@ describe('listProducts', () => {
 
     const result = await listProducts({ author: 'alice' })
     expect(result.items.map(product => product.permlink)).toEqual(['ok'])
+  })
+
+  it('surfaces a chain read failure instead of pretending the shop is empty', async () => {
+    fetchAccountPosts.mockRejectedValue(new Error('node unavailable'))
+
+    await expect(listProducts({ author: 'alice' })).rejects.toThrow('node unavailable')
   })
 })
 

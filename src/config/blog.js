@@ -36,6 +36,13 @@ export const BLOG_MAX_SHOP_FEATURED = 12
 export const BLOG_MAX_SHOP_TAGS = 6
 export const BLOG_MAX_CART_ITEMS = 20
 
+// Hive Open Market money and recurrence bounds. Shared by the authoring
+// validator, the chain parser and checkout so one product cannot be authored,
+// listed and then refused at payment time.
+export const SHOP_MIN_RECURRENCE_HOURS = 24
+export const SHOP_MAX_RECURRENCE_HOURS = 8760
+export const SHOP_MAX_PRODUCT_PRICE = 1e12
+
 // Vault (members-only content) bounds and defaults.
 //
 // `blog.vault` is public advertising metadata: it names the HOM product and the

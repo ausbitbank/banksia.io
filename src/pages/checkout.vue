@@ -57,9 +57,19 @@
 
         <q-banner v-if="problems.length" rounded class="checkout-banner checkout-banner--warning">
           <template #avatar><q-icon name="error_outline" /></template>
-          <ul class="checkout-errors">
-            <li v-for="message in problems" :key="message">{{ message }}</li>
-          </ul>
+          <div class="checkout-banner__body">
+            <ul class="checkout-errors">
+              <li v-for="message in problems" :key="message">{{ message }}</li>
+            </ul>
+            <q-btn
+              v-if="removable.length"
+              outline
+              no-caps
+              color="primary"
+              :label="removeLabel"
+              @click="removeUnavailable"
+            />
+          </div>
         </q-banner>
 
         <q-banner v-if="queueError" rounded class="checkout-banner checkout-banner--warning" role="alert">
@@ -487,10 +497,11 @@ import {
   MAX_SUBSCRIPTION_EXECUTIONS,
   buildPaymentOperation,
   parseCheckoutItems,
-  recordPurchases,
+  serializeCheckoutItems,
   totalsByTicker,
   validateCheckout
 } from 'src/services/shopCart'
+import { useCartStore } from 'src/stores/cart'
 
 export default {
   name: 'CheckoutPage',
@@ -540,6 +551,15 @@ export default {
         this.signedIn || !/^Sign in/.test(message)
       )
     },
+    removable () {
+      return this.checkout.invalid.filter(entry => entry.key)
+    },
+    removeLabel () {
+      const count = this.removable.length
+      return count === 1
+        ? 'Remove 1 unavailable item'
+        : 'Remove ' + count + ' unavailable items'
+    },
     canQueue () {
       return Boolean(this.signedIn && this.checkout.ok && this.lines.length && !this.queued)
     },
@@ -573,7 +593,13 @@ export default {
       this.queueError = ''
       this.queued = 0
 
-      const items = parseCheckoutItems(this.$route.query.items)
+      // A direct visit to /checkout uses the local cart. An explicit `items`
+      // query still wins, so a blog-host cart handoff is never overwritten by
+      // whatever happens to be stored on the apex origin.
+      const hasQueryItems = Object.prototype.hasOwnProperty.call(this.$route.query, 'items')
+      const items = hasQueryItems
+        ? parseCheckoutItems(this.$route.query.items)
+        : parseCheckoutItems(useCartStore().items)
       this.items = items
       this.products = []
 
@@ -614,6 +640,21 @@ export default {
         : MAX_SUBSCRIPTION_EXECUTIONS
       this.executions = { ...this.executions, [line.key]: clamped }
     },
+    removeUnavailable () {
+      const keys = new Set(this.removable.map(entry => entry.key))
+      if (!keys.size) return
+      const cart = useCartStore()
+      for (const key of keys) cart.remove(key)
+      this.items = this.items.filter(item => !keys.has(item.author + '/' + item.permlink))
+      const serialized = serializeCheckoutItems(this.items)
+      this.$router.replace({
+        path: '/checkout',
+        query: serialized ? { items: serialized } : {}
+      }).catch(() => {})
+      this.queued = 0
+      this.queueError = ''
+      if (!this.items.length) this.products = []
+    },
     operationJson (line) {
       return line.operation ? JSON.stringify(line.operation, null, 2) : ''
     },
@@ -633,7 +674,6 @@ export default {
         for (const operation of operations) {
           this.$hiveStore.addToQueue([user, 'active', operation])
         }
-        recordPurchases(lines.map(line => line.product))
         this.queueError = ''
         this.queued = operations.length
         this.$q.notify({

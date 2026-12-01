@@ -58,6 +58,25 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+function subscriptionPost () {
+  return {
+    author: 'alice',
+    permlink: 'consulting',
+    title: 'Consulting call',
+    body: 'A monthly call.',
+    created: '2026-11-17T10:00:00',
+    json_metadata: JSON.stringify({
+      content_type: 'product',
+      version: 0.1,
+      currency: 'HIVE:HBD',
+      price: 50,
+      subscription: 1,
+      subscription_recurrence: 730,
+      status: 1
+    })
+  }
+}
+
 describe('CartPage stale items', () => {
   it('lets the buyer remove a line whose post no longer exists', async () => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({
@@ -89,5 +108,19 @@ describe('CartPage stale items', () => {
 
     const checkout = wrapper.findAll('button').find(button => button.text() === 'Checkout')
     expect(checkout.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('repairs a stacked subscription quantity back to one', async () => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({
+      items: [{ author: 'alice', permlink: 'consulting', quantity: 4 }]
+    }))
+    fetchPostContent.mockResolvedValue(subscriptionPost())
+
+    const wrapper = await mountCart()
+
+    expect(useCartStore().items).toEqual([
+      { author: 'alice', permlink: 'consulting', quantity: 1 }
+    ])
+    expect(wrapper.text()).toContain('Quantity 1')
   })
 })

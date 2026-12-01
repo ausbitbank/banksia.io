@@ -257,6 +257,20 @@ export function collectOrders (rows, account) {
 }
 
 /**
+ * Return the most recent purchase of `product` by `account`, or null.
+ *
+ * This is the chain-backed alternative to remembering purchases in
+ * localStorage: it works across the apex and a blog host because the history is
+ * public, and it cannot claim a purchase before the transfer was broadcast.
+ */
+export function findProductPurchase (rows, account, product) {
+  const target = productKey(product)
+  if (!target) return null
+  const { purchases } = collectOrders(rows, account)
+  return purchases.find(order => productKey(order) === target) || null
+}
+
+/**
  * Normalise one row from `condenser_api.find_recurrent_transfers`.
  *
  * Returns null for cancelled (zero-amount) rows, malformed amounts, missing
