@@ -471,15 +471,15 @@ function storageLeak (page, secret) {
   }, secret)
 }
 
-function vaultHistoryRow ({ index, trxId, readerKey, sub, type = 'fill_recurrent_transfer', timestamp }) {
+function vaultHistoryRow ({ index, trxId, readerKey, sub, type = 'fill_recurrent_transfer', timestamp, from = 'bob' }) {
   const memo = JSON.stringify({
     product: PRODUCT,
     quantity: 1,
     banksia: { v: 1, plan: 'member', reader_key: readerKey, sub, gift_for: null }
   })
   const body = type === 'transfer'
-    ? { from: 'bob', to: BLOG, amount: PRICE, memo }
-    : { from: 'bob', to: BLOG, amount: PRICE, memo, remaining_executions: 11 }
+    ? { from, to: BLOG, amount: PRICE, memo }
+    : { from, to: BLOG, amount: PRICE, memo, remaining_executions: 11 }
   return [index, { trx_id: trxId, timestamp, op: [type, body] }]
 }
 
@@ -954,6 +954,118 @@ test('creator dashboard reports payments that could not be applied', async ({ pa
   await expect(section.getByRole('heading', { name: 'Payments needing attention' })).toBeVisible()
   await expect(section).toContainText('Already used for a grant')
   await expect(section.getByRole('link', { name: /pay-dup/ })).toBeVisible()
+})
+
+test('creator can revoke and restore a member', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const reader = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-revoke',
+      readerKey: reader.readerKey,
+      sub: 'revokereader00001',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    })
+  ]
+  loginAs(page, 'alice', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Revoke access for @bob' }).click()
+  const revoke = page.getByRole('dialog').filter({ hasText: 'Revoke access for @bob?' })
+  await expect(revoke).toContainText('recurring payment is not cancelled')
+  await revoke.getByRole('button', { name: 'Revoke access', exact: true }).click()
+
+  await expect(page.locator('.vault-table').first()).toContainText('Blocked')
+  await expect(page.getByRole('button', { name: 'Restore access for @bob' })).toBeVisible()
+  await expect(page.locator('.vault-banner--warning')).toContainText('Unlock the vault')
+  expect(await page.evaluate(() => localStorage.getItem('banksia_vault_blocks:alice')))
+    .toContain('bob')
+
+  await page.getByRole('button', { name: 'Restore access for @bob' }).click()
+  const restore = page.getByRole('dialog').filter({ hasText: 'Restore access for @bob?' })
+  await restore.getByRole('button', { name: 'Restore access', exact: true }).click()
+
+  await expect(page.locator('.vault-table').first()).not.toContainText('Blocked')
+  await expect(page.getByRole('button', { name: 'Re-issue access for @bob' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('banksia_vault_blocks:alice')))
+    .toBeNull()
+})
+
+test('revoking a member publishes a bulletin without their key', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  const bob = await readerKeyWithThumbprint()
+  const carol = await readerKeyWithThumbprint()
+  state.histories[BLOG] = [
+    vaultHistoryRow({
+      index: 1,
+      trxId: 'pay-bob',
+      readerKey: bob.readerKey,
+      sub: 'revokebob00000001',
+      type: 'transfer',
+      timestamp: '2026-11-20T10:00:00'
+    }),
+    vaultHistoryRow({
+      index: 2,
+      trxId: 'pay-carol',
+      readerKey: carol.readerKey,
+      sub: 'revokecarol000001',
+      type: 'transfer',
+      timestamp: '2026-11-21T10:00:00',
+      from: 'carol'
+    })
+  ]
+  loginAs(page, 'alice', 'keychain')
+  await page.addInitScript(({ key, envelope }) => {
+    localStorage.setItem(key, envelope)
+  }, {
+    key: VAULT_STORAGE_PREFIX + BLOG,
+    envelope: JSON.stringify(fixture.creatorEnvelope)
+  })
+  await page.exposeFunction('__signVaultPayload', payload =>
+    fixture.utils.signMessage(payload, fixture.privateKey))
+  await page.addInitScript(() => {
+    window.hive_keychain = {
+      requestSignBuffer: (_account, message, _keyType, callback) => {
+        window.__signVaultPayload(message)
+          .then(signature => callback({ success: true, result: signature }))
+          .catch(error => callback({ success: false, message: String((error && error.message) || error) }))
+      }
+    }
+  })
+  await mockHive(page, state)
+
+  await page.goto('/settings/blog/vault', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Unlock the vault' })).toBeVisible()
+  await page.getByRole('switch', { name: 'Give access while this tab is open' }).click()
+  await page.getByLabel('Vault passphrase').fill(CREATOR_PASSPHRASE)
+  await page.getByRole('button', { name: 'Unlock vault' }).click()
+  await expect(page.locator('.vault-banner--ok')).toContainText('Vault unlocked')
+
+  await page.getByRole('button', { name: 'Revoke access for @bob' }).click()
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Revoke access for @bob?' })
+  await dialog.getByRole('button', { name: 'Revoke access', exact: true }).click()
+  await expect(page.locator('.vault-banner--ok')).toContainText('Access update queued without @bob')
+
+  const queue = await readQueue(page)
+  const bulletins = queue.items
+    .map(item => item[2])
+    .filter(operation => operation && operation[0] === 'comment')
+    .map(operation => {
+      try {
+        return JSON.parse(operation[1].json_metadata || '{}').banksia_vault_bulletin
+      } catch {
+        return null
+      }
+    })
+    .filter(Boolean)
+  expect(bulletins).toHaveLength(1)
+  expect(bulletins[0].entries).toHaveLength(1)
+  expect(bulletins[0].entries[0].rkt).toBe(carol.rkt)
 })
 
 test('creator dashboard opens member details and uses cards on mobile', async ({ page }) => {

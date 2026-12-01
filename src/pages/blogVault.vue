@@ -355,7 +355,9 @@
                       <td>{{ shortDate(row.lastPayment) }}</td>
                       <td>{{ row.nextPayment ? shortDate(row.nextPayment) : 'one-off' }}</td>
                       <td>
-                        <span class="vault-pill" :class="'vault-pill--' + row.grantStatus">{{ grantLabel(row) }}</span>
+                        <span class="vault-pill" :class="'vault-pill--' + (row.blocked ? 'negative' : row.grantStatus)">
+                          {{ row.blocked ? 'Blocked' : grantLabel(row) }}
+                        </span>
                       </td>
                       <td>
                         <div class="vault-row-actions">
@@ -370,27 +372,50 @@
                           />
                           <template v-if="isOwner">
                             <q-btn
+                              v-if="row.blocked"
                               flat
                               dense
                               no-caps
                               size="sm"
-                              label="Re-issue"
-                              :aria-label="'Re-issue access for @' + row.account"
-                              :disable="!isOwner || busy === 'issue'"
-                              @click="reissueGrant(row)"
+                              color="primary"
+                              label="Restore"
+                              :aria-label="'Restore access for @' + row.account"
+                              @click="restoreMember(row)"
                             />
-                            <q-btn
-                              v-if="row.amount"
-                              flat
-                              dense
-                              no-caps
-                              size="sm"
-                              label="Refund"
-                              :aria-label="'Refund @' + row.account"
-                              @click="refundMember(row)"
-                            />
-                            <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
-                            <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
+                            <template v-else>
+                              <q-btn
+                                flat
+                                dense
+                                no-caps
+                                size="sm"
+                                label="Re-issue"
+                                :aria-label="'Re-issue access for @' + row.account"
+                                :disable="!isOwner || busy === 'issue'"
+                                @click="reissueGrant(row)"
+                              />
+                              <q-btn
+                                v-if="row.amount"
+                                flat
+                                dense
+                                no-caps
+                                size="sm"
+                                label="Refund"
+                                :aria-label="'Refund @' + row.account"
+                                @click="refundMember(row)"
+                              />
+                              <q-btn
+                                flat
+                                dense
+                                no-caps
+                                size="sm"
+                                color="negative"
+                                label="Revoke"
+                                :aria-label="'Revoke access for @' + row.account"
+                                @click="revokeMember(row)"
+                              />
+                              <q-btn flat dense no-caps size="sm" label="Copy cancel link" @click="copyCancelLink(row)" />
+                              <q-btn flat dense no-caps size="sm" label="Copy reader key" @click="copyText(row.readerKey)" />
+                            </template>
                           </template>
                         </div>
                       </td>
@@ -419,7 +444,9 @@
                           {{ row.plan }} · {{ row.devices && row.devices.length > 1 ? row.devices.length + ' devices' : '1 device' }}
                         </p>
                       </div>
-                      <span class="vault-pill" :class="'vault-pill--' + row.grantStatus">{{ grantLabel(row) }}</span>
+                      <span class="vault-pill" :class="'vault-pill--' + (row.blocked ? 'negative' : row.grantStatus)">
+                        {{ row.blocked ? 'Blocked' : grantLabel(row) }}
+                      </span>
                     </div>
                     <dl class="vault-facts">
                       <div><dt>Last payment</dt><dd>{{ shortDate(row.lastPayment) }}</dd></div>
@@ -436,7 +463,18 @@
                         @click="openMemberDetail(row)"
                       />
                       <q-btn
-                        v-if="isOwner"
+                        v-if="isOwner && row.blocked"
+                        flat
+                        dense
+                        no-caps
+                        size="sm"
+                        color="primary"
+                        label="Restore"
+                        :aria-label="'Restore access for @' + row.account"
+                        @click="restoreMember(row)"
+                      />
+                      <q-btn
+                        v-if="isOwner && !row.blocked"
                         flat
                         dense
                         no-caps
@@ -447,7 +485,7 @@
                         @click="reissueGrant(row)"
                       />
                       <q-btn
-                        v-if="isOwner && row.amount"
+                        v-if="isOwner && !row.blocked && row.amount"
                         flat
                         dense
                         no-caps
@@ -455,6 +493,17 @@
                         label="Refund"
                         :aria-label="'Refund @' + row.account"
                         @click="refundMember(row)"
+                      />
+                      <q-btn
+                        v-if="isOwner && !row.blocked"
+                        flat
+                        dense
+                        no-caps
+                        size="sm"
+                        color="negative"
+                        label="Revoke"
+                        :aria-label="'Revoke access for @' + row.account"
+                        @click="revokeMember(row)"
                       />
                     </div>
                   </q-card-section>
@@ -917,7 +966,7 @@
           </q-card-section>
           <q-card-section>
             <dl class="vault-facts">
-              <div><dt>Access</dt><dd>{{ grantLabel(memberDetail) }}</dd></div>
+              <div><dt>Access</dt><dd>{{ memberDetail.blocked ? 'Blocked' : grantLabel(memberDetail) }}</dd></div>
               <div><dt>Status</dt><dd>{{ memberDetail.active ? 'Active' : 'Expired' }}</dd></div>
               <div><dt>Reader key</dt><dd><code class="vault-break">{{ memberDetail.readerKey }}</code></dd></div>
               <div><dt>Thumbprint</dt><dd><code>{{ memberDetail.rkt }}</code></dd></div>
@@ -956,7 +1005,15 @@
 
             <div class="vault-actions">
               <q-btn
-                v-if="isOwner"
+                v-if="isOwner && memberDetail.blocked"
+                flat
+                no-caps
+                color="primary"
+                label="Restore access"
+                @click="restoreMember(memberDetail)"
+              />
+              <q-btn
+                v-if="isOwner && !memberDetail.blocked"
                 unelevated
                 no-caps
                 color="primary"
@@ -966,11 +1023,19 @@
                 @click="reissueFromDetail"
               />
               <q-btn
-                v-if="isOwner && memberDetail.amount"
+                v-if="isOwner && !memberDetail.blocked && memberDetail.amount"
                 flat
                 no-caps
                 label="Refund"
                 @click="refundMember(memberDetail)"
+              />
+              <q-btn
+                v-if="isOwner && !memberDetail.blocked"
+                flat
+                no-caps
+                color="negative"
+                label="Revoke access"
+                @click="revokeMember(memberDetail)"
               />
               <q-btn
                 flat
@@ -1634,6 +1699,7 @@ import { readVaultSettings, vaultIsConfigured } from 'src/services/vaultSettings
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { planVaultCleanup } from 'src/services/vaultCleanup'
+import { blockVaultAccount, readVaultBlocks, unblockVaultAccount } from 'src/services/vaultBlocks'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
 import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
@@ -1910,7 +1976,8 @@ export default {
         { label: 'Needs access', value: 'pending' },
         { label: 'Active', value: 'active' },
         { label: 'Expiring soon', value: 'expiring' },
-        { label: 'Expired', value: 'expired' }
+        { label: 'Expired', value: 'expired' },
+        { label: 'Blocked', value: 'blocked' }
       ]
     },
     filteredRows () {
@@ -1921,6 +1988,9 @@ export default {
           const key = (String(row.readerKey || '') + ' ' + String(row.rkt || '')).toLowerCase()
           if (!account.includes(query) && !key.includes(query)) return false
         }
+        if (this.memberFilter === 'blocked') return Boolean(row.blocked)
+        if (this.memberFilter === 'all') return true
+        if (row.blocked) return false
         if (this.memberFilter === 'pending') return Boolean(row.pending)
         if (this.memberFilter === 'active') return Boolean(row.active) && row.grantStatus === 'valid' && !row.pending
         if (this.memberFilter === 'expiring') return row.grantStatus === 'valid' && Boolean(row.pending)
@@ -1929,7 +1999,7 @@ export default {
       })
     },
     pendingCount () {
-      return this.rows.filter(row => row.pending).length
+      return this.rows.filter(row => row.pending && !row.blocked).length
     },
     attentionPayments () {
       return [...this.invalidPayments, ...this.duplicatePayments]
@@ -1998,11 +2068,11 @@ export default {
     grantTargetCount () {
       const selected = new Set(this.selected)
       const rows = new Map()
-      for (const row of this.rows.filter(row => row.active)) {
+      for (const row of this.rows.filter(row => row.active && !row.blocked)) {
         const account = normalizeAccount(row.account)
         if (!rows.has(account)) rows.set(account, row)
       }
-      for (const row of this.rows.filter(row => selected.has(row.readerKey))) {
+      for (const row of this.rows.filter(row => selected.has(row.readerKey) && !row.blocked)) {
         rows.set(normalizeAccount(row.account), row)
       }
       const keys = new Set()
@@ -2358,7 +2428,11 @@ export default {
      */
     async rebuildRows (history, { withDevices = false } = {}) {
       const now = Date.now()
-      const rows = subscriberRows(history, this.plan, { now })
+      const blocked = new Set(readVaultBlocks(this.accountName))
+      const rows = subscriberRows(history, this.plan, { now }).map(row => ({
+        ...row,
+        blocked: blocked.has(normalizeAccount(row.account))
+      }))
       const prepared = withDevices ? await this.attachDeviceKeys(rows) : this.reuseDevices(rows)
       this.rows = await this.enrichRows(prepared, now)
       this.summary = summarizeSubscribers(this.rows, { now })
@@ -2663,7 +2737,7 @@ export default {
       if (added) this.autoIssueTick()
     },
     async issuePending (options = {}) {
-      this.selected = this.rows.filter(row => row.pending).map(row => row.readerKey)
+      this.selected = this.rows.filter(row => row.pending && !row.blocked).map(row => row.readerKey)
       return this.issueGrants(options)
     },
     runNextStep (action) {
@@ -2722,6 +2796,80 @@ export default {
       if (!row) return
       this.closeMemberDetail()
       await this.reissueGrant(row)
+    },
+    applyBlocks () {
+      const blocked = new Set(readVaultBlocks(this.accountName))
+      this.rows = this.rows.map(row => ({
+        ...row,
+        blocked: blocked.has(normalizeAccount(row.account))
+      }))
+      if (this.memberDetail) {
+        this.memberDetail = {
+          ...this.memberDetail,
+          blocked: blocked.has(normalizeAccount(this.memberDetail.account))
+        }
+      }
+    },
+    revokeMember (row) {
+      this.actionError = ''
+      this.actionNotice = ''
+      if (!row || !this.isOwner) return
+      this.$q.dialog({
+        title: 'Revoke access for @' + row.account + '?',
+        message: 'This blocks @' + row.account + ' on this device and queues an access update ' +
+          'without their keys. Their recurring payment is not cancelled, and a relay may ' +
+          'still grant a future renewal. Access ends when the update is approved and broadcast.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Revoke access', color: 'negative', unelevated: true, noCaps: true }
+      }).onOk(async () => {
+        blockVaultAccount(this.accountName, row.account)
+        this.applyBlocks()
+        this.actionNotice = 'Blocked @' + row.account + '.'
+        if (!this.vault) {
+          this.actionError = 'Vault is locked, so the access update was not queued. ' +
+            'Unlock the vault to publish it; until then their current grant remains.'
+          return
+        }
+        const ok = await this.issueGrants({ excludeAccounts: [row.account] })
+        if (ok) {
+          this.actionNotice = 'Access update queued without @' + row.account +
+            '. Approve it in your signing queue.'
+          return
+        }
+        if (!this.rows.some(item => item.active && !item.blocked)) {
+          this.actionError = 'No other active members to publish. @' + row.account +
+            ' keeps their current grant until it expires; rotate the period to cut access immediately.'
+        }
+      })
+    },
+    restoreMember (row) {
+      this.actionError = ''
+      this.actionNotice = ''
+      if (!row || !this.isOwner) return
+      this.$q.dialog({
+        title: 'Restore access for @' + row.account + '?',
+        message: 'Remove the block and queue an access update. Their grant returns only ' +
+          'if they still have an active payment.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Restore access', color: 'primary', unelevated: true, noCaps: true }
+      }).onOk(async () => {
+        unblockVaultAccount(this.accountName, row.account)
+        this.applyBlocks()
+        this.actionNotice = 'Restored @' + row.account + '.'
+        if (!this.vault) {
+          this.actionError = 'Vault is locked, so the access update was not queued. ' +
+            'Unlock the vault to publish it.'
+          return
+        }
+        if (!this.rows.some(item => normalizeAccount(item.account) === normalizeAccount(row.account) && item.active)) {
+          this.actionNotice += ' They have no active payment, so no grant was added.'
+          return
+        }
+        const ok = await this.issueGrants({ excludeAccounts: [] })
+        if (ok) this.actionNotice = 'Access update queued for @' + row.account + '.'
+      })
     },
     refundMember (row) {
       this.actionError = ''
@@ -2831,7 +2979,7 @@ export default {
       })
       return { bulletin, operations, shards: plan.shards }
     },
-    async issueGrants ({ auto = false } = {}) {
+    async issueGrants ({ auto = false, excludeAccounts = [] } = {}) {
       this.actionError = ''
       this.actionNotice = ''
       if (!this.vault) {
@@ -2847,14 +2995,18 @@ export default {
         return false
       }
       const selected = new Set(this.selected)
+      const excluded = new Set(excludeAccounts.map(normalizeAccount))
+      for (const row of this.rows.filter(row => row.blocked)) {
+        excluded.add(normalizeAccount(row.account))
+      }
       const chosen = selected.size
-        ? this.rows.filter(row => selected.has(row.readerKey))
+        ? this.rows.filter(row => selected.has(row.readerKey) && !excluded.has(normalizeAccount(row.account)))
         : []
       // A bulletin is cumulative: readers look up this period's newest manifest.
       // Always include every active subscriber key, plus any explicitly selected
       // rows, so issuing for a new device cannot drop an existing member.
       const targetsByAccount = new Map()
-      for (const row of this.rows.filter(row => row.active)) {
+      for (const row of this.rows.filter(row => row.active && !excluded.has(normalizeAccount(row.account)))) {
         const account = normalizeAccount(row.account)
         if (!targetsByAccount.has(account)) targetsByAccount.set(account, row)
       }
@@ -2903,11 +3055,28 @@ export default {
         // A payment scan can be truncated on a busy account. The current
         // bulletin is cumulative and still represents valid grants, so carry
         // forward every unexpired entry the new scan did not see rather than
-        // silently locking those members out.
+        // silently locking those members out. Revoked members are explicitly
+        // excluded so carry-forward cannot restore their key.
+        const blockedRkts = new Set()
+        for (const row of this.rows.filter(item => excluded.has(normalizeAccount(item.account)))) {
+          const devices = Array.isArray(row.devices) && row.devices.length
+            ? row.devices
+            : [{ readerKey: row.readerKey }]
+          for (const device of devices) {
+            const readerKey = typeof device === 'string' ? device : device.readerKey
+            if (!readerKey) continue
+            try {
+              blockedRkts.add(await readerKeyThumbprint(readerKey))
+            } catch {
+              // A malformed key cannot be matched; it also cannot be reused.
+            }
+          }
+        }
         const nowMs = Date.now()
         const carried = canReuseEntries
           ? this.bulletinEntries.filter(entry => {
               if (!entry || typeof entry.rkt !== 'string' || !entry.rkt) return false
+              if (blockedRkts.has(entry.rkt)) return false
               const expiry = Date.parse(entry.expires)
               return Number.isFinite(expiry) && expiry > nowMs &&
                 !entries.some(item => item && item.rkt === entry.rkt)
