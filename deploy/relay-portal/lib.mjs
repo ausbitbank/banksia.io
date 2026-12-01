@@ -22,6 +22,17 @@ export function isAccount (value) {
   return ACCOUNT_RE.test(normalizeAccount(value))
 }
 
+/** Parse a comma-separated operator comp allowlist (free tenants). */
+export function parseCompBlogs (value) {
+  const out = []
+  for (const item of String(value || '').split(',')) {
+    const name = normalizeAccount(item)
+    if (!ACCOUNT_RE.test(name) || out.includes(name)) continue
+    out.push(name)
+  }
+  return out
+}
+
 export function isProduct (value) {
   return PRODUCT_RE.test(String(value || '').trim().toLowerCase())
 }

@@ -10,6 +10,7 @@ import {
   mergeRelayConfig,
   openRelayBundle,
   paymentWindow,
+  parseCompBlogs,
   removeRelayTenant,
   tenantRecord,
   validateBundleEnvelope,
@@ -658,5 +659,46 @@ describe('relay subscription lifecycle', () => {
     const afterRestore = JSON.parse(await readFile(configPath, 'utf8'))
     expect(afterRestore.relays).toHaveLength(1)
     expect(afterRestore.relays[0].blog).toBe('alice')
+  })
+
+  it('keeps an operator-comped tenant active without a payment', async () => {
+    const root = await tempDir()
+    const configPath = join(root, 'relay.config.json')
+    const reloadPath = join(root, 'reload')
+    await writeFile(configPath, JSON.stringify({ v: 2, relays: [] }))
+    await mkdir(join(root, 'tenants'), { recursive: true })
+    await writeFile(join(root, 'tenants', 'alice.json'), JSON.stringify({
+      blog: 'alice',
+      product: 'alice/membership',
+      relayAccount: 'ausbit-relay',
+      status: 'suspended',
+      addedAt: '2026-09-01T00:00:00'
+    }))
+
+    const result = await auditTenants({
+      dataDir: root,
+      configPath,
+      reloadPath,
+      providerAccount: 'ausbitbank',
+      product: 'ausbitbank/relay-service',
+      minAmount: 5,
+      compBlogs: ['alice'],
+      recurrenceHours: 730,
+      graceHours: 72,
+      now: Date.parse('2026-12-10T00:00:00'),
+      fetchHistory: async () => [],
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    })
+
+    expect(result).toMatchObject({ checked: 1, restored: 1, suspended: 0 })
+    const config = JSON.parse(await readFile(configPath, 'utf8'))
+    expect(config.relays).toHaveLength(1)
+    expect(JSON.parse(await readFile(join(root, 'tenants', 'alice.json'), 'utf8')))
+      .toMatchObject({ status: 'active', comped: true })
+  })
+
+  it('parses the operator comp allowlist', () => {
+    expect(parseCompBlogs('@ausbit.vsc, alice, not a name, ausbit.vsc')).toEqual(['ausbit.vsc', 'alice'])
+    expect(parseCompBlogs('')).toEqual([])
   })
 })

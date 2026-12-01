@@ -13,6 +13,7 @@ import {
   mergeRelayConfig,
   normalizeAccount,
   openRelayBundle,
+  parseCompBlogs,
   parseEnvFile,
   paymentWindow,
   readTenantStates,
@@ -177,6 +178,7 @@ export async function auditTenants ({
   providerAccount,
   product,
   minAmount = 0,
+  compBlogs = [],
   recurrenceHours = 730,
   graceHours = 72,
   historyPages = 5,
@@ -205,17 +207,20 @@ export async function auditTenants ({
 
   for (const state of states) {
     const blog = normalizeAccount(state.blog)
-    const payment = payments.get(blog)
-    const window = paymentWindow({
-      lastPaymentAt: payment?.timestamp,
-      recurrenceHours,
-      graceHours,
-      now
-    })
+    const comped = Array.isArray(compBlogs) && compBlogs.includes(blog)
+    const payment = comped ? null : payments.get(blog)
+    const window = comped
+      ? { paidAt: null, paidThrough: null, overdue: false, suspend: false }
+      : paymentWindow({
+          lastPaymentAt: payment?.timestamp,
+          recurrenceHours,
+          graceHours,
+          now
+        })
     const wasSuspended = state.status === 'suspended'
     let status = 'active'
-    if (payment && window.overdue) status = window.suspend ? 'suspended' : 'overdue'
-    else if (!payment && wasSuspended) status = 'suspended'
+    if (!comped && payment && window.overdue) status = window.suspend ? 'suspended' : 'overdue'
+    else if (!comped && !payment && wasSuspended) status = 'suspended'
     if (status === 'overdue') overdue++
 
     const inConfig = (Array.isArray(config.relays) ? config.relays : []).some(entry =>
@@ -239,9 +244,12 @@ export async function auditTenants ({
     await writeTenantState(dataDir, {
       ...state,
       status,
-      lastPaymentAt: payment?.timestamp || state.lastPaymentAt || null,
-      lastTxid: payment?.txid || state.lastTxid || null,
-      paidThrough: window.paidThrough ? new Date(window.paidThrough).toISOString() : state.paidThrough || null,
+      comped,
+      lastPaymentAt: comped ? null : (payment?.timestamp || state.lastPaymentAt || null),
+      lastTxid: comped ? null : (payment?.txid || state.lastTxid || null),
+      paidThrough: comped
+        ? null
+        : (window.paidThrough ? new Date(window.paidThrough).toISOString() : state.paidThrough || null),
       lastCheckedAt: new Date(now).toISOString()
     })
   }
@@ -322,6 +330,7 @@ async function main () {
   const providerAccount = normalizeAccount(process.env.PORTAL_PROVIDER || 'ausbitbank')
   const product = String(process.env.PORTAL_PRODUCT || 'ausbitbank/relay-service').trim().toLowerCase()
   const minAmount = Number(process.env.PORTAL_MIN_AMOUNT) || 0
+  const compBlogs = parseCompBlogs(process.env.PORTAL_COMP_BLOGS)
   const recurrenceHours = Number(process.env.PORTAL_RECURRENCE_HOURS) || 730
   const graceHours = Number(process.env.PORTAL_GRACE_HOURS) || 72
   const historyPages = Number(process.env.PORTAL_HISTORY_PAGES) || 5
@@ -345,6 +354,7 @@ async function main () {
       providerAccount,
       product,
       minAmount,
+      compBlogs,
       recurrenceHours,
       graceHours,
       historyPages,

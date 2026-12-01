@@ -237,6 +237,12 @@ The portal matches `PORTAL_PROVIDER` / `PORTAL_PRODUCT` and requires at least
 `PORTAL_MIN_AMOUNT` HBD. Keep those in `docker-compose.yml` aligned with the
 provider listing and price.
 
+`PORTAL_COMP_BLOGS` is an optional comma-separated allowlist of blog accounts
+that the operator hosts for free. A comped blog can claim and upload without a
+matching payment, and the worker never suspends it for an unpaid relay fee. It
+is intended for the operator's own test or house blogs, not a public discount
+path.
+
 `PORTAL_HISTORY_PAGES` is how many 1000-entry pages of provider history the
 claim endpoint scans (default 5). Raise it if the provider is very active and
 creators wait longer than that to claim.

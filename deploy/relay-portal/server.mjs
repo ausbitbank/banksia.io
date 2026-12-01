@@ -17,6 +17,7 @@ import {
   isProduct,
   isToken,
   normalizeAccount,
+  parseCompBlogs,
   estimateCapacity,
   openRelayBundle,
   readTenantStates,
@@ -190,6 +191,7 @@ export function createPortalServer ({
   providerAccount = process.env.PORTAL_PROVIDER || 'ausbitbank',
   product = process.env.PORTAL_PRODUCT || 'ausbitbank/relay-service',
   minAmount = Number(process.env.PORTAL_MIN_AMOUNT) || 0,
+  compBlogs = parseCompBlogs(process.env.PORTAL_COMP_BLOGS),
   historyPages = Number(process.env.PORTAL_HISTORY_PAGES) || 5,
   hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog',
   origin = process.env.PORTAL_ORIGIN || 'https://relay.ausbit.dev',
@@ -332,27 +334,36 @@ export function createPortalServer ({
         const blog = normalizeAccount(body && body.blog)
         if (!isAccount(blog)) return fail(response, 400, 'Enter your Hive account.')
         let payment = null
-        let start = -1
-        try {
-          for (let page = 0; page < historyPages && !payment; page++) {
-            const rows = await fetchHistory(hiveNode, providerAccount, 1000, start)
-            if (!Array.isArray(rows) || !rows.length) break
-            payment = findRelayPayment(rows, {
-              provider: providerAccount,
-              blog,
-              product,
-              minAmount
-            })
-            const first = Array.isArray(rows[0]) ? rows[0][0] : null
-            if (!Number.isInteger(first) || first <= 0) break
-            start = first - 1
+        if (Array.isArray(compBlogs) && compBlogs.includes(blog)) {
+          payment = {
+            txid: 'comp-' + blog,
+            amount: 0,
+            amountLabel: 'comped',
+            timestamp: new Date().toISOString()
           }
-        } catch (error) {
-          logger.error('relay portal claim history failed', { message: error?.message || 'history-failed' })
-          return fail(response, 502, 'Could not check payments right now. Try again in a minute.')
+        } else {
+          let start = -1
+          try {
+            for (let page = 0; page < historyPages && !payment; page++) {
+              const rows = await fetchHistory(hiveNode, providerAccount, 1000, start)
+              if (!Array.isArray(rows) || !rows.length) break
+              payment = findRelayPayment(rows, {
+                provider: providerAccount,
+                blog,
+                product,
+                minAmount
+              })
+              const first = Array.isArray(rows[0]) ? rows[0][0] : null
+              if (!Number.isInteger(first) || first <= 0) break
+              start = first - 1
+            }
+          } catch (error) {
+            logger.error('relay portal claim history failed', { message: error?.message || 'history-failed' })
+            return fail(response, 502, 'Could not check payments right now. Try again in a minute.')
+          }
+          if (!payment) return fail(response, 404, 'No relay payment found yet. If you just paid, wait a minute and try again.')
+          if (!payment.txid) return fail(response, 502, 'The payment could not be identified. Contact your provider.')
         }
-        if (!payment) return fail(response, 404, 'No relay payment found yet. If you just paid, wait a minute and try again.')
-        if (!payment.txid) return fail(response, 502, 'The payment could not be identified. Contact your provider.')
         let account
         try {
           account = await fetchAccount(hiveNode, blog)

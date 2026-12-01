@@ -59,6 +59,7 @@ services:
       PORTAL_PROVIDER: ausbitbank
       PORTAL_PRODUCT: ausbitbank/relay-service
       PORTAL_MIN_AMOUNT: "5.000"
+      PORTAL_COMP_BLOGS: ""
       PORTAL_HIVE_NODE: https://api.hive.blog
       PORTAL_HISTORY_PAGES: "5"
       PORTAL_RECURRENCE_HOURS: "730"
@@ -95,6 +96,7 @@ services:
       PORTAL_PROVIDER: ausbitbank
       PORTAL_PRODUCT: ausbitbank/relay-service
       PORTAL_MIN_AMOUNT: "5.000"
+      PORTAL_COMP_BLOGS: ""
       PORTAL_RECURRENCE_HOURS: "730"
       PORTAL_GRACE_HOURS: "72"
       PORTAL_HISTORY_PAGES: "5"
