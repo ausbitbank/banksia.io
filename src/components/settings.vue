@@ -1,11 +1,11 @@
 <template>
-  <q-card flat bordered class="home-card home-panel settings-card">
+  <q-card flat bordered class="home-card home-panel settings-card" :lang="lang">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Preferences</div>
-        <h2 class="home-panel__title">Settings</h2>
+        <div class="home-eyebrow">{{ t('settings.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ t('settings.title') }}</h2>
       </div>
-      <q-btn flat dense round icon="close" aria-label="Close settings" title="Close settings" v-close-popup />
+      <q-btn flat dense round icon="close" :aria-label="t('settings.close')" :title="t('settings.close')" v-close-popup />
     </q-card-section>
 
     <div class="settings-scroll">
@@ -13,8 +13,8 @@
         <div class="settings-section__head">
           <q-icon name="palette" size="18px" color="primary" aria-hidden="true" />
           <div>
-            <h3 id="settings-appearance-title" class="settings-section__title">Appearance</h3>
-            <p class="settings-section__hint">Site theme and comfort options. Profile skins are chosen by the author you are visiting.</p>
+            <h3 id="settings-appearance-title" class="settings-section__title">{{ t('settings.appearance.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.appearance.hint') }}</p>
           </div>
         </div>
         <div class="settings-fields">
@@ -25,8 +25,8 @@
             map-options
             dense
             outlined
-            label="Site theme"
-            aria-label="Site theme"
+            :label="t('settings.appearance.siteTheme')"
+            :aria-label="t('settings.appearance.siteTheme')"
             @update:model-value="$appearance.setTheme($event)"
           />
           <q-select
@@ -36,20 +36,19 @@
             map-options
             dense
             outlined
-            label="Interface language"
-            aria-label="Interface language"
+            :label="t('settings.appearance.interfaceLanguage')"
+            :aria-label="t('settings.appearance.interfaceLanguage')"
             @update:model-value="changeLocale"
           />
           <p class="settings-section__hint">
-            Only the home explainer and quick links are translated in this preview.
-            Posts stay in their own language.
+            {{ t('settings.appearance.languageHint') }}
           </p>
           <q-btn
             outline
             no-caps
             color="primary"
             icon="collections"
-            label="Browse the theme wall"
+            :label="t('settings.appearance.browseThemes')"
             to="/themes"
             v-close-popup
           />
@@ -58,7 +57,7 @@
             dense
             no-caps
             icon="tune"
-            label="Appearance options"
+            :label="t('settings.appearance.options')"
             to="/appearance"
             v-close-popup
           />
@@ -67,7 +66,7 @@
             dense
             no-caps
             icon="shield"
-            label="Moderation"
+            :label="t('settings.appearance.moderation')"
             to="/settings/moderation"
             v-close-popup
           />
@@ -76,7 +75,7 @@
             dense
             no-caps
             icon="palette"
-            label="Skin safety"
+            :label="t('settings.appearance.skinSafety')"
             to="/appearance#skin-safety"
             v-close-popup
           />
@@ -87,8 +86,8 @@
         <div class="settings-section__head">
           <q-icon name="health_and_safety" size="18px" color="red" aria-hidden="true" />
           <div>
-            <h3 id="settings-security-title" class="settings-section__title">Security</h3>
-            <p class="settings-section__hint">Review authority changes, recovery readiness and witness signing keys.</p>
+            <h3 id="settings-security-title" class="settings-section__title">{{ t('settings.security.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.security.hint') }}</p>
           </div>
         </div>
         <div class="settings-fields">
@@ -97,7 +96,7 @@
             no-caps
             color="primary"
             icon="health_and_safety"
-            label="Account recovery & key safety"
+            :label="t('settings.security.recovery')"
             to="/recovery"
             v-close-popup
           />
@@ -106,7 +105,7 @@
             dense
             no-caps
             icon="gavel"
-            label="Witness signing key"
+            :label="t('settings.security.witness')"
             to="/witness"
             v-close-popup
           />
@@ -117,8 +116,8 @@
         <div class="settings-section__head">
           <q-icon name="web" size="18px" color="primary" aria-hidden="true" />
           <div>
-            <h3 id="settings-blog-title" class="settings-section__title">Blog</h3>
-            <p class="settings-section__hint">Claim or customise your reading page at username.banksia.io.</p>
+            <h3 id="settings-blog-title" class="settings-section__title">{{ t('settings.blog.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.blog.hint') }}</p>
           </div>
         </div>
         <q-btn
@@ -126,7 +125,7 @@
           no-caps
           color="primary"
           icon="web"
-          label="Open blog settings"
+          :label="t('settings.blog.open')"
           to="/settings/blog"
           v-close-popup
         />
@@ -136,8 +135,8 @@
         <div class="settings-section__head">
           <q-icon name="image" size="18px" color="teal" aria-hidden="true" />
           <div>
-            <h3 id="settings-images-title" class="settings-section__title">Images</h3>
-            <p class="settings-section__hint">Choose which server resizes post, card and gallery images. Direct loads the original file with no proxy. Images from files.banksia.io always load directly.</p>
+            <h3 id="settings-images-title" class="settings-section__title">{{ t('settings.images.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.images.hint') }}</p>
           </div>
         </div>
         <q-option-group
@@ -145,7 +144,7 @@
           :options="imageProxyOptions"
           color="primary"
           class="settings-image-proxy"
-          aria-label="Image proxy"
+          :aria-label="t('settings.images.proxyLabel')"
         />
         <p class="settings-section__hint settings-image-proxy__hint">{{ selectedImageProxyHint }}</p>
       </section>
@@ -154,8 +153,8 @@
         <div class="settings-section__head">
           <q-icon name="how_to_vote" size="18px" color="primary" aria-hidden="true" />
           <div>
-            <h3 id="settings-voting-title" class="settings-section__title">Voting</h3>
-            <p class="settings-section__hint">Default weight for votes you cast from this device.</p>
+            <h3 id="settings-voting-title" class="settings-section__title">{{ t('settings.voting.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.voting.hint') }}</p>
           </div>
         </div>
         <div class="settings-vote">
@@ -167,7 +166,7 @@
             :color="voteColor"
             label
             label-text-color="black"
-            aria-label="Default vote weight"
+            :aria-label="t('settings.voting.defaultWeight')"
           />
           <span class="settings-vote__value" :class="'text-' + voteColor">{{ voteWeightPost }}%</span>
         </div>
@@ -177,15 +176,15 @@
         <div class="settings-section__head">
           <q-icon name="volunteer_activism" size="18px" color="green" aria-hidden="true" />
           <div>
-            <h3 id="settings-beneficiaries-title" class="settings-section__title">Comment beneficiaries</h3>
-            <p class="settings-section__hint">Share part of your comment rewards with other accounts. This list is added to the comments and replies you send.</p>
+            <h3 id="settings-beneficiaries-title" class="settings-section__title">{{ t('settings.beneficiaries.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.beneficiaries.hint') }}</p>
           </div>
         </div>
 
-        <ul v-if="beneficiaries.length" class="settings-bene-list" aria-label="Comment beneficiaries">
+        <ul v-if="beneficiaries.length" class="settings-bene-list" :aria-label="t('settings.beneficiaries.listLabel')">
           <li v-for="bene in beneficiaries" :key="bene.account" class="settings-bene-row">
             <q-avatar size="26px">
-              <q-img :src="avatarUrl(bene.account)" :alt="'Avatar of @' + bene.account" />
+              <q-img :src="avatarUrl(bene.account)" :alt="t('settings.beneficiaries.avatarAlt', { account: bene.account })" />
             </q-avatar>
             <span class="settings-bene-row__account">@{{ bene.account }}</span>
             <q-input
@@ -197,7 +196,7 @@
               suffix="%"
               dense
               outlined
-              :aria-label="'Beneficiary share for ' + bene.account"
+              :aria-label="t('settings.beneficiaries.shareAria', { account: bene.account })"
               @blur="clampPercent(bene)"
             />
             <q-btn
@@ -206,39 +205,39 @@
               round
               icon="delete_outline"
               color="red-4"
-              :aria-label="'Remove beneficiary ' + bene.account"
-              :title="'Remove @' + bene.account"
+              :aria-label="t('settings.beneficiaries.removeAria', { account: bene.account })"
+              :title="t('settings.beneficiaries.removeTitle', { account: bene.account })"
               @click="removeBene(bene.account)"
             />
           </li>
         </ul>
         <div v-else class="settings-empty">
           <q-icon name="person_off" size="18px" aria-hidden="true" />
-          <span>No beneficiaries. All comment rewards go to you.</span>
+          <span>{{ t('settings.beneficiaries.empty') }}</span>
         </div>
 
         <div class="settings-bene-add">
           <q-input
             v-model.trim="newBeneAccount"
             class="settings-bene-add__account"
-            label="Account"
+            :label="t('settings.beneficiaries.account')"
             maxlength="16"
             dense
             outlined
-            aria-label="New beneficiary account"
+            :aria-label="t('settings.beneficiaries.accountAria')"
             @keyup.enter="addBene"
           />
           <q-input
             v-model.number="newBenePercent"
             class="settings-bene-add__percent"
-            label="Share %"
+            :label="t('settings.beneficiaries.sharePercent')"
             type="number"
             min="0"
             max="100"
             suffix="%"
             dense
             outlined
-            aria-label="Share % (new beneficiary)"
+            :aria-label="t('settings.beneficiaries.shareAriaNew')"
             @keyup.enter="addBene"
           />
           <q-btn
@@ -246,17 +245,17 @@
             no-caps
             color="primary"
             icon="add"
-            label="Add"
+            :label="t('settings.beneficiaries.add')"
             :disable="!canAddBene"
             @click="addBene"
           />
         </div>
         <div v-if="beneficiaryTotal > 100" class="settings-warning" role="alert">
           <q-icon name="warning" size="16px" aria-hidden="true" />
-          <span>Beneficiary shares cannot total more than 100%.</span>
+          <span>{{ t('settings.beneficiaries.warning') }}</span>
         </div>
         <div v-else-if="beneficiaries.length" class="settings-total">
-          {{ beneficiaryTotal }}% of comment rewards shared
+          {{ t('settings.beneficiaries.total', { total: beneficiaryTotal }) }}
         </div>
       </section>
 
@@ -264,26 +263,26 @@
         <div class="settings-section__head">
           <q-icon name="dns" size="18px" color="blue" aria-hidden="true" />
           <div>
-            <h3 id="settings-network-title" class="settings-section__title">Network</h3>
-            <p class="settings-section__hint">API endpoints used for reads and broadcasts. Keep the defaults unless you need a specific node.</p>
+            <h3 id="settings-network-title" class="settings-section__title">{{ t('settings.network.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.network.hint') }}</p>
           </div>
         </div>
         <div class="settings-fields">
-          <q-input v-model.trim="apiNode" label="Hive API node" dense outlined aria-label="Hive API node" />
-          <q-input v-model.trim="ahNode" label="Account history node" dense outlined aria-label="Hive account history node" />
-          <q-input v-model.trim="heApiNode" label="Hive-Engine API node" dense outlined aria-label="Hive-Engine API node" />
+          <q-input v-model.trim="apiNode" :label="t('settings.network.hive')" dense outlined :aria-label="t('settings.network.hive')" />
+          <q-input v-model.trim="ahNode" :label="t('settings.network.ah')" dense outlined :aria-label="t('settings.network.ahAria')" />
+          <q-input v-model.trim="heApiNode" :label="t('settings.network.he')" dense outlined :aria-label="t('settings.network.heAria')" />
           <q-select
             v-model="magiApiNode"
             :options="magiNodeOptions"
-            label="Magi API node"
-            hint="Known Magi GraphQL endpoints. Type a custom URL to override."
+            :label="t('settings.network.magi')"
+            :hint="t('settings.network.magiHint')"
             use-input
             hide-selected
             fill-input
             new-value-mode="add-unique"
             dense
             outlined
-            aria-label="Magi API node"
+            :aria-label="t('settings.network.magi')"
           />
         </div>
       </section>
@@ -292,26 +291,26 @@
         <div class="settings-section__head">
           <q-icon name="switch_account" size="18px" color="primary" aria-hidden="true" />
           <div>
-            <h3 id="settings-accounts-title" class="settings-section__title">Accounts</h3>
-            <p class="settings-section__hint">Usernames kept on this device for one-click switching. Keys stay with Keychain, HiveAuth or SmartLock.</p>
+            <h3 id="settings-accounts-title" class="settings-section__title">{{ t('settings.accounts.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.accounts.hint') }}</p>
           </div>
         </div>
         <q-toggle
           v-model="rememberAccounts"
-          label="Remember new accounts on this device"
+          :label="t('settings.accounts.remember')"
           @update:model-value="setRememberAccounts"
         />
         <p class="settings-section__hint settings-section__hint--tight">
-          Turning this off stops new accounts being saved. Existing entries stay until you clear them.
+          {{ t('settings.accounts.rememberHint') }}
         </p>
         <div class="settings-accounts__actions">
-          <q-btn flat no-caps icon="manage_accounts" label="Manage accounts" @click="openAccountsPage" />
+          <q-btn flat no-caps icon="manage_accounts" :label="t('settings.accounts.manage')" @click="openAccountsPage" />
           <q-btn
             flat
             no-caps
             color="negative"
             icon="delete_sweep"
-            label="Clear saved accounts"
+            :label="t('settings.accounts.clear')"
             @click="clearSavedAccounts"
           />
         </div>
@@ -321,8 +320,8 @@
         <div class="settings-section__head">
           <q-icon name="lock_clock" size="18px" color="orange" aria-hidden="true" />
           <div>
-            <h3 id="settings-smartlock-title" class="settings-section__title">SmartLock</h3>
-            <p class="settings-section__hint">Remove unlocked posting keys from memory after a period of inactivity. The active key is never kept in memory.</p>
+            <h3 id="settings-smartlock-title" class="settings-section__title">{{ t('settings.smartlock.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.smartlock.hint') }}</p>
           </div>
         </div>
         <q-select
@@ -333,23 +332,23 @@
           map-options
           dense
           outlined
-          label="Auto-lock after inactivity"
-          aria-label="Auto-lock after inactivity (SmartLock)"
+          :label="t('settings.smartlock.autoLock')"
+          :aria-label="t('settings.smartlock.autoLockAria')"
         />
         <smart-lock-device-card />
       </section>
     </div>
 
     <q-card-section class="settings-footer">
-      <span class="settings-footer__note">Saved on this device.</span>
+      <span class="settings-footer__note">{{ t('settings.footer.saved') }}</span>
       <div class="settings-footer__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('settings.footer.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="primary"
           icon="save"
-          label="Save settings"
+          :label="t('settings.footer.save')"
           :disable="beneficiaryTotal > 100"
           @click="saveSettings"
           v-close-popup
@@ -602,7 +601,6 @@ import { setHiveNode } from 'src/services/hive'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE, MAGI_NODES } from 'src/services/hiveNodes'
 import {
   IMAGE_PROXY_OPTIONS,
-  imageProxyHint as imageProxyHintFor,
   normalizeImageProxyMode
 } from 'src/services/imageProxy'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -613,7 +611,7 @@ import {
   setRememberingAccounts
 } from 'src/services/savedLogins'
 import SmartLockDeviceCard from 'components/settings/SmartLockDeviceCard.vue'
-import { locale, setLocale, SUPPORTED_LOCALES } from 'src/i18n'
+import { locale, setLocale, SUPPORTED_LOCALES, t } from 'src/i18n'
 
 function weightToPercent (weight) {
   const value = Number(weight)
@@ -639,22 +637,30 @@ export default {
       magiNodeOptions: [...MAGI_NODES],
       ahNode: this.$hiveStore.user.settings.ahNode || 'https://api.hive.blog',
       imageProxy: normalizeImageProxyMode(this.$hiveStore.user.settings.imageProxy),
-      imageProxyOptions: IMAGE_PROXY_OPTIONS.map(option => ({ value: option.value, label: option.label })),
       smartlockSessionMinutes: Number(this.$hiveStore.user.settings.smartlockSessionMinutes) || 15,
       rememberAccounts: isRememberingAccounts(),
       themeSelectOptions: themeOptions(),
-      languageOptions: SUPPORTED_LOCALES,
-      smartlockTimeoutOptions: [
-        { label: '5 minutes', value: 5 },
-        { label: '15 minutes', value: 15 },
-        { label: '30 minutes', value: 30 },
-        { label: '60 minutes', value: 60 }
-      ]
+      languageOptions: SUPPORTED_LOCALES
     }
   },
   computed: {
+    lang () {
+      return locale.value
+    },
     currentLocale () {
       return locale.value
+    },
+    imageProxyOptions () {
+      return IMAGE_PROXY_OPTIONS.map(option => ({
+        value: option.value,
+        label: this.t('settings.images.option.' + option.value)
+      }))
+    },
+    smartlockTimeoutOptions () {
+      return [5, 15, 30, 60].map(value => ({
+        value,
+        label: this.t('settings.timeout', { count: value })
+      }))
     },
     voteColor () {
       if (this.voteWeightPost > 0) return 'green'
@@ -676,10 +682,13 @@ export default {
         this.beneficiaryTotal + percent <= 100
     },
     selectedImageProxyHint () {
-      return imageProxyHintFor(this.imageProxy)
+      return this.t('settings.images.hint.' + normalizeImageProxyMode(this.imageProxy))
     }
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     changeLocale (value) {
       setLocale(value)
     },
@@ -708,15 +717,15 @@ export default {
     },
     clearSavedAccounts () {
       this.$q.dialog({
-        title: 'Clear saved accounts?',
-        message: 'This forgets the saved usernames on this device. SmartLock keys, Keychain and HiveAuth are not affected.',
+        title: this.t('settings.dialog.clearTitle'),
+        message: this.t('settings.dialog.clearMessage'),
         cancel: true,
         persistent: true,
-        ok: { label: 'Clear accounts', color: 'negative', noCaps: true }
+        ok: { label: this.t('settings.dialog.clearOk'), color: 'negative', noCaps: true }
       }).onOk(() => {
         clearSavedLogins()
         this.$q.notify({
-          message: 'Saved accounts cleared. SmartLock keys were not removed.',
+          message: this.t('settings.notify.cleared'),
           icon: 'visibility_off',
           position: 'top',
           timeout: 4000
@@ -730,7 +739,7 @@ export default {
     saveSettings () {
       this.beneficiaries.forEach(bene => this.clampPercent(bene))
       if (this.beneficiaryTotal > 100) {
-        this.$q.notify({ type: 'negative', message: 'Beneficiary shares cannot total more than 100%.' })
+        this.$q.notify({ type: 'negative', message: this.t('settings.notify.beneMax') })
         return
       }
 
@@ -741,7 +750,7 @@ export default {
       if (![apiNode, ahNode, heApiNode, magiApiNode].every(this.isHttpNodeUrl)) {
         this.$q.notify({
           type: 'negative',
-          message: 'Every API node must be a valid http:// or https:// URL.',
+          message: this.t('settings.notify.nodeInvalid'),
           position: 'top'
         })
         return

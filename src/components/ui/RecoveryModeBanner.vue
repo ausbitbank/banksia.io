@@ -2,17 +2,19 @@
   <div v-if="mode?.active" class="recovery-mode-banner" role="status" aria-live="polite">
     <q-icon name="health_and_safety" size="18px" aria-hidden="true" />
     <div class="recovery-mode-banner__text">
-      <strong>Recovery mode is active</strong>
-      <span>Auto-send is paused and every queued action needs explicit review. Do not change keys until you have finished the review.</span>
+      <strong>{{ t('recovery.active') }}</strong>
+      <span>{{ t('recovery.body') }}</span>
     </div>
     <div class="recovery-mode-banner__actions">
-      <q-btn flat dense no-caps color="primary" icon="open_in_new" label="Recovery console" :to="consoleLink" />
-      <q-btn flat dense no-caps color="negative" icon="power_settings_new" label="Exit recovery mode" @click="exit" />
+      <q-btn flat dense no-caps color="primary" icon="open_in_new" :label="t('recovery.console')" :to="consoleLink" />
+      <q-btn flat dense no-caps color="negative" icon="power_settings_new" :label="t('recovery.exit')" @click="exit" />
     </div>
   </div>
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'RecoveryModeBanner',
   computed: {
@@ -25,18 +27,21 @@ export default {
     }
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     exit () {
       this.$q.dialog({
-        title: 'Exit recovery mode?',
-        message: 'Auto-send will be available again for new queue items. Only exit after the incident has been reviewed and the account is secured.',
+        title: this.t('recovery.dialogTitle'),
+        message: this.t('recovery.dialogBody'),
         cancel: true,
         persistent: true
       }).onOk(() => {
         this.$hiveStore.endRecoveryMode()
         this.$q.notify({
           type: 'info',
-          message: 'Recovery mode ended.',
-          caption: 'Queued actions and authority checks are unchanged.',
+          message: this.t('recovery.ended'),
+          caption: this.t('recovery.endedCaption'),
           icon: 'health_and_safety'
         })
       })

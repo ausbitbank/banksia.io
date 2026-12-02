@@ -1,11 +1,11 @@
 <template>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <q-layout view="hHh lpR fFf">
+  <a href="#main-content" class="skip-link">{{ t('common.skipToContent') }}</a>
+  <q-layout view="hHh lpR fFf" :lang="lang">
     <q-header reveal elevated>
       <q-toolbar class="site-toolbar">
-        <q-btn class="site-toolbar__menu" flat dense round icon="menu" aria-label="Menu" title="Menu" @click="leftDrawerOpen = !leftDrawerOpen"/>
+        <q-btn class="site-toolbar__menu" flat dense round icon="menu" :aria-label="t('nav.menu')" :title="t('nav.menu')" @click="leftDrawerOpen = !leftDrawerOpen"/>
         <q-toolbar-title class="site-toolbar__brand">
-          <router-link to="/" class="site-brand" aria-label="Banksia home">
+          <router-link to="/" class="site-brand" :aria-label="t('nav.brandHome')">
             <img
               src="/statics/banksia-mark-small.svg"
               class="site-brand__mark"
@@ -22,17 +22,17 @@
             class="command-trigger gt-xs"
             flat
             no-caps
-            aria-label="Search or jump to a Hive page"
+            :aria-label="t('nav.searchLabel')"
             aria-keyshortcuts="Control+K Meta+K"
-            title="Search or jump to a Hive page"
+            :title="t('nav.searchLabel')"
             @click="openCommandPalette"
           >
             <q-icon name="search" size="18px" aria-hidden="true" />
-            <span class="command-trigger__label">Search or jump to…</span>
+            <span class="command-trigger__label">{{ t('nav.searchPlaceholder') }}</span>
             <kbd class="command-trigger__kbd">{{ commandShortcutLabel }}</kbd>
           </q-btn>
-          <q-btn class="lt-sm site-toolbar__icon" flat dense round icon="search" aria-label="Search or jump to a Hive page" title="Search or jump" @click="openCommandPalette" />
-          <q-btn class="site-toolbar__icon site-toolbar__cta" flat dense no-caps icon="edit_note" aria-label="Write a post" title="Write a post" @click="openCompose"><span class="site-toolbar__cta-label gt-xs">Write</span></q-btn>
+          <q-btn class="lt-sm site-toolbar__icon" flat dense round icon="search" :aria-label="t('nav.searchLabel')" :title="t('nav.searchShort')" @click="openCommandPalette" />
+          <q-btn class="site-toolbar__icon site-toolbar__cta" flat dense no-caps icon="edit_note" :aria-label="t('nav.writeTitle')" :title="t('nav.writeTitle')" @click="openCompose"><span class="site-toolbar__cta-label gt-xs">{{ t('nav.write') }}</span></q-btn>
           <queue v-if="loggedInUser !== null && queue.length > 0" />
           <q-btn
             v-if="cartCount"
@@ -41,32 +41,32 @@
             dense
             no-caps
             :to="{ name: 'cart' }"
-            :aria-label="'Cart, ' + cartCount + (cartCount === 1 ? ' item' : ' items')"
-            title="Cart"
+            :aria-label="t('nav.cartCount', { count: cartCount })"
+            :title="t('nav.cartTitle')"
           >
             <span class="site-toolbar__cart-count">{{ cartCount }}</span>
           </q-btn>
           <notifications v-if="loggedInUser !== null" />
           <user-login />
-          <q-btn class="site-toolbar__icon" dense flat round icon="settings" title="Settings" aria-label="Settings" color="grey"><q-popup-proxy v-model="settingsOpen" anchor="bottom right" self="top right" :offset="[0, 8]"><settings @hide="settingsOpen = false" /></q-popup-proxy></q-btn>
+          <q-btn class="site-toolbar__icon" dense flat round icon="settings" :title="t('nav.settings')" :aria-label="t('nav.settings')" color="grey"><q-popup-proxy v-model="settingsOpen" anchor="bottom right" self="top right" :offset="[0, 8]"><settings @hide="settingsOpen = false" /></q-popup-proxy></q-btn>
         </div>
       </q-toolbar>
     </q-header>
     <q-drawer v-model="leftDrawerOpen" side="left" overlay elevated class="site-drawer" :width="300">
       <div class="site-nav__scroll">
-        <q-list class="site-nav" role="navigation" aria-label="Site navigation" @click="leftDrawerOpen = false">
+        <q-list class="site-nav" role="navigation" :aria-label="t('nav.siteNavigation')" @click="leftDrawerOpen = false">
           <q-item-label header class="site-nav__brand">
             <a
               href="https://hive.io"
               target="_blank"
               rel="noopener noreferrer"
-              title="Powered by Hive"
-              aria-label="Powered by Hive"
+              :title="t('nav.poweredByHive')"
+              :aria-label="t('nav.poweredByHive')"
               class="site-nav__badge"
             >
               <img
                 src="/statics/badge_powered-by-hive_dark.svg"
-                alt="Powered by Hive"
+                :alt="t('nav.poweredByHive')"
                 class="site-nav__badge-img"
               />
             </a>
@@ -76,15 +76,15 @@
             <q-item clickable class="site-nav__quick-item" @click="openSearch">
               <q-item-section avatar><q-icon name="manage_search" /></q-item-section>
               <q-item-section>
-                <q-item-label>Search Hive</q-item-label>
-                <q-item-label caption>Accounts, posts and tags</q-item-label>
+                <q-item-label>{{ t('nav.searchHive') }}</q-item-label>
+                <q-item-label caption>{{ t('nav.searchHiveCaption') }}</q-item-label>
               </q-item-section>
             </q-item>
             <q-item clickable class="site-nav__quick-item" @click="openCommandPalette">
               <q-item-section avatar><q-icon name="bolt" /></q-item-section>
               <q-item-section>
-                <q-item-label>Quick jump</q-item-label>
-                <q-item-label caption>Jump to any page</q-item-label>
+                <q-item-label>{{ t('nav.quickJump') }}</q-item-label>
+                <q-item-label caption>{{ t('nav.quickJumpCaption') }}</q-item-label>
               </q-item-section>
               <q-item-section side>
                 <kbd class="site-nav__kbd">{{ commandShortcutLabel }}</kbd>
@@ -93,8 +93,8 @@
             <q-item clickable class="site-nav__quick-item" @click="openShortcuts">
               <q-item-section avatar><q-icon name="keyboard" /></q-item-section>
               <q-item-section>
-                <q-item-label>Keyboard shortcuts</q-item-label>
-                <q-item-label caption>Navigate without a mouse</q-item-label>
+                <q-item-label>{{ t('nav.keyboardShortcuts') }}</q-item-label>
+                <q-item-label caption>{{ t('nav.keyboardShortcutsCaption') }}</q-item-label>
               </q-item-section>
               <q-item-section side>
                 <kbd class="site-nav__kbd">?</kbd>
@@ -103,55 +103,55 @@
             <q-item v-if="!loggedInUser" clickable to="/join" class="site-nav__quick-item">
               <q-item-section avatar><q-icon name="person_add" /></q-item-section>
               <q-item-section>
-                <q-item-label>Join Hive</q-item-label>
-                <q-item-label caption>create a free account</q-item-label>
+                <q-item-label>{{ t('nav.joinHive') }}</q-item-label>
+                <q-item-label caption>{{ t('nav.joinHiveCaption') }}</q-item-label>
               </q-item-section>
             </q-item>
           </div>
 
-          <q-item-label header class="site-nav__heading">Explore</q-item-label>
+          <q-item-label header class="site-nav__heading">{{ t('nav.explore') }}</q-item-label>
           <q-item
             v-for="link in exploreLinks"
-            :key="link.title"
+            :key="link.key"
             clickable
             :to="link.to"
             :active="isActiveLink(link)"
           >
             <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>{{ link.title }}</q-item-label>
-              <q-item-label caption :title="link.caption">{{ link.caption }}</q-item-label>
+              <q-item-label>{{ t(link.titleKey) }}</q-item-label>
+              <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
-          <q-item-label header class="site-nav__heading">Tools</q-item-label>
+          <q-item-label header class="site-nav__heading">{{ t('nav.tools') }}</q-item-label>
           <q-item
             v-for="link in toolLinks"
-            :key="link.title"
+            :key="link.key"
             clickable
             :to="link.to"
             :active="isActiveLink(link)"
           >
             <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>{{ link.title }}</q-item-label>
-              <q-item-label caption :title="link.caption">{{ link.caption }}</q-item-label>
+              <q-item-label>{{ t(link.titleKey) }}</q-item-label>
+              <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
           <q-item v-if="loggedInUser" clickable :to="'/settings/blog?account=' + loggedInUser">
             <q-item-section avatar><q-icon name="web" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>My blog</q-item-label>
-              <q-item-label caption>settings and customisation</q-item-label>
+              <q-item-label>{{ t('nav.myBlog') }}</q-item-label>
+              <q-item-label caption>{{ t('nav.myBlogCaption') }}</q-item-label>
             </q-item-section>
           </q-item>
           <q-item v-if="loggedInUser" clickable to="/orders">
             <q-item-section avatar><q-icon name="history" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>Orders</q-item-label>
-              <q-item-label caption>purchases, sales and subscriptions</q-item-label>
+              <q-item-label>{{ t('nav.orders') }}</q-item-label>
+              <q-item-label caption>{{ t('nav.ordersCaption') }}</q-item-label>
             </q-item-section>
           </q-item>
-          <q-item-label header class="site-nav__heading">Community &amp; links</q-item-label>
+          <q-item-label header class="site-nav__heading">{{ t('nav.communityLinks') }}</q-item-label>
           <EssentialLink
             v-for="link in externalLinks"
             :key="link.title"
@@ -160,19 +160,18 @@
           <q-item clickable to="/about">
             <q-item-section avatar><q-icon name="help_outline" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>About Banksia</q-item-label>
-              <q-item-label caption>Name, mark and source</q-item-label>
+              <q-item-label>{{ t('nav.aboutBanksia') }}</q-item-label>
+              <q-item-label caption>{{ t('nav.aboutBanksiaCaption') }}</q-item-label>
             </q-item-section>
           </q-item>
         </q-list>
       </div>
       <div class="site-nav__footer">
         <span class="site-nav__footer-line">
-          <q-icon name="code" size="15px" aria-hidden="true" /> with
-          <q-icon name="favorite" size="15px" class="site-nav__heart" aria-label="love" /> by
+          <q-icon name="code" size="15px" aria-hidden="true" /> {{ t('nav.footer.withLove') }}
           <router-link to="/@ausbitbank">ausbitbank</router-link>
         </span>
-        <span class="site-nav__footer-tag">banksia.io · open source Hive explorer</span>
+        <span class="site-nav__footer-tag">{{ t('nav.footer.tagline') }}</span>
       </div>
     </q-drawer>
     <q-page-container id="main-content" data-route-focus tabindex="-1">
@@ -181,21 +180,21 @@
       <error-boundary :key="$route.path">
         <router-view />
       </error-boundary>
-      <footer class="site-footer" aria-label="Site footer">
-        <nav class="site-footer__links" aria-label="Footer navigation">
-          <router-link to="/created">Browse</router-link>
-          <router-link to="/communities">Communities</router-link>
-          <router-link to="/blogs">Blogs</router-link>
-          <router-link to="/blocks">Blocks</router-link>
-          <router-link to="/proposals">Proposals</router-link>
-          <router-link to="/nodes">Nodes</router-link>
-          <router-link to="/join">Join Hive</router-link>
-          <router-link to="/about">About</router-link>
+      <footer class="site-footer" :aria-label="t('nav.footerNavigation')">
+        <nav class="site-footer__links" :aria-label="t('nav.footerNavigation')">
+          <router-link to="/created">{{ t('nav.footer.browse') }}</router-link>
+          <router-link to="/communities">{{ t('nav.footer.communities') }}</router-link>
+          <router-link to="/blogs">{{ t('nav.footer.blogs') }}</router-link>
+          <router-link to="/blocks">{{ t('nav.footer.blocks') }}</router-link>
+          <router-link to="/proposals">{{ t('nav.footer.proposals') }}</router-link>
+          <router-link to="/nodes">{{ t('nav.footer.nodes') }}</router-link>
+          <router-link to="/join">{{ t('nav.footer.join') }}</router-link>
+          <router-link to="/about">{{ t('nav.footer.about') }}</router-link>
         </nav>
         <div class="site-footer__meta">
-          <a href="https://hive.io" target="_blank" rel="noopener noreferrer">Powered by Hive</a>
+          <a href="https://hive.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.poweredBy') }}</a>
           <span aria-hidden="true">·</span>
-          <a href="https://github.com/ausbitbank/banksia.io" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+          <a href="https://github.com/ausbitbank/banksia.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.source') }}</a>
         </div>
       </footer>
     </q-page-container>
@@ -549,6 +548,7 @@ import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import RecoveryModeBanner from 'components/ui/RecoveryModeBanner.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
+import { locale, t } from 'src/i18n'
 
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
 const Queue = defineAsyncComponent(() => import('components/queue.vue'))
@@ -586,6 +586,9 @@ export default {
     window.removeEventListener('hive:open-settings', this.openSettings)
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     openCommandPalette () {
       if (this.$route.name === 'search') {
         // The search page has its own full-surface search; Ctrl K focuses it
@@ -635,6 +638,9 @@ export default {
     }
   },
   computed: {
+    lang () {
+      return locale.value
+    },
     commandShortcutLabel () {
       return primaryShortcutLabel('K')
     },
@@ -666,130 +672,151 @@ export default {
       searchSuggestions: null,
       exploreLinks: [
         {
-          title: 'Home',
-          caption: 'banksia.io',
+          key: 'home',
+          titleKey: 'nav.links.home.title',
+          captionKey: 'nav.links.home.caption',
           icon: 'home',
           to: '/'
         },
         {
-          title: 'Browse posts',
-          caption: 'trending, created, hot',
+          key: 'browse',
+          titleKey: 'nav.links.browse.title',
+          captionKey: 'nav.links.browse.caption',
           icon: 'explore',
           to: '/browse'
         },
         {
-          title: 'Communities',
-          caption: 'discover and join',
+          key: 'communities',
+          titleKey: 'nav.links.communities.title',
+          captionKey: 'nav.links.communities.caption',
           icon: 'forum',
           to: '/communities'
         },
         {
-          title: 'Blogs',
-          caption: 'yourname.banksia.io',
+          key: 'blogs',
+          titleKey: 'nav.links.blogs.title',
+          captionKey: 'nav.links.blogs.caption',
           icon: 'rss_feed',
           to: '/blogs'
         },
         {
-          title: 'Short posts',
-          caption: 'snaps, waves, threads, D.Buzz',
+          key: 'shorts',
+          titleKey: 'nav.links.shorts.title',
+          captionKey: 'nav.links.shorts.caption',
           icon: 'bolt',
           to: '/shorts'
         },
         {
-          title: 'Latest blocks',
-          caption: 'live chain activity',
+          key: 'blocks',
+          titleKey: 'nav.links.blocks.title',
+          captionKey: 'nav.links.blocks.caption',
           icon: 'view_agenda',
           to: '/blocks'
         },
         {
-          title: 'Witnesses',
-          caption: 'chain governance',
+          key: 'witnesses',
+          titleKey: 'nav.links.witnesses.title',
+          captionKey: 'nav.links.witnesses.caption',
           icon: 'how_to_vote',
           to: '/witnesses'
         },
         {
-          title: 'Proposals',
-          caption: 'decentralized Hive fund',
+          key: 'proposals',
+          titleKey: 'nav.links.proposals.title',
+          captionKey: 'nav.links.proposals.caption',
           icon: 'account_balance',
           to: '/proposals'
         }
       ],
       toolLinks: [
         {
-          title: 'Search Hive',
-          caption: 'accounts, posts, tags',
+          key: 'search',
+          titleKey: 'nav.links.search.title',
+          captionKey: 'nav.links.search.caption',
           icon: 'search',
           to: '/search'
         },
         {
-          title: 'Write a post',
-          caption: 'drafts and publishing',
+          key: 'write',
+          titleKey: 'nav.links.write.title',
+          captionKey: 'nav.links.write.caption',
           icon: 'edit_note',
           to: '/compose'
         },
         {
-          title: 'Accounts',
-          caption: 'switch saved identities',
+          key: 'accounts',
+          titleKey: 'nav.links.accounts.title',
+          captionKey: 'nav.links.accounts.caption',
           icon: 'switch_account',
           to: '/accounts'
         },
         {
-          title: 'Appearance',
-          caption: 'themes and profile skins',
+          key: 'appearance',
+          titleKey: 'nav.links.appearance.title',
+          captionKey: 'nav.links.appearance.caption',
           icon: 'palette',
           to: '/appearance'
         },
         {
-          title: 'Theme wall',
-          caption: 'browse looks from the Hive',
+          key: 'themes',
+          titleKey: 'nav.links.themes.title',
+          captionKey: 'nav.links.themes.caption',
           icon: 'collections',
           to: '/themes'
         },
         {
-          title: 'Lightning',
-          caption: 'sats to Hive and back',
+          key: 'lightning',
+          titleKey: 'nav.links.lightning.title',
+          captionKey: 'nav.links.lightning.caption',
           icon: 'bolt',
           to: '/lightning'
         },
         {
-          title: 'HBD monitor',
-          caption: 'stability and interest',
+          key: 'hbd',
+          titleKey: 'nav.links.hbd.title',
+          captionKey: 'nav.links.hbd.caption',
           icon: 'attach_money',
           to: '/hbd'
         },
         {
-          title: 'Internal market',
-          caption: 'trade HIVE and HBD',
+          key: 'market',
+          titleKey: 'nav.links.market.title',
+          captionKey: 'nav.links.market.caption',
           icon: 'store',
           to: '/market'
         },
         {
-          title: 'API nodes',
-          caption: 'network health',
+          key: 'nodes',
+          titleKey: 'nav.links.nodes.title',
+          captionKey: 'nav.links.nodes.caption',
           icon: 'dns',
           to: '/nodes'
         },
         {
-          title: 'Magi contracts',
-          caption: 'layer-2 explorer',
+          key: 'magi',
+          titleKey: 'nav.links.magi.title',
+          captionKey: 'nav.links.magi.caption',
           icon: 'hub',
           to: '/magi'
         },
         {
-          title: 'Health',
-          caption: 'chain status',
+          key: 'health',
+          titleKey: 'nav.links.health.title',
+          captionKey: 'nav.links.health.caption',
           icon: 'monitor_heart',
           to: '/health'
         },
         {
-          title: 'Join Hive',
-          caption: 'create a new account',
+          key: 'join',
+          titleKey: 'nav.links.join.title',
+          captionKey: 'nav.links.join.caption',
           icon: 'person_add',
           to: '/join'
         },
         {
-          title: 'Create for someone',
-          caption: 'gift an account',
+          key: 'create',
+          titleKey: 'nav.links.create.title',
+          captionKey: 'nav.links.create.caption',
           icon: 'group_add',
           to: '/create'
         }

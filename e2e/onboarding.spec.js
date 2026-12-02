@@ -53,6 +53,17 @@ test('a signed-in visitor does not see the guest explainer', async ({ page }) =>
   await expect(page.locator('.guest-welcome')).toHaveCount(0)
 })
 
+test('a non-Latin locale loads its chunk from the saved choice', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('banksia_locale', 'ja'))
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hiveをひと目で')
+  await expect(page.getByRole('button', { name: '設定' })).toBeVisible()
+  await expect(page.locator('.guest-welcome')).toHaveAttribute('lang', 'ja')
+  expect(await runAxe(page), 'Japanese home at 1440px').toEqual([])
+})
+
 test('the home onboarding follows the saved language choice', async ({ page }) => {
   // Only seed Spanish when nothing is stored, so switching back to English
   // survives the reload at the end of this test.
@@ -65,7 +76,7 @@ test('the home onboarding follows the saved language choice', async ({ page }) =
   const welcome = page.locator('.guest-welcome')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hive de un vistazo')
   await expect(welcome).toHaveAttribute('lang', 'es')
-  await expect(welcome.getByRole('heading', { name: '¿Nuevo en Hive?' })).toBeVisible()
+  await expect(welcome.getByRole('heading', { name: '¿Eres nuevo en Hive?' })).toBeVisible()
   await expect(welcome.getByRole('link', { name: 'Crear una cuenta gratis' }))
     .toHaveAttribute('href', '/join')
   await expect(page.getByRole('link', { name: 'Explorar publicaciones' })).toBeVisible()
@@ -77,9 +88,10 @@ test('the home onboarding follows the saved language choice', async ({ page }) =
   }
 
   await page.setViewportSize({ width: 1440, height: 1100 })
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByLabel('Interface language').click()
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await page.getByLabel('Idioma de la interfaz').click()
   await page.getByRole('option', { name: 'English', exact: true }).click()
+  // The close label follows the new locale as soon as English is chosen.
   await page.getByRole('button', { name: 'Close settings' }).click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hive at a glance')

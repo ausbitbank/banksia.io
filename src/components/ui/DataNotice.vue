@@ -23,7 +23,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import { formatRelativeTime, t } from 'src/i18n'
 
 const ICONS = {
   stale: 'history',
@@ -48,7 +48,7 @@ export default {
     },
     updatedLabel () {
       if (!this.updatedAt) return ''
-      return 'saved ' + moment.utc(this.updatedAt).fromNow()
+      return t('dataNotice.saved', { time: formatRelativeTime(this.updatedAt) })
     }
   }
 }

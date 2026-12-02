@@ -2,25 +2,25 @@
   <div class="smartlock-device">
     <div class="smartlock-device__head">
       <div>
-        <div class="home-eyebrow">This device</div>
-        <h4 class="smartlock-device__title">SmartLock accounts</h4>
+        <div class="home-eyebrow">{{ t('smartlock.eyebrow') }}</div>
+        <h4 class="smartlock-device__title">{{ t('smartlock.title') }}</h4>
       </div>
-      <q-badge v-if="summary" color="grey-7" :label="summary.count + ' stored'" />
+      <q-badge v-if="summary" color="grey-7" :label="t('smartlock.stored', { count: summary.count })" />
     </div>
 
     <p class="smartlock-device__hint">
-      Only which permissions exist is shown. The encrypted key blobs never leave this browser and are never displayed.
+      {{ t('smartlock.hint') }}
     </p>
 
     <q-banner v-if="error" rounded class="smartlock-device__error" role="alert">
       {{ error }}
     </q-banner>
 
-    <p v-else-if="loading" class="smartlock-device__hint">Reading the local SmartLock store…</p>
+    <p v-else-if="loading" class="smartlock-device__hint">{{ t('smartlock.loading') }}</p>
 
     <div v-else-if="!summary?.count" class="smartlock-device__empty">
       <q-icon name="phonelink_lock" size="22px" aria-hidden="true" />
-      <span>No SmartLock accounts are stored on this device.</span>
+      <span>{{ t('smartlock.empty') }}</span>
     </div>
 
     <ul v-else class="smartlock-device__list">
@@ -34,7 +34,7 @@
         </div>
         <div class="smartlock-device__perms">
           <q-badge v-for="label in row.permissionLabels" :key="label" color="grey-8" :label="label" />
-          <span v-if="!row.permissionLabels.length" class="smartlock-device__muted">No permissions</span>
+          <span v-if="!row.permissionLabels.length" class="smartlock-device__muted">{{ t('smartlock.noPermissions') }}</span>
         </div>
         <div class="smartlock-device__actions">
           <q-btn
@@ -44,9 +44,9 @@
             size="sm"
             color="primary"
             icon="lock"
-            label="Lock"
+            :label="t('smartlock.lock')"
             :disable="!row.unlocked"
-            :aria-label="'Lock SmartLock session for @' + row.account"
+            :aria-label="t('smartlock.lockAria', { account: row.account })"
             @click="lock(row.account)"
           />
           <q-btn
@@ -56,8 +56,8 @@
             size="sm"
             color="negative"
             icon="delete_outline"
-            label="Remove"
-            :aria-label="'Remove SmartLock account @' + row.account + ' from this device'"
+            :label="t('smartlock.remove')"
+            :aria-label="t('smartlock.removeAria', { account: row.account })"
             @click="confirmRemove(row.account)"
           />
         </div>
@@ -65,13 +65,13 @@
     </ul>
 
     <p v-if="summary?.hasAccounts" class="smartlock-device__hint">
-      Removing an account deletes its encrypted key blob from this browser. It does not change anything on chain.
+      {{ t('smartlock.removeHint') }}
     </p>
   </div>
 </template>
 
 <script>
-import { smartlockSessionLabel } from 'src/services/smartlockAudit'
+import { t } from 'src/i18n'
 
 export default {
   name: 'SmartLockDeviceCard',
@@ -86,8 +86,15 @@ export default {
     this.reload()
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     sessionLabel (row) {
-      return smartlockSessionLabel(row)
+      if (!row?.unlocked) return this.t('smartlock.session.locked')
+      const minutes = Number(row.idleMinutes)
+      if (!Number.isFinite(minutes)) return this.t('smartlock.session.unlocked')
+      if (minutes < 1) return this.t('smartlock.session.justNow')
+      return this.t('smartlock.session.idle', { count: minutes })
     },
     async loadSmartlock () {
       const module = await import('components/smartlock/index.js')
@@ -102,7 +109,7 @@ export default {
           timeoutMs: this.timeoutMs()
         })
       } catch (error) {
-        this.error = error?.message || 'Could not read the local SmartLock store.'
+        this.error = error?.message || this.t('smartlock.error.read')
       } finally {
         this.loading = false
       }
@@ -115,26 +122,26 @@ export default {
       try {
         const smartlock = await this.loadSmartlock()
         await smartlock.lockAccount(account)
-        this.$q.notify({ type: 'info', message: 'Locked @' + account + ' on this device.' })
+        this.$q.notify({ type: 'info', message: this.t('smartlock.notify.locked', { account }) })
         await this.reload()
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not lock the account.' })
+        this.$q.notify({ type: 'negative', message: error?.message || this.t('smartlock.error.lock') })
       }
     },
     confirmRemove (account) {
       this.$q.dialog({
-        title: 'Remove @' + account + ' from SmartLock?',
-        message: 'This deletes the encrypted key blob from this browser. It does not change anything on chain, but you will need the key to import the account again.',
+        title: this.t('smartlock.dialog.title', { account }),
+        message: this.t('smartlock.dialog.message'),
         cancel: true,
         persistent: true
       }).onOk(async () => {
         try {
           const smartlock = await this.loadSmartlock()
           await smartlock.removeAccount(account)
-          this.$q.notify({ type: 'info', message: 'Removed @' + account + ' from this device.' })
+          this.$q.notify({ type: 'info', message: this.t('smartlock.notify.removed', { account }) })
           await this.reload()
         } catch (error) {
-          this.$q.notify({ type: 'negative', message: error?.message || 'Could not remove the account.' })
+          this.$q.notify({ type: 'negative', message: error?.message || this.t('smartlock.error.remove') })
         }
       })
     }

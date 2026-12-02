@@ -10,16 +10,16 @@
           dense
           autofocus
           class="command-palette__input"
-          placeholder="Search accounts, posts, tags, blocks, transactions…"
-          aria-label="Search or jump to a Hive page"
+          :placeholder="t('palette.placeholder')"
+          :aria-label="t('palette.searchAria')"
           @keydown="onKeydown"
         />
-        <kbd class="command-palette__esc">Esc</kbd>
+        <kbd class="command-palette__esc">{{ t('palette.esc') }}</kbd>
       </div>
 
       <q-separator />
 
-      <div class="command-palette__results" role="listbox" aria-label="Command palette results" tabindex="0">
+      <div class="command-palette__results" role="listbox" :aria-label="t('palette.resultsAria')" tabindex="0">
         <template v-for="group in groups" :key="group.label">
           <div class="command-palette__group">{{ group.label }}</div>
           <div
@@ -52,25 +52,25 @@
         >
           <q-icon name="manage_search" size="19px" class="command-result__icon" aria-hidden="true" />
           <div class="command-result__body">
-            <div class="command-result__label">Search for “{{ query.trim() }}”</div>
-            <div class="command-result__description">Open the full results page</div>
+            <div class="command-result__label">{{ t('palette.searchFor', { query: query.trim() }) }}</div>
+            <div class="command-result__description">{{ t('palette.fullResults') }}</div>
           </div>
           <q-icon name="arrow_forward" size="16px" class="command-result__arrow" aria-hidden="true" />
         </button>
 
         <div v-if="groups.length === 0" class="command-palette__empty">
           <q-icon name="search_off" size="24px" aria-hidden="true" />
-          <span>No matches. Try @account, #tag, a block number, transaction id or a Hive URL.</span>
+          <span>{{ t('palette.noMatches') }}</span>
         </div>
       </div>
 
       <q-separator />
 
       <div class="command-palette__footer">
-        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-        <span><kbd>↵</kbd> open</span>
-        <span><kbd>Ctrl</kbd><kbd>↵</kbd> full search</span>
-        <span><kbd>esc</kbd> close</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> {{ t('palette.navigate') }}</span>
+        <span><kbd>↵</kbd> {{ t('palette.open') }}</span>
+        <span><kbd>Ctrl</kbd><kbd>↵</kbd> {{ t('palette.fullSearch') }}</span>
+        <span><kbd>esc</kbd> {{ t('palette.close') }}</span>
         <span class="command-palette__shortcut">{{ shortcutLabel }}</span>
       </div>
     </q-card>
@@ -241,9 +241,100 @@ import { parseSearchRoute } from 'src/services/search'
 import { buildSearchPlan } from 'src/services/unifiedSearch'
 import { fetchAccount } from 'src/services/chainData'
 import { primaryShortcutLabel } from 'src/config/keyboard'
+import { t } from 'src/i18n'
 
 const RECENT_KEY = 'hive-command-recent'
 const MAX_RECENT = 5
+
+const CATEGORY_KEYS = {
+  You: 'palette.group.you',
+  Explore: 'palette.group.explore',
+  Chain: 'palette.group.chain',
+  Create: 'palette.group.create',
+  Wallet: 'palette.group.wallet',
+  Settings: 'palette.group.settings',
+  Actions: 'palette.group.actions',
+  'Jump to': 'palette.group.jump',
+  Recent: 'palette.group.recent',
+  Commands: 'palette.group.commands'
+}
+
+// The catalog stays English so ranking and tests keep working; display labels
+// are resolved through these stable ids at render time.
+const COMMAND_IDS = {
+  Home: 'home',
+  'Browse posts': 'browse',
+  'Trending posts': 'trending',
+  'Hot posts': 'hot',
+  'Pending payouts': 'payouts',
+  'Payout comments': 'payoutComments',
+  'Muted posts': 'muted',
+  Communities: 'communities',
+  Blogs: 'blogs',
+  'Custom domains': 'domains',
+  'Vault relays': 'relays',
+  'Short posts': 'shorts',
+  Snaps: 'snaps',
+  Waves: 'waves',
+  Threads: 'threads',
+  'D.Buzz': 'dbuzz',
+  Moments: 'moments',
+  'Search Hive': 'search',
+  'Latest blocks': 'blocks',
+  Witnesses: 'witnesses',
+  'Witness settings': 'witnessSettings',
+  'Account recovery': 'recovery',
+  Proposals: 'proposals',
+  Markets: 'markets',
+  'Internal market': 'market',
+  'HBD monitor': 'hbd',
+  'HBD stabilizer': 'hbdStabilizer',
+  Lightning: 'lightning',
+  'API nodes': 'nodes',
+  'Magi contracts': 'magi',
+  'Network health': 'health',
+  'Write a post': 'compose',
+  'Join Hive': 'join',
+  'Create your keys': 'joinKeys',
+  'Create for someone': 'create',
+  'Claim an account': 'claim',
+  'Batch claim links': 'batch',
+  'Buy a Hive account': 'hivedex',
+  Orders: 'orders',
+  Cart: 'cart',
+  Checkout: 'checkout',
+  Subscriptions: 'subscriptions',
+  Accounts: 'accounts',
+  Appearance: 'appearance',
+  'Theme wall': 'themes',
+  'Skin studio': 'skin',
+  Moderation: 'moderation',
+  'Blog settings': 'blogSettings',
+  'Vault dashboard': 'vault',
+  'Offer a relay service': 'relayProvider',
+  'About Banksia': 'about'
+}
+
+function commandId (item) {
+  return item.commandId || COMMAND_IDS[item.label] || ''
+}
+
+function localized (item) {
+  const id = commandId(item)
+  const labelKey = item.labelKey || (id ? 'palette.cmd.' + id + '.label' : '')
+  const descriptionKey = item.descriptionKey || (id ? 'palette.cmd.' + id + '.description' : '')
+  return {
+    ...item,
+    label: labelKey ? t(labelKey, item.params || {}) : item.label,
+    description: descriptionKey ? t(descriptionKey, item.params || {}) : item.description,
+    labelKey,
+    descriptionKey
+  }
+}
+
+function categoryLabel (category) {
+  return t(CATEGORY_KEYS[category] || category)
+}
 
 /**
  * Next selection index for the command palette.
@@ -277,43 +368,55 @@ export function resolveEnterAction (selectedIndex, hasResult, hasSearchRow) {
 }
 
 function accountJumps (user, { subpages = false } = {}) {
+  const params = { user }
   const base = {
     path: '/@' + user,
     label: '@' + user,
+    labelKey: 'palette.account.profile.label',
     description: 'Hive account profile',
+    descriptionKey: 'palette.account.profile.description',
+    params,
     icon: 'person',
     kind: 'account'
   }
   if (!subpages) return [base]
   const prefix = '/@' + user
+  const subpage = (suffix, id, icon) => ({
+    path: prefix + suffix,
+    labelKey: 'palette.account.' + id + '.label',
+    descriptionKey: 'palette.account.' + id + '.description',
+    params,
+    icon
+  })
   return [
     base,
-    { path: prefix + '/wallet', label: 'Wallet · @' + user, description: 'Balances and transactions', icon: 'account_balance_wallet' },
-    { path: prefix + '/transfers', label: 'Transfers · @' + user, description: 'Incoming and outgoing transfer history', icon: 'swap_horiz' },
-    { path: prefix + '/posts', label: 'Posts · @' + user, description: 'Published posts', icon: 'library_books' },
-    { path: prefix + '/blog', label: 'Blog · @' + user, description: 'Posts and reblogs', icon: 'menu_book' },
-    { path: prefix + '/feed', label: 'Feed · @' + user, description: 'Posts from accounts this user follows', icon: 'rss_feed' },
-    { path: prefix + '/replies', label: 'Replies · @' + user, description: 'Recent replies by this user', icon: 'reply' },
-    { path: prefix + '/comments', label: 'Comments · @' + user, description: 'Recent comments by this user', icon: 'comment' },
-    { path: prefix + '/followers', label: 'Followers · @' + user, description: 'Accounts following this user', icon: 'people' },
-    { path: prefix + '/following', label: 'Following · @' + user, description: 'Accounts this user follows', icon: 'group' },
-    { path: prefix + '/communities', label: 'Communities · @' + user, description: 'Communities this user belongs to', icon: 'forum' },
-    { path: prefix + '/delegations', label: 'Delegations · @' + user, description: 'Incoming and outgoing HP delegations', icon: 'handshake' },
-    { path: prefix + '/upvotes', label: 'Upvotes · @' + user, description: 'Upvote history, value and supporter analytics', icon: 'thumb_up' },
-    { path: prefix + '/downvotes', label: 'Downvotes · @' + user, description: 'Downvote history and transparency', icon: 'thumb_down' },
-    { path: prefix + '/tip', label: 'Tip · @' + user, description: 'Send a Lightning tip', icon: 'bolt' },
-    { path: prefix + '/pos', label: 'Point of sale · @' + user, description: 'Tipping terminal for in-person payments', icon: 'point_of_sale' },
-    { path: prefix + '/lightning', label: 'Lightning · @' + user, description: 'Lightning address and invoices', icon: 'flash_on' }
+    subpage('/wallet', 'wallet', 'account_balance_wallet'),
+    subpage('/transfers', 'transfers', 'swap_horiz'),
+    subpage('/posts', 'posts', 'library_books'),
+    subpage('/blog', 'blog', 'menu_book'),
+    subpage('/feed', 'feed', 'rss_feed'),
+    subpage('/replies', 'replies', 'reply'),
+    subpage('/comments', 'comments', 'comment'),
+    subpage('/followers', 'followers', 'people'),
+    subpage('/following', 'following', 'group'),
+    subpage('/communities', 'communities', 'forum'),
+    subpage('/delegations', 'delegations', 'handshake'),
+    subpage('/upvotes', 'upvotes', 'thumb_up'),
+    subpage('/downvotes', 'downvotes', 'thumb_down'),
+    subpage('/tip', 'tip', 'bolt'),
+    subpage('/pos', 'pos', 'point_of_sale'),
+    subpage('/lightning', 'lightning', 'flash_on')
   ]
 }
 
 function tagJumps (tag) {
   const clean = String(tag || '').replace(/^#/, '').toLowerCase()
   if (!clean) return []
+  const params = { tag: clean }
   return [
-    { path: '/trending/' + clean, label: '#' + clean, description: 'Trending posts tagged #' + clean, icon: 'tag', kind: 'tag' },
-    { path: '/created/' + clean, label: 'New posts in #' + clean, description: 'Newest first', icon: 'schedule' },
-    { path: '/hot/' + clean, label: 'Hot posts in #' + clean, description: 'Most active right now', icon: 'local_fire_department' }
+    { path: '/trending/' + clean, label: '#' + clean, descriptionKey: 'palette.tag.trending.description', params, icon: 'tag', kind: 'tag' },
+    { path: '/created/' + clean, labelKey: 'palette.tag.new.label', descriptionKey: 'palette.tag.new.description', params, icon: 'schedule' },
+    { path: '/hot/' + clean, labelKey: 'palette.tag.hot.label', descriptionKey: 'palette.tag.hot.description', params, icon: 'local_fire_department' }
   ]
 }
 
@@ -496,16 +599,16 @@ export default {
       if (!this.loggedInUser) return []
       const user = this.loggedInUser
       const items = [
-        { path: '/compose', label: 'New post', description: 'Draft locally and publish', icon: 'edit_note', keywords: 'write create compose' },
-        { path: '/@' + user, label: 'My profile', description: 'Account overview', icon: 'person', keywords: 'me account profile' },
-        { path: '/@' + user + '/wallet', label: 'My wallet', description: 'Balances and transactions', icon: 'account_balance_wallet', keywords: 'wallet balances transfers' },
-        { path: '/@' + user + '/blog', label: 'My blog', description: 'Posts and reblogs', icon: 'menu_book', keywords: 'blog posts' },
-        { path: '/@' + user + '/feed', label: 'My feed', description: 'Posts from accounts I follow', icon: 'rss_feed', keywords: 'feed following timeline' },
-        { path: '/@' + user + '/replies', label: 'My replies', description: 'Recent replies I published', icon: 'reply', keywords: 'replies comments' },
-        { path: '/settings/blog', label: 'Blog settings', description: 'Claim or customise my reading page', icon: 'web', keywords: 'blog settings claim domain' },
-        { path: '/settings/blog/vault', label: 'Vault dashboard', description: 'Membership payments, grants and reader keys', icon: 'lock', keywords: 'vault memberships payments grants creator' },
-        { path: '/orders', label: 'My orders', description: 'Purchases, sales and subscriptions', icon: 'history', keywords: 'orders purchases sales receipts' },
-        { path: '/subscriptions', label: 'My subscriptions', description: 'Blog memberships and recurring HBD payments', icon: 'autorenew', keywords: 'subscriptions memberships recurring vault' }
+        { path: '/compose', label: 'New post', description: 'Draft locally and publish', labelKey: 'palette.personal.newPost.label', descriptionKey: 'palette.personal.newPost.description', icon: 'edit_note', keywords: 'write create compose' },
+        { path: '/@' + user, label: 'My profile', description: 'Account overview', labelKey: 'palette.personal.profile.label', descriptionKey: 'palette.personal.profile.description', icon: 'person', keywords: 'me account profile' },
+        { path: '/@' + user + '/wallet', label: 'My wallet', description: 'Balances and transactions', labelKey: 'palette.personal.wallet.label', descriptionKey: 'palette.personal.wallet.description', icon: 'account_balance_wallet', keywords: 'wallet balances transfers' },
+        { path: '/@' + user + '/blog', label: 'My blog', description: 'Posts and reblogs', labelKey: 'palette.personal.blog.label', descriptionKey: 'palette.personal.blog.description', icon: 'menu_book', keywords: 'blog posts' },
+        { path: '/@' + user + '/feed', label: 'My feed', description: 'Posts from accounts I follow', labelKey: 'palette.personal.feed.label', descriptionKey: 'palette.personal.feed.description', icon: 'rss_feed', keywords: 'feed following timeline' },
+        { path: '/@' + user + '/replies', label: 'My replies', description: 'Recent replies I published', labelKey: 'palette.personal.replies.label', descriptionKey: 'palette.personal.replies.description', icon: 'reply', keywords: 'replies comments' },
+        { path: '/settings/blog', label: 'Blog settings', description: 'Claim or customise my reading page', labelKey: 'palette.personal.blogSettings.label', descriptionKey: 'palette.personal.blogSettings.description', icon: 'web', keywords: 'blog settings claim domain' },
+        { path: '/settings/blog/vault', label: 'Vault dashboard', description: 'Membership payments, grants and reader keys', labelKey: 'palette.personal.vault.label', descriptionKey: 'palette.personal.vault.description', icon: 'lock', keywords: 'vault memberships payments grants creator' },
+        { path: '/orders', label: 'My orders', description: 'Purchases, sales and subscriptions', labelKey: 'palette.personal.orders.label', descriptionKey: 'palette.personal.orders.description', icon: 'history', keywords: 'orders purchases sales receipts' },
+        { path: '/subscriptions', label: 'My subscriptions', description: 'Blog memberships and recurring HBD payments', labelKey: 'palette.personal.subscriptions.label', descriptionKey: 'palette.personal.subscriptions.description', icon: 'autorenew', keywords: 'subscriptions memberships recurring vault' }
       ].map(item => ({ ...item, category: 'You' }))
       const query = this.query.trim().toLowerCase()
       if (!query) return items
@@ -513,15 +616,15 @@ export default {
     },
     actionResults () {
       const items = [
-        { id: 'action-settings', label: 'Open settings', description: 'Theme, voting, images, network and SmartLock', icon: 'settings', keywords: 'settings preferences options config', action: 'settings' },
-        { id: 'action-toggle-theme', label: 'Toggle light and dark theme', description: 'Switch the site between light and dark', icon: 'contrast', keywords: 'toggle switch theme dark light mode night day appearance', action: 'toggle-theme' },
-        { id: 'action-copy-link', label: 'Copy link to this page', description: 'Put the current URL on your clipboard', icon: 'link', keywords: 'copy share link url clipboard current page', action: 'copy-link' },
-        { id: 'action-shortcuts', label: 'Keyboard shortcuts', description: 'Show every keyboard shortcut', icon: 'keyboard', keywords: 'keyboard shortcuts keys help', action: 'shortcuts' }
+        { id: 'action-settings', label: 'Open settings', description: 'Theme, voting, images, network and SmartLock', labelKey: 'palette.action.settings.label', descriptionKey: 'palette.action.settings.description', icon: 'settings', keywords: 'settings preferences options config', action: 'settings' },
+        { id: 'action-toggle-theme', label: 'Toggle light and dark theme', description: 'Switch the site between light and dark', labelKey: 'palette.action.toggleTheme.label', descriptionKey: 'palette.action.toggleTheme.description', icon: 'contrast', keywords: 'toggle switch theme dark light mode night day appearance', action: 'toggle-theme' },
+        { id: 'action-copy-link', label: 'Copy link to this page', description: 'Put the current URL on your clipboard', labelKey: 'palette.action.copyLink.label', descriptionKey: 'palette.action.copyLink.description', icon: 'link', keywords: 'copy share link url clipboard current page', action: 'copy-link' },
+        { id: 'action-shortcuts', label: 'Keyboard shortcuts', description: 'Show every keyboard shortcut', labelKey: 'palette.action.shortcuts.label', descriptionKey: 'palette.action.shortcuts.description', icon: 'keyboard', keywords: 'keyboard shortcuts keys help', action: 'shortcuts' }
       ]
       if (!this.loggedInUser) {
-        items.unshift({ id: 'action-sign-in', label: 'Sign in', description: 'Keychain, HiveAuth or SmartLock', icon: 'login', keywords: 'sign in login keychain hiveauth smartlock account', action: 'sign-in' })
+        items.unshift({ id: 'action-sign-in', label: 'Sign in', description: 'Keychain, HiveAuth or SmartLock', labelKey: 'palette.action.signIn.label', descriptionKey: 'palette.action.signIn.description', icon: 'login', keywords: 'sign in login keychain hiveauth smartlock account', action: 'sign-in' })
       } else {
-        items.unshift({ id: 'action-switch-account', label: 'Switch account', description: 'Pick another saved Hive identity', icon: 'switch_account', keywords: 'switch account login identities saved', action: 'switch-account' })
+        items.unshift({ id: 'action-switch-account', label: 'Switch account', description: 'Pick another saved Hive identity', labelKey: 'palette.action.switchAccount.label', descriptionKey: 'palette.action.switchAccount.description', icon: 'switch_account', keywords: 'switch account login identities saved', action: 'switch-account' })
       }
       const enriched = items.map(item => ({ ...item, category: 'Actions' }))
       const query = this.query.trim().toLowerCase()
@@ -551,9 +654,9 @@ export default {
           const key = item.id || item.path
           if (!key || used.has(key)) continue
           used.add(key)
-          filtered.push({ ...item, index: index++ })
+          filtered.push({ ...localized(item), index: index++ })
         }
-        return filtered.length ? { label, items: filtered } : null
+        return filtered.length ? { label: categoryLabel(label), items: filtered } : null
       }
 
       const commandGroups = new Map()
@@ -608,6 +711,9 @@ export default {
     if (this.accountTimer) clearTimeout(this.accountTimer)
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     scheduleAccountCheck () {
       if (this.accountTimer) clearTimeout(this.accountTimer)
       const plan = buildSearchPlan(this.query)
@@ -721,8 +827,8 @@ export default {
       }
       if (action === 'copy-link') {
         const url = window.location.href
-        const done = () => this.$q.notify({ type: 'positive', message: 'Page link copied', position: 'top' })
-        const fail = () => this.$q.notify({ type: 'negative', message: 'Could not copy the link', position: 'top' })
+        const done = () => this.$q.notify({ type: 'positive', message: this.t('palette.notify.copied'), position: 'top' })
+        const fail = () => this.$q.notify({ type: 'negative', message: this.t('palette.notify.copyFailed'), position: 'top' })
         if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done, fail)
         else fail()
         return
@@ -738,14 +844,27 @@ export default {
       const text = this.query.trim()
       if (!text) return
       this.open = false
-      this.saveRecent({ path: '/search?q=' + encodeURIComponent(text), label: 'Search: ' + text, description: 'Full search results', icon: 'manage_search' })
+      this.saveRecent({
+        path: '/search?q=' + encodeURIComponent(text),
+        label: 'Search: ' + text,
+        labelKey: 'palette.recent.searchLabel',
+        description: 'Full search results',
+        descriptionKey: 'palette.recent.searchDescription',
+        params: { query: text },
+        icon: 'manage_search'
+      })
       this.$router.push({ path: '/search', query: { q: text } }).catch(() => {})
       this.query = ''
     },
     loadRecent () {
       try {
         const stored = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
-        this.recent = Array.isArray(stored) ? stored.filter(item => item && item.path && item.label).slice(0, MAX_RECENT) : []
+        this.recent = Array.isArray(stored)
+          ? stored
+            .filter(item => item && item.path && (item.label || item.labelKey))
+            .slice(0, MAX_RECENT)
+            .map(item => localized(item))
+          : []
       } catch {
         this.recent = []
       }
@@ -754,7 +873,10 @@ export default {
       const item = {
         path: result.path,
         label: result.label,
+        labelKey: result.labelKey || '',
         description: result.description,
+        descriptionKey: result.descriptionKey || '',
+        params: result.params || {},
         icon: result.icon || 'history'
       }
       this.recent = [item, ...this.recent.filter(entry => entry.path !== item.path)].slice(0, MAX_RECENT)

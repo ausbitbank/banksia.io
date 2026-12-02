@@ -2,15 +2,15 @@
   <div v-if="error" class="error-boundary" role="alert">
     <q-card flat bordered class="home-card error-boundary__card">
       <q-icon name="error_outline" size="34px" color="orange" aria-hidden="true" />
-      <h1 class="error-boundary__title">This view could not be displayed</h1>
+      <h1 class="error-boundary__title">{{ t('errors.title') }}</h1>
       <p class="error-boundary__text">
-        {{ message || 'A page component failed while rendering. Your queue and saved data are untouched.' }}
+        {{ message || t('errors.body') }}
       </p>
       <p v-if="detail" class="error-boundary__detail">{{ detail }}</p>
       <div class="error-boundary__actions">
-        <q-btn unelevated no-caps color="primary" icon="refresh" label="Try again" @click="retry" />
-        <q-btn outline no-caps color="primary" icon="open_in_browser" label="Reload page" @click="reload" />
-        <q-btn flat no-caps color="primary" icon="home" label="Home" to="/" />
+        <q-btn unelevated no-caps color="primary" icon="refresh" :label="t('errors.retry')" @click="retry" />
+        <q-btn outline no-caps color="primary" icon="open_in_browser" :label="t('errors.reload')" @click="reload" />
+        <q-btn flat no-caps color="primary" icon="home" :label="t('errors.home')" to="/" />
       </div>
     </q-card>
   </div>
@@ -21,6 +21,7 @@
 
 <script>
 import { recordUiError } from 'src/services/telemetry'
+import { t } from 'src/i18n'
 
 export default {
   name: 'ErrorBoundary',
@@ -47,6 +48,9 @@ export default {
     return false
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     retry () {
       this.error = null
       this.attempt += 1

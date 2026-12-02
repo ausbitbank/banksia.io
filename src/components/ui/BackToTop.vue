@@ -8,14 +8,16 @@
       color="primary"
       text-color="black"
       icon="arrow_upward"
-      aria-label="Back to top"
-      title="Back to top"
+      :aria-label="t('common.backToTop')"
+      :title="t('common.backToTop')"
       @click="scrollToTop"
     />
   </transition>
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'BackToTop',
   data () {
@@ -29,6 +31,9 @@ export default {
     window.removeEventListener('scroll', this.onScroll)
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     onScroll () {
       this.visible = window.scrollY > 700
     },

@@ -1,63 +1,94 @@
-// Scoped i18n foundation.
+// Interface localisation.
 //
-// This is deliberately a small preview, not a full translation of the app:
-// English and Spanish for the home onboarding and quick links. Posts always
-// stay in the language their author wrote. A saved choice wins; otherwise a
-// Spanish browser gets Spanish. Components mark translated regions with
-// `lang="es"` so a screen reader does not read Spanish as English.
+// The app ships a small, dependency-free i18n layer: flat dictionaries, a
+// reactive locale, plural selection through Intl.PluralRules and locale-aware
+// number/date/relative-time formatting through Intl. Posts always stay in the
+// language their author wrote; only interface chrome is translated here.
 
 import { ref } from 'vue'
+import en from './messages/en'
 
 export const SUPPORTED_LOCALES = [
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Español' }
+  { value: 'en', label: 'English', htmlLang: 'en' },
+  { value: 'es', label: 'Español', htmlLang: 'es' },
+  { value: 'fr', label: 'Français', htmlLang: 'fr' },
+  { value: 'de', label: 'Deutsch', htmlLang: 'de' },
+  { value: 'pt', label: 'Português (Brasil)', htmlLang: 'pt-BR' },
+  { value: 'ja', label: '日本語', htmlLang: 'ja' },
+  { value: 'ko', label: '한국어', htmlLang: 'ko' },
+  { value: 'zh', label: '简体中文', htmlLang: 'zh-Hans' },
+  { value: 'ru', label: 'Русский', htmlLang: 'ru' },
+  { value: 'uk', label: 'Українська', htmlLang: 'uk' },
+  { value: 'tr', label: 'Türkçe', htmlLang: 'tr' },
+  { value: 'id', label: 'Bahasa Indonesia', htmlLang: 'id' },
+  { value: 'it', label: 'Italiano', htmlLang: 'it' },
+  { value: 'nl', label: 'Nederlands', htmlLang: 'nl' },
+  { value: 'pl', label: 'Polski', htmlLang: 'pl' },
+  { value: 'vi', label: 'Tiếng Việt', htmlLang: 'vi' }
 ]
+
+const LOCALE_TAGS = Object.fromEntries(SUPPORTED_LOCALES.map(({ value, htmlLang }) => [value, htmlLang]))
+
+// Base language and common regional tags. Traditional Chinese is deliberately
+// left to English rather than shown a Simplified dictionary it did not ask for.
+const LOCALE_ALIASES = {
+  en: 'en',
+  es: 'es',
+  fr: 'fr',
+  de: 'de',
+  pt: 'pt',
+  ja: 'ja',
+  ko: 'ko',
+  zh: 'zh',
+  ru: 'ru',
+  uk: 'uk',
+  tr: 'tr',
+  id: 'id',
+  in: 'id',
+  it: 'it',
+  nl: 'nl',
+  pl: 'pl',
+  vi: 'vi'
+}
+
+const UNSIMPLIFIED_CHINESE = new Set(['zh-hant', 'zh-tw', 'zh-hk', 'zh-mo'])
+
+// English ships in the main chunk. Every other dictionary is its own chunk so
+// startup only pays for the language the reader is actually using.
+const LOCALE_LOADERS = {
+  es: () => import('./messages/es.js'),
+  fr: () => import('./messages/fr.js'),
+  de: () => import('./messages/de.js'),
+  pt: () => import('./messages/pt.js'),
+  ja: () => import('./messages/ja.js'),
+  ko: () => import('./messages/ko.js'),
+  zh: () => import('./messages/zh.js'),
+  ru: () => import('./messages/ru.js'),
+  uk: () => import('./messages/uk.js'),
+  tr: () => import('./messages/tr.js'),
+  id: () => import('./messages/id.js'),
+  it: () => import('./messages/it.js'),
+  nl: () => import('./messages/nl.js'),
+  pl: () => import('./messages/pl.js'),
+  vi: () => import('./messages/vi.js')
+}
+
+const MESSAGES = { en }
+const catalogVersion = ref(0)
+const loading = new Map()
 
 const STORAGE_KEY = 'banksia_locale'
 
-const MESSAGES = {
-  en: {
-    'home.eyebrow': 'Hive network dashboard',
-    'home.title': 'Hive at a glance',
-    'home.tagline': 'Live blocks, markets, governance and community posts — read straight from the Hive blockchain.',
-    'home.links.browse': 'Browse posts',
-    'home.links.blogs': 'Blogs',
-    'home.links.shorts': 'Short posts',
-    'home.links.blocks': 'Blocks',
-    'home.links.witnesses': 'Witnesses',
-    'home.links.markets': 'Markets',
-    'home.links.proposals': 'Proposals',
-    'home.links.customise': 'Customise',
-    'guest.title': 'New to Hive?',
-    'guest.body': 'Hive is a social blockchain where your posts, followers and wallet belong to you.',
-    'guest.about': 'See how it works',
-    'guest.dismiss': 'Not now',
-    'guest.cta': 'Create a free account'
-  },
-  es: {
-    'home.eyebrow': 'Panel de la red Hive',
-    'home.title': 'Hive de un vistazo',
-    'home.tagline': 'Bloques, mercados, gobernanza y publicaciones de la comunidad en vivo — leídos directamente de la cadena de bloques de Hive.',
-    'home.links.browse': 'Explorar publicaciones',
-    'home.links.blogs': 'Blogs',
-    'home.links.shorts': 'Publicaciones cortas',
-    'home.links.blocks': 'Bloques',
-    'home.links.witnesses': 'Testigos',
-    'home.links.markets': 'Mercados',
-    'home.links.proposals': 'Propuestas',
-    'home.links.customise': 'Personalizar',
-    'guest.title': '¿Nuevo en Hive?',
-    'guest.body': 'Hive es una cadena de bloques social donde tus publicaciones, seguidores y cartera te pertenecen.',
-    'guest.about': 'Descubre cómo funciona',
-    'guest.dismiss': 'Ahora no',
-    'guest.cta': 'Crear una cuenta gratis'
-  }
-}
-
-/** A supported locale for any input, defaulting to English. */
+/** Normalise a language tag to the closest supported locale. */
 export function resolveLocale (value) {
-  const code = String(value || '').trim().toLowerCase()
-  return code.startsWith('es') ? 'es' : 'en'
+  const tag = String(value || '').trim().toLowerCase().replace(/_/g, '-')
+  if (!tag) return 'en'
+  if (UNSIMPLIFIED_CHINESE.has(tag) || tag.startsWith('zh-hant') || tag.startsWith('zh-tw') ||
+    tag.startsWith('zh-hk') || tag.startsWith('zh-mo')) return 'en'
+  const exact = LOCALE_ALIASES[tag]
+  if (exact) return exact
+  const base = tag.split('-')[0]
+  return LOCALE_ALIASES[base] || 'en'
 }
 
 function detectLocale () {
@@ -73,8 +104,39 @@ function detectLocale () {
 
 export const locale = ref(detectLocale())
 
+/** The BCP 47 tag for the active interface locale. */
+export function localeTag (value = locale.value) {
+  return LOCALE_TAGS[resolveLocale(value)] || 'en'
+}
+
+/** Apply the active locale to the document for screen readers and hyphenation. */
+export function applyDocumentLang () {
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = localeTag()
+  document.documentElement.dir = 'ltr'
+}
+
+/** Load a locale dictionary on demand. Resolves to the locale that is ready. */
+export async function loadLocale (value) {
+  const next = resolveLocale(value)
+  if (MESSAGES[next]) return next
+  const loader = LOCALE_LOADERS[next]
+  if (!loader) return 'en'
+  if (!loading.has(next)) {
+    loading.set(next, loader()
+      .then((module) => {
+        MESSAGES[next] = module.default
+        catalogVersion.value += 1
+        return next
+      })
+      .catch(() => 'en')
+      .finally(() => loading.delete(next)))
+  }
+  return loading.get(next)
+}
+
 /** Persist and apply a locale. Unknown values fall back to English. */
-export function setLocale (value) {
+export async function setLocale (value) {
   const next = resolveLocale(value)
   locale.value = next
   try {
@@ -82,14 +144,78 @@ export function setLocale (value) {
   } catch {
     // The in-memory locale still applies for this page.
   }
+  applyDocumentLang()
+  await loadLocale(next)
   return next
 }
 
-/** Translate a key, with `{name}` interpolation and English fallback. */
-export function t (key, params = {}) {
-  const dictionary = MESSAGES[locale.value] || MESSAGES.en
-  const template = dictionary[key] ?? MESSAGES.en[key] ?? key
+const pluralRules = new Map()
+
+function pluralCategory (count) {
+  const tag = localeTag()
+  if (!pluralRules.has(tag)) pluralRules.set(tag, new Intl.PluralRules(tag))
+  return pluralRules.get(tag).select(Number(count))
+}
+
+function interpolate (template, params) {
   return String(template).replace(/\{(\w+)\}/g, (_, name) => (
     params[name] === undefined ? '' : String(params[name])
   ))
+}
+
+/** Translate a key, with plural selection and `{name}` interpolation. */
+export function t (key, params = {}) {
+  params = params || {}
+  // Track dictionary loads so a locale switch re-renders once its chunk lands.
+  void catalogVersion.value
+  const dictionary = MESSAGES[locale.value] || MESSAGES.en
+  let template = dictionary[key]
+  if (template === undefined) template = MESSAGES.en[key]
+  if (template === undefined) return key
+
+  if (template && typeof template === 'object') {
+    const category = params.count === undefined ? 'other' : pluralCategory(params.count)
+    template = template[category] ?? template.other ?? template.one ?? key
+  }
+
+  return interpolate(template, params)
+}
+
+/** Locale-aware number formatting, with an English fallback for invalid input. */
+export function formatNumber (value, options = {}) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return String(value ?? '')
+  return new Intl.NumberFormat(localeTag(), options).format(number)
+}
+
+/** Locale-aware date formatting. */
+export function formatDate (value, options = {}) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(localeTag(), options).format(date)
+}
+
+const RELATIVE_UNITS = [
+  ['year', 365 * 24 * 60 * 60],
+  ['month', 30 * 24 * 60 * 60],
+  ['week', 7 * 24 * 60 * 60],
+  ['day', 24 * 60 * 60],
+  ['hour', 60 * 60],
+  ['minute', 60],
+  ['second', 1]
+]
+
+/** Locale-aware relative time such as "3 minutes ago". */
+export function formatRelativeTime (value, options = {}) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const now = options.now === undefined ? Date.now() : new Date(options.now).getTime()
+  const seconds = (date.getTime() - now) / 1000
+  const [unit, size] = RELATIVE_UNITS.find(([, unitSeconds]) => Math.abs(seconds) >= unitSeconds) ||
+    RELATIVE_UNITS[RELATIVE_UNITS.length - 1]
+  const formatter = new Intl.RelativeTimeFormat(localeTag(), {
+    numeric: options.numeric || 'auto',
+    style: options.style || 'long'
+  })
+  return formatter.format(Math.round(seconds / size), unit)
 }

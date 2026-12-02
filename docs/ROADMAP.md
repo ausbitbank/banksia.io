@@ -436,7 +436,13 @@ principles that constrain it. Delivered work and its verification records live i
   bridge comment reputation scaling, and command-palette focus before the
   opening transition ends. No authority or signing path changed. See
   [`docs/workstreams/W175-local-fix-integration.md`](workstreams/W175-local-fix-integration.md).
-- The next free workstream number is **W176**. **W90** remains the separate
+- W176 expands the i18n spike into a real interface layer: sixteen locales,
+  translated site chrome, settings, command palette and shared UI, plural rules
+  through `Intl.PluralRules`, and locale-aware number/date/relative-time
+  formatting. Posts stay in their author's language and the command catalog
+  keeps English search aliases. See
+  [`docs/workstreams/W176-i18n-expansion.md`](workstreams/W176-i18n-expansion.md).
+- The next free workstream number is **W177**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

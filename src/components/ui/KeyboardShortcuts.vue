@@ -3,10 +3,10 @@
     <q-card class="shortcuts-card">
       <q-card-section class="shortcuts-card__head">
         <div>
-          <div class="home-eyebrow">Keyboard</div>
-          <h2 id="shortcut-dialog-title" class="home-panel__title">Keyboard shortcuts</h2>
+          <div class="home-eyebrow">{{ t('shortcuts.eyebrow') }}</div>
+          <h2 id="shortcut-dialog-title" class="home-panel__title">{{ t('shortcuts.title') }}</h2>
         </div>
-        <q-btn flat round dense icon="close" aria-label="Close keyboard shortcuts" title="Close" @click="open = false" />
+        <q-btn flat round dense icon="close" :aria-label="t('shortcuts.close')" :title="t('shortcuts.closeTitle')" @click="open = false" />
       </q-card-section>
       <q-separator />
       <div class="shortcuts-grid">
@@ -16,17 +16,17 @@
         </div>
       </div>
       <q-card-section class="home-panel__footer">
-        <span>Shortcuts are ignored while typing in a field.</span>
-        <span>Press ? to reopen this list</span>
+        <span>{{ t('shortcuts.footerTyping') }}</span>
+        <span>{{ t('shortcuts.footerReopen') }}</span>
       </q-card-section>
     </q-card>
   </q-dialog>
 
   <transition name="shortcut-hint">
     <div v-if="pendingG" class="shortcut-hint" aria-hidden="true">
-      <span class="shortcut-hint__lead"><kbd>g</kbd> then…</span>
+      <span class="shortcut-hint__lead"><kbd>g</kbd> {{ t('shortcuts.hintLead') }}</span>
       <span v-for="target in goTargets" :key="target.key" class="shortcut-hint__item">
-        <kbd>{{ target.key }}</kbd> {{ target.label }}
+        <kbd>{{ target.key }}</kbd> {{ goLabel(target) }}
       </span>
     </div>
   </transition>
@@ -39,17 +39,18 @@ import {
   hasOpenDialog,
   isEditableTarget
 } from 'src/config/keyboard'
+import { t } from 'src/i18n'
 
 const BASE_SHORTCUTS = [
-  { keys: 'Ctrl / ⌘ K', label: 'Open search and jump' },
-  { keys: '/', label: 'Open search and jump' },
-  { keys: 'f', label: 'Open the full search page' },
-  { keys: 'j / k', label: 'Focus the next / previous post in a feed' },
-  { keys: 'Ctrl / ⌘ S', label: 'Save the current draft' },
-  { keys: 'Ctrl / ⌘ ↵', label: 'Queue a post for signing' },
-  { keys: 'Ctrl / ⌘ B', label: 'Bold (in the composer)' },
-  { keys: 'Ctrl / ⌘ I', label: 'Italic (in the composer)' },
-  { keys: 'Ctrl / ⌘ K', label: 'Insert a link (in the composer)' }
+  { keys: 'Ctrl / ⌘ K', key: 'shortcuts.openSearch' },
+  { keys: '/', key: 'shortcuts.openSearch' },
+  { keys: 'f', key: 'shortcuts.openFullSearch' },
+  { keys: 'j / k', key: 'shortcuts.focusPost' },
+  { keys: 'Ctrl / ⌘ S', key: 'shortcuts.saveDraft' },
+  { keys: 'Ctrl / ⌘ ↵', key: 'shortcuts.queuePost' },
+  { keys: 'Ctrl / ⌘ B', key: 'shortcuts.bold' },
+  { keys: 'Ctrl / ⌘ I', key: 'shortcuts.italic' },
+  { keys: 'Ctrl / ⌘ K', key: 'shortcuts.insertLink' }
 ]
 
 export default {
@@ -67,12 +68,12 @@ export default {
     },
     shortcuts () {
       return [
-        ...BASE_SHORTCUTS,
+        ...BASE_SHORTCUTS.map(shortcut => ({ keys: shortcut.keys, label: t(shortcut.key) })),
         ...this.goTargets.map(target => ({
           keys: 'g then ' + target.key,
-          label: 'Go to ' + target.label
+          label: t('shortcuts.goTo', { target: this.goLabel(target) })
         })),
-        { keys: '?', label: 'Show this shortcut list' }
+        { keys: '?', label: t('shortcuts.showList') }
       ]
     }
   },
@@ -86,6 +87,14 @@ export default {
     if (this.goHintTimer) clearTimeout(this.goHintTimer)
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
+    goLabel (target) {
+      const key = 'shortcuts.go.' + target.key
+      const translated = this.t(key)
+      return translated === key ? target.label : translated
+    },
     openShortcuts () {
       this.open = true
     },

@@ -60,12 +60,12 @@ describe('GuestWelcome', () => {
     expect(wrapper.find('.guest-welcome').exists()).toBe(false)
   })
 
-  it('renders the Spanish copy and language tag when Spanish is selected', () => {
-    setLocale('es')
+  it('renders the Spanish copy and language tag when Spanish is selected', async () => {
+    await setLocale('es')
     const { wrapper } = makeWrapper()
     expect(wrapper.get('.guest-welcome').attributes('lang')).toBe('es')
-    expect(wrapper.get('.guest-welcome__title').text()).toBe('¿Nuevo en Hive?')
-    expect(wrapper.get('a[href="/about"]').text()).toBe('Descubre cómo funciona')
+    expect(wrapper.get('.guest-welcome__title').text()).toBe('¿Eres nuevo en Hive?')
+    expect(wrapper.get('a[href="/about"]').text()).toBe('Ver cómo funciona')
     expect(wrapper.get('a[href="/join"]').text()).toBe('Crear una cuenta gratis')
     expect(wrapper.get('.guest-welcome__dismiss').text()).toBe('Ahora no')
   })
