@@ -426,7 +426,17 @@ principles that constrain it. Delivered work and its verification records live i
   and the header keycap adapts to the platform modifier. No authority or
   signing path changed. See
   [`docs/workstreams/W173-keyboard-browsing.md`](workstreams/W173-keyboard-browsing.md).
-- The next free workstream number is **W174**. **W90** remains the separate
+- W174 rebuilds the tip flow as a focused modal: recipient identity, HBD/HIVE/
+  Lightning rails, presets, custom amounts, balance and Max, an optional
+  encrypted memo, inline Lightning invoices through a reusable receive form, and
+  a queued-for-signing state. Existing receive and Zap surfaces keep working.
+  See [`docs/workstreams/W174-tip-dialog-rebuild.md`](workstreams/W174-tip-dialog-rebuild.md).
+- W175 integrates four local fixes: plain-language `custom_json` queue labels,
+  phishing defanging for encoded and lookalike `hive.blog` references, correct
+  bridge comment reputation scaling, and command-palette focus before the
+  opening transition ends. No authority or signing path changed. See
+  [`docs/workstreams/W175-local-fix-integration.md`](workstreams/W175-local-fix-integration.md).
+- The next free workstream number is **W176**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

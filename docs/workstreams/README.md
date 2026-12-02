@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free workstream number is **W174**. **W90** remains the separate
+The next free workstream number is **W176**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -237,3 +237,5 @@ service.
 | [W171-i18n-spike](W171-i18n-spike.md) | Scoped English/Spanish home onboarding, locale persistence and translated-region language tags |
 | [W172-docs-accuracy](W172-docs-accuracy.md) | Documentation accuracy: counts, routes, CORS and Vault limits |
 | [W173-keyboard-browsing](W173-keyboard-browsing.md) | Route focus and announcements, j/k feeds, expanded g map and shortcut discovery |
+| [W174-tip-dialog-rebuild](W174-tip-dialog-rebuild.md) | Recipient, amount, memo, encryption and inline Lightning invoice tip modal |
+| [W175-local-fix-integration](W175-local-fix-integration.md) | custom_json queue labels, phishing defanging, comment reputation and palette focus |
