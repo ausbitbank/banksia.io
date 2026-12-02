@@ -79,14 +79,21 @@ export function countDiscussion (discussion, rootKey) {
 }
 
 /**
- * Convert a raw Hive reputation value into the displayed score (PeakD/Hive
- * style). Raw values returned by content objects are scaled by 1e9.
+ * Convert a Hive reputation value into the displayed score (PeakD/Hive
+ * style).
+ *
+ * Condenser content returns the raw chain value (scaled by 1e9), while
+ * `bridge.get_discussion` returns the already-scaled display score (e.g.
+ * 73.44). Both reach the UI, so values below the raw scale are treated as
+ * display scores instead of applying the log a second time.
  */
 export function formatReputation (raw) {
   const value = Number(raw) || 0
   if (!value) return '25'
 
-  const score = Math.log10(Math.abs(value) / 1e9) * 9 + 25
+  const score = Math.abs(value) < 1e9
+    ? value
+    : Math.log10(Math.abs(value) / 1e9) * 9 + 25
   if (!Number.isFinite(score)) return '25'
 
   const rounded = Math.round(score)

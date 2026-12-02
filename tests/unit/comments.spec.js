@@ -97,6 +97,11 @@ describe('comment helpers', () => {
 
   it('formats reputation like PeakD and exposes sort options', () => {
     expect(formatReputation(295634214098804)).toBe('74')
+    // bridge.get_discussion already returns the display score (e.g. 40.47),
+    // so it must not be log-scaled a second time into the 25 floor.
+    expect(formatReputation(40.47)).toBe('40')
+    expect(formatReputation(74.26)).toBe('74')
+    expect(formatReputation(-2.4)).toBe('-2')
     expect(formatReputation(0)).toBe('25')
     expect(formatReputation(undefined)).toBe('25')
     expect(COMMENT_SORT_OPTIONS.map(option => option.value)).toEqual(['best', 'new', 'old', 'replies'])
