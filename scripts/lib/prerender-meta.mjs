@@ -35,6 +35,7 @@ export const PRERENDER_ROUTES = [
   '/search',
   '/domains',
   '/lightning',
+  '/wrapped',
   '/appearance',
   '/themes',
   '/accounts',

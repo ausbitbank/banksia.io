@@ -72,6 +72,18 @@ grep -Eq 'location = /settings/recovery[[:space:]]*\{' "$CONF" || {
   echo "error: $CONF is missing the /settings/recovery alias" >&2
   exit 1
 }
+grep -Fq 'location = /wrapped' "$CONF" || {
+  echo "error: $CONF is missing the /wrapped location" >&2
+  exit 1
+}
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/wrapped/(?<year>[0-9]{4})$"' "$CONF" || {
+  echo "error: $CONF is missing the /@account/wrapped/year location" >&2
+  exit 1
+}
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/vibe$"' "$CONF" || {
+  echo "error: $CONF is missing the /@account/vibe location" >&2
+  exit 1
+}
 grep -Fq 'if ($uri ~ "^(.+?)/+$")' "$CONF" || {
   echo "error: vhost is missing the normalized \$uri trailing-slash rule" >&2
   exit 1
