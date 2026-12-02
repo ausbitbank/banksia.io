@@ -116,8 +116,6 @@
           </q-card-section>
         </q-card>
 
-        <vibe-card-studio :account="account" :theme="theme" compact />
-
         <q-card
           v-if="vaultOffering"
           flat
@@ -854,7 +852,6 @@ import { formatReputation } from 'src/services/comments'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
-import VibeCardStudio from 'components/profile/VibeCardStudio.vue'
 import { wrappedSeasonYear } from 'src/services/wrapped'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 export default {
@@ -876,8 +873,7 @@ export default {
     withdrawRoutes,
     ShareMenu,
     ProfileSkin,
-    ProfileShelf,
-    VibeCardStudio
+    ProfileShelf
   },
   data () {
     return {
