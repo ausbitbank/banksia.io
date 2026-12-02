@@ -234,4 +234,5 @@ service.
 | [W168-seo-social-correctness](W168-seo-social-correctness.md) | Conservative apex/blog canonical policy, metadata parity, sitemap and structured data |
 | [W169-shop-membership-recovery](W169-shop-membership-recovery.md) | Shop/membership empty states, order and subscription recovery, seller and fee clarity |
 | [W170-blog-media-css-guardrails](W170-blog-media-css-guardrails.md) | Direct blog-body image resizing, portfolio lightbox delivery and custom-CSS contrast warnings |
+| [W171-i18n-spike](W171-i18n-spike.md) | Scoped English/Spanish home onboarding, locale persistence and translated-region language tags |
 | [W172-docs-accuracy](W172-docs-accuracy.md) | Documentation accuracy: counts, routes, CORS and Vault limits |

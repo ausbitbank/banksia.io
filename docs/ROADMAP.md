@@ -413,6 +413,13 @@ principles that constrain it. Delivered work and its verification records live i
   below WCAG AA, including a manual-check note for variable/image/gradient
   pairs. Deployed on 2026-12-02 at `20261202T121548Z-3bba029df30e`. See
   [`docs/workstreams/W170-blog-media-css-guardrails.md`](workstreams/W170-blog-media-css-guardrails.md).
+- W171 is a scoped i18n spike: English and Spanish for the home header, quick
+  links and guest onboarding, with browser-language detection, a persisted
+  **Interface language** choice in Settings, English fallback and `lang="es"` on
+  the translated regions. Dashboard labels, posts and the rest of the app stay
+  in their own language; RTL, pluralisation and locale-aware metadata remain
+  follow-up. See
+  [`docs/workstreams/W171-i18n-spike.md`](workstreams/W171-i18n-spike.md).
 - The next free workstream number is **W173**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

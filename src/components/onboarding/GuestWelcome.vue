@@ -1,27 +1,29 @@
 <template>
-  <section v-if="visible" class="guest-welcome" aria-labelledby="guest-welcome-title">
+  <section v-if="visible" class="guest-welcome" :lang="lang" aria-labelledby="guest-welcome-title">
     <div class="guest-welcome__icon" aria-hidden="true">
       <q-icon name="person_add" size="20px" />
     </div>
     <div class="guest-welcome__text">
-      <h2 id="guest-welcome-title" class="guest-welcome__title">New to Hive?</h2>
+      <h2 id="guest-welcome-title" class="guest-welcome__title">{{ translate('guest.title') }}</h2>
       <p class="guest-welcome__body">
-        Hive is a social blockchain where your posts, followers and wallet belong
-        to you. <router-link to="/about">See how it works</router-link>.
+        {{ translate('guest.body') }}
+        <router-link to="/about">{{ translate('guest.about') }}</router-link>.
       </p>
     </div>
     <div class="guest-welcome__actions">
       <button type="button" class="guest-welcome__dismiss" @click="dismiss">
-        Not now
+        {{ translate('guest.dismiss') }}
       </button>
       <router-link to="/join" class="guest-welcome__cta">
-        Create a free account
+        {{ translate('guest.cta') }}
       </router-link>
     </div>
   </section>
 </template>
 
 <script>
+import { locale, t } from 'src/i18n'
+
 const DISMISS_KEY = 'banksia_guest_welcome_v1'
 
 export default {
@@ -36,12 +38,18 @@ export default {
   computed: {
     visible () {
       return !this.hidden && !this.signedIn && !this.dismissed
+    },
+    lang () {
+      return locale.value
     }
   },
   created () {
     this.dismissed = this.readDismissed()
   },
   methods: {
+    translate (key) {
+      return t(key)
+    },
     readDismissed () {
       try {
         return this.$q.localStorage.getItem(DISMISS_KEY) === true

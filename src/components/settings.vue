@@ -29,6 +29,21 @@
             aria-label="Site theme"
             @update:model-value="$appearance.setTheme($event)"
           />
+          <q-select
+            :model-value="currentLocale"
+            :options="languageOptions"
+            emit-value
+            map-options
+            dense
+            outlined
+            label="Interface language"
+            aria-label="Interface language"
+            @update:model-value="changeLocale"
+          />
+          <p class="settings-section__hint">
+            Only the home explainer and quick links are translated in this preview.
+            Posts stay in their own language.
+          </p>
           <q-btn
             outline
             no-caps
@@ -598,6 +613,7 @@ import {
   setRememberingAccounts
 } from 'src/services/savedLogins'
 import SmartLockDeviceCard from 'components/settings/SmartLockDeviceCard.vue'
+import { locale, setLocale, SUPPORTED_LOCALES } from 'src/i18n'
 
 function weightToPercent (weight) {
   const value = Number(weight)
@@ -627,6 +643,7 @@ export default {
       smartlockSessionMinutes: Number(this.$hiveStore.user.settings.smartlockSessionMinutes) || 15,
       rememberAccounts: isRememberingAccounts(),
       themeSelectOptions: themeOptions(),
+      languageOptions: SUPPORTED_LOCALES,
       smartlockTimeoutOptions: [
         { label: '5 minutes', value: 5 },
         { label: '15 minutes', value: 15 },
@@ -636,6 +653,9 @@ export default {
     }
   },
   computed: {
+    currentLocale () {
+      return locale.value
+    },
     voteColor () {
       if (this.voteWeightPost > 0) return 'green'
       if (this.voteWeightPost < 0) return 'red'
@@ -660,6 +680,9 @@ export default {
     }
   },
   methods: {
+    changeLocale (value) {
+      setLocale(value)
+    },
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },

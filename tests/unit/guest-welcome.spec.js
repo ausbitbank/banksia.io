@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { Quasar } from 'quasar'
 import GuestWelcome from '../../src/components/onboarding/GuestWelcome.vue'
+import { setLocale } from '../../src/i18n'
+
+afterEach(() => setLocale('en'))
 
 function makeWrapper ({ signedIn = false, hidden = false, dismissed = false } = {}) {
   const storageSet = vi.fn()
@@ -55,5 +58,15 @@ describe('GuestWelcome', () => {
     const { wrapper } = makeWrapper({ dismissed: true })
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.guest-welcome').exists()).toBe(false)
+  })
+
+  it('renders the Spanish copy and language tag when Spanish is selected', () => {
+    setLocale('es')
+    const { wrapper } = makeWrapper()
+    expect(wrapper.get('.guest-welcome').attributes('lang')).toBe('es')
+    expect(wrapper.get('.guest-welcome__title').text()).toBe('¿Nuevo en Hive?')
+    expect(wrapper.get('a[href="/about"]').text()).toBe('Descubre cómo funciona')
+    expect(wrapper.get('a[href="/join"]').text()).toBe('Crear una cuenta gratis')
+    expect(wrapper.get('.guest-welcome__dismiss').text()).toBe('Ahora no')
   })
 })

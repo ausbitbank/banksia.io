@@ -2,38 +2,38 @@
   <q-page class="home-page">
     <div class="home-shell">
       <header class="home-head">
-        <div class="home-head__text">
+        <div class="home-head__text" :lang="lang">
           <div class="home-head__eyebrow">
             <span class="home-live-dot is-live" aria-hidden="true"></span>
-            Hive network dashboard
+            {{ translate('home.eyebrow') }}
           </div>
-          <h1 class="home-head__title">Hive at a glance</h1>
+          <h1 class="home-head__title">{{ translate('home.title') }}</h1>
           <p class="home-head__tagline">
-            Live blocks, markets, governance and community posts — read straight from the Hive blockchain.
+            {{ translate('home.tagline') }}
           </p>
         </div>
 
-        <nav class="home-links" aria-label="Quick links">
+        <nav class="home-links" :lang="lang" aria-label="Quick links">
           <router-link class="home-link" to="/created">
-            <q-icon name="explore" size="16px" aria-hidden="true" /> Browse posts
+            <q-icon name="explore" size="16px" aria-hidden="true" /> {{ translate('home.links.browse') }}
           </router-link>
           <router-link class="home-link" to="/blogs">
-            <q-icon name="rss_feed" size="16px" aria-hidden="true" /> Blogs
+            <q-icon name="rss_feed" size="16px" aria-hidden="true" /> {{ translate('home.links.blogs') }}
           </router-link>
           <router-link class="home-link" to="/shorts">
-            <q-icon name="bolt" size="16px" aria-hidden="true" /> Short posts
+            <q-icon name="bolt" size="16px" aria-hidden="true" /> {{ translate('home.links.shorts') }}
           </router-link>
           <router-link class="home-link" to="/blocks">
-            <q-icon name="view_agenda" size="16px" aria-hidden="true" /> Blocks
+            <q-icon name="view_agenda" size="16px" aria-hidden="true" /> {{ translate('home.links.blocks') }}
           </router-link>
           <router-link class="home-link" to="/witnesses">
-            <q-icon name="how_to_vote" size="16px" aria-hidden="true" /> Witnesses
+            <q-icon name="how_to_vote" size="16px" aria-hidden="true" /> {{ translate('home.links.witnesses') }}
           </router-link>
           <router-link class="home-link" to="/markets">
-            <q-icon name="show_chart" size="16px" aria-hidden="true" /> Markets
+            <q-icon name="show_chart" size="16px" aria-hidden="true" /> {{ translate('home.links.markets') }}
           </router-link>
           <router-link class="home-link" to="/proposals">
-            <q-icon name="account_balance" size="16px" aria-hidden="true" /> Proposals
+            <q-icon name="account_balance" size="16px" aria-hidden="true" /> {{ translate('home.links.proposals') }}
           </router-link>
           <button
             v-if="!editing"
@@ -42,7 +42,7 @@
             @click="startEditing"
           >
             <q-icon name="dashboard_customize" size="16px" aria-hidden="true" />
-            Customise
+            {{ translate('home.links.customise') }}
           </button>
         </nav>
       </header>
@@ -245,6 +245,7 @@ import {
   updateWidgetSettings
 } from 'src/services/dashboardEditing'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { locale, t } from 'src/i18n'
 import { pruneSnapshots } from 'src/services/snapshots'
 
 export default {
@@ -266,6 +267,9 @@ export default {
     }
   },
   computed: {
+    lang () {
+      return locale.value
+    },
     widgets () {
       return this.$hiveStore.dashboard.widgets
     },
@@ -330,6 +334,9 @@ export default {
     }
   },
   methods: {
+    translate (key) {
+      return t(key)
+    },
     startEditing () {
       this.draftBase = draftWidgets(this.widgets)
       this.draft = draftWidgets(this.widgets)

@@ -371,8 +371,8 @@ REMOTE=staging ./scripts/deploy.sh
 
 Unit tests live in `tests/unit/`; the Playwright suite lives in `e2e/` and runs
 against a built production bundle served by `scripts/serve-dist.mjs`. The repo
-currently has 3,078 unit tests across 327 files, 211 fast functional Chromium
-checks and 301 checks in the full Chromium release gate.
+currently has 3,082 unit tests across 328 files, 212 fast functional Chromium
+checks and 302 checks in the full Chromium release gate.
 
 ```bash
 bun run test:affected   # changed files only, slow coverage excluded
