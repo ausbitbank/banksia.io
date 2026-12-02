@@ -57,7 +57,17 @@ measurement noise and +0.6 KB. All budgets pass unchanged.
 
 ## Deployment
 
-Pending. Fill in the live build id, backup and rollback command after deploy.
+- Committed as `e4db6c0` (`feat(home): explain Hive to first-time guests`) and
+  pushed to `origin/master`.
+- Live build: **`20261202T101033Z-e4db6c0573e4`** at <https://banksia.io>.
+- Deploy backup:
+  `hurgenburgen:~/banksia-backups/banksia.io-20261202T101013Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T101013Z.tar.gz`.
+- Live smoke at 1440, 390 and 320px: the callout is visible for a guest with
+  both links, one `h1`, no horizontal overflow, 44px actions and no console
+  errors; axe is clean at 1440px; **Not now** hides it and a reload keeps it
+  hidden. The live build id matches the pushed commit.
 
 ## Remaining
 
