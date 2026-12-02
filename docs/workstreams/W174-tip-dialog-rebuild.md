@@ -57,4 +57,4 @@ one group instead of pinning the rails to the right edge with
 
 `e2e/pos.spec.js` now covers the post tip Lightning rail instead of the removed
 Zap button. `e2e/pos.spec.js` and `e2e/tip.spec.js` pass, and the post page is
-still axe-clean.
+still axe-clean. Deployed on 2026-12-02 at `20261202T132130Z-2fd9a05e5d26`.
