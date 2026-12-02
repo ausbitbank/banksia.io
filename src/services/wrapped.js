@@ -5,8 +5,8 @@
 // its posts for the year and a filtered slice of account history, then builds
 // the summary in the browser.
 //
-// The shaping functions are pure so the year window, reply counts, sats
-// accounting and HP maths can be tested without a node or a DOM.
+// The shaping functions are pure so the year window, reply counts,
+// most-discussed post and HP maths can be tested without a node or a DOM.
 
 import { collectAccountHistory } from './accountHistory'
 import {
@@ -16,7 +16,6 @@ import {
   fetchGlobalProps
 } from './chainData'
 import { makeBitMaskFilter, operations } from './hiveOperations'
-import { parseKeepsatsCustomJson } from './keepsats'
 import {
   postCommentCount,
   postDisplayTitle,
@@ -37,7 +36,6 @@ export const WRAPPED_HISTORY_PAGE_SIZE = 1000
 // page window.
 export const WRAPPED_HISTORY_OPERATIONS = Object.freeze([
   operations.comment,
-  operations.custom_json,
   operations.author_reward,
   operations.curation_reward,
   operations.comment_benefactor_reward,
@@ -201,27 +199,6 @@ function controversyFor (post) {
   }
 }
 
-function satsSummary (history, accountName, window) {
-  let tipped = 0
-  let received = 0
-  for (const entry of Array.isArray(history) ? history : []) {
-    const op = historyOperation(entry)
-    if (!op || op.type !== 'custom_json' || !inWindow(op.timestamp, window)) continue
-    const transfer = parseKeepsatsCustomJson(op.data)
-    if (!transfer || transfer.notification) continue
-    const sats = Number(transfer.sats)
-    if (!Number.isFinite(sats) || sats <= 0) continue
-    const from = String(transfer.from || '').toLowerCase()
-    const to = String(transfer.to || '').toLowerCase()
-    if (from === accountName && to !== accountName) tipped += sats
-    else if (to === accountName && from !== accountName) received += sats
-  }
-  return {
-    tipped: Math.round(tipped),
-    received: Math.round(received)
-  }
-}
-
 function hpSummary (history, globalProps, window) {
   let authorHp = 0
   let curationHp = 0
@@ -310,8 +287,19 @@ export function buildWrappedSummary ({
       }
     : null
 
+  // The conversation magnet: most comments on a single post, with payout and
+  // recency as tie-breakers. Posts with no comments are not a "most discussed"
+  // result, so they collapse to null and the UI can say so plainly.
+  const discussed = yearPosts
+    .map(post => postReference(post))
+    .filter(ref => ref.comments > 0)
+    .sort((a, b) => (
+      b.comments - a.comments ||
+      b.payoutHbd - a.payoutHbd ||
+      wrappedTimestamp(b.created) - wrappedTimestamp(a.created)
+    ))[0] || null
+
   const replies = replySummary(history, accountName, window)
-  const sats = satsSummary(history, accountName, window)
   const hp = hpSummary(history, globalProps, window)
   const tags = topTagsFor(yearPosts)
 
@@ -327,15 +315,14 @@ export function buildWrappedSummary ({
     },
     tags,
     replies,
+    discussed,
     controversial: controversialRef,
-    sats,
     hp,
     historyTruncated: Boolean(historyTruncated),
     hasData: Boolean(
       yearPosts.length ||
       replies.count ||
-      sats.tipped ||
-      sats.received ||
+      discussed ||
       hp.grown ||
       tags.length
     )

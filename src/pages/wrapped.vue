@@ -108,13 +108,22 @@
             <p v-else class="wrapped-card__empty">No replies found this year.</p>
           </section>
 
-          <section class="wrapped-card" aria-labelledby="wrapped-sats-title">
-            <div class="wrapped-card__eyebrow"><q-icon name="bolt" size="14px" aria-hidden="true" /> Sats tipped</div>
-            <h2 id="wrapped-sats-title" class="wrapped-card__title">Lightning value sent</h2>
-            <strong class="wrapped-big-value">{{ satsTippedLabel }}</strong>
-            <p class="wrapped-card__detail">
-              {{ satsReceivedLabel }} received from other accounts.
-              Read from v4vapp transfer history.
+          <section class="wrapped-card" aria-labelledby="wrapped-discussed-title">
+            <div class="wrapped-card__eyebrow"><q-icon name="forum" size="14px" aria-hidden="true" /> Most-discussed post</div>
+            <h2 id="wrapped-discussed-title" class="wrapped-card__title">
+              <router-link v-if="discussed" :to="postLink(discussed)" class="wrapped-list__link">
+                {{ discussed.title }}
+              </router-link>
+              <span v-else>No discussion yet</span>
+            </h2>
+            <template v-if="discussed">
+              <strong class="wrapped-big-value">{{ discussedLabel }}</strong>
+              <p class="wrapped-card__detail">
+                {{ payoutLabel(discussed.payoutHbd) }} payout · {{ dateLabel(discussed.created) }}
+              </p>
+            </template>
+            <p v-else class="wrapped-card__detail">
+              No replies this year. The comment section is still waiting.
             </p>
           </section>
 
@@ -181,7 +190,6 @@
 <script>
 import moment from 'src/utils/time'
 import { BASE_URL, setPageMeta } from 'src/utils/pageMeta'
-import { formatSats } from 'src/services/lightning'
 import { fetchWrappedSummary, normalizeWrappedYear, wrappedSeasonYear } from 'src/services/wrapped'
 import { buildWrappedCardModel, drawWrappedCard, renderWrappedCardBlob } from 'src/services/wrappedCard'
 import ShareCardActions from 'components/share/ShareCardActions.vue'
@@ -231,15 +239,16 @@ export default {
       return [
         { label: 'Posts', value: String(this.summary.posts.count), detail: this.summary.posts.top ? this.summary.posts.top.title : '' },
         { label: 'Replies', value: String(this.summary.replies.count), detail: this.summary.replies.top ? 'mostly to @' + this.summary.replies.top.account : '' },
-        { label: 'Sats tipped', value: this.satsTippedLabel, detail: this.summary.sats.received ? this.satsReceivedLabel + ' received' : '' },
+        { label: 'Most discussed', value: this.discussedLabel, detail: this.discussed ? this.discussed.title : '' },
         { label: 'HP grown', value: this.hpGrownLabel, detail: 'from rewards and power-ups' }
       ]
     },
-    satsTippedLabel () {
-      return formatSats(this.summary?.sats?.tipped || 0)
+    discussed () {
+      return this.summary?.discussed || null
     },
-    satsReceivedLabel () {
-      return formatSats(this.summary?.sats?.received || 0)
+    discussedLabel () {
+      const comments = this.discussed?.comments || 0
+      return comments ? comments + (comments === 1 ? ' reply' : ' replies') : 'No replies yet'
     },
     hpGrownLabel () {
       return signedHp(this.summary?.hp?.grown || 0)
@@ -263,7 +272,7 @@ export default {
       const tags = this.topTags.slice(0, 2).map(tag => '#' + tag.tag).join(' ')
       const bits = [this.summary.posts.count + ' posts']
       if (tags) bits.push(tags)
-      bits.push(this.satsTippedLabel + ' tipped')
+      if (this.discussed) bits.push(this.discussed.comments + ' replies on one post')
       bits.push(this.hpGrownLabel + ' grown')
       return 'My ' + this.year + ' on Hive: ' + bits.join(' · ') + '.'
     },
@@ -276,7 +285,7 @@ export default {
     canvasLabel () {
       if (!this.summary) return 'Hive Wrapped card'
       return 'Hive Wrapped ' + this.year + ' for @' + this.summary.author + ': ' +
-        this.summary.posts.count + ' posts, ' + this.satsTippedLabel + ' tipped, ' +
+        this.summary.posts.count + ' posts, ' + this.discussedLabel + ' on the most-discussed post, ' +
         this.hpGrownLabel + ' grown.'
     }
   },
@@ -346,7 +355,7 @@ export default {
       const description = [
         summary.posts.count + ' posts in ' + summary.year,
         tags ? 'top tags ' + tags : '',
-        summary.sats.tipped ? formatSats(summary.sats.tipped) + ' tipped' : '',
+        summary.discussed ? summary.discussed.comments + ' replies on the most-discussed post' : '',
         summary.hp.grown ? signedHp(summary.hp.grown) + ' grown' : ''
       ].filter(Boolean).join(' · ')
       setPageMeta({
