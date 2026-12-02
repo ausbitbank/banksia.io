@@ -89,9 +89,14 @@ canonical and SPA all use it instead of a fourth copy of the filter.
 ## Verification
 
 - `bun run lint` — clean (ESLint, theme-token check, ARIA label check).
-- `bun run test` — 326 files, 3060 tests passed.
-- `bun run build` — succeeded. Build id
-  `20261202T102713Z-34de73426d47`.
+- `bun run test` — **326 files, 3063 tests passed**.
+- `bun run build` — succeeded. Combined build id
+  `20261202T104609Z-7fa8d51e8f17`.
+- `bun run test:e2e:full` — **297 passed, 0 failed, 0 flaky**.
+- `bun run perf` / `bun run perf:check` — the canonical policy adds about
+  2.3 KB to the post route. The post budget was refreshed from the measured
+  build with the repo's usual ~5 KB headroom (`routeJsKb` 390, `jsKb` 533) and
+  the dashboard was regenerated. All other budgets were unchanged.
 - `node scripts/prerender.mjs` — 40 metadata shells written, including the
   `__meta.html` SSI template. Inspected `search.html` (noindex, no canonical),
   `blocks.html` (self-canonical) and `index.html` (self-canonical).
@@ -110,6 +115,10 @@ canonical and SPA all use it instead of a fourth copy of the filter.
   subdomain and apex should probably defer to it. That needs the registry status
   inside the canonical decision and is deliberately not inferred from the
   chain's `customDomain` field.
+- `e2e/blog.spec.js` still hardcodes `http://alice.localhost:4173/` for the
+  blog-host checks, so a targeted run on `E2E_PORT` other than 4173 fails. The
+  full gate and default targeted runs pass; parameterise those host URLs in a
+  test-only follow-up.
 - Contributor posts visible in a curator's blog still have two URLs (apex and
   the curator's blog) because the apex has no single preferred blog. A future
   explicit "canonical blog" or cross-blog alternate policy would be needed.
