@@ -368,7 +368,13 @@ principles that constrain it. Delivered work and its verification records live i
   or moderation behaviour changed. Deployed on 2026-12-02 at
   `20261202T092212Z-8178ddf14beb`. See
   [`docs/workstreams/W165-blog-image-lcp.md`](workstreams/W165-blog-image-lcp.md).
-- The next free workstream number is **W166**. **W90** remains the separate
+- W166 adds a guest-only, dismissible Hive explainer above the home dashboard:
+  one sentence on what Hive is, a link to `/about`, a 44px **Create a free
+  account** link to `/join`, and a **Not now** choice stored locally. It is
+  hidden for signed-in visitors and while editing, adds no network request, and
+  leaves the home LCP and all performance budgets unchanged. See
+  [`docs/workstreams/W166-guest-onboarding.md`](workstreams/W166-guest-onboarding.md).
+- The next free workstream number is **W167**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

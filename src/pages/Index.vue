@@ -47,6 +47,8 @@
         </nav>
       </header>
 
+      <guest-welcome :signed-in="signedIn" :hidden="editing" />
+
       <dashboard-customise-bar
         v-if="editing"
         :changes="draftChanges"
@@ -223,6 +225,7 @@ import DashboardCustomiseBar from 'components/dashboard/DashboardCustomiseBar.vu
 import DashboardGrid from 'components/dashboard/DashboardGrid.vue'
 import DashboardSetupPrompt from 'components/dashboard/DashboardSetupPrompt.vue'
 import WidgetSettingsDialog from 'components/dashboard/WidgetSettingsDialog.vue'
+import GuestWelcome from 'components/onboarding/GuestWelcome.vue'
 import {
   LOGGED_IN_STARTER_LAYOUT,
   buildLayout,
@@ -246,7 +249,7 @@ import { pruneSnapshots } from 'src/services/snapshots'
 
 export default {
   name: 'Home',
-  components: { DashboardGrid, DashboardCustomiseBar, AddWidgetDrawer, DashboardSetupPrompt, WidgetSettingsDialog },
+  components: { DashboardGrid, DashboardCustomiseBar, AddWidgetDrawer, DashboardSetupPrompt, WidgetSettingsDialog, GuestWelcome },
   data () {
     return {
       // Edit mode works on a copy; Save applies it, Cancel throws it away.
