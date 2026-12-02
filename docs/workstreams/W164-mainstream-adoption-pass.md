@@ -1,7 +1,7 @@
 # W164 — Mainstream adoption pass
 
 Date: 2026-12-02
-Status: implemented and verified locally
+Status: implemented, deployed and live-smoked
 
 ## Goal
 
@@ -61,7 +61,8 @@ payment, authority, crypto or moderation behaviour changed.
 
 - `bun run lint` — clean (ESLint, theme tokens, ARIA labels).
 - `bun run test` — **3,018 tests across 322 files**, all passing.
-- `bun run build` — succeeded; build `20261202T040559Z-48a958533b67`.
+- `bun run build` — succeeded; the release gate ran on
+  `20261202T044237Z-c8c6fb09467b` with the search fix applied.
 - Local axe: `/about`, `/search`, `/accounts`, `/` and `/@ausbitbank/wallet`
   clean at 1440px and 390px with one `h1`; the full 38-check axe matrix passes.
 - Targeted E2E: 80 passed across resilience, search, core, browse, moderation,
@@ -73,12 +74,26 @@ payment, authority, crypto or moderation behaviour changed.
 - API-blocked crawl: account shows “Account unavailable”, wallet shows “Wallet
   unavailable”, market shows its retry notice; no infinite skeletons.
 - `bun run perf:check` — passed after the budget refresh; `bun run perf`
-  regenerated the dashboard.
+  regenerated the dashboard from the deployed commit.
 - 320px overflow remains clean.
+
+## Deployment
+
+- Committed as `c8c6fb0` (`feat(ux): make search, retries and sign-in clearer
+  for newcomers`) and `39af032` (`fix(search): treat a nonexistent Hive tag as
+  an empty feed`); both pushed to `origin/master`.
+- Deployed to `/var/www/banksia.io` on 2026-12-02. Live build
+  `20261202T045031Z-39af0329252b`.
+- Post-deploy smoke: `verify:deploy` passed; the version endpoint matches; the
+  header reads **Sign in**, the footer and drawer link **Join Hive**, the About
+  pattern loads, a pasted peakd link jumps to the post, a nonsense query shows
+  **No results** with an Explore tag suggestion, and `/`, `/about`, `/search`
+  and `/accounts` are axe-clean at 1440px and 390px.
+- Deploy backups: `~/banksia-backups/banksia.io-20261202T043653Z.tar.gz` and
+  `banksia.io-20261202T045012Z.tar.gz`.
 
 ## Remaining
 
-- Production deploy and live smoke run after the commit.
 - The new `/accounts` saved-account surface is covered for a11y and unit
   behaviour by the account/login work that landed in `cd14f91` and `d560447`;
   this pass did not change its logic.
