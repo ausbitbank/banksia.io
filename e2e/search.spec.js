@@ -180,6 +180,20 @@ test.describe('unified search and discovery', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('savedSearches'))).not.toContain('/search?q=hive')
   })
 
+  test('command palette captures the first keys typed after the shortcut', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.goto('/')
+    await waitForApp(page)
+    await expect(page.locator('.command-trigger')).toBeVisible({ timeout: 20000 })
+
+    await page.keyboard.press('Control+k')
+    // Regression: focus used to wait for the opening transition, so the first
+    // characters typed right after the shortcut were dropped.
+    await page.keyboard.type('hive', { delay: 0 })
+
+    await expect(page.locator('.command-palette input').first()).toHaveValue('hive')
+  })
+
   test('command palette deep-links to the full search page', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/')

@@ -631,11 +631,21 @@ export default {
       this.query = ''
       this.selectedIndex = 0
       this.open = true
-    },    onShow () {
-      this.$nextTick(() => {
-        this.$refs.queryInput?.focus()
-        this.scrollSelected()
-      })
+      // QDialog defers its autofocus until the opening transition ends, which
+      // drops any keys typed in the meantime. Focus as soon as the field is in
+      // the DOM so the palette is ready for input immediately. QInput#focus()
+      // also queues through Quasar's focus manager (blocked until the portal
+      // finishes opening), so target the native input directly.
+      this.$nextTick(() => this.focusQueryInput())
+    },
+    focusQueryInput () {
+      const input = this.$refs.queryInput?.nativeEl
+      if (input) input.focus({ preventScroll: true })
+      else this.$refs.queryInput?.focus()
+    },
+    onShow () {
+      this.focusQueryInput()
+      this.scrollSelected()
     },
     onGlobalKeydown (event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
