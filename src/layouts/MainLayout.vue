@@ -18,10 +18,18 @@
           </router-link>
         </q-toolbar-title>
         <div class="site-toolbar__actions">
-          <q-btn class="command-trigger gt-xs" flat no-caps aria-label="Search or jump to a Hive page" title="Search or jump to a Hive page" @click="openCommandPalette">
+          <q-btn
+            class="command-trigger gt-xs"
+            flat
+            no-caps
+            aria-label="Search or jump to a Hive page"
+            aria-keyshortcuts="Control+K Meta+K"
+            title="Search or jump to a Hive page"
+            @click="openCommandPalette"
+          >
             <q-icon name="search" size="18px" aria-hidden="true" />
             <span class="command-trigger__label">Search or jump to…</span>
-            <kbd class="command-trigger__kbd">Ctrl K</kbd>
+            <kbd class="command-trigger__kbd">{{ commandShortcutLabel }}</kbd>
           </q-btn>
           <q-btn class="lt-sm site-toolbar__icon" flat dense round icon="search" aria-label="Search or jump to a Hive page" title="Search or jump" @click="openCommandPalette" />
           <q-btn class="site-toolbar__icon site-toolbar__cta" flat dense no-caps icon="edit_note" aria-label="Write a post" title="Write a post" @click="openCompose"><span class="site-toolbar__cta-label gt-xs">Write</span></q-btn>
@@ -79,7 +87,17 @@
                 <q-item-label caption>Jump to any page</q-item-label>
               </q-item-section>
               <q-item-section side>
-                <kbd class="site-nav__kbd">Ctrl K</kbd>
+                <kbd class="site-nav__kbd">{{ commandShortcutLabel }}</kbd>
+              </q-item-section>
+            </q-item>
+            <q-item clickable class="site-nav__quick-item" @click="openShortcuts">
+              <q-item-section avatar><q-icon name="keyboard" /></q-item-section>
+              <q-item-section>
+                <q-item-label>Keyboard shortcuts</q-item-label>
+                <q-item-label caption>Navigate without a mouse</q-item-label>
+              </q-item-section>
+              <q-item-section side>
+                <kbd class="site-nav__kbd">?</kbd>
               </q-item-section>
             </q-item>
             <q-item v-if="!loggedInUser" clickable to="/join" class="site-nav__quick-item">
@@ -157,7 +175,7 @@
         <span class="site-nav__footer-tag">banksia.io · open source Hive explorer</span>
       </div>
     </q-drawer>
-    <q-page-container id="main-content" tabindex="-1">
+    <q-page-container id="main-content" data-route-focus tabindex="-1">
       <recovery-mode-banner v-if="loggedInUser !== null" />
       <account-welcome v-if="loggedInUser !== null" />
       <error-boundary :key="$route.path">
@@ -529,6 +547,7 @@ import BackToTop from 'components/ui/BackToTop.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import RecoveryModeBanner from 'components/ui/RecoveryModeBanner.vue'
+import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
 
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
@@ -589,6 +608,10 @@ export default {
       this.leftDrawerOpen = false
       this.settingsOpen = true
     },
+    openShortcuts () {
+      this.leftDrawerOpen = false
+      window.dispatchEvent(new CustomEvent('hive:open-shortcuts'))
+    },
     isActiveLink (link) {
       if (!link.to) return false
       if (link.to === '/') return this.$route.path === '/'
@@ -612,6 +635,9 @@ export default {
     }
   },
   computed: {
+    commandShortcutLabel () {
+      return primaryShortcutLabel('K')
+    },
     loggedInUser: {
       get () { return this.$hiveStore.user.username }
     },

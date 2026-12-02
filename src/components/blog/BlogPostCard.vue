@@ -23,7 +23,7 @@
       </div>
 
       <h2 class="blog-card__title">
-        <router-link :to="path">{{ title }}</router-link>
+        <router-link :to="path" data-post-nav>{{ title }}</router-link>
       </h2>
 
       <p v-if="excerpt" class="blog-card__excerpt">{{ excerpt }}</p>

@@ -27,7 +27,7 @@
       @ignore-voter="moderationToggleIgnoredVoter"
     />
 
-    <button v-if="preview && !moderationCollapsed" type="button" class="sfc-body" @click="$emit('open', post)">{{ preview }}</button>
+    <button v-if="preview && !moderationCollapsed" type="button" class="sfc-body" data-post-nav @click="$emit('open', post)">{{ preview }}</button>
 
     <short-form-media v-if="!moderationCollapsed" :items="media" :author="post.author" :linked="true" />
 
@@ -57,7 +57,7 @@
         <span>{{ payout }}</span>
       </span>
       <span class="sfc-spacer" />
-      <q-btn flat dense no-caps size="sm" icon="open_in_new" label="Open" @click="$emit('open', post)" />
+      <q-btn flat dense no-caps size="sm" icon="open_in_new" label="Open" data-post-nav @click="$emit('open', post)" />
     </footer>
   </article>
 </template>

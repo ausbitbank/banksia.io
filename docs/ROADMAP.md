@@ -420,7 +420,13 @@ principles that constrain it. Delivered work and its verification records live i
   in their own language; RTL, pluralisation and locale-aware metadata remain
   follow-up. Deployed on 2026-12-02 at `20261202T123451Z-b7b35a5a7c42`. See
   [`docs/workstreams/W171-i18n-spike.md`](workstreams/W171-i18n-spike.md).
-- The next free workstream number is **W173**. **W90** remains the separate
+- W173 completes the keyboard-browsing path: focus and screen-reader
+  announcements follow client-side navigation, feed cards support `j`/`k`,
+  the `g` map covers every main surface, the shortcut list is in the drawer,
+  and the header keycap adapts to the platform modifier. No authority or
+  signing path changed. See
+  [`docs/workstreams/W173-keyboard-browsing.md`](workstreams/W173-keyboard-browsing.md).
+- The next free workstream number is **W174**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

@@ -154,11 +154,17 @@ searches live in your browser.
 
 ### Keyboard and workflow
 
-- `Ctrl K` or `/` opens search and jump; `f` opens the full search page, which
-  supports arrow-key navigation and saved searches.
-- `?` opens the keyboard shortcut list.
-- `g` then `h/b/w/m/p/n/s/c/l` jumps to the main sections, including the
-  composer and Lightning.
+- `Ctrl/⌘ K` or `/` opens search and jump; `f` opens the full search page,
+  which supports arrow-key navigation and saved searches.
+- `j` and `k` move focus to the next and previous post in a feed; press Enter to
+  open the focused post.
+- `?` opens the keyboard shortcut list. The same list is in the site drawer
+  under **Keyboard shortcuts**.
+- `g` then `h/e/t/b/o/w/p/m/n/s/c/l/a/r/j` jumps to Home, Explore posts,
+  Trending, Blocks, Communities, Witnesses, Proposals, Markets, API nodes,
+  Network health, Compose, Lightning, Accounts, Account recovery or Join Hive.
+- After an in-app navigation, keyboard focus moves to the new page region and
+  screen readers hear the new page heading.
 - In the composer, `Ctrl/⌘ S` saves, `Ctrl/⌘ Enter` queues the post, and
   `Ctrl/⌘ B/I/K` formats text, italicises or inserts a link.
 - Back-to-top appears on long pages; blocks, transactions, accounts and

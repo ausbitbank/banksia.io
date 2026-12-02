@@ -240,6 +240,7 @@
 import { parseSearchRoute } from 'src/services/search'
 import { buildSearchPlan } from 'src/services/unifiedSearch'
 import { fetchAccount } from 'src/services/chainData'
+import { primaryShortcutLabel } from 'src/config/keyboard'
 
 const RECENT_KEY = 'hive-command-recent'
 const MAX_RECENT = 5
@@ -599,7 +600,7 @@ export default {
   },
   mounted () {
     this.loadRecent()
-    this.shortcutLabel = /Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘K' : 'Ctrl K'
+    this.shortcutLabel = primaryShortcutLabel('K')
     window.addEventListener('keydown', this.onGlobalKeydown)
   },
   beforeUnmount () {

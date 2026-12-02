@@ -107,7 +107,7 @@
       />
 
       <h3 :id="titleId" class="post-card__title">
-        <router-link :to="postLink">{{ displayTitle }}</router-link>
+        <router-link :to="postLink" data-post-nav>{{ displayTitle }}</router-link>
       </h3>
 
       <p v-if="summary && !moderationCollapsed" class="post-card__summary">{{ summary }}</p>

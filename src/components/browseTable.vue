@@ -66,6 +66,7 @@
           <router-link
             v-if="col.name === 'title'"
             :to="returnPostPath(props.row.author, props.row.permlink)"
+            data-post-nav
           >
             {{ col.value }}
           </router-link>

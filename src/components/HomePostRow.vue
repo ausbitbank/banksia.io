@@ -12,7 +12,7 @@
     </router-link>
 
     <div class="home-post-row__body">
-      <router-link :to="postLink" class="home-post-row__title">{{ displayTitle }}</router-link>
+      <router-link :to="postLink" class="home-post-row__title" data-post-nav>{{ displayTitle }}</router-link>
       <p v-if="showBody && bodyExcerpt" class="home-post-row__excerpt">{{ bodyExcerpt }}</p>
       <div class="home-post-row__meta">
         <router-link :to="'/@' + post.author">@{{ post.author }}</router-link>

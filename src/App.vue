@@ -1,5 +1,6 @@
 <template>
   <div id="app-root">
+    <div id="route-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <router-view />
   </div>
 </template>

@@ -75,7 +75,7 @@
       </div>
     </header>
 
-    <main id="blog-main" class="blog-main" :class="'blog-main--' + blog.width">
+    <main id="blog-main" data-route-focus class="blog-main" :class="'blog-main--' + blog.width" tabindex="-1">
       <div v-if="blog.error" class="blog-state" role="alert">
         <h1 class="blog-state__title">Blog not available</h1>
         <p>{{ blog.error }}</p>
