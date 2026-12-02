@@ -36,7 +36,9 @@ semantics.
   and the Unlicense. Linked from the footer.
 - Natural URLs now resolve: `/welcome`, `/faq`, `/help`, `/login`, `/signin`,
   `/signup`, `/register`, `/dashboard`, `/explore`, `/blog`, `/profile`,
-  `/u/:username`, `/user/:username`, `/profile/:username`.
+  `/u/:username`, `/user/:username`, `/profile/:username`. The static aliases
+  are 301s at the nginx edge so they work before the SPA boots; `/profile`
+  decides between the signed-in account and the guide in the client.
 - Entry points: drawer quick links, drawer Tools, home quick links, footer,
   guest welcome, sign-in menu, Join page, 404 and command palette all point at
   the guide or the new hubs.
