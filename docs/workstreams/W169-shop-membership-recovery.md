@@ -1,7 +1,7 @@
 # W169 — Shop and membership recovery UX
 
 Date: 2026-12-02
-Status: implemented and verified locally
+Status: implemented, verified and deployed
 
 ## Scope
 
@@ -153,6 +153,20 @@ Local, 2026-12-02:
 - Axe WCAG A/AA at 1440×900 and 390×844 passed for the changed shop catalogue,
   product detail, membership product, cart (including empty), checkout
   (including empty), orders, pay and subscriptions (including empty) states.
+
+## Deployment
+
+- Coordinator gate on the combined tree: `bun run lint` clean, **3,065 unit
+  tests across 326 files**, build succeeded, `bun run test:e2e:full` **299
+  passed with one unrelated `/health` axe flake that passed on rerun** (300
+  checks total), `bun run perf:check` passed (one advisory browse LCP note).
+- Live build: **`20261202T111148Z-7cf956010b57`**.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261202T111127Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T111127Z.tar.gz`.
+- Live smoke: `/cart`, `/checkout`, `/orders`, `/subscriptions` and `/pay`
+  return 200 at 1440 and 390 with one `h1`, no overflow, axe clean and no
+  console errors; the empty states show the new recovery copy.
 
 ## Remaining
 

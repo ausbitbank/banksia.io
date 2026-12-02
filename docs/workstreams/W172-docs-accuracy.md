@@ -1,7 +1,7 @@
 # W172 — Documentation accuracy pass
 
 Date: 2026-12-02
-Status: implemented and verified locally
+Status: implemented, verified locally and merged after W169
 
 ## Goal
 
@@ -30,7 +30,7 @@ deployment behaviour changed. `docs/ROADMAP.md` and
 
 | Area | Finding | Fix |
 | --- | --- | --- |
-| README test counts | The testing section still said “about 3,000 unit tests and more than 240 functional E2E checks”. The current tree has 3,040 unit tests in 324 test files, 206 fast functional Chromium checks and 295 checks in the full Chromium gate. | Replaced the estimate with the verified counts. |
+| README test counts | The testing section still said “about 3,000 unit tests and more than 240 functional E2E checks”. The current tree has 3,065 unit tests in 326 test files, 210 fast functional Chromium checks and 300 checks in the full Chromium gate (299 passed plus one unrelated `/health` a11y flake that passed on rerun). | Replaced the estimate with the verified counts. |
 | README route list | The feature tour had no row for `/recovery`, `/relays` (and `/settings/relay-provider`), `/accounts` or `/@:username/upvotes`, all of which shipped in W127–W161. | Added the missing rows and described the existing behaviour without widening any authority claim. |
 | README search scope | “A unified search across nine categories, from accounts to Lightning invoices” counted the Lightning invoice/address jump as a result category. `SEARCH_TYPES` has eight indexed categories; Lightning is a separate jump. | Changed both mentions to eight chain categories plus Lightning invoice/address jumps. |
 | Vault shard limits | `vault-protocol.md` and `vault-device-authorization.md` still described 8–1,024 shards, a ~50 KB manifest and a ~250,000-member ceiling, and omitted the `shardAlg: 2` 32-bit plot. The issuer caps at 512 shards (~140,000 members), matching `src/services/vaultBulletin.js` and `docs/SECURITY.md`. | Corrected the protocol prose, limits table, JSON schema, reader derivation rules and the device-authorization notes; documented `shardAlg: 2` and the 32-bit index above 256 shards. |
@@ -57,11 +57,11 @@ deployment behaviour changed. `docs/ROADMAP.md` and
 
 ## Verification
 
-- `bun run test` — **324 files / 3,040 tests passed** on the W172 worktree.
-- `bunx playwright test --config=playwright.config.js --list` — **295 tests in
+- `bun run test` — **326 files / 3,065 tests passed** on the merged tree.
+- `bunx playwright test --config=playwright.config.js --list` — **300 tests in
   35 files**.
 - `bunx playwright test --config=playwright.functional.config.js --list` —
-  **206 tests in 26 files**.
+  **210 tests in 26 files**.
 - Relative Markdown link check across the repository — no broken links. The only
   remaining hits are literal `<url>` / `...` placeholders inside `docs/DEVLOG.md`
   templates, not links.
@@ -75,26 +75,18 @@ deployment behaviour changed. `docs/ROADMAP.md` and
 - No code changed, so `bun run lint`, a production build, an E2E run and axe were
   not required for this pass.
 
-## Remaining work
+## Coordinator follow-up
 
-Coordinator-owned files were deliberately left untouched:
+The coordinator applied the two file-level items this pass deliberately left
+alone:
 
-- `docs/workstreams/README.md`: the index jumps from W140 to
-  `W152-account-recovery-hardening` and omits W141–W151, W153–W159,
-  `W152-vault-revocation` and `W160-dashboard-density`. It also still says the
-  next free workstream number is W167, which this record consumes as W172.
-- The same file's collision list should add W152 (account recovery vs Vault
-  revocation) and W160 (recovery console vs dashboard density).
-- `docs/ROADMAP.md` open-work item 6 says to upgrade `@playwright/test` beyond a
-  “current 1.58.x pin”; `package.json` already pins `1.65.1`, and
-  `.github/workflows/ci.yml` still carries the older 1.58.x comment. The runner
-  pin decision needs a CI check rather than a docs edit.
+- `docs/workstreams/README.md` now indexes W141–W161, W167–W169 and W172, records
+  the W152/W160 collisions, and sets the next free number to **W173**.
+- `docs/ROADMAP.md` records W167–W169 and W172, and the CI note now says the
+  Playwright pin is already `1.65.1` while `.github/workflows/ci.yml` still has
+  the older 1.58.x comment for the `ubuntu-24.04` decision.
 
-Deliberately not changed:
+## Deployment
 
-- Existing operator testnet smokes (`recovery-testnet-smoke.md`,
-  `account-creation-testnet-smoke.md`) still record their unrun status; no new
-  evidence exists.
-- The v4v.app research study keeps its original 2026-11-20/21 API observations
-  and pre-rebrand `hive.ausbit.dev` examples where they are historical context;
-  only the stale CORS conclusion and unimplemented POS/tax routes were corrected.
+Documentation-only; no separate build or deploy. Merged after the W169 live
+build (`20261202T111148Z-7cf956010b57`).

@@ -37,8 +37,10 @@ delivered independently. The filename disambiguates them:
 - **W65** — dashboard widget expansion and profile identity.
 - **W73** — the moderation policy phases, downvote transparency, lists and the
   data spike.
+- **W152** — account recovery hardening and Vault member revocation.
+- **W160** — recovery console IA and creator dashboard density.
 
-The next free workstream number is **W167**. **W90** remains the separate
+The next free workstream number is **W173**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -200,7 +202,27 @@ service.
 | [W138-blog-visibility](W138-blog-visibility.md) | Hide individual blog posts or posts carrying configured tags |
 | [W139-account-recovery-key-safety](W139-account-recovery-key-safety.md) | Recovery audit, trustee handoff, owner-key drill, owner packets, panic actions and witness keypair |
 | [W140-shop-polish](W140-shop-polish.md) | Shop money/recurrence bounds, checkout recovery, honest sorting and chain-backed purchase badge |
+| [W141-vault-wave0-safety](W141-vault-wave0-safety.md) | Vault auto-issue and dashboard safety |
+| [W142-vault-reader-trust](W142-vault-reader-trust.md) | Vault reader trust: no paywall flash, no duplicate payment |
+| [W143-vault-quick-wins](W143-vault-quick-wins.md) | Vault member export, edit and reader entry point |
+| [W144-vault-balance-preflight](W144-vault-balance-preflight.md) | Vault subscribe balance preflight |
+| [W145-vault-payment-truth](W145-vault-payment-truth.md) | Vault payment queue status and retry |
+| [W146-vault-member-filters](W146-vault-member-filters.md) | Vault member search and filters |
+| [W147-vault-relay-health](W147-vault-relay-health.md) | Vault relay live health and diagnostics |
+| [W148-vault-unapplied-payments](W148-vault-unapplied-payments.md) | Vault unapplied payments surface |
+| [W149-vault-member-detail](W149-vault-member-detail.md) | Vault member detail and mobile subscriber cards |
+| [W150-vault-calendar-reminders](W150-vault-calendar-reminders.md) | Vault calendar reminders |
+| [W151-vault-refunds](W151-vault-refunds.md) | Vault member refunds |
 | [W152-account-recovery-hardening](W152-account-recovery-hardening.md) | Offline owner signer, recovery alerts, printable QR card, multisig templates, key age, recovery mode, SmartLock review and watchlist authority alerts |
+| [W152-vault-revocation](W152-vault-revocation.md) | Vault member revocation and restore |
+| [W153-vault-activity-notifications](W153-vault-activity-notifications.md) | Vault activity and desktop alerts |
+| [W154-vault-receipts-rc](W154-vault-receipts-rc.md) | Vault receipts and RC preflight |
+| [W155-blog-members-archive](W155-blog-members-archive.md) | Members-only blog archive filter |
+| [W156-vault-attention-dismissals](W156-vault-attention-dismissals.md) | Attention-list noise and dismissals |
+| [W157-vault-relay-payment-detection](W157-vault-relay-payment-detection.md) | Relay provider detection and short-payment explanation |
+| [W158-relay-operator-comps](W158-relay-operator-comps.md) | Operator-comped relay tenants |
+| [W159-dashboard-clarity](W159-dashboard-clarity.md) | Creator dashboard clarity pass |
+| [W160-dashboard-density](W160-dashboard-density.md) | Creator dashboard density and language pass |
 | [W160-recovery-console-ia](W160-recovery-console-ia.md) | Mode-aware recovery console with hero, tabs, deep links and progressive disclosure |
 | [W161-owner-workflow-withdrawal-routes](W161-owner-workflow-withdrawal-routes.md) | Owner prepare/sign/templates workflow and withdrawal-route warnings |
 | [W163-recovery-permissions-link](W163-recovery-permissions-link.md) | Recovery links to the existing account Permissions editor |
@@ -208,3 +230,7 @@ service.
 | [W164-mainstream-adoption-pass](W164-mainstream-adoption-pass.md) | Search jumps and honesty, retry states, label-in-name, sign-in/join discoverability |
 | [W165-blog-image-lcp](W165-blog-image-lcp.md) | Blog cover/card/hero image proxy resize and lead-image LCP priority |
 | [W166-guest-onboarding](W166-guest-onboarding.md) | Guest-only Hive explainer and free-account callout on the home page |
+| [W167-search-quality](W167-search-quality.md) | Exact-first search ranking, entity labels, honest result wording and saved-search removal |
+| [W168-seo-social-correctness](W168-seo-social-correctness.md) | Conservative apex/blog canonical policy, metadata parity, sitemap and structured data |
+| [W169-shop-membership-recovery](W169-shop-membership-recovery.md) | Shop/membership empty states, order and subscription recovery, seller and fee clarity |
+| [W172-docs-accuracy](W172-docs-accuracy.md) | Documentation accuracy: counts, routes, CORS and Vault limits |

@@ -1,7 +1,7 @@
 # W168 — SEO and social correctness
 
 Date: 2026-12-02
-Status: implemented and verified locally
+Status: implemented, verified and deployed
 
 ## Scope
 
@@ -108,6 +108,25 @@ canonical and SPA all use it instead of a fourth copy of the filter.
   and Vault flows.
 - No axe pass: this change edits `<head>` metadata only and does not change
   reading-route markup.
+
+## Deployment
+
+- Coordinator gate on the combined tree: `bun run lint` clean, **3,063 unit
+  tests across 326 files**, build succeeded, `bun run test:e2e:full` **297
+  passed**, `bun run perf:check` passed after the documented post-route budget
+  refresh.
+- Live build: **`20261202T105729Z-8236a6ab6bb1`**.
+- The origin metadata sidecar was rebuilt and restarted separately with
+  `bash scripts/deploy-metadata.sh`; the SPA deploy alone does not update it.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261202T105708Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T105708Z.tar.gz`.
+- Live smoke: fresh apex posts such as
+  `/@ausbitbank/looks-words-and-sats-20261123t114607z` now canonicalise to
+  `https://ausbitbank.banksia.io/...`, while the already-cached
+  `/@ausbitbank/hive-recovery-guide` keeps the old self-canonical until its
+  five-minute nginx cache entry expires. The metadata container itself returns
+  the blog canonical immediately. The blog host remains self-canonical.
 
 ## Remaining work
 

@@ -375,7 +375,38 @@ principles that constrain it. Delivered work and its verification records live i
   leaves the home LCP and all performance budgets unchanged. Deployed on
   2026-12-02 at `20261202T101033Z-e4db6c0573e4`. See
   [`docs/workstreams/W166-guest-onboarding.md`](workstreams/W166-guest-onboarding.md).
-- The next free workstream number is **W167**. **W90** remains the separate
+- W167 tightens search quality without inventing data: exact tag/witness/
+  proposal/community/title matches rank first, result groups name their entity
+  (Account, Post, Tag, Community, Block, Transaction, Proposal, Witness), the
+  status says “Showing N results”, and a zero-result query keeps its honest
+  zero-count tag suggestion and links it in the empty state. Saved-search removal
+  is covered end to end. Deployed on 2026-12-02 at
+  `20261202T104240Z-65f37ee4fd92`. See
+  [`docs/workstreams/W167-search-quality.md`](workstreams/W167-search-quality.md).
+- W168 makes the apex/blog duplicate canonical policy explicit and shared by the
+  SPA and the origin metadata service: an apex post stays self-canonical unless
+  the author owns an explicitly claimed blog that publishes the post, in which
+  case the stable `<account>.banksia.io` URL is canonical. Contributor and
+  custom-domain duplicates stay on the apex, and canonical/`og:url`/Article URL
+  now agree. The metadata sidecar also gains community RSS/sitemap inclusion and
+  portfolio/shop sitemap entries. Deployed on 2026-12-02 at
+  `20261202T105729Z-8236a6ab6bb1`, with the metadata sidecar rebuilt separately.
+  The post budget grew by a documented ~2.3 KB. See
+  [`docs/workstreams/W168-seo-social-correctness.md`](workstreams/W168-seo-social-correctness.md).
+- W169 improves shop and membership recovery without changing payment
+  semantics: bulk removal of unavailable cart lines, clearer fee/active-key copy,
+  retry/cart/catalogue/orders paths in empty and total-failure states, order
+  transaction links, the visible account-history window, subscription history and
+  retry states, seller context and explicit no-reviews/no-escrow copy. Deployed
+  on 2026-12-02 at `20261202T111148Z-7cf956010b57`. See
+  [`docs/workstreams/W169-shop-membership-recovery.md`](workstreams/W169-shop-membership-recovery.md).
+- W172 brings the public and operator documentation back in line: verified test
+  counts and routes, the Vault 512-shard/~140,000-member ceiling and `shardAlg:
+  2`, dated v4v.app CORS observations, the implemented `/@:account/pos` surface,
+  and the missing W141–W161/W167–W169 index entries. Documentation-only, merged
+  after the W169 build. See
+  [`docs/workstreams/W172-docs-accuracy.md`](workstreams/W172-docs-accuracy.md).
+- The next free workstream number is **W173**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
@@ -495,9 +526,10 @@ leave the account, and it is explicitly not a score, badge or ranking.
 
 ### 6. CI and delivery hygiene
 
-- Upgrade `@playwright/test` beyond the current 1.58.x pin and then remove the
-  `ubuntu-24.04` runner pin once the new version ships dependency mappings for
-  the current image.
+- Decide whether the `ubuntu-24.04` runner pin can be dropped.
+  `@playwright/test` is already on `1.65.1`, but `.github/workflows/ci.yml`
+  still carries the older 1.58.x comment; verify the current Playwright version
+  on the `ubuntu-latest` image before changing either.
 - Keep action versions pinned by SHA, Node and Bun pinned in CI, and Dependabot
   branches out of duplicate push runs.
 - Make the build and performance checks deterministic enough for a PR gate.

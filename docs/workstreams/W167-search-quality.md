@@ -1,7 +1,7 @@
 # W167 — Search quality
 
 Date: 2026-12-02
-Status: implemented and verified locally; not deployed
+Status: implemented, verified and deployed
 
 ## Scope
 
@@ -71,6 +71,19 @@ None. Search is a read-only public surface:
   single test run against this build).
 - The E2E empty-state test routes only the public Hive search reads to empty
   responses; it does not change application code or mock private helpers.
+
+## Deployment
+
+- Coordinator gate on the combined tree: `bun run lint` clean,
+  **3,043 unit tests across 324 files**, build succeeded, `bun run
+  test:e2e:full` **297 passed**, `bun run perf:check` passed.
+- Live build: **`20261202T104240Z-65f37ee4fd92`**.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261202T104220Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T104220Z.tar.gz`.
+- Live smoke: `/search?q=ausbitbank` shows “Showing 57 results”, the Accounts
+  group is labelled **Account**, `@ausbitbank` is first, and axe is clean at
+  1440 and 390 with one `h1` and no console errors.
 
 ## Remaining work
 
