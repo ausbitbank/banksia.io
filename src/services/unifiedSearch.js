@@ -251,13 +251,16 @@ function tokenScore (text, token) {
  * then title/author matches, then body occurrences. Ties fall back to payout and
  * engagement so the order is stable and useful.
  */
-export function scorePost (post, query = '') {  if (!post) return 0
+export function scorePost (post, query = '') {
+  if (!post) return 0
   const tokens = tokenize(query)
   const text = postText(post)
   const rawQuery = String(query || '').trim().toLowerCase().replace(/^#/, '')
   const tags = postTags(post, 30).map(tag => tag.toLowerCase())
   const metadata = postMetadata(post)
   const metadataTags = (Array.isArray(metadata.tags) ? metadata.tags : []).map(tag => String(tag).toLowerCase())
+  const rawTitle = String(post.title || '').trim().toLowerCase()
+  const rawPermlink = String(post.permlink || '').trim().toLowerCase()
 
   let score = 0
   if (rawQuery && tags.includes(rawQuery)) score += 60
@@ -265,7 +268,12 @@ export function scorePost (post, query = '') {  if (!post) return 0
   if (rawQuery && String(post.category || '').toLowerCase() === rawQuery) score += 40
   if (rawQuery && String(post.community || '').toLowerCase() === rawQuery) score += 40
   if (rawQuery && String(post.author || '').toLowerCase() === rawQuery) score += 30
-  if (rawQuery && String(post.title || '').toLowerCase().includes(rawQuery)) score += 25
+  // A title that is exactly the query (or starts with it) is a stronger match
+  // than a title that merely repeats the word somewhere in the middle.
+  if (rawQuery && rawTitle === rawQuery) score += 30
+  else if (rawQuery && rawTitle.startsWith(rawQuery)) score += 20
+  if (rawQuery && rawPermlink === rawQuery) score += 35
+  if (rawQuery && rawTitle.includes(rawQuery)) score += 25
   if (rawQuery && String(post.body || '').toLowerCase().includes(rawQuery)) score += 8
 
   for (const token of tokens) {
@@ -597,7 +605,18 @@ export function tagFacets (posts, query = '', { limit = 24 } = {}) {
       count,
       ...(synthetic.has(tag) ? { synthetic: true } : {})
     }))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+    .sort((a, b) => {
+      // A real tag that is exactly what the user typed is the most useful
+      // suggestion; a zero-count "explore" hint always comes after real posts.
+      if (Boolean(a.synthetic) !== Boolean(b.synthetic)) return a.synthetic ? 1 : -1
+      const aExact = needle && a.tag === needle
+      const bExact = needle && b.tag === needle
+      if (aExact !== bExact) return aExact ? -1 : 1
+      const aPrefix = needle && a.tag.startsWith(needle)
+      const bPrefix = needle && b.tag.startsWith(needle)
+      if (aPrefix !== bPrefix) return aPrefix ? -1 : 1
+      return b.count - a.count || a.tag.localeCompare(b.tag)
+    })
     .slice(0, limit)
 }
 
@@ -609,9 +628,11 @@ function communityScore (community, query) {
   const about = normalizeText(community && community.about)
   let score = 0
   if (name === needle) score += 100
-  if (name.includes(needle)) score += 60
+  else if (name.startsWith(needle)) score += 70
+  else if (name.includes(needle)) score += 50
   if (title === needle) score += 80
-  if (title.includes(needle)) score += 40
+  else if (title.startsWith(needle)) score += 50
+  else if (title.includes(needle)) score += 30
   if (about.includes(needle)) score += 10
   return score
 }
@@ -630,25 +651,52 @@ export function rankCommunities (communities, query = '') {
     .map(item => item.community)
 }
 
+function witnessScore (witness, needle) {
+  if (!needle) return 1
+  const owner = normalizeText(witness.owner).replace(/^@/, '')
+  const url = normalizeText(witness.url)
+  if (owner === needle) return 100
+  if (owner.startsWith(needle)) return 80
+  if (owner.includes(needle)) return 50
+  if (url.includes(needle)) return 20
+  return 0
+}
+
 export function rankWitnesses (witnesses, query = '') {
-  const needle = normalizeText(query)
+  const needle = normalizeText(query).replace(/^@/, '')
   return (Array.isArray(witnesses) ? witnesses : [])
     .filter(witness => witness && witness.owner)
-    .filter(witness => !needle || String(witness.owner).toLowerCase().includes(needle) || String(witness.url || '').toLowerCase().includes(needle))
-    .sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0))
+    .map(witness => ({ witness, score: witnessScore(witness, needle) }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || Number(b.witness.votes || 0) - Number(a.witness.votes || 0))
+    .map(item => item.witness)
+}
+
+function proposalScore (proposal, needle) {
+  if (!needle) return 1
+  const id = normalizeText(proposal.proposal_id ?? proposal.id)
+  const subject = normalizeText(proposal.subject)
+  const creator = normalizeText(proposal.creator).replace(/^@/, '')
+  const permlink = normalizeText(proposal.permlink)
+  if (id && id === needle) return 100
+  if (id && id.startsWith(needle)) return 70
+  if (subject === needle) return 90
+  if (subject.startsWith(needle)) return 60
+  if (subject.includes(needle)) return 40
+  if (creator === needle) return 50
+  if (creator.includes(needle)) return 30
+  if (permlink.includes(needle)) return 20
+  return 0
 }
 
 export function rankProposals (proposals, query = '') {
   const needle = normalizeText(query)
   return (Array.isArray(proposals) ? proposals : [])
     .filter(proposal => proposal && (proposal.proposal_id !== undefined || proposal.id !== undefined))
-    .filter(proposal => {
-      if (!needle) return true
-      return [proposal.subject, proposal.creator, proposal.permlink, proposal.proposal_id, proposal.id]
-        .filter(Boolean)
-        .some(value => String(value).toLowerCase().includes(needle))
-    })
-    .sort((a, b) => Number(b.total_votes || 0) - Number(a.total_votes || 0))
+    .map(proposal => ({ proposal, score: proposalScore(proposal, needle) }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || Number(b.proposal.total_votes || 0) - Number(a.proposal.total_votes || 0))
+    .map(item => item.proposal)
 }
 
 /**

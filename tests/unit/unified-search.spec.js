@@ -157,6 +157,14 @@ describe('post ranking', () => {
     expect(ranked.map(item => item.permlink)).toEqual(['tagged', 'body'])
   })
 
+  it('ranks an exact title above a partial title with the same engagement', () => {
+    const flat = { pending_payout_value: '0.000 HBD', children: 0, stats: { total_votes: 0 }, json_metadata: { tags: ['hive'] } }
+    const exact = post({ permlink: 'exact', title: 'Photography', body: 'Notes.', ...flat })
+    const partial = post({ permlink: 'partial', title: 'A photography guide', body: 'Notes.', ...flat })
+    const ranked = rankPosts([partial, exact], { query: 'photography', now: NOW })
+    expect(ranked.map(item => item.permlink)).toEqual(['exact', 'partial'])
+  })
+
   it('filters by period, tag, community and author', () => {
     const fresh = post({ permlink: 'fresh', created: '2026-11-18T00:00:00' })
     const old = post({ permlink: 'old', created: '2026-01-01T00:00:00' })
@@ -218,6 +226,23 @@ describe('facets and analytics', () => {
     expect(tagFacets([], 'newtag', { limit: 5 })).toEqual([{ tag: 'newtag', count: 0, synthetic: true }])
   })
 
+  it('ranks an exact tag facet above a more frequent partial match', () => {
+    const posts = [
+      post({ permlink: 'a', json_metadata: { tags: ['artist'] } }),
+      post({ permlink: 'b', json_metadata: { tags: ['artist'] } }),
+      post({ permlink: 'c', json_metadata: { tags: ['artist'] } }),
+      post({ permlink: 'd', json_metadata: { tags: ['art'] } })
+    ]
+    expect(tagFacets(posts, 'art').map(item => item.tag).slice(0, 2)).toEqual(['art', 'artist'])
+    expect(tagFacets(posts, 'artist')[0]).toEqual({ tag: 'artist', count: 3 })
+  })
+
+  it('keeps a zero-count tag suggestion after a real partial match', () => {
+    const facets = tagFacets([post({ permlink: 'a', json_metadata: { tags: ['artist'] } })], 'art')
+    expect(facets.map(item => item.tag)).toEqual(['artist', 'art'])
+    expect(facets[1]).toEqual({ tag: 'art', count: 0, synthetic: true })
+  })
+
   it('ranks communities, witnesses and proposals', () => {
     const communities = [
       { name: 'hive-1', title: 'Photography Lovers', subscribers: 100 },
@@ -226,12 +251,22 @@ describe('facets and analytics', () => {
     ]
     expect(rankCommunities(communities, 'photography').map(item => item.name)).toEqual(['hive-1'])
 
+    const exactCommunities = [
+      { name: 'photography', title: 'Community', subscribers: 1 },
+      { name: 'photography-lovers', title: 'Other', subscribers: 900 },
+      { name: 'other', title: 'Photography Lovers', subscribers: 500 }
+    ]
+    expect(rankCommunities(exactCommunities, 'photography').map(item => item.name)).toEqual([
+      'photography', 'photography-lovers', 'other'
+    ])
+
     const witnesses = [
       { owner: 'alpha', votes: 10 },
       { owner: 'beta', votes: 50 },
-      { owner: 'alphawitness', votes: 5 }
+      { owner: 'alphawitness', votes: 500 }
     ]
     expect(rankWitnesses(witnesses, 'alpha').map(item => item.owner)).toEqual(['alpha', 'alphawitness'])
+    expect(rankWitnesses(witnesses, '@alpha').map(item => item.owner)).toEqual(['alpha', 'alphawitness'])
 
     const proposals = [
       { proposal_id: 1, subject: 'Hive dev', total_votes: '10' },
@@ -239,6 +274,12 @@ describe('facets and analytics', () => {
       { proposal_id: 3, subject: 'Hive design', total_votes: '50' }
     ]
     expect(rankProposals(proposals, 'hive').map(item => item.proposal_id)).toEqual([3, 1])
+
+    const idLookup = [
+      { proposal_id: 392, subject: 'Unrelated', total_votes: '1' },
+      { proposal_id: 1392, subject: 'Fund 392', total_votes: '999' }
+    ]
+    expect(rankProposals(idLookup, '392').map(item => item.proposal_id)).toEqual([392, 1392])
   })
 
   it('explores author facets and computes topic analytics', () => {

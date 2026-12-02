@@ -1,5 +1,39 @@
 import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, runAxe, waitForApp } from './helpers'
+
+const HIVE_API_PATTERN = new RegExp(
+  '^(' + HIVE_API_HOSTS.map(host => host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?:/.*)?$'
+)
+
+/** Answer the search reads with empty result sets so the empty state is deterministic. */
+async function mockEmptyHiveSearch (page) {
+  await page.route(HIVE_API_PATTERN, async route => {
+    const request = route.request()
+    if (request.method() !== 'POST') return route.continue()
+    let body
+    try {
+      body = JSON.parse(request.postData() || '{}')
+    } catch {
+      return route.continue()
+    }
+    const method = String(body.method || '')
+    const empty = [
+      'condenser_api.lookup_accounts',
+      'condenser_api.get_accounts',
+      'condenser_api.get_witnesses_by_vote',
+      'bridge.get_ranked_posts',
+      'bridge.list_communities',
+      'database_api.list_proposals'
+    ]
+    if (!empty.includes(method)) return route.continue()
+    const result = method === 'database_api.list_proposals' ? { proposals: [] } : []
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, result })
+    })
+  })
+}
 
 test.describe('unified search and discovery', () => {
   test('pasting a post link jumps straight to the post', async ({ page }) => {
@@ -74,6 +108,48 @@ test.describe('unified search and discovery', () => {
     expect(policy.overrides.showItems.length).toBeGreaterThan(0)
   })
 
+  test('search labels each entity type and ranks the exact account first', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.goto('/search?q=ausbitbank')
+    await waitForApp(page)
+    await expect(page.locator('.search-status')).toContainText(/Showing .*results? for/, { timeout: 45000 })
+
+    const accounts = page.locator('.search-group').filter({
+      has: page.getByRole('heading', { name: 'Accounts', exact: true })
+    })
+    await expect(accounts.locator('.home-eyebrow')).toHaveText('Account')
+    await expect(accounts.locator('.result-row__title').first()).toHaveText('@ausbitbank')
+
+    const posts = page.locator('.search-group').filter({
+      has: page.getByRole('heading', { name: 'Posts', exact: true })
+    })
+    await expect(posts.locator('.home-eyebrow')).toHaveText('Post')
+
+    const tags = page.locator('.search-group').filter({
+      has: page.getByRole('heading', { name: 'Tags', exact: true })
+    })
+    if (await tags.count()) await expect(tags.locator('.home-eyebrow')).toHaveText('Tag')
+  })
+
+  test('no matches shows an honest zero-count tag suggestion', async ({ page }) => {
+    test.setTimeout(120000)
+    const term = 'zzw167nonsense'
+    await mockEmptyHiveSearch(page)
+    await page.goto('/search?q=' + term + '&smart=0')
+    await waitForApp(page)
+    await expect(page.locator('.search-status')).toContainText('No results for', { timeout: 45000 })
+    await expect(page.locator('.search-status')).toContainText('#' + term)
+
+    const tags = page.locator('.search-group').filter({
+      has: page.getByRole('heading', { name: 'Tags', exact: true })
+    })
+    await expect(tags).toContainText('Explore the #' + term + ' feed')
+    // The synthetic row is a suggestion, never a fabricated "recent" count.
+    await expect(tags.locator('.result-row__badge')).toHaveCount(0)
+    const allTab = page.getByRole('navigation', { name: 'Search result types' }).getByRole('button', { name: /^All/ })
+    await expect(allTab).not.toContainText('1')
+  })
+
   test('a shared search URL restores filters and the query', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/search?q=photography&type=tags&tag=photography&sort=created')
@@ -98,6 +174,10 @@ test.describe('unified search and discovery', () => {
     await waitForApp(page)
     await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible({ timeout: 45000 })
     expect(await page.evaluate(() => localStorage.getItem('savedSearches'))).toContain('/search?q=hive')
+
+    await page.getByRole('button', { name: /^Remove saved search/ }).first().click()
+    await expect(page.getByRole('heading', { name: 'Saved searches' })).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('savedSearches'))).not.toContain('/search?q=hive')
   })
 
   test('command palette deep-links to the full search page', async ({ page }) => {

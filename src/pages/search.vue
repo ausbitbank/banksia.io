@@ -90,8 +90,9 @@
         <section class="search-status" aria-live="polite" role="status">
           <template v-if="submittedQuery">
             <template v-if="loading">Searching…</template>
-            <template v-else-if="totalCount">{{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }} for “{{ submittedQuery }}”</template>
+            <template v-else-if="totalCount">Showing {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }} for “{{ submittedQuery }}”</template>
             <template v-else-if="hasErrors">Some results could not be loaded. Retry or narrow the query.</template>
+            <template v-else-if="tagSuggestion">No results for “{{ submittedQuery }}”. You can still explore the #{{ tagSuggestion.tag }} feed below.</template>
             <template v-else>No results for “{{ submittedQuery }}”. Try a shorter or differently spelled query.</template>
           </template>
         </section>
@@ -1131,7 +1132,7 @@ export default {
         id: 'accounts',
         type: 'accounts',
         label: 'Accounts',
-        eyebrow: 'Profile',
+        eyebrow: 'Account',
         rows: (result.accounts.items || []).map((account, index) => {
           const profile = account.posting_json_metadata || account.json_metadata || {}
           const about = typeof profile === 'object' ? profile.profile?.about : ''
@@ -1151,7 +1152,7 @@ export default {
         id: 'posts',
         type: 'posts',
         label: 'Posts',
-        eyebrow: 'Content',
+        eyebrow: 'Post',
         rows: (result.posts.items || []).slice(0, this.postsVisible).map(post => ({
           // Posts share an author, so the permlink must be part of the key; the
           // generic rowKey fallback would give every post by one author the
@@ -1178,7 +1179,7 @@ export default {
         id: 'tags',
         type: 'tags',
         label: 'Tags',
-        eyebrow: 'Topic',
+        eyebrow: 'Tag',
         rows: (result.tags.items || []).map((tag, index) => ({
           key: rowKey('tag', { value: tag.tag }, index),
           title: '#' + tag.tag,
@@ -1196,7 +1197,7 @@ export default {
         id: 'communities',
         type: 'communities',
         label: 'Communities',
-        eyebrow: 'Space',
+        eyebrow: 'Community',
         rows: (result.communities.items || []).map((community, index) => ({
           key: rowKey('community', { id: community.name }, index),
           title: community.title || community.name,
@@ -1212,7 +1213,7 @@ export default {
         id: 'blocks',
         type: 'blocks',
         label: 'Blocks',
-        eyebrow: 'Chain',
+        eyebrow: 'Block',
         rows: (result.blocks.items || []).map((block, index) => ({
           key: rowKey('block', block, index),
           title: 'Block ' + Number(block.blockNum).toLocaleString('en-US'),
@@ -1227,7 +1228,7 @@ export default {
         id: 'transactions',
         type: 'transactions',
         label: 'Transactions',
-        eyebrow: 'Chain',
+        eyebrow: 'Transaction',
         rows: (result.transactions.items || []).map((tx, index) => ({
           key: rowKey('tx', tx, index),
           title: tx.txId.slice(0, 16) + '…',
@@ -1242,7 +1243,7 @@ export default {
         id: 'proposals',
         type: 'proposals',
         label: 'Proposals',
-        eyebrow: 'DHF',
+        eyebrow: 'Proposal',
         rows: (result.proposals.items || []).map((proposal, index) => ({
           key: rowKey('proposal', { id: proposal.proposal_id ?? proposal.id }, index),
           title: proposal.subject || 'Proposal #' + proposal.proposal_id,
@@ -1257,7 +1258,7 @@ export default {
         id: 'witnesses',
         type: 'witnesses',
         label: 'Witnesses',
-        eyebrow: 'Governance',
+        eyebrow: 'Witness',
         rows: (result.witnesses.items || []).map((witness, index) => ({
           key: rowKey('witness', { id: witness.owner }, index),
           title: '@' + witness.owner,
@@ -1297,6 +1298,11 @@ export default {
       if (this.filters.type !== 'all') return count(this.filters.type)
       return ['accounts', 'posts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
         .reduce((total, key) => total + count(key), 0)
+    },
+    tagSuggestion () {
+      // Synthetic facets are zero-count "explore this tag" hints. They stay out
+      // of the result total but the empty state can still point at the feed.
+      return (this.result?.tags?.items || []).find(row => row.synthetic) || null
     },
     hasErrors () {
       return this.groups.some(group => Boolean(group.error))
