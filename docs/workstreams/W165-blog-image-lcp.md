@@ -1,7 +1,7 @@
 # W165 — Blog image delivery and reading LCP
 
 Date: 2026-12-02
-Status: implemented, verified locally, deployment pending
+Status: implemented, verified locally and deployed
 
 ## Goal
 

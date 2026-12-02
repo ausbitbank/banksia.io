@@ -40,10 +40,11 @@ signing, never through stored/automated active authority.
   keys client-side, accepts only public keys, supports crypto payments and
   `returnUrl`, and has open CORS. Current price is **$0.49** (dynamic via API).
 - **v4vapp Lightning and Butter Auth are promising but should wait.** v4vapp's
-  flow involves a master password at v4vapp (custody/trust ask) and its CORS
-  allowlist does not yet include `banksia.io`. Butter Auth is an OAuth onboarding
-  layer that grants a service account posting authority and needs a backend;
-  it is a significant architecture/trust shift.
+  flow involves a master password at v4vapp (custody/trust ask). Its bridge CORS
+  allowlist now includes `banksia.io` (re-verified 2026-12-01), but the
+  account-creation endpoints still need their own check. Butter Auth is an OAuth
+  onboarding layer that grants a service account posting authority and needs a
+  backend; it is a significant architecture/trust shift.
 - **Do not integrate** HiveOnboard, InLeo, DBuzz, BeeAnon, HiveWallet, Discover
   Hive, or legacy BlockTrades for this flow. See §4.3 for the evidence/reasons.
 
@@ -265,7 +266,7 @@ existing account with active authority, using one of two mechanisms.
 | Service | What it is | How it works | Why it matters / verdict |
 | --- | --- | --- | --- |
 | **Butter Auth** (`butrauth.com`) | OAuth 2.0 identity gate for Hive | Google/GitHub/Discord/email → link an existing Hive account or create one. Authorization Code + PKCE, RS256 JWT (1 hour), refresh tokens. New accounts grant the integrator's Hive **service account posting authority**; the integrator broadcasts with its own posting key. Default is **warm-up** (handle, no Hive account) until funded/graduated; instant creation needs an account provider funded with tokens (~25/day cap). Requires a backend for the client secret/token exchange. | Strong mainstream UX and 3Speak already uses it, but it is a major trust/architecture shift (service-account posting authority, warm-up identities, backend). **Evaluate later; not part of the first replacement.** |
-| **v4vapp** (`api.v4v.app`) | Lightning ↔ Hive bridge | `GET /v2/v4vapp/account/cost` → current cost; `POST /account/create` with `{accountName, clientId}` → Lightning invoice; pay; `POST /create_complete` with payment hash + master password → account. OpenAPI accepts an optional `masterPassword`; either way v4vapp handles master-password/key material. API 6.6.1; on 2026-11-26 cost was 12 HIVE / ~712 sats / $0.43 with 2 HIVE back. CORS allowlist includes `hive.ausbit.dev`, **not `banksia.io`**. | Great for sats-native users, but the custody/trust ask and CORS dependency make it a **later option**. Do not make it the default. |
+| **v4vapp** (`api.v4v.app`) | Lightning ↔ Hive bridge | `GET /v2/v4vapp/account/cost` → current cost; `POST /account/create` with `{accountName, clientId}` → Lightning invoice; pay; `POST /create_complete` with payment hash + master password → account. OpenAPI accepts an optional `masterPassword`; either way v4vapp handles master-password/key material. API 6.6.1; on 2026-11-26 cost was 12 HIVE / ~712 sats / $0.43 with 2 HIVE back. The bridge CORS allowlist now includes both `hive.ausbit.dev` and `banksia.io` (re-verified 2026-12-01; see [`integrations/v4vapp-lightning.md`](integrations/v4vapp-lightning.md) §3); re-check the account-creation endpoints before relying on this row. | Great for sats-native users, but the custody/trust ask and CORS dependency make it a **later option**. Do not make it the default. |
 | **HiveInvite** (`hiveinvite.com`) | Invite cards / sponsor onboarding | Onboarder applies, generates printable/digital cards with QR + PIN, distributes by hand or Telegram; recipients claim an account; HP delegation on claim; PIN-encrypted backup/restore. Public repo is GPL-3.0 and appears older than the live product (live site advertises gift cards, PINs, Telegram, HP delegation). | Excellent for conferences/communities; **partner or fork** rather than build cards from scratch. Not a general instant provider. |
 | **Official microservice** (`openhive-network/hive-account-creator`, `join.hive.io`) | Token-gated account creation microservice | Pre-generates one-time tokens; user redeems a token + username; server generates keys and broadcasts `create_claimed_account` with the operator's active key; SQLite token DB; static UI. Apache-2.0. `join.hive.io` did not complete a TLS handshake from this network on 2026-11-26. | Useful **reference** for voucher issuance, but it generates keys server-side and holds a hot active key. Our native claim link is better for self-custody. |
 | **PeakD** (`peakd.com/register`) | Account-creation aggregator | Offers Hivedex, HiveDapps, Splinterlands and delayed creation; stores a `REFERRER` cookie; `?ref=ausbitbank`. Referrer gets a small percentage of post rewards (per PeakD UI). No native creation API. | Good fallback/benchmark, but it is a competing front-end. Link only under “more options” if at all. |
@@ -411,8 +412,9 @@ public keys.
 ### Option E — v4vapp Lightning (later)
 
 - **Effort:** 3–5 days + operator coordination.
-- **Backend:** none for the API, but v4vapp must add `banksia.io` to its CORS
-  allowlist (currently only `hive.ausbit.dev` works).
+- **Backend:** none for the API. The bridge CORS allowlist now includes both
+  `banksia.io` and `hive.ausbit.dev` (re-verified 2026-12-01); confirm the
+  account-creation endpoints before relying on them for this flow.
 - **Custody/trust:** v4vapp handles the master password/key material; either we
   send a password to it or it generates and returns one. This conflicts with our
   “no private key to a server” model. Disclose clearly or ask v4vapp for a
@@ -483,8 +485,8 @@ public keys.
 10. **Voucher pool** (Option D) only if free-account demand is real; seed with
     the operator's existing account tokens and cap/rate-limit aggressively. Or
     partner with **HiveInvite** for events.
-11. **v4vapp Lightning** (Option E) after the custody/CORS questions are
-    resolved; keep it experimental.
+11. **v4vapp Lightning** (Option E) after the custody and account-creation CORS
+    questions are resolved; keep it experimental.
 12. **Butter Auth OAuth** (Option F) only after a product/security decision
     about service-account posting authority and warm-up identities.
 
@@ -624,7 +626,7 @@ options are instant/anonymous. Keep the price live.
 | Native claim link | M (3–5 d) | No | None | Low (sponsor pays) | Excellent for gifting | **Do next** |
 | Hivedex embed | M (3–5 d) | No | None (public keys) | Low (paid) | Excellent paid | **Do next** |
 | Voucher pool | L (1–3 wk) | Yes | Operator active key | Medium/high | Free/instant | **Later if needed** |
-| v4vapp Lightning | M (3–5 d) | No (CORS allowlist) | Third party sees password | Low | Good for sats | **Later / experimental** |
+| v4vapp Lightning | M (3–5 d) | No (public API; CORS re-verified 2026-12-01) | Third party sees password | Low | Good for sats | **Later / experimental** |
 | Butter Auth OAuth | L (2–4 wk) | Yes | Service-account posting authority | Low/medium | Mainstream | **Experimental** |
 | HiveInvite partnership | S | Maybe | Sponsor tokens | Low | Great for events | **Optional** |
 | Official microservice | M | Yes | Operator active key + server keys | Medium | Token events | **Reference only** |
@@ -668,7 +670,7 @@ that the service will remain available.
 | `https://hivedapps.com` | Browser render + share link | Live signup UI; keygen locally; share link states “only username and public keys”; sponsor with tokens completes creation. HTTP 404 shell for non-JS clients. |
 | `https://actifit.io/signup` + `api2.actifit.io` | Page + client code | $2 in HIVE; client-side keys; `signupQuote`/`signupWithKeys`; captcha; can be paused. |
 | `https://butrauth.com/docs`, `/start` | OAuth docs | OAuth2 + PKCE, RS256, Google/GitHub/Discord/email; service-account posting authority; warm-up default; instant needs funded provider (~25/day); backend required. |
-| `https://api.v4v.app/v2/v4vapp/account/cost`, `/openapi.json`, `/v1` | API | 6.6.1; 12 HIVE / ~712 sats / $0.43, 2 HIVE back; `create`/`create_complete`; optional masterPassword; CORS does not allow `banksia.io`. |
+| `https://api.v4v.app/v2/v4vapp/account/cost`, `/openapi.json`, `/v1` | API | 6.6.1; 12 HIVE / ~712 sats / $0.43, 2 HIVE back; `create`/`create_complete`; optional masterPassword; bridge CORS includes `banksia.io` (re-verified 2026-12-01); re-check the account-creation endpoints. |
 | `https://hiveinvite.com` + GitHub `pharesim/hiveinvite` | Live product + repo | Gift cards/PIN/Telegram/HP delegation/self-host; GPL-3.0; live site appears newer than repo. |
 | `https://github.com/openhive-network/hive-account-creator` | README/server | Token-gated; server-generated keys; operator active key; Apache-2.0; `join.hive.io` TLS failed here. |
 | `https://peakd.com/register` | Source bundle | Hivedex/HiveDapps/Splinterlands/delayed; `?ref=`; Hivedex invoice fields. |

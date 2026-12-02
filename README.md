@@ -54,7 +54,7 @@ searches live in your browser.
 
 | | |
 | --- | --- |
-| **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, downvote transparency and a unified search across nine categories, from accounts to Lightning invoices. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
+| **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, upvote/downvote history and a unified search across eight chain categories plus Lightning invoice/address jumps. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
 | **Create and publish**<br>A local-first composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
 | **Trade and earn**<br>The internal Hive market, external charts, HBD peg tools, witness and proposal governance, and sats quotes. | **Sign your way**<br>Keychain, HiveAuth or SmartLock. Posting and active actions stay separated, reviewed and queued. |
 | **Make it yours**<br>Ten built-in themes, draggable dashboard layouts, profile skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
@@ -87,10 +87,10 @@ searches live in your browser.
 | `/blocks`, `/b/:blockNum`, `/tx/:txId` | Latest blocks, block detail with grouped operations, transaction detail and raw JSON |
 | `/@:username` | Account overview, activity filters, authorities, authority risk review, delegations, rewards and profile links |
 | `/@:username/delegations` | Incoming/outgoing Hive Power delegations, effective HP and recent delegation changes |
-| `/@:username/downvotes` | Received/given downvote transparency: voter, weight, exact or estimated dollar impact, timing, patterns, comment context, target payout state, private notes, saved views, watchlist and per-voter local exclusion |
+| `/@:username/upvotes`, `/@:username/downvotes` | Received/given vote history for either direction: voter, weight, exact or estimated dollar impact, timing, patterns, comment context, target payout state, private notes, saved views, watchlist and per-voter local exclusion |
 | `/@:username/followers`, `/@:username/following` | Follower and following lists with live counts |
 | `/@:username/posts`, `/@:username/blog`, `/@:username/feed`, `/@:username/replies`, `/@:username/comments` | Account-scoped post, blog, feed, reply and comment views |
-| `/search` | Unified search for accounts, posts, tags, communities, blocks, transactions, proposals, witnesses and Lightning invoices/addresses, with facets, topic analytics, saved searches and optional AI semantic post search (HiveSense) |
+| `/search` | Unified search for accounts, posts, tags, communities, blocks, transactions, proposals and witnesses, plus Lightning invoice/address jumps, with facets, topic analytics, saved searches and optional AI semantic post search (HiveSense) |
 
 ### Read, write and discover
 
@@ -103,6 +103,7 @@ searches live in your browser.
 | `/settings/blog` | Claim or edit an account blog. Writes `banksia.io.blog` to posting metadata with the posting key: title, theme, reader mode, layouts, typography, sections, custom CSS, branding, portfolio, shop source/tag/featured products/layout/sort, paid membership offer, pinned posts, contributors, community and a generated social card. |
 | `/subscribe`, `/subscriptions` | Join a blog membership with a direct HBD payment and manage recurring payments, payment history and device reader keys. No platform fee, no escrow and no Banksia-held funds. |
 | `/settings/blog/vault` | Creator membership dashboard: subscribers, renewals, access updates, premium posts, revenue CSV, share links, relay status and passphrase-encrypted vault backup. Content is encrypted in the browser; the posting key signs public setup and access updates. |
+| `/relays`, `/relays/:author/:permlink` | Vault relay directory: self-hosting guidance and managed provider listings published as Hive Open Market subscriptions, with relay status and capacity read from the relay account's public metadata. `/settings/relay-provider` publishes or updates a provider listing. |
 | `/shorts`, `/shorts/:format`, `/shorts/:format/@:author/:permlink` | Snaps, Waves, Threads, D.Buzz and Moments: per-format readers, composer, reactions, replies, reblogs and sats zaps |
 | `/compose` | Local-first creator workflow: autosaved drafts with history and archive, markdown/split preview, image uploads, media embeds, snippets and templates, community/tags, Hive Open Market product authoring and editing, cross-post attribution, beneficiaries, checklists, reminders, cross-tab sync and JSON backup |
 | `/communities` (`/c`) | Public community browser: search all Hive communities by title, description, category or partial `hive-123` id with relevance ranking and paged matches; compare subscribers and active authors; sort by trending/subscribers/activity/newest; browse new, active and largest shelves; hide NSFW communities |
@@ -115,6 +116,7 @@ searches live in your browser.
 | Route | What it does |
 | --- | --- |
 | `/@:username/wallet`, `/@:username/transfers` | Portfolio, liquid/saved/staked balances, pending actions, history, Hive-Engine tokens, Magi balances/tokens, transfers, a tax-friendly CSV export, optional keepsats and a local sats-received summary |
+| `/accounts` | Saved Hive identities on this device: switch accounts without signing out, with each tab able to hold a different account |
 | `/@:username/wallet/:token`, `/token/:token` | Hive-Engine token detail: metadata, price, volume, balances, order book and buy/sell/cancel orders |
 | `/@:username/pos` | Public Lightning point-of-sale keypad that creates a fresh invoice per sale and keeps local session totals; no login or keys required |
 | `/@:username/tip` | Hive and Lightning tip page with Lightning address, QR code and receive dialog |
@@ -147,6 +149,7 @@ searches live in your browser.
 | `/themes` | Theme wall with built-in themes and published profile skins from followed accounts, filters for mode/tag/credential and recent/featured views, remixing and local palette adoption |
 | `/settings/skin` | Skin Studio: palette, light/dark variants, status line, Hive Circle, badges, atmosphere, visual language, latest/pinned post, theme codes and publishing with posting authority |
 | `/settings/moderation` | Local-first moderation policy: Open/Balanced/Strict/Follow-only/Custom presets, per-surface rules, distinct mute/blacklist layers, ignored-tag feed filters, a curated list directory with explicit subscriptions and owner-only export references, overrides and versioned JSON export/import |
+| `/recovery`, `/recovery/@:username`, `/recovery/request` | Account recovery and key safety audit: authority timeline, 30-day owner recovery window, trustee request links, offline owner-signing packets, recovery mode, SmartLock device review and local authority-change alerts |
 | `/about` | Product story, the Banksia name and mark, design principles, license and source links |
 
 ### Keyboard and workflow
@@ -368,7 +371,8 @@ REMOTE=staging ./scripts/deploy.sh
 
 Unit tests live in `tests/unit/`; the Playwright suite lives in `e2e/` and runs
 against a built production bundle served by `scripts/serve-dist.mjs`. The repo
-currently has about 3,000 unit tests and more than 240 functional E2E checks.
+currently has 3,040 unit tests across 324 files, 206 fast functional Chromium
+checks and 295 checks in the full Chromium release gate.
 
 ```bash
 bun run test:affected   # changed files only, slow coverage excluded

@@ -670,8 +670,9 @@ signed, incremental shard manifest. The manifest keeps the pointer permlink
 - The signature prefix is `banksia.vault.bulletin.v2|`. The keyring hash and all
   shard descriptors are covered.
 - The issuer chooses a power-of-two `shardCount` near `ceil(entries / 200)`,
-  from 8 to 1024. At 1,000 readers that is 8 shards; at 10,000 it is 64; at
-  100,000 it is 512.
+  from 8 to 512. At 1,000 readers that is 8 shards; at 10,000 it is 64; at
+  100,000 it is 512. Manifests above 256 shards set `shardAlg: 2`; legacy
+  manifests omit it and keep the first-byte plot.
 
 Each shard is a comment under the container with `json_metadata.banksia_vault_shard`
 and permlink `vault-<period>-s<index>-r<revision>`:
@@ -704,9 +705,12 @@ and permlink `vault-<period>-s<index>-r<revision>`:
 - Writers MUST wrap ring keys with the canonical `expires` string
   `new Date(value).toISOString()` (milliseconds), because the reader reconstructs
   the grant header from the expanded tuple.
-- A reader derives `index = firstRktByte % shardCount`, finds that descriptor in
-  the signed manifest, fetches only that shard, verifies the content hash, then
-  expands the tuple and unwraps `K_ring`. Other shards are not fetched.
+- A reader derives the shard index from the thumbprint: legacy manifests (no
+  `shardAlg`) use `firstRktByte % shardCount`; a manifest with `shardAlg: 2`
+  uses the first 32 bits, `firstRktUint32 % shardCount`, so counts above 256 are
+  fully addressable. It finds that descriptor in the signed manifest, fetches
+  only that shard, verifies the content hash, then expands the tuple and unwraps
+  `K_ring`. Other shards are not fetched.
 - The creator dashboard passes `all: true` to merge every shard for display and
   incremental planning; it fetches shards with bounded concurrency.
 - A relay-authored v2 manifest uses `signer` as the shard author. Readers MUST
@@ -1224,7 +1228,7 @@ posting public key for verification.
 | Bulletin entries | 300 per part, 250 warning | v1 only; larger lists use v2 shards |
 | Bulletin part | ~60,000 bytes | `BULLETIN_MAX_BYTES` per part |
 | v2 shard entries | target ~200, hard cap by 60,000 bytes | dynamic `shardCount` |
-| v2 shard count | 8–1,024 | power of two near `entries / 200` |
+| v2 shard count | 8–512 | power of two near `entries / 200` |
 | v2 shard | ~60,000 bytes | one comment per changed shard |
 | v2 manifest | ~60,000 bytes | shard descriptors `[index, rev, hash]` |
 
@@ -1523,10 +1527,12 @@ The corresponding tests live in `tests/unit/vault-crypto.spec.js`,
   private `CryptoKey` in IndexedDB so recovery export is possible. Unwrapping
   requires the reader's public key alongside the private key. Any XSS on the
   origin can export the key while the page is open; see `docs/SECURITY.md`.
-- **Sharded read.** A v2 reader computes `firstRktByte % shardCount`, fetches
-  only that shard and verifies its hash against the signed manifest. It MUST NOT
-  trust a shard that is not listed, wrong-author, wrong-period or hash-mismatched.
-  A v1 reader fetches every part and fails closed on a missing or extra part.
+- **Sharded read.** A v2 reader computes the shard index from the thumbprint:
+  `firstRktByte % shardCount` for a legacy manifest, or `firstRktUint32 %
+  shardCount` when `shardAlg: 2` is present. It fetches only that shard and
+  verifies its hash against the signed manifest. It MUST NOT trust a shard that
+  is not listed, wrong-author, wrong-period or hash-mismatched. A v1 reader
+  fetches every part and fails closed on a missing or extra part.
 - **Bulletin lifecycle.** Rank bulletins by the inner signed `seq`, not the
   permlink suffix; a creator may edit the current permlink in place. Superseded
   comments may be soft-deleted by their signer, so a missing old bulletin is
@@ -2006,13 +2012,14 @@ then issue entries for those device keys.
         "ct": { "type": "string", "minLength": 1 }
       }
     },
-    "shardCount": { "enum": [8, 16, 32, 64, 128, 256, 512, 1024] },
+    "shardCount": { "enum": [8, 16, 32, 64, 128, 256, 512] },
+    "shardAlg": { "const": 2 },
     "shards": {
       "type": "array", "minItems": 1,
       "items": {
         "type": "array", "minItems": 3, "maxItems": 3,
         "prefixItems": [
-          { "type": "integer", "minimum": 0, "maximum": 1023 },
+          { "type": "integer", "minimum": 0, "maximum": 511 },
           { "type": "integer", "minimum": 1 },
           { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }
         ]

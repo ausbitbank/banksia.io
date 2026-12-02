@@ -127,7 +127,7 @@ The structural cost is now bounded:
 - A v2 reader fetches only the manifest and its own shard.
 - A new reader publishes one changed shard and the manifest; unchanged shards
   keep their existing comments.
-- Shard count grows with reader count, from 8 to 1,024, targeting about 200
+- Shard count grows with reader count, from 8 to 512, targeting about 200
   entries per shard.
 - The dashboard fetches shards with bounded concurrency and can merge all of
   them for grant status.
@@ -136,9 +136,11 @@ The structural cost is now bounded:
 
 Remaining limits, not blockers for a large launch:
 
-1. **Manifest size.** At 1,024 shards the descriptor list is roughly 50 KB,
-   still within the 60 KB comment budget. A creator beyond roughly 250,000
-   active reader keys would need a two-level manifest.
+1. **Manifest size.** With a 120-period keyring, a 512-shard manifest is
+   roughly 34 KB and a 140,000-member plan leaves every shard under 56 KB, so
+   both stay inside the 60 KB comment budget. The practical ceiling is about
+   140,000 active reader keys per blog; above that a shard exceeds 60 KB and
+   issuance fails closed.
 2. **v1 compatibility.** A v1 reader rejects a v2 manifest and stays locked.
    Deploy the v2 reader before a large creator crosses the 300-entry threshold.
 3. **Relay/HAF indexer.** Still optional. A relay can issue while the creator is
@@ -146,9 +148,9 @@ Remaining limits, not blockers for a large launch:
 4. **Device count.** Each registered device is one reader entry. The eight-device
    cap and recovery fallback keep that growth bounded.
 
-Bloom filters were intentionally not added: the v2 shard index is exact
-(`firstRktByte % shardCount`), so a Bloom filter would add manifest bytes without
-saving a fetch.
+Bloom filters were intentionally not added: the v2 shard index is exact (a
+first-byte plot up to 256 shards, then the first 32 bits with `shardAlg: 2`), so
+a Bloom filter would add manifest bytes without saving a fetch.
 
 ## Tests
 

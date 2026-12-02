@@ -243,8 +243,8 @@ Consequences for the UI:
 | C | Zap button on posts/shorts | post footer, short form | High | Med | Low–Med | 1–2 |
 | D | Pay invoice with Hive/HBD | wallet, `/lightning?pay=…` | High | Med | Low | 2 |
 | E | Keepsats balance + actions | wallet | Med–High | High | High (custody) | 3 |
-| F | POS / merchant page | `/@user/pos`, `/tools/pos` | Med–High | Med | Low–Med | 3–4 |
-| G | Wallet activity + tax classification | wallet, `/tax` | High | Low | Low | 1–2 |
+| F | POS / merchant page | `/@:account/pos` | Med–High | Med | Low–Med | 3–4 |
+| G | Wallet activity + tax classification | wallet activity and CSV export | High | Low | Low | 1–2 |
 | H | Explorer bridge interpretation + health | tx/block, account, `/health`, search | Med | Low | Low | 1–2 |
 | I | Sats quotes + fee calculator | `/markets`, `/market`, wallet | Med | Low | Low | 2 |
 | J | Create Hive account with Lightning | `/create` | Med | Med | High (master password) | 4 / exploratory |
@@ -490,7 +490,7 @@ the host has that vhost applied.
 
 **UX:**
 
-- `/@merchant/pos` (or `/tools/pos?to=merchant`) with a large numeric pad.
+- `/@account/pos` with a large numeric pad.
 - Customer side: QR + "open wallet"; cashier side: "waiting / paid" state.
 - Receipt: amount, sats, fee, Hive tx link, timestamp.
 - Optional: "add a note" for the Hive memo.

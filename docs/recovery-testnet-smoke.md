@@ -4,9 +4,8 @@ This is the release checklist for the owner-recovery path on a Hive testnet. It
 is an operator run, not an automated test: it needs a funded testnet account, a
 trustee account, owner keys and a live node. Unit coverage for the packet,
 signature recovery, authority matching and owner builders lives in
-`tests/unit/recoveryOperations.spec.js`, `tests/unit/offline-owner-signer.spec.js`,
-`tests/unit/ownerOperationVerification.spec.js` and
-`tests/unit/offline-owner-signer.spec.js`.
+`tests/unit/recoveryOperations.spec.js`, `tests/unit/offline-owner-signer.spec.js`
+and `tests/unit/ownerOperationVerification.spec.js`.
 
 Do not describe the recovery flow as live-tested until this checklist has been
 run and its evidence recorded in

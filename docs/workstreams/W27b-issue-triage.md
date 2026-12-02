@@ -16,8 +16,9 @@ A maintenance pass over the thirteen open issues filed by the automated audit on
 - **Origin policy** — security headers, trailing slashes, real 404 statuses and
   the web manifest content type.
 
-The canonical virtual-host file is now
-[`deploy/nginx/hive.ausbit.dev.conf`](../../deploy/nginx/hive.ausbit.dev.conf).
+The canonical virtual-host file was
+`deploy/nginx/hive.ausbit.dev.conf` at the time; after the W81 rebrand it is
+[`deploy/nginx/banksia.io.conf`](../../deploy/nginx/banksia.io.conf).
 It owns the URL policy, headers, 404 handling and the SSI metadata shell.
 
 ## Runtime fixes

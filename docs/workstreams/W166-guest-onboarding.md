@@ -1,7 +1,7 @@
 # W166 — Guest first-run onboarding
 
 Date: 2026-12-02
-Status: implemented and verified locally, deployment pending
+Status: implemented, verified locally and deployed
 
 ## Goal
 

@@ -52,7 +52,8 @@ Notes:
 - `frame-src` mirrors the embed allowlist in `src/components/render.vue` and
   `src/utils/embedHosts.js`.
 - The origin currently sends HSTS with `preload`. Only keep it once every
-  `ausbit.dev` subdomain is HTTPS-only; otherwise drop `preload` there first.
+  `banksia.io` and `ausbit.dev` subdomain is HTTPS-only; otherwise drop `preload`
+  there first.
 - `worker-src 'self' blob:` is required by the production service worker and
   any blob-backed workers; `manifest-src` covers `/manifest.webmanifest`.
 - If nginx sits behind Cloudflare, do not duplicate headers that Cloudflare
