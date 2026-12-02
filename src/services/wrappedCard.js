@@ -4,7 +4,6 @@
 // 1200x630 PNG. Keeping the model pure means the card can be previewed,
 // tested and rendered without a network read.
 
-import { formatSats } from './lightning'
 import { wrapTextLines } from './blogSocialCard'
 
 export const WRAPPED_CARD_WIDTH = 1200
@@ -34,7 +33,7 @@ export function buildWrappedCardModel ({
   const year = String(summary?.year || new Date().getUTCFullYear())
   const tags = Array.isArray(summary?.tags) ? summary.tags : []
   const replies = summary?.replies || {}
-  const sats = summary?.sats || {}
+  const discussed = summary?.discussed || null
   const hp = summary?.hp || {}
   const firstPost = summary?.posts?.first || null
   const lastPost = summary?.posts?.last || null
@@ -45,7 +44,10 @@ export function buildWrappedCardModel ({
     : 'No tags yet'
   const replyLabel = replies.top?.account ? '@' + replies.top.account : 'No replies yet'
   const replyDetail = replies.top?.count ? replies.top.count + ' replies' : ''
-  const satsLabel = sats.tipped > 0 ? formatSats(sats.tipped) : 'No sats tipped'
+  const discussedLabel = discussed?.comments
+    ? discussed.comments + (discussed.comments === 1 ? ' reply' : ' replies')
+    : 'No replies yet'
+  const discussedDetail = discussed?.title || 'Start a conversation'
   const hpLabel = hp.grown ? signedHp(hp.grown) : 'No HP change'
   const postLine = firstPost || lastPost
     ? (summary?.posts?.count || 0) + ' posts · ' + (firstPost ? firstPost.title : lastPost.title)
@@ -60,14 +62,15 @@ export function buildWrappedCardModel ({
     tagLabel,
     replyLabel,
     replyDetail,
-    satsLabel,
+    discussedLabel,
+    discussedDetail,
     hpLabel,
     postLine,
     controversial,
     stats: [
       { label: 'TOP TAGS', value: tagLabel, detail: tags.length ? '' : 'Start posting to fill this in' },
       { label: 'REPLIED MOST', value: replyLabel, detail: replyDetail },
-      { label: 'SATS TIPPED', value: satsLabel, detail: sats.received ? formatSats(sats.received) + ' received' : '' },
+      { label: 'MOST DISCUSSED', value: discussedLabel, detail: discussedDetail },
       { label: 'HP GROWN', value: hpLabel, detail: hp.rewards ? compactNumber(hp.rewards, 1) + ' HP from rewards' : '' }
     ],
     footer: author ? 'banksia.io/@' + author + '/wrapped/' + year : 'banksia.io/wrapped',

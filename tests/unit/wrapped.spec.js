@@ -6,6 +6,7 @@ import {
   wrappedSeasonYear,
   wrappedWindow
 } from '../../src/services/wrapped'
+import { buildWrappedCardModel } from '../../src/services/wrappedCard'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000.000000 VESTS',
@@ -28,13 +29,6 @@ function post (overrides = {}) {
 
 function operation (index, type, data, timestamp = '2026-06-01T10:00:00') {
   return [index, { op: [type, data], timestamp }]
-}
-
-function customJson (index, payload, timestamp) {
-  return operation(index, 'custom_json', {
-    id: 'v4vapp_transfer',
-    json: JSON.stringify(payload)
-  }, timestamp)
 }
 
 describe('wrapped year windows', () => {
@@ -97,25 +91,42 @@ describe('buildWrappedSummary', () => {
     expect(summary.replies.top).toEqual({ account: 'bob', count: 2 })
   })
 
-  it('counts outgoing and incoming sats from v4vapp transfers', () => {
+  it('picks the most-discussed post by comment count', () => {
     const summary = buildWrappedSummary({
       year: 2026,
       account: { name: 'alice' },
-      history: [
-        customJson(1, { from_account: 'alice', to_account: 'bob', sats: 500 }),
-        customJson(2, { from_account: 'alice', to_account: 'carol', sats: 250 }),
-        customJson(3, { from_account: 'bob', to_account: 'alice', sats: 1000 }),
-        customJson(4, { from_account: 'alice', to_account: 'alice', sats: 9999 }),
-        operation(5, 'custom_json', {
-          id: 'v4vapp_notification',
-          json: JSON.stringify({ from_account: 'bob', to_account: 'alice', sats: 777, notification: true })
-        }),
-        customJson(6, { from_account: 'alice', to_account: 'bob', sats: 300 }, '2025-12-31T23:00:00')
+      posts: [
+        post({ permlink: 'quiet', title: 'Quiet', children: 2 }),
+        post({ permlink: 'busy', title: 'Busy', children: 9 }),
+        post({ permlink: 'silent', title: 'Silent', children: 0 })
       ]
     })
 
-    expect(summary.sats.tipped).toBe(750)
-    expect(summary.sats.received).toBe(1000)
+    expect(summary.discussed.title).toBe('Busy')
+    expect(summary.discussed.comments).toBe(9)
+  })
+
+  it('has no most-discussed post when nothing received a reply', () => {
+    const summary = buildWrappedSummary({
+      year: 2026,
+      account: { name: 'alice' },
+      posts: [post({ permlink: 'quiet', title: 'Quiet', children: 0 })]
+    })
+
+    expect(summary.discussed).toBeNull()
+  })
+
+  it('uses the most-discussed post on the share card', () => {
+    const summary = buildWrappedSummary({
+      year: 2026,
+      account: { name: 'alice' },
+      posts: [post({ permlink: 'busy', title: 'Busy', children: 9 })]
+    })
+    const model = buildWrappedCardModel({ account: { name: 'alice' }, summary })
+    const stat = model.stats.find(item => item.label === 'MOST DISCUSSED')
+
+    expect(stat.value).toBe('9 replies')
+    expect(stat.detail).toBe('Busy')
   })
 
   it('turns rewards and power activity into HP growth', () => {

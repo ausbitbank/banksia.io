@@ -8,8 +8,8 @@
         </div>
         <h1 class="wrapped-index__title">Your year on Hive.</h1>
         <p class="wrapped-index__intro">
-          Top tags, who you replied to most, the post that split the room, sats tipped,
-          HP grown, and your first and last post of the year. Everything is computed
+          Top tags, who you replied to most, your most-discussed post, the post that
+          split the room, HP grown, and your first and last post of the year. Everything is computed
           in your browser from public chain history — there is no Wrapped backend.
         </p>
       </header>
@@ -86,8 +86,8 @@ export default {
       features: [
         { icon: 'sell', label: 'Top tags', detail: 'The subjects you returned to most.' },
         { icon: 'forum', label: 'Who you replied to', detail: 'The conversation partner of your year.' },
-        { icon: 'bolt', label: 'Sats tipped', detail: 'Lightning value sent, read from chain history.' },
-        { icon: 'trending_up', label: 'HP grown', detail: 'Rewards plus power-ups minus power-downs.' }
+        { icon: 'chat_bubble', label: 'Most-discussed post', detail: 'The post that started the biggest conversation.' },
+        { icon: 'trending_up', label: 'HP grown', detail: 'Rewards and power-ups over the year.' }
       ]
     }
   },
@@ -100,7 +100,7 @@ export default {
   created () {
     setPageMeta({
       title: 'Hive Wrapped — your year on Hive',
-      description: 'Build a shareable year in review from public Hive history: top tags, replies, sats tipped, HP grown and your first and last post. No backend, no keys.',
+      description: 'Build a shareable year in review from public Hive history: top tags, replies, most-discussed post, HP grown and your first and last post. No backend, no keys.',
       url: '/wrapped'
     })
   },
