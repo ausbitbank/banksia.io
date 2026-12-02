@@ -21,26 +21,37 @@ export default defineBoot(({ app }) => {
 
   let timer = null
   let started = false
-  let idleHandle = null
+  let scheduleToken = 0
 
-  const touch = () => {
-    loadSmartlock().then(smartlock => smartlock.touchActivity()).catch(() => {})
-  }
-  const lockNow = async () => {
+  const timeoutMs = () => {
     const minutes = Number(store.user?.settings?.smartlockSessionMinutes) ||
       Number(DEFAULT_SETTINGS.smartlockSessionMinutes)
+    return minutes * 60 * 1000
+  }
+  const minutes = () => timeoutMs() / 60000
+
+  const touch = () => {
+    // Only the account that is currently signing should have its idle clock
+    // extended. Other accounts preserved by a switch must still expire.
+    if (store.user.loginType !== 'smartlock' || !store.user.username) return
+    loadSmartlock().then(smartlock => smartlock.touchActivity(store.user.username)).catch(() => {})
+  }
+  const lockNow = async () => {
     try {
       const smartlock = await loadSmartlock()
-      const locked = smartlock.lockExpired(minutes * 60 * 1000)
-      if (locked.length > 0 && store.user?.username) {
+      const locked = smartlock.lockExpired(timeoutMs())
+      if (locked.length > 0) {
+        const names = locked.map(name => '@' + name).join(', ')
         Notify.create({
-          message: 'SmartLock locked after ' + minutes + ' minutes of inactivity. Unlock again to sign posting actions.',
+          message: 'SmartLock locked ' + names + ' after ' + minutes() + ' minutes of inactivity.',
+          caption: 'Unlock again to sign posting actions.',
           color: 'orange',
           icon: 'lock',
           position: 'top',
           timeout: 6000
         })
       }
+      if (started && !smartlock.hasUnlocked(timeoutMs())) stop()
     } catch {}
   }
   const onVisibility = () => {
@@ -73,20 +84,23 @@ export default defineBoot(({ app }) => {
 
   const scheduleStart = () => {
     if (started) return
-    if (store.user.loginType !== 'smartlock' || !store.user.username) {
+    if (store.user.loginType === 'smartlock' && store.user.username) {
+      start()
+      return
+    }
+    if (!store.user.username) {
       stop()
       return
     }
-    if (idleHandle !== null) return
-    const begin = () => {
-      idleHandle = null
-      if (store.user.loginType === 'smartlock' && store.user.username) start()
-    }
-    if (typeof window.requestIdleCallback === 'function') {
-      idleHandle = window.requestIdleCallback(begin, { timeout: 2500 })
-    } else {
-      idleHandle = window.setTimeout(begin, 1500)
-    }
+    // Switching to Keychain/HiveAuth can leave an earlier SmartLock account
+    // unlocked so the reader can switch back. Keep the idle sweeper alive until
+    // every one of those sessions has expired.
+    const token = ++scheduleToken
+    loadSmartlock().then(smartlock => {
+      if (token !== scheduleToken || started) return
+      if (smartlock.hasUnlocked(timeoutMs())) start()
+      else stop()
+    }).catch(() => {})
   }
 
   watch(

@@ -122,6 +122,11 @@ export function lockExpired (timeoutMs = DEFAULT_SESSION_TIMEOUT_MS) {
   return expired
 }
 
+/** True when any SmartLock account still has a usable in-memory session. */
+export function hasUnlocked (timeoutMs = DEFAULT_SESSION_TIMEOUT_MS) {
+  return Object.keys(unlocked).some(username => isUnlocked(username, timeoutMs))
+}
+
 export function getMemo (username, password) {
   return getAccountKey(username, 'memo', password)
 }

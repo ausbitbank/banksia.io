@@ -273,6 +273,35 @@
         </div>
       </section>
 
+      <section class="settings-section" aria-labelledby="settings-accounts-title">
+        <div class="settings-section__head">
+          <q-icon name="switch_account" size="18px" color="primary" aria-hidden="true" />
+          <div>
+            <h3 id="settings-accounts-title" class="settings-section__title">Accounts</h3>
+            <p class="settings-section__hint">Usernames kept on this device for one-click switching. Keys stay with Keychain, HiveAuth or SmartLock.</p>
+          </div>
+        </div>
+        <q-toggle
+          v-model="rememberAccounts"
+          label="Remember new accounts on this device"
+          @update:model-value="setRememberAccounts"
+        />
+        <p class="settings-section__hint settings-section__hint--tight">
+          Turning this off stops new accounts being saved. Existing entries stay until you clear them.
+        </p>
+        <div class="settings-accounts__actions">
+          <q-btn flat no-caps icon="manage_accounts" label="Manage accounts" @click="openAccountsPage" />
+          <q-btn
+            flat
+            no-caps
+            color="negative"
+            icon="delete_sweep"
+            label="Clear saved accounts"
+            @click="clearSavedAccounts"
+          />
+        </div>
+      </section>
+
       <section class="settings-section" aria-labelledby="settings-smartlock-title">
         <div class="settings-section__head">
           <q-icon name="lock_clock" size="18px" color="orange" aria-hidden="true" />
@@ -395,6 +424,17 @@
 
 .settings-image-proxy__hint {
   margin-top: 0.4rem;
+}
+
+.settings-section__hint--tight {
+  margin-top: 0.3rem;
+}
+
+.settings-accounts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
 }
 
 .settings-bene-list,
@@ -552,6 +592,11 @@ import {
 } from 'src/services/imageProxy'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { themeOptions } from 'src/themes/registry'
+import {
+  clearSavedLogins,
+  isRememberingAccounts,
+  setRememberingAccounts
+} from 'src/services/savedLogins'
 import SmartLockDeviceCard from 'components/settings/SmartLockDeviceCard.vue'
 
 function weightToPercent (weight) {
@@ -562,6 +607,7 @@ function weightToPercent (weight) {
 export default {
   name: 'settings',
   components: { SmartLockDeviceCard },
+  emits: ['hide'],
   data () {
     return {
       voteWeightPost: Number(this.$hiveStore.user.settings.voteWeightPost) || 0,
@@ -579,6 +625,7 @@ export default {
       imageProxy: normalizeImageProxyMode(this.$hiveStore.user.settings.imageProxy),
       imageProxyOptions: IMAGE_PROXY_OPTIONS.map(option => ({ value: option.value, label: option.label })),
       smartlockSessionMinutes: Number(this.$hiveStore.user.settings.smartlockSessionMinutes) || 15,
+      rememberAccounts: isRememberingAccounts(),
       themeSelectOptions: themeOptions(),
       smartlockTimeoutOptions: [
         { label: '5 minutes', value: 5 },
@@ -627,6 +674,31 @@ export default {
     },
     removeBene (account) {
       this.beneficiaries = this.beneficiaries.filter(bene => bene.account !== account)
+    },
+    setRememberAccounts (value) {
+      this.rememberAccounts = Boolean(value)
+      setRememberingAccounts(this.rememberAccounts)
+    },
+    openAccountsPage () {
+      this.$emit('hide')
+      this.$router.push('/accounts').catch(() => {})
+    },
+    clearSavedAccounts () {
+      this.$q.dialog({
+        title: 'Clear saved accounts?',
+        message: 'This forgets the saved usernames on this device. SmartLock keys, Keychain and HiveAuth are not affected.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Clear accounts', color: 'negative', noCaps: true }
+      }).onOk(() => {
+        clearSavedLogins()
+        this.$q.notify({
+          message: 'Saved accounts cleared. SmartLock keys were not removed.',
+          icon: 'visibility_off',
+          position: 'top',
+          timeout: 4000
+        })
+      })
     },
     clampPercent (bene) {
       const value = Number(bene.percent)

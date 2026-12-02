@@ -83,6 +83,7 @@ const routes = [
       { path: 'create/batch', name: 'batch-create', component: () => import('pages/batchCreate.vue') },
       { path: 'create', name: 'create', component: () => import('pages/create.vue') },
       { path: 'appearance', name: 'appearance', component: () => import('pages/appearance.vue') },
+      { path: 'accounts', name: 'accounts', component: () => import('pages/accounts.vue') },
       { path: 'settings/blog', name: 'blog-settings', component: () => import('pages/blogSettings.vue') },
       { path: 'settings/relay-provider', name: 'relay-provider-settings', component: () => import('pages/relayProviderSettings.vue') },
       { path: 'settings/skin', name: 'skin-studio', component: () => import('pages/skinStudio.vue') },

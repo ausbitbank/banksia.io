@@ -1,5 +1,5 @@
 import { LocalStorage, SessionStorage } from 'quasar'
-import { persistQueue, readSettingsFor, scopedSessionKey, settingsStorageKey } from './state'
+import { persistQueue, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
 import { createQueueMeta, normalizeQueueAction, normalizeQueueMeta, QUEUE_STATUS } from '../../services/queue'
 import { queueAuthorityError } from '../../services/queueAuthority'
 import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
@@ -26,12 +26,16 @@ export function updateLoggedInUser (username) {
   SessionStorage.set('loggedInUser', username)
   if (previous !== username) this.user.settings = readSettingsFor(username)
   if (previous !== username) resetTelemetry()
-  if (previous !== username && previous) {
+  if (previous !== username) {
     // Do not carry one account's queue or community list into another account.
-    // The queue is scoped to a single owner and may request active keys.
-    this.queue = []
-    this.queueMeta = []
-    persistQueue([], [], username || '')
+    // Queues are stored per owner, so restore the incoming account's pending
+    // actions instead of deleting both accounts' work.
+    const restored = restoreQueueState(username || '')
+    this.queue = restored.queue
+    this.queueMeta = restored.meta
+    this.queueRestored = restored.meta.some(entry => entry.status !== 'sent')
+  }
+  if (previous !== username && previous) {
     this.user.communities = []
     SessionStorage.remove('communitySubscriptions')
     this.user.notifications = []

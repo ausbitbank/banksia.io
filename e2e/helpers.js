@@ -34,17 +34,29 @@ export async function loginAs (page, username = 'ausbitbank', loginType = 'keych
 
 export async function readQueue (page) {
   return page.evaluate(() => {
-    const raw = localStorage.getItem('queuedActions')
-    if (!raw) return null
-    const text = raw.replace(/^__q_objt\|/, '')
-    try { return JSON.parse(text) } catch { return null }
+    const storedOwner = String(sessionStorage.getItem('loggedInUser') || '')
+    const owner = storedOwner.replace(/^__q_strn\|/, '').trim().toLowerCase()
+    const keys = owner ? ['queuedActions:' + owner, 'queuedActions'] : ['queuedActions']
+    for (const key of keys) {
+      const raw = localStorage.getItem(key)
+      if (!raw) continue
+      const text = raw.replace(/^__q_objt\|/, '')
+      try {
+        const parsed = JSON.parse(text)
+        if (owner && parsed.owner && String(parsed.owner).toLowerCase() !== owner) continue
+        return parsed
+      } catch {}
+    }
+    return null
   })
 }
 
 export async function seedQueue (page, { items, meta }) {
   await page.addInitScript(({ items, meta }) => {
     const now = Date.now()
-    localStorage.setItem('queuedActions', '__q_objt|' + JSON.stringify({
+    const owner = String(items[0]?.[0] || '').trim().toLowerCase()
+    const key = owner ? 'queuedActions:' + owner : 'queuedActions'
+    localStorage.setItem(key, '__q_objt|' + JSON.stringify({
       savedAt: now,
       owner: items[0]?.[0] || null,
       items,

@@ -12,6 +12,7 @@ import {
   allUsers,
   purgeLegacyUnlockedKeyCache,
   isUnlocked,
+  hasUnlocked,
   touchActivity,
   lockExpired,
   deviceAccounts,
@@ -109,6 +110,7 @@ const validateKey = async (account, role, privateKey) => {
 export default {
   allAccounts,
   isAccountUnlocked,
+  hasUnlocked,
   unlockAccount,
   lockAccount,
   importAccount,

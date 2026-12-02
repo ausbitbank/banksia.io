@@ -21,6 +21,112 @@ test.describe('navigation and quick wins', () => {
     await expect(page.locator('.login-key-guide')).toContainText('Keychain')
   })
 
+  test('shows saved accounts in the guest switcher', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('savedLogins.v2', '__q_objt|' + JSON.stringify([
+        { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 2 },
+        { username: 'bob', methods: ['hiveauth'], lastMethod: 'hiveauth', addedAt: 1, lastUsedAt: 1 }
+      ]))
+      sessionStorage.clear()
+    })
+    await page.goto('/')
+    await waitForApp(page)
+    await page.getByRole('button', { name: 'Login', exact: true }).click()
+    const card = page.locator('.login-card')
+    await expect(card).toContainText('Accounts on this device')
+    await expect(card.locator('.saved-account__name')).toHaveText(['@alice', '@bob'])
+    await expect(card.getByRole('button', { name: 'Switch to @alice' })).toBeVisible()
+  })
+
+  test('signed-in menu lists other accounts and opens the add form', async ({ page }) => {
+    await loginAs(page)
+    await page.addInitScript(() => {
+      localStorage.setItem('savedLogins.v2', '__q_objt|' + JSON.stringify([
+        { username: 'ausbitbank', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 2 },
+        { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 1 }
+      ]))
+    })
+    await page.goto('/')
+    await waitForApp(page)
+    await page.locator('button[aria-label^="Account menu"]').click()
+    const card = page.locator('.login-card')
+    await expect(card.locator('.account-menu__head')).toContainText('@ausbitbank')
+    await expect(card.locator('.saved-account__name')).toHaveText(['@alice'])
+    await card.locator('.account-menu__add').click()
+    await expect(card.locator('.account-login__title')).toContainText('Add another account')
+    await expect(card.getByLabel('Username')).toBeVisible()
+  })
+
+  test('a switch link opens the login menu with the account prefilled', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('savedLogins.v2', '__q_objt|' + JSON.stringify([
+        { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 2 }
+      ]))
+    })
+    await page.goto('/?switch=alice&method=keychain')
+    await waitForApp(page)
+    const card = page.locator('.login-card')
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('Sign in as @alice to use this tab.')
+    await expect(card.getByLabel('Username')).toHaveValue('alice')
+    await expect.poll(() => new URL(page.url()).searchParams.has('switch')).toBe(false)
+  })
+
+  test('switches accounts directly from the signed-in menu', async ({ page }) => {
+    await loginAs(page)
+    await page.addInitScript(() => {
+      localStorage.setItem('savedLogins.v2', '__q_objt|' + JSON.stringify([
+        { username: 'ausbitbank', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 2 },
+        { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 1 }
+      ]))
+      window.hive_keychain = {
+        requestSignBuffer: (account, message, key, callback) => callback({ success: true, result: 'signed-buffer' })
+      }
+    })
+    await page.goto('/')
+    await waitForApp(page)
+    await page.locator('button[aria-label^="Account menu"]').click()
+    const card = page.locator('.login-card')
+    await card.locator('.saved-account').filter({ hasText: '@alice' }).locator('.saved-account__main').click()
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('loggedInUser'))).toContain('alice')
+    await expect(page.locator('button[aria-label="Account menu for alice"]')).toBeVisible()
+    await expect(card).not.toBeVisible()
+  })
+
+  test('switches accounts from the manager with a Keychain approval', async ({ page }) => {
+    await loginAs(page)
+    await page.addInitScript(() => {
+      localStorage.setItem('savedLogins.v2', '__q_objt|' + JSON.stringify([
+        { username: 'ausbitbank', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 2 },
+        { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 1 }
+      ]))
+      window.hive_keychain = {
+        requestSignBuffer: (account, message, key, callback) => callback({ success: true, result: 'signed-buffer' })
+      }
+    })
+    await page.goto('/accounts')
+    await waitForApp(page)
+    await page.getByRole('button', { name: 'Switch to @alice' }).click()
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('loggedInUser'))).toContain('alice')
+    await expect(page.locator('.accounts-row--current .accounts-row__name')).toHaveText('@alice')
+    const previous = page.locator('.accounts-row').filter({ hasText: '@ausbitbank' })
+    await expect(previous.getByRole('button', { name: 'Switch to @ausbitbank' })).toBeVisible()
+  })
+
+  test('exposes the accounts manager page', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('savedLogins.v2', '__q_objt|' + JSON.stringify([
+        { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 2 }
+      ]))
+      sessionStorage.clear()
+    })
+    await page.goto('/accounts')
+    await waitForApp(page)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Your Hive identities')
+    await expect(page.locator('.accounts-row__name')).toHaveText(['@alice'])
+    await expect(page.getByRole('button', { name: 'Add account' })).toBeVisible()
+  })
+
   test('restores a simulated account session', async ({ page }) => {
     await loginAs(page)
     await page.goto('/')

@@ -21,6 +21,16 @@ export const DEFAULT_SETTINGS = {
 
 export const QUEUE_STORAGE_KEY = 'queuedActions'
 export const QUEUE_TTL_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Queues are owner-scoped so switching identities cannot overwrite another
+ * account's pending actions. The unsuffixed key is the legacy/guest slot.
+ */
+export function queueStorageKey (username) {
+  const name = String(username || '').trim().toLowerCase()
+  return name ? QUEUE_STORAGE_KEY + ':' + name : QUEUE_STORAGE_KEY
+}
+
 export function readSettingsFor (username) {
   return readStoredSettings(username) || { ...DEFAULT_SETTINGS }
 }
@@ -66,25 +76,43 @@ function isValidMetaEntry (entry) {
  */
 export function restoreQueueState (currentUsername) {
   const empty = { queue: [], meta: [] }
+  const owner = String(currentUsername || '').trim().toLowerCase()
+  const ownKey = queueStorageKey(owner)
+  let readKey = ownKey
   try {
-    const stored = LocalStorage.getItem(QUEUE_STORAGE_KEY)
+    let stored = LocalStorage.getItem(ownKey)
+    let migratedFromLegacy = false
+
+    // Adopt the pre-scoping queue for its owner once. A guest or a different
+    // owner must not claim and delete it.
+    if (!stored && owner) {
+      const legacy = LocalStorage.getItem(QUEUE_STORAGE_KEY)
+      if (legacy && typeof legacy === 'object' && String(legacy.owner || '').trim().toLowerCase() === owner) {
+        stored = legacy
+        readKey = QUEUE_STORAGE_KEY
+        migratedFromLegacy = true
+      }
+    }
+
     if (!stored) return empty
 
     const savedAt = Number(stored.savedAt)
     const items = stored.items
     if (!Array.isArray(items) || !Number.isFinite(savedAt) || Date.now() - savedAt > QUEUE_TTL_MS) {
-      LocalStorage.remove(QUEUE_STORAGE_KEY)
+      LocalStorage.remove(readKey)
       return empty
     }
 
-    if (stored.owner && stored.owner !== currentUsername) {
-      LocalStorage.remove(QUEUE_STORAGE_KEY)
+    if (stored.owner && String(stored.owner).toLowerCase() !== owner) {
+      // A guest or another account must not delete a legacy queue that still
+      // belongs to a different owner; that owner will adopt it on next login.
+      if (readKey !== QUEUE_STORAGE_KEY) LocalStorage.remove(readKey)
       return empty
     }
 
     const validItems = items.filter(isValidQueueItem).map(normalizeQueueAction)
     if (validItems.length !== items.length) {
-      LocalStorage.remove(QUEUE_STORAGE_KEY)
+      LocalStorage.remove(readKey)
       if (validItems.length === 0) return empty
     }
 
@@ -104,10 +132,17 @@ export function restoreQueueState (currentUsername) {
       return normalized
     })
 
+    if (migratedFromLegacy) {
+      try {
+        LocalStorage.set(ownKey, { savedAt, owner, items: validItems, meta: alignedMeta })
+        LocalStorage.remove(QUEUE_STORAGE_KEY)
+      } catch {}
+    }
+
     return { queue: validItems, meta: alignedMeta }
   } catch {
     // Corrupt or unavailable storage should never prevent the store loading.
-    try { LocalStorage.remove(QUEUE_STORAGE_KEY) } catch {}
+    try { LocalStorage.remove(readKey) } catch {}
     return empty
   }
 }
@@ -122,20 +157,33 @@ export function restoreQueue (currentUsername) {
  * will not survive a reload.
  */
 export function persistQueue (queue, meta, owner = '') {
+  const ownerName = String(owner || (Array.isArray(queue) ? queue[0]?.[0] : '') || '').trim().toLowerCase()
+  const key = queueStorageKey(ownerName)
   try {
     if (!Array.isArray(queue) || queue.length === 0) {
-      LocalStorage.remove(QUEUE_STORAGE_KEY)
+      LocalStorage.remove(key)
       return true
     }
     const payload = {
       savedAt: Date.now(),
-      owner: String(owner || queue[0]?.[0] || '') || null,
+      owner: ownerName || null,
       items: queue
     }
     if (Array.isArray(meta)) {
       payload.meta = normalizeQueueMeta(queue, meta)
     }
-    LocalStorage.set(QUEUE_STORAGE_KEY, payload)
+    LocalStorage.set(key, payload)
+
+    // Drop a legacy copy belonging to the same owner now that the scoped queue
+    // is the source of truth.
+    if (key !== QUEUE_STORAGE_KEY) {
+      try {
+        const legacy = LocalStorage.getItem(QUEUE_STORAGE_KEY)
+        if (legacy && String(legacy.owner || '').trim().toLowerCase() === ownerName) {
+          LocalStorage.remove(QUEUE_STORAGE_KEY)
+        }
+      } catch {}
+    }
     return true
   } catch {
     // Quota/private-mode failures leave the in-memory queue usable, but the

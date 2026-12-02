@@ -410,6 +410,7 @@ export const COMMANDS = [
   { label: 'Subscriptions', category: 'Wallet', description: 'Blog memberships and recurring HBD payments', icon: 'autorenew', path: '/subscriptions', keywords: 'subscriptions memberships recurring vault hbd' },
 
   // Settings
+  { label: 'Accounts', category: 'Settings', description: 'Switch between saved Hive accounts on this device', icon: 'switch_account', path: '/accounts', keywords: 'accounts switch login identities saved sign in' },
   { label: 'Appearance', category: 'Settings', description: 'Themes, comfort options and profile skins', icon: 'palette', path: '/appearance', keywords: 'appearance theme dark light night day preferences contrast motion skins' },
   { label: 'Theme wall', category: 'Settings', description: 'Browse looks published from the Hive', icon: 'collections', path: '/themes', keywords: 'themes wall looks palettes skins' },
   { label: 'Skin studio', category: 'Settings', description: 'Build and publish a profile skin', icon: 'brush', path: '/settings/skin', keywords: 'skin studio profile customise design' },
@@ -518,6 +519,8 @@ export default {
       ]
       if (!this.loggedInUser) {
         items.unshift({ id: 'action-sign-in', label: 'Sign in', description: 'Keychain, HiveAuth or SmartLock', icon: 'login', keywords: 'sign in login keychain hiveauth smartlock account', action: 'sign-in' })
+      } else {
+        items.unshift({ id: 'action-switch-account', label: 'Switch account', description: 'Pick another saved Hive identity', icon: 'switch_account', keywords: 'switch account login identities saved', action: 'switch-account' })
       }
       const enriched = items.map(item => ({ ...item, category: 'Actions' }))
       const query = this.query.trim().toLowerCase()
@@ -715,6 +718,9 @@ export default {
       }
       if (action === 'sign-in') {
         window.dispatchEvent(new CustomEvent('banksia:open-login'))
+      }
+      if (action === 'switch-account') {
+        window.dispatchEvent(new CustomEvent('banksia:open-login', { detail: { switch: true } }))
       }
     },
     openFullSearch () {

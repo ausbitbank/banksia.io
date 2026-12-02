@@ -39,12 +39,13 @@ vi.mock('quasar', () => ({
 
 import {
   persistQueue,
+  queueStorageKey,
   restoreQueue,
   restoreQueueState,
   QUEUE_STORAGE_KEY,
   QUEUE_TTL_MS
 } from '../../src/stores/hive/state'
-import { addToQueue } from '../../src/stores/hive/mutations'
+import { addToQueue, updateLoggedInUser } from '../../src/stores/hive/mutations'
 import { QUEUE_STORAGE_FAILED_EVENT } from '../../src/services/connectivity'
 
 const NOW = new Date('2026-11-17T12:00:00.000Z')
@@ -81,7 +82,7 @@ describe('queue persistence', () => {
       persistQueue(items)
 
       expect(localSet).toHaveBeenCalledTimes(1)
-      expect(localStore.get(QUEUE_STORAGE_KEY)).toEqual({
+      expect(localStore.get(queueStorageKey('alice'))).toEqual({
         savedAt: NOW.getTime(),
         owner: 'alice',
         items
@@ -120,12 +121,43 @@ describe('queue persistence', () => {
 
       persistQueue(items, meta)
 
-      expect(localStore.get(QUEUE_STORAGE_KEY)).toEqual({
+      expect(localStore.get(queueStorageKey('alice'))).toEqual({
         savedAt: NOW.getTime(),
         owner: 'alice',
         items,
         meta
       })
+    })
+  })
+
+  describe('account switching', () => {
+    it('loads the incoming account queue and leaves the outgoing queue stored', () => {
+      persistQueue([validItem('alice')], [], 'alice')
+      persistQueue([validItem('bob')], [], 'bob')
+      const state = {
+        user: {
+          username: 'alice',
+          settings: {},
+          loginType: 'keychain',
+          communities: [],
+          notifications: [],
+          unreadNotificationCount: 3,
+          notificationsLastRead: '2026-11-17T11:00:00.000Z'
+        },
+        queue: [validItem('alice')],
+        queueMeta: [{ status: 'pending', error: '', txId: '', addedAt: 1, updatedAt: 1 }],
+        queueRestored: true,
+        recoveryMode: { active: false }
+      }
+
+      updateLoggedInUser.call(state, 'bob')
+
+      expect(state.user.username).toBe('bob')
+      expect(state.queue).toEqual([validItem('bob')])
+      expect(state.queueRestored).toBe(true)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(true)
+      expect(state.user.notifications).toEqual([])
+      expect(state.user.unreadNotificationCount).toBe(0)
     })
   })
 
@@ -215,7 +247,7 @@ describe('queue persistence', () => {
       persistQueue(items)
 
       expect(restoreQueue('alice')).toEqual(items)
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(true)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(true)
     })
 
     it('keeps entries at exactly the TTL but drops entries beyond it', () => {
@@ -226,7 +258,7 @@ describe('queue persistence', () => {
 
       vi.setSystemTime(new Date(NOW.getTime() + QUEUE_TTL_MS + 1))
       expect(restoreQueue('alice')).toEqual([])
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
     })
 
     it('removes expired entries', () => {
@@ -234,15 +266,16 @@ describe('queue persistence', () => {
       vi.setSystemTime(new Date(NOW.getTime() + QUEUE_TTL_MS + 1))
 
       expect(restoreQueue('alice')).toEqual([])
-      expect(localRemove).toHaveBeenCalledWith(QUEUE_STORAGE_KEY)
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localRemove).toHaveBeenCalledWith(queueStorageKey('alice'))
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
     })
 
-    it('rejects a queue saved by a different owner', () => {
+    it('leaves another account\'s queue untouched', () => {
       persistQueue([validItem('alice')])
 
       expect(restoreQueue('bob')).toEqual([])
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(restoreQueue('alice')).toEqual([validItem('alice')])
+      expect(localStore.has(queueStorageKey('alice'))).toBe(true)
     })
 
     it('drops corrupt items and removes the stored queue', () => {
@@ -257,7 +290,7 @@ describe('queue persistence', () => {
       persistQueue(malformed)
 
       expect(restoreQueue('alice')).toEqual([valid])
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
     })
 
     it('returns an empty array when every item is malformed', () => {
@@ -268,14 +301,14 @@ describe('queue persistence', () => {
       ])
 
       expect(restoreQueue('alice')).toEqual([])
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
     })
 
     it('returns an empty array for a malformed stored payload', () => {
-      localStore.set(QUEUE_STORAGE_KEY, { savedAt: 'not-a-number', items: [] })
+      localStore.set(queueStorageKey('alice'), { savedAt: 'not-a-number', items: [] })
 
       expect(restoreQueue('alice')).toEqual([])
-      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
     })
 
     it('handles missing storage', () => {
@@ -287,7 +320,50 @@ describe('queue persistence', () => {
       localGetItem.mockImplementationOnce(() => { throw new Error('storage blocked') })
 
       expect(restoreQueue('alice')).toEqual([])
-      expect(localRemove).toHaveBeenCalledWith(QUEUE_STORAGE_KEY)
+      expect(localRemove).toHaveBeenCalledWith(queueStorageKey('alice'))
+    })
+
+    it('keeps one queue per account when switching identities', () => {
+      persistQueue([validItem('alice')], [], 'alice')
+      persistQueue([validItem('bob')], [], 'bob')
+
+      expect(restoreQueue('alice')).toEqual([validItem('alice')])
+      expect(restoreQueue('bob')).toEqual([validItem('bob')])
+
+      // Clearing Alice's queue must not delete Bob's pending actions.
+      persistQueue([], [], 'alice')
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
+      expect(restoreQueue('bob')).toEqual([validItem('bob')])
+    })
+
+    it('leaves a legacy queue for its owner when another account reads first', () => {
+      localStore.set(QUEUE_STORAGE_KEY, {
+        savedAt: NOW.getTime(),
+        owner: 'alice',
+        items: [validItem('alice')]
+      })
+
+      expect(restoreQueue('bob')).toEqual([])
+      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(true)
+
+      expect(restoreQueue('alice')).toEqual([validItem('alice')])
+      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(true)
+    })
+
+    it('migrates a legacy owner-scoped queue to the per-account key', () => {
+      localStore.set(QUEUE_STORAGE_KEY, {
+        savedAt: NOW.getTime(),
+        owner: 'alice',
+        items: [validItem('alice')]
+      })
+
+      expect(restoreQueue('alice')).toEqual([validItem('alice')])
+      expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
+      expect(localStore.get(queueStorageKey('alice'))).toMatchObject({
+        owner: 'alice',
+        items: [validItem('alice')]
+      })
     })
   })
 })

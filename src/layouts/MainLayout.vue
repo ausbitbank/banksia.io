@@ -40,7 +40,7 @@
           </q-btn>
           <notifications v-if="loggedInUser !== null" />
           <user-login />
-          <q-btn class="site-toolbar__icon" dense flat round icon="settings" title="Settings" aria-label="Settings" color="grey"><q-popup-proxy v-model="settingsOpen" anchor="bottom right" self="top right" :offset="[0, 8]"><settings /></q-popup-proxy></q-btn>
+          <q-btn class="site-toolbar__icon" dense flat round icon="settings" title="Settings" aria-label="Settings" color="grey"><q-popup-proxy v-model="settingsOpen" anchor="bottom right" self="top right" :offset="[0, 8]"><settings @hide="settingsOpen = false" /></q-popup-proxy></q-btn>
         </div>
       </q-toolbar>
     </q-header>
@@ -692,6 +692,12 @@ export default {
           caption: 'drafts and publishing',
           icon: 'edit_note',
           to: '/compose'
+        },
+        {
+          title: 'Accounts',
+          caption: 'switch saved identities',
+          icon: 'switch_account',
+          to: '/accounts'
         },
         {
           title: 'Appearance',

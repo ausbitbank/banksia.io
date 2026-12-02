@@ -8,9 +8,9 @@
     </q-avatar>
     <span class="account-trigger__name gt-xs">{{ loggedInUser }}</span>
     <q-icon name="expand_more" size="16px" class="account-trigger__chevron gt-xs" aria-hidden="true" />
-    <q-popup-proxy ref="menu" :breakpoint="0" :offset="[0, 6]" @before-show="onMenuOpen" class="account-menu-popup">
+    <q-popup-proxy ref="menu" :breakpoint="0" :offset="[0, 6]" @before-show="onMenuOpen" @hide="onMenuClose" class="account-menu-popup">
       <q-card flat class="login-card">
-      <div v-if="loggedInUser">
+      <template v-if="loggedInUser && !addingAccount">
         <div class="account-menu__head">
           <q-avatar size="44px" class="account-menu__avatar">
             <q-img :src="userAvatar" :alt="'Avatar of @' + loggedInUser" />
@@ -75,12 +75,57 @@
                 color="green"
                 label="Unlock"
                 aria-label="Unlock SmartLock"
-                @click.stop="unlockSmartlock"
+                @click.stop="askUnlock(loggedInUser)"
               />
             </q-item-section>
           </q-item>
 
+          <form v-if="unlockTarget" class="account-menu__unlock" @submit.prevent="submitUnlock">
+            <div class="account-menu__unlock-title">
+              <q-icon name="lock" size="15px" aria-hidden="true" />
+              <span>Unlock @{{ unlockTarget }}</span>
+            </div>
+            <q-input
+              ref="unlockInput"
+              v-model="unlockPassword"
+              type="password"
+              filled
+              dense
+              autocomplete="current-password"
+              label="SmartLock password"
+              :error="Boolean(unlockError)"
+              :error-message="unlockError"
+            />
+            <div class="account-menu__unlock-actions">
+              <q-btn flat dense no-caps label="Cancel" @click="cancelUnlock" />
+              <q-btn unelevated dense no-caps color="primary" label="Unlock" :loading="unlockBusy" @click="submitUnlock" />
+            </div>
+          </form>
+
           <nav class="account-menu" aria-label="Account menu">
+            <div class="account-menu__heading-row">
+              <span class="account-menu__heading">Accounts</span>
+              <q-btn flat dense no-caps size="sm" label="Manage" to="/accounts" @click="closeMenu" />
+            </div>
+            <saved-account-list
+              :accounts="visibleAccounts"
+              :loading="smartlockLoading"
+              :empty-text="savedAccounts.length <= 1 ? 'Add another Hive account to switch without logging out.' : ''"
+              @select="selectSavedAccount"
+              @use-method="switchWithMethod"
+              @open-tab="openInNewTab"
+              @forget="forgetAccount"
+              @remove-keys="removeSmartlockKeys"
+            />
+            <div v-if="hiddenAccountCount > 0" class="account-menu__more-row">
+              <q-btn flat dense no-caps :label="'View all ' + savedAccounts.length + ' accounts'" to="/accounts" @click="closeMenu" />
+            </div>
+            <q-item clickable class="account-menu__tile account-menu__tile--row account-menu__add" @click="startAddAccount">
+              <q-item-section avatar><q-icon name="person_add" aria-hidden="true" /></q-item-section>
+              <q-item-section>Add another account</q-item-section>
+            </q-item>
+
+            <div class="account-menu__rule" role="presentation" />
             <div class="account-menu__heading">Your Hive</div>
             <q-item
               v-if="recoveryRequestActive"
@@ -117,6 +162,10 @@
 
             <div class="account-menu__rule" role="presentation" />
             <div class="account-menu__heading">Account</div>
+            <q-item clickable to="/accounts" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
+              <q-item-section avatar><q-icon name="switch_account" aria-hidden="true" /></q-item-section>
+              <q-item-section>Manage accounts</q-item-section>
+            </q-item>
             <q-item clickable class="account-menu__tile account-menu__tile--row" @click="openSettings">
               <q-item-section avatar><q-icon name="settings" aria-hidden="true" /></q-item-section>
               <q-item-section>Settings</q-item-section>
@@ -127,98 +176,81 @@
             </q-item>
           </nav>
         </div>
-      </div>
-      <q-list dense v-else class="account-menu--guest" role="group" aria-label="Log in to Hive">
-        <div class="account-menu__head account-menu__head--guest">
-          <div class="account-menu__ident">
-            <span class="account-menu__name">Log in to Hive</span>
-            <span class="account-menu__meta">Use Keychain, SmartLock or HiveAuth</span>
+      </template>
+
+      <template v-else-if="!loggedInUser">
+        <div class="account-menu--guest">
+          <div class="account-menu__head account-menu__head--guest">
+            <div class="account-menu__ident">
+              <span class="account-menu__name">Log in to Hive</span>
+              <span class="account-menu__meta">Use Keychain, SmartLock or HiveAuth</span>
+            </div>
           </div>
-        </div>
-        <q-item>
-          <userSearchBox @selectUsername="setUsername" label="Username" class="login-username text-center" />
-        </q-item>
-        <q-item dense v-if="username !== '' && username !== null" class="login-method">
-          <q-btn flat no-caps class="login-method__btn" label="Hive-Keychain" icon="img:/statics/hive-keychain.svg" @click="checkLoginKeychain(username)" />
-        </q-item>
-        <q-item dense v-if="username !== '' && username !== null" class="login-method">
-          <q-btn flat no-caps class="login-method__btn" label="SmartLock" icon="lock">
-            <q-popup-proxy>
-              <q-card class="q-pa-lg rounded-borders login-smartlock-card">
-                <div class="login-smartlock-card__title">Import keys into SmartLock</div>
-                <p class="login-smartlock-card__hint">
-                  Keys are encrypted locally with your unlock password. The posting key stays in memory while unlocked; the active key asks for the password each time it is used.
-                </p>
-                <div class="login-key-guide">
-                  <div class="login-key-guide__title">Which key do you need?</div>
-                  <div class="login-key-guide__row">
-                    <q-icon name="lock" color="green" size="16px" aria-hidden="true" />
-                    <span><strong>Posting key</strong> — votes, comments, follows and notification read markers. It cannot move funds.</span>
-                  </div>
-                  <div class="login-key-guide__row">
-                    <q-icon name="lock" color="orange" size="16px" aria-hidden="true" />
-                    <span><strong>Active key</strong> — transfers, power, savings, market orders and witness/authority changes.</span>
-                  </div>
-                  <div class="login-key-guide__row">
-                    <q-icon name="key" color="primary" size="16px" aria-hidden="true" />
-                    <span><strong>Keychain</strong> keeps keys in the browser extension and asks for approval on each action.</span>
-                  </div>
-                  <div class="login-key-guide__row">
-                    <q-icon name="smartphone" color="primary" size="16px" aria-hidden="true" />
-                    <span><strong>HiveAuth</strong> keeps keys in your phone wallet and asks you to approve each action there.</span>
-                  </div>
-                </div>
-                <q-input v-model="username" label="Username" />
-                <q-input v-model="postkey" label="Posting key (required)" filled type="password" :rules="[val => !!val || 'Field is required']"/>
-                <q-input v-model="activekey" label="Active key (optional)" filled type="password" />
-                <q-input v-model="memokey" label="Memo key (optional)" filled type="password" />
-                <q-input v-model="password" label="Unlock password (8+ characters)" filled type="password" :rules="[val => !!val && val.length >= 8 || 'At least 8 characters']"/>
-                <div class="login-timeout">
-                  <q-icon name="lock_clock" size="15px" aria-hidden="true" />
-                  SmartLock auto-locks after {{ smartlockTimeout }} minutes idle. Change this in Settings.
-                </div>
-                <q-btn flat glossy dense no-caps label="Save and log in" icon="save" color="primary" @click="smartLockImportAccount()"/>
-              </q-card>
-            </q-popup-proxy>
-          </q-btn>
-        </q-item>
-        <q-item dense v-if="username !== '' && username !== null" class="login-method">
-          <q-btn flat no-caps class="login-method__btn" label="HiveAuth" icon="smartphone" @click="checkLoginHiveAuth(username)">
-            <q-tooltip>Approve in Hive Keychain Mobile. Keys stay on your phone.</q-tooltip>
-          </q-btn>
-        </q-item>
-        <q-item v-if="username !== '' && username !== null">
-          <q-item-section>
-            <q-checkbox v-model="rememberLogin" label="Remember me" title="Save your username to local storage for faster future logins" />
-            <div class="text-caption text-faint">Saves only your username on this device. It never stores your posting, active or memo keys.</div>
-          </q-item-section>
-        </q-item>
-        <div class="account-menu__saved">
-          <template v-if="savedUsers.length > 0">
-            <div class="account-menu__heading">Keychain logins</div>
-            <div class="account-menu__chips">
-              <q-chip v-for="user in savedUsers" :key="user" outline removable @remove="removeSavedUser(user)" clickable class="account-menu__chip" @click="rememberLogin = true; checkLoginKeychain(user)"><q-avatar><q-img :src="getHiveAvatarUrl(user)" :alt="'Avatar of @' + user" /></q-avatar> {{ user }}</q-chip>
+          <div v-if="savedAccounts.length || smartlockLoading" class="account-menu__saved-list">
+            <div class="account-menu__heading">Accounts on this device</div>
+            <saved-account-list
+              :accounts="savedAccounts"
+              :loading="smartlockLoading"
+              @select="selectSavedAccount"
+              @use-method="switchWithMethod"
+              @open-tab="openInNewTab"
+              @forget="forgetAccount"
+              @remove-keys="removeSmartlockKeys"
+            />
+          </div>
+          <form v-if="unlockTarget" class="account-menu__unlock" @submit.prevent="submitUnlock">
+            <div class="account-menu__unlock-title">
+              <q-icon name="lock" size="15px" aria-hidden="true" />
+              <span>Unlock @{{ unlockTarget }}</span>
             </div>
-          </template>
-          <template v-if="savedUsersSmartLock.length > 0">
-            <div class="account-menu__heading">SmartLock logins</div>
-            <div class="account-menu__chips">
-              <q-chip v-for="user in savedUsersSmartLock" :key="user" outline removable @remove="smartLockRemoveAccount(user)" clickable class="account-menu__chip" @click="rememberLogin = true; checkLoginSmartLock(user)"><q-avatar><q-img :src="getHiveAvatarUrl(user)" :alt="'Avatar of @' + user" /></q-avatar> {{ user }}</q-chip>
+            <q-input
+              ref="unlockInput"
+              v-model="unlockPassword"
+              type="password"
+              filled
+              dense
+              autocomplete="current-password"
+              label="SmartLock password"
+              :error="Boolean(unlockError)"
+              :error-message="unlockError"
+            />
+            <div class="account-menu__unlock-actions">
+              <q-btn flat dense no-caps label="Cancel" @click="cancelUnlock" />
+              <q-btn unelevated dense no-caps color="primary" label="Unlock" :loading="unlockBusy" @click="submitUnlock" />
             </div>
-          </template>
+          </form>
+          <account-login-form
+            :initial-username="username"
+            :smartlock-timeout="smartlockTimeout"
+            :switch-hint="switchHint"
+            @login="onLoginRequest"
+            @imported="onSmartlockImported"
+          />
+          <div class="account-menu__rule" role="presentation" />
+          <nav class="account-menu account-menu__guest-footer" aria-label="Join Hive">
+            <q-item clickable to="/join" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
+              <q-item-section avatar><q-icon name="person_add" aria-hidden="true" /></q-item-section>
+              <q-item-section>Join Hive</q-item-section>
+            </q-item>
+          </nav>
         </div>
-        <div class="account-menu__rule" role="presentation" />
-        <nav class="account-menu account-menu__guest-footer" aria-label="Join Hive">
-          <q-item clickable to="/join" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
-            <q-item-section avatar><q-icon name="person_add" aria-hidden="true" /></q-item-section>
-            <q-item-section>Join Hive</q-item-section>
-          </q-item>
-        </nav>
-      </q-list>
+      </template>
+
+      <template v-else>
+        <account-login-form
+          show-cancel
+          :initial-username="username"
+          :smartlock-timeout="smartlockTimeout"
+          :switch-hint="switchHint"
+          @login="onLoginRequest"
+          @imported="onSmartlockImported"
+          @cancel="cancelAddAccount"
+        />
+      </template>
       </q-card>
     </q-popup-proxy>
     <q-dialog v-model="settingsDialog">
-      <settings />
+      <settings @hide="settingsDialog = false" />
     </q-dialog>
   </q-btn>
   <q-dialog v-model="hiveauthDialog" persistent @before-hide="cancelHiveAuth">
@@ -446,6 +478,63 @@ a.account-menu__name:hover {
   text-transform: uppercase;
 }
 
+.account-menu__heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-right: 0.55rem;
+}
+
+.account-menu__heading-row .account-menu__heading {
+  padding-right: 0;
+}
+
+.account-menu__saved-list {
+  padding-bottom: 0.15rem;
+}
+
+.account-menu__more-row {
+  display: flex;
+  justify-content: center;
+  padding: 0 0.45rem 0.1rem;
+}
+
+.account-menu .q-item.account-menu__add {
+  margin-top: 0.1rem;
+  color: var(--c-link);
+}
+
+.account-menu .q-item.account-menu__add .q-item__section--avatar .q-icon {
+  color: var(--c-link);
+}
+
+.account-menu__unlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.15rem 0.5rem 0.45rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 32%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-warning) 7%, transparent);
+}
+
+.account-menu__unlock-title {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.account-menu__unlock-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
 .account-menu__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -553,58 +642,6 @@ a.account-menu__name:hover {
   color: var(--c-text-strong);
 }
 
-.login-method {
-  justify-content: center;
-}
-
-.login-method__btn {
-  width: 100%;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--c-text);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.login-method__btn:hover {
-  border-color: color-mix(in srgb, var(--c-link) 40%, transparent);
-  background: color-mix(in srgb, var(--c-link) 8%, transparent);
-}
-
-.login-key-guide {
-  margin: 0 0 0.6rem;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--c-text) 3%, transparent);
-  text-align: left;
-}
-
-.login-key-guide__title {
-  margin-bottom: 0.35rem;
-  color: var(--c-text-soft);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.login-key-guide__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.35rem;
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  line-height: 1.4;
-}
-
-.login-key-guide__row + .login-key-guide__row {
-  margin-top: 0.28rem;
-}
-
-.login-key-guide__row strong {
-  color: var(--c-text-soft);
-  font-weight: 600;
-}
-
 .login-smartlock-status {
   margin: 0.2rem 0.5rem 0.35rem;
   padding: 6px;
@@ -636,58 +673,6 @@ a.account-menu__name:hover {
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
   line-height: 1.35;
-}
-
-.login-smartlock-card {
-  width: 360px;
-  max-width: 92vw;
-  max-height: min(84vh, 620px);
-  overflow-y: auto;
-}
-
-.login-smartlock-card__title {
-  color: var(--c-text);
-  font-size: var(--fs-base);
-  font-weight: 600;
-  text-align: center;
-}
-
-.login-smartlock-card__hint {
-  margin: 0.35rem 0 0.6rem;
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  line-height: 1.4;
-  text-align: center;
-}
-
-.login-timeout {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  margin: 0.5rem 0 0.6rem;
-  padding: 0 0.3rem;
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-  line-height: 1.35;
-  text-align: center;
-}
-
-.account-menu__saved {
-  padding: 0.2rem 0.5rem 0.6rem;
-  text-align: center;
-}
-
-.account-menu__chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.3rem;
-}
-
-.account-menu__chip {
-  color: var(--c-text-soft);
-  font-size: var(--fs-xs);
 }
 
 .login-hiveauth-card {
@@ -791,22 +776,29 @@ a.account-menu__name:hover {
   .account-trigger {
     padding: 0;
   }
-
-  .login-key-guide {
-    margin: 0 0 0.5rem;
-  }
 }
 </style>
 <script>
 import { copyToClipboard } from 'quasar'
 import { keychain } from '@hiveio/keychain'
 import settings from 'components/settings.vue'
-import userSearchBox from 'components/userSearchBox.vue'
+import AccountLoginForm from 'components/account/AccountLoginForm.vue'
+import SavedAccountList from 'components/account/SavedAccountList.vue'
 import { apiGetMedianHistoryPrice, apiGetRecoveryRequest, apiGetRewardFund } from 'src/services/api'
 import { normalizeRecoveryRequest } from 'src/services/accountRecovery'
-import { clearAllSessions as clearAllHiveAuthSessions, clearPending, loadPending, loadSession as loadHiveAuthSession } from 'src/services/hiveauth/session'
+import { clearAllSessions as clearAllHiveAuthSessions, clearPending, clearSession as clearHiveAuthSession, loadPending, loadSession as loadHiveAuthSession } from 'src/services/hiveauth/session'
+import {
+  forgetSavedLogin,
+  isRememberingAccounts,
+  readSavedLogins,
+  rememberAccountLogin,
+  removeSavedLoginMethod,
+  savedAccountsFor
+} from 'src/services/savedLogins'
 import { estimateVoteValueUsd, formatRecharge, formatVoteValue, vpRechargeSeconds } from 'src/services/voteValue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { accountRouteTarget } from 'src/utils/accountRoute'
+import { isValidAccountName } from 'src/services/hiveNames'
 
 // SmartLock pulls in sjcl and the signing stack. Keep it out of the initial
 // shell; the account menu is the first surface that needs it.
@@ -832,22 +824,26 @@ function loadVaultPending () {
 export default {
   name: 'userLogin',
   props: [],
-  components: { settings, userSearchBox },
+  components: { settings, AccountLoginForm, SavedAccountList },
   data () {
     return {
       username: '',
-      savedUsers: this.$q.localStorage.getItem('savedUsers') || [],
+      savedLogins: readSavedLogins(),
       savedUsersSmartLock: [],
-      rememberLogin: false,
+      smartlockStates: {},
+      hiveauthSessions: {},
+      smartlockLoading: false,
+      addingAccount: false,
+      switchHint: '',
       settingsDialog: false,
       smartlockUnlocked: false,
+      unlockTarget: '',
+      unlockPassword: '',
+      unlockBusy: false,
+      unlockError: '',
       rewardFund: null,
       medianHistory: null,
       votingStatsLoaded: false,
-      postkey: '',
-      activekey: '',
-      memokey: '',
-      password: '',
       hiveauthDialog: false,
       hiveauthAccount: '',
       hiveauthBusy: false,
@@ -872,7 +868,6 @@ export default {
       get () { return this.$hiveStore.user.username },
       set (val) {
         this.$hiveStore.updateLoggedInUser(val)
-        if (this.rememberLogin) { this.$q.sessionStorage.set('loggedInUser', val) }
       }
     },
     loginType: {
@@ -887,6 +882,25 @@ export default {
     },
     smartlockTimeoutMs () {
       return this.smartlockTimeout * 60 * 1000
+    },
+    savedAccounts () {
+      return savedAccountsFor(this.savedLogins, this.savedUsersSmartLock, this.loggedInUser)
+        .map(record => ({
+          ...record,
+          smartlockUnlocked: Boolean(this.smartlockStates[record.username]),
+          hiveauthReady: Boolean(this.hiveauthSessions[record.username])
+        }))
+    },
+    otherAccounts () {
+      return this.savedAccounts.filter(account => !account.isCurrent)
+    },
+    visibleAccounts () {
+      if (!this.loggedInUser) return this.savedAccounts
+      return this.otherAccounts.slice(0, 4)
+    },
+    hiddenAccountCount () {
+      if (!this.loggedInUser) return 0
+      return Math.max(0, this.otherAccounts.length - this.visibleAccounts.length)
     },
     userAvatar: function () {
       if (this.loggedInUser !== '') {
@@ -990,16 +1004,43 @@ export default {
     }
   },
   methods: {
-    openLoginMenu () {
-      if (this.loggedInUser) return
+    openLoginMenu (event) {
+      const detail = event?.detail || {}
+      if (this.loggedInUser) {
+        if (detail.addAccount) {
+          this.addingAccount = true
+          this.username = ''
+        } else if (!detail.switch) {
+          return
+        }
+      }
       this.$refs.menu?.show?.()
     },
     async onMenuOpen () {
+      this.loadSavedLogins()
       await this.loadSmartlockUsers()
       this.refreshSmartlockStatus()
       this.refreshVotingStats()
       this.refreshVaultPending()
       this.refreshRecoveryRequest()
+      this.refreshHiveAuthSessions()
+    },
+    onMenuClose () {
+      this.unlockTarget = ''
+      this.unlockPassword = ''
+      this.unlockError = ''
+      this.addingAccount = false
+      this.switchHint = ''
+      this.username = ''
+    },
+    loadSavedLogins () {
+      this.savedLogins = readSavedLogins()
+    },
+    onSavedLoginsStorage (event) {
+      if (!event?.key || String(event.key).includes('savedLogins') || event.key === 'savedUsers') {
+        this.loadSavedLogins()
+        this.refreshHiveAuthSessions()
+      }
     },
     async refreshRecoveryRequest () {
       const user = this.loggedInUser
@@ -1010,32 +1051,61 @@ export default {
       this.recoveryRequestBusy = true
       try {
         const raw = await apiGetRecoveryRequest(user)
+        if (this.loggedInUser !== user) return
         this.recoveryRequest = normalizeRecoveryRequest(raw)
       } catch {
+        if (this.loggedInUser !== user) return
         this.recoveryRequest = null
       } finally {
-        this.recoveryRequestBusy = false
+        if (this.loggedInUser === user) this.recoveryRequestBusy = false
       }
     },
     async refreshVaultPending () {
-      if (!this.loggedInUser) {
+      const user = this.loggedInUser
+      if (!user) {
         this.vaultPending = 0
         return
       }
       try {
         const module = await loadVaultPending()
-        this.vaultPending = await module.getPendingGrantCount(this.loggedInUser)
+        const pending = await module.getPendingGrantCount(user)
+        if (this.loggedInUser !== user) return
+        this.vaultPending = pending
       } catch {
-        this.vaultPending = 0
+        if (this.loggedInUser === user) this.vaultPending = 0
       }
     },
     async loadSmartlockUsers () {
+      this.smartlockLoading = true
       try {
         const smartlock = await loadSmartlock()
         this.savedUsersSmartLock = smartlock.allAccounts()
+        this.refreshSmartlockStates(smartlock)
       } catch (error) {
         console.error('Failed to load SmartLock accounts', error)
+      } finally {
+        this.smartlockLoading = false
       }
+    },
+    refreshSmartlockStates (smartlock = null) {
+      const apply = module => {
+        const states = {}
+        for (const username of this.savedUsersSmartLock) {
+          states[username] = module.isAccountUnlocked(username, this.smartlockTimeoutMs)
+        }
+        this.smartlockStates = states
+      }
+      if (smartlock) apply(smartlock)
+      else loadSmartlock().then(apply).catch(() => {})
+    },
+    refreshHiveAuthSessions () {
+      const sessions = {}
+      for (const record of this.savedLogins) {
+        if (record.methods.includes('hiveauth')) {
+          sessions[record.username] = Boolean(loadHiveAuthSession(record.username))
+        }
+      }
+      this.hiveauthSessions = sessions
     },
     async refreshVotingStats () {
       if (!this.loggedInUser) return
@@ -1052,7 +1122,6 @@ export default {
         this.votingStatsLoaded = true
       }
     },
-    setUsername (user) { this.username = user },
     closeMenu () {
       this.$refs.menu?.hide?.()
     },
@@ -1060,27 +1129,74 @@ export default {
       this.closeMenu()
       this.settingsDialog = true
     },
-    async smartLockRemoveAccount (user) {
-      const smartlock = await loadSmartlock()
-      await smartlock.removeAccount(user)
-      this.savedUsersSmartLock = smartlock.allAccounts()
-      if (this.loggedInUser === user) this.smartlockUnlocked = false
+    startAddAccount () {
+      this.addingAccount = true
+      this.username = ''
+      this.switchHint = ''
     },
-    async smartLockImportAccount () {
-      try {
-        const smartlock = await loadSmartlock()
-        await smartlock.importAccount(this.username, this.password, this.postkey, this.activekey, this.memokey)
-        this.savedUsersSmartLock = smartlock.allAccounts()
-        this.checkLoginSmartLock(this.username)
-      } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not import the SmartLock account' })
-      } finally {
-        // Do not leave plaintext WIFs or the unlock password in reactive state.
-        this.password = ''
-        this.postkey = ''
-        this.activekey = ''
-        this.memokey = ''
-      }
+    cancelAddAccount () {
+      this.addingAccount = false
+      this.username = ''
+      this.switchHint = ''
+    },
+    onLoginRequest ({ username, method }) {
+      if (method === 'smartlock') this.checkLoginSmartLock(username)
+      else if (method === 'hiveauth') this.checkLoginHiveAuth(username)
+      else this.checkLoginKeychain(username)
+    },
+    onSmartlockImported (username) {
+      this.loadSavedLogins()
+      this.savedUsersSmartLock = []
+      this.loadSmartlockUsers().then(() => this.checkLoginSmartLock(username))
+    },
+    forgetAccount (account) {
+      const username = account.username
+      const forgot = forgetSavedLogin(username)
+      this.loadSavedLogins()
+      if (!forgot) return
+      this.$q.notify({
+        message: 'Removed @' + username + ' from saved accounts.',
+        caption: account.hasSmartlockKeys ? 'SmartLock keys are still on this device.' : undefined,
+        icon: 'visibility_off',
+        position: 'top',
+        timeout: 4000
+      })
+    },
+    removeSmartlockKeys (account) {
+      const username = account.username
+      this.$q.dialog({
+        title: 'Remove SmartLock keys?',
+        message: 'This deletes the encrypted posting, active and memo keys for @' + username + ' from this device. You will need to import them again to sign with SmartLock.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Remove keys', color: 'negative', noCaps: true }
+      }).onOk(async () => {
+        try {
+          const smartlock = await loadSmartlock()
+          await smartlock.removeAccount(username)
+          this.savedUsersSmartLock = smartlock.allAccounts()
+          this.refreshSmartlockStates(smartlock)
+          if (this.loggedInUser === username && this.loginType === 'smartlock') {
+            await this.logout()
+            this.$q.notify({
+              message: 'SmartLock keys for @' + username + ' were removed. You are signed out.',
+              color: 'orange',
+              icon: 'lock',
+              position: 'top'
+            })
+            return
+          }
+          removeSavedLoginMethod(username, 'smartlock')
+          this.loadSavedLogins()
+          this.$q.notify({
+            message: 'Removed SmartLock keys for @' + username + '.',
+            icon: 'delete_forever',
+            position: 'top'
+          })
+        } catch {
+          this.$q.notify({ type: 'negative', message: 'Could not remove the SmartLock keys for @' + username + '.' })
+        }
+      })
     },
     async refreshSmartlockStatus () {
       if (!this.loggedInUser || this.loginType !== 'smartlock') {
@@ -1090,6 +1206,7 @@ export default {
       try {
         const smartlock = await loadSmartlock()
         this.smartlockUnlocked = smartlock.isAccountUnlocked(this.loggedInUser, this.smartlockTimeoutMs)
+        this.refreshSmartlockStates(smartlock)
       } catch {
         this.smartlockUnlocked = false
       }
@@ -1099,6 +1216,7 @@ export default {
       const smartlock = await loadSmartlock()
       smartlock.lockAccount(this.loggedInUser)
       this.smartlockUnlocked = false
+      this.refreshSmartlockStates(smartlock)
       this.$q.notify({
         message: 'SmartLock locked. The posting key was removed from memory.',
         color: 'orange',
@@ -1106,63 +1224,153 @@ export default {
         position: 'top'
       })
     },
-    async unlockSmartlock () {
-      if (!this.loggedInUser) return
-      await this.getPasswordPrompt(this.loggedInUser)
-    },
-    async smartLockLockAccount (user) {
+    askUnlock (user) {
       if (!user) return
+      this.unlockTarget = String(user).toLowerCase()
+      this.unlockPassword = ''
+      this.unlockError = ''
+      this.$refs.menu?.show?.()
+      this.$nextTick(() => this.$refs.unlockInput?.focus?.())
+    },
+    cancelUnlock () {
+      this.unlockTarget = ''
+      this.unlockPassword = ''
+      this.unlockError = ''
+    },
+    async submitUnlock () {
+      const user = this.unlockTarget
+      if (!user || this.unlockBusy) return
+      const password = this.unlockPassword
+      if (!password) {
+        this.unlockError = 'Enter your SmartLock password.'
+        return
+      }
+      this.unlockBusy = true
+      this.unlockError = ''
       try {
         const smartlock = await loadSmartlock()
-        smartlock.lockAccount(user)
-      } catch {}
-    },
-    getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
-    getAccountLink (user) { return '/@' + user },
-    getWalletLink (user) { return '/@' + user + '/wallet' },
-    removeSavedUser (user) {
-      this.savedUsers.splice(this.savedUsers.indexOf(user), 1)
-      this.$q.localStorage.set('savedUsers', this.savedUsers)
-    },
-    async checkLoginSmartLock (user) {
-      const smartlock = await loadSmartlock()
-      if (smartlock.isAccountUnlocked(user, this.smartlockTimeoutMs)) {
-        this.loggedInUser = user
-        this.$q.sessionStorage.set('loggedInUser', user)
-        this.loginType = 'smartlock'
-        this.smartlockUnlocked = true
-      } else {
-        this.smartlockUnlocked = false
-        this.getPasswordPrompt(user)
+        await smartlock.unlockAccount(user, password, false)
+        this.unlockTarget = ''
+        this.unlockPassword = ''
+        this.smartlockStates = { ...this.smartlockStates, [user]: true }
+        if (user === this.loggedInUser) {
+          this.smartlockUnlocked = true
+          this.refreshSmartlockStates(smartlock)
+        } else {
+          await this.completeLogin(user, 'smartlock')
+        }
+      } catch {
+        this.unlockError = 'Could not unlock @' + user + '. Check the password.'
+      } finally {
+        this.unlockPassword = ''
+        this.unlockBusy = false
       }
     },
-    async getPasswordPrompt (user) {
+    getAccountLink (user) { return '/@' + user },
+    getWalletLink (user) { return '/@' + user + '/wallet' },
+    async checkLoginSmartLock (user) {
+      const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
+      if (!account) return
       const smartlock = await loadSmartlock()
-      this.$q.dialog({
-        title: 'Account ' + user + ' is locked',
-        message: 'Enter your password to unlock account ' + user + '. Unlocked keys are kept in memory only, so you will need your password again after a page reload.',
-        prompt: {
-          model: '',
-          type: 'password'
-        },
-        cancel: true,
-        persistent: true
-      }).onOk(async data => {
-        try {
-          await smartlock.unlockAccount(user, data, false)
-          this.smartlockUnlocked = true
-          this.checkLoginSmartLock(user)
-        } catch {
-          this.$q.notify({ type: 'negative', message: 'Could not unlock ' + user })
-        }
-      }).onCancel(() => {
-        // cancel
-      }).onDismiss(() => {
-        // triggered by both ok and cancel
+      if (smartlock.isAccountUnlocked(account, this.smartlockTimeoutMs)) {
+        this.smartlockUnlocked = true
+        this.smartlockStates = { ...this.smartlockStates, [account]: true }
+        await this.completeLogin(account, 'smartlock')
+      } else {
+        this.smartlockUnlocked = false
+        this.askUnlock(account)
+      }
+    },
+    selectSavedAccount (account) {
+      if (!account || account.isCurrent) return
+      this.switchToAccount(account)
+    },
+    switchToAccount (account) {
+      if (!account) return
+      const method = account.methods?.includes(account.lastMethod)
+        ? account.lastMethod
+        : account.methods?.[0]
+      this.switchWithMethod({ account, method })
+    },
+    switchWithMethod ({ account, method } = {}) {
+      const username = String(account?.username || '').trim().toLowerCase()
+      if (!username || username === this.loggedInUser) return
+      const preferred = method || account?.lastMethod || account?.methods?.[0]
+      if (this.hiveauthBusy) this.cancelHiveAuth()
+      if (preferred === 'smartlock') return this.checkLoginSmartLock(username)
+      if (preferred === 'hiveauth') return this.checkLoginHiveAuth(username)
+      return this.checkLoginKeychain(username)
+    },
+    openInNewTab (account) {
+      if (!account?.username) return
+      const target = this.$router.resolve({
+        path: '/',
+        query: { switch: account.username, method: account.lastMethod || '' }
       })
+      this.closeMenu()
+      window.open(target.href, '_blank', 'noopener,noreferrer')
+    },
+    async completeLogin (user, method, { silent = false } = {}) {
+      const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
+      if (!isValidAccountName(account)) return
+      const previous = String(this.loggedInUser || '').toLowerCase()
+      const switching = Boolean(previous && previous !== account)
+      if (this.hiveauthBusy && this.hiveauthAccount && this.hiveauthAccount !== account) {
+        this.cancelHiveAuth()
+      }
+
+      this.loggedInUser = account
+      this.loginType = method
+      if (isRememberingAccounts()) rememberAccountLogin(account, method)
+      this.loadSavedLogins()
+      this.addingAccount = false
+      this.username = ''
+      this.switchHint = ''
+      this.unlockTarget = ''
+      this.unlockPassword = ''
+
+      if (method === 'hiveauth') {
+        this.restoreHiveAuthSession()
+      } else if (this.hiveauthExpiryTimer) {
+        clearTimeout(this.hiveauthExpiryTimer)
+        this.hiveauthExpiryTimer = null
+      }
+
+      if (switching) {
+        // A switch is not a logout: other SmartLock/HiveAuth sessions stay in
+        // memory. The creator vault and v4v session are still scoped to one
+        // identity and must be re-established for the incoming account.
+        this.lockCreatorVaultOnLogout()
+        window.dispatchEvent(new CustomEvent('hive:auth-logout'))
+        this.routeToAccount(previous, account)
+      }
+
+      await this.refreshSmartlockStatus()
+      this.refreshHiveAuthSessions()
+      this.$hiveStore.getAccount(account, { force: true })
+      this.closeMenu()
+
+      if (switching && !silent) {
+        this.$q.notify({
+          message: 'Switched to @' + account,
+          caption: this.loginTypeLabel,
+          icon: 'swap_horiz',
+          position: 'top',
+          timeout: 2500
+        })
+      }
+    },
+    routeToAccount (previous, next) {
+      const target = accountRouteTarget(
+        { path: this.$route?.path, query: this.$route?.query, hash: this.$route?.hash },
+        previous,
+        next
+      )
+      if (!target) return
+      this.$router?.replace?.(target).catch(() => {})
     },
     async checkLoginKeychain (user) {
-      const account = String(user || '').trim()
+      const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
       if (!account) return
       // The extension injects into the page asynchronously. Without this short
       // wait, the first click after opening the menu can race the injection and
@@ -1178,33 +1386,46 @@ export default {
         result = await keychain(window, 'requestSignBuffer', account, 'banksia.io login for ' + account, 'Posting')
       } catch (error) {
         console.error('Hive Keychain login failed', error)
+        this.$q.notify({ type: 'negative', message: 'Hive Keychain login failed. Try again.', position: 'top' })
         return
       }
       const { success, msg, cancel, notInstalled, notActive } = result
       if (success) {
-        this.loggedInUser = account
-        this.$q.sessionStorage.set('loggedInUser', account)
-        this.loginType = 'keychain'
-        if (this.rememberLogin) {
-          if (!this.savedUsers.includes(this.loggedInUser)) {
-            this.$q.localStorage.set('savedUsers', this.savedUsers.concat([this.loggedInUser]))
-            this.savedUsers = this.$q.localStorage.getItem('savedUsers')
-          }
-        }
+        await this.completeLogin(account, 'keychain')
+        return
       }
-      if (!cancel) {
-        if (notActive) {
-          console.error('Please allow Keychain to access this website')
-        } else if (notInstalled) {
-          this.openKeychainInstallPage()
-        } else {
-          console.info(msg)
-        }
+      if (cancel) return
+      if (notInstalled) {
+        this.openKeychainInstallPage()
+      } else if (notActive) {
+        this.$q.notify({
+          type: 'warning',
+          message: 'Allow Hive Keychain to connect to banksia.io, then try again.',
+          position: 'top',
+          timeout: 6000
+        })
+      } else {
+        this.$q.notify({ type: 'negative', message: msg || 'Hive Keychain did not approve the sign-in.', position: 'top' })
       }
     },
     async checkLoginHiveAuth (user) {
-      if (!user || this.hiveauthBusy) return
-      this.hiveauthAccount = user
+      const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
+      if (!account || this.hiveauthBusy) return
+      const existing = loadHiveAuthSession(account)
+      if (existing) {
+        await this.completeLogin(account, 'hiveauth')
+        this.scheduleHiveAuthExpiry(existing)
+        this.$q.notify({
+          message: 'Continuing the HiveAuth session for @' + account + '.',
+          caption: 'Each action still needs approval in your phone wallet.',
+          icon: 'smartphone',
+          position: 'top',
+          timeout: 4000
+        })
+        return
+      }
+      const wasLoggedIn = Boolean(this.loggedInUser)
+      this.hiveauthAccount = account
       this.hiveauthError = ''
       this.hiveauthQr = ''
       this.hiveauthQrError = ''
@@ -1223,24 +1444,25 @@ export default {
         // HAS already validates key ownership during registration. The signed
         // challenge is kept in the response for future local verification
         // without adding another approval step.
-        const challenge = 'banksia.io login for ' + user + ' at ' + new Date().toISOString()
-        const session = await hiveauth.authenticate(user, {
+        const challenge = 'banksia.io login for ' + account + ' at ' + new Date().toISOString()
+        const session = await hiveauth.authenticate(account, {
           signal: controller.signal,
           challenge,
           onPayload: payload => this.prepareHiveAuthPayload(payload),
           onStatus: status => this.applyHiveAuthStatus(status)
         })
-        this.loggedInUser = user
-        this.loginType = 'hiveauth'
-        this.scheduleHiveAuthExpiry(session)
         this.hiveauthDialog = false
-        this.$q.notify({
-          type: 'positive',
-          message: 'Signed in with HiveAuth. Approve each action in your mobile wallet.',
-          icon: 'smartphone',
-          position: 'top',
-          timeout: 6000
-        })
+        await this.completeLogin(account, 'hiveauth')
+        this.scheduleHiveAuthExpiry(session)
+        if (!wasLoggedIn) {
+          this.$q.notify({
+            type: 'positive',
+            message: 'Signed in with HiveAuth. Approve each action in your mobile wallet.',
+            icon: 'smartphone',
+            position: 'top',
+            timeout: 6000
+          })
+        }
       } catch (error) {
         if (error?.code === 'cancelled') return
         this.hiveauthError = error?.message || 'HiveAuth login failed.'
@@ -1331,10 +1553,9 @@ export default {
           })
           return
         }
-        this.loggedInUser = pending.account
-        this.loginType = 'hiveauth'
-        this.scheduleHiveAuthExpiry(session)
         this.hiveauthDialog = false
+        await this.completeLogin(pending.account, 'hiveauth', { silent: true })
+        this.scheduleHiveAuthExpiry(session)
         this.$q.notify({
           type: 'positive',
           message: 'HiveAuth login resumed.',
@@ -1428,15 +1649,20 @@ export default {
     },
     expireHiveAuthSession () {
       if (this.loginType !== 'hiveauth' || !this.loggedInUser) return
+      const account = this.loggedInUser
+      this.hiveauthExpiryTimer = null
       this.cancelHiveAuth()
-      clearAllHiveAuthSessions()
+      // Only this account's HiveAuth session expired. Other saved identities may
+      // still have a usable in-memory session for a later switch.
+      clearHiveAuthSession(account)
       this.loggedInUser = ''
       this.loginType = ''
       this.$hiveStore.clearNotificationsState()
       this.lockCreatorVaultOnLogout()
+      this.refreshHiveAuthSessions()
       this.$q.notify({
         type: 'warning',
-        message: 'HiveAuth session expired. Sign in again.',
+        message: 'HiveAuth session expired for @' + account + '. Sign in again.',
         position: 'top',
         timeout: 6000
       })
@@ -1463,14 +1689,26 @@ export default {
       this.loggedInUser = username
       this.$hiveStore.getAccount(this.loggedInUser, { force: true })
     },
-    logout () {
-      const account = this.loggedInUser
+    async logout () {
       this.cancelHiveAuth()
       if (this.hiveauthExpiryTimer) clearTimeout(this.hiveauthExpiryTimer)
       this.hiveauthExpiryTimer = null
       clearAllHiveAuthSessions()
-      this.smartLockLockAccount(account)
+      // Logging out ends every SmartLock session this tab preserved, including
+      // accounts the reader switched away from earlier.
+      try {
+        const smartlock = await loadSmartlock()
+        for (const user of smartlock.allAccounts()) smartlock.lockAccount(user)
+      } catch {}
       this.smartlockUnlocked = false
+      this.smartlockStates = {}
+      this.hiveauthSessions = {}
+      this.unlockTarget = ''
+      this.unlockPassword = ''
+      this.unlockError = ''
+      this.addingAccount = false
+      this.username = ''
+      this.switchHint = ''
       this.loggedInUser = ''
       this.loginType = ''
       this.$hiveStore.clearNotificationsState()
@@ -1478,11 +1716,56 @@ export default {
       // The read-only v4v.app session lives in an async chunk; clear it if that
       // chunk is loaded without pulling it into the main bundle.
       window.dispatchEvent(new CustomEvent('hive:auth-logout'))
+      this.closeMenu()
     },
     lockCreatorVaultOnLogout () {
       import('src/services/vaultSession')
         .then(module => module.lockCreatorVault())
         .catch(() => {})
+    },
+    onSwitchRequest (event) {
+      const username = String(event?.detail?.username || '').trim().replace(/^@/, '').toLowerCase()
+      if (!username) return
+      const method = String(event?.detail?.method || '').toLowerCase()
+      const account = this.savedAccounts.find(entry => entry.username === username)
+      if (account) {
+        if (method) this.switchWithMethod({ account, method })
+        else this.switchToAccount(account)
+        return
+      }
+      if (username === this.loggedInUser) return
+      if (method === 'smartlock') return this.checkLoginSmartLock(username)
+      if (method === 'hiveauth') return this.checkLoginHiveAuth(username)
+      if (method === 'keychain') return this.checkLoginKeychain(username)
+      this.username = username
+      this.$refs.menu?.show?.()
+    },
+    consumeSwitchLink () {
+      const query = this.$route?.query || {}
+      const raw = query.switch
+      if (!raw) return
+      const target = String(raw).trim().replace(/^@/, '').toLowerCase()
+      const method = String(query.method || '').toLowerCase()
+      const remaining = { ...query }
+      delete remaining.switch
+      delete remaining.method
+      this.$router?.replace?.({ path: this.$route.path, query: remaining, hash: this.$route.hash }).catch(() => {})
+      if (!isValidAccountName(target) || target === this.loggedInUser) return
+      this.username = target
+      this.switchHint = 'Sign in as @' + target + ' to use this tab.'
+      this.addingAccount = true
+      this.$nextTick(() => {
+        const open = () => {
+          this.$refs.menu?.show?.()
+          if (method === 'smartlock') this.askUnlock(target)
+        }
+        // The toolbar and popup anchor are committed a frame after mount.
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => requestAnimationFrame(open))
+        } else {
+          setTimeout(open, 0)
+        }
+      })
     }
   },
   mounted () {
@@ -1491,12 +1774,20 @@ export default {
       this.login(savedUser)
       this.refreshSmartlockStatus()
       this.restoreHiveAuthSession()
+      this.refreshHiveAuthSessions()
     }
     this.inspectInterruptedHiveAuth().catch(() => {})
+    this.consumeSwitchLink()
     window.addEventListener('banksia:open-login', this.openLoginMenu)
+    window.addEventListener('banksia:switch-account', this.onSwitchRequest)
+    window.addEventListener('banksia:logout', this.logout)
+    window.addEventListener('storage', this.onSavedLoginsStorage)
   },
   beforeUnmount () {
     window.removeEventListener('banksia:open-login', this.openLoginMenu)
+    window.removeEventListener('banksia:switch-account', this.onSwitchRequest)
+    window.removeEventListener('banksia:logout', this.logout)
+    window.removeEventListener('storage', this.onSavedLoginsStorage)
     this.stopHiveAuthClock()
     if (this.hiveauthExpiryTimer) clearTimeout(this.hiveauthExpiryTimer)
     this.hiveauthExpiryTimer = null
