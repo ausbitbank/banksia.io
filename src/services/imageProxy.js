@@ -261,6 +261,42 @@ export function resizeImageUrl (url, width, height = 0, mode = currentMode) {
   return imageProxyBase(normalized) + '/' + imageSize(width, height) + '/' + url
 }
 
+const RESIZED_URL = /^(https:\/\/(?:images\.hive\.blog|i\.ecency\.com))\/\d+x\d+\/(https?:\/\/.+)$/i
+
+/**
+ * The original source behind a `<proxy>/<W>x<H>/<url>` resize URL, or ''.
+ * These are the URLs `resizeImageUrl` builds for cards and direct body images;
+ * they are not the older `<proxy>/p/<base58>` transforms.
+ */
+export function decodeResizedImageUrl (url) {
+  const match = String(url || '').trim().match(RESIZED_URL)
+  return match ? match[2] : ''
+}
+
+/**
+ * Responsive `srcset` for a resizable source. Returns '' when the proxy would
+ * serve the same URL at every width (direct mode or a first-party asset), so a
+ * caller can keep a plain `src` instead of repeating one URL with width hints.
+ */
+export function responsiveImageSrcset (url, widths = [], mode = currentMode) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) return ''
+  const source = url.trim()
+  const entries = (Array.isArray(widths) ? widths : [])
+    .map(width => Number(width))
+    .filter(width => Number.isFinite(width) && width > 0)
+    .map(width => ({ width, url: resizeImageUrl(source, width, 0, mode) }))
+  if (new Set(entries.map(entry => entry.url)).size <= 1) return ''
+  const seen = new Set()
+  return entries
+    .filter(entry => {
+      if (seen.has(entry.url)) return false
+      seen.add(entry.url)
+      return true
+    })
+    .map(entry => entry.url + ' ' + entry.width + 'w')
+    .join(', ')
+}
+
 /** Short-form gallery image URL. Unknown hosts are proxied so a feed stays small. */
 export function shortFormImageUrl (url, width, height = 0, mode = currentMode) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return url

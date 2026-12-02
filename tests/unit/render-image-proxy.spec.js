@@ -88,6 +88,31 @@ describe('render image proxy', () => {
     expect(images[1].attributes('fetchpriority')).toBeUndefined()
   })
 
+  it('resizes a direct body image and falls back to the original once', () => {
+    setImageProxyMode('hive')
+    const source = 'https://upload.wikimedia.org/wikipedia/commons/a/b/flower.jpg'
+    const html = Render.methods.resizeDirectBodyImages('<p><img src="' + source + '" alt="flower"></p>')
+    expect(html).toContain('https://images.hive.blog/800x0/' + source)
+    expect(html).toContain('https://images.hive.blog/480x0/' + source + ' 480w')
+    expect(html).toContain('sizes="(max-width: 720px) 100vw, 720px"')
+
+    const image = document.createElement('img')
+    image.setAttribute('src', 'https://images.hive.blog/800x0/' + source)
+    image.setAttribute('srcset', 'https://images.hive.blog/480x0/' + source + ' 480w')
+    Render.methods.repairBrokenImage(image)
+    expect(image.getAttribute('src')).toBe(source)
+    expect(image.getAttribute('srcset')).toBeNull()
+  })
+
+  it('leaves already-responsive or proxied body images alone', () => {
+    setImageProxyMode('hive')
+    const source = 'https://upload.wikimedia.org/wikipedia/commons/a/b/flower.jpg'
+    const proxied = '<p><img src="https://images.hive.blog/p/hash" srcset="https://images.hive.blog/p/hash 480w"></p>'
+    expect(Render.methods.resizeDirectBodyImages(proxied)).toBe(proxied)
+    expect(Render.methods.resizeDirectBodyImages('<p><img src="' + source + '" srcset="' + source + ' 480w"></p>'))
+      .toContain(source + '" srcset="' + source)
+  })
+
   it('loads the original file in direct mode', async () => {
     setImageProxyMode('direct')
     const wrapper = await renderBody(BODY)

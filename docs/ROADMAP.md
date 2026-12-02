@@ -406,6 +406,14 @@ principles that constrain it. Delivered work and its verification records live i
   and the missing W141–W161/W167–W169 index entries. Documentation-only, merged
   after the W169 build. See
   [`docs/workstreams/W172-docs-accuracy.md`](workstreams/W172-docs-accuracy.md).
+- W170 finishes the blog media follow-up: direct body images that survive the
+  render helper get display-sized, responsive proxy copies with a one-time
+  original fallback; the portfolio lightbox uses the shared responsive image;
+  and the blog settings editor warns when owner CSS sets text/background pairs
+  below WCAG AA, including a manual-check note for variable/image/gradient
+  pairs. Deployed on 2026-12-02; see the record for the live build, backup and
+  rollback. See
+  [`docs/workstreams/W170-blog-media-css-guardrails.md`](workstreams/W170-blog-media-css-guardrails.md).
 - The next free workstream number is **W173**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

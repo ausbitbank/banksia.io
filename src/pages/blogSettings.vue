@@ -556,6 +556,35 @@
                 :disable="!canEdit"
                 class="blog-settings__css"
               />
+              <q-banner
+                v-if="cssContrastIssues.length || cssUnresolvedCount"
+                rounded
+                class="blog-settings__banner blog-settings__banner--warn"
+                role="status"
+              >
+                <template #avatar><q-icon name="warning" /></template>
+                <div class="blog-settings__contrast">
+                  <p class="blog-settings__contrast-title">{{ cssContrastTitle }}</p>
+                  <ul v-if="cssContrastIssues.length" class="blog-settings__contrast-list">
+                    <li
+                      v-for="warning in cssContrastIssues.slice(0, 3)"
+                      :key="warning.selector + warning.foreground + warning.background"
+                    >
+                      <code>{{ warning.selector }}</code>:
+                      {{ warning.foreground }} on {{ warning.background }}
+                      ({{ warning.ratio }}:1)
+                    </li>
+                  </ul>
+                  <p v-if="cssUnresolvedCount" class="blog-settings__contrast-note">
+                    {{ cssUnresolvedCount }} colour pair{{ cssUnresolvedCount === 1 ? '' : 's' }}
+                    use variables, images or gradients that cannot be checked automatically.
+                    Verify the live blog before saving.
+                  </p>
+                  <p v-else class="blog-settings__contrast-note">
+                    This is a warning, not a block. Check the live blog before saving.
+                  </p>
+                </div>
+              </q-banner>
               <p class="blog-settings__hint">
                 Keep the “Powered by Banksia” footer visible. The stylesheet is
                 gzip-compressed before it is stored on chain, so the editor accepts up to
@@ -1065,6 +1094,34 @@
   border-color: var(--c-negative);
 }
 
+.blog-settings__banner--warn {
+  border-color: var(--c-warning);
+}
+
+.blog-settings__contrast {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.blog-settings__contrast-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.blog-settings__contrast-list {
+  margin: 0.4rem 0;
+  padding-left: 1.1rem;
+}
+
+.blog-settings__contrast-list code {
+  color: var(--c-text);
+}
+
+.blog-settings__contrast-note {
+  margin: 0;
+  color: var(--c-text-muted);
+}
+
 .blog-settings__banner-body {
   display: flex;
   align-items: center;
@@ -1426,6 +1483,7 @@ import { claimBlog, defaultBlogBlocks, parsePostReference, readBlogSettings, san
 import { defaultVaultSettings } from 'src/services/vaultSettings'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
+import { auditBlogCssContrast } from 'src/services/blogCssContrast'
 import { BLOG_THEMES, blogOgImagePath } from 'src/themes/blogThemes'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import VaultSettings from 'components/blog/VaultSettings.vue'
@@ -1755,6 +1813,20 @@ export default {
     },
     cssLimit () {
       return BLOG_MAX_CSS_DECODED
+    },
+    cssContrastWarnings () {
+      return auditBlogCssContrast(this.form.css || '', { includeUnresolved: true })
+    },
+    cssContrastIssues () {
+      return this.cssContrastWarnings.filter(item => item.kind === 'contrast')
+    },
+    cssUnresolvedCount () {
+      return this.cssContrastWarnings.filter(item => item.kind === 'unresolved').length
+    },
+    cssContrastTitle () {
+      return this.cssContrastIssues.length
+        ? 'Some custom CSS may be hard to read. These text/background pairs are below WCAG AA (4.5:1):'
+        : 'Some custom CSS colours could not be checked automatically.'
     },
     ogPreview () {
       if (this.form.ogImage) return this.form.ogImage

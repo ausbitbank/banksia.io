@@ -233,4 +233,5 @@ service.
 | [W167-search-quality](W167-search-quality.md) | Exact-first search ranking, entity labels, honest result wording and saved-search removal |
 | [W168-seo-social-correctness](W168-seo-social-correctness.md) | Conservative apex/blog canonical policy, metadata parity, sitemap and structured data |
 | [W169-shop-membership-recovery](W169-shop-membership-recovery.md) | Shop/membership empty states, order and subscription recovery, seller and fee clarity |
+| [W170-blog-media-css-guardrails](W170-blog-media-css-guardrails.md) | Direct blog-body image resizing, portfolio lightbox delivery and custom-CSS contrast warnings |
 | [W172-docs-accuracy](W172-docs-accuracy.md) | Documentation accuracy: counts, routes, CORS and Vault limits |

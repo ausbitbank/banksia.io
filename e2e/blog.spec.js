@@ -309,6 +309,20 @@ test('blog settings compress custom CSS before queueing', async ({ page }) => {
   expect(stored.length).toBeLessThan(css.length)
 })
 
+test('blog settings warns when custom CSS fails contrast', async ({ page }) => {
+  const account = accountWithBlog({
+    css: encodedCss('.blog-post__action--primary{color:#ffffff;background:#ff2d4f}')
+  })
+  await mockHive(page, { account })
+  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  const warning = page.locator('.blog-settings__banner--warn')
+  await expect(warning).toBeVisible()
+  await expect(warning).toContainText('below WCAG AA')
+  await expect(warning).toContainText('.blog-post__action--primary')
+  await expect(warning).toContainText('3.66:1')
+  await axeAtBothWidths(page, 'custom CSS contrast warning')
+})
+
 test('claiming stays a preview until the queued action is approved', async ({ page }) => {
   await loginAs(page, 'alice')
   await mockHive(page, { account: UNCLAIMED_ACCOUNT })

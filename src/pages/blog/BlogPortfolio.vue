@@ -67,7 +67,15 @@
 
     <q-dialog v-model="lightboxOpen">
       <div class="portfolio-lightbox" role="dialog" aria-label="Portfolio image viewer">
-        <img :src="currentImage.url" :alt="currentImage.alt || lightbox.title" class="portfolio-lightbox__image" />
+        <blog-image
+          :src="currentImage.url"
+          :alt="currentImage.alt || lightbox.title"
+          class="portfolio-lightbox__image"
+          :resize-width="1600"
+          :resize-widths="[800, 1200, 1600]"
+          sizes="100vw"
+          priority
+        />
         <div class="portfolio-lightbox__bar">
           <div class="portfolio-lightbox__copy">
             <strong>{{ lightbox.title }}</strong>

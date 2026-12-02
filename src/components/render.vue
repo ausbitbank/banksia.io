@@ -15,12 +15,15 @@ import { renderDetailsAware } from 'src/utils/postDetails'
 import { blockedDomainForUrl } from 'src/services/blockedLinks'
 import {
   decodeProxiedImageUrl,
+  decodeResizedImageUrl,
   getImageProxyMode,
   IMAGE_PROXY_DIRECT,
   IMAGE_PROXY_HIVE,
   isDirectSourceUrl,
   isProxiedImageUrl,
   normalizeImageProxyMode,
+  resizeImageUrl,
+  responsiveImageSrcset,
   rewriteProxiedImageUrl,
   rewriteSrcset
 } from 'src/services/imageProxy'
@@ -302,6 +305,7 @@ export default {
     input: { type: String, default: '' },
     preload: { type: Boolean, default: false },
     prioritize: { type: Boolean, default: false },
+    resizeDirectImages: { type: Boolean, default: false },
     embeds: { type: Boolean, default: true }
   },
   data () {
@@ -347,7 +351,10 @@ export default {
     repairBrokenImage (image) {
       if (!image || image.dataset?.proxyFallback === '1') return
       const src = image.getAttribute('src') || ''
-      const decoded = decodeProxiedImageUrl(src)
+      let decoded = decodeProxiedImageUrl(src)
+      // `decodeProxiedImageUrl` returns its input for a non-transform URL, so
+      // try the newer `<proxy>/<W>x<H>/<url>` form separately.
+      if (!decoded || decoded === src) decoded = decodeResizedImageUrl(src)
       if (!decoded || decoded === src) return
       image.dataset.proxyFallback = '1'
       image.removeAttribute('srcset')
@@ -355,6 +362,34 @@ export default {
       const picture = typeof image.closest === 'function' ? image.closest('picture') : null
       if (picture) picture.querySelectorAll('source').forEach(source => source.remove())
       image.setAttribute('src', decoded)
+    },
+
+    /**
+     * Blog bodies often carry direct images from hosts the render helper does
+     * not proxy. Give those a display-sized proxy copy and a responsive srcset,
+     * but leave already-responsive markup and first-party assets alone. The
+     * error handler above falls back to the original URL once if a host cannot
+     * be fetched through the proxy.
+     */
+    resizeDirectBodyImages (html) {
+      if (typeof DOMParser === 'undefined') return html
+      const mode = getImageProxyMode()
+      if (mode === IMAGE_PROXY_DIRECT) return html
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      let changed = false
+      for (const image of doc.querySelectorAll('img')) {
+        const src = (image.getAttribute('src') || '').trim()
+        if (!/^https?:\/\//i.test(src)) continue
+        if (image.hasAttribute('srcset') || image.hasAttribute('sizes')) continue
+        if (isDirectSourceUrl(src) || isProxiedImageUrl(src) || decodeResizedImageUrl(src)) continue
+        const srcset = responsiveImageSrcset(src, [480, 800, 1200, 1600], mode)
+        if (!srcset) continue
+        image.setAttribute('src', resizeImageUrl(src, 800, 0, mode))
+        image.setAttribute('srcset', srcset)
+        image.setAttribute('sizes', '(max-width: 720px) 100vw, 720px')
+        changed = true
+      }
+      return changed ? doc.body.innerHTML : html
     },
     render () {
       const token = ++this.renderToken
@@ -376,6 +411,7 @@ export default {
           const enhanced = this.embeds
             ? this.enhanceEmbeds(this.deembedTwitchProfiles(safe))
             : this.stripEmbeds(this.deembedTwitchProfiles(safe))
+          const body = this.resizeDirectImages ? this.resizeDirectBodyImages(enhanced) : enhanced
           // The page title is the only h1; post content headings start at h2.
           const normalizeHeadings = html => html
             .replace(/<h1(\s[^>]*)?>/gi, '<h2$1>')
@@ -383,7 +419,7 @@ export default {
 
           if (!this.preload) {
             this.rendered = normalizeHeadings(
-              this.prioritize ? this.prioritizeFirstImage(enhanced) : enhanced
+              this.prioritize ? this.prioritizeFirstImage(body) : body
             )
             this.loading = false
             return
@@ -392,13 +428,13 @@ export default {
           // Measure only the lead image before inserting the HTML. Waiting for
           // every body image would hold the article (and its LCP) behind the
           // slowest image, and probing below-fold images defeats lazy loading.
-          const images = bodyImageUrls(enhanced, 1)
+          const images = bodyImageUrls(body, 1)
           const lead = images[0]
           const dimensionsReady = lead ? loadImageSize(lead, 1800) : Promise.resolve(null)
           return dimensionsReady.then(() => {
             if (token !== this.renderToken) return
             this.rendered = normalizeHeadings(
-              this.prioritizeFirstImage(this.applyImageDimensions(enhanced, sizeMap()))
+              this.prioritizeFirstImage(this.applyImageDimensions(body, sizeMap()))
             )
             this.loading = false
             this.patchImageDimensions()

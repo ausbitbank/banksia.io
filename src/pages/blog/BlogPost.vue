@@ -34,7 +34,7 @@
     </header>
 
     <div class="postbody blog-post__body">
-      <render :input="displayBody" prioritize />
+      <render :input="displayBody" prioritize resize-direct-images />
       <VaultLockedSection
         v-if="vaultMetadata"
         :metadata="vaultMetadata"

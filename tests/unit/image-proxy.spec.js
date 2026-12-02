@@ -3,10 +3,12 @@ import {
   DEFAULT_IMAGE_PROXY,
   decodeBase58,
   decodeProxiedImageUrl,
+  decodeResizedImageUrl,
   getImageProxyMode,
   imageProxyBase,
   normalizeImageProxyMode,
   resizeImageUrl,
+  responsiveImageSrcset,
   rewriteProxiedImageUrl,
   rewriteSrcset,
   setImageProxyMode,
@@ -161,6 +163,25 @@ describe('resizeImageUrl', () => {
     const url = 'https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png'
     expect(resizeImageUrl(url, 480, 0, 'hive')).toBe(url)
     expect(resizeImageUrl(url, 480, 0, 'ecency')).toBe(url)
+  })
+})
+
+describe('direct body image resize helpers', () => {
+  const wikimedia = 'https://upload.wikimedia.org/wikipedia/commons/a/b/flower.jpg'
+
+  it('decodes the original source behind a resize URL', () => {
+    expect(decodeResizedImageUrl('https://images.hive.blog/800x0/' + wikimedia)).toBe(wikimedia)
+    expect(decodeResizedImageUrl('https://i.ecency.com/480x0/' + wikimedia + '?x=1')).toBe(wikimedia + '?x=1')
+    expect(decodeResizedImageUrl(wikimedia)).toBe('')
+    expect(decodeResizedImageUrl('https://images.hive.blog/p/hash')).toBe('')
+  })
+
+  it('builds responsive variants and collapses direct mode', () => {
+    const srcset = responsiveImageSrcset(wikimedia, [480, 800], 'hive')
+    expect(srcset).toContain('https://images.hive.blog/480x0/' + wikimedia + ' 480w')
+    expect(srcset).toContain('https://images.hive.blog/800x0/' + wikimedia + ' 800w')
+    expect(responsiveImageSrcset(wikimedia, [480, 800], 'direct')).toBe('')
+    expect(responsiveImageSrcset('https://files.banksia.io/a.png', [480, 800], 'hive')).toBe('')
   })
 })
 
