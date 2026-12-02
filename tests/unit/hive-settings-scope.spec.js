@@ -56,6 +56,43 @@ describe('account-scoped settings', () => {
     expect(storage.local.get(settingsStorageKey('alice'))).toEqual(alice)
   })
 
+  it('gives a new account the Banksia default beneficiary', () => {
+    expect(readSettingsFor('newuser').beneficiary).toEqual([{ account: 'banksia-io', weight: 1000 }])
+  })
+
+  it('moves an untouched legacy default beneficiary to the Banksia account once', () => {
+    storage.local.set(settingsStorageKey('alice'), {
+      ...DEFAULT_SETTINGS,
+      voteWeightPost: 33,
+      beneficiary: [{ account: 'ausbitbank', weight: 1000 }]
+    })
+
+    const alice = readSettingsFor('alice')
+    expect(alice.beneficiary).toEqual([{ account: 'banksia-io', weight: 1000 }])
+    expect(alice.voteWeightPost).toBe(33)
+    expect(storage.local.get(settingsStorageKey('alice')).beneficiary).toEqual([{ account: 'banksia-io', weight: 1000 }])
+  })
+
+  it('never rewrites a beneficiary list the user edited', () => {
+    const settings = { ...DEFAULT_SETTINGS, beneficiary: [{ account: 'alice', weight: 10000 }] }
+    storage.local.set(settingsStorageKey('alice'), settings)
+
+    expect(readSettingsFor('alice').beneficiary).toEqual([{ account: 'alice', weight: 10000 }])
+    expect(storage.local.get(settingsStorageKey('alice')).beneficiary).toEqual([{ account: 'alice', weight: 10000 }])
+  })
+
+  it('does not re-apply the default after an account deliberately picks the legacy account', () => {
+    storage.local.set(settingsStorageKey('alice'), {
+      ...DEFAULT_SETTINGS,
+      beneficiary: [{ account: 'ausbitbank', weight: 1000 }]
+    })
+    readSettingsFor('alice')
+
+    const chosen = { ...DEFAULT_SETTINGS, beneficiary: [{ account: 'ausbitbank', weight: 1000 }] }
+    storage.local.set(settingsStorageKey('alice'), chosen)
+    expect(readSettingsFor('alice').beneficiary).toEqual([{ account: 'ausbitbank', weight: 1000 }])
+  })
+
   it('does not let a guest/boot read consume the legacy key', () => {
     const legacy = { ...DEFAULT_SETTINGS, voteWeightPost: 77, beneficiary: [{ account: 'alice', weight: 10000 }] }
     storage.local.set('settings', legacy)

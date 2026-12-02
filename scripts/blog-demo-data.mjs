@@ -11,6 +11,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BLOG_MAX_CSS_DECODED } from '../src/config/blog.js'
+import { BRAND } from '../src/config/brand.js'
 import { encodeBlogCss } from '../src/services/blogCss.js'
 import { normalizeBlogSettings, sanitizeBlogCss } from '../src/services/blogSettings.js'
 
@@ -51,7 +52,7 @@ export const GLOBAL_PROPS = {
 
 export const DEMO_BOOT = {
   voteWeightPost: 100,
-  beneficiary: [{ account: 'ausbitbank', weight: 1000 }],
+  beneficiary: [{ account: BRAND.beneficiaryAccount, weight: 1000 }],
   apiNode: '/demo-api',
   ahNode: '/demo-api',
   heApiNode: 'https://herpc.dtools.dev',

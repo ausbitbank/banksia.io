@@ -19,6 +19,11 @@ export const BRAND = Object.freeze({
   // readable so existing posts, drafts and imports still round-trip.
   appId: 'banksia.io',
   legacyAppIds: Object.freeze(['hive.ausbit.dev']),
+  // The account that receives the default beneficiary share. The legacy
+  // account is recognised only so an untouched old default can be migrated;
+  // lists that were edited by the user are never rewritten.
+  beneficiaryAccount: 'banksia-io',
+  legacyBeneficiaryAccounts: Object.freeze(['ausbitbank']),
   // Theme metadata has a namespace and a schema. New themes use the Banksia
   // values; readers accept the legacy values so existing profile skins keep
   // rendering.

@@ -2,15 +2,18 @@ import { LocalStorage, SessionStorage } from 'quasar'
 import { normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE } from '../../services/hiveNodes'
 import { DEFAULT_IMAGE_PROXY } from '../../services/imageProxy'
+import { BRAND } from '../../config/brand'
 import dashboardState from './dashboard'
 import { readStoredSettings, settingsStorageKey } from '../../services/userSettings'
 import { readRecoveryMode } from '../../services/recoveryMode'
 
 export { settingsStorageKey }
 
+export const DEFAULT_BENEFICIARY_WEIGHT = 1000
+
 export const DEFAULT_SETTINGS = {
   voteWeightPost: 100,
-  beneficiary: [{ account: 'ausbitbank', weight: 1000 }],
+  beneficiary: [{ account: BRAND.beneficiaryAccount, weight: DEFAULT_BENEFICIARY_WEIGHT }],
   apiNode: 'https://api.hive.blog',
   ahNode: 'https://api.hive.blog',
   heApiNode: DEFAULT_HIVE_ENGINE_NODE,
@@ -31,8 +34,70 @@ export function queueStorageKey (username) {
   return name ? QUEUE_STORAGE_KEY + ':' + name : QUEUE_STORAGE_KEY
 }
 
+const BENEFICIARY_MIGRATION_KEY_PREFIX = 'settings:beneficiary-default-v1:'
+
+function beneficiaryMigrationKey (username) {
+  const name = String(username || '').trim().toLowerCase()
+  return BENEFICIARY_MIGRATION_KEY_PREFIX + (name || 'guest')
+}
+
+function hasMigratedBeneficiaryDefault (username) {
+  try {
+    return LocalStorage.getItem(beneficiaryMigrationKey(username)) === true
+  } catch {
+    return false
+  }
+}
+
+function markBeneficiaryDefaultMigrated (username) {
+  try {
+    LocalStorage.set(beneficiaryMigrationKey(username), true)
+  } catch {}
+}
+
+function isLegacyDefaultBeneficiary (beneficiary) {
+  if (!Array.isArray(beneficiary) || beneficiary.length !== 1) return false
+  const entry = beneficiary[0]
+  if (!entry || typeof entry !== 'object') return false
+  const account = String(entry.account || '').trim().toLowerCase()
+  return BRAND.legacyBeneficiaryAccounts.includes(account) &&
+    Number(entry.weight) === DEFAULT_BENEFICIARY_WEIGHT
+}
+
+function defaultBeneficiary () {
+  return [{ account: BRAND.beneficiaryAccount, weight: DEFAULT_BENEFICIARY_WEIGHT }]
+}
+
+/**
+ * Replace the unused legacy default with the Banksia account exactly once.
+ * A beneficiary list the user edited is left alone, and the marker stops an
+ * account that later chooses the legacy account on purpose from being rewritten.
+ */
+function migrateBeneficiaryDefault (settings, username) {
+  if (!settings || typeof settings !== 'object') return settings
+  if (hasMigratedBeneficiaryDefault(username)) return settings
+  if (!isLegacyDefaultBeneficiary(settings.beneficiary)) {
+    markBeneficiaryDefaultMigrated(username)
+    return settings
+  }
+
+  const next = { ...settings, beneficiary: defaultBeneficiary() }
+  try {
+    LocalStorage.set(settingsStorageKey(username), next)
+    // Mark only after the migrated settings are stored, so an unavailable
+    // storage write is retried on the next read instead of silently skipped.
+    markBeneficiaryDefaultMigrated(username)
+  } catch {}
+  return next
+}
+
 export function readSettingsFor (username) {
-  return readStoredSettings(username) || { ...DEFAULT_SETTINGS }
+  const stored = readStoredSettings(username)
+  if (!stored) {
+    markBeneficiaryDefaultMigrated(username)
+    return { ...DEFAULT_SETTINGS, beneficiary: defaultBeneficiary() }
+  }
+  return migrateBeneficiaryDefault(stored, username)
 }
 
 export function scopedSessionKey (base, username) {

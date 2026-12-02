@@ -18,10 +18,11 @@
 // example a trending page's curation account) is not visible to either path.
 // It still shows up on the post itself; the feed is "best effort recent".
 
+import { BRAND } from '../config/brand'
 import { detectShortForm, getShortFormat, isShortFormContainer } from './shortForm'
 
-/** Hive's default 10% beneficiary cut lands here for posts published by this app. */
-export const SHORT_FORM_BENEFICIARY = 'ausbitbank'
+/** The app's 10% default beneficiary cut lands here for posts published here. */
+export const SHORT_FORM_BENEFICIARY = BRAND.beneficiaryAccount
 
 const PAGE_LIMIT = 100
 const MAX_NOTIFICATION_PAGES = 4

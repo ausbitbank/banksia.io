@@ -189,6 +189,6 @@ describe('shortFormatProfile', () => {
   it('returns the public profile and the app beneficiary constant', async () => {
     expect(shortFormatProfile('threads').label).toBe('Threads')
     expect(shortFormatProfile('nope')).toBeNull()
-    expect(SHORT_FORM_BENEFICIARY).toBe('ausbitbank')
+    expect(SHORT_FORM_BENEFICIARY).toBe('banksia-io')
   })
 })

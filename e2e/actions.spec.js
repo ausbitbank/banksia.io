@@ -722,7 +722,7 @@ test.describe('action flows', () => {
     await waitForApp(page)
     await expect(page.getByText('No beneficiaries. You receive 100% of post rewards.')).toBeVisible()
     await page.getByRole('button', { name: 'Use defaults' }).click()
-    await expect(page.getByLabel('Beneficiary account 1')).toHaveValue('ausbitbank')
+    await expect(page.getByLabel('Beneficiary account 1')).toHaveValue('banksia-io')
     await page.getByRole('button', { name: 'Remove all' }).click()
     await expect(page.getByText('No beneficiaries. You receive 100% of post rewards.')).toBeVisible()
 
