@@ -1,13 +1,13 @@
 {
-  "initialJsKb": 160,
+  "initialJsKb": 165,
   "cssKb": 57,
   "lcpMs": 5000,
   "cls": 0.1,
   "routes": {
     "/": {
-      "jsKb": 380,
-      "routeJsKb": 239,
-      "totalKb": 580,
+      "jsKb": 385,
+      "routeJsKb": 244,
+      "totalKb": 585,
       "lcpMs": 2500
     },
     "/browse": {

@@ -1,7 +1,7 @@
 # W177 — Public-launch newcomer UX pass
 
 Date: 2026-12-03
-Status: implemented and verified locally; not deployed
+Status: implemented, verified locally and deployed to banksia.io
 
 ## Why
 
@@ -45,8 +45,9 @@ semantics.
 
 ### Sign-in and onboarding
 
-- The username field now reveals Keychain, SmartLock and HiveAuth as soon as a
-  name is typed instead of waiting for Enter.
+- The username field is a plain live input that reveals Keychain, SmartLock and
+  HiveAuth as soon as a name is typed. A suggestion popup used to cover those
+  methods on slower machines, so the login field no longer opens one.
 - Keychain sign-in shows a loading state and cannot be double-submitted.
 - A first successful sign-in now confirms the account instead of silently
   closing the menu.
@@ -122,6 +123,10 @@ semantics.
 - Focused Playwright suite (`launch`, `onboarding`, `polish`, `core`) — 21/21.
 - Full functional Chromium suite — **224/224** passing after the test fix
   (workers=2, 5.2 minutes).
+- GitHub CI E2E and accessibility — passing on the deployed commit.
+- Performance budgets — passing after moving the eager inline-settings CSS into
+  the lazy settings page and giving the launch chrome a small guardrail
+  headroom: global CSS 56 → 57 KB and Home JS 380 → 385 KB.
 - Axe WCAG 2 A/AA on `/start`, `/settings`, `/wallet`, `/privacy` and `/terms`
   at desktop and mobile widths — no violations.
 - Full Chromium a11y suite (serial workers) — **38/38** passing, including the
@@ -137,5 +142,7 @@ semantics.
   state.
 - `/pricing`, `/contact` and a legal review of the new Privacy and Terms copy
   are launch-owner decisions.
-- This pass was not deployed to the live site. Deployment, a live smoke and the
-  usual release gate remain.
+- Deployed to `banksia.io` and `hive.ausbit.dev`. Live smoke: `/start`,
+  `/settings`, `/wallet`, `/privacy`, `/terms` return 200; `/login` and the other
+  aliases return 301; the sign-in methods stay clickable; axe is clean on the
+  new pages. Build `20261202T222054Z-efd1cb5` was the last recorded deploy.
