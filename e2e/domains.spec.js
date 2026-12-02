@@ -151,9 +151,9 @@ test('a blog owner can declare and verify a custom domain', async ({ page }) => 
   await waitForApp(page)
 
   await expect(page.getByRole('heading', { name: 'Use your own domain for your Banksia blog.' })).toBeVisible()
-  await expect(page.getByLabel('Domain')).toBeVisible()
+  await expect(page.getByLabel('Domain', { exact: true })).toBeVisible()
 
-  await page.getByLabel('Domain').fill('blog.alice.example')
+  await page.getByLabel('Domain', { exact: true }).fill('blog.alice.example')
   await expect(page.getByText('_banksia.blog.alice.example')).toBeVisible()
   await expect(page.getByText('banksia-verify=alice')).toBeVisible()
   await page.getByRole('button', { name: 'Save on chain' }).click()
