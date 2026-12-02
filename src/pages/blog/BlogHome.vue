@@ -34,8 +34,8 @@
           alt=""
           class="blog-hero__cover"
           aria-hidden="true"
-          :resize-width="1600"
-          :resize-widths="[640, 960, 1280, 1440, 1600]"
+          :resize-width="1280"
+          :resize-widths="[640, 960, 1280]"
           sizes="100vw"
           priority
         />

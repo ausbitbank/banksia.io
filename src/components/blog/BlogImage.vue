@@ -1,6 +1,6 @@
 <template>
   <img
-    v-if="src"
+    v-if="resolvedSrc"
     v-bind="$attrs"
     :src="failed ? src : resolvedSrc"
     :srcset="failed ? null : resolvedSrcset"

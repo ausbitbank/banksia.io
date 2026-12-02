@@ -31,10 +31,10 @@ changed.
 
 | Area | Finding | Fix |
 | --- | --- | --- |
-| Blog hero cover | The LCP element on `ausbitbank.banksia.io` was a 1918×240 `files.peakd.com` image painted as a 1440×860 cover, fetched at full size with no priority hint. | Covers now go through `BlogImage` at 640/960/1280/1440/1600w with `fetchpriority="high"`, `loading="eager"` and `sizes="100vw"`. |
+| Blog hero cover | The LCP element on `ausbitbank.banksia.io` was a 1918×240 `files.peakd.com` image painted as a 1440×860 cover, fetched at full size with no priority hint. | Covers now go through `BlogImage` at 640/960/1280w with `fetchpriority="high"`, `loading="eager"` and `sizes="100vw"`. The decorative hero is capped at 1280px so it does not download a 1600px source for a 28%-opacity background. |
 | Blog logo | A 2048×2048 PNG was rendered in a 38×38 slot (4.07 MB on the live blog). | The header logo requests a 96px proxy copy, keeps `width`/`height`, and falls back to the original if the proxy rejects the host. |
 | Blog avatar | The hero avatar was a 2048px source displayed at 92px. | Requests a 192px copy. |
-| Blog cards | Card thumbnails were full-size sources rendered at 320–430px and lazy-loaded. | 320/480/640/800w responsive sources, lazy by default, with honest `sizes`. |
+| Blog cards | Card thumbnails were full-size sources rendered at 320–430px and lazy-loaded. | 320/480/640/800w responsive sources for grid cards and 480/800/1200/1600w for full-width feature/list cards, with `sizes` matching the real column. |
 | Blog post cover | The cover was a raw full-size image with no priority hint when the body had no image. | Proxy-resized 480/800/1200/1600w, eager and high priority as the likely LCP. |
 | Blog post body | Blog posts did not opt into the renderer's lead-image priority path, so the first body image stayed `loading="lazy"`. | New `prioritize` render prop marks the first body image eager/high without waiting for measurements. |
 | Preload wait | The existing `preload` path waited for dimensions of up to four body images before inserting the article, so a slow below-fold image could pin the LCP. | It now measures only the lead image; below-fold images keep native lazy loading. |
@@ -44,12 +44,12 @@ changed.
 
 | Image | Original | Resized | Saving |
 | --- | ---: | ---: | ---: |
-| Demo blog hero (1600w / 640w) | 535,729 B | 321,708 B / 63,404 B | 40% / 88% |
+| Demo blog hero (1280w / 640w) | 535,729 B | 208,572 B / 63,404 B | 61% / 88% |
 | Demo blog card (480w) | 461,076 B | 35,393 B | 92% |
 | Demo blog logo (96w) | 54,535 B | 4,371 B | 92% |
 | Live `ausbitbank` logo (96w) | 4,071,077 B | 17,160 B | 99.6% |
 | Live blog card (480w) | 1,386,515 B | 269,275 B | 81% |
-| Live blog hero (1440w) | 498,074 B | 379,130 B | 24% |
+| Live blog hero (1280w) | 498,074 B | 299,319 B | 40% |
 
 ## LCP measurements
 
@@ -57,21 +57,21 @@ Real remote images, 3-run median, blog demo with the live default proxy:
 
 | Surface | Before | After |
 | --- | ---: | ---: |
-| Blog home 1440px | 1,872 ms | 600 ms |
-| Blog home 390px | 1,676 ms | 444 ms |
-| Blog post 1440px | 1,172 ms | 1,684 ms |
-| Blog post 390px | 1,144 ms | 1,568 ms |
+| Blog home 1440px | 1,872 ms | 652 ms |
+| Blog home 390px | 1,676 ms | 472 ms |
+| Blog post 1440px | 1,172 ms | 1,668 ms |
+| Blog post 390px | 1,144 ms | 1,744 ms |
 
 The post figures moved with the remote Wikimedia CDN rather than the code. A
 controlled run that served every remote image from the same local fixture after
-a fixed 250 ms delay produced:
+a fixed 250 ms delay (5-run medians) produced:
 
 | Surface | Before | After |
 | --- | ---: | ---: |
-| Blog home 1440px | 524 ms | 508 ms |
-| Blog home 390px | 484 ms | 484 ms |
-| Blog post 1440px | 580 ms | 572 ms |
-| Blog post 390px | 604 ms | 600 ms |
+| Blog home 1440px | 508 ms | 504 ms |
+| Blog home 390px | 468 ms | 476 ms |
+| Blog post 1440px | 568 ms | 572 ms |
+| Blog post 390px | 592 ms | 588 ms |
 
 So the post change adds no structural delay; the home gain is real and comes
 from smaller proxied images. The post's Wikimedia body image is still not
@@ -104,7 +104,7 @@ resizable because the renderer does not proxy that host.
 ## Verification
 
 - `bun run lint` — clean (ESLint, theme tokens, ARIA label check).
-- `bun run test` — **3,033 tests across 323 files**, all passing.
+- `bun run test` — **3,036 tests across 323 files**, all passing.
 - `bun run build` — succeeded.
 - `bun run test:e2e:full` — **293 passed, 0 failed, 0 flaky**.
 - Blog demo axe — blog home and blog post clean at 1440×1100 and 390×844.
@@ -126,4 +126,9 @@ Pending. Fill in the live build id, backups and rollback command after
 - Inline post images from non-Hive hosts (for example Wikimedia) are still not
   proxy-resized; Hive-hosted body images keep the renderer's existing
   `srcset`/`sizes`.
+- The live `ausbitbank.banksia.io` blog's owner-authored custom CSS sets the
+  post “Read on Banksia” button to white on its red bar token, which axe reports
+  as a contrast violation on that host. The app's default themes and the blog
+  demo are axe-clean; this is owner CSS, not an application token, and is left
+  under the owner's control.
 - A full axe matrix for every blog theme/variant remains separate work (W85).

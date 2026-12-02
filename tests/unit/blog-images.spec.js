@@ -1,11 +1,26 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import BlogImage from '../../src/components/blog/BlogImage.vue'
+import BlogPostCard from '../../src/components/blog/BlogPostCard.vue'
 import { blogImageSrcset, blogImageUrl } from '../../src/services/blogImages'
 import { DEFAULT_IMAGE_PROXY, setImageProxyMode } from '../../src/services/imageProxy'
+import { useBlogStore } from '../../src/stores/blog'
 
 const PEAKD = 'https://files.peakd.com/file/peakd-hive/alice/photo.png'
 const FIRST_PARTY = 'https://files.banksia.io/uploads/alice/photo.png'
+const ROUTER_STUB = {
+  props: ['to'],
+  template: '<a :href="typeof to === \'string\' ? to : \'\'"><slot /></a>'
+}
+const POST = {
+  author: 'alice',
+  permlink: 'a-post',
+  title: 'A post',
+  body: 'Hello from the garden.',
+  created: '2026-11-20T10:00:00',
+  json_metadata: JSON.stringify({ image: [PEAKD] })
+}
 
 afterEach(() => setImageProxyMode(DEFAULT_IMAGE_PROXY))
 
@@ -91,5 +106,35 @@ describe('BlogImage', () => {
     expect(wrapper.get('img').attributes('src'))
       .toContain('https://files.peakd.com/other.png')
     expect(wrapper.get('img').attributes('src')).toContain('images.hive.blog/480x0/')
+  })
+
+  it('renders nothing for an empty or unsafe source', () => {
+    expect(mount(BlogImage, { props: { src: '' } }).find('img').exists()).toBe(false)
+    expect(mount(BlogImage, { props: { src: 'javascript:alert(1)' } }).find('img').exists()).toBe(false)
+  })
+})
+
+describe('BlogPostCard image sizes', () => {
+  function mountCard (props = {}) {
+    setActivePinia(createPinia())
+    useBlogStore().accountName = 'alice'
+    return mount(BlogPostCard, {
+      props: { post: POST, ...props },
+      global: { stubs: { 'q-icon': true, RouterLink: ROUTER_STUB } }
+    })
+  }
+
+  it('asks for a wide source for a feature card', () => {
+    setImageProxyMode('hive')
+    const image = mountCard({ feature: true }).get('img')
+    expect(image.attributes('src')).toContain('images.hive.blog/1200x0/')
+    expect(image.attributes('sizes')).toContain('900px')
+  })
+
+  it('keeps a normal grid card on the small variants', () => {
+    setImageProxyMode('hive')
+    const image = mountCard().get('img')
+    expect(image.attributes('src')).toContain('images.hive.blog/640x0/')
+    expect(image.attributes('sizes')).toContain('360px')
   })
 })

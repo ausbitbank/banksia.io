@@ -4,9 +4,9 @@
       <blog-image
         :src="image"
         alt=""
-        :resize-width="640"
-        :resize-widths="[320, 480, 640, 800]"
-        sizes="(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 360px"
+        :resize-width="imageWidth"
+        :resize-widths="imageWidths"
+        :sizes="imageSizes"
       />
     </router-link>
 
@@ -237,6 +237,22 @@ export default {
     },
     image () {
       return blogPostImage(this.post)
+    },
+    // A feature or list card spans the reading column; a normal card is one of
+    // the grid's narrow columns. Match the requested source to the real width.
+    wideMedia () {
+      return this.feature || this.list
+    },
+    imageWidth () {
+      return this.wideMedia ? 1200 : 640
+    },
+    imageWidths () {
+      return this.wideMedia ? [480, 800, 1200, 1600] : [320, 480, 640, 800]
+    },
+    imageSizes () {
+      return this.wideMedia
+        ? '(max-width: 900px) 100vw, 900px'
+        : '(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 360px'
     },
     title () {
       return blogPostTitle(this.post)

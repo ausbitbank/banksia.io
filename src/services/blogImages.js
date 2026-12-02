@@ -11,7 +11,7 @@ import { resizeImageUrl } from './imageProxy'
 
 export const BLOG_CARD_WIDTHS = [320, 480, 640, 800]
 export const BLOG_COVER_WIDTHS = [480, 800, 1200, 1600]
-export const BLOG_HERO_WIDTHS = [640, 960, 1280, 1440, 1600]
+export const BLOG_HERO_WIDTHS = [640, 960, 1280]
 
 const HTTP_URL = /^https?:\/\//i
 
