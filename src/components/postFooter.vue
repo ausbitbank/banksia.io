@@ -54,6 +54,15 @@
               <reblog :author="post.author" :permlink="post.permlink" :reblogged="alreadyReblogged" />
             </q-item-section>
           </q-item>
+          <q-item v-if="communityName && loggedInUser && !isOwnPost" clickable @click="flagOpen = true">
+            <q-item-section avatar>
+              <q-icon name="flag" />
+            </q-item-section>
+            <q-item-section>
+              Report to community
+              <div class="post-footer__menu-hint">Send a moderation note to the team</div>
+            </q-item-section>
+          </q-item>
           <template v-if="isOwnPost">
             <q-separator />
             <q-item clickable @click="editOpen = true">
@@ -79,6 +88,34 @@
     </q-btn>
     <q-dialog v-if="!compact" v-model="postDialogVisible">
       <postDialog :post="post" />
+    </q-dialog>
+    <q-dialog v-model="flagOpen">
+      <q-card class="post-footer__confirm">
+        <q-card-section>
+          <div class="home-eyebrow">Community report</div>
+          <h2 class="home-panel__title">Report this post?</h2>
+          <p class="post-footer__confirm-text">
+            This sends a <code>flagPost</code> note to the moderators of
+            <strong>{{ post.community_title || communityName }}</strong>. It does not hide the post
+            automatically.
+          </p>
+          <q-input
+            v-model="flagNote"
+            outlined
+            dense
+            type="textarea"
+            autogrow
+            maxlength="120"
+            counter
+            label="What should the moderators know?"
+            :disable="flagBusy"
+          />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="Cancel" v-close-popup :disable="flagBusy" />
+          <q-btn color="primary" no-caps label="Send report" :loading="flagBusy" :disable="!flagNote.trim()" @click="submitFlag" />
+        </q-card-actions>
+      </q-card>
     </q-dialog>
     <q-dialog v-model="replyOpen">
       <q-card class="post-footer__composer">
@@ -130,6 +167,7 @@
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
 import { deleteCommentQueueItem } from 'src/services/comments'
+import { isCommunityName } from 'src/services/communityIdentity'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 export default {
   name: 'postFooter',
@@ -144,7 +182,10 @@ export default {
       postDialogVisible: false,
       replyOpen: false,
       editOpen: false,
-      deleteOpen: false
+      deleteOpen: false,
+      flagOpen: false,
+      flagNote: '',
+      flagBusy: false
     }
   },
   components: {
@@ -160,6 +201,12 @@ export default {
     },
     isOwnPost () {
       return Boolean(this.loggedInUser) && this.loggedInUser === this.post.author
+    },
+    communityName () {
+      const community = String(this.post.community || '').trim().toLowerCase()
+      if (isCommunityName(community)) return community
+      const category = String(this.post.category || '').trim().toLowerCase()
+      return isCommunityName(category) ? category : ''
     },
     alreadyReblogged () {
       const list = Array.isArray(this.post.reblogged_by) ? this.post.reblogged_by : []
@@ -219,6 +266,35 @@ export default {
       this.replyOpen = false
       this.editOpen = false
       this.$emit('posted')
+    },
+    async submitFlag () {
+      if (!this.loggedInUser || !this.communityName) return
+      this.flagBusy = true
+      try {
+        const { flagCommunityPostOperation } = await import('src/services/communityOps')
+        const operation = flagCommunityPostOperation(
+          this.loggedInUser,
+          this.communityName,
+          this.post.author,
+          this.post.permlink,
+          this.flagNote
+        )
+        this.$hiveStore.addToQueue([this.loggedInUser, 'posting', operation])
+        this.flagOpen = false
+        this.flagNote = ''
+        this.$q.notify({
+          type: 'positive',
+          message: 'Report queued for the community moderators',
+          caption: 'Approve it in your wallet. The note is visible to the community team.'
+        })
+      } catch (error) {
+        this.$q.notify({
+          type: 'negative',
+          message: error?.message || 'Could not queue the report'
+        })
+      } finally {
+        this.flagBusy = false
+      }
     },
     confirmDelete () {
       this.deleteOpen = false

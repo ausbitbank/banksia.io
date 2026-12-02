@@ -415,6 +415,8 @@ export default {
   'palette.personal.wallet.description': '余额和交易',
   'palette.personal.blog.label': '我的博客',
   'palette.personal.blog.description': '帖子与转发',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': '我的信息流',
   'palette.personal.feed.description': '我关注账户的帖子',
   'palette.personal.replies.label': '我的回复',

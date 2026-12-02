@@ -82,6 +82,27 @@ describe('buildDirectoryCards', () => {
     expect(cards[3].about.length).toBeLessThanOrEqual(40)
   })
 
+  it('carries the observer context, assets and joined state into cards', () => {
+    const [card] = buildDirectoryCards([{
+      name: 'hive-174578',
+      title: 'OCD',
+      type_id: 2,
+      context: { role: 'mod', subscribed: true },
+      settings: {
+        avatar_url: 'https://example.com/ocd.png',
+        cover_url: 'https://example.com/cover.png'
+      }
+    }])
+    expect(card).toMatchObject({
+      role: 'mod',
+      roleLabel: 'Moderator',
+      subscribed: true,
+      restricted: true,
+      avatar: expect.stringContaining('example.com/ocd.png'),
+      cover: expect.stringContaining('example.com/cover.png')
+    })
+  })
+
   it('degrades missing fields without NaN', () => {
     const cards = buildDirectoryCards([{ name: 'hive-123456' }])
     expect(cards[0]).toMatchObject({
@@ -148,7 +169,13 @@ describe('categories and names', () => {
   it('recognises exact community account names', () => {
     expect(isHiveCommunityName('hive-174578')).toBe(true)
     expect(isHiveCommunityName('HIVE-174578')).toBe(true)
+    expect(isHiveCommunityName('hive-10000')).toBe(true)
+    expect(isHiveCommunityName('hive-3999999')).toBe(true)
     expect(isHiveCommunityName('hive-17457x')).toBe(false)
+    expect(isHiveCommunityName('hive-400000')).toBe(false)
+    expect(isHiveCommunityName('hive-123')).toBe(false)
+    expect(isHiveCommunityName('hive-1234567')).toBe(true)
+    expect(isHiveCommunityName('hive-12345678')).toBe(false)
     expect(isHiveCommunityName('photography')).toBe(false)
   })
 })

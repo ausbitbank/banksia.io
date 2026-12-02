@@ -6,18 +6,14 @@
 // the page can be tested without a node.
 
 import { cleanCommunityText } from './community'
-
-const TYPE_LABELS = {
-  1: 'Topic',
-  2: 'Journal',
-  3: 'Council'
-}
-
-const TYPE_KEYS = {
-  1: 'topic',
-  2: 'journal',
-  3: 'council'
-}
+import {
+  communityTypeKey as identityTypeKey,
+  communityTypeLabel as identityTypeLabel,
+  isCommunityName
+} from './communityIdentity'
+import { communityRoleLabel } from './communityRoles'
+import { communityAvatarUrl, communityCoverUrl } from './communityAssets'
+import { settingsFor } from './communitySettings'
 
 // Category chips map to a title/about query. Hivemind only accepts one query
 // string, so a category is a curated search rather than a fixed taxonomy.
@@ -52,15 +48,15 @@ export function communityNumber (value) {
 }
 
 export function isHiveCommunityName (value) {
-  return /^hive-[1-9][0-9]{0,6}$/.test(String(value || '').trim().toLowerCase())
+  return isCommunityName(value)
 }
 
 export function communityTypeLabel (record) {
-  return TYPE_LABELS[Number(record?.type_id)] || 'Topic'
+  return identityTypeLabel(record?.type_id ?? record?.type)
 }
 
 export function communityTypeKey (record) {
-  return TYPE_KEYS[Number(record?.type_id)] || 'topic'
+  return identityTypeKey(record?.type_id ?? record?.type)
 }
 
 function createdAt (value) {
@@ -75,20 +71,32 @@ export function buildDirectoryCard (record, index = 0) {
   if (!record || typeof record.name !== 'string' || !record.name) return null
   const name = record.name
   const type = communityTypeKey(record)
+  const context = record.context && typeof record.context === 'object' ? record.context : null
+  const role = String(context?.role || '').trim().toLowerCase()
+  const subscribed = Boolean(context?.subscribed)
+  const roleLabel = role && role !== 'guest' ? communityRoleLabel(role) : ''
+  const settings = settingsFor(record)
   return {
     name,
     title: cleanCommunityText(record.title) || name,
     about: cleanCommunityText(record.about),
-    role: '',
-    roleLabel: '',
+    role,
+    roleLabel,
+    subscribed,
+    context,
     type,
     typeLabel: communityTypeLabel(record),
     subscribers: communityNumber(record.subscribers),
     authors: communityNumber(record.num_authors),
     pendingRewards: communityNumber(record.sum_pending),
+    pendingPosts: communityNumber(record.num_pending),
     weeklyInteractions: communityNumber(record.num_pending),
     nsfw: Boolean(record.is_nsfw),
     restricted: type !== 'topic',
+    settings,
+    avatar: communityAvatarUrl(name, settings),
+    cover: communityCoverUrl(settings),
+    admins: Array.isArray(record.admins) ? record.admins : [],
     known: true,
     lang: String(record.lang || '').trim().toLowerCase(),
     createdAt: createdAt(record.created_at),

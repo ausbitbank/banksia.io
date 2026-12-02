@@ -455,9 +455,10 @@
               <template #option="scope">
                 <q-item v-bind="scope.itemProps">
                   <q-item-section avatar>
-                    <q-avatar size="30px">
+                    <q-avatar v-if="scope.opt.avatar" size="30px">
                       <img :src="scope.opt.avatar" alt="" loading="lazy" />
                     </q-avatar>
+                    <q-avatar v-else size="30px" color="grey-9" text-color="white" icon="tag" />
                   </q-item-section>
                   <q-item-section>
                     <q-item-label>{{ scope.opt.title }}</q-item-label>
@@ -3692,10 +3693,12 @@ import { detectEmbed } from 'src/services/embeds'
 import { fetchAccount, fetchAccountNameSearch, fetchCommunityInfoBatch } from 'src/services/chainData'
 import {
   buildCommunityPickerOptions,
+  communityParticipationWarning,
   communitySubscriptionWarning,
   filterCommunityOptions,
   normalizeSubscriptionRows
 } from 'src/services/communityPicker'
+import { isCommunityName } from 'src/services/communityIdentity'
 import { readRecentValues, rememberRecentValue } from 'src/services/composerPrefs'
 import { suggestTopics } from 'src/services/composerSuggestions'
 import {
@@ -4614,6 +4617,8 @@ export default {
         null
     },
     communityWarning () {
+      const participation = communityParticipationWarning(this.selectedCommunity)
+      if (participation) return participation
       return communitySubscriptionWarning(this.draft?.community, {
         subscriptions: this.$hiveStore.user.communities || [],
         owner: this.loggedInUser,
@@ -6349,6 +6354,10 @@ export default {
       }
       const requested = this.$route.params.draftId
       const initial = pickInitialDraft(this.drafts, this.loggedInUser, requested, this.blankDraft())
+      const requestedCommunity = normalizeTag(this.$route.query.community)
+      if (requestedCommunity && isCommunityName(requestedCommunity) && !draftHasContent(initial)) {
+        initial.community = requestedCommunity
+      }
       this.setActiveDraft(initial)
     },
     /**

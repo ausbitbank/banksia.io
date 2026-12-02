@@ -415,6 +415,8 @@ export default {
   'palette.personal.wallet.description': '残高とトランザクション',
   'palette.personal.blog.label': 'マイブログ',
   'palette.personal.blog.description': '投稿とリブログ',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'マイフィード',
   'palette.personal.feed.description': 'フォロー中のアカウントの投稿',
   'palette.personal.replies.label': 'マイ返信',

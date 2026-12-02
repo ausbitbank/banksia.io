@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildCommunityPickerOptions,
   communityAvatarUrl,
+  communityParticipationWarning,
   communityRulesLink,
   communitySubscriptionWarning,
   filterCommunityOptions,
@@ -83,6 +84,49 @@ describe('community picker options', () => {
     expect(communityAvatarUrl('not a tag')).toBe('')
     expect(communityRulesLink('hive-174578')).toBe('/c/hive-174578?tab=about')
     expect(communityRulesLink('')).toBe('')
+  })
+})
+
+describe('community participation warnings', () => {
+  it('warns for restricted communities and muted roles', () => {
+    expect(communityParticipationWarning({
+      isCommunity: true,
+      memberRequired: true,
+      canPost: false,
+      typeLabel: 'Journal'
+    })).toContain('only members can post')
+    expect(communityParticipationWarning({
+      isCommunity: true,
+      memberRequired: false,
+      canPost: true,
+      role: 'muted'
+    })).toContain('muted')
+    expect(communityParticipationWarning({ isBlog: true })).toBe('')
+    expect(communityParticipationWarning({ isCommunity: false })).toBe('')
+  })
+
+  it('carries type and role context into picker options', () => {
+    const options = buildCommunityPickerOptions({
+      subscriptions,
+      info: {
+        'hive-174578': {
+          name: 'hive-174578',
+          title: 'OCD',
+          type_id: 2,
+          context: { role: 'guest', subscribed: true },
+          settings: { avatar_url: 'https://example.com/ocd.png' }
+        }
+      },
+      owner: 'alice'
+    })
+    expect(options.find(option => option.value === 'hive-174578')).toMatchObject({
+      type: 'journal',
+      typeLabel: 'Journal',
+      restricted: true,
+      memberRequired: true,
+      canPost: false,
+      role: 'guest'
+    })
   })
 })
 

@@ -20,6 +20,15 @@
             label="My communities"
             :to="'/@' + loggedInUser + '/communities'"
           />
+          <q-btn
+            v-if="loggedInUser"
+            unelevated
+            no-caps
+            color="primary"
+            icon="add"
+            label="Create community"
+            to="/communities/create"
+          />
         </div>
       </header>
 
@@ -300,6 +309,7 @@ import {
   sortDirectoryCards,
   summarizeDirectory
 } from 'src/services/communityDirectory'
+import { isPartialCommunityName } from 'src/services/communityIdentity'
 import {
   fetchCommunity,
   fetchCommunityDirectoryPage,
@@ -349,6 +359,9 @@ export default {
     loggedInUser () {
       return this.$hiveStore.user.username || ''
     },
+    observer () {
+      return this.loggedInUser || ''
+    },
     serverSort () {
       return ['relevance', 'active'].includes(this.sort) ? 'rank' : this.sort
     },
@@ -397,6 +410,10 @@ export default {
     }
   },
   watch: {
+    loggedInUser () {
+      this.load({ reset: true })
+      this.loadSpotlights()
+    },
     '$route.query' (value) {
       const nextQuery = String(value?.q || '').trim()
       const requested = SORT_VALUES.includes(value?.sort)
@@ -499,9 +516,9 @@ export default {
       this.spotlightLoading = true
       try {
         const [newRows, largestRows, rankedRows] = await Promise.all([
-          fetchCommunityDirectoryPage({ sort: 'new', limit: 12, force }),
-          fetchCommunityDirectoryPage({ sort: 'subs', limit: 20, force }),
-          fetchCommunityDirectoryPage({ sort: 'rank', limit: 100, force })
+          fetchCommunityDirectoryPage({ sort: 'new', limit: 12, force, observer: this.observer }),
+          fetchCommunityDirectoryPage({ sort: 'subs', limit: 20, force, observer: this.observer }),
+          fetchCommunityDirectoryPage({ sort: 'rank', limit: 100, force, observer: this.observer })
         ])
         this.spotlights = {
           new: buildDirectoryCards(newRows).slice(0, 10),
@@ -536,20 +553,21 @@ export default {
       try {
         const needle = this.searchText
         const exactName = reset && isHiveCommunityName(needle) ? needle.toLowerCase() : ''
-        const wantsNameMatches = reset && /^hive-\d+$/i.test(needle)
+        const wantsNameMatches = reset && isPartialCommunityName(needle)
         const [page, exact, nameMatches] = await Promise.all([
           fetchCommunityDirectoryPage({
             sort: this.serverSort,
             query: needle,
             last: reset ? '' : this.cursor,
             limit: this.pageSize,
-            force
+            force,
+            observer: this.observer
           }),
           exactName
-            ? fetchCommunity(exactName, null, { force }).catch(() => null)
+            ? fetchCommunity(exactName, this.observer, { force }).catch(() => null)
             : Promise.resolve(null),
           wantsNameMatches
-            ? fetchCommunityNameMatches(needle, 12, { force }).catch(() => [])
+            ? fetchCommunityNameMatches(needle, 12, { force, observer: this.observer }).catch(() => [])
             : Promise.resolve([])
         ])
         if (token !== this.loadToken) return

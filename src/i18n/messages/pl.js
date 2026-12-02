@@ -440,6 +440,8 @@ export default {
   'palette.personal.wallet.description': 'Salda i transakcje',
   'palette.personal.blog.label': 'Mój blog',
   'palette.personal.blog.description': 'Posty i reblogi',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'Mój kanał',
   'palette.personal.feed.description': 'Posty od obserwowanych kont',
   'palette.personal.replies.label': 'Moje odpowiedzi',

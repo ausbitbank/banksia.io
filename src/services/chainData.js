@@ -512,11 +512,58 @@ export function fetchAccountRewardHistory (account, {
   })
 }
 
+function communityCacheScope (observer = null) {
+  const account = String(observer || '').trim().toLowerCase()
+  return account || 'guest'
+}
+
 export function fetchCommunity (name, observer = null, { force = false } = {}) {
   if (!name) return Promise.resolve(null)
-  const params = { name, observer }
-  return loadCached('community:' + name, () => bridgeRequest('get_community', params), {
+  const community = String(name).trim().toLowerCase()
+  // `get_community` returns a viewer-specific `context` (role/subscribed). A
+  // cache key without the observer would serve a guest's `{}` to a signed-in
+  // user (or the reverse) for a minute.
+  const params = { name: community, observer: observer || null }
+  return loadCached('community:' + community + ':' + communityCacheScope(observer), () => bridgeRequest('get_community', params), {
     ttl: 60000,
+    force
+  })
+}
+
+/** One page of non-guest community roles (team, members and muted users). */
+export function fetchCommunityRoles (name, { last = '', limit = 50, force = false } = {}) {
+  const community = String(name || '').trim().toLowerCase()
+  if (!community) return Promise.resolve([])
+  const pageLimit = Math.max(1, Math.min(1000, Number(limit) || 50))
+  const key = 'community:' + community + ':roles:' + (last || '') + ':' + pageLimit
+  return loadCached(key, async () => {
+    const rows = await bridgeRequest('list_community_roles', {
+      community,
+      last: last || '',
+      limit: pageLimit
+    })
+    return Array.isArray(rows) ? rows.filter(row => Array.isArray(row) && row[0]) : []
+  }, {
+    ttl: CACHE_TTL.communities,
+    force
+  })
+}
+
+/** One page of community subscribers with role, title and joined date. */
+export function fetchCommunitySubscribers (name, { last = '', limit = 100, force = false } = {}) {
+  const community = String(name || '').trim().toLowerCase()
+  if (!community) return Promise.resolve([])
+  const pageLimit = Math.max(1, Math.min(100, Number(limit) || 100))
+  const key = 'community:' + community + ':subscribers:' + (last || '') + ':' + pageLimit
+  return loadCached(key, async () => {
+    const rows = await bridgeRequest('list_subscribers', {
+      community,
+      last: last || '',
+      limit: pageLimit
+    })
+    return Array.isArray(rows) ? rows.filter(row => Array.isArray(row) && row[0]) : []
+  }, {
+    ttl: CACHE_TTL.communities,
     force
   })
 }
@@ -703,21 +750,25 @@ export function fetchCommunityDirectoryPage ({
   query = '',
   last = '',
   limit = 36,
+  observer = '',
   force = false
 } = {}) {
   const safeSort = ['rank', 'new', 'subs'].includes(sort) ? sort : 'rank'
   const needle = String(query || '').trim()
   const pageLimit = Math.max(1, Math.min(100, Number(limit) || 36))
+  const viewer = String(observer || '').trim().toLowerCase()
   const key = 'communities:directory:' + safeSort + ':' + pageLimit + ':' +
-    (last || '') + ':' + needle.toLowerCase()
+    (last || '') + ':' + needle.toLowerCase() + ':' + (viewer || 'guest')
 
   return loadCached(key, async () => {
-    const rows = await apiListCommunities({
+    const params = {
       last: last || '',
       limit: pageLimit,
       query: needle || null,
       sort: safeSort
-    })
+    }
+    if (viewer) params.observer = viewer
+    const rows = await apiListCommunities(params)
     return Array.isArray(rows)
       ? rows.filter(community => community && typeof community.name === 'string' && community.name)
       : []
@@ -735,12 +786,13 @@ export function fetchCommunityDirectoryPage ({
  * Hive accounts, so `lookup_accounts` supplies the names and `get_community`
  * fills in the display records.
  */
-export function fetchCommunityNameMatches (prefix, limit = 12, { force = false } = {}) {
+export function fetchCommunityNameMatches (prefix, limit = 12, { force = false, observer = '' } = {}) {
   const needle = String(prefix || '').trim().toLowerCase()
   if (!/^hive-\d+$/.test(needle)) return Promise.resolve([])
 
   const count = Math.max(1, Math.min(20, Number(limit) || 12))
-  const key = 'communities:names:' + needle + ':' + count
+  const viewer = String(observer || '').trim().toLowerCase()
+  const key = 'communities:names:' + needle + ':' + count + ':' + (viewer || 'guest')
 
   return loadCached(key, async () => {
     const names = await apiLookupAccounts(needle, Math.min(100, count * 3))
@@ -749,7 +801,7 @@ export function fetchCommunityNameMatches (prefix, limit = 12, { force = false }
       .slice(0, count)
 
     const records = await Promise.all(
-      matches.map(name => fetchCommunity(name).catch(() => null))
+      matches.map(name => fetchCommunity(name, viewer || null).catch(() => null))
     )
     return records.filter(record => record && record.name)
   }, {

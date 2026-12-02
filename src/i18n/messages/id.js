@@ -415,6 +415,8 @@ export default {
   'palette.personal.wallet.description': 'Saldo dan transaksi',
   'palette.personal.blog.label': 'Blog saya',
   'palette.personal.blog.description': 'Kiriman dan reblog',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'Feed saya',
   'palette.personal.feed.description': 'Kiriman dari akun yang saya ikuti',
   'palette.personal.replies.label': 'Balasan saya',

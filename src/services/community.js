@@ -7,6 +7,8 @@
 
 import { bridgeRequest } from './api'
 import { postPayoutValue } from './posts'
+import { communityTypeKey, communityTypeLabel } from './communityIdentity'
+import { parseCommunitySettings } from './communitySettings'
 import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import moment from '../utils/time'
 
@@ -116,15 +118,21 @@ export function communityInsights (posts, options = {}) {
     if (row) row.count += 1
   }
 
-  const settings = communityInfo?.settings || {}
+  const settings = parseCommunitySettings(communityInfo?.settings)
+  const typeId = Number(communityInfo?.type_id) || 1
+  const restricted = typeId === 2 || typeId === 3
   const mutedCount = Array.isArray(mutedPosts) ? mutedPosts.filter(post => post?.author).length : 0
   const flagText = String(settings.flag_text || communityInfo?.flag_text || '').trim()
 
   return {
     subscribers: numberFrom(communityInfo?.subscribers),
     pendingRewards: numberFrom(communityInfo?.sum_pending),
+    pendingPosts: numberFrom(communityInfo?.num_pending),
     weeklyInteractions: numberFrom(communityInfo?.num_pending),
     createdAt: communityInfo?.created_at || null,
+    typeId,
+    type: communityTypeKey(typeId),
+    typeLabel: communityTypeLabel(typeId),
     postCount: list.length,
     posts7d,
     posts30d,
@@ -141,8 +149,8 @@ export function communityInsights (posts, options = {}) {
     mutedCount,
     flagText,
     nsfw: Boolean(settings.nsfw || communityInfo?.is_nsfw),
-    restricted: Boolean(settings.restricted || settings.posting_restricted),
-    moderationSignals: (flagText ? 1 : 0) + (mutedCount > 0 ? 1 : 0) + (settings.nsfw ? 1 : 0) + (settings.restricted ? 1 : 0)
+    restricted,
+    moderationSignals: (flagText ? 1 : 0) + (mutedCount > 0 ? 1 : 0) + (settings.nsfw ? 1 : 0) + (restricted ? 1 : 0)
   }
 }
 
@@ -182,6 +190,8 @@ export function buildCommunityCards (subscriptions, infoByName = {}, options = {
       const name = row?.name
       if (!name) return null
       const record = info[name] || null
+      const settings = parseCommunitySettings(record?.settings)
+      const typeId = Number(record?.type_id) || 1
       const role = String(row.role || '').toLowerCase()
       const roleLabel = row.guestTitle && role === 'guest'
         ? row.guestTitle
@@ -192,13 +202,20 @@ export function buildCommunityCards (subscriptions, infoByName = {}, options = {
         about: cleanCommunityText(record?.about).slice(0, limit),
         role,
         roleLabel,
+        subscribed: Boolean(record?.context?.subscribed || role),
+        context: record?.context || null,
+        typeId,
+        type: communityTypeKey(typeId),
+        typeLabel: communityTypeLabel(typeId),
         weight: communityRoleWeight(role),
         subscribers: numberFrom(record?.subscribers),
         authors: numberFrom(record?.num_authors),
         pendingRewards: numberFrom(record?.sum_pending),
+        pendingPosts: numberFrom(record?.num_pending),
         weeklyInteractions: numberFrom(record?.num_pending),
-        nsfw: Boolean(record?.is_nsfw || record?.settings?.nsfw),
-        restricted: Boolean(record?.settings?.restricted || record?.settings?.posting_restricted),
+        nsfw: Boolean(record?.is_nsfw || settings.nsfw),
+        restricted: typeId === 2 || typeId === 3,
+        settings,
         known: Boolean(record),
         link: '/c/' + name + '/trending'
       }

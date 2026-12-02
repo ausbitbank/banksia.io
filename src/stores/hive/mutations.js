@@ -35,6 +35,11 @@ export function updateLoggedInUser (username) {
     this.queueMeta = restored.meta
     this.queueRestored = restored.meta.some(entry => entry.status !== 'sent')
   }
+  if (previous !== username) {
+    // Community records carry a viewer-specific role/subscribed context. Never
+    // carry one identity's context into the next account.
+    this.communityInfo = {}
+  }
   if (previous !== username && previous) {
     this.user.communities = []
     SessionStorage.remove('communitySubscriptions')

@@ -7,8 +7,10 @@
 
 import { normalizeTag } from './drafts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
-
-const COMMUNITY_RE = /^[a-z][a-z0-9.-]{2,15}$/
+import { communityTypeKey, communityTypeLabel, isCommunityName } from './communityIdentity'
+import { canPostInCommunity, communityRoleLabel } from './communityRoles'
+import { communityAvatarUrl as communitySettingsAvatarUrl } from './communityAssets'
+import { parseCommunitySettings } from './communitySettings'
 
 /** Normalise strings, tuples and objects into `{ name, title, role }` rows. */
 export function normalizeSubscriptionRows (subscriptions) {
@@ -45,15 +47,15 @@ export function subscribedCommunityNames (subscriptions) {
 
 export function communityAvatarUrl (name, owner = null) {
   const tag = String(name || '').trim().toLowerCase()
-  if (COMMUNITY_RE.test(tag)) return hiveAvatarUrl(tag)
+  if (isCommunityName(tag)) return hiveAvatarUrl(tag)
   const account = String(owner || '').trim().toLowerCase()
-  return COMMUNITY_RE.test(account) ? hiveAvatarUrl(account) : ''
+  return account ? hiveAvatarUrl(account) : ''
 }
 
 /** The community About tab renders the rules text. */
 export function communityRulesLink (name) {
   const tag = normalizeTag(name)
-  return tag ? '/c/' + tag + '?tab=about' : ''
+  return isCommunityName(tag) ? '/c/' + tag + '?tab=about' : ''
 }
 
 function infoFor (info, name) {
@@ -81,23 +83,40 @@ export function buildCommunityPickerOptions ({
   const selectedTag = normalizeTag(selected)
   const options = new Map()
 
-  const add = ({ name, title = '', record = null, subscribed = false, isRecent = false }) => {
+  const add = ({ name, title = '', role = '', record = null, subscribed = false, isRecent = false }) => {
     const tag = normalizeTag(name)
     if (!tag) return
     const existing = options.get(tag) || {}
     const community = record || infoFor(info, tag)
     const finalTitle = String(community?.title || title || existing.title || '').trim() || tag
+    const context = community?.context && typeof community.context === 'object' ? community.context : null
+    const settings = parseCommunitySettings(community?.settings)
+    const viewerRole = String(context?.role || role || existing.role || '').trim().toLowerCase()
+    const typeId = Number(community?.type_id) || Number(existing.typeId) || 1
+    const isRealCommunity = isCommunityName(tag)
     options.set(tag, {
       value: tag,
       name: tag,
       label: finalTitle + ' · ' + tag,
       title: finalTitle,
-      avatar: communityAvatarUrl(tag),
+      avatar: isRealCommunity
+        ? communitySettingsAvatarUrl(tag, settings)
+        : communityAvatarUrl(tag),
       subscribers: Number(community?.subscribers) || Number(existing.subscribers) || 0,
       about: String(community?.about || existing.about || '').trim(),
-      subscribed: Boolean(subscribed || existing.subscribed || subscribedNames.has(tag)),
+      subscribed: Boolean(context?.subscribed || subscribed || existing.subscribed || subscribedNames.has(tag)),
       recent: Boolean(isRecent || existing.recent),
       rulesLink: communityRulesLink(tag),
+      role: viewerRole,
+      roleLabel: communityRoleLabel(viewerRole),
+      typeId,
+      type: communityTypeKey(typeId),
+      typeLabel: communityTypeLabel(typeId),
+      nsfw: Boolean(community?.is_nsfw || settings.nsfw || existing.nsfw),
+      restricted: typeId === 2 || typeId === 3,
+      memberRequired: typeId === 2 || typeId === 3,
+      canPost: canPostInCommunity({ typeId, role: viewerRole || 'guest' }),
+      isCommunity: isRealCommunity,
       isBlog: false
     })
   }
@@ -168,6 +187,24 @@ export function communitySubscriptionWarning (name, {
   if (!isOutsideSubscriptions(tag, subscriptions)) return ''
   return 'You are posting in #' + tag +
     ', which is not one of your subscribed communities. Check its rules before publishing.'
+}
+
+/**
+ * Advisory copy for the viewer's membership in a restricted community.
+ * Hivemind will auto-mute a guest's post in a Journal or Council, so this is a
+ * stronger warning than the outside-subscription hint.
+ */
+export function communityParticipationWarning (option) {
+  if (!option || option.isBlog || !option.isCommunity) return ''
+  const role = String(option.role || 'guest').toLowerCase()
+  if (role === 'muted') {
+    return 'You are muted in this community. New posts will be hidden from its feed.'
+  }
+  if (option.memberRequired && !option.canPost) {
+    return 'This is a ' + (option.typeLabel || 'restricted') +
+      ' community: only members can post there. Ask a moderator for the member role first.'
+  }
+  return ''
 }
 
 

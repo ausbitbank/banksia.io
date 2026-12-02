@@ -30,7 +30,8 @@ describe('communityInsights', () => {
         subscribers: 120,
         sum_pending: 12.5,
         num_pending: 7,
-        settings: { flag_text: 'Be kind', nsfw: false, restricted: true }
+        type_id: 2,
+        settings: { flag_text: 'Be kind', nsfw: false }
       },
       mutedPosts: [post({ author: 'muted' })]
     })

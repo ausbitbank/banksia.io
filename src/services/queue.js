@@ -325,9 +325,32 @@ function communitySummary (data) {
   const [action, body = {}] = parsed
   const community = body.community
   if (!community) return ''
-  if (action === 'subscribe') return 'Subscribe to @' + community
-  if (action === 'unsubscribe') return 'Unsubscribe from @' + community
-  return 'Update @' + community
+  const target = body.account ? '@' + body.account : ''
+  const post = body.permlink ? shorten(body.permlink, 28) : ''
+  switch (action) {
+    case 'subscribe':
+      return 'Subscribe to @' + community
+    case 'unsubscribe':
+      return 'Unsubscribe from @' + community
+    case 'updateProps':
+      return 'Update @' + community + ' settings'
+    case 'setRole':
+      return 'Set ' + (target || 'member') + ' as ' + (body.role || 'member') + ' in @' + community
+    case 'setUserTitle':
+      return 'Set ' + (target || 'member') + ' title in @' + community
+    case 'mutePost':
+      return 'Mute ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+    case 'unmutePost':
+      return 'Unmute ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+    case 'pinPost':
+      return 'Pin ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+    case 'unpinPost':
+      return 'Unpin ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+    case 'flagPost':
+      return 'Flag ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+    default:
+      return 'Update @' + community
+  }
 }
 
 function notifySummary (data) {

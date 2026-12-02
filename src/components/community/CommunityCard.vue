@@ -13,6 +13,7 @@
           <div class="community-card__meta">
             <span class="community-card__handle">{{ card.name }}</span>
             <span v-if="card.roleLabel" class="community-card__role" :class="'community-card__role--' + card.role">{{ card.roleLabel }}</span>
+            <span v-else-if="card.subscribed" class="community-card__role">Joined</span>
             <span v-if="card.typeLabel" class="community-card__role" :class="'community-card__role--' + card.type">{{ card.typeLabel }}</span>
             <span v-if="card.nsfw" class="community-card__flag">NSFW</span>
             <span v-if="card.restricted" class="community-card__flag">Restricted</span>
@@ -48,13 +49,25 @@
         <router-link :to="'/c/' + card.name + '/hot'" class="community-card__link">Hot</router-link>
         <q-space />
         <router-link :to="'/created/' + card.name" class="community-card__link community-card__link--muted">#tag feed</router-link>
+        <q-btn
+          v-if="loggedInUser && !joined"
+          flat
+          dense
+          no-caps
+          size="sm"
+          color="primary"
+          icon="person_add"
+          label="Join"
+          :aria-label="'Join ' + card.title"
+          @click="joinCommunity"
+        />
       </footer>
     </div>
   </article>
 </template>
 
 <script>
-import { hiveAvatarUrl } from 'src/utils/avatar'
+import { communityAvatarUrl } from 'src/services/communityAssets'
 export default {
   name: 'CommunityCard',
   props: {
@@ -63,7 +76,8 @@ export default {
   },
   data () {
     return {
-      avatarFailed: false
+      avatarFailed: false,
+      joinedPending: false
     }
   },
   watch: {
@@ -72,13 +86,38 @@ export default {
     }
   },
   computed: {
+    loggedInUser () {
+      return this.$hiveStore?.user?.username || ''
+    },
+    joined () {
+      return Boolean(this.card.subscribed || this.card.roleLabel || this.joinedPending)
+    },
     avatarSrc () {
-      return this.avatarFailed
-        ? '/statics/member.webp'
-        : hiveAvatarUrl(this.card.name)
+      if (this.avatarFailed) return '/statics/member.webp'
+      return this.card.avatar || communityAvatarUrl(this.card.name, this.card.settings)
     }
   },
   methods: {
+    async joinCommunity () {
+      if (!this.loggedInUser || this.joinedPending) return
+      this.joinedPending = true
+      try {
+        const { subscribeCommunityOperation } = await import('src/services/communityOps')
+        const operation = subscribeCommunityOperation(this.loggedInUser, this.card.name)
+        this.$hiveStore.addToQueue([this.loggedInUser, 'posting', operation])
+        this.$q.notify({
+          type: 'positive',
+          message: 'Join queued for ' + this.card.title,
+          caption: 'Approve it in your wallet.'
+        })
+      } catch (error) {
+        this.joinedPending = false
+        this.$q.notify({
+          type: 'negative',
+          message: error?.message || 'Could not queue the community subscription.'
+        })
+      }
+    },
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'

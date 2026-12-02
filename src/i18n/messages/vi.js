@@ -415,6 +415,8 @@ export default {
   'palette.personal.wallet.description': 'Số dư và giao dịch',
   'palette.personal.blog.label': 'Blog của tôi',
   'palette.personal.blog.description': 'Bài viết và bài đăng lại',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'Bảng tin của tôi',
   'palette.personal.feed.description': 'Bài viết từ các tài khoản tôi theo dõi',
   'palette.personal.replies.label': 'Trả lời của tôi',

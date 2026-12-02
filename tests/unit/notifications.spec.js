@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   filterNotifications,
   mergeNotifications,
@@ -7,6 +7,7 @@ import {
   notificationPath,
   notificationTimestamp,
   notificationTypeLabel,
+  notifyAccountNotifications,
   plainNotificationMessage,
   unreadNotificationIds
 } from '../../src/services/notifications'
@@ -41,7 +42,13 @@ describe('notification helpers', () => {
     expect(notificationCategory({ type: 'reply' })).toBe('replies')
     expect(notificationCategory({ type: 'mention' })).toBe('mentions')
     expect(notificationCategory({ type: 'follow' })).toBe('other')
+    expect(notificationCategory({ type: 'flag_post' })).toBe('communities')
+    expect(notificationCategory({ type: 'set_role' })).toBe('communities')
+    expect(notificationCategory({ type: 'reply_comment' })).toBe('replies')
     expect(notificationTypeLabel({ type: 'mention' })).toBe('Mention')
+    expect(notificationTypeLabel({ type: 'claim' })).toBe('claim')
+    expect(notificationTypeLabel({ type: 'flag_post' })).toBe('Post flagged')
+    expect(notificationTypeLabel({ type: 'set_role' })).toBe('Role changed')
     expect(notificationTypeLabel({ type: 'custom_thing' })).toBe('custom thing')
   })
 
@@ -64,7 +71,21 @@ describe('notification helpers', () => {
     expect(filterNotifications(notifications, { filter: 'votes' }).map(item => item.id)).toEqual(['2'])
     expect(filterNotifications(notifications, { filter: 'mentions', unreadOnly: true, unreadIds: new Set(['4']) }).map(item => item.id)).toEqual(['4'])
     expect(filterNotifications(notifications, { filter: 'other' }).map(item => item.id)).toEqual(['1'])
+    expect(filterNotifications([
+      ...notifications,
+      { id: '6', type: 'flag_post', msg: '@mod flagged a post', date: '2026-11-17T16:00:00' }
+    ], { filter: 'communities' }).map(item => item.id)).toEqual(['6'])
     expect(filterNotifications(notifications, { unreadOnly: true, unreadIds: new Set() })).toEqual([])
+  })
+
+  it('passes an explicit minimum score so community team events are not hidden', async () => {
+    const call = vi.fn(async (method) => method === 'bridge.account_notifications' ? [] : { unread: 0 })
+    await notifyAccountNotifications('alice', { limit: 5, minScore: 0, call })
+    expect(call).toHaveBeenCalledWith('bridge.account_notifications', {
+      account: 'alice',
+      limit: 5,
+      min_score: 0
+    })
   })
 
   it('merges pages by id and keeps newest first', () => {

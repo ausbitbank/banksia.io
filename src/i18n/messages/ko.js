@@ -425,6 +425,8 @@ export default {
   'palette.personal.wallet.description': '잔액 및 거래',
   'palette.personal.blog.label': '내 블로그',
   'palette.personal.blog.description': '게시물 및 리블로그',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': '내 피드',
   'palette.personal.feed.description': '팔로우한 계정의 게시물',
   'palette.personal.replies.label': '내 답글',

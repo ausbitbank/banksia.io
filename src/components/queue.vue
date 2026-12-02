@@ -841,6 +841,19 @@ export default {
       if (op[0] === 'custom_json' && op[1]?.id === 'notify') {
         this.$hiveStore.markNotificationsReadLocally()
       }
+      if (op[0] === 'custom_json' && op[1]?.id === 'community') {
+        try {
+          const [action, body = {}] = JSON.parse(op[1].json)
+          const community = body.community
+          if (community) this.$hiveStore.getCommunityInfo(community, { force: true })
+          if (['subscribe', 'unsubscribe', 'setRole'].includes(action) && this.loggedInUser) {
+            this.$hiveStore.getCommunitySubscriptions(this.loggedInUser)
+          }
+        } catch {
+          // Malformed legacy queue items are ignored; the cache invalidation
+          // above still removes the stale read.
+        }
+      }
     },
     sendAll () {
       if (!this.canSendAll) return

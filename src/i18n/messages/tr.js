@@ -415,6 +415,8 @@ export default {
   'palette.personal.wallet.description': 'Bakiyeler ve işlemler',
   'palette.personal.blog.label': 'Blogum',
   'palette.personal.blog.description': 'Gönderiler ve reblog’lar',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'Akışım',
   'palette.personal.feed.description': 'Takip ettiğim hesapların gönderileri',
   'palette.personal.replies.label': 'Yanıtlarım',

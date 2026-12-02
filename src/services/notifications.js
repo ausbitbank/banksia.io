@@ -5,13 +5,27 @@ export const NOTIFICATION_FILTERS = [
   { value: 'votes', label: 'Votes' },
   { value: 'replies', label: 'Replies' },
   { value: 'mentions', label: 'Mentions' },
+  { value: 'communities', label: 'Communities' },
   { value: 'other', label: 'Other' }
 ]
 
 const FILTER_TYPES = {
   votes: ['vote', 'unvote'],
-  replies: ['reply'],
+  replies: ['reply', 'reply_comment'],
   mentions: ['mention'],
+  communities: [
+    'new_community',
+    'set_role',
+    'set_props',
+    'set_title',
+    'mute_post',
+    'unmute_post',
+    'pin_post',
+    'unpin_post',
+    'flag_post',
+    'subscribe',
+    'error'
+  ],
   other: ['follow', 'reblog', 'transfer', 'unfollow']
 }
 
@@ -49,10 +63,22 @@ export function notificationTypeLabel (notification) {
     vote: 'Vote',
     unvote: 'Unvote',
     reply: 'Reply',
+    reply_comment: 'Reply',
     mention: 'Mention',
     follow: 'Follow',
     reblog: 'Reblog',
-    transfer: 'Transfer'
+    transfer: 'Transfer',
+    new_community: 'New community',
+    set_role: 'Role changed',
+    set_props: 'Community settings changed',
+    set_title: 'Community title changed',
+    mute_post: 'Post muted',
+    unmute_post: 'Post unmuted',
+    pin_post: 'Post pinned',
+    unpin_post: 'Post unpinned',
+    flag_post: 'Post flagged',
+    subscribe: 'New subscriber',
+    error: 'Community action failed'
   }
   return known[type] || type.replace(/_/g, ' ')
 }
@@ -122,13 +148,18 @@ export function mergeNotifications (existing, incoming) {
  * unread count. Both requests run together so a slow inbox does not delay the
  * count.
  */
-export async function notifyAccountNotifications (account, { limit = 5, call = null } = {}) {
+export async function notifyAccountNotifications (account, { limit = 5, minScore = null, call = null } = {}) {
   const invoke = call || (async (method, params) => {
     const { hive } = await import('./hive')
     return hive.api.callAsync(method, params)
   })
+  const params = { account, limit }
+  // Role/title notifications are score 15 when the target is not subscribed;
+  // the bridge default of 25 hides them. A community/mod inbox opts into a
+  // lower floor explicitly.
+  if (Number.isFinite(Number(minScore))) params.min_score = Number(minScore)
   const [items, unread] = await Promise.all([
-    invoke('bridge.account_notifications', { account, limit }),
+    invoke('bridge.account_notifications', params),
     invoke('bridge.unread_notifications', { account }).catch(() => null)
   ])
   return {

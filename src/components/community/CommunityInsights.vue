@@ -41,7 +41,7 @@
       <q-card flat bordered class="community-stat">
         <div class="community-stat__label">Pending payouts</div>
         <div class="community-stat__value">{{ loading ? '—' : formatHbd(insights.pendingRewards) }}</div>
-        <div class="community-stat__hint">{{ insights.weeklyInteractions ? formatNumber(insights.weeklyInteractions) + ' weekly interactions' : 'community rewards' }}</div>
+        <div class="community-stat__hint">{{ insights.pendingPosts ? formatNumber(insights.pendingPosts) + ' posts awaiting payout' : 'community rewards' }}</div>
       </q-card>
 
       <q-card flat bordered class="community-insights__card community-insights__card--wide">

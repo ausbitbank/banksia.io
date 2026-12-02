@@ -39,8 +39,10 @@ export async function getCommunityInfo (username, { force = false } = {}) {
   try {
     const info = await fetchCommunity(username, this.user.username, { force })
     if (info?.name) this.updateCommunityInfo(info)
+    return info || null
   } catch {
     console.error('Failed to get community info')
+    return null
   }
 }
 

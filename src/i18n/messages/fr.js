@@ -415,6 +415,8 @@ export default {
   'palette.personal.wallet.description': 'Soldes et transactions',
   'palette.personal.blog.label': 'Mon blog',
   'palette.personal.blog.description': 'Publications et reblogs',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'Mon fil',
   'palette.personal.feed.description': 'Publications des comptes que je suis',
   'palette.personal.replies.label': 'Mes réponses',

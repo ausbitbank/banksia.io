@@ -440,6 +440,8 @@ export default {
   'palette.personal.wallet.description': 'Баланси та транзакції',
   'palette.personal.blog.label': 'Мій блог',
   'palette.personal.blog.description': 'Дописи та реблоги',
+  'palette.personal.communities.label': 'My communities',
+  'palette.personal.communities.description': 'Communities I follow or moderate',
   'palette.personal.feed.label': 'Моя стрічка',
   'palette.personal.feed.description': 'Дописи акаунтів, за якими я стежу',
   'palette.personal.replies.label': 'Мої відповіді',

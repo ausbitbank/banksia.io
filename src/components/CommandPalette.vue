@@ -506,6 +506,7 @@ export const COMMANDS = [
   { label: 'Claim an account', category: 'Create', description: 'Open a claim link and pay for a new account', icon: 'redeem', path: '/create/claim', keywords: 'claim link account token sponsor register' },
   { label: 'Batch claim links', category: 'Create', description: 'Create several claimed accounts in one Keychain batch', icon: 'fact_check', path: '/create/batch', keywords: 'batch claim account token sponsor' },
   { label: 'Buy a Hive account', category: 'Create', description: 'Pay Hivedex in crypto and keep your keys', icon: 'paid', path: '/join/hivedex', keywords: 'buy paid crypto hivedex signup account' },
+  { label: 'Create a community', category: 'Create', featured: true, description: 'Reserve a hive- account, publish settings and become admin', icon: 'groups', path: '/communities/create', keywords: 'community create start hive group forum rules admin' },
 
   // Wallet
   { label: 'Orders', category: 'Wallet', description: 'Purchases, sales and subscriptions', icon: 'history', path: '/orders', keywords: 'orders purchases sales receipts memberships' },
@@ -603,6 +604,7 @@ export default {
         { path: '/@' + user, label: 'My profile', description: 'Account overview', labelKey: 'palette.personal.profile.label', descriptionKey: 'palette.personal.profile.description', icon: 'person', keywords: 'me account profile' },
         { path: '/@' + user + '/wallet', label: 'My wallet', description: 'Balances and transactions', labelKey: 'palette.personal.wallet.label', descriptionKey: 'palette.personal.wallet.description', icon: 'account_balance_wallet', keywords: 'wallet balances transfers' },
         { path: '/@' + user + '/blog', label: 'My blog', description: 'Posts and reblogs', labelKey: 'palette.personal.blog.label', descriptionKey: 'palette.personal.blog.description', icon: 'menu_book', keywords: 'blog posts' },
+        { path: '/@' + user + '/communities', label: 'My communities', description: 'Communities I follow or moderate', labelKey: 'palette.personal.communities.label', descriptionKey: 'palette.personal.communities.description', icon: 'groups', keywords: 'communities subscriptions roles moderator admin' },
         { path: '/@' + user + '/feed', label: 'My feed', description: 'Posts from accounts I follow', labelKey: 'palette.personal.feed.label', descriptionKey: 'palette.personal.feed.description', icon: 'rss_feed', keywords: 'feed following timeline' },
         { path: '/@' + user + '/replies', label: 'My replies', description: 'Recent replies I published', labelKey: 'palette.personal.replies.label', descriptionKey: 'palette.personal.replies.description', icon: 'reply', keywords: 'replies comments' },
         { path: '/settings/blog', label: 'Blog settings', description: 'Claim or customise my reading page', labelKey: 'palette.personal.blogSettings.label', descriptionKey: 'palette.personal.blogSettings.description', icon: 'web', keywords: 'blog settings claim domain' },
