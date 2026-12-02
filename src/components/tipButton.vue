@@ -5,7 +5,7 @@
       no-caps
       class="tip-button__btn"
       :aria-label="'Send a tip to @' + account"
-      title="Send a tip"
+      title="Send a tip with HBD, HIVE or Lightning"
       @click="dialog = true"
     >
       <q-icon name="volunteer_activism" size="17px" aria-hidden="true" />
@@ -43,7 +43,6 @@ export default {
 }
 
 .tip-button .tip-button__btn.q-btn {
-  gap: 0.35rem;
   width: 100%;
   min-height: 38px;
   padding: 0 12px;
@@ -53,6 +52,13 @@ export default {
   color: var(--c-primary-soft);
   font-size: var(--fs-xs);
   font-weight: 600;
+}
+
+/* Center the icon, label and payment rails as one group. The rails used to
+   absorb the free space with margin-left:auto, which left the label stranded
+   on the left and the icons pinned to the far edge. */
+.tip-button .tip-button__btn.q-btn :deep(.q-btn__content) {
+  gap: 0.4rem;
 }
 
 .tip-button .tip-button__btn.q-btn .q-icon {
@@ -70,8 +76,6 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
-  padding-left: 0.35rem;
   opacity: 0.85;
 }
 

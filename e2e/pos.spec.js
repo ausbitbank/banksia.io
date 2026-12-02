@@ -112,25 +112,25 @@ test.describe('Lightning point of sale', () => {
     }
   })
 
-  test('post zap opens the invoice dialog with sats presets', async ({ page }) => {
+  test('the post tip Lightning rail opens the invoice form with sats presets', async ({ page }) => {
     test.setTimeout(120000)
     await mockBridge(page, { amountSats: 5000 })
     await page.goto(POST_ROUTE)
     await waitForApp(page)
 
-    const zap = page.getByRole('button', { name: 'Zap this author with Lightning sats' })
-    await expect(zap).toBeVisible({ timeout: 30000 })
-    await zap.click()
+    const tip = page.getByRole('button', { name: 'Send a tip to @ausbitbank' })
+    await expect(tip).toBeVisible({ timeout: 30000 })
+    await tip.click()
 
-    const dialog = page.locator('.lightning-dialog')
+    const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Tip @ausbitbank' }) })
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('heading', { level: 2 })).toContainText('Zap @ausbitbank')
+    await dialog.getByRole('tab', { name: /Lightning/ }).click()
+    await expect(dialog.getByText('A Lightning wallet pays sats; the author receives HBD.')).toBeVisible()
     await expect(dialog.getByRole('button', { name: '5k' })).toBeVisible()
     await dialog.getByRole('button', { name: '5k' }).click()
     await expect(dialog.getByRole('spinbutton', { name: 'Invoice amount' })).toHaveValue('5000')
 
     await dialog.getByRole('button', { name: 'Create invoice' }).click()
     await expect(dialog.locator('.lightning-invoice__status')).toContainText('Paid', { timeout: 15000 })
-    await dialog.getByRole('button', { name: 'Close Lightning receive dialog' }).click()
   })
 })

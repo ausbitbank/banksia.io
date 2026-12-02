@@ -46,3 +46,15 @@ assembles and queues the same operations the previous surfaces used.
   `themes.spec.js` failure was a live Hive API returning HTML instead of JSON
   and passed on an isolated re-run.
 - Deployed on 2026-12-02 at `20261202T131025Z-32c035e233e9`.
+
+## Follow-up — post sidebar
+
+The post **Actions** card no longer shows a separate **Zap** button: Lightning is
+already a rail inside the tip modal, so the second entry point was redundant.
+The tip button now centres its icon, label and HBD/HIVE/Lightning rail icons as
+one group instead of pinning the rails to the right edge with
+`margin-left:auto`, which left the label stranded on the left.
+
+`e2e/pos.spec.js` now covers the post tip Lightning rail instead of the removed
+Zap button. `e2e/pos.spec.js` and `e2e/tip.spec.js` pass, and the post page is
+still axe-clean.
