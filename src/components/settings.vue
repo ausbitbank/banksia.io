@@ -1,5 +1,5 @@
 <template>
-  <q-card flat bordered class="home-card home-panel settings-card" :class="{ 'settings-card--inline': inline }" :lang="lang">
+  <q-card flat bordered class="home-card home-panel settings-card" :lang="lang">
     <q-card-section v-if="!inline" class="home-panel__head">
       <div>
         <div class="home-eyebrow">{{ t('settings.eyebrow') }}</div>
@@ -365,18 +365,6 @@
   max-width: 94vw;
   max-height: min(680px, calc(100vh - 72px));
   background: var(--c-surface-1);
-}
-
-.settings-card--inline {
-  width: 100%;
-  max-width: none;
-  max-height: none;
-  background: color-mix(in srgb, var(--c-text) 3%, transparent);
-}
-
-.settings-card--inline .settings-scroll {
-  overflow: visible;
-  max-height: none;
 }
 
 .settings-card :deep(.home-panel__head) {

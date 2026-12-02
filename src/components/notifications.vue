@@ -84,7 +84,7 @@
             <span v-if="unreadOnly">No unread notifications.</span>
             <span v-else-if="filter !== 'all'">No notifications match this filter.</span>
             <span v-else>No notifications yet. Votes, replies, mentions and follows will show here.</span>
-            <router-link v-if="!unreadOnly && filter === 'all'" to="/created" class="notifications-state__link">Find posts to follow</router-link>
+            <router-link v-if="!unreadOnly && filter === 'all'" to="/created" class="home-panel__link">Find posts to follow</router-link>
           </div>
 
           <q-list v-else separator role="group" aria-label="Notifications">
@@ -528,16 +528,6 @@ export default {
 
 .notifications-state--error {
   color: var(--c-warning);
-}
-
-.notifications-state__link {
-  color: var(--c-link);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.notifications-state__link:hover {
-  text-decoration: underline;
 }
 
 .notification-row__message {

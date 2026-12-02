@@ -170,6 +170,18 @@ export default {
   margin: 0 0 var(--space-5);
 }
 
+.settings-index-panel :deep(.settings-card) {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.settings-index-panel :deep(.settings-scroll) {
+  overflow: visible;
+  max-height: none;
+}
+
 .settings-index-h2 {
   margin: var(--space-5) 0 var(--space-3);
   color: var(--c-text);
