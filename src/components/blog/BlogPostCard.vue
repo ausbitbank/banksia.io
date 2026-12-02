@@ -252,7 +252,7 @@ export default {
     imageSizes () {
       return this.wideMedia
         ? '(max-width: 900px) 100vw, 900px'
-        : '(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 360px'
+        : '(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 720px'
     },
     title () {
       return blogPostTitle(this.post)

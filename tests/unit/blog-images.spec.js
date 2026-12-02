@@ -135,6 +135,6 @@ describe('BlogPostCard image sizes', () => {
     setImageProxyMode('hive')
     const image = mountCard().get('img')
     expect(image.attributes('src')).toContain('images.hive.blog/640x0/')
-    expect(image.attributes('sizes')).toContain('360px')
+    expect(image.attributes('sizes')).toContain('720px')
   })
 })
