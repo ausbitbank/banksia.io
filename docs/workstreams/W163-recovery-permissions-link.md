@@ -1,7 +1,7 @@
 # W163 — Link the existing Permissions editor from recovery
 
 Date: 2026-12-02
-Status: implemented and verified locally
+Status: implemented, deployed and verified locally
 
 ## Scope
 
@@ -63,6 +63,11 @@ The permission map shown on the card:
     still pass.
 - Axe — `/recovery`, `/recovery/@ausbitbank` and `/@ausbitbank` pass at 1440
   and 390.
+- Live build stamp: `20261201T235832Z-fb73dbf59818`.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261201T235810Z.tar.gz`.
+- Live smoke: the Harden link resolves to `/@ausbitbank#authorities`, clicking
+  it opens the account page with the Authorities card visible, and no page
+  errors occurred.
 
 ## Remaining
 
