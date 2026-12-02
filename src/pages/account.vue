@@ -45,6 +45,8 @@
                   <a v-else-if="blogSiteClaimed" :href="blogSiteUrl" target="_blank" rel="noopener noreferrer">Blog site</a>
                   <router-link :to="linkPosts(username)">Posts</router-link>
                   <router-link :to="linkComments(username)">Comments</router-link>
+                  <router-link :to="'/@' + username + '/wrapped/' + wrappedYear">Wrapped</router-link>
+                  <router-link :to="'/@' + username + '/vibe'">Vibe card</router-link>
                   <router-link :to="'/@' + username + '/followers'">Followers</router-link>
                   <router-link :to="'/@' + username + '/following'">Following</router-link>
                 </nav>
@@ -113,6 +115,8 @@
             </div>
           </q-card-section>
         </q-card>
+
+        <vibe-card-studio :account="account" :theme="theme" compact />
 
         <q-card
           v-if="vaultOffering"
@@ -850,6 +854,8 @@ import { formatReputation } from 'src/services/comments'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
+import VibeCardStudio from 'components/profile/VibeCardStudio.vue'
+import { wrappedSeasonYear } from 'src/services/wrapped'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 export default {
   name: 'accountPage',
@@ -870,7 +876,8 @@ export default {
     withdrawRoutes,
     ShareMenu,
     ProfileSkin,
-    ProfileShelf
+    ProfileShelf,
+    VibeCardStudio
   },
   data () {
     return {
@@ -1041,6 +1048,9 @@ export default {
         return ['vesting_shares', 'received_vesting_shares', 'delegated_vesting_shares', 'vesting_withdraw_rate']
           .every(key => typeof account[key] === 'string')
       }
+    },
+    wrappedYear () {
+      return wrappedSeasonYear()
     },
     accountAge: function () {
       if (!this.account || !this.account.created) return '—'

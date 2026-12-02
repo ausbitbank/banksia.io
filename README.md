@@ -89,6 +89,8 @@ searches live in your browser.
 | `/@:username/delegations` | Incoming/outgoing Hive Power delegations, effective HP and recent delegation changes |
 | `/@:username/upvotes`, `/@:username/downvotes` | Received/given vote history for either direction: voter, weight, exact or estimated dollar impact, timing, patterns, comment context, target payout state, private notes, saved views, watchlist and per-voter local exclusion |
 | `/@:username/followers`, `/@:username/following` | Follower and following lists with live counts |
+| `/@:username/wrapped/:year`, `/wrapped` | Hive Wrapped: a client-computed year in review with top tags, reply partners, controversial post, sats tipped, HP grown and first/last post, plus a downloadable share card. No Wrapped backend. |
+| `/@:username/vibe` | Shareable profile vibe card with badges, account age, follow counts and top posts, downloadable as a PNG for X, Bluesky, Mastodon or Discord. |
 | `/@:username/posts`, `/@:username/blog`, `/@:username/feed`, `/@:username/replies`, `/@:username/comments` | Account-scoped post, blog, feed, reply and comment views |
 | `/search` | Unified search for accounts, posts, tags, communities, blocks, transactions, proposals and witnesses, plus Lightning invoice/address jumps, with facets, topic analytics, saved searches and optional AI semantic post search (HiveSense) |
 

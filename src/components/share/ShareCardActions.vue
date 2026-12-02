@@ -1,0 +1,212 @@
+<template>
+  <div class="share-card-actions">
+    <q-btn
+      unelevated
+      no-caps
+      color="primary"
+      icon="download"
+      label="Download PNG"
+      :loading="busy"
+      @click="download"
+    />
+    <q-btn outline no-caps icon="share" label="Share" :loading="busy">
+      <q-menu auto-close>
+        <q-list dense class="share-card-actions__menu" role="menu" aria-label="Share card">
+          <q-item
+            v-for="network in networks"
+            :key="network.id"
+            clickable
+            role="menuitem"
+            @click="share(network)"
+          >
+            <q-item-section avatar>
+              <q-icon :name="network.icon" size="18px" aria-hidden="true" />
+            </q-item-section>
+            <q-item-section>
+              {{ network.id === 'discord' ? 'Copy for Discord' : 'Share to ' + network.label }}
+            </q-item-section>
+          </q-item>
+          <q-separator />
+          <q-item clickable role="menuitem" @click="copyImage">
+            <q-item-section avatar><q-icon name="content_copy" size="18px" aria-hidden="true" /></q-item-section>
+            <q-item-section>Copy image</q-item-section>
+          </q-item>
+          <q-item clickable role="menuitem" @click="copyLink">
+            <q-item-section avatar><q-icon name="link" size="18px" aria-hidden="true" /></q-item-section>
+            <q-item-section>Copy link</q-item-section>
+          </q-item>
+          <q-item v-if="nativeSupported" clickable role="menuitem" @click="nativeShare">
+            <q-item-section avatar><q-icon name="ios_share" size="18px" aria-hidden="true" /></q-item-section>
+            <q-item-section>Share…</q-item-section>
+          </q-item>
+        </q-list>
+      </q-menu>
+    </q-btn>
+  </div>
+</template>
+
+<script>
+import { copyToClipboard } from 'quasar'
+import {
+  SHARE_NETWORKS,
+  canNativeShareFile,
+  copyImageBlob,
+  downloadBlob,
+  shareIntentUrl
+} from 'src/services/shareCard'
+
+export default {
+  name: 'ShareCardActions',
+  props: {
+    filename: { type: String, default: 'banksia-card.png' },
+    title: { type: String, default: '' },
+    text: { type: String, default: '' },
+    url: { type: String, default: '' },
+    getBlob: { type: Function, required: true }
+  },
+  data () {
+    return {
+      busy: false,
+      cachedBlob: null
+    }
+  },
+  computed: {
+    networks () {
+      return SHARE_NETWORKS
+    },
+    nativeSupported () {
+      return typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+    },
+    shareUrl () {
+      if (this.url) return this.url
+      if (typeof window !== 'undefined') return window.location.href
+      return ''
+    }
+  },
+  methods: {
+    async resolveBlob () {
+      if (this.cachedBlob) return this.cachedBlob
+      const blob = await this.getBlob()
+      if (!(blob instanceof Blob)) throw new Error('The card renderer did not return a PNG.')
+      this.cachedBlob = blob
+      return blob
+    },
+    notify (message, color = 'green', icon = 'check') {
+      this.$q.notify({ message, color, icon, timeout: 3200 })
+    },
+    async download () {
+      this.busy = true
+      try {
+        const blob = await this.resolveBlob()
+        if (!downloadBlob(blob, this.filename)) throw new Error('Download failed')
+        this.notify('PNG downloaded.', 'green', 'download')
+      } catch (error) {
+        this.notify(error?.message || 'Could not generate the PNG.', 'negative', 'warning')
+      } finally {
+        this.busy = false
+      }
+    },
+    async copyImage () {
+      this.busy = true
+      try {
+        const blob = await this.resolveBlob()
+        const copied = await copyImageBlob(blob)
+        if (!copied) throw new Error('This browser cannot copy images. Download the PNG instead.')
+        this.notify('Image copied. Paste it into your post.', 'green', 'content_copy')
+      } catch (error) {
+        this.notify(error?.message || 'Could not copy the image.', 'negative', 'warning')
+      } finally {
+        this.busy = false
+      }
+    },
+    async copyLink () {
+      try {
+        await copyToClipboard(this.shareUrl)
+        this.notify('Link copied.', 'green', 'link')
+      } catch {
+        this.notify('Could not copy the link.', 'negative', 'warning')
+      }
+    },
+    async share (network) {
+      if (!network?.id) return
+      // Open the composer before the async render so browsers treat it as part
+      // of the click, not a blocked popup.
+      const win = network.id === 'discord' || typeof window === 'undefined'
+        ? null
+        : window.open('about:blank', '_blank')
+      this.busy = true
+      try {
+        const blob = await this.resolveBlob()
+        const downloaded = downloadBlob(blob, this.filename)
+        if (network.id === 'discord') {
+          const copied = await copyImageBlob(blob)
+          await copyToClipboard([this.text, this.shareUrl].filter(Boolean).join('\n\n'))
+          this.notify(
+            copied
+              ? 'Image and caption copied. Paste them into Discord.'
+              : downloaded
+                ? 'PNG downloaded and caption copied. Attach them in Discord.'
+                : 'Caption copied. Download the PNG to attach it.',
+            'green',
+            'content_copy'
+          )
+          return
+        }
+        const href = shareIntentUrl(network.id, { text: this.text, url: this.shareUrl })
+        if (!href) throw new Error('This network has no share link.')
+        if (win && !win.closed) {
+          win.opener = null
+          win.location.replace(href)
+        } else if (typeof window !== 'undefined') {
+          window.open(href, '_blank', 'noopener,noreferrer')
+        }
+        this.notify(
+          downloaded ? 'PNG downloaded — attach it to your post.' : 'Opening the composer.',
+          'green',
+          'download'
+        )
+      } catch (error) {
+        if (win && !win.closed) win.close()
+        this.notify(error?.message || 'Could not open the share composer.', 'negative', 'warning')
+      } finally {
+        this.busy = false
+      }
+    },
+    async nativeShare () {
+      this.busy = true
+      try {
+        const blob = await this.resolveBlob()
+        const file = new File([blob], this.filename, { type: 'image/png' })
+        if (!canNativeShareFile(file)) {
+          downloadBlob(blob, this.filename)
+          this.notify('This browser cannot attach files. The PNG was downloaded.', 'green', 'download')
+          return
+        }
+        await navigator.share({
+          title: this.title || document.title,
+          text: this.text || '',
+          url: this.shareUrl,
+          files: [file]
+        })
+      } catch {
+        // The user cancelled the native share sheet.
+      } finally {
+        this.busy = false
+      }
+    }
+  }
+}
+</script>
+
+<style scoped>
+.share-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.share-card-actions__menu {
+  min-width: 230px;
+}
+</style>
