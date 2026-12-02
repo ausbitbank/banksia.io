@@ -6,7 +6,8 @@ const ROOT = resolve(import.meta.dirname, '../..')
 const read = path => readFileSync(resolve(ROOT, path), 'utf8')
 
 const HAPROXY = read('deploy/custom-domains/haproxy.cfg')
-const KNOWN = read('deploy/custom-domains/known-hosts.txt')
+// CI has no operator inventory, so the tracked example is the testable contract.
+const KNOWN = read('deploy/custom-domains/known-hosts.example.txt')
 const CADDY = read('deploy/custom-domains/Caddyfile')
 const CADDY_DIRECT = read('deploy/custom-domains/Caddyfile.direct')
 const NGINX = read('deploy/nginx/banksia.io.conf')

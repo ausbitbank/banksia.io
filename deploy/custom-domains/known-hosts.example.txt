@@ -6,12 +6,24 @@
 # Add every new non-customer hostname before pointing it at this machine.
 # Never add a customer custom domain here.
 #
-# Copy this file to known-hosts.txt (gitignored) and replace the example hosts
-# with the real inventory before installing it as /etc/haproxy/known-hosts.txt.
+# Copy this file to known-hosts.txt (gitignored), keep the hosts that apply to
+# your deployment, and add the origin's public IPv4 before installing it as
+# /etc/haproxy/known-hosts.txt. Never commit operator or customer-specific hosts.
 
 banksia.io
 www.banksia.io
 domains.banksia.io
+hive.ausbit.dev
+ausbit.dev
+www.ausbit.dev
+api.ausbit.dev
+arty.ausbit.dev
+files.ausbit.dev
+pc.ausbit.dev
+relay.ausbit.dev
+relay.banksia.io
+files.banksia.io
+os.ausbit.dev
 # Some clients put the origin IP in SNI; keep it on nginx.
 # Replace with the host's public IPv4 if that applies to you.
 203.0.113.10
