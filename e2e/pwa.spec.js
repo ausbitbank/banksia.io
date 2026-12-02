@@ -61,7 +61,7 @@ test('offline navigation is served by the cached app shell', async ({ page }) =>
   }
 })
 
-test('service-worker update prompts and reloads only after confirmation', async ({ page }) => {
+test('service-worker update notice reloads only after confirmation', async ({ page }) => {
   test.setTimeout(120000)
   const original = await readFile(SW_PATH, 'utf8')
   await page.addInitScript(() => {
@@ -81,16 +81,16 @@ test('service-worker update prompts and reloads only after confirmation', async 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForApp(page)
 
-    const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText('Update available')).toBeVisible({ timeout: 40000 })
+    const banner = page.getByRole('status', { name: 'App update' })
+    await expect(banner.getByText('A new version of Banksia is ready')).toBeVisible({ timeout: 40000 })
     const loadsBeforeConfirm = await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))
     await page.waitForTimeout(1500)
     expect(await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))).toBe(loadsBeforeConfirm)
-    await expect(dialog).toBeVisible()
+    await expect(banner).toBeVisible()
     await page.waitForTimeout(500)
     expect(await runAxe(page)).toEqual([])
 
-    await dialog.getByRole('button', { name: 'Reload now' }).click()
+    await banner.getByRole('button', { name: 'Reload now' }).click()
     await page.waitForFunction(
       expected => Number(sessionStorage.getItem('swUpdateLoads')) > expected,
       loadsBeforeConfirm,

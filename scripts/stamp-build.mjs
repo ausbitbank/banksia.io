@@ -2,8 +2,8 @@
 // Stamp the production build so an already-open tab can notice a deploy.
 //
 // A service worker only updates when /sw.js changes byte-for-byte, so a static
-// worker means the "update available" prompt in src/boot/pwa.js never fires on
-// a normal deploy. The build id below is injected into the worker's cache name
+// worker means the "new version" notice in src/boot/pwa.js never fires on a
+// normal deploy. The build id below is injected into the worker's cache name
 // (public/sw.js contains the placeholder) and published as /version.json.
 //
 // Usage: node scripts/stamp-build.mjs [dist-directory]

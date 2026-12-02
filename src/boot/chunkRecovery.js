@@ -1,16 +1,22 @@
 import { defineBoot } from '#q-app'
-import { Dialog } from 'quasar'
+import { watch } from 'vue'
 import {
   isStaleBundleError,
   readLastReload,
   rememberReload,
   shouldAutoReload
 } from 'src/services/staleBundle'
+import {
+  UPDATE_KIND_STALE_BUNDLE,
+  applyUpdateNow,
+  offerUpdate,
+  updateNotice
+} from 'src/services/updateNotice'
 
 // A tab left open across a deploy keeps the old bundle in memory. Navigating to
 // a route that was not loaded yet then requests a hashed chunk that no longer
 // exists, so the click appears to do nothing or the page dies. Turn that dead
-// end into a reload: automatically once, then a clear prompt if it happens
+// end into a reload: automatically once, then a clear notice if it happens
 // again, which avoids a reload loop when the cause is the network instead.
 export default defineBoot(({ router }) => {
   if (typeof window === 'undefined') return
@@ -24,16 +30,10 @@ export default defineBoot(({ router }) => {
   }
 
   const promptReload = () => {
-    Dialog.create({
-      dark: true,
-      title: 'New version available',
-      message: 'This tab is running an older version of Banksia. Reload to pick up the current version and continue.',
-      persistent: true,
-      ok: { label: 'Reload now', color: 'primary', unelevated: true, noCaps: true },
-      cancel: { label: 'Later', color: 'grey', flat: true, noCaps: true }
-    }).onOk(reload)
-      .onCancel(() => { recovering = false })
-      .onDismiss(() => { recovering = false })
+    // Share the single update notice with the service-worker boot so a deploy
+    // cannot stack two "new version" prompts.
+    offerUpdate(UPDATE_KIND_STALE_BUNDLE, reload)
+    if (document.visibilityState === 'hidden') applyUpdateNow()
   }
 
   const recover = () => {
@@ -47,6 +47,12 @@ export default defineBoot(({ router }) => {
     if (shouldAutoReload(Date.now(), lastReloadAt)) reload()
     else promptReload()
   }
+
+  // "Not now" leaves the stale-bundle notice dismissed, but a later dead
+  // navigation should still be recoverable instead of silently doing nothing.
+  watch(() => updateNotice.visible, visible => {
+    if (!visible && !updateNotice.applying) recovering = false
+  })
 
   // Hover prefetching (src/router/prefetch.js) also loads route chunks, but a
   // failed hint must never yank the page out from under someone who is just

@@ -1,4 +1,4 @@
-import { Dialog, Notify } from 'quasar'
+import { Notify } from 'quasar'
 import { defineBoot } from '#q-app'
 import {
   OFFLINE_SIGNING_EVENT,
@@ -8,6 +8,12 @@ import {
   setOnlineStatus
 } from 'src/services/connectivity'
 import { isUpdateAvailable, requestSkipWaiting } from 'src/services/swUpdates'
+import {
+  UPDATE_KIND_SERVICE_WORKER,
+  applyUpdateNow,
+  offerUpdate,
+  updateNotice
+} from 'src/services/updateNotice'
 import { readInjectedBlogTenant } from 'src/services/blogHost'
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000
@@ -76,38 +82,12 @@ export default defineBoot(({ app }) => {
     return
   }
 
-  let promptedWorker = null
+  let registration = null
+  let pendingWorker = null
   let updateCheckAt = 0
 
-  const promptForUpdate = registration => {
-    // Only a waiting worker can accept SKIP_WAITING safely. An installing
-    // worker becomes waiting in the same task once the current one is active.
-    const worker = registration.waiting
-    if (!worker || promptedWorker === worker) return
-    promptedWorker = worker
-
-    Dialog.create({
-      dark: true,
-      title: 'Update available',
-      message: 'A new version of Banksia is ready. Reload now to use it, or keep this version open and update later.',
-      persistent: true,
-      ok: { label: 'Reload now', color: 'primary', unelevated: true, noCaps: true },
-      cancel: { label: 'Later', color: 'grey', flat: true, noCaps: true }
-    }).onOk(() => applyUpdate(registration))
-      .onCancel(() => {
-        promptedWorker = null
-        Notify.create({
-          message: 'Update available. Reload when you are ready to switch versions.',
-          color: 'primary',
-          icon: 'system_update',
-          position: 'top',
-          timeout: 4000
-        })
-      })
-  }
-
-  const applyUpdate = registration => {
-    const waiting = registration.waiting
+  const applyServiceWorkerUpdate = () => {
+    const waiting = registration?.waiting || pendingWorker
     let reloading = false
     const reloadOnce = () => {
       if (reloading) return
@@ -118,28 +98,43 @@ export default defineBoot(({ app }) => {
     navigator.serviceWorker.addEventListener('controllerchange', reloadOnce, { once: true })
 
     if (!requestSkipWaiting(waiting)) {
-      // No waiting worker (for example the update activated between the prompt
+      // No waiting worker (for example the update activated between the notice
       // and confirmation). Reload to pick up whatever the controller now serves.
       reloadOnce()
     }
   }
 
-  const watchRegistration = registration => {
+  const noteUpdate = () => {
+    const waiting = registration?.waiting
+    // A waiting worker is always an update. Keep the same worker pending even
+    // after "Not now" so the next check does not ask again.
+    if (!waiting || waiting === pendingWorker) return
+    pendingWorker = waiting
+    offerUpdate(UPDATE_KIND_SERVICE_WORKER, applyServiceWorkerUpdate)
+
+    // A hidden tab is the safest moment to swap builds: reload while the user
+    // is not looking instead of interrupting them.
+    if (document.visibilityState === 'hidden') applyUpdateNow()
+  }
+
+  const watchRegistration = reg => {
+    registration = reg
+
     const checkInstalling = () => {
       if (!isUpdateAvailable({
-        waiting: registration.waiting,
-        installing: registration.installing,
+        waiting: reg.waiting,
+        installing: reg.installing,
         controlled: Boolean(navigator.serviceWorker.controller)
       })) return
 
-      if (registration.waiting) promptForUpdate(registration)
+      if (reg.waiting) noteUpdate()
       else setTimeout(() => {
-        if (registration.waiting) promptForUpdate(registration)
+        if (reg.waiting) noteUpdate()
       }, 0)
     }
 
-    registration.addEventListener('updatefound', () => {
-      const installing = registration.installing
+    reg.addEventListener('updatefound', () => {
+      const installing = reg.installing
       if (!installing) return
       installing.addEventListener('statechange', checkInstalling)
       checkInstalling()
@@ -148,10 +143,18 @@ export default defineBoot(({ app }) => {
     checkInstalling()
   }
 
+  // A dismissed notice stays pending. Apply it the next time the tab is
+  // backgrounded, even if the notice is no longer visible.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return
+    if (!pendingWorker || updateNotice.applying) return
+    applyUpdateNow()
+  })
+
   const register = () => {
     navigator.serviceWorker.register('/sw.js')
-      .then(registration => {
-        watchRegistration(registration)
+      .then(reg => {
+        watchRegistration(reg)
         updateCheckAt = Date.now()
 
         // Check explicitly when the tab returns, but never in the background
@@ -160,7 +163,7 @@ export default defineBoot(({ app }) => {
           if (document.visibilityState !== 'visible') return
           if (Date.now() - updateCheckAt < UPDATE_CHECK_INTERVAL_MS) return
           updateCheckAt = Date.now()
-          registration.update().catch(() => {})
+          reg.update().catch(() => {})
         })
       })
       .catch(error => {

@@ -8,7 +8,7 @@
  * SKIP_WAITING message so an open tab is never reloaded mid-action.
  */
 // scripts/stamp-build.mjs replaces the placeholder on every production build.
-// The changed worker is what tells an open tab (and the update prompt in
+// The changed worker is what tells an open tab (and the update notice in
 // src/boot/pwa.js) that a new version is live.
 const CACHE = 'banksia-shell-__HIVE_BUILD_ID__'
 const SHELL = ['/', '/index.html', '/offline.html', '/manifest.webmanifest']

@@ -507,9 +507,10 @@ TTL), set it back to "Respect Existing Headers": a pinned shell defeats all of
 the above.
 
 The build stamps a unique id into `sw.js` and `version.json`
-(`scripts/stamp-build.mjs`), which is what makes the existing "Update
-available" prompt fire for normal deploys rather than only when `sw.js` is
-edited.
+(`scripts/stamp-build.mjs`), which is what makes the existing "new version"
+notice fire for normal deploys rather than only when `sw.js` is edited. The
+notice is non-modal, appears once per waiting worker, and applies the update
+automatically when the tab is backgrounded.
 
 ### Host provisioning
 
