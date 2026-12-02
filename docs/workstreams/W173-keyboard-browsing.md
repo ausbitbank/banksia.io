@@ -1,7 +1,7 @@
 # W173 — Keyboard browsing pass
 
 Date: 2026-12-02
-Status: implemented and verified locally
+Status: implemented, verified and deployed
 
 ## Scope
 
@@ -66,6 +66,8 @@ the main app shell and the blog layout.
   `e2e/search.spec.js` — 24/24 passing.
 - Axe checks re-run at 1440×900 and 390×844 for `/`, `/blocks` and
   `/communities` — zero violations.
+- Deployed on 2026-12-02 at `20261202T125619Z-4cd457127f5f`. The live smoke
+  confirmed that `g` shows the key map and `?` opens the shortcut dialog.
 
 ## Remaining
 
