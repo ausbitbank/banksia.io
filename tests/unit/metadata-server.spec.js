@@ -40,6 +40,39 @@ function stubNetwork () {
   return calls
 }
 
+function claimedAccount (blog = {}) {
+  return {
+    name: 'alice',
+    posting_json_metadata: JSON.stringify({
+      profile: { name: 'Alice' },
+      'banksia.io': {
+        blog: {
+          version: 1,
+          claimed: true,
+          title: 'Alice writes',
+          ...blog
+        }
+      }
+    })
+  }
+}
+
+/** The apex post path reads the post first, then the author account. */
+function stubApexNetwork ({ account = claimedAccount(), post = POST } = {}) {
+  vi.stubGlobal('fetch', vi.fn(async (input, init = {}) => {
+    const body = JSON.parse(init.body)
+    const result = body.method === 'condenser_api.get_accounts'
+      ? (account ? [account] : [])
+      : body.method === 'bridge.get_post'
+        ? post
+        : null
+    return new Response(JSON.stringify({ result }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    })
+  }))
+}
+
 /** A chain that answers every RPC with a null result (unknown account/post). */
 function stubNullNetwork () {
   const calls = { rpc: 0 }
@@ -77,9 +110,48 @@ describe('origin metadata service', () => {
     const html = await response.text()
 
     expect(response.headers.get('x-hive-meta')).toBe('hit')
-    expect(calls.rpc).toBe(1)
+    expect(calls.rpc).toBe(2)
     expect(html).toContain('A real post title')
     expect(html).toContain('<meta name="twitter:image" content="https://images.hive.blog/800x0/https://images.hive.blog/cover.png">')
+  })
+
+  it('canonicalises an apex post that the author’s claimed blog publishes', async () => {
+    stubApexNetwork()
+    const html = await (await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML })).text()
+
+    expect(html).toContain('<link rel="canonical" href="https://alice.banksia.io/a-post">')
+    expect(html).toContain('property="og:url" content="https://alice.banksia.io/a-post"')
+    expect(html).toContain('"mainEntityOfPage":{"@type":"WebPage","@id":"https://alice.banksia.io/a-post"}')
+    expect(html).toContain('"url":"https://alice.banksia.io/a-post"')
+  })
+
+  it('keeps an apex post self-canonical while the author’s blog is unclaimed', async () => {
+    stubApexNetwork({
+      account: {
+        name: 'alice',
+        posting_json_metadata: JSON.stringify({ profile: { name: 'Alice' } })
+      }
+    })
+    const html = await (await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML })).text()
+
+    expect(html).toContain('<link rel="canonical" href="https://banksia.io/@alice/a-post">')
+    expect(html).not.toContain('alice.banksia.io/a-post')
+  })
+
+  it('keeps an apex post self-canonical when the claimed blog hides it', async () => {
+    stubApexNetwork({ account: claimedAccount({ hiddenPosts: ['a-post'] }) })
+    const html = await (await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML })).text()
+
+    expect(html).toContain('<link rel="canonical" href="https://banksia.io/@alice/a-post">')
+    expect(html).not.toContain('alice.banksia.io/a-post')
+  })
+
+  it('does not hand a comment URL to the blog canonical', async () => {
+    stubApexNetwork({ post: { ...POST, parent_author: 'bob', depth: 1 } })
+    const html = await (await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML })).text()
+
+    expect(html).toContain('<link rel="canonical" href="https://banksia.io/@alice/a-post">')
+    expect(html).not.toContain('alice.banksia.io/a-post')
   })
 
   it('rewrites a blog product detail with Product/Offer JSON-LD', async () => {
@@ -138,7 +210,7 @@ describe('origin metadata service', () => {
     const response = await handle(previewRequest('SomeScript/1.0'), { shell: ORIGIN_HTML })
 
     expect(response.headers.get('x-hive-meta')).toBe('hit')
-    expect(calls.rpc).toBe(1)
+    expect(calls.rpc).toBe(2)
     expect(await response.text()).toContain('A real post title')
   })
 
@@ -149,7 +221,7 @@ describe('origin metadata service', () => {
     await (await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML, cache })).text()
     await (await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML, cache })).text()
 
-    expect(calls.rpc).toBe(1)
+    expect(calls.rpc).toBe(2)
   })
 
   it('handles Fediverse preview fetchers that do not send text/html either', async () => {
@@ -158,7 +230,7 @@ describe('origin metadata service', () => {
     const html = await response.text()
 
     expect(response.headers.get('x-hive-meta')).toBe('hit')
-    expect(calls.rpc).toBe(1)
+    expect(calls.rpc).toBe(2)
     expect(html).toContain('A real post title')
   })
 

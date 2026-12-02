@@ -16,7 +16,7 @@ import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js
 import { readBlogSettings } from '../../src/services/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
-import { isBlogPostVisible } from '../../src/services/blogVisibility.js'
+import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blogPostPolicy.js'
 import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
 
@@ -111,7 +111,7 @@ function proxiedImage (url, width = 800) {
   return 'https://images.hive.blog/' + width + 'x0/' + clean
 }
 
-async function postMetadata (author, permlink, { origin = 'https://banksia.io', path = '', siteName = '', rss = '', fallbackImage = '', post = null, noindex = false } = {}) {
+async function postMetadata (author, permlink, { origin = 'https://banksia.io', path = '', siteName = '', rss = '', fallbackImage = '', post = null, noindex = false, canonical = '' } = {}) {
   const row = post || await rpc('bridge.get_post', { author, permlink, observer: '' })
   if (!row || !row.author) return null
   let metadata
@@ -126,6 +126,10 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
   const image = metaImage || fallbackImage || ('https://images.hive.blog/u/' + author + '/avatar')
   const fallbackUsed = Boolean(!metaImage && fallbackImage)
   const canonicalPath = path || '/@' + author + '/' + permlink
+  // `canonical` is an absolute URL when this page defers to another host
+  // (an apex post published by a claimed blog). Otherwise the page is its own
+  // canonical at `origin + path`.
+  const canonicalUrl = canonical || origin + canonicalPath
   const suffix = siteName || ('@' + author + ' on Hive')
   return {
     title: title + ' — ' + suffix,
@@ -136,6 +140,7 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
     imageType: fallbackUsed ? 'image/png' : undefined,
     type: 'article',
     path: canonicalPath,
+    canonical: canonicalUrl,
     origin,
     siteName,
     rss,
@@ -149,7 +154,8 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
       datePublished: row.created || undefined,
       dateModified: row.last_update || row.created || undefined,
       author: { '@type': 'Person', name: '@' + author, url: 'https://banksia.io/@' + author },
-      mainEntityOfPage: { '@type': 'WebPage', '@id': origin + canonicalPath }
+      url: canonicalUrl,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl }
     }
   }
 }
@@ -407,24 +413,7 @@ async function blogMetadata (url, tenant) {
   // products, and the author must be the owner, a curated contributor or the
   // configured community. Otherwise /@someone/anything would advertise itself
   // as this blog's canonical article.
-  if (post.parent_author || Number(post.depth || 0) !== 0) return null
-  let postMeta
-  try {
-    postMeta = typeof post.json_metadata === 'string' ? JSON.parse(post.json_metadata) : (post.json_metadata || {})
-  } catch {
-    postMeta = {}
-  }
-  if (!postMeta || typeof postMeta !== 'object' || Array.isArray(postMeta)) postMeta = {}
-  if (postMeta.banksia_vault_container === true) return null
-  if (String(postMeta.content_type || '').toLowerCase() === 'product') return null
-  const postAuthor = String(post.author || '').toLowerCase()
-  const allowedAuthors = (Array.isArray(settings.authors) ? settings.authors : [])
-    .map(name => String(name || '').toLowerCase())
-  const community = String(settings.community || '').toLowerCase()
-  const inCommunity = Boolean(community) &&
-    [post.community, post.category].some(value => String(value || '').toLowerCase() === community)
-  if (postAuthor !== tenant.account && !allowedAuthors.includes(postAuthor) && !inCommunity) return null
-  if (!isBlogPostVisible(post, settings, tenant.account)) return null
+  if (!isPostPublishedByBlog(post, settings, tenant.account)) return null
 
   const canonicalPath = blogPostPathFor(post.permlink, post.author, tenant.account)
   return postMetadata(post.author, post.permlink, {
@@ -442,14 +431,29 @@ async function blogPostRows (tenant, settings, limit = 20) {
   const accounts = [tenant.account, ...(Array.isArray(settings.authors) ? settings.authors : [])]
   const unique = [...new Set(accounts.filter(Boolean))]
   const perAccount = Math.max(1, Math.min(20, Number(limit) || 20))
-  const batches = await Promise.allSettled(unique.map(name => rpc('bridge.get_account_posts', {
+  const requests = unique.map(name => rpc('bridge.get_account_posts', {
     sort: 'posts',
     account: name,
     observer: null,
     limit: perAccount,
     start_author: null,
     start_permlink: null
-  })))
+  }))
+  // A blog configured with a community shows those posts in the SPA archive.
+  // Read the same source for RSS and the sitemap so a visible article is not
+  // silently absent from the crawler surfaces.
+  const community = String(settings.community || '').trim().toLowerCase()
+  if (community) {
+    requests.push(rpc('bridge.get_ranked_posts', {
+      sort: 'created',
+      tag: community,
+      observer: null,
+      limit: perAccount,
+      start_author: null,
+      start_permlink: null
+    }))
+  }
+  const batches = await Promise.allSettled(requests)
   return batches
     .filter(batch => batch.status === 'fulfilled' && Array.isArray(batch.value))
     .flatMap(batch => batch.value)
@@ -504,6 +508,14 @@ async function blogSitemap (url, tenant) {
     '  <url><loc>' + escapeXml(origin + '/about') + '</loc><changefreq>monthly</changefreq></url>',
     '  <url><loc>' + escapeXml(origin + '/contact') + '</loc><changefreq>monthly</changefreq></url>'
   ]
+  // Only advertise portfolio/shop when the owner enabled that section. Both
+  // URLs are indexable page canonicals, but a disabled section is not content.
+  if (read.settings.portfolio?.enabled) {
+    entries.push('  <url><loc>' + escapeXml(origin + '/portfolio') + '</loc><changefreq>monthly</changefreq></url>')
+  }
+  if (read.settings.shop?.enabled) {
+    entries.push('  <url><loc>' + escapeXml(origin + '/shop') + '</loc><changefreq>weekly</changefreq></url>')
+  }
   for (const post of posts) {
     const loc = origin + blogPostPathFor(post.permlink, post.author, tenant.account)
     const lastmod = String(post.created || post.last_update || '').slice(0, 10)
@@ -672,6 +684,7 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
 export function rewriteHead (html, meta) {
   let next = html
   const origin = meta.origin || 'https://banksia.io'
+  const canonical = meta.canonical || origin + meta.path
   const title = escapeHtml(meta.title)
   next = next.replace(/<title>[\s\S]*?<\/title>/i, () => '<title>' + title + '</title>')
   const setMeta = (attribute, key, value) => {
@@ -689,7 +702,7 @@ export function rewriteHead (html, meta) {
   if (meta.imageWidth) setMeta('property', 'og:image:width', String(meta.imageWidth))
   if (meta.imageHeight) setMeta('property', 'og:image:height', String(meta.imageHeight))
   if (meta.imageType) setMeta('property', 'og:image:type', meta.imageType)
-  setMeta('property', 'og:url', origin + meta.path)
+  setMeta('property', 'og:url', canonical)
   setMeta('property', 'og:type', meta.type)
   if (meta.siteName) setMeta('property', 'og:site_name', meta.siteName)
   setMeta('name', 'twitter:title', meta.title)
@@ -709,7 +722,7 @@ export function rewriteHead (html, meta) {
     setMeta('name', 'robots', 'noindex, follow')
     next = next.replace(/<link\b[^>]*rel=["']?canonical["']?[^>]*>/i, '')
   } else {
-    next = next.replace(/<link\b[^>]*rel=["']?canonical["']?[^>]*>/i, () => '<link rel="canonical" href="' + escapeHtml(origin + meta.path) + '">')
+    next = next.replace(/<link\b[^>]*rel=["']?canonical["']?[^>]*>/i, () => '<link rel="canonical" href="' + escapeHtml(canonical) + '">')
   }
   next = next.replace(/<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>[\s\S]*?<\/script>/gi, '')
   if (meta.jsonLd) {
@@ -814,6 +827,20 @@ async function negativeShellResponse (cache, key, shell, tag, method) {
   return response
 }
 
+/**
+ * Apex post metadata. The apex URL self-canonicalises unless the author's own
+ * claimed blog publishes the post; then the blog URL is the single canonical.
+ */
+async function apexPostMetadata (author, permlink) {
+  const post = await rpc('bridge.get_post', { author, permlink, observer: '' })
+  if (!post || !post.author) return null
+  // A missing account read must not block the post page: self-canonical is the
+  // safe fallback, not a broken preview.
+  const account = await getAccount(post.author)
+  const canonical = account ? apexCanonicalUrl(post, account) : ''
+  return postMetadata(post.author, post.permlink, { post, canonical })
+}
+
 async function handleApex (request, { shell, cache } = {}) {
   const url = new URL(request.url)
   if (request.method !== 'GET' && request.method !== 'HEAD') return null
@@ -828,7 +855,7 @@ async function handleApex (request, { shell, cache } = {}) {
 
   try {
     const meta = post
-      ? await postMetadata(post[1], post[2])
+      ? await apexPostMetadata(post[1], post[2])
       : await accountMetadata(account[1])
     if (!meta) {
       return negativeShellResponse(cache, key, shell, 'miss', request.method)

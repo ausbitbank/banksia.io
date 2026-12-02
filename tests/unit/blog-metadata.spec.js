@@ -57,7 +57,7 @@ function jsonResponse (result) {
   })
 }
 
-function stubNetwork ({ account = ACCOUNT, profile = PROFILE, post = POST, posts = [POST] } = {}) {
+function stubNetwork ({ account = ACCOUNT, profile = PROFILE, post = POST, posts = [POST], rankedPosts = [] } = {}) {
   const methods = []
   vi.stubGlobal('fetch', vi.fn(async (input, init = {}) => {
     const body = JSON.parse(init.body)
@@ -71,7 +71,9 @@ function stubNetwork ({ account = ACCOUNT, profile = PROFILE, post = POST, posts
             ? post
             : body.method === 'bridge.get_account_posts'
               ? posts
-              : null
+              : body.method === 'bridge.get_ranked_posts'
+                ? rankedPosts
+                : null
     )
   }))
   return methods
@@ -285,6 +287,63 @@ describe('blog host metadata', () => {
     expect(xml).toContain('<loc>https://alice.banksia.io/</loc>')
     expect(xml).toContain('<loc>https://alice.banksia.io/about</loc>')
     expect(xml).toContain('<loc>https://alice.banksia.io/a-post</loc>')
+  })
+
+  it('lists enabled portfolio and shop pages, but not disabled sections', async () => {
+    const account = {
+      ...ACCOUNT,
+      posting_json_metadata: JSON.stringify({
+        profile: { name: 'Alice' },
+        'banksia.io': {
+          blog: {
+            version: 1,
+            claimed: true,
+            title: 'Alice writes',
+            portfolio: { enabled: true, title: 'Work' },
+            shop: { enabled: false, title: 'Shop' }
+          }
+        }
+      })
+    }
+    stubNetwork({ account })
+    const xml = await (await metadata(blogRequest('/sitemap.xml'))).text()
+
+    expect(xml).toContain('<loc>https://alice.banksia.io/portfolio</loc>')
+    expect(xml).not.toContain('<loc>https://alice.banksia.io/shop</loc>')
+  })
+
+  it('includes a configured community’s visible posts in the feed and sitemap', async () => {
+    const account = {
+      ...ACCOUNT,
+      posting_json_metadata: JSON.stringify({
+        profile: { name: 'Alice' },
+        'banksia.io': {
+          blog: {
+            version: 1,
+            claimed: true,
+            title: 'Alice writes',
+            community: 'hive-123456'
+          }
+        }
+      })
+    }
+    stubNetwork({
+      account,
+      rankedPosts: [{
+        ...POST,
+        author: 'bob',
+        permlink: 'community-post',
+        title: 'A community post',
+        category: 'hive-123456',
+        community: 'hive-123456'
+      }]
+    })
+
+    const rss = await (await metadata(blogRequest('/rss.xml'))).text()
+    expect(rss).toContain('<link>https://alice.banksia.io/@bob/community-post</link>')
+
+    const sitemap = await (await metadata(blogRequest('/sitemap.xml'))).text()
+    expect(sitemap).toContain('<loc>https://alice.banksia.io/@bob/community-post</loc>')
   })
 
   it('allows crawlers and points to the sitemap for a claimed blog', async () => {

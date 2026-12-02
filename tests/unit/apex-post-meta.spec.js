@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('src/services/chainData', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, fetchAccount: vi.fn() }
+})
+
+const { fetchAccount } = await import('src/services/chainData')
+const { default: Post } = await import('../../src/pages/post.vue')
+
+const POST = {
+  author: 'alice',
+  permlink: 'a-post',
+  title: 'A real post',
+  body: 'The body of the post.',
+  created: '2026-11-20T10:00:00',
+  json_metadata: JSON.stringify({ image: ['https://images.hive.blog/cover.png'] })
+}
+
+function claimedAccount (blog = {}) {
+  return {
+    name: 'alice',
+    posting_json_metadata: JSON.stringify({
+      profile: { name: 'Alice' },
+      'banksia.io': {
+        blog: { version: 1, claimed: true, title: 'Alice writes', ...blog }
+      }
+    })
+  }
+}
+
+function context () {
+  return {
+    author: 'alice',
+    permlink: 'a-post',
+    post: null,
+    postToken: 1,
+    getPostMeta: Post.methods.getPostMeta,
+    updatePageMeta: vi.fn()
+  }
+}
+
+function canonical () {
+  return document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')
+}
+
+beforeEach(() => {
+  document.head.innerHTML = ''
+  vi.mocked(fetchAccount).mockReset()
+})
+
+describe('apex post metadata', () => {
+  it('writes the blog canonical into the link, og:url and Article JSON-LD', () => {
+    Post.methods.updatePageMeta.call(context(), POST, 'https://alice.banksia.io/a-post')
+
+    expect(canonical()).toBe('https://alice.banksia.io/a-post')
+    expect(document.head.querySelector('meta[property="og:url"]').getAttribute('content'))
+      .toBe('https://alice.banksia.io/a-post')
+
+    const jsonLd = JSON.parse(document.getElementById('page-json-ld').textContent)
+    expect(jsonLd.url).toBe('https://alice.banksia.io/a-post')
+    expect(jsonLd.mainEntityOfPage['@id']).toBe('https://alice.banksia.io/a-post')
+  })
+
+  it('keeps the apex URL canonical by default', () => {
+    Post.methods.updatePageMeta.call(context(), POST)
+
+    expect(canonical()).toBe('https://banksia.io/@alice/a-post')
+  })
+
+  it('upgrades to the blog canonical once the author’s claimed blog is known', async () => {
+    const ctx = context()
+    ctx.post = POST
+    vi.mocked(fetchAccount).mockResolvedValue(claimedAccount())
+
+    await Post.methods.applyApexCanonical.call(ctx, POST)
+
+    expect(ctx.updatePageMeta).toHaveBeenCalledWith(POST, 'https://alice.banksia.io/a-post')
+  })
+
+  it('does not rewrite a later post when an earlier account read wins the race', async () => {
+    const ctx = context()
+    ctx.post = POST
+    let resolve
+    vi.mocked(fetchAccount).mockReturnValue(new Promise(done => { resolve = done }))
+
+    const pending = Post.methods.applyApexCanonical.call(ctx, POST)
+    ctx.postToken = 2
+    resolve(claimedAccount())
+    await pending
+
+    expect(ctx.updatePageMeta).not.toHaveBeenCalled()
+  })
+})

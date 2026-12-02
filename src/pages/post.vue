@@ -1172,6 +1172,7 @@ import { hiveAvatarUrl } from 'src/utils/avatar'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
 import { postPayoutValue } from 'src/services/posts'
+import { apexCanonicalUrl } from 'src/services/blogPostPolicy'
 import { vaultPublicBody, vaultSummary } from 'src/services/blogPosts'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import moderation from 'src/mixins/moderation'
@@ -1453,6 +1454,7 @@ export default {
       }
       this.post = post
       this.updatePageMeta(post)
+      this.applyApexCanonical(post)
       this.prepareVault(post).catch(() => {})
       this.startCountdownTimer()
       this.loadRebloggedBy()
@@ -1494,7 +1496,26 @@ export default {
         noindex: true
       })
     },
-    updatePageMeta (post) {
+    /**
+     * Defer the apex canonical to the author's claimed blog when that blog
+     * publishes this post. The origin metadata service makes the same decision
+     * for crawlers; this keeps a client-side navigation from overwriting the
+     * server's canonical with the self-referential apex URL.
+     */
+    async applyApexCanonical (post) {
+      if (!post || !post.author) return
+      const token = this.postToken
+      let account
+      try {
+        account = await fetchAccount(post.author)
+      } catch {
+        return
+      }
+      if (token !== this.postToken || this.post !== post) return
+      const canonical = apexCanonicalUrl(post, account)
+      if (canonical) this.updatePageMeta(post, canonical)
+    },
+    updatePageMeta (post, canonical = '') {
       const author = (post && post.author) || this.author
       const permlink = (post && post.permlink) || this.permlink
       const metadata = this.getPostMeta(post)
@@ -1510,7 +1531,7 @@ export default {
         : ''
       const description = metaDescription || body || ('Read @' + author + "'s post on the Hive blockchain — blocks, accounts, posts and tools at banksia.io.")
       const image = Array.isArray(metadata.image) ? metadata.image[0] : metadata.image
-      const pageUrl = BASE_URL + '/@' + author + '/' + permlink
+      const pageUrl = canonical || (BASE_URL + '/@' + author + '/' + permlink)
       const jsonLd = post
         ? {
             '@context': 'https://schema.org',
@@ -1540,7 +1561,7 @@ export default {
         title: pageTitle,
         description,
         image: typeof image === 'string' ? image : undefined,
-        url: '/@' + author + '/' + permlink,
+        url: pageUrl,
         type: 'article',
         jsonLd
       })
