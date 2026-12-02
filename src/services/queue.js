@@ -34,6 +34,19 @@ export const KEY_REQUIREMENTS = {
   }
 }
 
+// Known `custom_json` namespaces get a plain-language label; anything else
+// keeps the id so the queue never reports an anonymous "App action".
+const CUSTOM_JSON_LABELS = {
+  follow: 'Follow',
+  community: 'Community',
+  notify: 'Notifications',
+  rc: 'Delegate RC',
+  'ssc-mainnet-hive': 'Hive Engine',
+  'banksia.vault.reader_key': 'Vault reader key',
+  v4vapp_transfer: 'Keepsats',
+  v4vapp_notification: 'Keepsats'
+}
+
 const OPERATION_LABELS = {
   vote: 'Vote',
   comment: 'Post or comment',
@@ -199,7 +212,11 @@ export function operationData (action) {
 
 export function operationLabel (action) {
   const type = operationType(action)
-  if (type === 'custom_json' && operationData(action)?.id === 'rc') return 'Delegate RC'
+  if (type === 'custom_json') {
+    const id = String(operationData(action)?.id || '')
+    if (CUSTOM_JSON_LABELS[id]) return CUSTOM_JSON_LABELS[id]
+    if (id) return id + ' app action'
+  }
   return OPERATION_LABELS[type] || type.replace(/_/g, ' ') || 'Action'
 }
 
@@ -268,6 +285,109 @@ function rcDelegationSummary (data = {}) {
   }
 }
 
+function parseCustomJson (data) {
+  let json = data?.json
+  if (typeof json === 'string') {
+    try {
+      json = JSON.parse(json)
+    } catch {
+      return null
+    }
+  }
+  return json && typeof json === 'object' ? json : null
+}
+
+function followSummary (data) {
+  const parsed = parseCustomJson(data)
+  if (!Array.isArray(parsed)) return ''
+  const [action, body = {}] = parsed
+
+  if (action === 'reblog') {
+    const target = mention(body.author, body.permlink)
+    if (!target) return ''
+    return (body.delete ? 'Remove reblog of ' : 'Reblog ') + target
+  }
+  if (action !== 'follow') return ''
+
+  const target = body.following || body.account
+  if (!target) return ''
+  const what = Array.isArray(body.what) ? body.what : []
+  if (what.includes('blacklist') || what.includes('follow_blacklist')) return 'Blacklist @' + target
+  if (what.includes('follow_muted')) return 'Mute @' + target
+  if (what.includes('ignore')) return 'Ignore @' + target
+  if (what.includes('blog')) return 'Follow @' + target
+  return 'Unfollow @' + target
+}
+
+function communitySummary (data) {
+  const parsed = parseCustomJson(data)
+  if (!Array.isArray(parsed)) return ''
+  const [action, body = {}] = parsed
+  const community = body.community
+  if (!community) return ''
+  if (action === 'subscribe') return 'Subscribe to @' + community
+  if (action === 'unsubscribe') return 'Unsubscribe from @' + community
+  return 'Update @' + community
+}
+
+function notifySummary (data) {
+  const parsed = parseCustomJson(data)
+  if (!Array.isArray(parsed) || parsed[0] !== 'setLastRead') return ''
+  return 'Mark notifications read'
+}
+
+function hiveEngineSummary (data) {
+  const parsed = parseCustomJson(data)
+  if (!parsed || typeof parsed !== 'object' || !parsed.contractAction) return ''
+  const body = parsed.contractPayload && typeof parsed.contractPayload === 'object'
+    ? parsed.contractPayload
+    : {}
+  const symbol = String(body.symbol || '')
+  const quantity = String(body.quantity || '')
+  const amount = quantity ? quantity + (symbol ? ' ' + symbol : '') : symbol
+
+  switch (parsed.contractAction) {
+    case 'buy':
+      return 'Buy ' + (amount || 'tokens') + ' on Hive Engine'
+    case 'sell':
+      return 'Sell ' + (amount || 'tokens') + ' on Hive Engine'
+    case 'cancel':
+      return 'Cancel Hive Engine order' + (body.id ? ' #' + body.id : '')
+    case 'transfer':
+      if (body.to) return 'Send ' + (amount || 'tokens') + ' to @' + body.to
+      return 'Send ' + (amount || 'tokens')
+    case 'stake':
+      if (body.to) return 'Stake ' + (amount || 'tokens') + ' for @' + body.to
+      return 'Stake ' + (amount || 'tokens')
+    case 'unstake':
+      return 'Unstake ' + (amount || 'tokens')
+    default:
+      return 'Hive Engine ' + parsed.contractAction
+  }
+}
+
+function customJsonSummary (data = {}) {
+  switch (data.id) {
+    case 'rc':
+      return rcDelegationSummary(data)
+    case 'v4vapp_transfer':
+    case 'v4vapp_notification':
+      return keepsatsSummary(data)
+    case 'follow':
+      return followSummary(data)
+    case 'community':
+      return communitySummary(data)
+    case 'notify':
+      return notifySummary(data)
+    case 'ssc-mainnet-hive':
+      return hiveEngineSummary(data)
+    case 'banksia.vault.reader_key':
+      return 'Update Vault reader key'
+    default:
+      return ''
+  }
+}
+
 function baseOperationSummary (action) {
   const type = operationType(action)
   const data = operationData(action)
@@ -328,10 +448,7 @@ function baseOperationSummary (action) {
     case 'delegate_vesting_shares':
       return 'Delegate ' + (data.vesting_shares || 'HP') + ' to @' + (data.delegatee || '')
     case 'custom_json': {
-      const rc = rcDelegationSummary(data)
-      if (rc) return rc
-      const keepsats = keepsatsSummary(data)
-      return keepsats || ((data.id || 'custom') + ' app action')
+      return customJsonSummary(data) || ((data.id || 'custom') + ' app action')
     }
     case 'update_proposal_votes':
       return 'Update proposal votes'

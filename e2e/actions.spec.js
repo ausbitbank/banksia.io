@@ -1091,7 +1091,7 @@ test.describe('action flows', () => {
     const panel = page.locator('.queue-panel')
     await panel.getByRole('button', { name: 'Retry Transfer' }).click()
 
-    await expect(page.getByText('Already sent as Transfer. Nothing was re-broadcast.')).toBeVisible()
+    await expect(page.getByText('Already sent as 1.000 HIVE to @alice. Nothing was re-broadcast.')).toBeVisible()
     await expect(panel).toContainText('Sent')
 
     await expect.poll(async () => {

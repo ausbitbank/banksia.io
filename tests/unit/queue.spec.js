@@ -44,6 +44,45 @@ describe('queue helpers', () => {
     expect(operationSummary(['alice', 'posting', ['custom_json', { id: 'follow' }]]))
       .toBe('follow app action')
 
+    const follow = ['alice', 'posting', ['custom_json', {
+      id: 'follow',
+      json: JSON.stringify(['follow', { follower: 'alice', following: 'bob', what: ['blog'] }])
+    }]]
+    expect(operationLabel(follow)).toBe('Follow')
+    expect(operationSummary(follow)).toBe('Follow @bob')
+    expect(operationSummary(['alice', 'posting', ['custom_json', {
+      id: 'follow',
+      json: JSON.stringify(['follow', { follower: 'alice', following: 'bob', what: ['blog', 'follow_muted'] }])
+    }]])).toBe('Mute @bob')
+    expect(operationSummary(['alice', 'posting', ['custom_json', {
+      id: 'follow',
+      json: JSON.stringify(['follow', { follower: 'alice', following: 'bob', what: [] }])
+    }]])).toBe('Unfollow @bob')
+
+    expect(operationSummary(['alice', 'posting', ['custom_json', {
+      id: 'community',
+      json: JSON.stringify(['subscribe', { community: 'hive-123456' }])
+    }]])).toBe('Subscribe to @hive-123456')
+
+    expect(operationSummary(['alice', 'posting', ['custom_json', {
+      id: 'notify',
+      json: JSON.stringify(['setLastRead', { date: '2026-12-02T10:00:00' }])
+    }]])).toBe('Mark notifications read')
+
+    const engineBuy = ['alice', 'active', ['custom_json', {
+      id: 'ssc-mainnet-hive',
+      json: JSON.stringify({
+        contractName: 'market',
+        contractAction: 'buy',
+        contractPayload: { symbol: 'LEO', quantity: '10.000', price: '0.200' }
+      })
+    }]]
+    expect(operationLabel(engineBuy)).toBe('Hive Engine')
+    expect(operationSummary(engineBuy)).toBe('Buy 10.000 LEO on Hive Engine')
+
+    expect(operationLabel(['alice', 'posting', ['custom_json', { id: 'myapp' }]]))
+      .toBe('myapp app action')
+
     const deposit = ['alice', 'active', ['transfer', { from: 'alice', to: 'v4vapp', amount: '2.500 HBD', memo: '#sats' }]]
     expect(operationSummary(deposit)).toBe('Deposit 2.500 HBD to keepsats')
 

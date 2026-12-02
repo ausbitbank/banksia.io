@@ -519,7 +519,7 @@ export default {
           invalidateOperationCaches(action[2], { signer: action[0] })
           this.refreshAfterAction(action)
           this.$q.notify({
-            message: 'Already sent as ' + operationLabel(action) + '. Nothing was re-broadcast.',
+            message: 'Already sent as ' + operationSummary(action) + '. Nothing was re-broadcast.',
             caption: result.txId ? 'Transaction ' + this.shortTx(result.txId) : undefined,
             color: 'green',
             icon: 'verified',
@@ -638,7 +638,7 @@ export default {
           this.$hiveStore.setQueueTxId(currentIndex, result.txId)
           invalidateOperationCaches(action[2], { signer: action[0] })
           this.$q.notify({
-            message: 'Sent ' + operationLabel(action) + '.',
+            message: 'Sent ' + operationSummary(action) + '.',
             color: 'green',
             avatar: this.avatarUrl(action[0]),
             icon: 'check_circle',
