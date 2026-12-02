@@ -372,6 +372,27 @@ export default {
     },
 
     /**
+     * Some embed providers emit an iframe without a title. Axe treats that as a
+     * serious frame-title failure, and screen readers announce nothing useful.
+     * Add a provider-aware label without touching iframes that already have one.
+     */
+    ensureFrameTitles (html) {
+      if (typeof DOMParser === 'undefined' || !/<iframe\b/i.test(html)) return html
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      let changed = false
+      for (const frame of doc.querySelectorAll('iframe')) {
+        if ((frame.getAttribute('title') || '').trim()) continue
+        let host = ''
+        try {
+          host = new URL(frame.getAttribute('src') || '', 'https://banksia.io').hostname.replace(/^www\./, '')
+        } catch {}
+        frame.setAttribute('title', host ? 'Embedded media from ' + host : 'Embedded media')
+        changed = true
+      }
+      return changed ? doc.body.innerHTML : html
+    },
+
+    /**
      * Blog bodies often carry direct images from hosts the render helper does
      * not proxy. Give those a display-sized proxy copy and a responsive srcset,
      * but leave already-responsive markup and first-party assets alone. The
@@ -419,6 +440,7 @@ export default {
             ? this.enhanceEmbeds(this.deembedTwitchProfiles(safe))
             : this.stripEmbeds(this.deembedTwitchProfiles(safe))
           const body = this.resizeDirectImages ? this.resizeDirectBodyImages(enhanced) : enhanced
+          const titled = this.ensureFrameTitles(body)
           // The page title is the only h1; post content headings start at h2.
           const normalizeHeadings = html => html
             .replace(/<h1(\s[^>]*)?>/gi, '<h2$1>')
@@ -426,7 +448,7 @@ export default {
 
           if (!this.preload) {
             this.rendered = normalizeHeadings(
-              this.prioritize ? this.prioritizeFirstImage(body) : body
+              this.prioritize ? this.prioritizeFirstImage(titled) : titled
             )
             this.loading = false
             return
@@ -435,13 +457,13 @@ export default {
           // Measure only the lead image before inserting the HTML. Waiting for
           // every body image would hold the article (and its LCP) behind the
           // slowest image, and probing below-fold images defeats lazy loading.
-          const images = bodyImageUrls(body, 1)
+          const images = bodyImageUrls(titled, 1)
           const lead = images[0]
           const dimensionsReady = lead ? loadImageSize(lead, 1800) : Promise.resolve(null)
           return dimensionsReady.then(() => {
             if (token !== this.renderToken) return
             this.rendered = normalizeHeadings(
-              this.prioritizeFirstImage(this.applyImageDimensions(body, sizeMap()))
+              this.prioritizeFirstImage(this.applyImageDimensions(titled, sizeMap()))
             )
             this.loading = false
             this.patchImageDimensions()

@@ -74,6 +74,9 @@ semantics.
   interactive controls that do nothing.
 - Post pages show a friendly not-available message and put raw RPC details
   behind a disclosure.
+- Embedded iframes without a provider title now get an accessible label, so
+  quick-look and post pages stay axe clean when a live post contains an
+  untitled player.
 - Hive-Engine token pages have loading, error and retry states, and show `—`
   instead of `$0.000` when the price feed is unavailable.
 - Tip pages distinguish “account not found” from “could not load right now”.
