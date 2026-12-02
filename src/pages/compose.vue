@@ -302,17 +302,16 @@
               no-caps
               color="primary"
               icon="send"
-              :label="!loggedInUser ? 'Log in to publish' : isEditing ? 'Queue edit for signing' : 'Queue post for signing'"
-              :disable="!canPublish"
+              :label="!loggedInUser ? 'Log in to publish' : isEditing ? 'Review edit' : 'Review and publish'"
+              :disable="Boolean(loggedInUser) && !canPublish"
               @click="publish"
             />
             <p class="compose-hint">
               <template v-if="isEditing">
-                Saving adds a posting-key <code>comment</code> operation for the existing permlink to the action queue.
-                Nothing is broadcast until you sign it.
+                Saving adds an edit to the signing queue. Nothing changes until you approve it in your wallet.
               </template>
               <template v-else>
-                Publishing adds a posting-key <code>comment</code> operation to the action queue. Nothing is broadcast until you sign it.
+                Your post is added to the signing queue. Nothing is published until you approve it in your wallet.
               </template>
             </p>
           </div>
@@ -1642,7 +1641,8 @@
           </p>
           <div class="compose-published__actions">
             <q-btn flat no-caps icon="content_copy" label="Copy link" @click="copyPublishedLink" />
-            <q-btn unelevated no-caps color="primary" icon="edit_note" label="Write another" @click="publishedOpen = false" />
+            <q-btn flat no-caps icon="edit_note" label="Write another" @click="publishedOpen = false" />
+            <q-btn unelevated no-caps color="primary" icon="playlist_add_check" label="Open signing queue" @click="openSigningQueue" />
           </div>
         </q-card-section>
       </q-card>
@@ -1653,7 +1653,7 @@
         <q-card-section class="compose-media-dialog__head">
           <div>
             <div class="home-eyebrow">Review</div>
-            <h2 class="home-panel__title">{{ isEditing ? 'Queue this edit?' : 'Queue this post?' }}</h2>
+            <h2 class="home-panel__title">{{ isEditing ? 'Ready to save this edit?' : 'Ready to publish?' }}</h2>
           </div>
           <q-btn flat dense round icon="close" aria-label="Close review dialog" title="Close" @click="reviewOpen = false" />
         </q-card-section>
@@ -1666,8 +1666,8 @@
             </div>
           </dl>
           <p class="compose-hint">
-            Queuing adds a posting-key <code>comment</code> operation to the action queue.
-            Nothing is broadcast until you sign it.
+            Your {{ isEditing ? 'edit' : 'post' }} goes into the signing queue. Nothing is
+            published until you approve it in your wallet.
           </p>
           <q-expansion-item
             icon="data_object"
@@ -1692,7 +1692,7 @@
             no-caps
             color="primary"
             icon="send"
-            :label="isEditing ? 'Queue edit for signing' : 'Queue for signing'"
+            :label="isEditing ? 'Add edit to queue' : 'Add to signing queue'"
             @click="confirmPublish"
           />
         </q-card-actions>
@@ -3841,6 +3841,7 @@ import { parseRelayAccountStatus } from 'src/services/vaultRelayProvider'
 import { readRelayState, relayNeedsBundle, syncRelayBundle, writeRelayState } from 'src/services/vaultRelaySync'
 import { readVaultSettings } from 'src/services/vaultSettings'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
@@ -5733,6 +5734,10 @@ export default {
         .then(() => this.$q.notify({ type: 'positive', message: 'Post link copied' }))
         .catch(() => this.$q.notify({ type: 'negative', message: 'Could not copy the link' }))
     },
+    openSigningQueue () {
+      this.publishedOpen = false
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('banksia:open-queue'))
+    },
     openDraftHistory () {
       if (!this.draft) return
       const history = readDraftHistory(LocalStorage)
@@ -6855,7 +6860,7 @@ export default {
     publish () {
       if (!this.draft) return
       if (!this.loggedInUser) {
-        this.$q.notify({ type: 'negative', message: 'Log in with Keychain, SmartLock or HiveAuth to publish.' })
+        openLogin()
         return
       }
       const errors = collectChecklistErrors(this.checklist)

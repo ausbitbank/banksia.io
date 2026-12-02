@@ -45,7 +45,7 @@
               {{ myVotesOnly ? 'My witness votes' : 'Witness directory' }}
             </h2>
             <span class="net-section__hint">
-              Ranked by approval. Health checks cover missed blocks, price feeds, signing keys and versions.
+              Ranked by community approval. Health checks show missed blocks, price feeds, signing keys and software versions.
             </span>
           </div>
           <q-btn

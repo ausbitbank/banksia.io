@@ -363,7 +363,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await waitForApp(page)
     await expect(page.getByRole('heading', { name: 'Make this dashboard yours' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Not now' }).dispatchEvent('click')
+    await page.locator('.dw-setup').getByRole('button', { name: 'Not now' }).dispatchEvent('click')
     await expect(page.getByRole('heading', { name: 'Make this dashboard yours' })).toBeHidden()
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
     expect(await page.evaluate(key => localStorage.getItem(key), SETUP_KEY)).toBeTruthy()

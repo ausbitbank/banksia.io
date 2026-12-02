@@ -100,6 +100,13 @@
                 <kbd class="site-nav__kbd">?</kbd>
               </q-item-section>
             </q-item>
+            <q-item v-if="!loggedInUser" clickable to="/start" class="site-nav__quick-item">
+              <q-item-section avatar><q-icon name="school" /></q-item-section>
+              <q-item-section>
+                <q-item-label>{{ t('nav.startHere') }}</q-item-label>
+                <q-item-label caption>{{ t('nav.startHereCaption') }}</q-item-label>
+              </q-item-section>
+            </q-item>
             <q-item v-if="!loggedInUser" clickable to="/join" class="site-nav__quick-item">
               <q-item-section avatar><q-icon name="person_add" /></q-item-section>
               <q-item-section>
@@ -189,12 +196,17 @@
           <router-link to="/proposals">{{ t('nav.footer.proposals') }}</router-link>
           <router-link to="/nodes">{{ t('nav.footer.nodes') }}</router-link>
           <router-link to="/join">{{ t('nav.footer.join') }}</router-link>
+          <router-link to="/start">{{ t('nav.footer.start') }}</router-link>
           <router-link to="/about">{{ t('nav.footer.about') }}</router-link>
         </nav>
         <div class="site-footer__meta">
           <a href="https://hive.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.poweredBy') }}</a>
           <span aria-hidden="true">·</span>
           <a href="https://github.com/ausbitbank/banksia.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.source') }}</a>
+          <span aria-hidden="true">·</span>
+          <router-link to="/privacy">{{ t('nav.footer.privacy') }}</router-link>
+          <span aria-hidden="true">·</span>
+          <router-link to="/terms">{{ t('nav.footer.terms') }}</router-link>
           <span aria-hidden="true">·</span>
           <build-stamp />
         </div>
@@ -687,7 +699,7 @@ export default {
           titleKey: 'nav.links.browse.title',
           captionKey: 'nav.links.browse.caption',
           icon: 'explore',
-          to: '/browse'
+          to: '/created'
         },
         {
           key: 'communities',
@@ -811,11 +823,18 @@ export default {
           to: '/health'
         },
         {
-          key: 'join',
-          titleKey: 'nav.links.join.title',
-          captionKey: 'nav.links.join.caption',
-          icon: 'person_add',
-          to: '/join'
+          key: 'wallet',
+          titleKey: 'nav.links.wallet.title',
+          captionKey: 'nav.links.wallet.caption',
+          icon: 'account_balance_wallet',
+          to: '/wallet'
+        },
+        {
+          key: 'settings',
+          titleKey: 'nav.links.settings.title',
+          captionKey: 'nav.links.settings.caption',
+          icon: 'settings',
+          to: '/settings'
         },
         {
           key: 'create',

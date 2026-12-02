@@ -21,8 +21,8 @@
         <span>
           <div v-if="communityInfo.about">{{ communityInfo.about }}</div>
           <q-btn @click="tab = 'subscribers'" flat v-if="communityInfo.subscribers"> <q-icon name="groups" title="Subscribers (authors with pending posts)" /> {{ tidyNumber(communityInfo.subscribers) }} ({{ tidyNumber(communityInfo.num_authors) }})</q-btn>
-          <q-btn flat icon="forum" title="Posts awaiting payout"> {{ tidyNumber(communityInfo.num_pending) }}</q-btn>
-          <q-btn flat icon="military_tech" title="Pending Payouts"> {{ tidyNumber(communityInfo.sum_pending) }}</q-btn>
+          <span class="community-cover__stat" title="Posts awaiting payout"><q-icon name="forum" /> {{ tidyNumber(communityInfo.num_pending) }}</span>
+          <span class="community-cover__stat" title="Pending payouts"><q-icon name="military_tech" /> {{ tidyNumber(communityInfo.sum_pending) }}</span>
         </span>
       </div>
       <div v-if="loggedInUser !== ''" class="community-cover__actions">
@@ -163,7 +163,7 @@
           <q-card-section>
           <q-spinner-pie color="primary" size="md" v-if="loadingActivities" />
           <q-list separator dense v-if="activities !== null" role="group" aria-label="Community activity">
-          <q-item v-for="n in activities" :key="n.index" clickable dense>
+          <q-item v-for="n in activities" :key="n.index" clickable dense @click="openActivity(n)">
             <q-item-section avatar>
               <router-link :to="n.url">
                 <q-avatar size="lg">
@@ -182,10 +182,6 @@
           </q-item>
           </q-list>
           </q-card-section>
-          <q-separator />
-          <q-card-actions v-if="false">
-            <q-btn flat label="Load more notifications" v-if="unreadNotificationCount > notifications.length"/>
-          </q-card-actions>
         </q-card>
       </q-tab-panel>
     </q-tab-panels>
@@ -266,6 +262,10 @@ export default {
     }
   },
   methods: {
+    openActivity (item) {
+      const url = String(item?.url || '')
+      if (url.startsWith('/')) this.$router.push(url).catch(() => {})
+    },
     getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     getAccountLink (user) { return '/@' + user },
     getWalletLink (user) { return '/@' + user + '/wallet' },
@@ -467,21 +467,24 @@ export default {
     coverImage: function () {
       const custom = communityCoverUrl(this.communitySettings)
       if (custom) return custom
-      const defaultCover = previewImageUrl('https://files.peakd.com/file/peakd-hive/ausbitbank/8xq5izkP-cover-1.jpg', 1280)
-      if (this.account === undefined) return defaultCover
+      if (this.account === undefined) return ''
       if (this.account.posting_json_metadata) {
         const meta = safeJsonParse(this.account.posting_json_metadata)
         if (meta.profile && meta.profile.cover_image) {
           return previewImageUrl(meta.profile.cover_image, 1280)
         }
       }
-      return defaultCover
+      return ''
     },
     themeSettings: function () {
       return communityTheme(this.communitySettings)
     },
     coverImageStyle: function () {
-      if (!this.coverImage) return null
+      if (!this.coverImage) {
+        const start = this.themeSettings.bgColor || 'color-mix(in srgb, var(--c-primary) 22%, var(--c-surface-2))'
+        const end = this.themeSettings.bgColor2 || 'var(--c-surface-2)'
+        return { background: 'linear-gradient(135deg, ' + start + ', ' + end + ')' }
+      }
       const overlay = this.themeSettings.bgColor
         ? this.themeSettings.bgColor
         : 'rgba(0, 0, 0, 0.3)'
@@ -543,5 +546,13 @@ export default {
   justify-content: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.community-cover__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.35rem;
+  font-size: var(--fs-sm);
 }
 </style>

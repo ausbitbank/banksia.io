@@ -70,8 +70,8 @@
     </q-card-section>
 
     <q-card-section class="home-panel__footer">
-      <span v-if="hardforkVersion">Consensus v{{ hardforkVersion }}</span>
-      <span v-else>Witness votes use active authority</span>
+      <span v-if="hardforkVersion">Network version v{{ hardforkVersion }}</span>
+      <span v-else>Witness voting needs your approval in your wallet</span>
       <router-link to="/witnesses">Manage votes</router-link>
     </q-card-section>
   </q-card>

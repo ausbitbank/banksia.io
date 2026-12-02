@@ -56,14 +56,14 @@
               @action="onAssetAction('hive', $event)"
             />
             <wallet-asset-card
-              label="Staked HP"
+              label="Hive Power"
               symbol="HP"
               :balance="portfolio.stakedHive"
               :usd="portfolio.stakedHiveUsd"
               :prices-ready="portfolio.pricesReady"
-              :badge="portfolio.hiveApr !== null ? portfolio.hiveApr.toFixed(2) + '% APR' : 'Hive Power'"
+              :badge="portfolio.hiveApr !== null ? portfolio.hiveApr.toFixed(2) + '% a year' : 'Hive Power'"
               badge-color="green-9"
-              :hint="'Voting power and HP rewards. Effective HP ' + tidyNumber(portfolio.effectiveHp) + '.'"
+              :hint="'Voting strength and yearly rewards on staked HIVE. Effective total ' + tidyNumber(portfolio.effectiveHp) + ' HP.'"
               icon="bolt"
               :logged-in="isOwner"
               :actions="assetActions.hp"
@@ -846,7 +846,7 @@ export default {
       } catch {
         if (this.username === requestedUser) {
           this.recurringEntries = []
-          this.recurringError = 'Recurring payment history could not be read from this node.'
+          this.recurringError = 'Recurring payment history could not be loaded. Try again.'
         }
       } finally {
         if (this.username === requestedUser) this.recurringHistoryLoading = false

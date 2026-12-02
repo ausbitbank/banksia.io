@@ -4,7 +4,7 @@
       <page-header
         eyebrow="Claim an account"
         :title="payload ? 'Create @' + payload.u : 'Open a claim link'"
-        intro="A claim link asks you to create a Hive account for someone else using public keys they generated themselves. The new owner keeps the private keys; you pay the account token or the HIVE fee."
+        intro="A claim link lets you create a Hive account for someone else using keys they made themselves. They keep the private keys; you pay with an account token or HIVE."
       >
         <template #actions>
           <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to join" to="/join" />
@@ -75,8 +75,8 @@
               <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
               <strong>You are the sponsor.</strong>
               <div class="claim-banner__copy">
-                Creating this account spends one of your account tokens or burns {{ accountCreationFee }}.
-                You become the recovery account for @{{ payload.u }}. The new owner controls the
+                Creating this account uses one of your account tokens or {{ accountCreationFee }} of
+                your HIVE. You become the recovery account for @{{ payload.u }}. The new owner controls the
                 private keys and nobody can reset them.
               </div>
             </q-banner>
@@ -585,15 +585,19 @@ export default {
     openLogin () {
       window.dispatchEvent(new CustomEvent('banksia:open-login'))
     },
-    copy (value, label) {
-      copyToClipboard(String(value || ''))
-      this.$q.notify({
-        message: label + ' copied.',
-        color: 'primary',
-        icon: 'content_copy',
-        position: 'top',
-        timeout: 1600
-      })
+    async copy (value, label) {
+      try {
+        await copyToClipboard(String(value || ''))
+        this.$q.notify({
+          message: label + ' copied.',
+          color: 'primary',
+          icon: 'content_copy',
+          position: 'top',
+          timeout: 1600
+        })
+      } catch {
+        this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+      }
     }
   }
 }

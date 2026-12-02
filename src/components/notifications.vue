@@ -7,7 +7,7 @@
     :title="notificationButtonLabel"
   >
     <q-badge color="primary" v-if="unreadNotificationCount > 0" floating>{{ unreadNotificationCount }}</q-badge>
-    <q-popup-proxy @before-show="refreshOnOpen">
+    <q-popup-proxy ref="popup" @before-show="refreshOnOpen">
       <q-card flat bordered class="home-card home-panel notifications-panel">
         <q-card-section class="home-panel__head">
           <div>
@@ -81,8 +81,10 @@
         <q-scroll-area v-else class="notifications-scroll" :thumb-style="{ width: '5px', borderRadius: '5px', opacity: 0.25, backgroundColor: 'var(--c-link)' }">
           <div v-if="filteredNotifications.length === 0" class="notifications-state">
             <q-icon name="notifications_none" size="26px" color="grey" aria-hidden="true" />
-            <span v-if="unreadOnly">No unread notifications match this filter.</span>
-            <span v-else>No notifications match this filter.</span>
+            <span v-if="unreadOnly">No unread notifications.</span>
+            <span v-else-if="filter !== 'all'">No notifications match this filter.</span>
+            <span v-else>No notifications yet. Votes, replies, mentions and follows will show here.</span>
+            <router-link v-if="!unreadOnly && filter === 'all'" to="/created" class="home-panel__link">Find posts to follow</router-link>
           </div>
 
           <q-list v-else separator role="group" aria-label="Notifications">
@@ -261,12 +263,17 @@ export default {
   },
   mounted () {
     if (this.loggedInUser) this.scheduleInitialRefresh()
+    if (typeof window !== 'undefined') window.addEventListener('banksia:open-notifications', this.openInbox)
   },
   beforeUnmount () {
+    if (typeof window !== 'undefined') window.removeEventListener('banksia:open-notifications', this.openInbox)
     this.cancelInitialRefresh()
     this.stopPolling()
   },
   methods: {
+    openInbox () {
+      this.$refs.popup?.show?.()
+    },
     scheduleInitialRefresh () {
       if (typeof window === 'undefined') {
         if (this.loggedInUser) {

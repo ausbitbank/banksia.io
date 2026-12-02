@@ -1,7 +1,7 @@
 <template>
   <main class="not-found-page">
     <div class="not-found-card">
-      <div class="not-found-eyebrow">404 · Off the chain</div>
+      <div class="not-found-eyebrow">404 · Page not found</div>
       <h1 class="not-found-title">That page is not here</h1>
       <p class="not-found-intro">
         The link may be wrong, or the account, post, block or transaction may not exist.
@@ -21,18 +21,22 @@
       </form>
       <p v-if="searchHint" class="not-found-hint" role="status">{{ searchHint }}</p>
       <p class="not-found-examples">
-        Try <code>@ausbitbank</code>, <code>#hive</code>, <code>111744678</code>,
-        <code>tx &lt;transaction-id&gt;</code> or <code>proposal 392</code>.
+        Try <code>@ausbitbank</code>, <code>#hive</code>, <code>111744678</code>
+        or <code>proposal 392</code>.
       </p>
 
       <nav class="not-found-links" aria-label="Explorer quick links">
         <router-link to="/">Home</router-link>
+        <router-link to="/start">Start here</router-link>
         <router-link to="/created">Browse posts</router-link>
+        <router-link to="/communities">Communities</router-link>
         <router-link to="/blocks">Blocks</router-link>
         <router-link to="/witnesses">Witnesses</router-link>
         <router-link to="/proposals">Proposals</router-link>
         <router-link to="/markets">Markets</router-link>
         <router-link to="/health">Network health</router-link>
+        <router-link to="/join">Join Hive</router-link>
+        <router-link to="/about">About</router-link>
       </nav>
     </div>
   </main>
@@ -59,13 +63,16 @@ export default {
   },
   methods: {
     search () {
-      const result = parseSearchRoute(this.query)
+      const query = String(this.query || '').trim()
+      if (!query) return
+      const result = parseSearchRoute(query)
       if (result) {
         this.searchHint = ''
         this.$router.push(result.path).catch(() => {})
         return
       }
-      this.searchHint = 'No direct route match. Try @account, #tag, a block number or a supported Hive URL.'
+      this.searchHint = ''
+      this.$router.push({ name: 'search', query: { q: query } }).catch(() => {})
     }
   }
 }

@@ -30,6 +30,18 @@ describe('twitchChannelFromEmbed', () => {
   })
 })
 
+describe('embedded frame accessibility', () => {
+  it('adds a provider-aware title to an untitled iframe', () => {
+    const result = render.methods.ensureFrameTitles('<iframe src="https://www.youtube.com/embed/abc"></iframe>')
+    expect(result).toContain('title="Embedded media from youtube.com"')
+  })
+
+  it('does not overwrite a title the embed already has', () => {
+    const html = '<iframe src="https://player.example/video" title="Intro video"></iframe>'
+    expect(render.methods.ensureFrameTitles(html)).toBe(html)
+  })
+})
+
 describe('blocked phishing links', () => {
   async function renderText (input) {
     const wrapper = mount(render, {

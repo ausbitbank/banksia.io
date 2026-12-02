@@ -35,7 +35,17 @@
     </q-card-section>
 
     <q-card-section v-else-if="posts.length === 0" class="home-panel__state">
-      <span>No recent posts.</span>
+      <span>{{ account === loggedInUser ? 'No posts yet.' : 'No recent posts.' }}</span>
+      <q-btn
+        v-if="account === loggedInUser"
+        flat
+        dense
+        no-caps
+        color="primary"
+        icon="edit_note"
+        label="Write your first post"
+        to="/compose"
+      />
     </q-card-section>
 
     <q-card-section v-else class="home-panel__body home-post-list">

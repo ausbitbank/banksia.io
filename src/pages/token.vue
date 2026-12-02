@@ -6,6 +6,15 @@
       <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center bg-red" v-if="error">
         <div><q-icon name="warning" /> Token {{ token }} doesn't exist</div>
       </q-card>
+      <q-card dense flat bordered class="q-ma-sm q-pa-md text-center" style="width: 100%; max-width: 500px" v-else-if="loading">
+        <q-spinner-dots size="28px" color="primary" aria-label="Loading token" />
+        <div class="q-mt-sm">Loading {{ token }}…</div>
+      </q-card>
+      <q-card dense flat bordered class="q-ma-sm q-pa-md text-center" style="width: 100%; max-width: 500px" v-else-if="loadError">
+        <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
+        <div class="q-mt-sm">{{ loadError }}</div>
+        <q-btn class="q-mt-sm" outline no-caps color="primary" icon="refresh" label="Try again" @click="init" />
+      </q-card>
       <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center" style="width: 100%; max-width: 500px" v-if="ti && mi">
         <div class="text-h5">{{ ti.symbol }}</div>
         <q-card-section>
@@ -28,7 +37,7 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ (hivePriceUsd * lastPrice).toFixed(3) }}
+                  $ {{ usdValue(lastPrice) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -62,7 +71,7 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ (hivePriceUsd * highestBid).toFixed(3) }}
+                  $ {{ usdValue(highestBid) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -79,7 +88,7 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ (hivePriceUsd * lowestAsk).toFixed(3) }}
+                  $ {{ usdValue(lowestAsk) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -96,7 +105,7 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>
-                  $ {{ tidyNumber((hivePriceUsd * volume).toFixed(3)) }}
+                  $ {{ usdValue(volume) }}
                 </q-item-label>
               </q-item-section>
             </q-item>
@@ -280,6 +289,8 @@ export default {
       sellBook: null,
       sellBookLimit: 100,
       error: false,
+      loading: true,
+      loadError: '',
       tradeTab: 'buy',
       tradeQueued: false,
       tradeForm: {
@@ -392,9 +403,11 @@ export default {
     getHiveEngineTokenInfo () {
       var tokens = [this.token]
       if (tokens.length > 0) {
+        this.loading = true
+        this.loadError = ''
         getHiveEngine().find('tokens', 'tokens', { symbol: { $in: tokens } }, 1000, 0, [])
           .then((response) => {
-            if (response.length === 0) {
+            if (!Array.isArray(response) || response.length === 0) {
               this.error = true
             } else {
               this.error = false
@@ -408,14 +421,22 @@ export default {
               }
             }
           })
-          .catch(() => { console.error('Error connecting to Hive-Engine api') })
+          .catch(() => {
+            this.loadError = 'Token data could not be loaded. Try again in a moment.'
+          })
+          .finally(() => { this.loading = false })
       }
     },
     getHiveEngineMarketInfo () {
       var tokens = [this.token]
       getHiveEngine().find('market', 'metrics', { symbol: { $in: tokens } }, 1000, 0, [])
-        .then((response) => { this.mi = response[0] })
-        .catch(() => { console.error('Error connecting to Hive-Engine api') })
+        .then((response) => {
+          this.mi = Array.isArray(response) ? response[0] : null
+          if (!this.mi && !this.error) this.loadError = 'Market data is unavailable right now. Try again in a moment.'
+        })
+        .catch(() => {
+          if (!this.error) this.loadError = 'Market data could not be loaded. Try again in a moment.'
+        })
     },
     getHiveEngineBalanceInfo () {
       if (this.username) {
@@ -462,9 +483,14 @@ export default {
         this.hivePriceUsd = prices?.hive?.usd ?? 0
       } catch {
         // A blocked price provider must not turn a token page into an
-        // unhandled rejection; the USD column simply stays at zero.
-        this.hivePriceUsd = 0
+        // unhandled rejection; show an unavailable marker instead of $0.000.
+        this.hivePriceUsd = null
       }
+    },
+    usdValue (amount) {
+      const value = Number(amount)
+      if (!Number.isFinite(this.hivePriceUsd) || this.hivePriceUsd <= 0 || !Number.isFinite(value)) return '—'
+      return (this.hivePriceUsd * value).toFixed(3)
     },
     timeDelta (timestamp) {
       var now = moment.utc()

@@ -1,6 +1,6 @@
 <template>
   <q-card flat bordered class="home-card home-panel settings-card" :lang="lang">
-    <q-card-section class="home-panel__head">
+    <q-card-section v-if="!inline" class="home-panel__head">
       <div>
         <div class="home-eyebrow">{{ t('settings.eyebrow') }}</div>
         <h2 class="home-panel__title">{{ t('settings.title') }}</h2>
@@ -342,7 +342,7 @@
     <q-card-section class="settings-footer">
       <span class="settings-footer__note">{{ t('settings.footer.saved') }}</span>
       <div class="settings-footer__actions">
-        <q-btn flat no-caps :label="t('settings.footer.cancel')" v-close-popup />
+        <q-btn v-if="!inline" flat no-caps :label="t('settings.footer.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
@@ -621,6 +621,10 @@ function weightToPercent (weight) {
 export default {
   name: 'settings',
   components: { SmartLockDeviceCard },
+  props: {
+    // Standalone page mode: no close control and no fixed popup dimensions.
+    inline: { type: Boolean, default: false }
+  },
   emits: ['hide'],
   data () {
     return {

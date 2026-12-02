@@ -4,7 +4,7 @@
       <page-header
         eyebrow="Join Hive"
         title="Create your keys"
-        intro="Choose a username, generate your password and keys in this browser, then share a claim link containing only your public keys with someone who can sponsor the account."
+        intro="Pick a username, create your password and keys in this browser, then send a claim link (public keys only) to someone who can create the account for you."
       >
         <template #actions>
           <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to join" to="/join" />
@@ -79,6 +79,7 @@
               icon="enhanced_encryption"
               label="Generate keys"
               :disable="available !== true"
+              :loading="generating"
               @click="generateKeysForUser()"
             />
             <p v-else class="join-step__copy">Keys generated for <strong>@{{ keys.username }}</strong>.</p>
@@ -189,9 +190,17 @@
               <ol class="join-aside-list">
                 <li>You send the claim link to a sponsor.</li>
                 <li>The sponsor signs in and creates the account with an account token or 3 HIVE.</li>
-                <li>You check that the account exists, then import your posting, active and memo keys into SmartLock or Hive Keychain.</li>
+                <li>You check that the account exists, then save your new keys in SmartLock or Hive Keychain so you can post and move funds.</li>
                 <li>Keep the owner key and master password offline.</li>
               </ol>
+              <q-btn
+                no-caps
+                outline
+                color="primary"
+                icon="login"
+                label="Sign in with your new account"
+                @click="openSignIn"
+              />
             </q-card-section>
           </q-card>
 
@@ -222,7 +231,7 @@
       </div>
 
       <p class="join-keys-footnote">
-        Hive account names are permanent. Creating an account burns 3 HIVE or uses one account
+        Hive account names are permanent. Creating an account uses 3 HIVE or one account
         token; the sponsor pays. If the sponsor cannot create the account, the claim link can be
         reused.
       </p>
@@ -246,14 +255,19 @@ import {
 } from 'src/services/accountClaim'
 import PageHeader from 'components/ui/PageHeader.vue'
 
+import unsavedKeys from 'src/mixins/unsavedKeys'
+import { openLogin } from 'src/utils/openLogin'
+
 export default {
   name: 'joinKeysPage',
+  mixins: [unsavedKeys],
   components: { PageHeader },
   data () {
     return {
       username: '',
       usernameError: '',
       checking: false,
+      generating: false,
       available: null,
       keys: null,
       generatedAuthorities: null,
@@ -301,6 +315,9 @@ export default {
     })
   },
   methods: {
+    openSignIn () {
+      openLogin()
+    },
     validateUsername (value) {
       return validateAccountName(String(value || '').trim().toLowerCase())
     },
@@ -325,11 +342,13 @@ export default {
       }
     },
     async generateKeysForUser () {
+      if (this.generating) return
       const name = String(this.username || '').trim().toLowerCase()
       this.username = name
       this.usernameError = this.validateUsername(name) || ''
       if (this.usernameError || this.available !== true) return
 
+      this.generating = true
       try {
         const password = await createPassword()
         const generated = await generateKeys(name, password)
@@ -347,6 +366,8 @@ export default {
           message: error?.message || 'Could not generate keys.',
           position: 'top'
         })
+      } finally {
+        this.generating = false
       }
     },
     resetGenerated () {
@@ -357,15 +378,19 @@ export default {
       this.fingerprint = ''
       this.confirmedSaved = false
     },
-    copy (value, label) {
-      copyToClipboard(String(value || ''))
-      this.$q.notify({
-        message: label === 'claim link' ? 'Claim link copied.' : label + ' copied.',
-        color: 'primary',
-        icon: 'content_copy',
-        position: 'top',
-        timeout: 1800
-      })
+    async copy (value, label) {
+      try {
+        await copyToClipboard(String(value || ''))
+        this.$q.notify({
+          message: label === 'claim link' ? 'Claim link copied.' : label + ' copied.',
+          color: 'primary',
+          icon: 'content_copy',
+          position: 'top',
+          timeout: 1800
+        })
+      } catch {
+        this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+      }
     },
     downloadKeys () {
       if (!this.keys) return

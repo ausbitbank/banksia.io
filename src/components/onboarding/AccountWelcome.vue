@@ -19,8 +19,8 @@
           <div class="welcome-step__body">
             <h3 class="welcome-step__title">Complete your profile</h3>
             <p class="welcome-step__copy">
-              Add a display name, bio and profile images. Hive stores this in your posting
-              metadata, signed with your posting key.
+              Add a display name, bio and profile image. Hive saves this to your
+              public profile with your posting key.
             </p>
             <q-btn no-caps outline color="primary" icon="edit" label="Open profile editor" @click="openProfile()" />
           </div>
@@ -31,13 +31,13 @@
           <div class="welcome-step__body">
             <h3 class="welcome-step__title">Support @{{ sponsor }}</h3>
             <p class="welcome-step__copy">
-              @{{ sponsor }} sponsored this account. You can add a 5% default beneficiary for
-              posts you publish in Banksia. It is only a default; you can remove it on any post,
-              and other Hive apps may not use it.
+              @{{ sponsor }} sponsored this account. You can share 5% of your post
+              rewards with them by default. It is only a default; you can change it
+              on any post, and other Hive apps may not use it.
             </p>
             <q-checkbox
               v-model="supportSponsor"
-              :label="'Use @' + sponsor + ' as a 5% default beneficiary'"
+              :label="'Share 5% of post rewards with @' + sponsor + ' by default'"
               :disable="beneficiarySaved"
             />
             <div class="welcome-step__actions">

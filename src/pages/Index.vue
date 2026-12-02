@@ -17,6 +17,9 @@
           <router-link class="home-link" to="/created">
             <q-icon name="explore" size="16px" aria-hidden="true" /> {{ translate('home.links.browse') }}
           </router-link>
+          <router-link v-if="!signedIn" class="home-link" to="/start">
+            <q-icon name="school" size="16px" aria-hidden="true" /> Start here
+          </router-link>
           <router-link class="home-link" to="/blogs">
             <q-icon name="rss_feed" size="16px" aria-hidden="true" /> {{ translate('home.links.blogs') }}
           </router-link>

@@ -9,9 +9,9 @@
           </div>
           <h1 class="market-head__title">Hive markets</h1>
           <p class="market-intro">
-            Follow HIVE on external exchanges, check where HBD trades against its
-            dollar peg, and estimate a HIVE ↔ HBD conversion before you use the
-            internal market or your wallet.
+            Track HIVE prices, see how closely HBD holds its $1 target, and estimate
+            a HIVE ↔ HBD conversion before you trade on the internal market or use
+            your wallet.
           </p>
         </div>
         <div class="market-actions">

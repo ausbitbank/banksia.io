@@ -4,8 +4,9 @@
       <header class="proposals-header">
         <h1 class="page-title">Decentralized Hive Fund</h1>
         <p class="page-intro">
-          Browse proposals funded by the Hive DAO. Daily pay is streamed from
-          <router-link to="/@hive.fund">@hive.fund</router-link> while a proposal is above the return proposal and inside its payment window.
+          Hive's shared community fund, decided by stakeholder votes. Each proposal
+          asks for daily HBD; proposals above the “return proposal” line are paid
+          from <router-link to="/@hive.fund">@hive.fund</router-link>.
         </p>
       </header>
 

@@ -183,8 +183,8 @@
         <div class="account-menu--guest">
           <div class="account-menu__head account-menu__head--guest">
             <div class="account-menu__ident">
-              <span class="account-menu__name">Log in to Hive</span>
-              <span class="account-menu__meta">Use Keychain, SmartLock or HiveAuth</span>
+              <span class="account-menu__name">Sign in to Hive</span>
+              <span class="account-menu__meta">Choose how you sign in — keys stay yours</span>
             </div>
           </div>
           <div v-if="savedAccounts.length || smartlockLoading" class="account-menu__saved-list">
@@ -224,11 +224,16 @@
             :initial-username="username"
             :smartlock-timeout="smartlockTimeout"
             :switch-hint="switchHint"
+            :keychain-busy="keychainBusy"
             @login="onLoginRequest"
             @imported="onSmartlockImported"
           />
           <div class="account-menu__rule" role="presentation" />
           <nav class="account-menu account-menu__guest-footer" aria-label="Join Hive">
+            <q-item clickable to="/start" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
+              <q-item-section avatar><q-icon name="school" aria-hidden="true" /></q-item-section>
+              <q-item-section>New to Hive? Start here</q-item-section>
+            </q-item>
             <q-item clickable to="/join" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
               <q-item-section avatar><q-icon name="person_add" aria-hidden="true" /></q-item-section>
               <q-item-section>Join Hive</q-item-section>
@@ -243,6 +248,7 @@
           :initial-username="username"
           :smartlock-timeout="smartlockTimeout"
           :switch-hint="switchHint"
+          :keychain-busy="keychainBusy"
           @login="onLoginRequest"
           @imported="onSmartlockImported"
           @cancel="cancelAddAccount"
@@ -848,6 +854,7 @@ export default {
       hiveauthDialog: false,
       hiveauthAccount: '',
       hiveauthBusy: false,
+      keychainBusy: false,
       hiveauthError: '',
       hiveauthQr: '',
       hiveauthQrError: '',
@@ -979,7 +986,7 @@ export default {
         { title: 'Profile', icon: 'perm_identity', to: this.getAccountLink(user) },
         { title: 'Memberships', icon: 'workspace_premium', to: '/subscriptions?account=' + user },
         { title: 'Wallet', icon: 'account_balance', to: this.getWalletLink(user) },
-        { title: 'Market', icon: 'store', to: '/market' },
+        { title: 'Internal market', icon: 'store', to: '/market' },
         { title: 'Recovery check', icon: 'health_and_safety', to: '/recovery', badge: recoveryBadge, badgeLabel: this.recoveryRequestActive ? this.recoveryRequestLabel : '' }
       ]
     },
@@ -1359,6 +1366,14 @@ export default {
           position: 'top',
           timeout: 2500
         })
+      } else if (!switching && !silent) {
+        this.$q.notify({
+          message: 'Signed in as @' + account,
+          caption: this.loginTypeLabel,
+          icon: 'login',
+          position: 'top',
+          timeout: 2500
+        })
       }
     },
     routeToAccount (previous, next) {
@@ -1372,7 +1387,8 @@ export default {
     },
     async checkLoginKeychain (user) {
       const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
-      if (!account) return
+      if (!account || this.keychainBusy) return
+      this.keychainBusy = true
       // The extension injects into the page asynchronously. Without this short
       // wait, the first click after opening the menu can race the injection and
       // be dropped, forcing the reader to click the same account again.
@@ -1389,6 +1405,8 @@ export default {
         console.error('Hive Keychain login failed', error)
         this.$q.notify({ type: 'negative', message: 'Hive Keychain login failed. Try again.', position: 'top' })
         return
+      } finally {
+        this.keychainBusy = false
       }
       const { success, msg, cancel, notInstalled, notActive } = result
       if (success) {

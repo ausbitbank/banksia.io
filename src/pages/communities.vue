@@ -27,7 +27,7 @@
         </div>
         <div class="communities-head__actions">
           <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="loading" @click="load({ force: true })" />
-          <q-btn v-if="isSelf" outline no-caps color="primary" icon="rss_feed" label="My full feed" to="/created/my" />
+          <q-btn v-if="isSelf" outline no-caps color="primary" icon="rss_feed" label="My full feed" :to="'/@' + username + '/feed'" />
           <q-btn v-if="isSelf" unelevated no-caps color="primary" icon="add" label="Create community" to="/communities/create" />
           <q-btn outline no-caps color="primary" icon="travel_explore" label="Discover communities" to="/communities" />
         </div>

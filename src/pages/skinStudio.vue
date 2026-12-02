@@ -474,13 +474,13 @@
                       <img :src="previewImage" alt="" />
                     </div>
                     <span class="studio-mock__caption">Post image · {{ imageLabel }}</span>
-                    <a class="studio-mock__link" href="#" @click.prevent>Read the post →</a>
+                    <span class="studio-mock__link studio-mock__link--static">Read the post →</span>
                   </article>
                   <article class="studio-mock__card account-card">
                     <div class="studio-mock__eyebrow">About</div>
                     <p>This is how your bio and links can feel. The layout stays the same; only the language changes.</p>
                     <div class="studio-mock__actions">
-                      <q-btn unelevated no-caps color="primary" label="Follow" class="studio-mock__button" @click.prevent />
+                      <span class="studio-mock__button studio-mock__button--static">Follow</span>
                       <span class="skin-badge-chip studio-mock__chip">Hive</span>
                     </div>
                     <hr class="studio-mock__divider" />
@@ -1174,6 +1174,21 @@
   font-size: var(--fs-2xs);
   font-weight: 700;
   text-decoration: none;
+}
+
+.studio-mock__link--static {
+  cursor: default;
+}
+
+.studio-mock__button--static {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--skin-primary, var(--c-primary));
+  color: var(--skin-on-primary, var(--c-on-primary));
+  font-size: var(--fs-2xs);
+  font-weight: 700;
 }
 
 .studio-mock__image {

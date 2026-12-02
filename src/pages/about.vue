@@ -7,6 +7,7 @@
         intro="A fast, local-first explorer, wallet and creator toolkit for the Hive blockchain — and the story behind the name."
       >
         <template #actions>
+          <q-btn no-caps color="primary" icon="school" label="New to Hive?" to="/start" />
           <q-btn no-caps outline color="primary" icon="explore" label="Explore Hive" to="/created" />
           <q-btn
             no-caps
@@ -43,10 +44,11 @@
         <h2 id="about-what" class="about-title">What Banksia is</h2>
         <div class="about-pitch">
           <p>
-            Banksia is a fast, local-first explorer, wallet and creator toolkit for the Hive
-            blockchain. It brings blocks, transactions, accounts, authorities, posts, communities,
-            governance, markets and layer-2 data into one interface, reading directly from public
-            Hive JSON-RPC, bridge/Hivemind, Hive-Engine, Magi and v4v.app APIs.
+            Banksia is a fast explorer, wallet and publishing tool for Hive, a social
+            blockchain. It brings accounts, posts, communities, voting, markets,
+            wallets and Lightning together in one place. Under the hood it reads
+            directly from public Hive APIs, so there is no company database between
+            you and the chain.
           </p>
           <p>
             Most of Banksia works without an account. There is no site-wide ban list, no

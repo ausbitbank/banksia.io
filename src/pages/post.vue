@@ -5,8 +5,14 @@
         <q-card flat bordered class="post-state-card">
           <q-icon name="error_outline" size="2.2em" color="orange" aria-hidden="true" />
           <h1 class="post-state-card__title">Post not available</h1>
-          <p class="post-state-card__text">{{ error.name }}: {{ error.message }}</p>
-          <p v-if="error.data" class="post-state-card__text">{{ error.data }}</p>
+          <p class="post-state-card__text">
+            This post may have been deleted, moved to a different link, or the address may be mistyped.
+          </p>
+          <details v-if="error.name || error.message || error.data" class="post-state-card__details">
+            <summary>Technical details</summary>
+            <p v-if="error.name || error.message" class="post-state-card__text">{{ error.name }}: {{ error.message }}</p>
+            <p v-if="typeof error.data === 'string'" class="post-state-card__text">{{ error.data }}</p>
+          </details>
           <q-btn
             v-if="error.cause && error.cause.code === -31999 && typeof error.cause.data === 'string' && error.cause.data.startsWith('Post ')"
             class="q-mb-md"
@@ -992,6 +998,27 @@
   margin: 0;
   color: var(--c-text-muted);
   overflow-wrap: anywhere;
+}
+
+.post-state-card__details {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  text-align: left;
+}
+
+.post-state-card__details summary {
+  cursor: pointer;
+  color: var(--c-text-muted);
+}
+
+.post-state-card__details p {
+  margin: 0.3rem 0 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 5%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-2xs);
 }
 
 .post-error {
