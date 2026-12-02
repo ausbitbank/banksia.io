@@ -10,8 +10,10 @@ import {
 } from '../../src/services/blockedLinks'
 
 describe('blocked phishing links', () => {
-  it('ships the active campaign domain by default', () => {
-    expect(BLOCKED_LINK_DOMAINS).toContain('claim-hive.blog')
+  it('ships the active campaign domains by default', () => {
+    expect(BLOCKED_LINK_DOMAINS).toEqual(
+      expect.arrayContaining(['claim-hive.blog', 'get-hive.blog'])
+    )
   })
 
   it('normalizes configured domains without scheme, wildcard, path, port or trailing dot', () => {
@@ -25,18 +27,24 @@ describe('blocked phishing links', () => {
   })
 
   it('matches the apex and every rotating subdomain, but not lookalikes', () => {
-    for (const host of [
-      'claim-hive.blog',
-      'login.claim-hive.blog',
-      'wallet.login.claim-hive.blog',
-      'CLAIM-HIVE.BLOG'
+    for (const [host, domain] of [
+      ['claim-hive.blog', 'claim-hive.blog'],
+      ['login.claim-hive.blog', 'claim-hive.blog'],
+      ['wallet.login.claim-hive.blog', 'claim-hive.blog'],
+      ['CLAIM-HIVE.BLOG', 'claim-hive.blog'],
+      ['get-hive.blog', 'get-hive.blog'],
+      ['login.get-hive.blog', 'get-hive.blog'],
+      ['wallet.login.get-hive.blog', 'get-hive.blog']
     ]) {
-      expect(isBlockedHostname(host)).toBe('claim-hive.blog')
+      expect(isBlockedHostname(host)).toBe(domain)
     }
     for (const host of [
       'notclaim-hive.blog',
       'claim-hive.blogger.com',
       'claim-hive.example.com',
+      'notget-hive.blog',
+      'get-hive.blogger.com',
+      'get-hive.example.com',
       'example.com'
     ]) {
       expect(isBlockedHostname(host)).toBe('')
@@ -50,17 +58,21 @@ describe('blocked phishing links', () => {
       'Visit wallet.claim-hive.blog now',
       'https://claim-hive[.]blog/claim',
       'https://claim-hive&#46;blog/claim',
-      'https://claim-hive.\u200Bblog/claim'
+      'https://claim-hive.\u200Bblog/claim',
+      '[Verify your wallet](https://login.get-hive.blog/verify)',
+      'Visit get-hive[.]blog now'
     ]
     for (const body of bodies) {
       const hits = findBlockedLinks(body)
-      expect(hits[0]).toMatchObject({ domain: 'claim-hive.blog' })
+      expect(hits[0]).toMatchObject({ domain: expect.stringMatching(/^(?:claim|get)-hive\.blog$/) })
     }
   })
 
   it('keeps the matched subdomain for the moderation notice', () => {
     expect(findBlockedLinks('https://wallet.login.claim-hive.blog/claim')[0])
       .toMatchObject({ domain: 'claim-hive.blog', host: 'wallet.login.claim-hive.blog' })
+    expect(findBlockedLinks('https://wallet.login.get-hive.blog/claim')[0])
+      .toMatchObject({ domain: 'get-hive.blog', host: 'wallet.login.get-hive.blog' })
   })
 
   it('ignores empty text and explicitly empty domain lists', () => {
@@ -77,6 +89,7 @@ describe('blocked phishing links', () => {
 
   it('resolves absolute, protocol-relative and relative link targets', () => {
     expect(blockedDomainForUrl('https://login.claim-hive.blog/verify')).toBe('claim-hive.blog')
+    expect(blockedDomainForUrl('https://get-hive.blog/verify')).toBe('get-hive.blog')
     expect(blockedDomainForUrl('//claim-hive.blog/verify')).toBe('claim-hive.blog')
     expect(blockedDomainForUrl('claim-hive.blog/verify')).toBe('claim-hive.blog')
     expect(blockedDomainForUrl('https://example.com/verify')).toBe('')

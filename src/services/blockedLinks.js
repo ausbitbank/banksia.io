@@ -1,19 +1,20 @@
 // Site-level phishing link block.
 //
-// The active campaign rotates subdomains under a stable registered domain, so
-// matching is suffix-based: `claim-hive.blog` and every `*.claim-hive.blog`.
+// The active campaigns rotate subdomains under a stable registered domain, so
+// matching is suffix-based: each listed domain and every `*.<domain>`.
 // This module is pure and read-only; the list is deliberately short and visible
 // in the moderation settings page. It is applied as part of the existing
 // phishing safety floor, so a viewer can still override an individual item.
 
 export const BLOCKED_LINK_DOMAINS = Object.freeze([
-  'claim-hive.blog'
+  'claim-hive.blog',
+  'get-hive.blog'
 ])
 
 export const BLOCKED_LINK_SOURCE = Object.freeze({
   id: 'active-phishing-links',
   title: 'Active phishing link block',
-  asOf: '2026-11-30',
+  asOf: '2026-12-02',
   caution: 'Narrow list of domains used by active phishing campaigns.'
 })
 

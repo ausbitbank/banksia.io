@@ -406,6 +406,21 @@ describe('decideContent', () => {
     }
   })
 
+  it('collapses a comment that references the newer campaign domain', () => {
+    const decision = decide({
+      surface: 'comment',
+      post: {
+        author_reputation: 60,
+        stats: {},
+        body: '[Verify your wallet](https://wallet.login.get-hive.blog/verify)'
+      }
+    })
+    expect(decision.display).toBe('collapse')
+    expect(decision.primary.layer).toBe(CONTENT_LAYER.BLOCKED_LINK)
+    expect(decision.primary.evidence.domains).toEqual(['get-hive.blog'])
+    expect(decision.primary.evidence.hosts).toEqual(['wallet.login.get-hive.blog'])
+  })
+
   it('labels a blocked phishing link on a deliberate post visit instead of removing it', () => {
     const decision = decide({
       surface: 'post',

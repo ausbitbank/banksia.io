@@ -50,6 +50,15 @@ describe('blocked phishing links', () => {
     expect(anchor.className).toContain('markdown-blocked-link')
   })
 
+  it('defangs the newer campaign domain too', async () => {
+    const wrapper = await renderText('[Verify your wallet](https://login.get-hive.blog/verify)')
+    const anchor = wrapper.element.querySelector('a[data-blocked-link]')
+    expect(anchor).toBeTruthy()
+    expect(anchor.getAttribute('data-blocked-link')).toBe('get-hive.blog')
+    expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.className).toContain('markdown-blocked-link')
+  })
+
   it('leaves ordinary links clickable', async () => {
     const wrapper = await renderText('[Verify](https://example.com/verify)')
     const anchor = wrapper.element.querySelector('a')
