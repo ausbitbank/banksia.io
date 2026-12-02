@@ -116,8 +116,30 @@ resizable because the renderer does not proxy that host.
 
 ## Deployment
 
-Pending. Fill in the live build id, backups and rollback command after
-`./scripts/deploy.sh`.
+- Main work: `4a9013d` (`perf(blog): resize blog images and prioritise the
+  reading LCP`), then `b7f115d` (feature/list card sizing and the unsafe-src
+  guard) and `8178ddf` (wide-card `sizes` for owner layouts); all pushed to
+  `origin/master`.
+- Deployed build: **`20261202T092212Z-8178ddf14beb`** at
+  <https://banksia.io> and on the blog hosts.
+- Deploy backups:
+  `hurgenburgen:~/banksia-backups/banksia.io-20261202T084538Z.tar.gz`,
+  `banksia.io-20261202T091006Z.tar.gz` and
+  `banksia.io-20261202T092154Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T092154Z.tar.gz`.
+- Live smoke on `ausbitbank.banksia.io`:
+  - `/version.json` matches the pushed commit.
+  - Blog home and post return 200 with one `h1`, no horizontal overflow and no
+    console/page errors.
+  - Home hero uses `1280x0` at 1440px and `640x0` at 390px, eager with
+    `fetchpriority="high"`; the logo is `96x0`; card images use the responsive
+    proxy variants (800px selected for the wide live card, 480px on mobile).
+  - The post lead body image is `loading="eager" fetchpriority="high"` with its
+    existing `srcset`/`sizes`.
+  - Blog home is axe-clean at 1440px and 390px. The post reports one
+    owner-CSS contrast violation on the owner-styled “Read on Banksia” button
+    (see Remaining); the app's default theme is clean.
 
 ## Remaining
 
