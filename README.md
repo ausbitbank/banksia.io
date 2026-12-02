@@ -512,6 +512,11 @@ notice fire for normal deploys rather than only when `sw.js` is edited. The
 notice is non-modal, appears once per waiting worker, and applies the update
 automatically when the tab is backgrounded.
 
+The running commit is baked into the bundle at build time, and `/about#build`
+plus the footer build stamp compare it with `/version.json` to show whether the
+tab is current, when it loaded, and when the origin last deployed. The footer
+stamp links straight to that panel.
+
 ### Host provisioning
 
 The `banksia.io` cutover is complete; the steps below are only needed when

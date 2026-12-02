@@ -8,20 +8,12 @@
 //
 // Usage: node scripts/stamp-build.mjs [dist-directory]
 
-import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gitShortSha } from './build-commit.mjs'
 
 export const BUILD_ID_PLACEHOLDER = '__HIVE_BUILD_ID__'
-
-function gitShortSha () {
-  try {
-    return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim()
-  } catch {
-    return 'unknown'
-  }
-}
 
 export function makeBuildId (now = new Date(), sha = gitShortSha()) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')

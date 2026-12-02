@@ -29,7 +29,8 @@ export default [
         ...globals.browser,
         ...globals.node,
         ga: 'readonly',
-        __statics: 'readonly'
+        __statics: 'readonly',
+        __HIVE_BUILD_COMMIT__: 'readonly'
       }
     },
     rules: {

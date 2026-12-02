@@ -173,6 +173,23 @@ test.describe('navigation and quick wins', () => {
     await expect(page.locator('.block-page')).toBeVisible()
   })
 
+  test('about page exposes the running build and deployed version', async ({ page }) => {
+    const response = await page.request.get('/version.json')
+    expect(response.ok()).toBe(true)
+    const version = await response.json()
+    const commit = version.id.split('-').pop()
+
+    await page.goto('/about')
+    await waitForApp(page)
+
+    const build = page.locator('#build')
+    await expect(build).toBeVisible()
+    await expect(build).toContainText('This build')
+    await expect(build).toContainText(commit)
+    await expect(build.locator('.about-build__value--current')).toBeVisible()
+    await expect(page.locator('.build-stamp')).toContainText(commit)
+  })
+
   test('keyboard shortcuts open help and navigate with g sequences', async ({ page }) => {
     await page.goto('/')
     await waitForApp(page)

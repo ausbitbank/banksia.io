@@ -192,6 +192,54 @@
         </div>
       </section>
 
+      <section id="build" class="about-section about-build" aria-labelledby="about-build">
+        <h2 id="about-build" class="about-title">This build</h2>
+        <p class="about-build__intro">
+          Which build this tab is running, when it started, and what the origin is currently serving.
+        </p>
+        <div class="about-build__grid">
+          <div class="about-build__stat">
+            <span class="about-build__label">Status</span>
+            <strong class="about-build__value" :class="'about-build__value--' + tone">
+              <span class="about-build__dot" aria-hidden="true"></span>{{ statusLabel }}
+            </strong>
+            <span class="about-build__note">{{ statusNote }}</span>
+          </div>
+          <div class="about-build__stat">
+            <span class="about-build__label">This tab</span>
+            <strong class="about-build__value"><code>{{ runningLabel }}</code></strong>
+            <span class="about-build__note">loaded {{ runningAge }} · {{ runningLoadedAt }}</span>
+          </div>
+          <div class="about-build__stat">
+            <span class="about-build__label">Latest deploy</span>
+            <strong class="about-build__value"><code>{{ deployedLabel }}</code></strong>
+            <span class="about-build__note">{{ deployedAge }} · checked {{ checkedAge }}</span>
+          </div>
+        </div>
+        <p v-if="buildInfo.deployedId" class="about-build__id">
+          Build ID <code>{{ buildInfo.deployedId }}</code>
+        </p>
+        <div class="about-links">
+          <q-btn
+            no-caps
+            outline
+            color="primary"
+            icon="refresh"
+            label="Check for updates"
+            :loading="buildInfo.checking"
+            @click="checkForUpdates"
+          />
+          <q-btn
+            v-if="status === 'stale'"
+            no-caps
+            color="primary"
+            icon="system_update"
+            label="Reload now"
+            @click="reloadBuild"
+          />
+        </div>
+      </section>
+
       <section class="about-section about-source" aria-labelledby="about-source">
         <h2 id="about-source" class="about-title">Source and license</h2>
         <p class="about-source__copy">
@@ -238,15 +286,91 @@
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
 import { BRAND } from 'src/config/brand'
+import { formatDate, formatRelativeTime } from 'src/i18n'
+import {
+  DEV_BUILD_COMMIT,
+  buildInfo,
+  checkForUpdates,
+  ensureBuildInfo,
+  runningBuild
+} from 'src/services/buildInfo'
+import { applyUpdateNow, updateNotice } from 'src/services/updateNotice'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {
   name: 'AboutPage',
   components: { PageHeader },
   data () {
-    return { brand: BRAND }
+    return {
+      brand: BRAND,
+      buildInfo,
+      now: Date.now(),
+      timer: null
+    }
+  },
+  computed: {
+    status () {
+      if (updateNotice.applying) return 'applying'
+      if (updateNotice.visible) return 'stale'
+      return buildInfo.status
+    },
+    tone () {
+      if (this.status === 'current') return 'current'
+      if (this.status === 'stale' || this.status === 'applying') return 'pending'
+      return 'unknown'
+    },
+    statusLabel () {
+      switch (this.status) {
+        case 'applying': return 'Applying update…'
+        case 'stale': return 'Update available'
+        case 'current': return 'Up to date'
+        case 'dev': return 'Development build'
+        case 'error': return 'Build check unavailable'
+        case 'unknown': return 'Status unknown'
+        default: return 'Checking…'
+      }
+    },
+    statusNote () {
+      switch (this.status) {
+        case 'applying': return 'Banksia is switching to the new build.'
+        case 'stale':
+          if (updateNotice.visible) return 'The new build is downloaded and waiting for a reload.'
+          return 'The origin has a newer build. Reload to apply it.'
+        case 'current': return 'This tab is running the latest deployed build.'
+        case 'dev': return 'The dev server does not publish /version.json.'
+        case 'error': return buildInfo.error
+          ? `Could not read /version.json (${buildInfo.error}).`
+          : 'Could not read /version.json.'
+        default: return 'Reading the deployed build from /version.json.'
+      }
+    },
+    runningLabel () {
+      return runningBuild.commit === DEV_BUILD_COMMIT ? 'development' : runningBuild.commit
+    },
+    runningAge () {
+      return formatRelativeTime(runningBuild.loadedAt, { now: this.now })
+    },
+    runningLoadedAt () {
+      return formatDate(runningBuild.loadedAt, { dateStyle: 'medium', timeStyle: 'short' })
+    },
+    deployedLabel () {
+      return buildInfo.deployedCommit || '—'
+    },
+    deployedAge () {
+      if (!buildInfo.deployedAt) return 'not published'
+      return formatRelativeTime(buildInfo.deployedAt, { now: this.now })
+    },
+    checkedAge () {
+      if (!buildInfo.checkedAt) return 'never'
+      return formatRelativeTime(buildInfo.checkedAt, { now: this.now })
+    }
   },
   mounted () {
+    ensureBuildInfo().catch(() => {})
+    this.timer = setInterval(() => {
+      this.now = Date.now()
+    }, 30 * 1000)
+
     setPageMeta({
       title: 'About Banksia — a Hive explorer, wallet and creator toolkit',
       description: 'The story behind Banksia: a fast, local-first Hive explorer, wallet and creator toolkit. Why the app is named for the Australian banksia, what the mark means, the design principles and where the source lives.',
@@ -270,6 +394,15 @@ export default {
         }
       }
     })
+  },
+  beforeUnmount () {
+    clearInterval(this.timer)
+  },
+  methods: {
+    checkForUpdates,
+    reloadBuild () {
+      applyUpdateNow()
+    }
   }
 }
 </script>
@@ -448,6 +581,93 @@ export default {
 
 .about-card__copy a {
   color: var(--c-primary);
+}
+
+.about-build {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.about-build__intro {
+  max-width: 760px;
+  margin: 0 0 var(--space-3);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.about-build__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--space-3);
+}
+
+.about-build__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-card);
+}
+
+.about-build__label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.about-build__value {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--c-text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.about-build__value code,
+.about-build__id code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-build__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-text-faint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.about-build__value--current .about-build__dot {
+  background: var(--c-positive);
+}
+
+.about-build__value--pending .about-build__dot {
+  background: var(--c-warning);
+}
+
+.about-build__note {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.about-build__id {
+  margin: var(--space-3) 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  word-break: break-all;
+}
+
+.about-build__id code {
+  color: var(--c-text-subtle);
 }
 
 .about-source {

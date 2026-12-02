@@ -195,6 +195,8 @@
           <a href="https://hive.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.poweredBy') }}</a>
           <span aria-hidden="true">·</span>
           <a href="https://github.com/ausbitbank/banksia.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.source') }}</a>
+          <span aria-hidden="true">·</span>
+          <build-stamp />
         </div>
       </footer>
     </q-page-container>
@@ -543,6 +545,7 @@ import EssentialLink from 'components/EssentialLink.vue'
 import userLogin from 'components/userLogin.vue'
 import CommandPalette from 'components/CommandPalette.vue'
 import BackToTop from 'components/ui/BackToTop.vue'
+import BuildStamp from 'components/ui/BuildStamp.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import RecoveryModeBanner from 'components/ui/RecoveryModeBanner.vue'
@@ -570,6 +573,7 @@ export default {
     PostPeek,
     AccountWelcome,
     BackToTop,
+    BuildStamp,
     ErrorBoundary,
     KeyboardShortcuts,
     RecoveryModeBanner

@@ -3,6 +3,7 @@
 import { defineConfig } from '#q-app'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { gitShortSha } from './scripts/build-commit.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const src = (...parts) => resolve(root, 'src', ...parts)
@@ -19,6 +20,11 @@ export default defineConfig(() => ({
     vueRouterMode: 'history',
     // Source maps are only generated for explicit bundle analysis builds.
     sourcemap: process.env.PERF_SOURCE_MAP === '1',
+    // Bake the commit into the bundle so the footer and About page can compare
+    // the running code with /version.json without guessing from asset hashes.
+    define: {
+      __HIVE_BUILD_COMMIT__: JSON.stringify(gitShortSha())
+    },
     // The app is written with the Vue Options API; Quasar disables it by default in v3.
     vueOptionsAPI: true,
     target: {

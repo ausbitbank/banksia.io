@@ -92,6 +92,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
+  // Build metadata must always come from the network: the update notice and the
+  // About build panel compare it with the running commit, so a cached copy
+  // would hide a deploy.
+  if (url.pathname === '/version.json') return
+
   event.respondWith((async () => {
     const cached = await cachedResponse(request)
     const network = fetch(request)
