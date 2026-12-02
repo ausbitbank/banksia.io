@@ -126,7 +126,8 @@ semantics.
 - Focused Playwright suite (`launch`, `onboarding`, `polish`, `core`) — 21/21.
 - Full functional Chromium suite — **224/224** passing after the test fix
   (workers=2, 5.2 minutes).
-- GitHub CI E2E and accessibility — passing on the deployed commit.
+- GitHub CI on the deployed commit — lint, unit tests, build, full E2E,
+  accessibility and performance budgets all passing.
 - Performance budgets — passing after moving the eager inline-settings CSS into
   the lazy settings page and giving the launch chrome a small guardrail
   headroom: global CSS 56 → 57 KB and Home JS 380 → 385 KB.
@@ -148,4 +149,4 @@ semantics.
 - Deployed to `banksia.io` and `hive.ausbit.dev`. Live smoke: `/start`,
   `/settings`, `/wallet`, `/privacy`, `/terms` return 200; `/login` and the other
   aliases return 301; the sign-in methods stay clickable; axe is clean on the
-  new pages. Build `20261202T222054Z-efd1cb5` was the last recorded deploy.
+  new pages. Build `20261202T225308Z-6fe2da1` was the last recorded deploy.
