@@ -88,4 +88,14 @@ blocked.
 
 ## Deployment
 
-Pending. Fill in the live build id, backup and rollback command after deploy.
+- Committed as `3bba029` (`feat(blog): resize direct body images and warn on
+  low-contrast CSS`) and pushed to `origin/master`.
+- Live build: **`20261202T121548Z-3bba029df30e`**.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261202T121529Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T121529Z.tar.gz`.
+- Live smoke: the `ausbitbank` blog settings page shows the new warning at
+  1440 and 390 with five variable/image pairs flagged for manual review, one
+  `h1`, no overflow, no console errors and axe clean. The `banksia-demo`
+  portfolio lightbox requests the `1600x0` proxy copy, renders at 1200×858 and
+  is axe clean.

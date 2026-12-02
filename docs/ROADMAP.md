@@ -411,8 +411,7 @@ principles that constrain it. Delivered work and its verification records live i
   original fallback; the portfolio lightbox uses the shared responsive image;
   and the blog settings editor warns when owner CSS sets text/background pairs
   below WCAG AA, including a manual-check note for variable/image/gradient
-  pairs. Deployed on 2026-12-02; see the record for the live build, backup and
-  rollback. See
+  pairs. Deployed on 2026-12-02 at `20261202T121548Z-3bba029df30e`. See
   [`docs/workstreams/W170-blog-media-css-guardrails.md`](workstreams/W170-blog-media-css-guardrails.md).
 - The next free workstream number is **W173**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
