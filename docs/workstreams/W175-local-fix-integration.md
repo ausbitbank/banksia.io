@@ -48,3 +48,4 @@ No signing, authority, payment or moderation-policy decision changed.
 - Full functional Playwright suite — 218/219 passing; the single
   `themes.spec.js` failure was a live Hive API response returning HTML and
   passed on an isolated re-run.
+- Deployed on 2026-12-02 at `20261202T131025Z-32c035e233e9`.
