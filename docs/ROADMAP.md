@@ -418,7 +418,7 @@ principles that constrain it. Delivered work and its verification records live i
   **Interface language** choice in Settings, English fallback and `lang="es"` on
   the translated regions. Dashboard labels, posts and the rest of the app stay
   in their own language; RTL, pluralisation and locale-aware metadata remain
-  follow-up. See
+  follow-up. Deployed on 2026-12-02 at `20261202T123451Z-b7b35a5a7c42`. See
   [`docs/workstreams/W171-i18n-spike.md`](workstreams/W171-i18n-spike.md).
 - The next free workstream number is **W173**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in

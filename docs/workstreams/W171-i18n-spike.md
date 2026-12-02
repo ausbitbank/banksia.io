@@ -68,4 +68,18 @@ creating a large mixed-language surface.
 
 ## Deployment
 
-Pending. Fill in the live build id, backup and rollback command after deploy.
+- Committed as `b7b35a5` (`feat(i18n): add a scoped English/Spanish home
+  onboarding preview`) and pushed to `origin/master`.
+- Live build: **`20261202T123451Z-b7b35a5a7c42`**.
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261202T123431Z.tar.gz`.
+- Rollback:
+  `./scripts/rollback.sh ~/banksia-backups/banksia.io-20261202T123431Z.tar.gz`.
+- Live smoke: with Spanish selected, the home renders **Hive de un vistazo**,
+  **¿Nuevo en Hive?**, **Explorar publicaciones** and **Crear una cuenta
+  gratis**, the callout carries `lang="es"`, there is one `h1`, no overflow and
+  no console errors; axe is clean at 1440 and 390. Switching to English in
+  Settings updates the home immediately and survives a reload with
+  `banksia_locale=en`.
+- A first 1440px smoke hit a transient tag-ignore contrast warning on live
+  post tags; an immediate rerun and the release-gate home axe check were clean,
+  so no code change was made for that content-dependent result.
