@@ -312,6 +312,17 @@ export function fetchAccountHistory (account, {
   ).then(rows => (Array.isArray(rows) ? rows : []))
 }
 
+// Hive's operation filter is two uint64 values. JavaScript numbers lose
+// precision above 2^53, and a rounded mask silently drops low-numbered
+// operations such as `comment` while keeping high-numbered rewards. Keep the
+// decimal string exactly as the node expects it.
+function historyMask (value) {
+  if (value === null || value === undefined || value === '') return null
+  const text = String(value).trim()
+  if (!/^\d+$/.test(text) || /^0+$/.test(text)) return null
+  return text
+}
+
 /**
  * One page of account history restricted to an operation bitmask.
  *
@@ -328,12 +339,14 @@ export function fetchAccountHistoryFiltered (account, {
   const name = String(account || '').trim().replace(/^@/, '').toLowerCase()
   if (!name) return Promise.resolve([])
   const count = Math.max(1, Math.min(1000, Number(limit) || 1000))
-  const lowMask = Number(low) || 0
-  const highMask = Number(high) || 0
+  const lowMask = historyMask(low)
+  const highMask = historyMask(high)
+  const read = lowMask || highMask
+    ? () => apiGetAccountHistoryFiltered(name, from, count, lowMask, highMask)
+    : () => apiGetAccountHistory(name, from, count)
   return loadCached(
-    'history-filter:' + name + ':' + from + ':' + count + ':' + lowMask + ':' + highMask,
-    () => apiGetAccountHistoryFiltered(name, from, count, lowMask, highMask)
-      .catch(() => apiGetAccountHistory(name, from, count)),
+    'history-filter:' + name + ':' + from + ':' + count + ':' + (lowMask || '0') + ':' + (highMask || '0'),
+    () => read().catch(() => apiGetAccountHistory(name, from, count)),
     { ttl: CACHE_TTL.accountHistory, force }
   ).then(rows => (Array.isArray(rows) ? rows : []))
 }

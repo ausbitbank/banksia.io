@@ -67,6 +67,18 @@ describe('chain data cache', () => {
     expect(apiGetAccounts).toHaveBeenCalledTimes(3)
   })
 
+  it('keeps uint64 operation filters exact instead of rounding them', async () => {
+    apiGetAccountHistoryFiltered.mockResolvedValue([])
+    const data = await chainData()
+    const low = '9302185030334021642'
+
+    await data.fetchAccountHistoryFiltered('alice', { low, high: 0 })
+
+    expect(apiGetAccountHistoryFiltered).toHaveBeenCalledWith(
+      'alice', -1, 1000, low, null
+    )
+  })
+
   it('treats an unknown-tag bridge rejection as an empty post search', async () => {
     const error = new Error('Assert Exception')
     error.cause = { data: { message: 'Assert Exception', extension: { assertion_expression: 'Tag nope does not exist' } } }
