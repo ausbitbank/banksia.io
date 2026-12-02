@@ -5,6 +5,8 @@
 // This module is pure and read-only; the list is deliberately short and visible
 // in the moderation settings page. It is applied as part of the existing
 // phishing safety floor, so a viewer can still override an individual item.
+// It also exposes the hive.blog impersonation check used to defang a link whose
+// text claims hive.blog while the destination is another host.
 
 export const BLOCKED_LINK_DOMAINS = Object.freeze([
   'claim-hive.blog',
@@ -23,7 +25,22 @@ const MAX_HITS = 8
 const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
 const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g
 const DOT_OBFUSCATION = /(?:\s*\[\s*\.\s*\]\s*|\s*\(\s*\.\s*\)\s*|\s*\{\s*\.\s*\}\s*)/g
+// URL parsers treat these as a full stop (`hive。blog`, `hive｡blog`).
+const DOT_VARIANTS = /[\u3002\uFF0E\uFF61]/g
+const PERCENT_RUN = /(?:%[0-9a-f]{2})+/gi
+const HIVE_BLOG_CLAIM = /(?:^|[^a-z0-9-])hive\.blog(?![a-z0-9-])/i
 const patternCache = new Map()
+
+function decodePercentRun (run) {
+  try {
+    return decodeURIComponent(run)
+  } catch {
+    return run.replace(/%([0-9a-f]{2})/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16)
+      return Number.isInteger(code) ? String.fromCharCode(code) : ''
+    })
+  }
+}
 
 function decodeCodepoint (value, radix) {
   const code = Number.parseInt(value, radix)
@@ -37,8 +54,9 @@ function decodeCodepoint (value, radix) {
 
 /**
  * Make lightly obfuscated references scannable. This is only used for matching,
- * never for display. HTML entities, zero-width characters and bracketed dots
- * (`claim-hive[.]blog`) all normalise back to the plain domain.
+ * never for display. HTML entities, percent-encoding, full-width characters,
+ * zero-width characters and bracketed dots (`claim-hive[.]blog`) all normalise
+ * back to the plain domain.
  */
 export function decodeObfuscatedText (value) {
   return String(value ?? '')
@@ -48,6 +66,9 @@ export function decodeObfuscatedText (value) {
     .replace(/&(?:period|dot|fullstop);/gi, '.')
     .replace(/&colon;/gi, ':')
     .replace(/&sol;/gi, '/')
+    .replace(PERCENT_RUN, decodePercentRun)
+    .normalize('NFKC')
+    .replace(DOT_VARIANTS, '.')
     .replace(ZERO_WIDTH, '')
     .replace(DOT_OBFUSCATION, '.')
     .replace(/\s*\.\s*/g, '.')
@@ -141,4 +162,30 @@ export function blockedDomainForUrl (value, domains = BLOCKED_LINK_DOMAINS) {
   }
   const hit = findBlockedLinks(raw, domains)[0]
   return hit ? hit.domain : ''
+}
+
+/**
+ * Host a link opens when its text claims to be `hive.blog` but the destination
+ * is somewhere else (`hive.blog` text pointing at `hive.blog.evil.example`).
+ * Returns '' for honest links, internal/relative links and non-http(s) targets.
+ */
+export function hiveBlogImpersonation (href, text, base) {
+  const raw = String(href ?? '').trim()
+  if (!raw || !HIVE_BLOG_CLAIM.test(decodeObfuscatedText(text))) return ''
+
+  let url
+  let baseUrl
+  try {
+    baseUrl = new URL(base || 'https://banksia.io/')
+    url = new URL(raw, baseUrl)
+  } catch {
+    return ''
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return ''
+  // Relative links resolve to the current site; they are not impersonation.
+  if (url.origin === baseUrl.origin) return ''
+
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '')
+  if (!host || host === 'hive.blog' || host.endsWith('.hive.blog')) return ''
+  return host
 }

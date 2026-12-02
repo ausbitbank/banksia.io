@@ -12,7 +12,7 @@ import DOMPurify from 'dompurify'
 import { EMBED_HOSTS } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
-import { blockedDomainForUrl } from 'src/services/blockedLinks'
+import { blockedDomainForUrl, hiveBlogImpersonation } from 'src/services/blockedLinks'
 import {
   decodeProxiedImageUrl,
   decodeResizedImageUrl,
@@ -244,24 +244,31 @@ function installPurifyHooks () {
       node.setAttribute('decoding', 'async')
     }
     if (node.tagName === 'A') {
-      const blocked = blockedDomainForUrl(node.getAttribute('href'))
-      if (blocked) {
+      const href = node.getAttribute('href')
+      const blocked = blockedDomainForUrl(href)
+      // Text that claims hive.blog while the link opens another host is the
+      // most convincing campaign pattern and is not covered by the domain list.
+      const impersonated = blocked
+        ? ''
+        : hiveBlogImpersonation(href, node.textContent, window.location.origin)
+      const blockedHost = blocked || impersonated
+      if (blockedHost) {
         // The item is normally collapsed before render. If the viewer chooses
         // "Show anyway", keep the text but remove the clickable destination.
         node.removeAttribute('href')
         node.removeAttribute('target')
         node.removeAttribute('rel')
-        node.setAttribute('data-blocked-link', blocked)
-        node.setAttribute('title', 'Blocked phishing link: ' + blocked)
-        const label = (node.textContent || '').trim()
-        node.setAttribute('aria-label', (label ? label + ' — ' : '') + 'Blocked phishing link: ' + blocked)
+        node.setAttribute('data-blocked-link', blockedHost)
+        node.setAttribute('title', 'Blocked phishing link: ' + blockedHost)
+        const text = (node.textContent || '').trim()
+        node.setAttribute('aria-label', (text ? text + ' — ' : '') + 'Blocked phishing link: ' + blockedHost)
       }
       if (node.getAttribute('target') === '_blank') {
         node.setAttribute('rel', 'noopener noreferrer')
       }
       const classes = (node.getAttribute('class') || '').split(/\s+/).filter(Boolean)
-      const isVideo = !blocked && classes.includes('markdown-video-link')
-      if (blocked) {
+      const isVideo = !blockedHost && classes.includes('markdown-video-link')
+      if (blockedHost) {
         // Drop the video affordances so a blocked destination cannot look
         // playable; ordinary links keep their render-helper classes.
         const nextClasses = classes.filter(name => !name.startsWith('markdown-video-link'))
@@ -277,7 +284,7 @@ function installPurifyHooks () {
       // text for assistive technology. Name them from the image alt text, or
       // from the destination when the author did not provide any. Video links
       // already carry their own label.
-      if (!isVideo && !blocked && !node.textContent.trim()) {
+      if (!isVideo && !blockedHost && !node.textContent.trim()) {
         const image = node.querySelector('img')
         const alt = (image?.getAttribute('alt') || '').trim()
         if (alt) {

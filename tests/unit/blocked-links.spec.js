@@ -4,6 +4,7 @@ import {
   blockedDomainForUrl,
   decodeObfuscatedText,
   findBlockedLinks,
+  hiveBlogImpersonation,
   isBlockedHostname,
   normalizeBlockedDomain,
   normalizeBlockedDomains
@@ -59,6 +60,9 @@ describe('blocked phishing links', () => {
       'https://claim-hive[.]blog/claim',
       'https://claim-hive&#46;blog/claim',
       'https://claim-hive.\u200Bblog/claim',
+      'https://claim-hive%2Eblog/claim',
+      'https://claim-hive。blog/claim',
+      'ｈｔｔｐｓ：／／ｃｌａｉｍ－ｈｉｖｅ．ｂｌｏｇ/claim',
       '[Verify your wallet](https://login.get-hive.blog/verify)',
       'Visit get-hive[.]blog now'
     ]
@@ -81,10 +85,14 @@ describe('blocked phishing links', () => {
     expect(findBlockedLinks('https://claim-hive.blog', [])).toEqual([])
   })
 
-  it('decodes entity and bracket obfuscation for matching', () => {
+  it('decodes entity, percent, unicode and bracket obfuscation for matching', () => {
     expect(decodeObfuscatedText('claim-hive&#46;blog')).toBe('claim-hive.blog')
     expect(decodeObfuscatedText('claim-hive[.]blog')).toBe('claim-hive.blog')
     expect(decodeObfuscatedText('claim-hive.\u200Bblog')).toBe('claim-hive.blog')
+    expect(decodeObfuscatedText('claim-hive%2Eblog')).toBe('claim-hive.blog')
+    expect(decodeObfuscatedText('claim-hive%E3%80%82blog')).toBe('claim-hive.blog')
+    expect(decodeObfuscatedText('claim-hive。blog')).toBe('claim-hive.blog')
+    expect(decodeObfuscatedText('ｃｌａｉｍ－ｈｉｖｅ．ｂｌｏｇ')).toBe('claim-hive.blog')
   })
 
   it('resolves absolute, protocol-relative and relative link targets', () => {
@@ -94,5 +102,31 @@ describe('blocked phishing links', () => {
     expect(blockedDomainForUrl('claim-hive.blog/verify')).toBe('claim-hive.blog')
     expect(blockedDomainForUrl('https://example.com/verify')).toBe('')
     expect(blockedDomainForUrl('')).toBe('')
+  })
+})
+
+describe('hive.blog link impersonation', () => {
+  const base = 'https://banksia.io'
+
+  it('flags text that names hive.blog while the link opens another host', () => {
+    expect(hiveBlogImpersonation('https://hive.blog.evil.example/', 'hive.blog', base))
+      .toBe('hive.blog.evil.example')
+    expect(hiveBlogImpersonation('https://banksia.io.evil.example/', 'Visit hive.blog', base))
+      .toBe('banksia.io.evil.example')
+    expect(hiveBlogImpersonation('https://evil.example/hive.blog', 'HIVE.BLOG', base))
+      .toBe('evil.example')
+    expect(hiveBlogImpersonation('https://evil.example/x', 'hive[.]blog', base))
+      .toBe('evil.example')
+    expect(hiveBlogImpersonation('//evil.example/x', 'hive.blog', base))
+      .toBe('evil.example')
+  })
+
+  it('leaves honest, internal and non-http links alone', () => {
+    expect(hiveBlogImpersonation('https://hive.blog/@alice', 'hive.blog', base)).toBe('')
+    expect(hiveBlogImpersonation('https://www.hive.blog/@alice', 'hive.blog', base)).toBe('')
+    expect(hiveBlogImpersonation('/@alice', 'hive.blog', base)).toBe('')
+    expect(hiveBlogImpersonation('https://banksia.io/@alice', 'hive.blog', base)).toBe('')
+    expect(hiveBlogImpersonation('https://evil.example/x', 'example.com', base)).toBe('')
+    expect(hiveBlogImpersonation('mailto:hi@hive.blog', 'hive.blog', base)).toBe('')
   })
 })
