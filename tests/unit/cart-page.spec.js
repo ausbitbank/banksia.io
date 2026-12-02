@@ -23,6 +23,7 @@ function makeRouter () {
       { path: '/blogs', component: page },
       { path: '/cart', name: 'cart', component: page },
       { path: '/checkout', component: page },
+      { path: '/orders', component: page },
       { path: '/@:account', component: page }
     ]
   })
@@ -108,6 +109,30 @@ describe('CartPage stale items', () => {
 
     const checkout = wrapper.findAll('button').find(button => button.text() === 'Checkout')
     expect(checkout.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('removes every unavailable line in one action and shows the recovery state', async () => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({
+      items: [
+        { author: 'alice', permlink: 'deleted-product', quantity: 1 },
+        { author: 'alice', permlink: 'also-gone', quantity: 1 }
+      ]
+    }))
+    fetchPostContent.mockRejectedValue(new Error('not found'))
+
+    const wrapper = await mountCart()
+
+    expect(wrapper.text()).toContain('Remove the unavailable items or retry')
+    const remove = wrapper.findAll('button').find(button => button.text() === 'Remove unavailable items')
+    expect(remove).toBeTruthy()
+
+    await remove.trigger('click')
+    await flushPromises()
+
+    expect(useCartStore().items).toEqual([])
+    expect(wrapper.text()).toContain('Your cart is empty')
+    expect(wrapper.text()).toContain('your orders')
+    expect(localStorage.getItem(CART_STORAGE_KEY)).toBeNull()
   })
 
   it('repairs a stacked subscription quantity back to one', async () => {

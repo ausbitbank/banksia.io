@@ -15,6 +15,7 @@ const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/i
 const AMOUNT_RE = /^(\d+(?:\.\d+)?)\s+(HIVE|HBD)$/i
 const TRANSFER_OPS = new Set(['transfer', 'recurrent_transfer'])
 const ZERO_AMOUNT = '0.000'
+const ZERO_TXID_RE = /^0+$/
 
 /**
  * Detect the Banksia Vault extension in a HOM memo without importing the Vault
@@ -210,6 +211,7 @@ export function orderFromHistoryRow (row, account) {
     ? recurrence
     : 0
   const trxId = record.trx_id ? String(record.trx_id) : ''
+  const txid = trxId && !ZERO_TXID_RE.test(trxId) ? trxId : ''
   const id = trxId
     ? trxId + ':' + index
     : String(record.block || '') + ':' + index
@@ -226,6 +228,7 @@ export function orderFromHistoryRow (row, account) {
     currency: amount.currency,
     timestamp: String(record.timestamp || ''),
     memo: String(body.memo || ''),
+    txid,
     recurring,
     recurrenceHours,
     vault: isVaultMemo(body.memo)

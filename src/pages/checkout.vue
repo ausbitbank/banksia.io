@@ -30,21 +30,30 @@
       <div v-else-if="error" class="checkout-state" role="alert">
         <h2>Checkout unavailable</h2>
         <p>{{ error }}</p>
-        <q-btn outline no-caps color="primary" label="Try again" @click="load" />
+        <div class="checkout-state__actions">
+          <q-btn outline no-caps color="primary" label="Try again" @click="load" />
+          <q-btn flat no-caps label="Back to cart" to="/cart" />
+          <q-btn flat no-caps label="Your orders" to="/orders" />
+        </div>
       </div>
 
       <div v-else-if="!items.length" class="checkout-state">
         <h2>Nothing to check out</h2>
         <p>Add a Hive Open Market product to your cart first.</p>
-        <q-btn outline no-caps color="primary" label="Back to cart" to="/cart" />
+        <div class="checkout-state__actions">
+          <q-btn outline no-caps color="primary" label="Back to cart" to="/cart" />
+          <q-btn flat no-caps label="Browse blogs" to="/blogs" />
+          <q-btn flat no-caps label="Your orders" to="/orders" />
+        </div>
       </div>
 
       <template v-else>
         <q-banner rounded class="checkout-banner checkout-banner--warning">
           <template #avatar><q-icon name="warning" /></template>
-          This is a direct Hive transfer to each seller. There is no escrow and no
-          buyer protection. Review every amount and memo in your wallet before
-          signing.
+          Each line is a direct Hive transfer to its seller. Banksia takes no
+          platform fee and holds no funds, and there is no escrow or buyer
+          protection. Review every amount and memo in your wallet before
+          approving the active-key operation.
         </q-banner>
 
         <q-banner v-if="!signedIn" rounded class="checkout-banner">
@@ -107,7 +116,10 @@
             <q-card-section>
               <div class="checkout-line__head">
                 <div>
-                  <p class="checkout-kicker">Sold by @{{ line.product.author }}</p>
+                  <p class="checkout-kicker">
+                    Sold by
+                    <router-link :to="'/@' + line.product.author">@{{ line.product.author }}</router-link>
+                  </p>
                   <h2 :id="'checkout-line-' + line.key" class="checkout-line__title">
                     {{ line.product.title }}
                   </h2>
@@ -277,6 +289,13 @@
   line-height: 1.6;
 }
 
+.checkout-state__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .checkout-banner {
   margin-bottom: 0.9rem;
   background: var(--c-surface-2);
@@ -340,6 +359,12 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.checkout-kicker a {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .checkout-line__title {

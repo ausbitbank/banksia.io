@@ -13,6 +13,8 @@
         <p class="subs-muted">
           Memberships are direct HBD payments to the creator. This page reads
           public Hive history; it never holds funds and never sees a private key.
+          Banksia takes no platform cut and cannot reverse a payment. Cancelling
+          queues an active-key recurring transfer for your wallet approval.
         </p>
       </header>
 
@@ -70,13 +72,24 @@
           </template>
         </q-banner>
 
+        <q-banner v-if="historyTruncated" rounded class="subs-banner subs-banner--warning" role="status">
+          <template #avatar><q-icon name="history" /></template>
+          Only the most recent {{ tidyNumber(historyScanned) }} history rows were
+          scanned, so older memberships and payments may not appear here.
+          <router-link :to="'/@' + subject + '/transfers'">Open the full transfer history</router-link>.
+        </q-banner>
+
         <section aria-labelledby="subs-memberships-title">
           <h2 id="subs-memberships-title" class="subs-section-title">Memberships</h2>
 
           <div v-if="!plans.length" class="subs-state subs-state--compact">
             <h3>No memberships yet</h3>
             <p>Open a blog you enjoy and choose <strong>Become a member</strong>. After the first payment, your access and its end date appear here.</p>
-            <q-btn outline no-caps color="primary" label="Find a blog to support" to="/blogs" />
+            <p>Paid from another device? Import its encrypted recovery file under <strong>Devices and recovery</strong> below.</p>
+            <div class="subs-actions">
+              <q-btn outline no-caps color="primary" label="Find a blog to support" to="/blogs" />
+              <q-btn flat no-caps label="Check order history" to="/orders" />
+            </div>
           </div>
 
           <ul v-else class="subs-list">
@@ -223,7 +236,11 @@
                 file before changing devices.
               </p>
               <p v-if="readerKeyError" class="subs-error" role="alert">{{ readerKeyError }}</p>
-              <div v-else-if="!readerKeys.length" class="subs-muted">No reader keys on this device yet.</div>
+              <div v-else-if="!readerKeys.length" class="subs-muted">
+                No reader keys on this device yet. A key is created when you
+                subscribe on this device; on another device, subscribe again or
+                import its encrypted recovery file below.
+              </div>
               <div v-else class="subs-table-wrap" role="region" aria-label="Reader keys on this device" tabindex="0">
                 <table class="subs-table">
                   <caption class="subs-visually-hidden">Reader keys stored on this device</caption>
@@ -376,6 +393,12 @@
 
 .subs-banner--warning {
   border-color: var(--c-warning);
+}
+
+.subs-banner a {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .subs-section-title {

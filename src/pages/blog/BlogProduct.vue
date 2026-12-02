@@ -159,7 +159,7 @@
           <img :src="sellerAvatar" alt="" class="product-seller-card__avatar" width="40" height="40" loading="lazy" />
           <div>
             <h2 id="product-seller-title" class="product-seller-card__title">About @{{ product.author }}</h2>
-            <p class="product-seller-card__note">Public Hive account signals, not a buyer-protection rating.</p>
+            <p class="product-seller-card__note">Public Hive account signals only — no ratings, reviews or buyer-protection score.</p>
           </div>
         </div>
         <dl class="product-seller-card__facts">
@@ -193,7 +193,9 @@
         </ul>
         <p class="product-membership__note">
           Billing: {{ product.priceLabel }} {{ recurrencePhrase }}.
-          Cancel any time from <a href="https://banksia.io/subscriptions">your subscriptions</a>.
+          Banksia takes no platform cut and holds no funds. Cancel any time from
+          <a href="https://banksia.io/subscriptions">your subscriptions</a>;
+          cancelling queues an active-key recurring transfer for your approval.
         </p>
       </section>
 
@@ -204,9 +206,11 @@
       </section>
 
       <p class="product-warning">
-        Payment opens on banksia.io and is a direct Hive transfer — there is no
-        escrow, shipping calculation or buyer protection. Subscriptions use Hive
-        recurrent transfers.
+        Payment opens on banksia.io and is a direct Hive transfer — Banksia
+        takes no platform fee, holds no funds, and there is no escrow, shipping
+        calculation or buyer protection. Subscriptions use Hive recurrent
+        transfers. Already paid? Check
+        <a href="https://banksia.io/orders">your orders on Banksia</a>.
       </p>
     </article>
   </div>
@@ -600,6 +604,12 @@
   color: var(--c-text-muted);
   font-size: var(--fs-sm);
   line-height: 1.55;
+}
+
+.product-warning a {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .product-state {

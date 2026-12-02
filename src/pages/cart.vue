@@ -27,16 +27,25 @@
 
       <div v-else-if="!items.length" class="cart-state">
         <h2>Your cart is empty</h2>
-        <p>Browse a blog shop and add a Hive Open Market product to get started.</p>
-        <q-btn outline no-caps color="primary" label="Browse blogs" to="/blogs" />
+        <p>
+          Browse a blog shop and add a Hive Open Market product to get started.
+          Already paid for something? Check <router-link to="/orders">your orders</router-link>.
+        </p>
+        <div class="cart-actions">
+          <q-btn outline no-caps color="primary" label="Browse blogs" to="/blogs" />
+          <q-btn flat no-caps label="Your orders" to="/orders" />
+        </div>
       </div>
 
       <template v-else>
         <q-banner v-if="error" rounded class="cart-banner cart-banner--warning" role="alert">
           <template #avatar><q-icon name="warning" /></template>
-          {{ error }} Remove the products below to clear your cart, or retry.
+          {{ error }} Remove the unavailable items or retry.
           <template #action>
-            <q-btn flat no-caps label="Retry" @click="load" />
+            <div class="cart-banner__actions">
+              <q-btn v-if="hasUnavailable" flat no-caps label="Remove unavailable items" @click="removeUnavailable" />
+              <q-btn flat no-caps label="Retry" @click="load" />
+            </div>
           </template>
         </q-banner>
 
@@ -44,7 +53,10 @@
           <template #avatar><q-icon name="warning" /></template>
           Some products could not be loaded from Hive. Remove them or retry.
           <template #action>
-            <q-btn flat no-caps label="Retry" @click="load" />
+            <div class="cart-banner__actions">
+              <q-btn v-if="hasUnavailable" flat no-caps label="Remove unavailable items" @click="removeUnavailable" />
+              <q-btn flat no-caps label="Retry" @click="load" />
+            </div>
           </template>
         </q-banner>
 
@@ -190,8 +202,9 @@
 
         <q-banner rounded class="cart-banner cart-banner--warning">
           <template #avatar><q-icon name="warning" /></template>
-          Checkout queues one direct Hive transfer per item for your approval.
-          There is no escrow and no buyer protection.
+          Banksia takes no platform fee and holds no funds. Checkout queues one
+          direct Hive transfer per item for your active-key approval; there is no
+          escrow and no buyer protection.
         </q-banner>
       </template>
     </div>
@@ -260,6 +273,19 @@
   margin: 0 0 1rem;
   color: var(--c-text-muted);
   line-height: 1.6;
+}
+
+.cart-state a {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.cart-banner__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .cart-banner {
@@ -534,6 +560,9 @@ export default {
     productErrorsVisible () {
       return this.lines.some(line => line.error)
     },
+    hasUnavailable () {
+      return this.lines.some(line => !line.product)
+    },
     hasMembership () {
       return this.lines.some(line => line.product && isMembershipProduct(line.product))
     },
@@ -633,6 +662,12 @@ export default {
     },
     remove (line) {
       this.cart.remove(line.key)
+    },
+    removeUnavailable () {
+      for (const line of this.lines) {
+        if (!line.product) this.cart.remove(line.key)
+      }
+      this.load()
     },
     confirmClear () {
       this.$q.dialog({

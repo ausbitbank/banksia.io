@@ -1404,6 +1404,19 @@ test('reader subscriptions show the plan, next payment and an open-transfer canc
   await expect(dialog).toBeHidden()
 })
 
+test('reader subscriptions empty state offers recovery actions', async ({ page }) => {
+  const fixture = await makeVaultFixture()
+  const state = makeState(fixture)
+  loginAs(page, 'bob', 'keychain')
+  await mockHive(page, state)
+
+  await page.goto('/subscriptions', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'No memberships yet' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Check order history' })).toHaveAttribute('href', '/orders')
+  await expect(page.getByText('No reader keys on this device yet', { exact: false })).toBeVisible()
+  await axeAtBothWidths(page, 'subscriptions empty')
+})
+
 test('a plan with access but no open transfer hides the cancel button', async ({ page }) => {
   const fixture = await makeVaultFixture()
   const state = makeState(fixture)

@@ -77,9 +77,10 @@
 
           <q-banner rounded class="pay-banner">
             <template #avatar><q-icon name="warning" /></template>
-            This is a direct Hive transfer to the seller. There is no escrow or
-            buyer protection. Review the amount and memo in your wallet before
-            signing.
+            This is a direct Hive transfer to the seller. Banksia takes no
+            platform fee and holds no funds, and there is no escrow or buyer
+            protection. Review the amount and memo in your wallet before
+            approving the active-key operation.
           </q-banner>
 
           <q-banner v-if="membership" rounded class="pay-banner">
@@ -129,6 +130,7 @@
               @click="pay"
             />
             <q-btn flat no-caps label="Read product post" :href="postUrl" />
+            <q-btn flat no-caps label="Your orders" to="/orders" />
           </div>
 
           <p v-if="!membership" class="pay-memo">

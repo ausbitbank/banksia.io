@@ -593,6 +593,7 @@ test('shop lists Hive Open Market products', async ({ page }) => {
   await expect(page.locator('.shop-title')).toHaveText('Shop')
   await expect(page.locator('.shop-item')).toHaveCount(2)
   await expect(page.locator('.shop-item__price').first()).toContainText('25.000 HBD')
+  await expect(page.locator('.shop-item__seller').first()).toContainText('@alice')
   await expect(page.getByRole('link', { name: 'Buy on Banksia' }).first())
     .toHaveAttribute('href', /\/pay\?product=alice%2Fmanaged-hosting/)
   await axeAtBothWidths(page, 'shop')
@@ -707,6 +708,26 @@ test('cart imports a product link and groups it by seller', async ({ page }) => 
   await axeAtBothWidths(page, 'cart')
 })
 
+test('cart removes every unavailable line in one action', async ({ page }) => {
+  await mockHive(page, { posts: PRODUCTS, postFallback: 'null' })
+  await page.goto('/cart?items=alice%2Fdeleted:1,alice%2Falso-gone:1', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText('Remove the unavailable items or retry', { exact: false })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Remove unavailable items' }).click()
+  await expect(page.locator('.cart-state')).toContainText('Your cart is empty')
+  await expect(page.getByRole('link', { name: 'Your orders', exact: true })).toHaveAttribute('href', '/orders')
+  await axeAtBothWidths(page, 'cart empty')
+})
+
+test('checkout empty state offers recovery actions', async ({ page }) => {
+  await mockHive(page, { posts: PRODUCTS })
+  await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.checkout-state')).toContainText('Nothing to check out')
+  await expect(page.getByRole('link', { name: 'Back to cart' })).toHaveAttribute('href', '/cart')
+  await expect(page.getByRole('link', { name: 'Your orders' })).toHaveAttribute('href', '/orders')
+  await axeAtBothWidths(page, 'checkout empty')
+})
+
 test('checkout without an items query uses the local cart', async ({ page }) => {
   await loginAs(page, 'ausbitbank')
   await mockHive(page, { posts: PRODUCTS })
@@ -806,9 +827,12 @@ test('orders lists purchases and queues a subscription cancellation', async ({ p
   await page.goto('/orders', { waitUntil: 'domcontentloaded' })
 
   await expect(page.locator('.orders-title')).toHaveText('Orders')
+  await expect(page.locator('.orders-note')).toContainText('3,000 history rows')
   await expect(page.locator('.orders-item')).toHaveCount(1)
   await expect(page.locator('.orders-item__title')).toContainText('Managed Hive hosting')
   await expect(page.locator('.orders-tab__count').first()).toHaveText('1')
+  await expect(page.getByRole('link', { name: 'View transaction' }))
+    .toHaveAttribute('href', '/tx/buy-trx')
 
   await page.getByRole('tab', { name: /Sales/ }).click()
   await expect(page.locator('.orders-item__title')).toContainText('Consulting call')

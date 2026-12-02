@@ -157,10 +157,16 @@ describe('history classification', () => {
       currency: 'HBD',
       timestamp: '2026-11-27T10:00:00',
       memo: MEMO,
+      txid: 'trx-1',
       recurring: false,
       recurrenceHours: 0,
       vault: false
     })
+  })
+
+  it('exposes a usable transaction id for receipt links and drops virtual ids', () => {
+    expect(orderFromHistoryRow(historyRow({ trxId: 'abc123' }), 'buyer').txid).toBe('abc123')
+    expect(orderFromHistoryRow(historyRow({ trxId: '0000000000000000000000000000000000000000' }), 'buyer').txid).toBe('')
   })
 
   it('marks a Vault membership memo without importing the Vault crypto layer', () => {

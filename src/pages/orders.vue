@@ -7,7 +7,10 @@
         <p class="orders-note">
           Purchases, sales and subscriptions are read from your public Hive
           account history and active recurring transfers. Nothing is stored on a
-          server, and nothing here broadcasts a transaction.
+          server, and nothing here broadcasts a transaction. Banksia takes no
+          platform fee and holds no funds. Orders are read from the most recent
+          {{ historyWindowLabel }} history rows, so very old orders may not
+          appear here.
         </p>
       </header>
 
@@ -119,6 +122,10 @@
                     </template>
                     <span aria-hidden="true">·</span>
                     <span>Quantity {{ order.quantity }}</span>
+                    <template v-if="order.txid">
+                      <span aria-hidden="true">·</span>
+                      <router-link :to="'/tx/' + order.txid">View transaction</router-link>
+                    </template>
                   </p>
                   <p v-if="productTitle(order) !== productRef(order)" class="orders-item__ref">{{ productRef(order) }}</p>
                 </div>
@@ -169,6 +176,10 @@
                     </template>
                     <span aria-hidden="true">·</span>
                     <span>Quantity {{ order.quantity }}</span>
+                    <template v-if="order.txid">
+                      <span aria-hidden="true">·</span>
+                      <router-link :to="'/tx/' + order.txid">View transaction</router-link>
+                    </template>
                   </p>
                   <p v-if="productTitle(order) !== productRef(order)" class="orders-item__ref">{{ productRef(order) }}</p>
                 </div>
@@ -210,6 +221,9 @@
             <q-banner v-if="subscriptionsError" rounded class="orders-banner" role="status">
               <template #avatar><q-icon name="warning" /></template>
               {{ subscriptionsError }}
+              <template #action>
+                <q-btn flat no-caps color="primary" label="Retry subscriptions" @click="load({ force: true })" />
+              </template>
             </q-banner>
 
             <div v-if="!subscriptionsError && !subscriptions.length" class="orders-state orders-state--compact">
@@ -635,6 +649,10 @@ export default {
     },
     signedIn () {
       return Boolean(this.username)
+    },
+    historyWindowLabel () {
+      const rows = HISTORY_LIMIT * HISTORY_PAGES
+      return rows.toLocaleString('en-US')
     }
   },
   watch: {

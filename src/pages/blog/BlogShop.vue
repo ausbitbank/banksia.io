@@ -6,8 +6,8 @@
       <p v-if="description" class="shop-description">{{ description }}</p>
       <p class="shop-note">
         Products are ordinary Hive posts using the Hive Open Market metadata.
-        Payment opens on banksia.io and is a direct Hive transfer — there is no
-        escrow or buyer protection.
+        Payment opens on banksia.io as a direct Hive transfer — Banksia takes no
+        platform cut and there is no escrow or buyer protection.
       </p>
     </header>
 
@@ -93,6 +93,10 @@
           The blog owner has not added products yet. Check back later, or follow
           the blog to see new posts.
         </p>
+        <p v-if="!blog.canEdit">
+          Already paid for something? Check it in
+          <a href="https://banksia.io/orders">your orders on Banksia</a>.
+        </p>
       </div>
 
       <div v-else-if="!sortedProducts.length" class="shop-state">
@@ -128,6 +132,11 @@
               <router-link :to="productPath(product)">{{ product.title }}</router-link>
             </h2>
             <p class="shop-item__meta">
+              <span class="shop-item__seller">
+                Sold by
+                <a :href="sellerUrl(product)" target="_blank" rel="noopener noreferrer">@{{ product.author }}</a>
+              </span>
+              <span aria-hidden="true">·</span>
               <span :class="'shop-item__status shop-item__status--' + product.status">{{ product.statusLabel }}</span>
               <template v-if="product.subscription">
                 <span aria-hidden="true">·</span>
@@ -442,6 +451,16 @@
 .shop-item__membership {
   color: var(--c-primary);
   font-weight: 700;
+}
+
+.shop-item__seller a {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.shop-item__seller a:hover {
+  text-decoration: underline;
 }
 
 .shop-item__tags {
@@ -863,6 +882,9 @@ export default {
     payUrl (product) {
       const reference = encodeURIComponent(product.author + '/' + product.permlink)
       return 'https://banksia.io/pay?product=' + reference + '&quantity=1'
+    },
+    sellerUrl (product) {
+      return 'https://banksia.io/@' + encodeURIComponent(product.author)
     },
     isMembership (product) {
       return isMembershipProduct(product)
