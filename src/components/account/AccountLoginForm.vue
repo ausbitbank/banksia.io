@@ -11,7 +11,18 @@
     </div>
 
     <q-item class="account-login__username login-username">
-      <user-search-box :username="username" label="Username" live @select-username="setUsername" />
+      <q-input
+        :model-value="username"
+        label="Username"
+        filled
+        dense
+        maxlength="16"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+        class="login-username__input"
+        @update:model-value="setUsername"
+      />
     </q-item>
 
     <template v-if="hasUsername">
@@ -73,8 +84,6 @@
 </template>
 
 <script>
-import userSearchBox from 'components/userSearchBox.vue'
-
 // SmartLock pulls in sjcl and the signing stack. Keep it out of the login form
 // until the reader actually imports a key.
 let smartlockPromise = null
@@ -84,7 +93,6 @@ function loadSmartlock () {
 
 export default {
   name: 'AccountLoginForm',
-  components: { userSearchBox },
   props: {
     initialUsername: { type: String, default: '' },
     showCancel: { type: Boolean, default: false },
@@ -180,6 +188,11 @@ export default {
 
 .account-login__username {
   justify-content: center;
+}
+
+.login-username__input {
+  width: 220px;
+  max-width: 100%;
 }
 
 .login-method {

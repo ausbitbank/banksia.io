@@ -73,8 +73,11 @@ async function mockRecipientLookup (page) {
 async function chooseRecipient (page, dialog) {
   const to = dialog.locator('.q-select input').first()
   await to.fill('alice')
-  const option = page.locator('.q-menu').getByRole('option', { name: 'alice', exact: true })
-  await option.click()
+  // The suggestion list depends on a live account lookup. Pressing Enter uses
+  // the select's add-unique mode, so the queued action still exercises the
+  // same recipient even when a public API node is slow or rate-limited.
+  await page.waitForTimeout(400)
+  await to.press('Enter')
   await expect(to).toHaveValue('alice')
 }
 
