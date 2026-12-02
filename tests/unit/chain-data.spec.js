@@ -6,14 +6,16 @@ const {
   apiGetGlobalProps,
   apiGetWitnessesByVote,
   apiGetFollowers,
-  apiGetFollowing
+  apiGetFollowing,
+  apiRankedPosts
 } = vi.hoisted(() => ({
   apiGetAccounts: vi.fn(),
   apiGetAccountHistoryFiltered: vi.fn(),
   apiGetGlobalProps: vi.fn(),
   apiGetWitnessesByVote: vi.fn(),
   apiGetFollowers: vi.fn(),
-  apiGetFollowing: vi.fn()
+  apiGetFollowing: vi.fn(),
+  apiRankedPosts: vi.fn()
 }))
 
 vi.mock('../../src/services/api', () => ({
@@ -26,6 +28,7 @@ vi.mock('../../src/services/api', () => ({
   apiGetFollowCount: vi.fn(),
   apiGetFollowers,
   apiGetFollowing,
+  apiRankedPosts,
   apiGetMedianHistoryPrice: vi.fn(),
   apiGetTicker: vi.fn(),
   apiGetOpenOrders: vi.fn(),
@@ -45,6 +48,7 @@ describe('chain data cache', () => {
     apiGetWitnessesByVote.mockReset()
     apiGetFollowers.mockReset()
     apiGetFollowing.mockReset()
+    apiRankedPosts.mockReset()
   })
 
   it('caches account reads, supports force and invalidates by account', async () => {
@@ -61,6 +65,18 @@ describe('chain data cache', () => {
     data.invalidateAccountCache('alice')
     await data.fetchAccount('alice')
     expect(apiGetAccounts).toHaveBeenCalledTimes(3)
+  })
+
+  it('treats an unknown-tag bridge rejection as an empty post search', async () => {
+    const error = new Error('Assert Exception')
+    error.cause = { data: { message: 'Assert Exception', extension: { assertion_expression: 'Tag nope does not exist' } } }
+    apiRankedPosts.mockRejectedValue(error)
+    const data = await chainData()
+
+    await expect(data.fetchPostSearch({ tags: 'nope', communities: 'nope' })).resolves.toEqual([])
+
+    apiRankedPosts.mockRejectedValue(new Error('node down'))
+    await expect(data.fetchPostSearch({ tags: 'photography' })).rejects.toThrow('node down')
   })
 
   it('batches missing accounts and reuses cached entries', async () => {

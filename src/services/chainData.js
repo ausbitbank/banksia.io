@@ -750,6 +750,24 @@ export function fetchCommunityNameMatches (prefix, limit = 12, { force = false }
  * feed so relevance ranking has enough of the newest posts to work with; those
  * pages are fetched sequentially and kept locally per request.
  */
+/**
+ * Hive bridge rejects `get_ranked_posts` for a tag that does not exist. That is
+ * an empty feed, not an outage: a keyword search that happens to look like a
+ * tag must show "No results", not "could not be loaded".
+ */
+function isUnknownTagError (error) {
+  const data = error?.cause?.data || error?.data || {}
+  const extension = data?.extension || {}
+  const message = [
+    data?.message,
+    data?.detail,
+    extension?.assertion_expression,
+    extension?.message,
+    error?.message
+  ].filter(Boolean).join(' ')
+  return /does not exist/i.test(message) && /tag/i.test(message)
+}
+
 export function fetchPostSearch (plan, { force = false } = {}) {
   const tag = String(plan?.communities || plan?.tags || '').trim().toLowerCase()
   // A tag/keyword feed ignores the other plan fields; canonicalise the key so
@@ -771,14 +789,19 @@ export function fetchPostSearch (plan, { force = false } = {}) {
           params.start_author = startAuthor
           params.start_permlink = startPermlink
         }
-        const batch = await apiRankedPosts(params)
-        if (!Array.isArray(batch) || !batch.length) break
-        posts.push(...batch)
-        const last = batch[batch.length - 1]
-        if (batch.length < limit) break
-        if (!last?.author || !last?.permlink) break
-        startAuthor = last.author
-        startPermlink = last.permlink
+        try {
+          const batch = await apiRankedPosts(params)
+          if (!Array.isArray(batch) || !batch.length) break
+          posts.push(...batch)
+          const last = batch[batch.length - 1]
+          if (batch.length < limit) break
+          if (!last?.author || !last?.permlink) break
+          startAuthor = last.author
+          startPermlink = last.permlink
+        } catch (error) {
+          if (isUnknownTagError(error)) return posts
+          throw error
+        }
       }
       return posts
     }

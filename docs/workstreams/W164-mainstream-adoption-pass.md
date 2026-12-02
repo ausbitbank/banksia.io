@@ -31,6 +31,7 @@ payment, authority, crypto or moderation behaviour changed.
 | --- | --- | --- |
 | About page asset | `/statics/banksia-pattern.svg` returned 404; the tagline card's pattern was missing. | Added a lightweight banksia-flower scatter SVG at 78px. |
 | Search honesty | A nonsense query was reported as “1 result” because tag facets fabricated a count of one. | Synthetic tag facets are zero-count “Explore #tag” suggestions, excluded from result counts and tab totals. |
+| Unknown tag search | Hive’s bridge rejects `get_ranked_posts` for a tag that does not exist, so a nonsense query showed “Posts could not be loaded” instead of “No results”. | `fetchPostSearch` treats only that bridge assertion as an empty feed (network/other failures still surface); unit coverage added. |
 | Search promise | The page says “paste a hive.blog, peakd or banksia.io post link to jump straight to it”, but pasted links were searched as keywords. | `searchJumpTarget()` now redirects pasted post/account/wallet/tag/block/tx/proposal URLs and explicit `@author/permlink` references; unit and E2E coverage added. |
 | Account failure state | A network failure was titled “Account not found”, which falsely implies the account does not exist. | The state is now “Account unavailable” with an explicit **Try again** action; only a successful empty lookup says “Account not found”. |
 | Wallet failure state | When chain reads failed the wallet stayed on skeletons forever. | The page tracks the account/global-props read, shows “Wallet unavailable” with **Try again** and **Account**, and keeps the page-level `h1`. |
@@ -59,16 +60,16 @@ payment, authority, crypto or moderation behaviour changed.
 ## Verification
 
 - `bun run lint` — clean (ESLint, theme tokens, ARIA labels).
-- `bun run test` — **3,017 tests across 322 files**, all passing.
+- `bun run test` — **3,018 tests across 322 files**, all passing.
 - `bun run build` — succeeded; build `20261202T040559Z-48a958533b67`.
 - Local axe: `/about`, `/search`, `/accounts`, `/` and `/@ausbitbank/wallet`
   clean at 1440px and 390px with one `h1`; the full 38-check axe matrix passes.
 - Targeted E2E: 80 passed across resilience, search, core, browse, moderation,
   actions and keepsats. The moderation label selector was corrected; the
   keepsats checks were flaky but green on retry.
-- `bun run test:e2e:full` — **292 passed, 1 flaky, 0 failed**. The retried Vault
-  check now scopes its “Sign in” CTA to `#main-content` (the new header button
-  is a second valid match); the rerun passes in 1s.
+- `bun run test:e2e:full` — **293 passed, 0 failed, 0 flaky**. The Vault
+  “Sign in” selector was scoped to `#main-content` so the new header button is
+  not a second match.
 - API-blocked crawl: account shows “Account unavailable”, wallet shows “Wallet
   unavailable”, market shows its retry notice; no infinite skeletons.
 - `bun run perf:check` — passed after the budget refresh; `bun run perf`
