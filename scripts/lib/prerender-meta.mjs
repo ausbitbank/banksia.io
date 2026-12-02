@@ -37,6 +37,7 @@ export const PRERENDER_ROUTES = [
   '/lightning',
   '/appearance',
   '/themes',
+  '/accounts',
   '/about',
   '/settings/skin',
   '/settings/moderation',
