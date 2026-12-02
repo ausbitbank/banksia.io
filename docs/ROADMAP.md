@@ -359,7 +359,15 @@ principles that constrain it. Delivered work and its verification records live i
   WCAG 2.5.3 Label-in-Name across form controls. The account/login refactor is
   covered by the same checks. See
   [`docs/workstreams/W164-mainstream-adoption-pass.md`](workstreams/W164-mainstream-adoption-pass.md).
-- The next free workstream number is **W165**. **W90** remains the separate
+- W165 moves blog covers, logos, avatars, post covers and card/shop/portfolio
+  thumbnails onto the reader's selected image proxy at display size, starts the
+  blog post's lead body image eagerly, and stops the preload path waiting for
+  every body image. Live logos and cards shrink by 81–99% (the live
+  `ausbitbank` logo from 4.07 MB to 17 KB), and the demo blog home LCP falls
+  from 1.87 s to 0.60 s at 1440px. No signing, payment, authority, crypto or
+  moderation behaviour changed. See
+  [`docs/workstreams/W165-blog-image-lcp.md`](workstreams/W165-blog-image-lcp.md).
+- The next free workstream number is **W166**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

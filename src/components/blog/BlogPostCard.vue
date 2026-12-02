@@ -1,7 +1,13 @@
 <template>
   <article class="blog-card" :class="{ 'blog-card--feature': feature, 'blog-card--list': list }">
     <router-link v-if="image" :to="path" class="blog-card__media" tabindex="-1" aria-hidden="true">
-      <img :src="image" alt="" loading="lazy" decoding="async" />
+      <blog-image
+        :src="image"
+        alt=""
+        :resize-width="640"
+        :resize-widths="[320, 480, 640, 800]"
+        sizes="(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 360px"
+      />
     </router-link>
 
     <div class="blog-card__body">
@@ -209,9 +215,11 @@
 <script>
 import { blogPostExcerpt, blogPostImage, blogPostPathFor, blogPostReadingMinutes, blogPostTags, blogPostTitle, formatBlogDate, vaultSummary } from 'src/services/blogPosts'
 import { useBlogStore } from 'src/stores/blog'
+import BlogImage from 'src/components/blog/BlogImage.vue'
 
 export default {
   name: 'BlogPostCard',
+  components: { BlogImage },
   props: {
     post: { type: Object, required: true },
     pinned: { type: Boolean, default: false },

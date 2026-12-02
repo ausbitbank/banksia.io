@@ -40,7 +40,13 @@
           :aria-label="'Open ' + item.title + ' image'"
           @click="openLightbox(item, 0)"
         >
-          <img :src="item.images[0].url" :alt="item.images[0].alt || item.title" loading="lazy" />
+          <blog-image
+            :src="item.images[0].url"
+            :alt="item.images[0].alt || item.title"
+            :resize-width="640"
+            :resize-widths="[320, 480, 640, 800]"
+            sizes="(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          />
         </button>
         <div class="portfolio-item__copy">
           <h2><router-link :to="item.path">{{ item.title }}</router-link></h2>
@@ -308,9 +314,11 @@ import { useBlogStore } from 'src/stores/blog'
 import { blogPostPathFor, blogPostTitle } from 'src/services/blogPosts'
 import { isBlogPostVisible } from 'src/services/blogVisibility'
 import { portfolioImages, portfolioPostTags } from 'src/services/blogPortfolio'
+import BlogImage from 'src/components/blog/BlogImage.vue'
 
 export default {
   name: 'BlogPortfolio',
+  components: { BlogImage },
   data () {
     return {
       items: [],

@@ -28,9 +28,27 @@
         class="blog-hero"
         :class="{ 'blog-hero--cover': Boolean(cover) && showHero, 'blog-hero--minimal': !showHero }"
       >
-        <img v-if="showHero && cover" :src="cover" alt="" class="blog-hero__cover" aria-hidden="true" />
+        <blog-image
+          v-if="showHero && cover"
+          :src="cover"
+          alt=""
+          class="blog-hero__cover"
+          aria-hidden="true"
+          :resize-width="1600"
+          :resize-widths="[640, 960, 1280, 1440, 1600]"
+          sizes="100vw"
+          priority
+        />
         <div class="blog-hero__inner">
-          <img :src="avatar" alt="" class="blog-hero__avatar" width="88" height="88" />
+          <blog-image
+            :src="avatar"
+            alt=""
+            class="blog-hero__avatar"
+            width="88"
+            height="88"
+            :resize-width="192"
+            loading="eager"
+          />
           <div class="blog-hero__copy">
             <h1 class="blog-hero__title">{{ title }}</h1>
             <p class="blog-hero__handle">
@@ -468,11 +486,12 @@ import { simpleMarkdownToHtml } from 'src/utils/safeHtml'
 import { useBlogStore } from 'src/stores/blog'
 import BlogPostCard from 'src/components/blog/BlogPostCard.vue'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
+import BlogImage from 'src/components/blog/BlogImage.vue'
 import { vaultSummary } from 'src/services/blogPosts'
 
 export default {
   name: 'BlogHome',
-  components: { BlogPostCard, BlogMembershipCallout },
+  components: { BlogPostCard, BlogMembershipCallout, BlogImage },
   data () {
     return { membersOnly: false }
   },

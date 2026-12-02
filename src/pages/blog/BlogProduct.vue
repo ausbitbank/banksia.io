@@ -32,7 +32,15 @@
           tabindex="-1"
           :aria-label="product.title + ' image'"
         >
-          <img v-if="activeImageUrl" :src="activeImageUrl" :alt="product.title" />
+          <blog-image
+            v-if="activeImageUrl"
+            :src="activeImageUrl"
+            :alt="product.title"
+            :resize-width="1000"
+            :resize-widths="[480, 800, 1200]"
+            sizes="(max-width: 900px) 100vw, 560px"
+            priority
+          />
           <span v-else class="product-gallery__placeholder" aria-hidden="true">{{ product.title.slice(0, 1) }}</span>
         </figure>
 
@@ -52,7 +60,7 @@
               :aria-label="'Show image ' + (index + 1) + ' of ' + images.length"
               @click="activeImage = index"
             >
-              <img :src="image" alt="" loading="lazy" />
+              <blog-image :src="image" alt="" :resize-width="160" />
             </button>
           </li>
         </ul>
@@ -671,6 +679,7 @@ import { useBlogStore } from 'src/stores/blog'
 import { useCartStore } from 'src/stores/cart'
 import Render from 'components/render.vue'
 import ShareMenu from 'components/ui/ShareMenu.vue'
+import BlogImage from 'components/blog/BlogImage.vue'
 
 const MAX_QUANTITY = 99
 const PURCHASE_HISTORY_LIMIT = 200
@@ -687,7 +696,7 @@ function recurrenceLabel (product) {
 
 export default {
   name: 'BlogProduct',
-  components: { Render, ShareMenu },
+  components: { Render, ShareMenu, BlogImage },
   data () {
     return {
       product: null,

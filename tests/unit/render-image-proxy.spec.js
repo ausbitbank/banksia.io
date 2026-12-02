@@ -8,9 +8,9 @@ const RAW_GITHUB_BODY = '![about](https://raw.githubusercontent.com/ausbitbank/b
 const UNKNOWN_HOST_BODY = '![photo](https://cdn.example.com/photo.png)'
 const FIRST_PARTY_BODY = '![shot](https://files.banksia.io/docs/screenshots/devlog/2026-12-01/01-home.png)'
 
-async function renderBody (body) {
+async function renderBody (body, extraProps = {}) {
   const wrapper = mount(Render, {
-    props: { input: body },
+    props: { input: body, ...extraProps },
     global: { stubs: { 'q-skeleton': true } }
   })
   await flushPromises()
@@ -74,6 +74,18 @@ describe('render image proxy', () => {
     expect(html).toContain('https://i.ecency.com/p/')
     expect(html).toContain('<source')
     expect(html).toContain('format=avif')
+  })
+
+  it('marks the lead image eager and high priority without waiting for dimensions', async () => {
+    setImageProxyMode('direct')
+    const wrapper = await renderBody(
+      '![a](https://cdn.example.com/a.png)\n\n![b](https://cdn.example.com/b.png)',
+      { prioritize: true }
+    )
+    const images = wrapper.findAll('img')
+    expect(images[0].attributes('loading')).toBe('eager')
+    expect(images[0].attributes('fetchpriority')).toBe('high')
+    expect(images[1].attributes('fetchpriority')).toBeUndefined()
   })
 
   it('loads the original file in direct mode', async () => {

@@ -19,7 +19,16 @@
     <header class="blog-header">
       <div class="blog-header__inner">
         <router-link to="/" class="blog-brand" :aria-label="title + ' home'">
-          <img v-if="logo" :src="logo" alt="" class="blog-brand__avatar" width="38" height="38" />
+          <blog-image
+            v-if="logo"
+            :src="logo"
+            alt=""
+            class="blog-brand__avatar"
+            width="38"
+            height="38"
+            :resize-width="96"
+            loading="eager"
+          />
           <span class="blog-brand__text">
             <strong>{{ title }}</strong>
             <small>@{{ accountName }}</small>
@@ -387,9 +396,11 @@ import { useBlogStore } from 'src/stores/blog'
 import { BLOG_MAX_CSS_DECODED } from 'src/config/blog'
 import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
 import { sanitizeBlogCss } from 'src/services/blogSettings'
+import BlogImage from 'src/components/blog/BlogImage.vue'
 
 export default {
   name: 'BlogLayout',
+  components: { BlogImage },
   data () {
     return {
       customCssEl: null,

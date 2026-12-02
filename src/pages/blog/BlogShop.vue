@@ -112,7 +112,14 @@
             class="shop-item__media"
             :aria-label="'View ' + product.title"
           >
-            <img v-if="product.image" :src="product.image" alt="" loading="lazy" />
+            <blog-image
+              v-if="product.image"
+              :src="product.image"
+              alt=""
+              :resize-width="640"
+              :resize-widths="[320, 480, 640, 800]"
+              sizes="(max-width: 599px) 100vw, (max-width: 1024px) 50vw, 320px"
+            />
             <span v-else class="shop-item__placeholder" aria-hidden="true">{{ product.title.slice(0, 1) }}</span>
           </router-link>
           <div class="shop-item__body">
@@ -571,6 +578,7 @@ import { listProducts } from 'src/services/hiveMarket'
 import { blogProductPath } from 'src/services/blogProductPath'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
 import { useBlogStore } from 'src/stores/blog'
+import BlogImage from 'src/components/blog/BlogImage.vue'
 
 const PAGE_SIZE = 24
 const MAX_JSON_LD_ITEMS = 50
@@ -594,6 +602,7 @@ function recurrenceLabel (product) {
 
 export default {
   name: 'BlogShop',
+  components: { BlogImage },
   data () {
     return {
       products: [],

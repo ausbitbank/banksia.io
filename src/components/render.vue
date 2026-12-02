@@ -301,6 +301,7 @@ export default {
   props: {
     input: { type: String, default: '' },
     preload: { type: Boolean, default: false },
+    prioritize: { type: Boolean, default: false },
     embeds: { type: Boolean, default: true }
   },
   data () {
@@ -381,17 +382,19 @@ export default {
             .replace(/<\/h1>/gi, '</h2>')
 
           if (!this.preload) {
-            this.rendered = normalizeHeadings(enhanced)
+            this.rendered = normalizeHeadings(
+              this.prioritize ? this.prioritizeFirstImage(enhanced) : enhanced
+            )
             this.loading = false
             return
           }
 
-          // Wait for the body images' dimensions before inserting the HTML so
-          // the article does not shift while they load. The timeout is bounded
-          // (the old code waited up to 10 s per image, which pinned LCP to the
-          // slowest image); stragglers are patched into the DOM after paint.
-          const images = bodyImageUrls(enhanced, 4)
-          const dimensionsReady = Promise.all(images.map(url => loadImageSize(url, 1800)))
+          // Measure only the lead image before inserting the HTML. Waiting for
+          // every body image would hold the article (and its LCP) behind the
+          // slowest image, and probing below-fold images defeats lazy loading.
+          const images = bodyImageUrls(enhanced, 1)
+          const lead = images[0]
+          const dimensionsReady = lead ? loadImageSize(lead, 1800) : Promise.resolve(null)
           return dimensionsReady.then(() => {
             if (token !== this.renderToken) return
             this.rendered = normalizeHeadings(

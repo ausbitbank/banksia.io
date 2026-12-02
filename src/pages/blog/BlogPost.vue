@@ -21,11 +21,20 @@
         </div>
       </div>
 
-      <img v-if="showCover" :src="cover" alt="" class="blog-post__cover" />
+      <blog-image
+        v-if="showCover"
+        :src="cover"
+        alt=""
+        class="blog-post__cover"
+        :resize-width="1200"
+        :resize-widths="[480, 800, 1200, 1600]"
+        sizes="(max-width: 720px) 100vw, 720px"
+        priority
+      />
     </header>
 
     <div class="postbody blog-post__body">
-      <render :input="displayBody" />
+      <render :input="displayBody" prioritize />
       <VaultLockedSection
         v-if="vaultMetadata"
         :metadata="vaultMetadata"
@@ -373,11 +382,13 @@ import {
   vaultSummary
 } from 'src/services/blogPosts'
 import Render from 'components/render.vue'
+import BlogImage from 'components/blog/BlogImage.vue'
 
 export default {
   name: 'BlogPost',
   components: {
     Render,
+    BlogImage,
     VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue'))
   },
   data () {
