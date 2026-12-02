@@ -105,28 +105,7 @@
         </section>
       </div>
 
-      <q-dialog v-model="tipOpen" aria-labelledby="tip-dialog-title">
-        <q-card class="tip-dialog-card">
-          <q-card-section class="tip-dialog-card__head">
-            <div>
-              <p class="tip-eyebrow">Send a tip</p>
-              <h2 id="tip-dialog-title" class="tip-dialog-card__title">Tip @{{ username }}</h2>
-            </div>
-            <q-btn flat round dense icon="close" aria-label="Close tip options" v-close-popup />
-          </q-card-section>
-          <q-card-section class="tip-dialog-card__body">
-            <p class="tip-dialog-card__lede">
-              Choose a method. Hive and HBD transfers are signed in your own wallet.
-            </p>
-            <div v-if="!loggedInUser" class="tip-dialog-card__hint">
-              <q-icon name="info" size="1rem" aria-hidden="true" />
-              <span>Sign in to send HIVE or HBD. To tip over Lightning, scan the QR on the page with any wallet.</span>
-              <q-btn flat dense no-caps color="primary" label="Sign in" @click="signIn" />
-            </div>
-            <tip-dialog :account="account.name" />
-          </q-card-section>
-        </q-card>
-      </q-dialog>
+      <tip-dialog v-model="tipOpen" :account="account.name" />
 
       <lightning-receive-dialog
         v-if="lightningOpen"
@@ -507,70 +486,6 @@ export default {
 .tip-lightning__card :deep(.lightning-address-card) {
   border-color: var(--border-subtle);
   background: color-mix(in srgb, var(--c-text) 2%, transparent);
-}
-
-.tip-dialog-card {
-  width: min(460px, 94vw);
-  max-width: 94vw;
-  border-radius: var(--radius-card);
-  background: var(--c-dialog);
-}
-
-.tip-dialog-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-bottom: 0.35rem;
-}
-
-.tip-dialog-card__title {
-  margin: 0.15rem 0 0;
-  color: var(--c-text);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.tip-dialog-card__body {
-  padding-top: 0.35rem;
-}
-
-.tip-dialog-card__lede {
-  margin: 0 0 0.55rem;
-  color: var(--c-text-subtle);
-  font-size: var(--fs-xs);
-  line-height: 1.45;
-}
-
-.tip-dialog-card__hint {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0 0 0.6rem;
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-  line-height: 1.45;
-}
-
-.tip-dialog-card__hint .q-icon {
-  flex: none;
-  margin-top: 1px;
-}
-
-.tip-dialog-card__body :deep(.q-list) {
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-
-.tip-dialog-card__body :deep(.q-item__label--caption) {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 @media (max-width: 900px) {

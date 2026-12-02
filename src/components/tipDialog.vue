@@ -1,168 +1,1040 @@
 <template>
-  <q-list bordered separator class="surface-1">
-    <q-item>
-      <q-item-section avatar>
-        <q-avatar><q-icon name="img:/statics/hive.svg" title="Hive" /></q-avatar>
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>
-          Hive
-        </q-item-label>
-        <q-item-label caption v-if="false">
-          {{ account }}
-        </q-item-label>
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="send" title="Login (top right) to enable transfers" color="primary" @click="hivetransfer = true" :disabled="!$hiveStore.user.username" class="hvr"/>
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="content_copy" title="Copy address to clipboard" color="blue-grey" @click="copy(account)" class="hvr"/>
-      </q-item-section>
-      <q-dialog v-model="hivetransfer">
-        <transfer-dialog tokenName="HIVE" network="hive" :to="account" :username="$hiveStore.user.username" />
-      </q-dialog>
-    </q-item>
-    <q-item>
-      <q-item-section avatar>
-        <q-avatar><q-icon name="img:/statics/hbd.svg" title="Hive Dollars" /></q-avatar>
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>
-          Hive Dollars
-        </q-item-label>
-        <q-item-label caption v-if="false">
-          {{ account }}
-        </q-item-label>
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="send" title="Login (top right) to enable transfers" color="primary" @click="hivedollartransfer = true" :disabled="!$hiveStore.user.username" class="hvr" />
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="content_copy" color="blue-grey" title="Copy address to clipboard" @click="copy(account)" class="hvr"/>
-      </q-item-section>
-      <q-dialog v-model="hivedollartransfer">
-        <transfer-dialog tokenName="HBD" network="hive" :to="account" :username="$hiveStore.user.username" />
-      </q-dialog>
-    </q-item>
-    <q-item>
-      <q-item-section avatar>
-        <q-avatar><q-icon name="img:/statics/lightning.webp" title="Lightning" /></q-avatar>
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>Lightning</q-item-label>
-        <q-item-label caption>{{ lightningAddress }}</q-item-label>
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="send" title="Tip with Lightning" color="amber-9" @click="showLightning = true" />
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="content_copy" title="Copy Lightning address" color="blue-grey" @click="copy(lightningAddress)" />
-      </q-item-section>
-      <q-dialog v-if="showLightning" v-model="showLightning">
-        <lightning-receive-dialog
-          :account="account"
-          v-model="showLightning"
-          default-currency="hbd"
-          :default-amount="5"
-          default-note="Lightning tip from banksia.io"
-        />
-      </q-dialog>
-    </q-item>
-    <q-item v-if="!accountData">
-      <q-spinner-pie color="primary" size="sm" />
-    </q-item>
-    <q-item v-for="coin in coins" :key="coin.index">
-      <q-item-section avatar>
-        <q-avatar size="lg"><q-icon :name="returnCoinSvg(coin)" :title="coin" /></q-avatar>
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>
-          {{ coin }}
-        </q-item-label>
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round type="a" :href="returnCoinLink(coin)" icon="send" title="Open Wallet Client" color="primary" class="hvr" />
-      </q-item-section>
-      <q-item-section side>
-        <q-btn dense round icon="content_copy" color="blue-grey" title="Copy address to clipboard" @click="copy(accountMeta.profile[coin])" class="hvr"/>
-      </q-item-section>
-    </q-item>
-  </q-list>
+  <q-dialog
+    :model-value="modelValue"
+    aria-labelledby="tip-dialog-title"
+    @update:model-value="$emit('update:modelValue', $event)"
+    @show="onOpen"
+  >
+    <q-card class="tip-dialog" aria-labelledby="tip-dialog-title">
+      <q-card-section class="tip-dialog__head">
+        <q-avatar size="46px" class="tip-dialog__avatar">
+          <q-img :src="avatar" :alt="'Avatar of @' + account" />
+        </q-avatar>
+        <div class="tip-dialog__ident">
+          <p class="tip-dialog__eyebrow">Send a tip</p>
+          <h2 id="tip-dialog-title" class="tip-dialog__title">Tip @{{ account }}</h2>
+          <p class="tip-dialog__meta">
+            <template v-if="displayName">{{ displayName }}</template>
+            <template v-if="displayName && reputation"> · </template>
+            <template v-if="reputation">Reputation {{ reputation }}</template>
+            <template v-if="!displayName && !reputation">Tips go straight to their Hive wallet.</template>
+          </p>
+        </div>
+        <q-btn flat dense round icon="close" aria-label="Close tip dialog" title="Close" @click="close" />
+      </q-card-section>
+
+      <template v-if="!queued">
+        <div class="tip-dialog__rails" role="tablist" aria-label="Choose a tip method">
+          <button
+            v-for="rail in rails"
+            :key="rail.value"
+            type="button"
+            role="tab"
+            class="tip-dialog__rail"
+            :class="'tip-dialog__rail--' + rail.tone"
+            :aria-selected="method === rail.value"
+            :aria-controls="'tip-panel-' + rail.value"
+            :id="'tip-tab-' + rail.value"
+            :tabindex="method === rail.value ? 0 : -1"
+            @click="selectMethod(rail.value)"
+            @keydown.right.prevent="stepRail(1)"
+            @keydown.left.prevent="stepRail(-1)"
+          >
+            <span class="tip-dialog__rail-icon" aria-hidden="true">
+              <img v-if="rail.image" :src="rail.image" alt="" />
+              <q-icon v-else :name="rail.icon" />
+            </span>
+            <span class="tip-dialog__rail-copy">
+              <strong>{{ rail.label }}</strong>
+              <small>{{ rail.hint }}</small>
+            </span>
+          </button>
+        </div>
+
+        <q-card-section
+          v-if="method !== 'lightning'"
+          class="tip-dialog__body"
+          role="tabpanel"
+          :id="'tip-panel-' + method"
+          :aria-labelledby="'tip-tab-' + method"
+        >
+          <p class="tip-dialog__lede">
+            Direct transfer to @{{ account }}'s Hive wallet. You sign it with your own key and there is no platform cut.
+          </p>
+
+          <div class="tip-dialog__amount-head">
+            <span class="tip-dialog__label">Amount</span>
+            <span v-if="loggedInUser && walletReady" class="tip-dialog__balance">
+              Available <strong>{{ availableLabel }}</strong> {{ method }}
+            </span>
+            <span v-else-if="loggedInUser" class="tip-dialog__balance" role="status">
+              Loading balance…
+            </span>
+          </div>
+
+          <div class="tip-dialog__presets" role="group" aria-label="Common tip amounts">
+            <button
+              v-for="preset in presets"
+              :key="preset"
+              type="button"
+              class="tip-dialog__preset"
+              :class="{ 'is-selected': Number(amount) === preset }"
+              :aria-pressed="Number(amount) === preset"
+              @click="amount = String(preset)"
+            >{{ preset }}</button>
+          </div>
+
+          <q-input
+            v-model="amount"
+            type="number"
+            min="0"
+            step="0.001"
+            inputmode="decimal"
+            outlined
+            dense
+            label="Tip amount"
+            aria-label="Tip amount"
+            class="tip-dialog__amount-input"
+            :error="Boolean(amountError)"
+            :error-message="amountError"
+          >
+            <template #append>
+              <q-btn
+                v-if="loggedInUser && availableBalance > 0"
+                flat
+                dense
+                no-caps
+                color="primary"
+                label="Max"
+                aria-label="Use max available balance"
+                @click="useMax"
+              />
+              <span class="tip-dialog__suffix">{{ method }}</span>
+            </template>
+          </q-input>
+
+          <div v-if="usdLabel" class="tip-dialog__approx">
+            <q-icon name="payments" size="14px" aria-hidden="true" />
+            <span>≈ {{ usdLabel }} USD at the current market rate.</span>
+          </div>
+
+          <q-input
+            v-model="note"
+            type="textarea"
+            autogrow
+            maxlength="280"
+            counter
+            outlined
+            dense
+            label="Note (public on Hive)"
+            aria-label="Note (public on Hive)"
+            class="tip-dialog__note"
+            hint="Stored in the transfer memo. Keep it short and free of personal details."
+          />
+
+          <div class="tip-dialog__note-tools">
+            <q-toggle
+              v-if="canEncryptNote"
+              v-model="encrypted"
+              dense
+              color="primary"
+              label="Encrypt note"
+              :disable="!note.trim()"
+            />
+            <span class="tip-dialog__note-hint">
+              <q-icon :name="encrypted ? 'lock' : 'lock_open'" size="14px" aria-hidden="true" />
+              {{ noteHint }}
+            </span>
+          </div>
+
+          <div v-if="!loggedInUser" class="tip-dialog__notice">
+            <q-icon name="info" size="16px" aria-hidden="true" />
+            <span>Sign in to send HIVE or HBD from your wallet. Lightning tips work without signing in.</span>
+          </div>
+
+          <div class="tip-dialog__actions">
+            <q-btn flat no-caps color="grey" label="Cancel" @click="close" />
+            <q-btn
+              v-if="!loggedInUser"
+              unelevated
+              no-caps
+              color="primary"
+              icon="login"
+              label="Sign in to send"
+              @click="signIn"
+            />
+            <q-btn
+              v-else
+              unelevated
+              no-caps
+              color="primary"
+              icon="volunteer_activism"
+              :label="sendLabel"
+              :disable="!canSend"
+              @click="queueTip"
+            />
+          </div>
+        </q-card-section>
+
+        <q-card-section
+          v-else
+          class="tip-dialog__body tip-dialog__body--lightning"
+          role="tabpanel"
+          id="tip-panel-lightning"
+          aria-labelledby="tip-tab-lightning"
+        >
+          <lightning-receive-form
+            embedded
+            intent="tip"
+            :account="account"
+            default-currency="sats"
+            :default-amount="1000"
+            default-receive-currency="hbd"
+            :default-note="lightningNote"
+            :presets="[1000, 5000, 10000, 21000]"
+            @close="close"
+            @paid="onLightningPaid"
+          />
+        </q-card-section>
+
+        <div v-if="otherCoins.length" class="tip-dialog__more">
+          <details>
+            <summary>
+              <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
+              <span>Other addresses on @{{ account }}'s profile</span>
+              <q-icon name="expand_more" size="16px" class="tip-dialog__more-chevron" aria-hidden="true" />
+            </summary>
+            <ul class="tip-dialog__coin-list">
+              <li v-for="coin in otherCoins" :key="coin.name" class="tip-dialog__coin">
+                <span class="tip-dialog__coin-name">
+                  <q-icon :name="coin.icon" size="16px" aria-hidden="true" />
+                  {{ coin.label }}
+                </span>
+                <code :title="coin.address">{{ coin.address }}</code>
+                <q-btn
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  icon="content_copy"
+                  color="blue-grey"
+                  :aria-label="'Copy ' + coin.label + ' address'"
+                  title="Copy address"
+                  @click="copyAddress(coin)"
+                />
+                <q-btn
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  icon="open_in_new"
+                  color="blue-grey"
+                  :aria-label="'Open ' + coin.label + ' wallet'"
+                  title="Open wallet"
+                  type="a"
+                  :href="coin.link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              </li>
+            </ul>
+          </details>
+        </div>
+      </template>
+
+      <q-card-section v-else class="tip-dialog__body">
+        <div class="tip-dialog__queued" role="status" aria-live="polite">
+          <q-icon :name="queuedOffline ? 'cloud_off' : 'check_circle'" size="28px" aria-hidden="true" />
+          <div>
+            <strong>{{ queuedOffline ? 'Tip queued offline.' : 'Tip queued for signing.' }}</strong>
+            <p>{{ queuedSummary }}</p>
+            <p v-if="queuedOffline">
+              Reconnect, then open the signing queue in the header and send it with your active key.
+            </p>
+            <p v-else>
+              Open the signing queue in the header and send it with your active key. Keychain and
+              HiveAuth ask you to approve it; SmartLock holds it for review.
+            </p>
+          </div>
+        </div>
+
+        <div class="tip-dialog__queue-details">
+          <span>{{ queuedAmount }} {{ method }} to @{{ account }}</span>
+          <span v-if="queuedMemo" class="tip-dialog__queue-memo">Memo: {{ queuedMemo }}</span>
+        </div>
+
+        <div class="tip-dialog__actions">
+          <q-btn flat no-caps color="grey" icon="add" label="Send another" @click="resetTip" />
+          <q-btn unelevated no-caps color="primary" label="Done" @click="close" />
+        </div>
+      </q-card-section>
+    </q-card>
+  </q-dialog>
 </template>
-<style>
-</style>
+
 <script>
 import { defineAsyncComponent } from 'vue'
-import transferDialog from 'components/transferDialog.vue'
-const LightningReceiveDialog = defineAsyncComponent(() => import('components/lightning/LightningReceiveDialog.vue'))
 import { copyToClipboard } from 'quasar'
-import { lightningAddress } from 'src/services/lightning'
+import { hiveAvatarUrl } from 'src/utils/avatar'
+import { safeJsonParse } from 'src/utils/safeHtml'
+import { formatReputation } from 'src/services/comments'
+import { getHivePrices } from 'src/services/prices'
+import { parseAssetAmount } from 'src/services/signingInputs'
+import { isOnline } from 'src/services/connectivity'
+import { openLogin } from 'src/utils/openLogin'
+import {
+  applyMemoEncryptionPrefix,
+  memoEncryptionAvailable,
+  memoEncryptionUnavailableReason
+} from 'src/services/memoEncryption'
+
+const RAILS = [
+  { value: 'HBD', label: 'HBD', hint: 'Dollar peg', tone: 'hbd', image: '/statics/hbd.svg' },
+  { value: 'HIVE', label: 'HIVE', hint: 'Hive token', tone: 'hive', image: '/statics/hive.svg' },
+  { value: 'lightning', label: 'Lightning', hint: 'Instant sats', tone: 'lightning', image: '/statics/lightning.webp' }
+]
+
+const COIN_LABELS = {
+  bitcoin: 'Bitcoin',
+  litecoin: 'Litecoin',
+  ethereum: 'Ethereum',
+  dogecoin: 'Dogecoin'
+}
+
+const COIN_ICONS = {
+  bitcoin: 'img:/statics/bitcoin.svg',
+  litecoin: 'img:/statics/litecoin.svg',
+  ethereum: 'img:/statics/ethereum.svg',
+  dogecoin: 'img:/statics/dogecoin.svg'
+}
+
+function tipMemo (permlink) {
+  const reference = String(permlink || '').slice(0, 48)
+  return reference ? 'Tip · ' + reference + ' · banksia.io' : 'Tip from banksia.io'
+}
+
 export default {
   name: 'tipDialog',
-  components: { transferDialog, LightningReceiveDialog }, // metamask
+  components: {
+    LightningReceiveForm: defineAsyncComponent(() => import('components/lightning/LightningReceiveForm.vue'))
+  },
+  props: {
+    modelValue: { type: Boolean, default: false },
+    account: { type: String, required: true },
+    permlink: { type: String, default: '' },
+    defaultMethod: { type: String, default: 'HBD' }
+  },
+  emits: ['update:modelValue', 'sent'],
   data () {
     return {
-      supportedCoins: ['bitcoin', 'litecoin', 'ethereum', 'dogecoin', 'lightning'],
-      hivetransfer: false,
-      hivedollartransfer: false,
-      showLightning: false,
-      ethFromAddress: null
+      rails: RAILS,
+      method: String(this.defaultMethod || '').toUpperCase() === 'HIVE' ? 'HIVE' : 'HBD',
+      amount: '5',
+      note: tipMemo(this.permlink),
+      encrypted: false,
+      prices: null,
+      queued: false,
+      queuedOffline: false,
+      queuedAmount: '',
+      queuedMemo: ''
     }
   },
-  props: ['account'],
   computed: {
-    lightningAddress: function () {
-      return lightningAddress(this.account, 'hive')
+    accountData () {
+      return this.$hiveStore.accounts[this.account] || null
     },
-    accountData: function () {
-      if (this.$hiveStore.accounts[this.account] !== undefined) {
-        return this.$hiveStore.accounts[this.account]
-      } else {
-        return null
-      }
+    accountMeta () {
+      return safeJsonParse(this.accountData?.posting_json_metadata)
     },
-    accountMeta: function () {
-      if (this.accountData) {
-        if (this.accountData.posting_json_metadata) {
-          return JSON.parse(this.accountData.posting_json_metadata)
-        } else {
-          return null
-        }
-      } else {
-        return null
-      }
+    profile () {
+      return this.accountMeta.profile && typeof this.accountMeta.profile === 'object' ? this.accountMeta.profile : {}
     },
-    coins: function () {
-      var userCoins = []
-      if (this.accountMeta) {
-        if ('profile' in this.accountMeta) {
-          Object.keys(this.accountMeta.profile).forEach(e => (this.supportedCoins.includes(e) && e !== 'lightning') ? userCoins.push(e) : this.noop())
-          return userCoins
-        } else {
-          return []
-        }
-      } else {
-        return []
+    displayName () {
+      const value = typeof this.profile.name === 'string' ? this.profile.name.trim() : ''
+      return value.slice(0, 80)
+    },
+    reputation () {
+      if (!this.accountData) return ''
+      const value = formatReputation(this.accountData.reputation)
+      return value === '25' && !Number(this.accountData.reputation) ? '' : value
+    },
+    avatar () {
+      return hiveAvatarUrl(this.account, 'medium')
+    },
+    loggedInUser () {
+      return this.$hiveStore.user.username || ''
+    },
+    loginType () {
+      return this.$hiveStore.user.loginType || ''
+    },
+    userAccount () {
+      return this.$hiveStore.accounts[this.loggedInUser] || null
+    },
+    availableBalance () {
+      if (!this.loggedInUser || !this.userAccount) return 0
+      const value = this.method === 'HIVE' ? this.userAccount.balance : this.userAccount.hbd_balance
+      const number = parseFloat(String(value || '').split(' ')[0])
+      return Number.isFinite(number) ? number : 0
+    },
+    availableLabel () {
+      return this.formatAmount(this.availableBalance)
+    },
+    walletReady () {
+      return !this.loggedInUser || Boolean(this.userAccount)
+    },
+    presets () {
+      return [1, 5, 10, 25]
+    },
+    parsedAmount () {
+      return parseAssetAmount(this.amount, { precision: 3 })
+    },
+    amountValue () {
+      return this.parsedAmount ? Number(this.parsedAmount) : 0
+    },
+    insufficient () {
+      return Boolean(this.loggedInUser && this.userAccount && this.amountValue > this.availableBalance)
+    },
+    amountError () {
+      if (!String(this.amount || '').trim()) return ''
+      if (!this.parsedAmount) return 'Enter a positive amount without commas.'
+      if (this.insufficient) return 'That is more than your available ' + this.method + '.'
+      return ''
+    },
+    canSend () {
+      return Boolean(this.parsedAmount) && !this.insufficient && this.walletReady
+    },
+    sendLabel () {
+      if (!this.parsedAmount) return 'Send tip'
+      return 'Send ' + this.formatAmount(this.amountValue) + ' ' + this.method
+    },
+    canEncryptNote () {
+      return memoEncryptionAvailable({ network: 'hive', loginType: this.loginType })
+    },
+    noteHint () {
+      if (this.canEncryptNote) {
+        if (this.encrypted) return 'Only you and @' + this.account + ' can read this note.'
+        return 'Turn on encryption to keep this note private.'
       }
+      if (!this.loggedInUser) return 'This note will be public on chain.'
+      return memoEncryptionUnavailableReason({ network: 'hive', loginType: this.loginType })
+    },
+    defaultNote () {
+      return tipMemo(this.permlink)
+    },
+    lightningNote () {
+      return this.defaultNote
+    },
+    usdLabel () {
+      if (!this.prices || !(this.amountValue > 0)) return ''
+      const price = this.method === 'HIVE' ? Number(this.prices.hive?.usd) : Number(this.prices.hive_dollar?.usd)
+      if (!Number.isFinite(price) || price <= 0) return ''
+      return this.formatCurrency(this.amountValue * price)
+    },
+    otherCoins () {
+      const supported = ['bitcoin', 'litecoin', 'ethereum', 'dogecoin']
+      return supported
+        .filter(coin => typeof this.profile[coin] === 'string' && this.profile[coin].trim())
+        .map(coin => ({
+          name: coin,
+          label: COIN_LABELS[coin],
+          icon: COIN_ICONS[coin],
+          address: this.profile[coin].trim(),
+          link: coin + ':' + this.profile[coin].trim()
+        }))
+    },
+    queuedSummary () {
+      return 'Queued ' + this.formatAmount(this.amountValue) + ' ' + this.method + ' to @' + this.account + ' for signing.'
     }
   },
-  methods: {
-    returnCoinSvg (coin) {
-      if (coin === 'lightning') { return 'img:/statics/' + coin + '.webp' } else { return 'img:/statics/' + coin + '.svg' }
+  watch: {
+    account () {
+      this.loadAccounts()
     },
-    returnCoinLink (coin) {
-      return coin + ':' + this.accountMeta.profile[coin]
+    defaultMethod (value) {
+      const next = String(value || '').toUpperCase()
+      if (next === 'HIVE' || next === 'HBD') this.method = next
     },
-    copy (input) {
-      copyToClipboard(input)
-      this.$q.notify('Copied to clipboard: ' + input)
+    loggedInUser () {
+      this.loadAccounts()
     },
-    noop () {}
+    method () {
+      this.amount = '5'
+      this.encrypted = false
+    },
+    note (value) {
+      if (!String(value || '').trim()) this.encrypted = false
+    },
+    canEncryptNote (value) {
+      if (!value) this.encrypted = false
+    }
   },
   mounted () {
-    if (this.$hiveStore.accounts[this.account] === undefined) {
-      this.$hiveStore.getAccount(this.account)
+    this.loadAccounts()
+  },
+  methods: {
+    loadAccounts () {
+      if (this.account && this.$hiveStore.accounts[this.account] === undefined) {
+        this.$hiveStore.getAccount(this.account)
+      }
+      if (this.loggedInUser && this.$hiveStore.accounts[this.loggedInUser] === undefined) {
+        this.$hiveStore.getAccount(this.loggedInUser)
+      }
+    },
+    async onOpen () {
+      this.resetTip()
+      this.loadAccounts()
+      try {
+        this.prices = await getHivePrices()
+      } catch {
+        this.prices = null
+      }
+    },
+    selectMethod (value) {
+      if (this.method === value) return
+      this.method = value
+    },
+    stepRail (direction) {
+      const index = this.rails.findIndex(rail => rail.value === this.method)
+      const next = (index + direction + this.rails.length) % this.rails.length
+      this.method = this.rails[next].value
+      this.$nextTick(() => {
+        const tab = document.getElementById('tip-tab-' + this.method)
+        if (tab) tab.focus()
+      })
+    },
+    useMax () {
+      if (!(this.availableBalance > 0)) return
+      this.amount = String(Math.floor(this.availableBalance * 1000) / 1000)
+    },
+    queueTip () {
+      if (!this.loggedInUser) {
+        this.signIn()
+        return
+      }
+      if (!this.canSend) return
+      const note = this.note.trim()
+      const encrypt = this.encrypted && this.canEncryptNote
+      const memo = note ? applyMemoEncryptionPrefix(note, encrypt).slice(0, 2048) : ''
+      const offline = !isOnline()
+      this.$hiveStore.addToQueue([
+        this.loggedInUser,
+        'active',
+        ['transfer', {
+          from: this.loggedInUser,
+          to: this.account,
+          amount: this.parsedAmount + ' ' + this.method,
+          memo
+        }]
+      ])
+      this.queuedAmount = this.parsedAmount
+      this.queuedMemo = encrypt ? 'Encrypted note' : memo
+      this.queuedOffline = offline
+      this.queued = true
+      this.$emit('sent', {
+        method: this.method,
+        amount: this.parsedAmount,
+        account: this.account,
+        memo,
+        offline
+      })
+    },
+    onLightningPaid (payload) {
+      this.$emit('sent', { method: 'lightning', account: this.account, ...payload })
+    },
+    resetTip () {
+      this.queued = false
+      this.queuedOffline = false
+      this.queuedAmount = ''
+      this.queuedMemo = ''
+      this.amount = '5'
+      this.note = this.defaultNote
+      this.encrypted = false
+      if (this.method === 'lightning') {
+        this.method = String(this.defaultMethod || '').toUpperCase() === 'HIVE' ? 'HIVE' : 'HBD'
+      }
+    },
+    close () {
+      this.$emit('update:modelValue', false)
+    },
+    signIn () {
+      openLogin()
+    },
+    formatAmount (value) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return '0'
+      return number.toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: 0 })
+    },
+    formatCurrency (value) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return ''
+      const digits = number > 0 && number < 0.01 ? 4 : 2
+      return number.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: digits })
+    },
+    copyAddress (coin) {
+      Promise.resolve(copyToClipboard(coin.address)).then(() => {
+        this.$q.notify({ message: 'Copied ' + coin.label + ' address', color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+      }).catch(() => {
+        this.$q.notify({ message: 'Could not copy the address.', color: 'negative', timeout: 3000, position: 'top' })
+      })
     }
   }
 }
 </script>
+
+<style scoped>
+.tip-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--c-dialog);
+}
+
+.tip-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.9rem 1rem 0.8rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tip-dialog__avatar {
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+}
+
+.tip-dialog__ident {
+  flex: 1;
+  min-width: 0;
+}
+
+.tip-dialog__eyebrow {
+  margin: 0;
+  color: var(--c-primary-soft);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tip-dialog__title {
+  margin: 0.08rem 0 0;
+  overflow: hidden;
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tip-dialog__meta {
+  margin: 0.12rem 0 0;
+  overflow: hidden;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tip-dialog__rails {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding: 0.75rem 1rem 0;
+}
+
+.tip-dialog__rail {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+  color: var(--c-text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.tip-dialog__rail:hover {
+  border-color: color-mix(in srgb, var(--c-text) 20%, transparent);
+  background: color-mix(in srgb, var(--c-text) 5%, transparent);
+  color: var(--c-text);
+}
+
+.tip-dialog__rail[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--rail-tone, var(--c-primary)) 55%, transparent);
+  background: color-mix(in srgb, var(--rail-tone, var(--c-primary)) 9%, transparent);
+  color: var(--c-text);
+}
+
+.tip-dialog__rail--hbd {
+  --rail-tone: var(--c-positive);
+}
+
+.tip-dialog__rail--hive {
+  --rail-tone: var(--c-primary);
+}
+
+.tip-dialog__rail--lightning {
+  --rail-tone: var(--c-warning);
+}
+
+.tip-dialog__rail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--rail-tone, var(--c-primary)) 12%, transparent);
+}
+
+.tip-dialog__rail-icon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.tip-dialog__rail-icon .q-icon {
+  color: var(--rail-tone, var(--c-primary));
+  font-size: 17px;
+}
+
+.tip-dialog__rail-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.tip-dialog__rail-copy strong {
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tip-dialog__rail-copy small {
+  overflow: hidden;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tip-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.8rem 1rem 1rem;
+}
+
+.tip-dialog__body--lightning {
+  padding: 0.85rem 1rem 1rem;
+}
+
+.tip-dialog__lede {
+  margin: 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.tip-dialog__amount-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tip-dialog__label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tip-dialog__balance {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-dialog__balance strong {
+  color: var(--c-text-soft);
+  font-weight: 600;
+}
+
+.tip-dialog__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tip-dialog__preset {
+  min-width: 44px;
+  min-height: 30px;
+  padding: 0 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--c-text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.tip-dialog__preset:hover {
+  border-color: color-mix(in srgb, var(--c-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--c-primary) 8%, transparent);
+  color: var(--c-text);
+}
+
+.tip-dialog__preset.is-selected {
+  border-color: color-mix(in srgb, var(--c-primary) 60%, transparent);
+  background: color-mix(in srgb, var(--c-primary) 14%, transparent);
+  color: var(--c-text);
+}
+
+.tip-dialog__amount-input :deep(.q-field__native) {
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tip-dialog__suffix {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.tip-dialog__approx {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: -0.3rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-dialog__note-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+}
+
+.tip-dialog__note-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+}
+
+.tip-dialog__note-hint .q-icon {
+  flex: none;
+}
+
+.tip-dialog__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.tip-dialog__notice .q-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-warning);
+}
+
+.tip-dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  padding-top: 0.2rem;
+}
+
+.tip-dialog__more {
+  margin: 0 1rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.5rem;
+}
+
+.tip-dialog__more summary {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tip-dialog__more summary::-webkit-details-marker {
+  display: none;
+}
+
+.tip-dialog__more summary:hover {
+  color: var(--c-text-muted);
+}
+
+.tip-dialog__more summary span {
+  flex: 1;
+}
+
+.tip-dialog__more-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.tip-dialog__more[open] .tip-dialog__more-chevron {
+  transform: rotate(180deg);
+}
+
+.tip-dialog__coin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tip-dialog__coin {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.25rem 0.35rem 0.25rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.tip-dialog__coin-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.tip-dialog__coin code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tip-dialog__queued {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--c-positive) 38%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-positive) 7%, transparent);
+  color: var(--c-positive-soft);
+}
+
+.tip-dialog__queued > .q-icon {
+  flex: none;
+  color: var(--c-positive);
+}
+
+.tip-dialog__queued strong {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+
+.tip-dialog__queued p {
+  margin: 0.25rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.tip-dialog__queue-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.55rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-dialog__queue-memo {
+  overflow-wrap: anywhere;
+  color: var(--c-text-faint);
+}
+
+@media (max-width: 599px) {
+  .tip-dialog {
+    width: calc(100vw - 16px);
+    max-height: 90vh;
+  }
+
+  .tip-dialog__head {
+    padding: 0.8rem 0.85rem 0.7rem;
+  }
+
+  .tip-dialog__rails {
+    padding: 0.65rem 0.85rem 0;
+  }
+
+  .tip-dialog__rail {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    min-height: 58px;
+    padding: 0.4rem;
+  }
+
+  .tip-dialog__rail-copy small {
+    display: none;
+  }
+
+  .tip-dialog__body {
+    padding: 0.7rem 0.85rem 0.85rem;
+  }
+
+  .tip-dialog__more {
+    margin: 0 0.85rem 0.85rem;
+  }
+}
+</style>

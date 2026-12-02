@@ -53,7 +53,7 @@ export default {
 </script>
 
 <style scoped>
-.sats-zap__btn.q-btn {
+.sats-zap .sats-zap__btn.q-btn {
   gap: 0.35rem;
   width: 100%;
   min-height: 36px;
@@ -66,13 +66,13 @@ export default {
   font-weight: 600;
 }
 
-.sats-zap__btn.q-btn:hover {
+.sats-zap .sats-zap__btn.q-btn:hover {
   border-color: color-mix(in srgb, var(--c-warning) 70%, transparent);
   background: color-mix(in srgb, var(--c-warning) 12%, transparent);
   color: var(--c-warning-soft);
 }
 
-.sats-zap__btn--compact.q-btn {
+.sats-zap .sats-zap__btn--compact.q-btn {
   width: auto;
   min-height: 30px;
   padding: 0 10px;

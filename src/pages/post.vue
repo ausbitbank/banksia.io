@@ -273,7 +273,7 @@
               </div>
               <div class="post-side-card__body post-side-card__actions">
                 <sats-zap-button :account="post.author" :permlink="post.permlink" />
-                <tip-button :account="post.author" />
+                <tip-button :account="post.author" :permlink="post.permlink" />
                 <template v-if="isOwnPost">
                   <q-btn outline no-caps color="primary" icon="edit" label="Edit post" class="post-side-card__action" :to="editLink" />
                   <q-btn outline no-caps color="negative" icon="delete_outline" label="Delete post" class="post-side-card__action" :disable="hasReplies" @click="deleteOpen = true" />
