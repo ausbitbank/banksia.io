@@ -104,7 +104,7 @@
           <span class="home-block__metric-value">{{ operations }}</span>
         </div>
         <div class="home-block__metric">
-          <span class="home-block__metric-label">Virtual ops</span>
+          <span class="home-block__metric-label">Background events</span>
           <span class="home-block__metric-value">{{ virtualCount }}</span>
         </div>
         <div class="home-block__metric">

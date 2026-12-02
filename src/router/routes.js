@@ -9,12 +9,41 @@ function redirectDiscontinuedSort (to) {
   return { name: 'browse', query: to.query }
 }
 
+// /profile means "my profile" to most readers. Use the remembered session
+// when there is one, otherwise send them to the newcomer guide.
+function signedInProfile () {
+  try {
+    const raw = sessionStorage.getItem('loggedInUser') || ''
+    const username = String(raw).replace(/^__q_strn\|/, '').trim().toLowerCase()
+    if (/^[a-z][a-z0-9.-]{2,15}$/.test(username)) return '/@' + username
+  } catch {}
+  return { name: 'start' }
+}
+
 const routes = [
   {
     path: '/',
     component: () => import('layouts/MainLayout.vue'),
     children: [
       { path: '', name: 'home', component: () => import('pages/Index.vue') },
+      { path: 'start', name: 'start', component: () => import('pages/start.vue') },
+      { path: 'welcome', redirect: { name: 'start' } },
+      { path: 'faq', redirect: { name: 'start' } },
+      { path: 'help', redirect: { name: 'start' } },
+      { path: 'login', redirect: { name: 'start', hash: '#signing-in' } },
+      { path: 'signin', redirect: { name: 'start', hash: '#signing-in' } },
+      { path: 'signup', redirect: { name: 'join' } },
+      { path: 'register', redirect: { name: 'join' } },
+      { path: 'dashboard', redirect: { name: 'home' } },
+      { path: 'explore', redirect: { name: 'created' } },
+      { path: 'blog', redirect: { name: 'blogs' } },
+      { path: 'profile', redirect: signedInProfile },
+      { path: 'u/:username', redirect: to => ({ path: '/@' + to.params.username, query: to.query, hash: to.hash }) },
+      { path: 'user/:username', redirect: to => ({ path: '/@' + to.params.username, query: to.query, hash: to.hash }) },
+      { path: 'profile/:username', redirect: to => ({ path: '/@' + to.params.username, query: to.query, hash: to.hash }) },
+      { path: 'privacy', name: 'privacy', component: () => import('pages/privacy.vue') },
+      { path: 'terms', name: 'terms', component: () => import('pages/terms.vue') },
+      { path: 'wallet', name: 'wallet-index', component: () => import('pages/walletIndex.vue') },
       { path: '@:username', name: 'account', component: () => import('pages/account.vue') },
       { path: '@:username/wallet/:token', name: 'wallet-token', component: () => import('pages/token.vue') },
       { path: '@:username/wallet', name: 'wallet', component: () => import('pages/wallet.vue') },
@@ -87,6 +116,7 @@ const routes = [
       { path: 'create', name: 'create', component: () => import('pages/create.vue') },
       { path: 'appearance', name: 'appearance', component: () => import('pages/appearance.vue') },
       { path: 'accounts', name: 'accounts', component: () => import('pages/accounts.vue') },
+      { path: 'settings', name: 'settings-index', component: () => import('pages/settingsIndex.vue') },
       { path: 'settings/blog', name: 'blog-settings', component: () => import('pages/blogSettings.vue') },
       { path: 'settings/relay-provider', name: 'relay-provider-settings', component: () => import('pages/relayProviderSettings.vue') },
       { path: 'settings/skin', name: 'skin-studio', component: () => import('pages/skinStudio.vue') },

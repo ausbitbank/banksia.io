@@ -12,6 +12,18 @@
       <span class="sr-only">Loading @{{ username || 'account' }}…</span>
     </div>
 
+    <div v-else-if="loadError" class="tip-shell">
+      <q-card flat bordered class="tip-state">
+        <q-icon name="error_outline" size="2.4em" color="orange" aria-hidden="true" />
+        <h1 class="tip-state__title">Account could not be loaded</h1>
+        <p class="tip-state__copy">{{ loadError }}</p>
+        <div class="tip-state__actions">
+          <q-btn unelevated no-caps color="primary" icon="refresh" label="Try again" @click="loadAccount" />
+          <q-btn flat no-caps color="primary" label="Back home" to="/" />
+        </div>
+      </q-card>
+    </div>
+
     <div v-else-if="notFound" class="tip-shell">
       <q-card flat bordered class="tip-state">
         <q-icon name="person_search" size="2.4em" class="tip-state__icon" aria-hidden="true" />
@@ -126,6 +138,7 @@ import tipDialog from 'components/tipDialog.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { fetchAccount } from 'src/services/chainData'
 const LightningReceiveDialog = defineAsyncComponent(() => import('components/lightning/LightningReceiveDialog.vue'))
 
 export default {
@@ -142,7 +155,8 @@ export default {
       lightningOpen: false,
       tipOpen: false,
       loading: true,
-      notFound: false
+      notFound: false,
+      loadError: ''
     }
   },
   computed: {
@@ -189,16 +203,26 @@ export default {
     async loadAccount () {
       this.loading = true
       this.notFound = false
+      this.loadError = ''
       try {
         if (this.globalProps.empty) { this.$hiveStore.getGlobalProps() }
         if (!this.username) {
           this.notFound = true
           return
         }
-        if (this.account === undefined) {
+        let account = this.account
+        if (account === undefined) {
           await this.$hiveStore.getAccount(this.username)
+          account = this.account
         }
-        this.notFound = this.account === undefined
+        if (account === undefined) {
+          // The store swallows network failures, so read once more to tell a
+          // missing account apart from an unavailable node.
+          account = await fetchAccount(this.username)
+        }
+        this.notFound = !account
+      } catch {
+        this.loadError = 'This account could not be read right now. Check your connection and try again.'
       } finally {
         this.loading = false
       }

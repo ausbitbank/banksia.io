@@ -404,8 +404,11 @@ const STATUS_COLORS = {
   [HIVEDEX_STATUS.UNKNOWN]: 'grey'
 }
 
+import unsavedKeys from 'src/mixins/unsavedKeys'
+
 export default {
   name: 'hivedexSignupPage',
+  mixins: [unsavedKeys],
   components: { PageHeader },
   data () {
     return {
@@ -825,9 +828,13 @@ export default {
         this.$q.notify({ message: 'Could not download the backup: ' + status, color: 'negative', icon: 'error', position: 'top' })
       }
     },
-    copy (value, label) {
-      copyToClipboard(String(value || ''))
-      this.$q.notify({ message: label + ' copied.', color: 'primary', icon: 'content_copy', position: 'top', timeout: 1600 })
+    async copy (value, label) {
+      try {
+        await copyToClipboard(String(value || ''))
+        this.$q.notify({ message: label + ' copied.', color: 'primary', icon: 'content_copy', position: 'top', timeout: 1600 })
+      } catch {
+        this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+      }
     }
   }
 }

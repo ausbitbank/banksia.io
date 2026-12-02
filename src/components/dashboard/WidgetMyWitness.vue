@@ -52,7 +52,7 @@
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link :to="'/@' + accountName + '/witness'">Witness settings</router-link>
+        <router-link to="/witness">Witness settings</router-link>
         <span>Top-20 cut-off {{ cutoffLabel }}</span>
       </q-card-section>
     </template>

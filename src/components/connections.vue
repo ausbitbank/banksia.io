@@ -63,6 +63,11 @@
       <q-icon name="person_search" size="2em" aria-hidden="true" />
       <p>{{ entries.length ? 'No loaded account matches this search or filter.' : 'No accounts to show yet.' }}</p>
       <q-btn v-if="entries.length" flat no-caps color="primary" label="Clear search and filters" @click="clearFilters" />
+      <div v-else class="connections-state__actions">
+        <q-btn outline no-caps color="primary" icon="forum" label="Find communities" to="/communities" />
+        <q-btn outline no-caps color="primary" icon="explore" label="Browse posts" to="/created" />
+        <q-btn flat no-caps color="primary" icon="search" label="Search people" to="/search?type=accounts" />
+      </div>
     </div>
 
     <infinite-scroll v-else :can-load="!exhausted" :loading="loading" :offset="500" @load="load">
@@ -380,6 +385,14 @@ export default {
 
 .connections-state p {
   margin: 0;
+}
+
+.connections-state__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .connections-count {

@@ -1,5 +1,5 @@
 <template>
-  <q-select clearable new-value-mode="add-unique" filled use-input hide-selected fill-input input-debounce="100" v-model="input" :label="label" :options="usernameSuggestions" @filter="filterFn" @filter-abort="abortFilterFn" style="max-width: 200px;" @update:model-value="onUpdate" />
+  <q-select clearable new-value-mode="add-unique" filled use-input hide-selected fill-input input-debounce="100" v-model="input" :label="label" :options="usernameSuggestions" @filter="filterFn" @filter-abort="abortFilterFn" style="max-width: 200px;" @update:model-value="onUpdate" @input-value="onInputValue" />
 </template>
 <script>
 import badActorList from 'src/data/badActors.json'
@@ -14,7 +14,13 @@ export default {
       badActors: badActorList
     }
   },
-  props: ['username', 'label'],
+  props: {
+    username: { type: String, default: '' },
+    label: { type: String, default: '' },
+    // Emit each keystroke so a form can reveal actions as soon as a name is
+    // typed instead of waiting for Enter or a suggestion selection.
+    live: { type: Boolean, default: false }
+  },
   watch: {
     username: function (newState) {
       this.input = newState
@@ -51,6 +57,10 @@ export default {
     },
     onUpdate (val) {
       this.input = val
+      this.$emit('selectUsername', val)
+    },
+    onInputValue (val) {
+      if (!this.live) return
       this.$emit('selectUsername', val)
     }
   }

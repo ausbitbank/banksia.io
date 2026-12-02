@@ -7,8 +7,8 @@
       </div>
       <h1 class="net-head__title">Witnesses</h1>
       <p class="net-intro">
-        Browse the witnesses securing the Hive chain, compare their votes and health,
-        and manage the witnesses your account supports.
+        Witnesses are the computers that keep Hive running. Browse them, compare
+        their votes and health, and manage the witnesses your account supports.
       </p>
     </div>
 

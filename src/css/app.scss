@@ -961,6 +961,13 @@ body {
   color: var(--c-link-visited);
 }
 
+@media (max-width: 599px) {
+  /* Wrapping the metadata row used to strand a middle dot on its own line. */
+  .site-footer__meta > span[aria-hidden="true"] {
+    display: none;
+  }
+}
+
 /* --- Mobile search dialog ---------------------------------------------- */
 .mobile-search-card {
   border-radius: 0 0 var(--radius-card) var(--radius-card);

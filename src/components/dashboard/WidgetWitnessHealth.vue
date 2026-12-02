@@ -70,7 +70,7 @@
 
       <q-card-section class="home-panel__footer">
         <router-link to="/witnesses">Review votes</router-link>
-        <router-link :to="'/@' + accountName + '/witness'">Witness tools</router-link>
+        <router-link :to="{ name: 'witnesses', query: { search: accountName } }">Witness tools</router-link>
       </q-card-section>
     </template>
   </div>

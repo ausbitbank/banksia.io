@@ -66,7 +66,15 @@
           :label="count > 0 ? 'Write a comment' : 'Write the first comment'"
           @click="composerOpen = true"
         />
-        <span v-else class="comments__login-hint">Log in to join the conversation.</span>
+        <q-btn
+          v-else
+          outline
+          no-caps
+          color="primary"
+          icon="login"
+          label="Sign in to comment"
+          @click="openSignIn"
+        />
       </div>
     </div>
 
@@ -145,6 +153,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { openLogin } from 'src/utils/openLogin'
 import comment from 'components/comment.vue'
 import {
   COMMENT_SORT_OPTIONS,
@@ -231,6 +240,9 @@ export default {
     clearTimeout(this.refreshTimer)
   },
   methods: {
+    openSignIn () {
+      openLogin()
+    },
     start () {
       if (this.started) return
       this.started = true

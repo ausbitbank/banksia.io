@@ -1265,7 +1265,7 @@ export default {
           description: witness.url || 'Hive witness',
           badge: witness.votes ? Number(witness.votes).toLocaleString('en-US') + ' votes' : '',
           icon: 'how_to_vote',
-          path: '/witness/' + witness.owner
+          path: '/witnesses?search=' + encodeURIComponent(witness.owner)
         })),
         error: result.witnesses.error
       })
@@ -1454,7 +1454,7 @@ export default {
       }
       const counts = {
         accounts: this.result.accounts.items.length,
-        posts: Math.min(this.result.posts.items.length, this.postsVisible),
+        posts: this.result.posts.items.length,
         tags: this.result.tags.items.filter(row => !row.synthetic).length,
         communities: this.result.communities.items.length,
         blocks: this.result.blocks.items.length,

@@ -36,7 +36,7 @@ describe('GuestWelcome', () => {
   it('explains Hive and links to the about and join pages', () => {
     const { wrapper } = makeWrapper()
     expect(wrapper.get('.guest-welcome__title').text()).toBe('New to Hive?')
-    expect(wrapper.get('a[href="/about"]').text()).toBe('See how it works')
+    expect(wrapper.get('a[href="/start"]').text()).toBe('See how it works')
     expect(wrapper.get('a[href="/join"]').text()).toBe('Create a free account')
     expect(wrapper.findAll('h1')).toHaveLength(0)
     expect(wrapper.findAll('h2')).toHaveLength(1)
@@ -65,7 +65,7 @@ describe('GuestWelcome', () => {
     const { wrapper } = makeWrapper()
     expect(wrapper.get('.guest-welcome').attributes('lang')).toBe('es')
     expect(wrapper.get('.guest-welcome__title').text()).toBe('¿Eres nuevo en Hive?')
-    expect(wrapper.get('a[href="/about"]').text()).toBe('Ver cómo funciona')
+    expect(wrapper.get('a[href="/start"]').text()).toBe('Ver cómo funciona')
     expect(wrapper.get('a[href="/join"]').text()).toBe('Crear una cuenta gratis')
     expect(wrapper.get('.guest-welcome__dismiss').text()).toBe('Ahora no')
   })

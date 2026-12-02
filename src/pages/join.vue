@@ -4,14 +4,19 @@
       <page-header
         eyebrow="Join Hive"
         title="Create your Hive account"
-        intro="Hive accounts are created by existing accounts. Choose a provider for a free or paid instant account, or create your keys and share a claim link with someone who can sponsor you."
+        intro="New Hive accounts are created by existing members. Pick a service for a free or paid account, or create your login keys and send a claim link to someone who can create the account for you."
       >
         <template #actions>
           <q-btn no-caps outline color="primary" icon="key" label="Create keys & claim link" to="/join/keys" />
           <q-btn no-caps outline color="primary" icon="paid" label="Buy with crypto" to="/join/hivedex" />
-          <q-btn no-caps flat color="primary" icon="login" label="I already have an account" to="/create" />
+          <q-btn no-caps flat color="primary" icon="login" label="I already have an account" @click="signIn" />
         </template>
       </page-header>
+
+      <p class="join-start">
+        <q-icon name="school" size="16px" aria-hidden="true" />
+        New to Hive? <router-link to="/start">Read the plain-English guide first</router-link>.
+      </p>
 
       <section class="join-paths" aria-label="Choose how to join">
         <router-link to="/join/keys" class="join-path">
@@ -106,7 +111,8 @@
         <p class="join-note">
           These are independent community services; Banksia does not operate them. Free accounts
           require verification and can be paused. Paid accounts usually require no verification.
-          Always download and store the keys the provider gives you.
+          Always download and store the keys the provider gives you. Some provider links include
+          a referral code for the site operator; it does not change the price you pay.
         </p>
       </section>
 
@@ -158,7 +164,7 @@
           </div>
           <div>
             <h3>Who pays</h3>
-            <p>Creating an account burns 3 HIVE or uses one account token. A provider or a sponsor pays that cost; the new account owner should not send private keys to anyone.</p>
+            <p>Creating an account uses 3 HIVE or one account token. A provider or a sponsor pays that cost; the new account owner should never send private keys to anyone.</p>
           </div>
           <div>
             <h3>Who can recover it</h3>
@@ -172,6 +178,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { openLogin } from 'src/utils/openLogin'
 import PageHeader from 'components/ui/PageHeader.vue'
 
 const HIDEDEX_PRICE_FALLBACK = '0.49'
@@ -248,6 +255,9 @@ export default {
     this.loadHivedexPrice()
   },
   methods: {
+    signIn () {
+      openLogin()
+    },
     async loadHivedexPrice () {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 6000)
@@ -281,6 +291,21 @@ export default {
 .join-shell {
   width: min(1120px, 100%);
   margin: 0 auto;
+}
+
+.join-start {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: var(--space-3) 0 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.join-start a {
+  color: var(--c-link);
+  font-weight: 600;
 }
 
 .join-paths {

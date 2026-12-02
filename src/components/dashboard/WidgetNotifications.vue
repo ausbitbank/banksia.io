@@ -43,7 +43,7 @@
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link to="/notifications">Open notifications</router-link>
+        <a href="#" class="home-panel__link" @click.prevent="openInbox">Open notifications</a>
         <span>{{ unreadLabel }}</span>
       </q-card-section>
     </template>
@@ -177,6 +177,9 @@ export default {
     }
   },
   methods: {
+    openInbox () {
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('banksia:open-notifications'))
+    },
     applyAccountData () {
       this.notifications = []
       this.unreadCount = 0

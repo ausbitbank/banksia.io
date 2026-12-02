@@ -11,8 +11,12 @@ async function useEnglish (page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Clear the stored dismissal once per test. An unconditional init script
+  // would remove it again on reload and make the persistence check impossible.
   await page.addInitScript(key => {
+    if (sessionStorage.getItem('guestWelcomeCleared') === '1') return
     localStorage.removeItem(key)
+    sessionStorage.setItem('guestWelcomeCleared', '1')
   }, DISMISS_KEY)
 })
 
@@ -27,7 +31,7 @@ test('a guest sees a short Hive explainer and can dismiss it', async ({ page }) 
   await expect(welcome.getByRole('link', { name: 'Create a free account' }))
     .toHaveAttribute('href', '/join')
   await expect(welcome.getByRole('link', { name: 'See how it works' }))
-    .toHaveAttribute('href', '/about')
+    .toHaveAttribute('href', '/start')
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)

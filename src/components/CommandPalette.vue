@@ -465,6 +465,7 @@ export function resolveJumpResults (query, { knownAccounts = {}, accountChecks =
 export const COMMANDS = [
   // Explore
   { label: 'Home', category: 'Explore', featured: true, description: 'Live network dashboard', icon: 'home', path: '/', keywords: 'start dashboard front page' },
+  { label: 'Start here', category: 'Explore', featured: true, description: 'What Hive is, in plain English', icon: 'school', path: '/start', keywords: 'help faq guide new to hive start welcome learn' },
   { label: 'Browse posts', category: 'Explore', featured: true, description: 'Latest posts across Hive', icon: 'explore', path: '/created', keywords: 'browse posts feed content latest new created' },
   { label: 'Trending posts', category: 'Explore', featured: true, description: 'What Hive is reading now', icon: 'trending_up', path: '/trending', keywords: 'hot popular trending' },
   { label: 'Hot posts', category: 'Explore', description: 'Posts gaining activity right now', icon: 'local_fire_department', path: '/hot', keywords: 'hot popular rising' },
@@ -494,7 +495,7 @@ export const COMMANDS = [
   { label: 'HBD monitor', category: 'Chain', description: 'Peg, savings and interest', icon: 'attach_money', path: '/hbd', keywords: 'stablecoin savings apr debt peg' },
   { label: 'HBD stabilizer', category: 'Chain', description: 'DAO peg-support account and orders', icon: 'balance', path: '/hbdstabilizer', keywords: 'hbd stabilizer smooth dao peg orders' },
   { label: 'Lightning', category: 'Chain', description: 'Receive sats as HIVE/HBD or pay a Lightning invoice', icon: 'bolt', path: '/lightning', keywords: 'lightning sats bitcoin btc v4v bridge zap invoice' },
-  { label: 'API nodes', category: 'Chain', description: 'Latency and node health', icon: 'dns', path: '/nodes', keywords: 'api status layer 2 hive-engine magi nodes' },
+  { label: 'Network servers', category: 'Chain', description: 'Connection status and latency', icon: 'dns', path: '/nodes', keywords: 'api status layer 2 hive-engine magi nodes servers' },
   { label: 'Magi contracts', category: 'Chain', description: 'Inspect Magi contract state and outputs', icon: 'hub', path: '/magi', keywords: 'magi vsc layer 2 contract state' },
   { label: 'Network health', category: 'Chain', description: 'Chain status and global properties', icon: 'monitor_heart', path: '/health', keywords: 'status chain health global properties' },
 
@@ -508,12 +509,14 @@ export const COMMANDS = [
   { label: 'Buy a Hive account', category: 'Create', description: 'Pay Hivedex in crypto and keep your keys', icon: 'paid', path: '/join/hivedex', keywords: 'buy paid crypto hivedex signup account' },
 
   // Wallet
+  { label: 'Wallet', category: 'Wallet', featured: true, description: 'Open your wallet or look up any account', icon: 'account_balance_wallet', path: '/wallet', keywords: 'wallet balances transfers funds money' },
   { label: 'Orders', category: 'Wallet', description: 'Purchases, sales and subscriptions', icon: 'history', path: '/orders', keywords: 'orders purchases sales receipts memberships' },
   { label: 'Cart', category: 'Wallet', description: 'Items waiting to be paid for', icon: 'shopping_cart', path: '/cart', keywords: 'cart basket checkout shopping' },
   { label: 'Checkout', category: 'Wallet', description: 'Review and pay for your cart', icon: 'point_of_sale', path: '/checkout', keywords: 'checkout pay cart basket' },
   { label: 'Subscriptions', category: 'Wallet', description: 'Blog memberships and recurring HBD payments', icon: 'autorenew', path: '/subscriptions', keywords: 'subscriptions memberships recurring vault hbd' },
 
   // Settings
+  { label: 'All settings', category: 'Settings', description: 'Every preference in one place', icon: 'settings', path: '/settings', keywords: 'settings preferences options all configuration account' },
   { label: 'Accounts', category: 'Settings', description: 'Switch between saved Hive accounts on this device', icon: 'switch_account', path: '/accounts', keywords: 'accounts switch login identities saved sign in' },
   { label: 'Appearance', category: 'Settings', description: 'Themes, comfort options and profile skins', icon: 'palette', path: '/appearance', keywords: 'appearance theme dark light night day preferences contrast motion skins' },
   { label: 'Theme wall', category: 'Settings', description: 'Browse looks published from the Hive', icon: 'collections', path: '/themes', keywords: 'themes wall looks palettes skins' },
@@ -625,6 +628,7 @@ export default {
         items.unshift({ id: 'action-sign-in', label: 'Sign in', description: 'Keychain, HiveAuth or SmartLock', labelKey: 'palette.action.signIn.label', descriptionKey: 'palette.action.signIn.description', icon: 'login', keywords: 'sign in login keychain hiveauth smartlock account', action: 'sign-in' })
       } else {
         items.unshift({ id: 'action-switch-account', label: 'Switch account', description: 'Pick another saved Hive identity', labelKey: 'palette.action.switchAccount.label', descriptionKey: 'palette.action.switchAccount.description', icon: 'switch_account', keywords: 'switch account login identities saved', action: 'switch-account' })
+        items.unshift({ id: 'action-notifications', label: 'Notifications', description: 'Open your Hive inbox', labelKey: 'palette.action.notifications.label', descriptionKey: 'palette.action.notifications.description', icon: 'notifications', keywords: 'notifications inbox replies votes mentions', action: 'notifications' })
       }
       const enriched = items.map(item => ({ ...item, category: 'Actions' }))
       const query = this.query.trim().toLowerCase()
@@ -835,6 +839,9 @@ export default {
       }
       if (action === 'sign-in') {
         window.dispatchEvent(new CustomEvent('banksia:open-login'))
+      }
+      if (action === 'notifications') {
+        window.dispatchEvent(new CustomEvent('banksia:open-notifications'))
       }
       if (action === 'switch-account') {
         window.dispatchEvent(new CustomEvent('banksia:open-login', { detail: { switch: true } }))

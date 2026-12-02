@@ -50,7 +50,7 @@ test('compose page stays single-column and overflow-free on mobile', async ({ pa
   await expect(page.locator('.compose-page')).toBeVisible({ timeout: 30000 })
   await expect(page.getByLabel('Post title')).toBeVisible()
   await expect(page.getByLabel('Post body in Markdown')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Log in to publish' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Log in to publish' })).toBeEnabled()
 
   const mobile = await page.evaluate(() => {
     const grid = document.querySelector('.compose-grid')

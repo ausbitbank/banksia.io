@@ -16,9 +16,9 @@
         </div>
         <q-banner class="create-warning" rounded>
           <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-          <strong>Safer handoff:</strong> ask the new owner to generate their own keys at
-          <router-link to="/join/keys">/join/keys</router-link> and send you the claim link. You
-          then create the account without ever seeing their private keys.
+          <strong>Safer handoff:</strong> ask the new owner to create their own keys on the
+          <router-link to="/join/keys">Join Hive page</router-link> and send you the claim link.
+          You then create the account without ever seeing their private keys.
         </q-banner>
       </q-card-section>
 
@@ -147,8 +147,11 @@ import { buildDelegationOperations } from 'src/services/accountDelegation'
 import { requiredAuthority } from 'src/services/queueAuthority'
 import { fetchGlobalProps } from 'src/services/chainData'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'
+import unsavedKeys from 'src/mixins/unsavedKeys'
+
 export default {
   name: 'createAccountPage',
+  mixins: [unsavedKeys],
   components: {
     DelegationOptions,
     jsonViewer: defineAsyncComponent(() => import('components/jsonViewer.vue')),
@@ -237,7 +240,14 @@ export default {
         ...generated.privateKeys
       }
     },
-    copy (i) { copyToClipboard(i); this.$q.notify('Copied keys to clipboard') },
+    async copy (i) {
+      try {
+        await copyToClipboard(String(i || ''))
+        this.$q.notify('Copied to clipboard')
+      } catch {
+        this.$q.notify({ type: 'negative', message: 'Could not copy. Select the text and copy it manually.' })
+      }
+    },
     openLogin () {
       window.dispatchEvent(new CustomEvent('banksia:open-login'))
     },
@@ -434,7 +444,15 @@ export default {
     saveKeys () {
       if (this.keys) {
         var status = exportFile(this.keys.username + '-HiveKeys.txt', JSON.stringify(this.keys))
-        if (status === true) { this.$q.notify('Downloaded ' + this.keys.username + '-HiveKeys.txt') } else { this.$q.notify(Error + ':' + status) }
+        if (status === true) {
+          this.$q.notify('Downloaded ' + this.keys.username + '-HiveKeys.txt')
+        } else {
+          this.$q.notify({
+            type: 'negative',
+            message: 'Could not save the key file.',
+            caption: 'Your browser blocked the download. Allow downloads for banksia.io and try again.'
+          })
+        }
       }
     },
     init () {

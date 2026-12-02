@@ -11,15 +11,15 @@
     </div>
 
     <q-item class="account-login__username login-username">
-      <user-search-box :username="username" label="Username" @select-username="setUsername" />
+      <user-search-box :username="username" label="Username" live @select-username="setUsername" />
     </q-item>
 
     <template v-if="hasUsername">
       <q-item dense class="login-method">
-        <q-btn flat no-caps class="login-method__btn" label="Hive-Keychain" icon="img:/statics/hive-keychain.svg" @click="login('keychain')" />
+        <q-btn flat no-caps class="login-method__btn" label="Hive Keychain" icon="img:/statics/hive-keychain.svg" :loading="keychainBusy" :disable="keychainBusy" @click="login('keychain')" />
       </q-item>
       <q-item dense class="login-method">
-        <q-btn flat no-caps class="login-method__btn" label="SmartLock" icon="lock">
+        <q-btn flat no-caps class="login-method__btn" label="SmartLock (this browser)" icon="lock" :disable="keychainBusy">
           <q-popup-proxy>
             <q-card class="q-pa-lg rounded-borders login-smartlock-card">
               <div class="login-smartlock-card__title">Import keys into SmartLock</div>
@@ -60,7 +60,7 @@
         </q-btn>
       </q-item>
       <q-item dense class="login-method">
-        <q-btn flat no-caps class="login-method__btn" label="HiveAuth" icon="smartphone" @click="login('hiveauth')">
+        <q-btn flat no-caps class="login-method__btn" label="HiveAuth" icon="smartphone" :disable="keychainBusy" @click="login('hiveauth')">
           <q-tooltip>Approve in Hive Keychain Mobile. Keys stay on your phone.</q-tooltip>
         </q-btn>
       </q-item>
@@ -89,7 +89,8 @@ export default {
     initialUsername: { type: String, default: '' },
     showCancel: { type: Boolean, default: false },
     smartlockTimeout: { type: Number, default: 15 },
-    switchHint: { type: String, default: '' }
+    switchHint: { type: String, default: '' },
+    keychainBusy: { type: Boolean, default: false }
   },
   emits: ['login', 'imported', 'cancel'],
   data () {

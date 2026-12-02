@@ -22,7 +22,7 @@
         <li v-for="row in report.rows" :key="row.id" class="recovery-key-age__row">
           <div class="recovery-key-age__top">
             <span class="recovery-key-age__label">{{ row.label }}</span>
-            <q-badge :color="statusColor(row.status)" :text-color="row.status === 'review' || row.status === 'stale' ? 'black' : 'white'" :label="row.ageLabel" />
+            <q-badge :color="statusColor(row.status)" :text-color="row.status === 'review' ? 'black' : 'white'" :label="row.ageLabel" />
           </div>
           <div class="recovery-key-age__meta">
             <span v-if="row.changedAtIso">Changed {{ shortDate(row.changedAtIso) }}</span>

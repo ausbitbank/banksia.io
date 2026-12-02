@@ -153,7 +153,7 @@ export default {
         { name: 'updated', label: 'Updated', field: 'updated', required: false, sortable: true, align: 'left', format: val => val ? moment.utc(val).format('D MMM YY') : '' },
         { name: 'children', label: 'Comments', field: 'children', required: false, sortable: true, align: 'left' },
         { name: 'category', label: 'Category', field: 'category', required: false, sortable: true, align: 'left' },
-        { name: 'beneficiaries', label: 'Beneficiaries', field: 'beneficiaries', format: val => `${JSON.stringify(val)}`, required: false, sortable: true, align: 'left' },
+        { name: 'beneficiaries', label: 'Beneficiaries', field: 'beneficiaries', format: val => Array.isArray(val) ? val.map(b => '@' + b.account + ' ' + Math.round(Number(b.weight) / 100) + '%').join(', ') : '', required: false, sortable: true, align: 'left' },
         { name: 'app', label: 'App', field: row => (row.json_metadata && row.json_metadata.app) || '', required: false, sortable: true, align: 'left' },
         { name: 'format', label: 'Format', field: row => (row.json_metadata && row.json_metadata.format) || '', required: false, sortable: true, align: 'left' },
         { name: 'total_votes', label: 'Total Votes', field: row => (row.stats && row.stats.total_votes) || '', required: false, sortable: true, align: 'left' },

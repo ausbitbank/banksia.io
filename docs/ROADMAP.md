@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -442,7 +442,15 @@ principles that constrain it. Delivered work and its verification records live i
   formatting. Posts stay in their author's language and the command catalog
   keeps English search aliases. See
   [`docs/workstreams/W176-i18n-expansion.md`](workstreams/W176-i18n-expansion.md).
-- The next free workstream number is **W177**. **W90** remains the separate
+- W178 is a public-launch newcomer pass: a plain-English `/start` guide,
+  real `/settings` and `/wallet` hubs, Privacy and Terms pages, natural-URL
+  redirects, a sign-in menu that reveals its methods while typing, unload guards
+  for generated keys, and fixes for witness, notification, 404-search and
+  community-header dead ends. Primary copy on join, markets, Lightning,
+  proposals, witnesses, wallet and publishing is rewritten in plain English.
+  No authority, signing, payment or Vault semantic changed. See
+  [`docs/workstreams/W178-launch-ux.md`](workstreams/W178-launch-ux.md).
+- The next free workstream number is **W179**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

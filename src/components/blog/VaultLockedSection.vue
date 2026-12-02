@@ -14,8 +14,10 @@
       >
         {{ accessNote.text }}
       </span>
-      <router-link v-if="!isOwnerPreview" to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
-      <router-link v-else :to="dashboardUrl" class="banksia-unlocked__manage">Vault dashboard</router-link>
+      <router-link v-if="!isOwnerPreview && !apexBase" to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
+      <a v-else-if="!isOwnerPreview" :href="apexBase + '/subscriptions'" class="banksia-unlocked__manage">Manage membership</a>
+      <router-link v-else-if="!apexBase" :to="dashboardUrl" class="banksia-unlocked__manage">Vault dashboard</router-link>
+      <a v-else :href="dashboardUrl" class="banksia-unlocked__manage">Vault dashboard</a>
     </div>
 
     <render :input="plaintext" class="postbody banksia-unlocked__body" />
@@ -88,11 +90,16 @@ export default {
       return this.isOwnerPreview ? 'Owner preview' : 'Member'
     },
     dashboardUrl () {
-      return '/settings/blog/vault?account=' + encodeURIComponent(this.blog)
+      return this.apexBase + '/settings/blog/vault?account=' + encodeURIComponent(this.blog)
     },
     editUrl () {
       if (!this.blog || !this.permlink) return ''
-      return '/compose?edit=@' + encodeURIComponent(this.blog) + '/' + encodeURIComponent(this.permlink)
+      return this.apexBase + '/compose?edit=@' + encodeURIComponent(this.blog) + '/' + encodeURIComponent(this.permlink)
+    },
+    // Blog-host pages must send membership management and editing back to the
+    // apex app; those routes do not exist on username.banksia.io.
+    apexBase () {
+      return String(this.apexUrl || '').replace(/\/+$/, '')
     },
     ownerMessage () {
       const message = this.state && this.state.message

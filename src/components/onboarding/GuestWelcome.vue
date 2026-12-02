@@ -7,7 +7,7 @@
       <h2 id="guest-welcome-title" class="guest-welcome__title">{{ translate('guest.title') }}</h2>
       <p class="guest-welcome__body">
         {{ translate('guest.body') }}
-        <router-link to="/about">{{ translate('guest.about') }}</router-link>.
+        <router-link to="/start">{{ translate('guest.about') }}</router-link>.
       </p>
     </div>
     <div class="guest-welcome__actions">

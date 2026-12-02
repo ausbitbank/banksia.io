@@ -191,7 +191,28 @@
               </div>
 
               <q-card-section class="account-activity__body">
-                <p v-if="filteredEmpty" class="account-activity__empty">No operations match this filter.</p>
+                <div v-if="historyError" class="account-activity__empty" role="status">
+                  <p>{{ historyError }}</p>
+                  <q-btn dense no-caps outline color="primary" icon="refresh" label="Try again" @click="retryHistory" />
+                </div>
+                <div v-else-if="filteredEmpty" class="account-activity__empty">
+                  <template v-if="$route.query.filter">
+                    No operations match this filter.
+                  </template>
+                  <template v-else>
+                    This account has no activity yet.
+                  </template>
+                  <q-btn
+                    v-if="loggedInUser === username && !$route.query.filter"
+                    dense
+                    no-caps
+                    outline
+                    color="primary"
+                    icon="edit_note"
+                    label="Write your first post"
+                    to="/compose"
+                  />
+                </div>
                 <account-operations v-else :accountOperations="accountOperations" />
               </q-card-section>
 
@@ -199,7 +220,7 @@
                 <q-btn icon="keyboard_backspace" aria-label="First page" title="First page" color="primary" dense push @click="goToPage(1)" v-if="Number(page) > 2" />
                 <q-btn icon="keyboard_arrow_left" aria-label="Previous page" title="Previous page" color="primary" dense push @click="goToPage(Number(page) - 1)" v-if="Number(page) > 1" />
                 <span class="account-activity__page">Page {{ page }}</span>
-                <q-spinner-puff size="1.6em" color="primary" v-if="accountOperations.length < 1 && !filteredEmpty" />
+                <q-spinner-puff size="1.6em" color="primary" v-if="loading && accountOperations.length < 1 && !filteredEmpty && !historyError" />
                 <q-btn icon="keyboard_arrow_right" aria-label="Next page" title="Next page" color="primary" dense push @click="goToPage(Number(page) + 1)" v-if="Number(page) < lastPageNumber" />
                 <q-btn icon="keyboard_tab" aria-label="Last page" title="Last page" color="primary" dense push @click="goToPage(lastPageNumber)" v-if="Number(page) < lastPageNumber" />
               </q-card-section>
@@ -233,7 +254,10 @@
                   <q-btn flat dense round icon="edit" title="Edit posting JSON metadata" aria-label="Edit posting JSON metadata" color="orange" @click="editPostingJson = !editPostingJson" v-if="canEditAccount" />
                 </div>
                 <p v-if="canEditAccount && !editPostingJson" class="account-muted account-muted--hint">Profile name, about text, profile image and cover image live here. This is saved with your posting key.</p>
-                <json-viewer v-if="!editPostingJson && postingJsonMeta" :data="postingJsonMeta" />
+                <details v-if="!editPostingJson && postingJsonMeta" class="account-json">
+                  <summary>Show raw metadata</summary>
+                  <json-viewer :data="postingJsonMeta" />
+                </details>
                 <span v-else-if="!editPostingJson && postingJsonMetaError" class="account-muted account-muted--error">{{ postingJsonMetaError }} Use edit to repair it.</span>
                 <span v-else-if="!editPostingJson" class="account-muted">Posting JSON metadata is currently empty.</span>
                 <props-editor v-if="editPostingJson" :json="account.posting_json_metadata || '{}'" :username="username" :account="account" type="postingMeta" @editedProps="refreshAccount()" />
@@ -246,7 +270,10 @@
                   <h2 class="account-card__title account-card__title--small">JSON metadata</h2>
                   <q-btn flat dense round icon="edit" title="Edit JSON metadata" aria-label="Edit JSON metadata" color="orange" @click="editJsonMeta = !editJsonMeta" v-if="canEditAccount" />
                 </div>
-                <json-viewer v-if="!editJsonMeta && legacyJsonMeta" :data="legacyJsonMeta" />
+                <details v-if="!editJsonMeta && legacyJsonMeta" class="account-json">
+                  <summary>Show raw metadata</summary>
+                  <json-viewer :data="legacyJsonMeta" />
+                </details>
                 <span v-else-if="!editJsonMeta && legacyJsonMetaError" class="account-muted account-muted--error">{{ legacyJsonMetaError }} Use edit to repair it.</span>
                 <span v-else-if="!editJsonMeta" class="account-muted">JSON metadata is currently empty.</span>
                 <props-editor v-if="editJsonMeta" :json="account.json_metadata || '{}'" :username="username" :account="account" type="jsonMeta" @editedProps="refreshAccount()" />
@@ -297,7 +324,7 @@
                   <q-icon name="how_to_vote" size="20px" aria-hidden="true" />
                   <span>No witness votes or voting proxy have been set.</span>
                   <template v-if="loggedInUser && username === loggedInUser">
-                    <span class="account-empty__pitch">Like this site? <router-link to="/witnesses">Vote for ausbitbank</router-link>!</span>
+                    <span class="account-empty__pitch">Witness votes decide who runs Hive. Pick the ones you trust.</span>
                     <q-btn outline dense no-caps icon="how_to_vote" color="primary" class="account-empty__btn" title="Edit witness votes" @click="$router.push('/witnesses')" label="Vote for witnesses" />
                   </template>
                 </div>
@@ -661,6 +688,20 @@
   font-size: var(--fs-xs);
 }
 
+.account-json {
+  margin-top: 0.35rem;
+  font-size: var(--fs-xs);
+}
+
+.account-json summary {
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+
+.account-json summary:hover {
+  color: var(--c-link);
+}
+
 .account-muted--hint {
   margin: 0.35rem 0 0.5rem;
   line-height: 1.45;
@@ -898,6 +939,7 @@ export default {
       accountHistoryLimit: 1000,
       filteredOperationsArray: [],
       filteredEmpty: false,
+      historyError: '',
       filter: this.$route.query.filter || null,
       failCount: 0,
       failCountMax: 10,
@@ -1278,6 +1320,7 @@ export default {
       this.historyRetryTimer = null
       this.accountOperations = []
       this.filteredEmpty = false
+      this.historyError = ''
       if (this.operationsBitmask === null) {
         await this.getAccountHistory()
       } else {
@@ -1287,7 +1330,6 @@ export default {
         pageReq = pageReq + limit
         if (pageReq <= (limit - 1)) { pageReq = limit - 1 } // Catch the last (first) page results
         if (page === null || page === 1) { pageReq = -1 } // Get most recent activities on page 1
-        console.log('page: ' + page + ' , accountOpsMarker: ' + this.accountOperationsMarker, ' pagReq: ' + pageReq + ' limit: ' + this.accountOperationsLimit)
         this.loading = true
         // await this.$hive.api.callAsync('call', ['condenser_api', 'get_account_history', [this.username, pageReq, this.accountOperationsLimit, ...this.operationsBitmask]])
         await this.$hive.api.callAsync('condenser_api.get_account_history', [this.username, pageReq, this.accountOperationsLimit, ...this.operationsBitmask])
@@ -1312,7 +1354,11 @@ export default {
               this.accountOperationsMarker = sequence
               if (this.failCount <= this.failCountMax) {
                 this.historyRetryTimer = setTimeout(() => this.getAccountHistoryFiltered(), 5000)
+              } else {
+                this.historyError = 'Activity could not be loaded. Try again.'
               }
+            } else {
+              this.historyError = 'Activity could not be loaded. Check your connection and try again.'
             }
           })
       }
@@ -1329,17 +1375,23 @@ export default {
         const response = await this.$hive.api.getAccountHistory(this.username, pageReq, this.accountOperationsLimit)
         this.accountOperations = response.reverse()
       } catch (err) {
-        console.log(err)
+        console.error(err)
+        this.historyError = 'Activity could not be loaded. Check your connection and try again.'
       }
+    },
+    retryHistory () {
+      this.historyError = ''
+      this.filteredEmpty = false
+      this.getAccountHistoryMarker()
     },
     async getAccountHistoryMarker () {
       const prev = this.accountOperationsMarker
-      if (prev !== null) { console.log('previous marker:' + prev) }
       // Rebuild from the URL every time: the filter can be changed or cleared.
       const ids = resolveOperationFilter(this.$route.query.filter)
       this.filteredOperationsArray = ids || []
       this.operationsBitmask = ids ? makeBitMaskFilter(ids) : null
       this.filteredEmpty = false
+      this.historyError = ''
       try {
         if (ids) {
           // One row is enough to learn the newest matching index. Fetching
@@ -1370,8 +1422,9 @@ export default {
           }
           if (this.accountOperationsMarker !== prev || this.filter !== null) { this.getAccountHistoryFiltered() }
         }
-      } catch (err) {
-        console.error(err)
+      } catch {
+        this.filteredEmpty = false
+        this.historyError = 'Activity could not be loaded. Check your connection and try again.'
       }
     },
     applyOperationFilter () {

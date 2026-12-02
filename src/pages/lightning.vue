@@ -5,9 +5,9 @@
         <div class="lightning-hero__eyebrow">Hive ↔ Bitcoin Lightning</div>
         <h1 class="lightning-hero__title">Lightning</h1>
         <p class="lightning-hero__lede">
-          Receive sats as HIVE or HBD, or spend HIVE and HBD on any Lightning invoice. Payments are
-          bridged by <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">v4v.app</a>;
-          this site never holds your keys or your sats.
+          Send and receive Bitcoin over Lightning, converted to and from HIVE or
+          HBD. Payments are handled by <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">v4v.app</a>;
+          this site never holds your keys or your bitcoin.
         </p>
       </div>
       <div class="lightning-hero__mark" aria-hidden="true">
