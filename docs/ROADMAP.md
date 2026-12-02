@@ -362,10 +362,10 @@ principles that constrain it. Delivered work and its verification records live i
 - W165 moves blog covers, logos, avatars, post covers and card/shop/portfolio
   thumbnails onto the reader's selected image proxy at display size, starts the
   blog post's lead body image eagerly, and stops the preload path waiting for
-  every body image. Live logos and cards shrink by 81–99% (the live
-  `ausbitbank` logo from 4.07 MB to 17 KB), and the demo blog home LCP falls
-  from 1.87 s to 0.60 s at 1440px. No signing, payment, authority, crypto or
-  moderation behaviour changed. Deployed on 2026-12-02 at
+  every body image. Live logos and cards shrink by 48–99% (the live
+  `ausbitbank` logo drops from 4.07 MB to 17 KB), and the demo blog home LCP
+  falls from 1.87 s to 0.60 s at 1440px. No signing, payment, authority, crypto
+  or moderation behaviour changed. Deployed on 2026-12-02 at
   `20261202T092212Z-8178ddf14beb`. See
   [`docs/workstreams/W165-blog-image-lcp.md`](workstreams/W165-blog-image-lcp.md).
 - The next free workstream number is **W166**. **W90** remains the separate

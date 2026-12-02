@@ -48,7 +48,8 @@ changed.
 | Demo blog card (480w) | 461,076 B | 35,393 B | 92% |
 | Demo blog logo (96w) | 54,535 B | 4,371 B | 92% |
 | Live `ausbitbank` logo (96w) | 4,071,077 B | 17,160 B | 99.6% |
-| Live blog card (480w) | 1,386,515 B | 269,275 B | 81% |
+| Live blog card (480w mobile) | 1,386,515 B | 269,275 B | 81% |
+| Live blog card (800w wide layout) | 1,386,515 B | 722,584 B | 48% |
 | Live blog hero (1280w) | 498,074 B | 299,319 B | 40% |
 
 ## LCP measurements
