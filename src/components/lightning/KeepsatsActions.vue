@@ -137,7 +137,7 @@
         outlined
         maxlength="80"
         label="Memo (public on Hive)"
-        aria-label="Keepsats transfer memo"
+        aria-label="Memo (public on Hive)"
         hint="Optional. Do not put personal information here."
       />
       <p class="keepsats-actions__hint">

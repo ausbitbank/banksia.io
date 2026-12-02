@@ -75,7 +75,7 @@
               outlined
               clearable
               label="Filter your communities"
-              aria-label="Filter the community source list"
+              aria-label="Filter your communities"
               @clear="sourceQuery = ''"
             >
               <template #prepend><q-icon name="search" size="18px" aria-hidden="true" /></template>

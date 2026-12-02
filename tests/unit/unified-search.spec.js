@@ -215,7 +215,7 @@ describe('facets and analytics', () => {
     const facets = tagFacets(posts, '', { limit: 10 })
     expect(facets[0]).toEqual({ tag: 'hive', count: 2 })
     expect(facets.some(item => item.tag === 'photography')).toBe(true)
-    expect(tagFacets([], 'newtag', { limit: 5 })).toEqual([{ tag: 'newtag', count: 1 }])
+    expect(tagFacets([], 'newtag', { limit: 5 })).toEqual([{ tag: 'newtag', count: 0, synthetic: true }])
   })
 
   it('ranks communities, witnesses and proposals', () => {

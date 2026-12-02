@@ -82,7 +82,7 @@
                 dense
                 outlined
                 label="Add a tag to ignore"
-                aria-label="Tag to ignore"
+                aria-label="Add a tag to ignore"
                 @keyup.enter="addIgnoredTag"
               />
               <q-btn

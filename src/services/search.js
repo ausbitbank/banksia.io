@@ -150,6 +150,27 @@ function parseUrl (raw) {
   return null
 }
 
+/**
+ * A pasted link or an explicit `@author/permlink` is a navigation target, not
+ * a keyword query. The search page uses this to honour its “paste a post link”
+ * promise; bare words, tags and chain identifiers still search normally.
+ */
+export function searchJumpTarget (value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  const isUrl = /^https?:\/\//i.test(text)
+  const isPostRef = /^@[a-z0-9.-]+\/[a-z0-9][a-z0-9._-]*$/i.test(text)
+  if (!isUrl && !isPostRef) return ''
+  const route = parseSearchRoute(text)
+  if (!route) return ''
+  if (isUrl) {
+    return ['post', 'account', 'wallet', 'tag', 'block', 'tx', 'proposal'].includes(route.kind)
+      ? route.path
+      : ''
+  }
+  return route.kind === 'post' ? route.path : ''
+}
+
 function blockResult (value) {
   return {
     path: '/b/' + value,

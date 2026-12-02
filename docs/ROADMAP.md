@@ -352,7 +352,14 @@ principles that constrain it. Delivered work and its verification records live i
   and active-authority findings route there instead of the top of the account
   page. See
   [`docs/workstreams/W163-recovery-permissions-link.md`](workstreams/W163-recovery-permissions-link.md).
-- The next free workstream number is **W164**. **W90** remains the separate
+- W164 is a second mainstream-adoption pass: honest zero-count tag suggestions,
+  pasted-link search jumps, distinct “Account unavailable” and “Wallet
+  unavailable” retry states, a visible Sign in trigger, Join Hive in the drawer
+  and footer, 24px tag-ignore touch targets, a missing About pattern asset and
+  WCAG 2.5.3 Label-in-Name across form controls. The account/login refactor is
+  covered by the same checks. See
+  [`docs/workstreams/W164-mainstream-adoption-pass.md`](workstreams/W164-mainstream-adoption-pass.md).
+- The next free workstream number is **W165**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

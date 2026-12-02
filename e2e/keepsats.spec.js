@@ -265,7 +265,7 @@ test.describe('Keepsats user transfer', () => {
     await panel.getByRole('button', { name: 'Send', exact: true }).click()
     await panel.getByLabel('Hive account to send keepsats to').fill('bob')
     await panel.getByLabel('Sats to send to another account').fill('500')
-    await panel.getByLabel('Keepsats transfer memo').fill('thanks')
+    await panel.getByLabel('Memo (public on Hive)').fill('thanks')
     await panel.getByRole('button', { name: 'Queue keepsats transfer' }).click()
     await page.getByRole('button', { name: 'I understand' }).click()
 

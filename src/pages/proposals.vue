@@ -72,7 +72,7 @@
                 dense
                 clearable
                 label="Search subject, creator, receiver, id or permlink"
-                aria-label="Search proposals"
+                aria-label="Search subject, creator, receiver, id or permlink"
               >
                 <template #prepend>
                   <q-icon name="search" aria-hidden="true" />

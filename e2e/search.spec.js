@@ -2,6 +2,13 @@ import { test, expect } from './fixtures'
 import { runAxe, waitForApp } from './helpers'
 
 test.describe('unified search and discovery', () => {
+  test('pasting a post link jumps straight to the post', async ({ page }) => {
+    const target = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
+    await page.goto('/search?q=' + encodeURIComponent('https://peakd.com' + target))
+    await waitForApp(page)
+    await expect(page).toHaveURL(new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), { timeout: 30000 })
+  })
+
   test('search page renders a query and groups results by type', async ({ page }) => {
     test.setTimeout(120000)
     await page.goto('/search?q=hive')
@@ -71,7 +78,7 @@ test.describe('unified search and discovery', () => {
     test.setTimeout(120000)
     await page.goto('/search?q=photography&type=tags&tag=photography&sort=created')
     await waitForApp(page)
-    await expect(page.getByLabel('Search Hive')).toHaveValue('photography')
+    await expect(page.getByLabel('Search or paste a Hive URL')).toHaveValue('photography')
     await expect(page.locator('.search-option--active')).toContainText('Newest')
     await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeVisible({ timeout: 45000 })
 
@@ -105,6 +112,6 @@ test.describe('unified search and discovery', () => {
     await expect(page.getByRole('button', { name: /Search for “hive”/ })).toBeVisible()
     await page.getByRole('button', { name: /Search for “hive”/ }).click()
     await page.waitForURL('**/search?q=hive')
-    await expect(page.getByLabel('Search Hive')).toHaveValue('hive')
+    await expect(page.getByLabel('Search or paste a Hive URL')).toHaveValue('hive')
   })
 })

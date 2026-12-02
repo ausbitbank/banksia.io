@@ -120,7 +120,7 @@
             outlined
             dense
             label="Post URL slug (optional)"
-            aria-label="Post URL slug"
+            aria-label="Post URL slug (optional)"
             maxlength="255"
             :prefix="'@' + (loggedInUser || 'you') + '/'"
             :placeholder="draft.permlink ? '' : resolvedPermlink"
@@ -615,7 +615,7 @@
               outlined
               dense
               label="Short description"
-              aria-label="Post description"
+              aria-label="Short description"
               :maxlength="descriptionMax"
               counter
               hint="Used for cards and link previews. Aim for 120 characters."
@@ -630,7 +630,7 @@
               outlined
               dense
               label="Display author (optional)"
-              aria-label="Display author name"
+              aria-label="Display author (optional)"
               maxlength="80"
               hint="Shown as the byline while @account remains the on-chain author."
             />
@@ -663,7 +663,7 @@
               outlined
               dense
               label="Countdown end (optional)"
-              aria-label="Countdown end date and time"
+              aria-label="Countdown end (optional)"
               :error="Boolean(countdownError)"
               :error-message="countdownError"
             >
@@ -702,7 +702,7 @@
               outlined
               dense
               label="Hive post URL or @author/permlink"
-              aria-label="Cross-post source URL"
+              aria-label="Hive post URL or @author/permlink"
               :error="Boolean(crossPostError)"
               :error-message="crossPostError"
               @keyup.enter="loadCrossPost"
@@ -1440,7 +1440,7 @@
             outlined
             dense
             label="Remind me at"
-            aria-label="Reminder date and time"
+            aria-label="Remind me at"
             hint="A local reminder only. This does not schedule or publish the post."
           />
           <p class="compose-hint">
@@ -1570,7 +1570,7 @@
           <div class="compose-template-save">
             <div class="compose-setting__label">Save this draft as a template</div>
             <q-input v-model="templateName" outlined dense label="Template name" aria-label="Template name" :maxlength="templateNameMax" />
-            <q-input v-model="templateSummary" outlined dense label="Short summary (optional)" aria-label="Template summary" :maxlength="200" />
+            <q-input v-model="templateSummary" outlined dense label="Short summary (optional)" aria-label="Short summary (optional)" :maxlength="200" />
             <div v-if="templateError" class="compose-upload-error" role="alert">
               <q-icon name="error_outline" size="16px" aria-hidden="true" />
               <span>{{ templateError }}</span>

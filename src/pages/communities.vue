@@ -108,7 +108,7 @@
                 clearable
                 label="Filter joined communities"
                 hint="Search only covers communities this account already belongs to"
-                aria-label="Filter the joined communities by name"
+                aria-label="Filter joined communities"
                 autocomplete="off"
                 @clear="query = ''"
               >

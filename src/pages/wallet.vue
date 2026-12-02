@@ -1,7 +1,16 @@
 <template>
   <q-page class="wallet-page">
     <h1 class="sr-only">@{{ username }} wallet — balances, history and transfers</h1>
-    <template v-if="account && globalProps">
+    <q-card v-if="loadError" flat bordered class="wallet-error">
+      <q-icon name="cloud_off" size="2.2em" color="orange" aria-hidden="true" />
+      <h2 class="wallet-error__title">Wallet unavailable</h2>
+      <p>{{ loadError }}</p>
+      <div class="wallet-error__actions">
+        <q-btn unelevated no-caps color="primary" icon="refresh" label="Try again" @click="retryLoad" />
+        <q-btn outline no-caps color="primary" icon="person" label="Account" :to="'/@' + username" />
+      </div>
+    </q-card>
+    <template v-else-if="account && globalProps">
       <account-header :globalProps="globalProps" :account="account" :showBalances="false" headingTag="div" />
 
       <div class="wallet-shell">
@@ -339,6 +348,31 @@
   gap: 0.55rem;
 }
 
+.wallet-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 620px;
+  margin: 2rem auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.wallet-error__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.wallet-error__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
 .wallet-loading {
   display: flex;
   flex-direction: column;
@@ -440,7 +474,7 @@ import { getHivePrices } from 'src/services/prices'
 import { buildPortfolio, tidyNumber } from 'src/services/wallet'
 import { buildRecurringReport, recurringCancelOperation } from 'src/services/walletRecurring'
 import { collectAccountHistory } from 'src/services/accountHistory'
-import { fetchAccountHistoryFiltered } from 'src/services/chainData'
+import { fetchAccountHistoryFiltered, fetchAccount, fetchGlobalProps } from 'src/services/chainData'
 import { nextRequestId } from 'src/services/signingInputs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import AccountHeader from 'components/accountHeader.vue'
@@ -519,6 +553,7 @@ export default {
   data () {
     return {
       username: this.$route.params.username,
+      loadError: '',
       hashScrollTimer: null,
       transferHive: false,
       transferHbd: false,
@@ -671,6 +706,7 @@ export default {
     tidyNumber,
     init () {
       this.username = this.$route.params.username
+      this.loadError = ''
       setPageMeta({
         title: this.username + "'s Hive wallet",
         description: 'Hive wallet for @' + this.username + ' — HIVE, HBD, Hive Power, savings, delegations and Hive-Engine token balances.',
@@ -678,6 +714,7 @@ export default {
       })
       if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
       if (this.account === undefined) this.$hiveStore.getAccount(this.username, { force: true })
+      this.loadWalletAccount()
       this.hiveTransactions = []
       this.decryptedMemos = {}
       this.recurrentTransfers = []
@@ -692,6 +729,30 @@ export default {
       this.getRecurrentTransfers()
       this.getRecurringHistory()
       this.getHiveWalletTransactions()
+    },
+    async loadWalletAccount () {
+      const requestedUser = this.username
+      try {
+        const [account, globalProps] = await Promise.all([
+          fetchAccount(requestedUser, { force: true }),
+          this.globalProps && !this.globalProps.empty
+            ? this.globalProps
+            : fetchGlobalProps({ force: true })
+        ])
+        if (this.username !== requestedUser) return
+        if (!account || !account.name) {
+          this.loadError = 'Account @' + requestedUser + ' was not found.'
+          return
+        }
+        this.$hiveStore.updateAccountData(account)
+        if (globalProps) this.$hiveStore.updateGlobalProps(globalProps)
+      } catch {
+        if (this.username !== requestedUser) return
+        this.loadError = 'Could not load @' + requestedUser + '\'s wallet. Check your connection and try again.'
+      }
+    },
+    retryLoad () {
+      this.init()
     },
     refresh () {
       this.$hiveStore.getAccount(this.username, { force: true })

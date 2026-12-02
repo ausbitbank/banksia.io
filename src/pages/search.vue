@@ -29,7 +29,7 @@
         outlined
         dense
         label="Search or paste a Hive URL"
-        aria-label="Search Hive"
+        aria-label="Search or paste a Hive URL"
         placeholder="@account, #tag, block, tx id, proposal, post URL…"
         autocomplete="off"
         @keyup.enter="submit"
@@ -347,7 +347,7 @@
                 :model-value="filters.smart"
                 label="Smart search"
                 color="primary"
-                aria-label="Use semantic search for posts"
+                aria-label="Smart search: use semantic search for posts"
                 @update:model-value="setSmart"
               />
               <p class="search-smart__hint">
@@ -1060,7 +1060,7 @@ import {
   serializeSavedSearches,
   writeSavedSearches
 } from 'src/services/savedSearches'
-import { parseSearchRoute } from 'src/services/search'
+import { parseSearchRoute, searchJumpTarget } from 'src/services/search'
 import { setPageMeta } from 'src/utils/pageMeta'
 import moderation from 'src/mixins/moderation'
 
@@ -1182,7 +1182,9 @@ export default {
         rows: (result.tags.items || []).map((tag, index) => ({
           key: rowKey('tag', { value: tag.tag }, index),
           title: '#' + tag.tag,
-          description: 'Trending and new posts tagged #' + tag.tag,
+          description: tag.synthetic
+            ? 'Explore the #' + tag.tag + ' feed'
+            : 'Trending and new posts tagged #' + tag.tag,
           badge: tag.count ? tag.count + ' recent' : '',
           icon: 'tag',
           path: '/trending/' + tag.tag
@@ -1289,9 +1291,12 @@ export default {
     totalCount () {
       const result = this.result
       if (!result) return 0
-      if (this.filters.type !== 'all') return result[this.filters.type]?.items?.length || 0
+      const count = key => key === 'tags'
+        ? (result.tags?.items || []).filter(row => !row.synthetic).length
+        : (result[key]?.items?.length || 0)
+      if (this.filters.type !== 'all') return count(this.filters.type)
       return ['accounts', 'posts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
-        .reduce((total, key) => total + (result[key]?.items?.length || 0), 0)
+        .reduce((total, key) => total + count(key), 0)
     },
     hasErrors () {
       return this.groups.some(group => Boolean(group.error))
@@ -1389,6 +1394,12 @@ export default {
     },
     async submit ({ fromRoute = false } = {}) {
       const text = this.query.trim()
+      const jump = searchJumpTarget(text)
+      if (jump) {
+        this.searchToken += 1
+        this.$router.push(jump).catch(() => {})
+        return
+      }
       const expected = this.buildUrl(text, this.filters)
       // Compare resolved locations, not raw strings: URLSearchParams form-encodes
       // commas, apostrophes and slashes differently from vue-router.
@@ -1438,7 +1449,7 @@ export default {
       const counts = {
         accounts: this.result.accounts.items.length,
         posts: Math.min(this.result.posts.items.length, this.postsVisible),
-        tags: this.result.tags.items.length,
+        tags: this.result.tags.items.filter(row => !row.synthetic).length,
         communities: this.result.communities.items.length,
         blocks: this.result.blocks.items.length,
         transactions: this.result.transactions.items.length,

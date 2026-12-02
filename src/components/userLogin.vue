@@ -1,12 +1,13 @@
 <template>
   <span>
-  <q-btn flat dense round no-caps :aria-label="loggedInUser ? 'Account menu for ' + loggedInUser : 'Login'" :title="loggedInUser ? 'Account menu for ' + loggedInUser : 'Login'" class="account-trigger">
+  <q-btn flat dense round no-caps :aria-label="loggedInUser ? 'Account menu for ' + loggedInUser : 'Sign in'" :title="loggedInUser ? 'Account menu for ' + loggedInUser : 'Sign in'" class="account-trigger">
     <q-avatar class="account-trigger__avatar">
-      <q-img :src="userAvatar" :alt="loggedInUser ? 'Avatar of @' + loggedInUser : 'Login'" v-if="loggedInUser !== '' && loggedInUser !== null" />
-      <q-icon name="login" color="primary" title="Login" v-else />
+      <q-img :src="userAvatar" :alt="loggedInUser ? 'Avatar of @' + loggedInUser : 'Sign in'" v-if="loggedInUser !== '' && loggedInUser !== null" />
+      <q-icon name="login" color="primary" title="Sign in" v-else />
       <q-badge v-if="recoveryRequestActive" color="orange" floating label="!" aria-label="Recovery request active" />
     </q-avatar>
-    <span class="account-trigger__name gt-xs">{{ loggedInUser }}</span>
+    <span v-if="!loggedInUser" class="account-trigger__name gt-xs">Sign in</span>
+    <span v-else class="account-trigger__name gt-xs">{{ loggedInUser }}</span>
     <q-icon name="expand_more" size="16px" class="account-trigger__chevron gt-xs" aria-hidden="true" />
     <q-popup-proxy ref="menu" :breakpoint="0" :offset="[0, 6]" @before-show="onMenuOpen" @hide="onMenuClose" class="account-menu-popup">
       <q-card flat class="login-card">

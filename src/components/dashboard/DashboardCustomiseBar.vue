@@ -185,7 +185,7 @@
             autogrow
             type="textarea"
             label="Layout string or JSON"
-            aria-label="Layout string to import"
+            aria-label="Layout string or JSON"
             :error="Boolean(importError)"
             :error-message="importError"
             class="dw-share__text"

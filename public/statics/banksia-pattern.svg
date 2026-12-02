@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="78" height="78" viewBox="0 0 78 78" role="presentation">
+  <g fill="#ffffff">
+    <!-- A quiet banksia-flower scatter; the card sets the overall opacity. -->
+    <path d="M39 7l1.6 5.2L46 14l-5.4 1.8L39 21l-1.6-5.2L32 14l5.4-1.8z" opacity=".9"/>
+    <circle cx="13" cy="14" r="1.25"/>
+    <circle cx="64" cy="20" r="1"/>
+    <circle cx="22" cy="31" r=".9"/>
+    <circle cx="57" cy="36" r="1.4"/>
+    <circle cx="38" cy="43" r=".8"/>
+    <circle cx="15" cy="54" r="1.5"/>
+    <circle cx="51" cy="55" r=".9"/>
+    <path d="M68 49l1 3.4 3.4 1-3.4 1-1 3.4-1-3.4-3.4-1 3.4-1z" opacity=".6"/>
+    <circle cx="27" cy="68" r="1.1"/>
+    <circle cx="65" cy="70" r="1.5"/>
+    <circle cx="9" cy="72" r=".8"/>
+  </g>
+</svg>

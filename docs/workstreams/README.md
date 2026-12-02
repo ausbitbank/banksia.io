@@ -38,7 +38,7 @@ delivered independently. The filename disambiguates them:
 - **W73** — the moderation policy phases, downvote transparency, lists and the
   data spike.
 
-The next free workstream number is **W164**. **W90** remains the separate
+The next free workstream number is **W165**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -205,3 +205,4 @@ service.
 | [W161-owner-workflow-withdrawal-routes](W161-owner-workflow-withdrawal-routes.md) | Owner prepare/sign/templates workflow and withdrawal-route warnings |
 | [W163-recovery-permissions-link](W163-recovery-permissions-link.md) | Recovery links to the existing account Permissions editor |
 | [W162-mainstream-readiness-audit](W162-mainstream-readiness-audit.md) | Live-browser a11y, heading, payout and link audit with lint guard |
+| [W164-mainstream-adoption-pass](W164-mainstream-adoption-pass.md) | Search jumps and honesty, retry states, label-in-name, sign-in/join discoverability |

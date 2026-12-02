@@ -223,7 +223,7 @@
             suffix="%"
             dense
             outlined
-            aria-label="New beneficiary share"
+            aria-label="Share % (new beneficiary)"
             @keyup.enter="addBene"
           />
           <q-btn
@@ -319,7 +319,7 @@
           dense
           outlined
           label="Auto-lock after inactivity"
-          aria-label="SmartLock auto-lock timeout"
+          aria-label="Auto-lock after inactivity (SmartLock)"
         />
         <smart-lock-device-card />
       </section>

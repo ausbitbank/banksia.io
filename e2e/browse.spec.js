@@ -13,7 +13,7 @@ test('ignored tags remove matching posts from the feed', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Filter posts' }).click()
   const filterCard = page.locator('.feed-filter-card')
-  await page.getByLabel('Tag to ignore').fill('#HIVE')
+  await page.getByLabel('Add a tag to ignore').fill('#HIVE')
   await filterCard.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.locator('.feed-filter-card__tag-list')).toContainText('#hive')
   await filterCard.getByRole('button', { name: 'Done', exact: true }).dispatchEvent('click')
@@ -63,7 +63,7 @@ test('short-form timelines use the shared feed filters', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Filter posts' }).click()
   const filterCard = page.locator('.feed-filter-card')
-  await page.getByLabel('Tag to ignore').fill('#InLeo')
+  await page.getByLabel('Add a tag to ignore').fill('#InLeo')
   await filterCard.getByRole('button', { name: 'Add', exact: true }).click()
   await filterCard.getByRole('button', { name: 'Done', exact: true }).dispatchEvent('click')
 

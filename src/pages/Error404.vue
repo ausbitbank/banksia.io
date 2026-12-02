@@ -14,7 +14,7 @@
           dense
           outlined
           label="Search accounts, posts, tags, blocks or transactions"
-          aria-label="Search for a Hive page"
+          aria-label="Search accounts, posts, tags, blocks or transactions"
           class="not-found-search__input"
         />
         <q-btn type="submit" no-caps unelevated color="primary" text-color="black" icon="search" label="Search" />

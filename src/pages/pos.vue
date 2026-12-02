@@ -69,7 +69,7 @@
             maxlength="80"
             counter
             label="Note (public on Hive)"
-            aria-label="Payment note, public on Hive"
+            aria-label="Note (public on Hive)"
             hint="Optional. Do not put personal information here."
             class="pos-memo"
           />

@@ -2,9 +2,12 @@
   <q-page class="account-page">
     <q-card v-if="error" flat bordered class="account-state">
       <q-icon name="error_outline" size="2.2em" color="orange" aria-hidden="true" />
-      <h1 class="account-state__title">Account not found</h1>
+      <h1 class="account-state__title">{{ errorTitle }}</h1>
       <p>{{ errorMessage || 'This account could not be loaded.' }}</p>
-      <q-btn outline no-caps color="primary" icon="arrow_back" label="Back to browse" to="/created" />
+      <div class="account-state__actions">
+        <q-btn v-if="errorKind === 'load'" unelevated no-caps color="primary" icon="refresh" label="Try again" @click="init" />
+        <q-btn outline no-caps color="primary" icon="arrow_back" label="Back to browse" to="/created" />
+      </div>
     </q-card>
 
     <template v-else-if="account !== null && account !== undefined && globalProps !== null">
@@ -778,6 +781,14 @@
   font-size: var(--fs-lg);
 }
 
+.account-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
 .account-loading {
   display: flex;
   flex-direction: column;
@@ -877,6 +888,7 @@ export default {
       editPostingJson: false,
       editJsonMeta: false,
       error: false,
+      errorKind: 'notFound',
       errorMessage: '',
       operationsBitmask: null,
       accountHistoryPointer: -1,
@@ -920,6 +932,9 @@ export default {
     }
   },
   computed: {
+    errorTitle () {
+      return this.errorKind === 'load' ? 'Account unavailable' : 'Account not found'
+    },
     governanceVoteExpiryTs () {
       const raw = this.account?.governance_vote_expiration_ts
       const parsed = Date.parse(String(raw || ''))
@@ -1407,16 +1422,20 @@ export default {
         const account = await fetchAccount(this.username)
         if (!account || !account.name) {
           this.error = true
+          this.errorKind = 'notFound'
           this.errorMessage = 'Account @' + this.username + ' was not found.'
           this.setNotFoundMeta('Account @' + this.username + ' was not found.')
           return
         }
+        this.error = false
+        this.errorMessage = ''
         this.$hiveStore.updateAccountData(account)
         this.getWitness(this.username)
         this.fetchProfileReputation()
       } catch {
         this.error = true
-        this.errorMessage = 'Could not load @' + this.username + '.'
+        this.errorKind = 'load'
+        this.errorMessage = 'Could not load @' + this.username + '. Check your connection and try again.'
         this.setNotFoundMeta(this.errorMessage)
       }
     },

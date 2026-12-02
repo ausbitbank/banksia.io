@@ -54,7 +54,7 @@
               dense
               outlined
               label="Amount in"
-              aria-label="Invoice amount currency"
+              aria-label="Amount in"
               class="lightning-dialog__field"
               @update:model-value="onCurrencyChange"
             />
@@ -84,7 +84,7 @@
               dense
               outlined
               label="Receive as"
-              aria-label="Currency received on Hive"
+              aria-label="Receive as"
               class="lightning-dialog__field"
             />
             <div class="lightning-dialog__fee-note">
@@ -100,7 +100,7 @@
             maxlength="280"
             counter
             label="Message (public on Hive)"
-            aria-label="Message included with the Hive transfer"
+            aria-label="Message (public on Hive)"
             hint="Keep it short and free of personal information."
           />
 

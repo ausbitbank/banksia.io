@@ -583,12 +583,20 @@ export function tagFacets (posts, query = '', { limit = 24 } = {}) {
       counter.set(clean, (counter.get(clean) || 0) + 1)
     }
   }
+  const synthetic = new Set()
   if (needle && /^[a-z0-9][a-z0-9-]{1,39}$/.test(needle) && !counter.has(needle)) {
-    counter.set(needle, 1)
+    // The user may want to explore a tag that has no recent posts in this
+    // candidate set. Offer it as a zero-count suggestion, never as a result.
+    counter.set(needle, 0)
+    synthetic.add(needle)
   }
   return [...counter.entries()]
     .filter(([tag]) => !needle || tag.includes(needle))
-    .map(([tag, count]) => ({ tag, count }))
+    .map(([tag, count]) => ({
+      tag,
+      count,
+      ...(synthetic.has(tag) ? { synthetic: true } : {})
+    }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
     .slice(0, limit)
 }

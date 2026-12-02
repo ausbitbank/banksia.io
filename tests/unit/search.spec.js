@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSearchRoute } from '../../src/services/search'
+import { parseSearchRoute, searchJumpTarget } from '../../src/services/search'
 
 describe('search route parser', () => {
   it('parses blocks, transactions, accounts, tags and proposals', () => {
@@ -32,6 +32,18 @@ describe('search route parser', () => {
     expect(parseSearchRoute('https://hive.ausbit.dev/b/12345678')).toMatchObject({ path: '/b/12345678' })
     expect(parseSearchRoute('https://hive.blog/@ausbitbank/post-name')).toMatchObject({ path: '/@ausbitbank/post-name' })
     expect(parseSearchRoute('https://ecency.com/trending/photography')).toMatchObject({ path: '/trending/photography' })
+  })
+
+  it('turns pasted links and explicit post references into jump targets', () => {
+    expect(searchJumpTarget('https://peakd.com/@alice/hello')).toBe('/@alice/hello')
+    expect(searchJumpTarget('https://hive.blog/hive-174578/@alice/hello')).toBe('/@alice/hello')
+    expect(searchJumpTarget('https://peakd.com/@alice')).toBe('/@alice')
+    expect(searchJumpTarget('https://peakd.com/@alice/wallet')).toBe('/@alice/wallet')
+    expect(searchJumpTarget('@alice/hello')).toBe('/@alice/hello')
+    // Bare words, tags and chain identifiers stay on the search page.
+    expect(searchJumpTarget('alice')).toBe('')
+    expect(searchJumpTarget('#photography')).toBe('')
+    expect(searchJumpTarget('112156000')).toBe('')
   })
 
   it('parses Lightning invoices and addresses into a payment link', () => {

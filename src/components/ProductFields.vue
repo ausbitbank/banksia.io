@@ -13,7 +13,7 @@
       <q-toggle
         :model-value="fields.enabled"
         label="Sell as a Hive Open Market product"
-        aria-label="Sell this post as a Hive Open Market product"
+        aria-label="Sell as a Hive Open Market product"
         :disable="disabled"
         dense
         @update:model-value="setEnabled"
@@ -75,7 +75,7 @@
           :max="maxRecurrenceHours"
           step="1"
           label="Repeat every (hours)"
-          aria-label="Subscription recurrence in hours"
+          aria-label="Repeat every (hours)"
           :hint="'24 to ' + maxRecurrenceHours + ' hours. 730 hours is about 30 days.'"
           :disable="disabled"
           @update:model-value="setRecurrence"

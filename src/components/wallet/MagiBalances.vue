@@ -81,7 +81,7 @@
             dense
             outlined
             :loading="delegationLoading"
-            aria-label="Magi node account to check delegation"
+            aria-label="Check delegation to node"
             class="wallet-magi__delegation-input"
             @keyup.enter="checkDelegation"
           >

@@ -97,7 +97,7 @@
                 outlined
                 label="State key CID(s)"
                 placeholder="bafy…"
-                aria-label="Magi contract state key CIDs"
+                aria-label="State key CID(s)"
                 @keyup.enter="readState"
               />
               <q-btn unelevated no-caps color="primary" icon="search" label="Read state" :loading="stateLoading" :disable="!stateKey" @click="readState" />

@@ -56,7 +56,7 @@
         clearable
         debounce="250"
         label="Search memo, account or tx"
-        aria-label="Search wallet transactions"
+        aria-label="Search memo, account or tx"
         class="wallet-activity__filter wallet-activity__filter--search"
       />
       <q-btn v-if="isFiltering" flat dense no-caps color="grey" label="Clear" icon="close" @click="clearFilters" />

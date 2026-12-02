@@ -54,6 +54,25 @@ test.describe('network and data resilience', () => {
     expect(telemetry.cache.misses).toBeGreaterThan(0)
   })
 
+  test('account and wallet offer a retry when chain reads fail', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue()
+      return route.abort()
+    })
+
+    await page.goto('/@ausbitbank')
+    await waitForApp(page)
+    await expect(page.getByRole('heading', { name: 'Account unavailable' })).toBeVisible({ timeout: 40000 })
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+    await page.goto('/@ausbitbank/wallet')
+    await waitForApp(page)
+    await expect(page.getByRole('heading', { name: 'Wallet unavailable' })).toBeVisible({ timeout: 40000 })
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  })
+
   test('offline signing is marked failed and the queue cannot broadcast', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)

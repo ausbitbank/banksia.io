@@ -105,7 +105,7 @@
               clearable
               debounce="0"
               label="Search communities"
-              aria-label="Search Hive communities by title or description"
+              aria-label="Search communities by title or description"
               autocomplete="off"
               @update:model-value="scheduleSearch"
               @clear="clearSearch"

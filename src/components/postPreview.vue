@@ -469,9 +469,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  margin-right: 0.12rem;
+  /* Keep the icon visually small but give the control a 24px touch target
+     (WCAG 2.2 target size) on phones. */
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.28rem 0 -0.28rem 0.12rem;
   padding: 0;
   border: 0;
   border-radius: 50%;

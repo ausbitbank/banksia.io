@@ -82,6 +82,13 @@
                 <kbd class="site-nav__kbd">Ctrl K</kbd>
               </q-item-section>
             </q-item>
+            <q-item v-if="!loggedInUser" clickable to="/join" class="site-nav__quick-item">
+              <q-item-section avatar><q-icon name="person_add" /></q-item-section>
+              <q-item-section>
+                <q-item-label>Join Hive</q-item-label>
+                <q-item-label caption>create a free account</q-item-label>
+              </q-item-section>
+            </q-item>
           </div>
 
           <q-item-label header class="site-nav__heading">Explore</q-item-label>
@@ -164,6 +171,7 @@
           <router-link to="/blocks">Blocks</router-link>
           <router-link to="/proposals">Proposals</router-link>
           <router-link to="/nodes">Nodes</router-link>
+          <router-link to="/join">Join Hive</router-link>
           <router-link to="/about">About</router-link>
         </nav>
         <div class="site-footer__meta">

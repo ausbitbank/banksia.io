@@ -54,7 +54,7 @@
             color="primary"
             label="Enabled"
             dense
-            aria-label="Enable the phishing safety floor"
+            aria-label="Enabled — phishing safety floor"
             @update:model-value="moderation.setSafetyFloorEnabled($event)"
           />
         </div>

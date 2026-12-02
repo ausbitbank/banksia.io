@@ -567,7 +567,7 @@ test('a logged-out reader is offered sign-in and account creation', async ({ pag
   await mockHive(page, state)
 
   await page.goto('/subscribe?blog=alice&product=alice%2Fmembership', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.locator('#main-content').getByRole('button', { name: 'Sign in' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Create a free Hive account' }))
     .toHaveAttribute('href', '/join')
   await expect(page.getByRole('button', { name: /^Pay / })).toBeDisabled()
