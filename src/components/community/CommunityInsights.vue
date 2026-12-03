@@ -403,18 +403,21 @@ export default {
 .community-cadence {
   display: flex;
   align-items: flex-end;
-  gap: 0.22rem;
-  height: 120px;
+  gap: 0.3rem;
+  height: 128px;
   margin-top: 0.55rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+  scrollbar-width: thin;
 }
 
 .community-cadence__day {
   display: flex;
-  flex: 1;
+  flex: 1 0 42px;
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
-  min-width: 0;
+  min-width: 42px;
   height: 100%;
 }
 

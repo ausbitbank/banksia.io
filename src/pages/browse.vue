@@ -11,13 +11,22 @@
     />
     <community-header
       v-else-if="isCommunity && account !== undefined"
-      :globalProps="globalProps"
       :account="account"
-    />
+      :section="section"
+    >
+      <template #posts>
+        <browse-container
+          :callMethod="callMethod"
+          :sortMethod="section"
+          :showAccount="showAccount"
+          :showTag="showTag"
+          :showToolbar="false"
+          moderation-surface="community"
+        />
+      </template>
+    </community-header>
 
-    <h1 v-if="isCommunity" class="sr-only">{{ communityTitle }} community posts</h1>
-
-    <div class="browse-wrap">
+    <div v-if="!isCommunity" class="browse-wrap">
       <header class="browse-head">
         <div class="browse-head__text">
           <h1 v-if="isGlobal" class="browse-head__title">{{ heading }}</h1>
@@ -52,12 +61,6 @@
           {{ option.label }}
         </router-link>
       </nav>
-
-      <community-insights
-        v-if="isCommunity"
-        :community-name="communityName"
-        :community-info="communityInfo"
-      />
 
       <browse-container
         :callMethod="callMethod"
@@ -159,7 +162,6 @@
 import { defineAsyncComponent } from 'vue'
 import browseContainer from 'components/browseContainer.vue'
 import accountHeader from 'components/accountHeader.vue'
-import CommunityInsights from 'components/community/CommunityInsights.vue'
 import moderation from 'src/mixins/moderation'
 import { isTagIgnored } from 'src/services/tagFilters'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -225,7 +227,6 @@ export default {
   components: {
     browseContainer,
     accountHeader,
-    CommunityInsights,
     ProfileSkin,
     NoSkin,
     communityHeader: defineAsyncComponent(() => import('components/communityHeader.vue'))
