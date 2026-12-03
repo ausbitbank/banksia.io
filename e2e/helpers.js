@@ -134,6 +134,7 @@ export async function mockCommunityDirectory (page) {
     name: 'hive-174578',
     title: 'OCD community',
     about: 'The OCD community.',
+    flag_text: 'Be kind and stay on topic.',
     settings: { flag_text: 'Be kind and stay on topic.' },
     team: [['hive-174578', 'owner', 'OCD community']]
   })

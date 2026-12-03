@@ -57,7 +57,7 @@ test.describe('W25 governance and community intelligence', () => {
 
   test('community pages render insight cards', async ({ page }) => {
     test.setTimeout(120000)
-    await page.goto('/c/hive-139531', { waitUntil: 'domcontentloaded' })
+    await page.goto('/c/hive-139531?tab=insights', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     await expect(page.getByRole('heading', { name: 'Activity and moderation signals' })).toBeVisible({ timeout: 30000 })
     await expect(page.getByText('Top recent authors')).toBeVisible()
