@@ -3,6 +3,7 @@ import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router
 import routes from './routes'
 import blogRoutes from './blogRoutes'
 import { resolveAppBlogHost } from 'src/services/blogHost'
+import { trackRoute } from 'src/services/usageAnalytics'
 
 export default defineRouter(function () {
   const createHistory = import.meta.env.QUASAR_VUE_ROUTER_MODE === 'hash'
@@ -12,9 +13,11 @@ export default defineRouter(function () {
   // A blog host gets a small, separate route table. The host is fixed for the
   // lifetime of the page, so selecting once at router creation is enough.
   const host = typeof window !== 'undefined' ? window.location.hostname : ''
-  const activeRoutes = resolveAppBlogHost(host).mode === 'blog' ? blogRoutes : routes
+  const hostInfo = resolveAppBlogHost(host)
+  const activeRoutes = hostInfo.mode === 'blog' ? blogRoutes : routes
+  const blogAccount = hostInfo.mode === 'blog' ? hostInfo.account : ''
 
-  return createRouter({
+  const router = createRouter({
     scrollBehavior (to, from, savedPosition) {
       if (to.hash) return { el: to.hash, top: 84, behavior: 'smooth' }
       // A query-only change (for example opening the quick-look peek) must
@@ -36,4 +39,10 @@ export default defineRouter(function () {
     routes: activeRoutes,
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE)
   })
+
+  router.afterEach(to => {
+    trackRoute(to, { blogAccount })
+  })
+
+  return router
 })

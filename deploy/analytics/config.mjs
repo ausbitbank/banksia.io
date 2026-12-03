@@ -1,6 +1,6 @@
 // Runtime configuration for the analytics collector.
 
-import { MAX_DAYS } from './aggregate.mjs'
+const MAX_DAYS = 90
 
 const DEFAULT_LOGS = [
   '/var/log/nginx/banksia.io.access.log',
@@ -31,7 +31,7 @@ function bool (value, fallback = false) {
 export function createConfig (env = process.env) {
   const logFiles = list(env.ANALYTICS_LOG_FILES)
   return {
-    dataFile: text(env.ANALYTICS_DATA, '/data/analytics.json'),
+    dataFile: text(env.ANALYTICS_DATA, '/data/analytics.sqlite'),
     port: number(env.ANALYTICS_PORT, 8787, { min: 1, max: 65535 }),
     host: text(env.ANALYTICS_HOST || env.HOST, '127.0.0.1'),
     adminToken: text(env.ANALYTICS_ADMIN_TOKEN, ''),
@@ -46,6 +46,8 @@ export function createConfig (env = process.env) {
     enablePoller: bool(env.ANALYTICS_ENABLE_POLLER, true),
     backfill: bool(env.ANALYTICS_BACKFILL, false),
     maxBytesPerTick: number(env.ANALYTICS_MAX_BYTES_PER_TICK, 2 * 1024 * 1024, { min: 65_536, max: 64 * 1024 * 1024 }),
+    collectBodyLimit: number(env.ANALYTICS_COLLECT_BODY_LIMIT, 32 * 1024, { min: 4096, max: 256 * 1024 }),
+    collectRateLimit: number(env.ANALYTICS_COLLECT_RATE_LIMIT, 240, { min: 30, max: 5000 }),
     logLevel: text(env.ANALYTICS_LOG_LEVEL, 'info')
   }
 }

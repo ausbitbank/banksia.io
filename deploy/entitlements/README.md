@@ -126,7 +126,7 @@ See [`entitlements.env.example`](entitlements.env.example).
   ```bash
   bun scripts/publish-entitlement-product.mjs \
     --kind analytics --permlink banksia-pro \
-    --price 5.000 --recurrence 730 --one-time --status 2
+    --price 1.000 --recurrence 730 --one-time --status 2
   ```
 
 ## Add a plan

@@ -1,133 +1,146 @@
 # Banksia analytics service
 
-Status: **prototype / first release.** The collector, aggregate store, entitlement
-gate and HTTP API are implemented and covered by unit tests. It is not deployed
-and nginx is not yet reloaded on the host.
+Status: **v2 first-party pipeline implemented locally.** The consent-gated client
+events, SQLite store, creator summary and operator summary are in place. The
+service is deployed as a container; the product itself is not published on
+chain yet.
 
 ## What it does
 
-Tails the existing nginx JSON access logs and turns page loads into a small,
-bounded daily aggregate per Hive account: views, a daily unique-reader estimate,
-top posts and referrers. No cookie, no client beacon, no raw IP in the store.
+Two inputs share one SQLite event table:
 
 ```text
-nginx hive_analytics JSON log
-        │
+Consented browser events
+  route views + content/product attribution
+        │ POST /api/analytics/collect (first-party, no-store)
         ▼
-  parse + attribute ──► daily aggregates (HLL uniques)
-        │                         │
-        │                         ▼
-        └── cursor per file   GET /api/analytics/summary?account=alice
-                                  ▲
-                                  │ gated by the `analytics` entitlement
-                              SPA /analytics
+   SQLite events ──► creator summary (owner = account)
+        ▲
+        │          └─► operator summary (admin token)
+nginx JSON access logs
+  server/bot/edge baseline (server_request rows)
 ```
 
-## Why logs, not a beacon
+The nginx tail is an operator-side baseline only. It never inflates a creator's
+numbers: creator queries always filter `source = 'client'` and `owner = account`.
 
-The vhost already logs one JSON line per request with `ts`, `ip`, `class`
-(bot/browser), `host`, `method`, `uri`, `status`, `ref` and `ua`. Reading that
-stream means:
+## Consent model
 
-- no extra request from the reader's browser;
-- no client-side script, ad-blocker loss or CORS surface;
-- bots are already classified by nginx;
-- the source of truth is the same edge that serves the page.
+Analytics is **off until the visitor chooses “Allow analytics”** in the
+first-party banner. The copy is explicit; there is no pre-ticked consent and no
+tracking before a choice.
 
-The trade-off is that only full page loads are counted. Client-side SPA
-navigation without a reload does not appear in the access log. The page says so
-instead of overstating the number.
+- The choice is stored in `localStorage` as `banksia.analyticsConsent.v1`.
+- “Essential only” disables collection and clears the in-memory queue.
+- The choice can be changed later in `/settings` and is described in `/privacy`.
+- No analytics cookie, no third-party tracker, no account name in an event.
+- A random per-tab session id lives in `sessionStorage`; the server groups
+  repeat views with a daily-rotating hash of IP + UA + host + salt.
 
 ## Attribution
 
-| Host | Rule |
-| --- | --- |
-| `banksia.io`, `www.banksia.io`, `hive.ausbit.dev` | `/@author/permlink` → author + post; `/@author` and account sub-routes → author |
-| `<account>.banksia.io` | label decoded to the account; `/`, `/p/:permlink`, `/:permlink`, `/@:author/:permlink` |
-| Custom blog domain | host mapped through the custom-domain store (`dnsOk`, not released) |
+The router sets the content owner explicitly, rather than guessing from logs:
 
-Ignored before aggregation: non-GET requests, non-200/304 responses, the `bot*`
-and `none` client classes, assets, `/api/`, `/assets/`, `/statics/`, feeds,
-sitemaps, manifests, service workers and files with an asset extension.
+| Route | Owner | Content |
+| --- | --- | --- |
+| `/@author/permlink` | post author | `author/permlink` post |
+| `/@author` and account sub-routes | account | profile |
+| `/pay?product=author/permlink` | product author | product |
+| `*.banksia.io` blog home/about/portfolio | blog account | blog |
+| blog post `/p/:permlink` or `/@author/:permlink` | blog account | `author/permlink` post |
+| blog shop product | blog account | product |
+| home, browse, wallet, search, settings | none | operator-only route view |
 
-## Privacy
+Generic app usage is still recorded for the operator, but it never appears in a
+creator's dashboard.
 
-- The visitor hash is `sha256(secret | UTC day | IP | UA | host)` truncated to
-  12 bytes. The secret is generated once and stored in the 0600 analytics file.
-- Raw IPs and user agents are not copied into the store.
-- The hash rotates every UTC day, so there is no cross-day identity.
-- Unique readers use a 1024-register HyperLogLog per account per day. The
-  dashboard labels the result “daily unique readers”, not a cross-day audience.
-- No cookies, localStorage or client identifiers are involved.
+## Event model
 
-The nginx logs still contain raw IPs at the OS level. Their retention and access
-are a separate host policy.
+Phase 1 sends `route_view` with:
 
-## Entitlement gate
-
-Reads require an active `analytics` entitlement for the account:
-
-```js
-resolver.allow('analytics', account)
+```text
+route, path, owner, post, product, content_type, ref, signed_in
 ```
 
-The service reads the entitlement store directly (`ANALYTICS_ENTITLEMENTS_FILE`)
-and fails closed when it is missing or unreadable. `ANALYTICS_ALLOW_ACCOUNTS` is a
-development bypass; leave it empty in production.
+The collector also accepts named events for the next phases: `content_view`,
+`product_view`, `read`, `share`, `action`, `search`, `web_vitals`, `js_error`.
+The server adds `ts`, `day`, `source`, `visitor`, `country`, `device` and
+`browser`, and validates every field.
 
-The plan is enabled in `src/config/entitlementPlans.js`. Publish its product
-before selling it:
+SQLite schema:
 
-```bash
-bun scripts/publish-entitlement-product.mjs \
-  --kind analytics --permlink banksia-pro \
-  --price 5.000 --recurrence 730 --one-time --status 2
+```sql
+events(id, ts, day, type, source, owner, post, product, content_type,
+       path, route, ref, country, device, browser, session, visitor,
+       signed_in, duration_ms, scroll_pct, meta)
+cursors(file, inode, offset, checked_at)
+settings(key, value)          -- daily visitor-hash salt
 ```
 
-Then broadcast with `HIVE_POSTING_WIF` and `--broadcast`, and edit the same
-permlink to `--status 1` after the live smoke.
+Indexes cover `(owner, day, type)`, `(day, type)`, `post`, `product` and
+`visitor`. Raw events are pruned after `ANALYTICS_RETENTION_DAYS` (90 by
+default); the schema is ready for daily rollups when the volume needs them.
+
+## Creator summary
+
+`GET /api/analytics/summary?account=alice&days=30`, gated by the `analytics`
+entitlement:
+
+- page views, unique readers, sessions
+- top posts and products
+- profile/blog/shop pages
+- referrer hosts
+- countries and devices
+- a zero-filled daily series
+
+The dashboard at `/analytics` renders these for the signed-in account.
+
+## Operator summary
+
+`GET /api/analytics/operator?days=30` with the admin bearer token:
+
+- client views, visitors, sessions and signed-in views
+- server/edge request baseline
+- top routes, event types and content owners
+- countries, devices and a combined daily series
+
+This is deliberately not a public SPA route. Use the admin token from a private
+terminal, a local report, or a host behind Cloudflare Access.
 
 ## HTTP API
 
-Loopback listener: `127.0.0.1:8787`, proxied at `/api/analytics`.
-
-On `hurgenburgen` the host publishes the container's `8787` as
-`127.0.0.1:8791` because `8787` is already used by `pc-web`; the nginx snippet
-proxies to `8791`.
-
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/health` | none | Liveness |
-| `GET` | `/api/analytics/config` | none | Plan, product, range and retention |
+| `POST` | `/api/analytics/collect` | consent (client) | Accept a batched event payload |
+| `GET` | `/api/analytics/config` | none | Plan, price, consent mode, batch limits |
 | `GET` | `/api/analytics/status?account=` | none | Whether the account is entitled |
-| `GET` | `/api/analytics/summary?account=&days=` | entitlement | Aggregated dashboard data |
-| `POST` | `/api/analytics/tick` | bearer admin | Tail the logs now |
+| `GET` | `/api/analytics/summary?account=&days=` | entitlement | Creator dashboard |
+| `GET` | `/api/analytics/operator?days=` | bearer admin | Whole-app summary |
+| `POST` | `/api/analytics/tick` | bearer admin | Tail the nginx logs now |
 
-A non-entitled account gets `402 plan_required` from `summary`. `status` always
-answers so the UI can show the upgrade card.
+`collect` accepts at most 50 events per batch and 32 KB by default. Invalid
+events are dropped individually.
 
 ## Configuration
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `ANALYTICS_DATA` | `/data/analytics.json` | Atomic JSON store |
+| `ANALYTICS_DATA` | `/data/analytics.sqlite` | SQLite event store |
 | `ANALYTICS_HOST` | `127.0.0.1` | |
-| `ANALYTICS_PORT` | `8787` | |
-| `ANALYTICS_ADMIN_TOKEN` | empty | Empty disables `tick` |
-| `ANALYTICS_LOG_FILES` | two nginx logs | Comma-separated |
+| `ANALYTICS_PORT` | `8787` | 8791 on the production host |
+| `ANALYTICS_ADMIN_TOKEN` | empty | Operator/tick routes |
+| `ANALYTICS_LOG_FILES` | two nginx logs | Server baseline |
 | `ANALYTICS_DOMAINS_FILE` | `…/domains.json` | Custom-host attribution |
-| `ANALYTICS_ENTITLEMENTS_FILE` | `…/entitlements.json` | Read-only gate |
-| `ANALYTICS_ALLOW_ACCOUNTS` | empty | Dev bypass |
+| `ANALYTICS_ENTITLEMENTS_FILE` | `…/entitlements.json` | Creator gate |
+| `ANALYTICS_ALLOW_ACCOUNTS` | empty | Development bypass |
 | `ANALYTICS_PLAN` | `analytics` | Entitlement kind |
-| `ANALYTICS_RETENTION_DAYS` | `90` | Days pruned on each write |
-| `ANALYTICS_MAX_DAYS` | `90` | Largest dashboard range |
-| `ANALYTICS_TICK_INTERVAL_MS` | `60000` | |
+| `ANALYTICS_RETENTION_DAYS` | `90` | Raw event retention |
+| `ANALYTICS_MAX_DAYS` | `90` | Largest summary range |
+| `ANALYTICS_TICK_INTERVAL_MS` | `60000` | Log tail interval |
 | `ANALYTICS_ENABLE_POLLER` | `true` | |
-| `ANALYTICS_BACKFILL` | `false` | First run starts at EOF |
-| `ANALYTICS_MAX_BYTES_PER_TICK` | `2097152` | Bounded read per file |
-| `ANALYTICS_LOG_LEVEL` | `info` | |
-
-See [`analytics.env.example`](analytics.env.example).
+| `ANALYTICS_BACKFILL` | `false` | First log run starts at EOF |
+| `ANALYTICS_COLLECT_BODY_LIMIT` | `32768` | Max batch body |
+| `ANALYTICS_COLLECT_RATE_LIMIT` | `240` | Events per IP per minute |
 
 ## Build and run
 
@@ -136,33 +149,25 @@ bun build deploy/analytics/server.mjs --target=node --outfile=server.bundle.mjs
 node server.bundle.mjs
 ```
 
-The process needs read access to the nginx access logs (for example, membership
-of the `adm` group) and write access to `ANALYTICS_DATA` only.
-
-For a systemd host, copy the bundle to `/opt/banksia/analytics/server.mjs`, the
-env file to `/etc/banksia/analytics.env`, install
-[`systemd/banksia-analytics.service`](systemd/banksia-analytics.service), then
-`systemctl enable --now banksia-analytics`. The unit already adds
-`SupplementaryGroups=adm` and a read-only `/var/log/nginx` mount.
+The image is `node:24-bookworm-slim`; `node:sqlite` is built in, so there is no
+native dependency. On `hurgenburgen` the container listens on `8787` internally
+and is published on `127.0.0.1:8791`; the nginx snippet proxies to `8791`.
 
 ## Verification
 
 ```bash
-bunx vitest run tests/unit/analytics-parse.spec.js \
-  tests/unit/analytics-aggregate.spec.js \
-  tests/unit/analytics-service.spec.js
+bunx vitest run tests/unit/analytics-*.spec.js
 ```
 
-18 tests cover bot/asset/status filtering, apex and blog attribution, custom
-domains, referrer labelling, daily hash rotation, HLL accuracy, retention, range
-summaries, the entitlement gate, allowlists, cursors and missing log files.
+Covers log parsing, collection validation, SQLite summaries, creator scoping,
+the entitlement gate, the HTTP routes, consent storage, route attribution and
+the batching/flush path.
 
-## Not included
+## Not included yet
 
-- No client beacon, campaign parameters, country breakdown or real-time view.
-- No cross-day unique audience; the daily HLL is summed and labelled honestly.
-- No public API key or per-account token; an entitled account's aggregate is
-  readable by anyone who knows the account name. A signed reader token is the
-  next auth step if private stats are required.
-- No log shipping; the service must run on the same host as nginx.
-- No historical import unless `ANALYTICS_BACKFILL=1` is set deliberately.
+- Product/cart/checkout/Vault funnel events (the event types and schema exist).
+- A public operator UI; the API is admin-token protected.
+- Cloudflare Logpush; the client beacon is the source for SPA activity and the
+  nginx tail is the server baseline.
+- Cross-day unique audiences; uniques are distinct daily-hash visitors over the
+  selected range.

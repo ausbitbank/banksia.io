@@ -65,7 +65,7 @@ export const ENTITLEMENT_PLANS = Object.freeze([
       Object.freeze({ ref: 'banksia-io/banksia-pro', oneTime: true })
     ]),
     defaultProduct: 'banksia-io/banksia-pro',
-    price: '5.000 HBD',
+    price: '1.000 HBD',
     recurrenceHours: 730,
     graceHours: 72,
     cutoffDays: 14,

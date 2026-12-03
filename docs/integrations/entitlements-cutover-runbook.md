@@ -128,17 +128,17 @@ Publish the product in print mode first, then broadcast and flip it live:
 ```bash
 bun scripts/publish-entitlement-product.mjs \
   --kind analytics --permlink banksia-pro \
-  --price 5.000 --recurrence 730 --one-time --status 2
+  --price 1.000 --recurrence 730 --one-time --status 2
 
 read -s HIVE_POSTING_WIF && export HIVE_POSTING_WIF
 bun scripts/publish-entitlement-product.mjs \
   --kind analytics --permlink banksia-pro \
-  --price 5.000 --recurrence 730 --one-time --status 2 --broadcast
+  --price 1.000 --recurrence 730 --one-time --status 2 --broadcast
 
 # after the live smoke
 bun scripts/publish-entitlement-product.mjs \
   --kind analytics --permlink banksia-pro \
-  --price 5.000 --recurrence 730 --one-time --status 1 --broadcast
+  --price 1.000 --recurrence 730 --one-time --status 1 --broadcast
 ```
 
 Start the collector, then install the nginx vhost and snippets:
@@ -153,6 +153,12 @@ On `hurgenburgen` the services run in Docker. The analytics container listens on
 `8787` internally but is published on `127.0.0.1:8791` because `8787` is already
 used by `pc-web`; the checked-in nginx snippet proxies to `8791`.
 
+The SPA asks for explicit first-party consent. No event is recorded until
+**Allow analytics**; **Essential only** disables collection. Creator summaries
+are scoped to the account's content, and the operator summary is the
+admin-token endpoint (`/api/analytics/operator`). The event store is
+`/data/analytics.sqlite`.
+
 Check the public path:
 
 ```bash
@@ -166,7 +172,7 @@ The analytics status is readable for any account; the summary is gated by the
 
 ## 6. Verification
 
-- Pay 5 HBD from a test account with the analytics product and memo. Confirm
+- Pay 1 HBD from a test account with the analytics product and memo. Confirm
   `GET /api/entitlements/status?kind=analytics&subject=<account>` becomes
   `active`, then `GET /api/analytics/summary?account=<account>&days=7` returns
   data.

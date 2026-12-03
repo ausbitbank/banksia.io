@@ -63,7 +63,7 @@ export function analyticsVisitorHash ({ secret, day, ip, ua, host } = {}) {
     .slice(0, 24)
 }
 
-function referrerHost (value, host) {
+export function normalizeReferrer (value, host) {
   const text = String(value || '').trim()
   if (!text) return 'direct'
   try {
@@ -180,9 +180,10 @@ export function parseAnalyticsLine (line, {
     at,
     day,
     host,
+    path,
     account: attribution.account,
     post: attribution.post || '',
-    ref: referrerHost(record.ref, host),
+    ref: normalizeReferrer(record.ref, host),
     visitor: analyticsVisitorHash({
       secret,
       day,

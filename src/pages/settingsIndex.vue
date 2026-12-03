@@ -109,6 +109,24 @@
           </router-link>
         </div>
       </section>
+
+      <section aria-labelledby="settings-index-privacy">
+        <h2 id="settings-index-privacy" class="settings-index-h2">Privacy</h2>
+        <div class="settings-index-panel settings-privacy">
+          <div>
+            <strong>Usage analytics</strong>
+            <p>
+              First-party only: no cookies, no third-party trackers and no
+              account identity. <router-link to="/privacy">Privacy</router-link>.
+            </p>
+          </div>
+          <q-toggle
+            :model-value="analyticsOn"
+            label="Allow analytics"
+            @update:model-value="setAnalytics"
+          />
+        </div>
+      </section>
     </div>
   </q-page>
 </template>
@@ -117,16 +135,27 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import PageHeader from 'components/ui/PageHeader.vue'
 import Settings from 'components/settings.vue'
+import { analyticsAllowed, setAnalyticsConsent } from 'src/services/usageAnalytics'
 
 export default {
   name: 'SettingsIndexPage',
   components: { PageHeader, Settings },
+  data () {
+    return { analyticsOn: false }
+  },
   mounted () {
+    this.analyticsOn = analyticsAllowed()
     setPageMeta({
       title: 'Settings — banksia.io',
       description: 'Appearance, language, blog settings, moderation, account recovery and saved accounts for Banksia, a Hive explorer, wallet and publishing tool.',
       url: '/settings'
     })
+  },
+  methods: {
+    setAnalytics (value) {
+      setAnalyticsConsent(value ? 'granted' : 'denied')
+      this.analyticsOn = Boolean(value)
+    }
   }
 }
 </script>
@@ -244,7 +273,26 @@ export default {
   color: var(--c-text-faint);
 }
 
+.settings-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-privacy p {
+  margin: 4px 0 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
 @media (max-width: 599px) {
+  .settings-privacy {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .settings-index-page {
     padding-bottom: var(--space-5);
   }

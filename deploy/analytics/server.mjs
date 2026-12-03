@@ -2,21 +2,24 @@
 // Banksia analytics service.
 //
 // Public API (127.0.0.1:8787, proxied by nginx at /api/analytics):
+//   POST /api/analytics/collect
 //   GET  /api/analytics/config
 //   GET  /api/analytics/status?account=alice
 //   GET  /api/analytics/summary?account=alice&days=30
 //
 // Admin API:
+//   GET  /api/analytics/operator?days=30
 //   POST /api/analytics/tick
 //
-// The collector tails the nginx JSON access logs. Reads are gated by the
-// `analytics` entitlement. It never stores raw IPs or sets a cookie.
+// Client events only arrive after explicit consent. The server also tails the
+// nginx JSON access logs as an operator-side baseline. It never stores raw IPs
+// or sets a cookie.
 
 import http from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { createConfig } from './config.mjs'
-import { createStore } from './store.mjs'
+import { openAnalyticsDb } from './db.mjs'
 import { createAnalyticsService, AnalyticsServiceError } from './service.mjs'
 
 const RATE_LIMIT = { windowMs: 60_000, max: 120 }
@@ -38,6 +41,38 @@ function createRateLimiter ({ windowMs = RATE_LIMIT.windowMs, max = RATE_LIMIT.m
     }
     current.count++
     return current.count <= max
+  }
+}
+
+function readBody (req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let total = 0
+    req.on('data', chunk => {
+      total += chunk.length
+      if (total > limit) {
+        reject(new AnalyticsServiceError(413, 'body_too_large', 'Event batch is too large.'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('error', reject)
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+  })
+}
+
+async function readJson (req, limit) {
+  const text = await readBody(req, limit)
+  if (!text.trim()) return {}
+  try {
+    const parsed = JSON.parse(text)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('not an object')
+    }
+    return parsed
+  } catch {
+    throw new AnalyticsServiceError(400, 'invalid_json', 'Send a JSON event batch.')
   }
 }
 
@@ -69,6 +104,7 @@ function isAdmin (req, token) {
 
 export function createApiServer ({ config, service, logger }) {
   const allow = createRateLimiter()
+  const allowCollect = createRateLimiter({ max: config.collectRateLimit || 240 })
   return http.createServer(async (req, res) => {
     const started = Date.now()
     const url = new URL(req.url || '/', 'http://127.0.0.1')
@@ -102,6 +138,31 @@ export function createApiServer ({ config, service, logger }) {
           days: url.searchParams.get('days') || ''
         })
         sendJson(res, 200, { ok: true, summary })
+        return
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/analytics/collect') {
+        if (!allowCollect(clientIp(req))) {
+          throw new AnalyticsServiceError(429, 'rate_limited', 'Too many events. Try again shortly.')
+        }
+        const body = await readJson(req, config.collectBodyLimit || 32 * 1024)
+        const result = await service.collect({
+          body,
+          ip: clientIp(req),
+          ua: req.headers['user-agent'] || '',
+          host: req.headers.host || '',
+          country: req.headers['cf-ipcountry'] || ''
+        })
+        sendJson(res, 202, { ok: true, ...result })
+        return
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/analytics/operator') {
+        if (!isAdmin(req, config.adminToken)) {
+          throw new AnalyticsServiceError(403, 'forbidden', 'Admin token required.')
+        }
+        const result = await service.operator({ days: url.searchParams.get('days') || '' })
+        sendJson(res, 200, { ok: true, operator: result })
         return
       }
 
@@ -148,8 +209,8 @@ async function main () {
     error: line => console.error(JSON.stringify({ type: 'analytics-error', at: new Date().toISOString(), ...line }))
   }
 
-  const store = createStore({ file: config.dataFile })
-  const service = createAnalyticsService({ store, config, logger })
+  const db = openAnalyticsDb(config.dataFile)
+  const service = createAnalyticsService({ db, config, logger })
   const api = createApiServer({ config, service, logger })
 
   await new Promise((resolve, reject) => {
@@ -161,6 +222,7 @@ async function main () {
     message: 'analytics service listening',
     api: config.host + ':' + config.port,
     plan: config.plan,
+    db: config.dataFile,
     logs: config.logFiles.length,
     poller: config.enablePoller
   })
@@ -180,6 +242,7 @@ async function main () {
   const shutdown = signal => {
     logger.info({ message: 'shutting down', signal })
     api.close()
+    try { db.close() } catch {}
     setTimeout(() => process.exit(0), 2000).unref()
   }
   process.on('SIGTERM', () => shutdown('SIGTERM'))

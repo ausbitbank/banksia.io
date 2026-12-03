@@ -9,7 +9,7 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     ANALYTICS_HOST=0.0.0.0 \
     ANALYTICS_PORT=8787 \
-    ANALYTICS_DATA=/data/analytics.json
+    ANALYTICS_DATA=/data/analytics.sqlite
 
 COPY server.bundle.mjs ./server.mjs
 

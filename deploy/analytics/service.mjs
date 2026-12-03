@@ -1,19 +1,29 @@
-// Analytics collection and query service.
+// First-party analytics service.
 //
-// It tails the nginx JSON access logs, attributes page loads to an account and
-// post, and keeps bounded daily aggregates. Reads are gated by the `analytics`
-// entitlement; the collector never stores a raw IP or a cross-day identifier.
+// Two inputs share one SQLite event table:
+//   - consented client batches from POST /api/analytics/collect;
+//   - the nginx access-log tail, kept as an operator-side server baseline.
+//
+// Creator summaries filter to client events owned by the requested account, so
+// the log baseline and unrelated app traffic never inflate a creator's numbers.
 
 import {
-  applyAnalyticsEvent,
-  summariseAnalytics
-} from './aggregate.mjs'
+  ensureSalt,
+  getCursor,
+  insertEvents,
+  pruneEvents,
+  queryCreatorSummary,
+  queryOperatorSummary,
+  setCursor
+} from './db.mjs'
+import { normalizeCollectBody, MAX_EVENTS } from './collect.mjs'
 import { readNewLines } from './logs.mjs'
 import { parseAnalyticsLine } from './parse.mjs'
-import { ensureSalt } from './store.mjs'
 import { readStore as readDomainStore } from '../custom-domains/store.mjs'
 import { createEntitlementResolver } from '../entitlements/store.mjs'
 import { isValidHiveAccountName } from '../../src/services/blogHost.js'
+
+const HOUR_MS = 60 * 60 * 1000
 
 export class AnalyticsServiceError extends Error {
   constructor (status, code, message) {
@@ -54,44 +64,62 @@ function defaultLogger (level = 'info') {
 
 /**
  * @param {object} options
- * @param {object} options.store createStore() result
+ * @param {object} options.db openAnalyticsDb() result
  * @param {object} options.config createConfig() result
  * @param {Function} [options.now]
  * @param {object} [options.logger]
- * @param {Function} [options.parseLine]
  * @param {Function} [options.readLines]
+ * @param {Function} [options.parseLine]
  */
 export function createAnalyticsService ({
-  store,
+  db,
   config,
   now = () => Date.now(),
   logger = defaultLogger(config && config.logLevel),
-  parseLine = parseAnalyticsLine,
-  readLines = readNewLines
+  readLines = readNewLines,
+  parseLine = parseAnalyticsLine
 } = {}) {
-  if (!store) throw new Error('An analytics store is required')
+  if (!db) throw new Error('An analytics database is required')
   if (!config) throw new Error('Analytics config is required')
 
-  const entitlementResolver = createEntitlementResolver({
-    file: config.entitlementsFile,
-    now,
-    graceHours: 72,
-    cutoffDays: 14,
-    retainDays: 30
-  })
+  const entitlementResolver = config.entitlementsFile
+    ? createEntitlementResolver({
+        file: config.entitlementsFile,
+        now,
+        graceHours: 72,
+        cutoffDays: 14,
+        retainDays: 30
+      })
+    : null
   const allowAccounts = new Set(config.allowAccounts || [])
   let hostCache = { at: 0, map: new Map() }
   let ticking = null
+  let salt = ''
+  let lastPrune = 0
+
+  function getSalt () {
+    if (!salt) salt = ensureSalt(db)
+    return salt
+  }
+
+  function maybePrune () {
+    const at = now()
+    if (lastPrune && at - lastPrune < HOUR_MS) return
+    lastPrune = at
+    pruneEvents(db, config.retentionDays, at)
+  }
 
   function configView () {
     return {
       v: 1,
       plan: config.plan,
       product: 'banksia-io/banksia-pro',
+      price: '1.000 HBD',
       maxDays: config.maxDays,
       retentionDays: config.retentionDays,
-      uniqueMode: 'daily-hll',
-      logs: config.logFiles.length
+      consent: 'explicit',
+      collectPath: '/api/analytics/collect',
+      maxBatch: MAX_EVENTS
     }
   }
 
@@ -115,53 +143,81 @@ export function createAnalyticsService ({
     }
   }
 
-  async function ingest () {
-    return store.mutate(async state => {
-      const secret = ensureSalt(state)
-      const hosts = await loadCustomHosts()
-      const resolveAccount = host => hosts.get(host) || ''
-      let lines = 0
-      let applied = 0
-      let skipped = 0
-      let errors = 0
+  function serverEvent (event) {
+    return {
+      ts: event.at,
+      day: event.day,
+      type: 'server_request',
+      source: 'server',
+      owner: event.account,
+      post: event.post,
+      product: '',
+      content_type: '',
+      path: event.path,
+      route: '',
+      ref: event.ref,
+      country: '',
+      device: '',
+      browser: '',
+      session: '',
+      visitor: event.visitor,
+      signed_in: 0,
+      duration_ms: null,
+      scroll_pct: null,
+      meta: { host: event.host }
+    }
+  }
 
-      for (const file of config.logFiles) {
-        const read = await readLines(file, state.cursors[file], {
-          maxBytes: config.maxBytesPerTick,
-          backfill: config.backfill
-        })
-        if (read.error) {
-          errors++
+  async function ingestLogs () {
+    const hosts = await loadCustomHosts()
+    const resolveAccount = host => hosts.get(host) || ''
+    let lines = 0
+    let inserted = 0
+    let skipped = 0
+    let errors = 0
+
+    for (const file of config.logFiles) {
+      const read = await readLines(file, getCursor(db, file), {
+        maxBytes: config.maxBytesPerTick,
+        backfill: config.backfill
+      })
+      if (read.error) {
+        errors++
+        continue
+      }
+      const events = []
+      for (const line of read.lines) {
+        lines++
+        const parsed = parseLine(line, { secret: getSalt(), resolveAccount, now: now() })
+        if (!parsed) {
+          skipped++
           continue
         }
-        if (read.lines.length) {
-          for (const line of read.lines) {
-            lines++
-            const event = parseLine(line, { secret, resolveAccount, now: now() })
-            if (!event) {
-              skipped++
-              continue
-            }
-            if (applyAnalyticsEvent(state, event, {
-              retentionDays: config.retentionDays,
-              now: now()
-            })) {
-              applied++
-            } else {
-              skipped++
-            }
-          }
-        }
-        state.cursors[file] = {
-          inode: read.inode,
-          offset: read.offset,
-          checkedAt: new Date(now()).toISOString()
-        }
+        events.push(serverEvent(parsed))
       }
+      inserted += insertEvents(db, events)
+      setCursor(db, file, {
+        inode: read.inode,
+        offset: read.offset,
+        checkedAt: new Date(now()).toISOString()
+      })
+    }
 
-      state.updatedAt = new Date(now()).toISOString()
-      return { lines, applied, skipped, errors, files: config.logFiles.length }
+    return { lines, inserted, skipped, errors, files: config.logFiles.length }
+  }
+
+  async function collect ({ body, ip = '', ua = '', host = '', country = '' } = {}) {
+    const { events, rejected } = normalizeCollectBody(body, {
+      now: now(),
+      secret: getSalt(),
+      ip,
+      ua,
+      host,
+      country
     })
+    const accepted = insertEvents(db, events)
+    maybePrune()
+    return { accepted, rejected: rejected.length }
   }
 
   async function entitlementFor (account) {
@@ -173,6 +229,16 @@ export function createAnalyticsService ({
         status: 'active',
         paidThrough: '',
         gate: 'open'
+      }
+    }
+    if (!entitlementResolver) {
+      return {
+        entitled: false,
+        source: 'missing',
+        plan: config.plan,
+        status: 'missing',
+        paidThrough: '',
+        gate: ''
       }
     }
     try {
@@ -211,23 +277,43 @@ export function createAnalyticsService ({
       throw new AnalyticsServiceError(
         402,
         'plan_required',
-        'Banksia Pro analytics is required for this account.'
+        'Creator analytics is required for this account.'
       )
     }
     const span = Math.max(1, Math.min(
       Number(config.maxDays) || 90,
       Number.isInteger(Number(days)) ? Number(days) : 30
     ))
-    const state = await store.load()
-    const summary = summariseAnalytics(state, owner, { days: span, now: now() })
-    return { ...summary, entitlement }
+    return {
+      ...queryCreatorSummary(db, owner, { days: span, now: now() }),
+      consent: 'explicit',
+      entitlement
+    }
+  }
+
+  async function operator ({ days } = {}) {
+    const span = Math.max(1, Math.min(
+      Number(config.maxDays) || 90,
+      Number.isInteger(Number(days)) ? Number(days) : 30
+    ))
+    return queryOperatorSummary(db, { days: span, now: now() })
+  }
+
+  async function configStatus () {
+    const row = db.prepare('SELECT COUNT(*) AS events, MAX(ts) AS lastTs FROM events').get()
+    return {
+      ...configView(),
+      events: Number(row && row.events) || 0,
+      lastEventAt: row && row.lastTs ? new Date(Number(row.lastTs)).toISOString() : ''
+    }
   }
 
   async function tick () {
     if (ticking) return ticking
     ticking = (async () => {
-      const result = await ingest()
-      logger.info({ message: 'analytics tick', ...result })
+      const result = await ingestLogs()
+      maybePrune()
+      logger.info({ message: 'analytics log tick', ...result })
       return result
     })()
     try {
@@ -237,21 +323,13 @@ export function createAnalyticsService ({
     }
   }
 
-  async function configStatus () {
-    const state = await store.load()
-    return {
-      ...configView(),
-      updatedAt: state.updatedAt || '',
-      days: Object.keys(state.days || {}).length
-    }
-  }
-
   return {
     config: configStatus,
     configView,
-    ingest,
+    collect,
     status,
     summary,
+    operator,
     tick
   }
 }

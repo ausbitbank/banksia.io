@@ -41,14 +41,15 @@
           <p class="analytics-kicker">Upgrade</p>
           <h2 class="analytics-section-title">Unlock analytics for @{{ requestedAccount }}</h2>
           <p class="analytics-muted">
-            Banksia Pro analytics is 5 HBD for 30 days, paid directly on chain.
-            Renew whenever you like; there is no automatic charge, platform fee,
-            escrow or card.
+            Creator analytics is {{ planPrice }} for 30 days, paid directly on
+            chain. Renew whenever you like; there is no automatic charge,
+            platform fee, escrow or card.
           </p>
           <ul class="analytics-list">
-            <li>Page views and daily unique readers for your account.</li>
-            <li>Your most-read posts and where readers come from.</li>
-            <li>The same numbers on your Banksia blog hostnames.</li>
+            <li>Page views and unique readers for your content.</li>
+            <li>Your most-read posts and products, with referrers.</li>
+            <li>Countries, devices and the same views on your blog.</li>
+            <li>First-party only: no cookies, no account identity, no third-party trackers.</li>
           </ul>
           <div class="analytics-actions">
             <q-btn unelevated no-caps color="primary" label="View the plan" :to="planUrl" />
@@ -86,12 +87,12 @@
             <strong class="analytics-kpi__value">{{ formatNumber(summary.views) }}</strong>
           </article>
           <article class="analytics-kpi">
-            <span class="analytics-kpi__label">Daily unique readers</span>
+            <span class="analytics-kpi__label">Unique readers</span>
             <strong class="analytics-kpi__value">{{ formatNumber(summary.uniques) }}</strong>
           </article>
           <article class="analytics-kpi">
-            <span class="analytics-kpi__label">Posts read</span>
-            <strong class="analytics-kpi__value">{{ formatNumber(summary.posts.length) }}</strong>
+            <span class="analytics-kpi__label">Posts &amp; products</span>
+            <strong class="analytics-kpi__value">{{ formatNumber(summary.posts.length + products.length) }}</strong>
           </article>
         </section>
 
@@ -148,11 +149,57 @@
           </q-card>
         </div>
 
+        <div v-if="products.length || countries.length || devices.length" class="analytics-grid">
+          <q-card v-if="products.length" flat bordered class="analytics-card">
+            <q-card-section>
+              <h2 class="analytics-section-title">Top products</h2>
+              <div class="analytics-table-wrap">
+                <table class="analytics-table">
+                  <thead>
+                    <tr><th scope="col">Product</th><th scope="col" class="analytics-num">Views</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in products" :key="row.product">
+                      <td><router-link :to="productUrl(row.product)">{{ row.product }}</router-link></td>
+                      <td class="analytics-num">{{ formatNumber(row.views) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </q-card-section>
+          </q-card>
+
+          <q-card v-if="countries.length || devices.length" flat bordered class="analytics-card">
+            <q-card-section>
+              <h2 class="analytics-section-title">Audience</h2>
+              <div class="analytics-audience">
+                <div v-if="countries.length">
+                  <h3 class="analytics-subtitle">Countries</h3>
+                  <ul class="analytics-referrers">
+                    <li v-for="row in countries" :key="row.country">
+                      <span>{{ row.country }}</span>
+                      <strong>{{ formatNumber(row.views) }}</strong>
+                    </li>
+                  </ul>
+                </div>
+                <div v-if="devices.length">
+                  <h3 class="analytics-subtitle">Devices</h3>
+                  <ul class="analytics-referrers">
+                    <li v-for="row in devices" :key="row.device">
+                      <span>{{ row.device }}</span>
+                      <strong>{{ formatNumber(row.views) }}</strong>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
+
         <p class="analytics-note">
-          Counts are page loads on Banksia and your blog hostnames; in-app
-          navigation without a reload is not counted. Unique readers are a daily
-          estimate from an anonymised, day-rotating hash. No cookie, raw IP or
-          cross-day identity is stored.
+          Counts are consented in-app route views. Unique readers are counted
+          with an anonymised, day-rotating hash; no cookie, account name, raw IP
+          or cross-day identity is stored. You can change consent in Settings.
         </p>
       </template>
     </div>
@@ -164,6 +211,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { useHiveStore } from 'src/stores/hive'
 import {
   ANALYTICS_DEFAULT_DAYS,
+  ANALYTICS_PRICE,
   ANALYTICS_PRODUCT,
   ANALYTICS_RANGES
 } from 'src/config/analytics'
@@ -202,6 +250,18 @@ export default {
     },
     planProduct () {
       return ANALYTICS_PRODUCT
+    },
+    planPrice () {
+      return ANALYTICS_PRICE
+    },
+    products () {
+      return (this.summary && this.summary.products) || []
+    },
+    countries () {
+      return (this.summary && this.summary.countries) || []
+    },
+    devices () {
+      return (this.summary && this.summary.devices) || []
     },
     chartMax () {
       const series = (this.summary && this.summary.series) || []
@@ -286,6 +346,9 @@ export default {
       const [author, permlink] = text.split('/')
       if (permlink) return '/@' + author + '/' + permlink
       return '/@' + this.requestedAccount + '/' + text
+    },
+    productUrl (product) {
+      return '/pay?product=' + encodeURIComponent(String(product || ''))
     }
   }
 }
@@ -473,6 +536,18 @@ export default {
   gap: 16px;
 }
 
+.analytics-subtitle {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  color: var(--c-text-soft);
+}
+
+.analytics-audience {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .analytics-table-wrap {
   overflow-x: auto;
 }
@@ -543,7 +618,8 @@ export default {
 
 @media (max-width: 760px) {
   .analytics-kpis,
-  .analytics-grid {
+  .analytics-grid,
+  .analytics-audience {
     grid-template-columns: 1fr;
   }
 }

@@ -11,7 +11,7 @@
         <h2 id="privacy-short" class="legal-title">The short version</h2>
         <ul class="legal-list">
           <li><strong>No Banksia account.</strong> We do not ask for an email, password or phone number.</li>
-          <li><strong>No advertising or analytics trackers.</strong> The app does not load a third-party analytics or ad script.</li>
+          <li><strong>No third-party advertising or analytics trackers.</strong> The app does not load a third-party analytics or advertising script. Optional first-party usage analytics is consent-gated and described below.</li>
           <li><strong>Your settings stay on your device.</strong> Themes, drafts, layouts, saved searches, moderation choices and saved account names live in this browser.</li>
           <li><strong>Keys are never sent to Banksia.</strong> Keychain, HiveAuth and SmartLock keep them under your control.</li>
           <li><strong>Chain data is public.</strong> Posts, votes, transfers and account history are visible to anyone reading Hive.</li>
@@ -31,6 +31,28 @@
           You can clear this at any time through your browser's site-data settings. Clearing
           site data removes local drafts and preferences; it does not delete anything from
           the Hive blockchain.
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="privacy-analytics">
+        <h2 id="privacy-analytics" class="legal-title">Optional usage analytics</h2>
+        <p>
+          If you choose <strong>Allow analytics</strong> in the consent banner, Banksia
+          records first-party usage events: which route or content you opened, the
+          content or product owner, a referrer host, a coarse country and a device
+          type. It does not record account names, wallet contents, keys, memos,
+          search terms or a third-party identifier.
+        </p>
+        <p>
+          The app uses no analytics cookies. A random per-tab session id lives in
+          <code>sessionStorage</code>, and the server groups repeat views with a
+          daily-rotating hash. Both are cleared or rotated without identifying you.
+          Raw events are kept for 30 days and daily totals for up to a year.
+        </p>
+        <p>
+          Choosing <strong>Essential only</strong> disables analytics collection.
+          You can change the choice at any time in
+          <router-link to="/settings">Settings</router-link>.
         </p>
       </section>
 

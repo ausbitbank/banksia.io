@@ -10,10 +10,25 @@ const SUMMARY = {
   to: '2026-12-02',
   views: 42,
   uniques: 17,
-  uniqueMode: 'daily-hll',
+  sessions: 12,
+  consent: 'explicit',
   posts: [
-    { post: 'hello', views: 20 },
-    { post: 'second', views: 10 }
+    { post: 'alice/hello', views: 20 },
+    { post: 'alice/second', views: 10 }
+  ],
+  products: [
+    { product: 'alice/ebook', views: 6 }
+  ],
+  pages: [
+    { content_type: 'profile', path: '/@alice', views: 4 }
+  ],
+  countries: [
+    { country: 'AU', views: 10 },
+    { country: 'US', views: 4 }
+  ],
+  devices: [
+    { device: 'desktop', views: 12 },
+    { device: 'mobile', views: 5 }
   ],
   referrers: [
     { host: 'direct', views: 30 },
@@ -107,8 +122,10 @@ test('an entitled creator sees views, posts and referrers', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Creator analytics' })).toBeVisible()
   await expect(page.getByText('Page views')).toBeVisible()
   await expect(page.getByText('42')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'hello' })).toHaveAttribute('href', '/@alice/hello')
+  await expect(page.getByRole('link', { name: 'alice/hello' })).toHaveAttribute('href', '/@alice/hello')
   await expect(page.getByText('twitter.com')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Top products' })).toBeVisible()
+  await expect(page.getByText('AU', { exact: true })).toBeVisible()
 
   const violations = await runAxe(page)
   expect(violations).toEqual([])

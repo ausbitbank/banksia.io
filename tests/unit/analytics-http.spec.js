@@ -1,90 +1,48 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApiServer } from '../../deploy/analytics/server.mjs'
+import { openAnalyticsDb } from '../../deploy/analytics/db.mjs'
 import { createAnalyticsService } from '../../deploy/analytics/service.mjs'
-import { emptyStore } from '../../deploy/analytics/store.mjs'
+import { createApiServer } from '../../deploy/analytics/server.mjs'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 const silent = { debug () {}, info () {}, warn () {}, error () {} }
 
-let directory = ''
 let server = null
+let db = null
 
 afterEach(async () => {
   if (server) {
     await new Promise(resolve => server.close(resolve))
     server = null
   }
-  if (directory) await rm(directory, { recursive: true, force: true })
-  directory = ''
+  if (db) {
+    db.close()
+    db = null
+  }
 })
 
-function logLine (overrides = {}) {
-  return JSON.stringify({
-    ts: '2026-12-03T10:00:00+00:00',
-    ip: '203.0.113.10',
-    class: 'browser-ua',
-    host: 'banksia.io',
-    method: 'GET',
-    uri: '/@alice/hello',
-    status: 200,
-    ref: 'https://twitter.com/x',
-    ua: 'Mozilla/5.0',
-    ...overrides
-  })
-}
-
-async function startServer () {
-  directory = await mkdtemp(join(tmpdir(), 'banksia-analytics-http-'))
-  const logFile = join(directory, 'access.log')
-  await writeFile(logFile, logLine() + '\n')
-  const entitlementsFile = join(directory, 'entitlements.json')
-  await writeFile(entitlementsFile, JSON.stringify({
-    version: 1,
-    entitlements: {
-      'analytics:alice': {
-        id: 'analytics:alice',
-        kind: 'analytics',
-        subject: 'alice',
-        account: 'alice',
-        gate: 'open',
-        price: 5,
-        paidThrough: new Date(NOW + 30 * 24 * 60 * 60 * 1000).toISOString()
-      }
-    },
-    payments: {},
-    events: [],
-    history: { account: '', cursor: -1 }
-  }))
-  const store = { ...emptyStore(), salt: 'test-salt-that-is-long-enough-for-the-store' }
-  const memoryStore = {
-    load: async () => store,
-    save: async () => {},
-    mutate: async fn => fn(store)
-  }
-  const config = {
-    dataFile: join(directory, 'analytics.json'),
-    entitlementsFile,
-    domainsFile: join(directory, 'domains.json'),
-    logFiles: [logFile],
-    allowAccounts: [],
+function config () {
+  return {
+    adminToken: 'test-token',
+    collectRateLimit: 1000,
+    collectBodyLimit: 32 * 1024,
     plan: 'analytics',
+    entitlementsFile: '',
+    domainsFile: '/tmp/does-not-exist-domains.json',
+    logFiles: [],
+    allowAccounts: ['alice'],
     retentionDays: 90,
     maxDays: 90,
-    tickIntervalMs: 60_000,
-    enablePoller: false,
-    backfill: true,
+    backfill: false,
     maxBytesPerTick: 2 * 1024 * 1024,
     logLevel: 'error'
   }
-  const service = createAnalyticsService({ store: memoryStore, config, now: () => NOW, logger: silent })
-  const api = createApiServer({
-    config: { ...config, adminToken: 'test-token' },
-    service,
-    logger: silent
-  })
+}
+
+async function startServer () {
+  db = openAnalyticsDb(':memory:')
+  const settings = config()
+  const service = createAnalyticsService({ db, config: settings, now: () => NOW, logger: silent })
+  const api = createApiServer({ config: settings, service, logger: silent })
   await new Promise((resolve, reject) => {
     api.once('error', reject)
     api.listen(0, '127.0.0.1', resolve)
@@ -98,6 +56,18 @@ async function getJson (url, options) {
   return { status: response.status, body: await response.json() }
 }
 
+function event () {
+  return {
+    type: 'route_view',
+    path: '/@alice/hello',
+    route: 'post',
+    owner: 'alice',
+    post: 'alice/hello',
+    content_type: 'post',
+    ref: 'https://twitter.com/x'
+  }
+}
+
 describe('analytics HTTP API', () => {
   it('serves health, config and entitlement status', async () => {
     const { baseUrl } = await startServer()
@@ -107,33 +77,56 @@ describe('analytics HTTP API', () => {
     })
     expect((await getJson(baseUrl + '/api/analytics/config')).body).toMatchObject({
       plan: 'analytics',
-      product: 'banksia-io/banksia-pro'
+      price: '1.000 HBD',
+      consent: 'explicit'
     })
     expect((await getJson(baseUrl + '/api/analytics/status?account=alice')).body)
       .toMatchObject({ ok: true, account: 'alice', entitled: true })
   })
 
-  it('ingests through the admin tick and serves the gated summary', async () => {
+  it('accepts a consented batch and serves the creator summary', async () => {
     const { baseUrl } = await startServer()
-    const denied = await getJson(baseUrl + '/api/analytics/tick', { method: 'POST' })
-    expect(denied.status).toBe(403)
-
-    const tick = await getJson(baseUrl + '/api/analytics/tick', {
+    const collect = await getJson(baseUrl + '/api/analytics/collect', {
       method: 'POST',
-      headers: { authorization: 'Bearer test-token' }
+      headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 Chrome/120' },
+      body: JSON.stringify({ session: 'sess-12345678', signed_in: true, events: [event()] })
     })
-    expect(tick.body.result).toMatchObject({ lines: 1, applied: 1 })
+    expect(collect.status).toBe(202)
+    expect(collect.body).toMatchObject({ ok: true, accepted: 1, rejected: 0 })
 
     const summary = await getJson(baseUrl + '/api/analytics/summary?account=alice&days=7')
     expect(summary.status).toBe(200)
-    expect(summary.body.summary).toMatchObject({
-      account: 'alice',
-      views: 1,
-      posts: [{ post: 'hello', views: 1 }]
-    })
+    expect(summary.body.summary).toMatchObject({ account: 'alice', views: 1, consent: 'explicit' })
 
     const blocked = await getJson(baseUrl + '/api/analytics/summary?account=bob&days=7')
     expect(blocked.status).toBe(402)
     expect(blocked.body.code).toBe('plan_required')
+  })
+
+  it('protects the operator summary with the admin token', async () => {
+    const { baseUrl } = await startServer()
+    await getJson(baseUrl + '/api/analytics/collect', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ session: 'sess-12345678', events: [event()] })
+    })
+
+    expect((await getJson(baseUrl + '/api/analytics/operator?days=7')).status).toBe(403)
+    const operator = await getJson(baseUrl + '/api/analytics/operator?days=7', {
+      headers: { authorization: 'Bearer test-token' }
+    })
+    expect(operator.status).toBe(200)
+    expect(operator.body.operator).toMatchObject({ views: 1, sessions: 1 })
+  })
+
+  it('rejects a malformed batch with a typed 400', async () => {
+    const { baseUrl } = await startServer()
+    const response = await fetch(baseUrl + '/api/analytics/collect', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{not json'
+    })
+    expect(response.status).toBe(400)
+    expect((await response.json()).code).toBe('invalid_json')
   })
 })
