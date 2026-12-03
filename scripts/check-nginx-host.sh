@@ -41,6 +41,10 @@ grep -q 'location = /domains' "$CONF" || {
   echo "error: $CONF is missing the /domains location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
+grep -q 'location = /analytics' "$CONF" || {
+  echo "error: $CONF is missing the /analytics location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 grep -q 'location = /api/domains' "$CONF" || {
   echo "error: $CONF is missing the /api/domains location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
