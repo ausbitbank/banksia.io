@@ -1,12 +1,12 @@
 # W177 — Entitlement shadow read and the analytics plan
 
 Date: 2026-12-03
-Status: **v1 deployed; v2 first-party pipeline implemented locally.** The
-entitlement plane, analytics container and SPA route are live. v2 adds explicit
-consent, client route events, a SQLite event store and creator/operator
-summaries at 1 HBD per 30 days. Unit tests, lint, build and the
-analytics/consent E2E specs pass. The analytics product is not published on
-chain.
+Status: **v2 deployed.** The entitlement plane, analytics container and SPA
+route are live. v2 adds explicit consent, client route events, a SQLite event
+store and creator/operator summaries at 1 HBD per 30 days. The `/analytics`
+page is direct-address only until the product is published; the account-menu and
+command-palette entries were removed. The domain plane is in `shadow` mode. The
+analytics product is not published on chain.
 
 ## Scope
 

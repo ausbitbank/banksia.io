@@ -1,11 +1,10 @@
 # Entitlements service
 
-Status: **implemented locally; not deployed.** Implemented under
-[`deploy/entitlements/`](../../deploy/entitlements/) with 46 unit tests. The
-custom-domain plane has a tested shadow-read/cutover client, and the first new
-plan (`analytics`) has a collector, API and SPA page. No production service has
-been migrated, the nginx vhost has not been reloaded, and the analytics product
-has not been published on chain.
+Status: **deployed in shadow mode.** The entitlement control plane and the
+consent-gated analytics pipeline are live; the domain plane runs with
+`CUSTOM_DOMAIN_ENTITLEMENTS_MODE=shadow` and a clean report. The `/analytics`
+page is direct-address only until launch. The analytics product has not been
+published on chain.
 
 ## Why this exists
 

@@ -1,9 +1,9 @@
 # Banksia analytics service
 
-Status: **v2 first-party pipeline implemented locally.** The consent-gated client
-events, SQLite store, creator summary and operator summary are in place. The
-service is deployed as a container; the product itself is not published on
-chain yet.
+Status: **v2 deployed.** The consent-gated client events, SQLite store, creator
+summary and operator summary are live. `/analytics` is direct-address only until
+the product is published; the account-menu and command-palette entries were
+removed. The product itself is not published on chain yet.
 
 ## What it does
 
