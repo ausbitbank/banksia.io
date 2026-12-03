@@ -44,6 +44,9 @@
             <q-item-section>
               <q-item-label>{{ preset.label }}</q-item-label>
               <q-item-label caption>{{ preset.description }}</q-item-label>
+              <q-item-label caption>
+                {{ preset.widgetSummary }}<span v-if="!signedIn && preset.needsAccount" class="text-warning text-weight-medium"> · Sign in for personal cards</span>
+              </q-item-label>
             </q-item-section>
           </q-item>
           <q-separator />
@@ -431,7 +434,7 @@
 </style>
 
 <script>
-import { DASHBOARD_PRESETS, serialiseLayout, parseLayoutText } from 'src/services/dashboardLayout'
+import { DASHBOARD_PRESETS, serialiseLayout, parseLayoutText, widgetMeta } from 'src/services/dashboardLayout'
 
 export default {
   name: 'DashboardCustomiseBar',
@@ -447,7 +450,9 @@ export default {
     tiling: { type: String, default: 'rows' },
     // Named snapshots stored beside the dashboard.
     layouts: { type: Array, default: () => [] },
-    activeLayoutId: { type: String, default: '' }
+    activeLayoutId: { type: String, default: '' },
+    // Guests see a note when a template includes account-only cards.
+    signedIn: { type: Boolean, default: true }
   },
   emits: ['save', 'cancel', 'reset', 'add', 'import', 'tiling', 'optimise', 'load-layout', 'save-layout', 'rename-layout', 'delete-layout', 'apply-preset'],
   data () {
@@ -467,7 +472,15 @@ export default {
   },
   computed: {
     presets () {
-      return DASHBOARD_PRESETS
+      return DASHBOARD_PRESETS.map(preset => {
+        const labels = preset.widgets.map(entry => widgetMeta(entry.type)?.label || entry.type)
+        return {
+          ...preset,
+          needsAccount: preset.widgets.some(entry => widgetMeta(entry.type)?.requiresAccount),
+          widgetSummary: labels.slice(0, 3).join(' · ') +
+            (labels.length > 3 ? ' +' + (labels.length - 3) + ' more' : '')
+        }
+      })
     },
     activeEntry () {
       return this.layouts.find(entry => entry.id === this.activeLayoutId) || null

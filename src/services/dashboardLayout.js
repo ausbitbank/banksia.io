@@ -44,6 +44,21 @@ export const MAX_WIDGETS = 20
  * grid shows a skeleton and only mounts their body when the card is near the
  * viewport.
  */
+// The digest is curated, not editorial. Keep this list to established
+// ecosystem/news accounts; every entry is a normal Hive blog feed.
+const NEWS_DIGEST_DEFAULT_ACCOUNTS = [
+  'hiveio',
+  'ecency',
+  'peakd',
+  'banksia-io',
+  'gtg',
+  'blocktrades'
+]
+
+// The pre-2026-12 default. Stored dashboards that still carry this exact list
+// are migrated so an old default does not keep a de-listed source.
+const LEGACY_NEWS_DIGEST_ACCOUNTS = ['hiveio', 'ecency', 'peakd', 'leofinance']
+
 export const WIDGET_REGISTRY = [
   {
     type: 'block',
@@ -92,6 +107,7 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'full',
     minWidth: 'half',
     defaultSettings: {
+      sourceMode: '',
       source: 'trending',
       tag: '',
       reference: '',
@@ -142,6 +158,23 @@ export const WIDGET_REGISTRY = [
     requiresAccount: true
   },
   {
+    type: 'pulse',
+    component: 'WidgetPulse',
+    label: 'Pulse bar',
+    description: 'One-line chain and account vitals: prices, block, participation, voting power and RC.',
+    category: 'network',
+    icon: 'monitor_heart',
+    defaultWidth: 'full',
+    minWidth: 'full',
+    defaultSettings: {},
+    singleton: true,
+    // Kept eager so the first screen has no layout shift. The component still
+    // polls through `pollWhileVisible`, which pauses while the tab is hidden.
+    live: false,
+    // No per-instance settings; the shell hides its Configure item.
+    configurable: false
+  },
+  {
     type: 'network',
     component: 'WidgetNetworkStats',
     label: 'Network stats',
@@ -152,7 +185,9 @@ export const WIDGET_REGISTRY = [
     minWidth: 'half',
     defaultSettings: {},
     singleton: true,
-    live: true,
+    // Manual refresh and the shared props cache are enough; keeping the card
+    // eager avoids a skeleton on the public first screen.
+    live: false,
     // No per-instance settings; the shell hides its Configure item.
     configurable: false
   },
@@ -196,6 +231,36 @@ export const WIDGET_REGISTRY = [
     live: true
   },
   {
+    type: 'gettingStarted',
+    component: 'WidgetGettingStarted',
+    label: 'Getting started',
+    description: 'Profile, first post and follow steps for a new account.',
+    category: 'account',
+    icon: 'school',
+    defaultWidth: 'half',
+    minWidth: 'third',
+    defaultSettings: {},
+    singleton: true,
+    requiresAccount: true,
+    defer: true,
+    configurable: false
+  },
+  {
+    type: 'needsAttention',
+    component: 'WidgetNeedsAttention',
+    label: 'Needs attention',
+    description: 'Pending rewards, wallet actions, unread notifications and drafts that want you.',
+    category: 'account',
+    icon: 'priority_high',
+    defaultWidth: 'half',
+    minWidth: 'third',
+    defaultSettings: {},
+    singleton: true,
+    requiresAccount: true,
+    defer: true,
+    configurable: false
+  },
+  {
     type: 'newsDigest',
     component: 'WidgetNewsDigest',
     label: 'Hive news digest',
@@ -205,7 +270,7 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'half',
     minWidth: 'third',
     defaultSettings: {
-      accounts: ['hiveio', 'ecency', 'peakd', 'leofinance'],
+      accounts: NEWS_DIGEST_DEFAULT_ACCOUNTS,
       limit: 6,
       showPayout: true
     },
@@ -318,7 +383,8 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'half',
     minWidth: 'third',
     defaultSettings: { limit: 4, watchlist: [], showBudget: true, showVoteExpiry: true },
-    singleton: true
+    singleton: true,
+    defer: true
   },
   {
     type: 'hbd',
@@ -330,7 +396,8 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'third',
     minWidth: 'third',
     defaultSettings: { amount: 1000, showProjection: true },
-    singleton: true
+    singleton: true,
+    defer: true
   },
   {
     type: 'communityPulse',
@@ -423,7 +490,8 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'third',
     minWidth: 'third',
     defaultSettings: { limit: 8, showRewards: true },
-    singleton: true
+    singleton: true,
+    defer: true
   },
   {
     type: 'draftsQueue',
@@ -448,7 +516,8 @@ export const WIDGET_REGISTRY = [
     minWidth: 'third',
     defaultSettings: {},
     singleton: true,
-    configurable: false
+    configurable: false,
+    defer: true
   },
   {
     type: 'magiNetwork',
@@ -513,59 +582,67 @@ export const WIDGET_CATEGORIES = [
 ]
 
 /**
- * The built-in default layout. Every visitor starts here until they save a
- * customisation of their own:
+ * The public built-in default. Every logged-out visitor starts here until they
+ * save a customisation of their own:
  *
- *   ┌─────────┬─────────┬─────────┐
- *   │ block   │ market  │witnesses│
- *   ├─────────┴───┬─────┴─────────┤
- *   │ trending    │ @ausbitbank   │
- *   ├─────────────┴───────────────┤
- *   │ HiveDevs community          │
- *   └─────────────────────────────┘
+ *   ┌───────────────────────────────────────┐
+ *   │ network stats (block · HBD · health)  │
+ *   ├──────────────────┬────────────────────┤
+ *   │ live block       │ coin prices        │
+ *   ├──────────────────┼────────────────────┤
+ *   │ trending posts   │ Hive news digest   │
+ *   ├──────────────────┼────────────────────┤
+ *   │ community spot.  │ HBD peg & yield    │
+ *   ├──────────────────┴────────────────────┤
+ *   │ top witnesses                          │
+ *   └────────────────────────────────────────┘
  *
- * The first row is three thirds (12 columns), the next two post feeds are
- * halves, and the community feed spans the full width.
+ * The first row is deliberately short and balanced. The long witness list is
+ * below the fold and capped at five rows so it cannot dictate the first screen
+ * or bury the feed on a phone.
  */
 export const DEFAULT_LAYOUT = [
-  { type: 'block', width: 'third', settings: {} },
-  { type: 'market', width: 'third', settings: {} },
-  { type: 'witnesses', width: 'third', settings: { limit: 10 } },
+  { type: 'network', width: 'full', settings: {} },
+  { type: 'block', width: 'half', settings: { compact: true } },
+  { type: 'market', width: 'half', settings: { compact: true } },
   {
     type: 'posts',
     width: 'half',
-    settings: { source: 'trending', limit: 6, view: 'cards', showBody: true }
+    settings: { source: 'trending', limit: 4, view: 'list', showBody: false }
   },
-  {
-    type: 'posts',
-    width: 'half',
-    settings: { account: 'ausbitbank', feedSort: 'blog', limit: 6, view: 'cards', showBody: true }
-  },
-  {
-    type: 'posts',
-    width: 'full',
-    settings: {
-      source: 'trending',
-      tag: 'hive-139531',
-      reference: '/c/hive-139531',
-      limit: 8,
-      view: 'cards',
-      showBody: true,
-      pollSeconds: 300
-    }
-  }
+  { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+  { type: 'communitySpotlight', width: 'half', settings: {} },
+  { type: 'hbd', width: 'half', settings: { showProjection: false } },
+  { type: 'witnesses', width: 'full', settings: { limit: 5 } }
 ]
 
-/** Suggested layout offered once when a known account is logged in. */
+/**
+ * Public default alias. Kept explicit so callers can distinguish the
+ * logged-out surface from the signed-in starter without changing the historical
+ * `DEFAULT_LAYOUT` export.
+ */
+export const PUBLIC_DEFAULT_LAYOUT = DEFAULT_LAYOUT
+
+/**
+ * Neutral signed-in starter offered once when an account has no saved layout.
+ * It no longer assumes the account runs a witness.
+ */
 export const LOGGED_IN_STARTER_LAYOUT = [
+  { type: 'pulse', width: 'full', settings: {} },
+  { type: 'vitals', width: 'half', settings: {} },
   { type: 'wallet', width: 'half', settings: {} },
-  { type: 'myWitness', width: 'half', settings: {} },
-  { type: 'witnessHealth', width: 'full', settings: {} },
-  { type: 'posts', width: 'full', settings: { source: 'trending' } },
-  { type: 'network', width: 'full', settings: {} },
-  { type: 'block', width: 'half', settings: {} },
-  { type: 'market', width: 'half', settings: {} }
+  {
+    type: 'posts',
+    width: 'half',
+    settings: { source: 'trending', limit: 5, view: 'list', showBody: false }
+  },
+  { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+  { type: 'notifications', width: 'half', settings: {} },
+  { type: 'communitySpotlight', width: 'half', settings: {} }
 ]
+
+/** Explicit signed-in alias for new callers. */
+export const ACCOUNT_STARTER_LAYOUT = LOGGED_IN_STARTER_LAYOUT
 
 /**
  * Ready-made dashboards offered from the editor's Layouts menu. Each preset is
@@ -763,6 +840,18 @@ export function normaliseWidget (input) {
   if (rawType === 'accountPosts') {
     if (!settings.feedSort && settings.sort) settings.feedSort = settings.sort
     delete settings.sort
+  }
+  // Replace the exact old digest default (including the de-listed leofinance
+  // entry). A custom list that merely contains one of those names is untouched.
+  if (
+    meta.type === 'newsDigest' &&
+    Array.isArray(settings.accounts) &&
+    settings.accounts.length === LEGACY_NEWS_DIGEST_ACCOUNTS.length &&
+    settings.accounts.every((value, index) => (
+      String(value || '').toLowerCase() === LEGACY_NEWS_DIGEST_ACCOUNTS[index]
+    ))
+  ) {
+    settings.accounts = [...NEWS_DIGEST_DEFAULT_ACCOUNTS]
   }
   return {
     id: typeof input.id === 'string' && input.id ? input.id : createWidgetId(meta.type),
@@ -1050,6 +1139,30 @@ const LEGACY_DEFAULT_LAYOUTS = [
     { type: 'posts', width: 'full', settings: { source: 'trending' } },
     { type: 'witnesses', width: 'full', settings: { limit: 6 } },
     { type: 'posts', width: 'full', settings: { account: 'ausbitbank', feedSort: 'blog', limit: 4 } }
+  ],
+  // The first public default after the 2026-12 dashboard pass, before trending
+  // tags were removed.
+  [
+    { type: 'network', width: 'full', settings: {} },
+    { type: 'block', width: 'half', settings: { compact: true } },
+    { type: 'market', width: 'half', settings: { compact: true } },
+    { type: 'posts', width: 'half', settings: { source: 'trending', limit: 4, view: 'list', showBody: false } },
+    { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+    { type: 'communitySpotlight', width: 'third', settings: {} },
+    { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
+    { type: 'hbd', width: 'third', settings: { showProjection: false } },
+    { type: 'witnesses', width: 'full', settings: { limit: 5 } }
+  ],
+  // The first signed-in starter, before trending tags were removed.
+  [
+    { type: 'pulse', width: 'full', settings: {} },
+    { type: 'vitals', width: 'half', settings: {} },
+    { type: 'wallet', width: 'half', settings: {} },
+    { type: 'posts', width: 'half', settings: { source: 'trending', limit: 5, view: 'list', showBody: false } },
+    { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+    { type: 'notifications', width: 'third', settings: {} },
+    { type: 'communitySpotlight', width: 'third', settings: {} },
+    { type: 'trendingTags', width: 'third', settings: { limit: 6 } }
   ]
 ]
 
@@ -1066,9 +1179,10 @@ function matchesPreset (layout, preset) {
   })
 }
 
-/** True when the stored layout is the built-in default (nothing customised). */
+/** True when the stored layout is a built-in default (nothing customised). */
 export function isDefaultLayout (layout) {
-  return matchesPreset(layout, DEFAULT_LAYOUT)
+  return matchesPreset(layout, DEFAULT_LAYOUT) ||
+    matchesPreset(layout, LOGGED_IN_STARTER_LAYOUT)
 }
 
 /** True when the layout is an untouched default from an earlier release. */

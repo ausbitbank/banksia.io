@@ -47,8 +47,9 @@
           :enabled="viewportEnabledFor(entry.widget)"
           :recycle="recycleFor(entry.widget)"
         >
+          <widget-pulse v-if="entry.widget.type === 'pulse'" />
           <home-block-card
-            v-if="entry.widget.type === 'block'"
+            v-else-if="entry.widget.type === 'block'"
             v-bind="settingsFor(entry.widget, { compact: entry.widget.settings?.compact })"
           />
           <home-market-card
@@ -61,7 +62,7 @@
           />
           <home-trending-posts
             v-else-if="entry.widget.type === 'posts'"
-            v-bind="settingsFor(entry.widget, { reference: entry.widget.settings?.reference, source: entry.widget.settings?.source, tag: entry.widget.settings?.tag, account: entry.widget.settings?.account, feedSort: entry.widget.settings?.feedSort, limit: entry.widget.settings?.limit, showSortToggle: entry.widget.settings?.showSortToggle, view: entry.widget.settings?.view, showBody: entry.widget.settings?.showBody, pollSeconds: entry.widget.settings?.pollSeconds })"
+            v-bind="settingsFor(entry.widget, { sourceMode: entry.widget.settings?.sourceMode, reference: entry.widget.settings?.reference, source: entry.widget.settings?.source, tag: entry.widget.settings?.tag, account: entry.widget.settings?.account, feedSort: entry.widget.settings?.feedSort, limit: entry.widget.settings?.limit, showSortToggle: entry.widget.settings?.showSortToggle, view: entry.widget.settings?.view, showBody: entry.widget.settings?.showBody, pollSeconds: entry.widget.settings?.pollSeconds })"
           />
           <widget-my-witness
             v-else-if="entry.widget.type === 'myWitness'"
@@ -84,6 +85,8 @@
             v-else-if="entry.widget.type === 'operations'"
             v-bind="settingsFor(entry.widget, { account: entry.widget.settings?.account, filters: entry.widget.settings?.filters, jsonIds: entry.widget.settings?.jsonIds, limit: entry.widget.settings?.limit, pollSeconds: entry.widget.settings?.pollSeconds, includeMagi: entry.widget.settings?.includeMagi })"
           />
+          <widget-getting-started v-else-if="entry.widget.type === 'gettingStarted'" />
+          <widget-needs-attention v-else-if="entry.widget.type === 'needsAttention'" />
           <widget-account-vitals
             v-else-if="entry.widget.type === 'vitals'"
             v-bind="settingsFor(entry.widget, { account: entry.widget.settings?.account, refreshSeconds: entry.widget.settings?.refreshSeconds, showVoteValue: entry.widget.settings?.showVoteValue })"
@@ -310,6 +313,9 @@ import { defineAsyncComponent } from 'vue'
 // Widgets outside the built-in/default layout are split into their own chunks.
 // The default home therefore stays under the route budget and a custom
 // dashboard only downloads the cards it actually uses.
+const WidgetPulse = defineAsyncComponent(() => import('components/dashboard/WidgetPulse.vue'))
+const WidgetNeedsAttention = defineAsyncComponent(() => import('components/dashboard/WidgetNeedsAttention.vue'))
+const WidgetGettingStarted = defineAsyncComponent(() => import('components/dashboard/WidgetGettingStarted.vue'))
 const WidgetAccountVitals = defineAsyncComponent(() => import('components/dashboard/WidgetAccountVitals.vue'))
 const WidgetNewsDigest = defineAsyncComponent(() => import('components/dashboard/WidgetNewsDigest.vue'))
 const WidgetKeRatio = defineAsyncComponent(() => import('components/dashboard/WidgetKeRatio.vue'))
@@ -347,6 +353,7 @@ const SPANS = new Map(WIDGET_WIDTHS.map(entry => [entry.value, entry.columns]))
 // Types this grid renders today. Registry entries without a component are
 // still laid out and show the shell's "available shortly" placeholder.
 const RENDERED_TYPES = [
+  'pulse',
   'block',
   'market',
   'witnesses',
@@ -358,6 +365,8 @@ const RENDERED_TYPES = [
   'notifications',
   'operations',
   'vitals',
+  'gettingStarted',
+  'needsAttention',
   'newsDigest',
   'keRatio',
   'accountSafety',
@@ -396,6 +405,9 @@ export default {
   components: {
     DashboardWidgetShell,
     DashboardWidgetViewport,
+    WidgetPulse,
+    WidgetNeedsAttention,
+    WidgetGettingStarted,
     WidgetMyWitness,
     WidgetWitnessHealth,
     WidgetNetworkStats,
@@ -676,6 +688,15 @@ export default {
       const props = {}
       for (const [name, fallback] of Object.entries(keys)) {
         props[name] = settings[name] !== undefined ? settings[name] : fallback
+      }
+      // Narrow slots get the compact body automatically; an explicit setting
+      // still wins, so a user can force the full block mix in a third column.
+      if (
+        (widget.type === 'block' || widget.type === 'market') &&
+        (widget.width === 'quarter' || widget.width === 'third') &&
+        props.compact === undefined
+      ) {
+        props.compact = true
       }
       return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined))
     },

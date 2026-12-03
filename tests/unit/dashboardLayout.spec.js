@@ -13,6 +13,7 @@ import {
   insertWidget,
   isDefaultLayout,
   isKnownWidgetType,
+  isLegacyDefaultLayout,
   moveWidget,
   normaliseLayout,
   normaliseWidget,
@@ -28,7 +29,8 @@ import {
   updateWidgetSettings,
   widgetMeta,
   widthChoicesFor,
-  DEFAULT_LAYOUT
+  DEFAULT_LAYOUT,
+  LOGGED_IN_STARTER_LAYOUT
 } from '../../src/services/dashboardLayout'
 
 function layoutOf (...types) {
@@ -55,6 +57,40 @@ describe('dashboard widget registry', () => {
     expect(watchlistB).toEqual([])
   })
 
+  it('curates the news digest without the de-listed source', () => {
+    expect(defaultSettingsFor('newsDigest').accounts).toEqual([
+      'hiveio',
+      'ecency',
+      'peakd',
+      'banksia-io',
+      'gtg',
+      'blocktrades'
+    ])
+  })
+
+  it('migrates the old digest default but leaves a custom list alone', () => {
+    const oldDefault = normaliseWidget({
+      type: 'newsDigest',
+      width: 'half',
+      settings: { accounts: ['hiveio', 'ecency', 'peakd', 'leofinance'] }
+    })
+    expect(oldDefault.settings.accounts).toEqual([
+      'hiveio',
+      'ecency',
+      'peakd',
+      'banksia-io',
+      'gtg',
+      'blocktrades'
+    ])
+
+    const custom = normaliseWidget({
+      type: 'newsDigest',
+      width: 'half',
+      settings: { accounts: ['leofinance', 'hiveio'] }
+    })
+    expect(custom.settings.accounts).toEqual(['leofinance', 'hiveio'])
+  })
+
   it('registers the phase-1 account, creator, governance and community widgets', () => {
     const expected = {
       vitals: 'account',
@@ -75,9 +111,11 @@ describe('dashboard widget registry', () => {
     expect(widgetMeta('creatorStats').defer).toBe(true)
     expect(widgetMeta('vitals').requiresAccount).toBe(true)
     // Live pollers must declare `live` so the grid can recycle them off-screen.
-    for (const type of ['block', 'network', 'vitals', 'operations', 'priceAlert']) {
+    for (const type of ['block', 'vitals', 'operations', 'priceAlert']) {
       expect(widgetMeta(type).live, type).toBe(true)
     }
+    expect(widgetMeta('network').live).toBe(false)
+    expect(widgetMeta('pulse').live).toBe(false)
     expect(widgetMeta('market').live).toBeUndefined()
     expect(widgetMeta('governance').requiresAccount).toBeUndefined()
     expect(widgetMeta('hbd').requiresAccount).toBeUndefined()
@@ -245,13 +283,30 @@ describe('layout normalisation', () => {
 
   it('recognises an untouched default layout', () => {
     expect(isDefaultLayout(buildLayout(DEFAULT_LAYOUT))).toBe(true)
+    expect(isDefaultLayout(buildLayout(LOGGED_IN_STARTER_LAYOUT))).toBe(true)
     expect(isDefaultLayout(buildLayout([{ type: 'wallet' }]))).toBe(false)
+  })
+
+  it('recognises the previous trending-tags default as legacy', () => {
+    const old = [
+      { type: 'network', width: 'full', settings: {} },
+      { type: 'block', width: 'half', settings: { compact: true } },
+      { type: 'market', width: 'half', settings: { compact: true } },
+      { type: 'posts', width: 'half', settings: { source: 'trending', limit: 4, view: 'list', showBody: false } },
+      { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+      { type: 'communitySpotlight', width: 'third', settings: {} },
+      { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
+      { type: 'hbd', width: 'third', settings: { showProjection: false } },
+      { type: 'witnesses', width: 'full', settings: { limit: 5 } }
+    ]
+    expect(isDefaultLayout(buildLayout(old))).toBe(false)
+    expect(isLegacyDefaultLayout(buildLayout(old))).toBe(true)
   })
 
   it('treats a settings-only change as a customisation', () => {
     const layout = buildLayout(DEFAULT_LAYOUT)
     expect(isDefaultLayout(layout)).toBe(true)
-    layout[2].settings.limit = 25
+    layout.find(widget => widget.type === 'witnesses').settings.limit = 6
     expect(isDefaultLayout(layout)).toBe(false)
   })
 })

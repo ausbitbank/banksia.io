@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free workstream number is **W179**. **W90** remains the separate
+The next free workstream number is **W187**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -244,4 +244,8 @@ service.
 | [W178-launch-ux](W178-launch-ux.md) | Newcomer guide, settings/wallet hubs, natural URLs, broken-link and plain-English launch pass |
 | [W179-market-trading-revamp](W179-market-trading-revamp.md) | Intent-based trading ticket, depth-aware instant fills, price ladder, ladders, basket, two-sided quotes, inventory and alerts |
 | [W180-market-charts-strategy](W180-market-charts-strategy.md) | Price and depth charts, live row activity, faster confirmation, market pulse and grid strategy workbench |
+| [W181-dashboard-first-screen](W181-dashboard-first-screen.md) | Public/account dashboard defaults, the pulse bar, first-screen balance and guest/empty states |
 | [W182-witness-console](W182-witness-console.md) | Witness control panel: signing, feed, rank, voters, earnings, safety, governance, operations and public witness page |
+| [W184-dashboard-attention-card](W184-dashboard-attention-card.md) | Read-only needs-attention card for rewards, wallet actions, notifications and drafts |
+| [W185-dashboard-getting-started](W185-dashboard-getting-started.md) | Three-step getting-started checklist for new accounts |
+| [W186-content-browser-settings](W186-content-browser-settings.md) | Guided source picker and grouped display options for the Content browser |

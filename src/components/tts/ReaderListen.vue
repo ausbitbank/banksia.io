@@ -1,0 +1,170 @@
+<template>
+  <section class="reader-menu__section reader-menu__listen">
+    <div class="reader-menu__label">Listen</div>
+    <div class="reader-menu__listen-row">
+      <q-btn
+        class="reader-menu__listen-btn"
+        outline
+        no-caps
+        :icon="speechIcon"
+        :label="speechLabel"
+        :disable="listenDisabled"
+        @click="toggleSpeech"
+      />
+    </div>
+    <p
+      v-if="speechStatus"
+      class="reader-menu__status"
+      :class="{ 'reader-menu__status--error': ttsState.status === 'error' || ttsState.status === 'unavailable' || Boolean(ttsState.error) }"
+      role="status"
+      aria-live="polite"
+    >
+      {{ speechStatus }}
+    </p>
+    <q-btn
+      v-if="ttsState.status === 'unavailable' && ttsState.providerId === 'system'"
+      flat
+      dense
+      no-caps
+      label="Check again"
+      @click="retryVoices"
+    />
+    <p v-if="!text" class="reader-menu__hint">There is no text to read yet.</p>
+    <p v-else-if="ttsState.providerId === 'system' && ttsState.status === 'idle'" class="reader-menu__hint">
+      Uses the voice installed in your browser or system. Local engines download only when you choose them.
+    </p>
+    <p v-if="ttsState.status === 'speaking'" class="reader-menu__hint">
+      If you hear nothing, check your system voice and volume.
+    </p>
+    <tts-engine-picker />
+  </section>
+</template>
+
+<script>
+import { ttsController, ttsState } from 'src/services/tts/controller'
+import { speechUnavailableReason } from 'src/utils/speech'
+import TtsEnginePicker from 'components/tts/TtsEnginePicker.vue'
+
+export default {
+  name: 'ReaderListen',
+  components: { TtsEnginePicker },
+  props: {
+    text: { type: String, default: '' },
+    postKey: { type: String, default: '' }
+  },
+  data () {
+    return { ttsController, ttsState }
+  },
+  computed: {
+    speaking () {
+      return this.ttsState.status === 'speaking'
+    },
+    unavailableReason () {
+      return speechUnavailableReason(this.ttsState.systemSupported, this.ttsState.systemVoices)
+    },
+    speechIcon () {
+      if (this.ttsState.status === 'unavailable') return 'volume_off'
+      if (this.speaking) return 'stop'
+      if (this.ttsState.status === 'preparing' || this.ttsState.status === 'downloading') return 'hourglass_empty'
+      return 'play_arrow'
+    },
+    speechLabel () {
+      if (this.ttsState.status === 'unavailable') return 'Speech unavailable'
+      if (this.speaking) return 'Stop listening'
+      if (this.ttsState.status === 'preparing') return 'Preparing voice…'
+      if (this.ttsState.status === 'downloading') return 'Downloading voice…'
+      return 'Listen to this post'
+    },
+    listenDisabled () {
+      if (!this.text) return true
+      if (this.ttsState.status === 'preparing' || this.ttsState.status === 'downloading') return true
+      if (this.ttsState.providerId === 'system' && !this.ttsState.systemVoices.length) return true
+      return false
+    },
+    speechStatus () {
+      if (this.ttsState.status === 'unavailable') return this.ttsState.error || this.unavailableReason
+      if (this.ttsState.status === 'downloading') return this.ttsState.progressText || 'Downloading the voice engine…'
+      if (this.ttsState.status === 'preparing') return this.ttsState.progressText || 'Preparing the voice…'
+      if (this.ttsState.status === 'speaking') return 'Reading aloud'
+      if (this.ttsState.status === 'error') return this.ttsState.error
+      if (this.ttsState.error) return this.ttsState.error
+      return ''
+    }
+  },
+  watch: {
+    postKey () {
+      ttsController.stop()
+    },
+    text () {
+      if (this.ttsState.status !== 'idle') ttsController.stop()
+    }
+  },
+  created () {
+    ttsController.syncFromPrefs()
+    ttsController.refreshVoices()
+  },
+  beforeUnmount () {
+    ttsController.stop()
+  },
+  methods: {
+    retryVoices () {
+      ttsController.refreshVoices({ retry: true })
+      this.$q.notify({ type: 'info', message: 'Checking for a speech voice…', timeout: 1800 })
+    },
+    async toggleSpeech () {
+      if (this.speaking || this.ttsState.status === 'preparing') {
+        ttsController.stop()
+        return
+      }
+      if (!this.text) return
+      try {
+        const result = await ttsController.speak(this.text)
+        if (result?.needsDownload) {
+          this.$q.notify({
+            type: 'info',
+            message: 'Download the voice engine to listen with it.',
+            timeout: 3000
+          })
+        }
+      } catch (error) {
+        this.$q.notify({
+          type: 'negative',
+          message: error?.message || 'Speech could not start.',
+          timeout: 6000
+        })
+      }
+    }
+  }
+}
+</script>
+
+<style scoped>
+.reader-menu__listen-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.reader-menu__listen-btn.q-btn {
+  flex: 1 1 170px;
+}
+
+.reader-menu__status {
+  margin: 0.3rem 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.reader-menu__status--error {
+  color: var(--c-warning);
+}
+
+.reader-menu__hint {
+  margin: 0.3rem 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+</style>

@@ -17,6 +17,7 @@ const DEFAULT_URL = BRAND.url + '/'
 const REQUIRED = [
   [/default-src\s+'self'/, "default-src 'self'"],
   [/script-src-attr\s+'none'/, "script-src-attr 'none'"],
+  [/'wasm-unsafe-eval'/, "script-src 'wasm-unsafe-eval'"],
   [/object-src\s+'none'/, "object-src 'none'"],
   [/base-uri\s+'self'/, "base-uri 'self'"],
   [/frame-ancestors\s+'none'/, "frame-ancestors 'none'"]
@@ -204,6 +205,32 @@ async function browserCheck ({ url, originIp }) {
   }
 }
 
+
+async function runtimeCheck (baseUrl) {
+  const problems = []
+  const checks = [
+    ['/statics/ort/ort-wasm-simd-threaded.mjs', 'text/javascript'],
+    ['/statics/ort/ort-wasm-simd-threaded.wasm', 'application/wasm'],
+    ['/statics/ort/ort-wasm-simd-threaded.jsep.mjs', 'text/javascript'],
+    ['/statics/ort/ort-wasm-simd-threaded.jsep.wasm', 'application/wasm']
+  ]
+  for (const [path, expected] of checks) {
+    try {
+      const response = await fetch(new URL(path, baseUrl), {
+        headers: { 'user-agent': 'Banksia deploy check' },
+        signal: AbortSignal.timeout(15000)
+      })
+      await response.body?.cancel()
+      const type = response.headers.get('content-type') || ''
+      if (response.status !== 200) problems.push(path + ' returned HTTP ' + response.status)
+      else if (!type.startsWith(expected)) problems.push(path + ' has content-type ' + type + ' (expected ' + expected + ')')
+    } catch (error) {
+      problems.push(path + ': ' + String(error?.message || error))
+    }
+  }
+  return problems
+}
+
 async function main () {
   if (process.env.VERIFY_SKIP === '1') {
     warn('skipped by VERIFY_SKIP=1')
@@ -240,6 +267,12 @@ async function main () {
     }
   } catch (error) {
     warn('edge fetch failed: ' + error.message)
+  }
+
+  try {
+    for (const problem of await runtimeCheck(url)) failures.push(problem)
+  } catch (error) {
+    warn('runtime check failed: ' + error.message)
   }
 
   try {
