@@ -41,9 +41,9 @@
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 438,
+      "jsKb": 441,
       "routeJsKb": 296,
-      "totalKb": 560,
+      "totalKb": 563,
       "lcpMs": 2000
     },
     "/search?q=hive": {
