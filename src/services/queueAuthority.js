@@ -32,6 +32,7 @@ const ACTIVE_OPERATIONS = new Set([
   'escrow_dispute',
   'escrow_release',
   'escrow_transfer',
+  'feed_publish',
   'limit_order_cancel',
   'limit_order_create',
   'limit_order_create2',

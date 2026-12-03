@@ -76,7 +76,7 @@
         no-caps
         :flat="voted"
         :outline="!voted"
-        :color="voted ? 'red' : 'green'"
+        :color="voted ? 'red-9' : 'green-9'"
         :icon="voted ? 'remove_circle_outline' : 'how_to_vote'"
         :label="voted ? 'Unvote' : 'Vote'"
         :disable="votingBlocked"
@@ -133,6 +133,7 @@
 
       <div class="witness-row__links">
         <router-link :to="'/@' + witness.owner">Profile</router-link>
+        <router-link :to="'/witness/' + witness.owner">Witness page</router-link>
         <router-link :to="'/@' + witness.owner + '/blog'">Blog</router-link>
         <router-link :to="'/@' + witness.owner + '/posts'">Posts</router-link>
         <router-link :to="'/@' + witness.owner + '/wallet'">Wallet</router-link>

@@ -709,7 +709,7 @@ export function invalidateGlobalPropsCache () {
 }
 
 export function invalidateWitnessCache () {
-  return invalidateCache('witness')
+  return invalidateCache('witness') + invalidateCache('witnessSchedule')
 }
 
 export function invalidatePostCache () {

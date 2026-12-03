@@ -235,7 +235,8 @@ export default {
     account: { type: Object, default: null },
     globalProps: { type: Object, default: null },
     witnesses: { type: Array, default: () => [] },
-    proxy: { type: String, default: '' }
+    proxy: { type: String, default: '' },
+    defaultOwner: { type: String, default: '' }
   },
   data () {
     return {
@@ -259,13 +260,18 @@ export default {
       return ((this.effectiveHp / this.weight.networkHp) * 100).toFixed(5) + '%'
     },
     witnessOptions () {
-      return this.witnesses
+      const list = this.witnesses
         .filter(witness => witness?.owner)
         .slice(0, 120)
-        .map(witness => ({
-          label: '@' + witness.owner + (witness.rank ? ' · #' + witness.rank : ''),
-          value: witness.owner
-        }))
+      const preferred = this.defaultOwner
+      if (preferred && !list.some(witness => witness.owner === preferred)) {
+        const own = this.witnesses.find(witness => witness?.owner === preferred)
+        if (own) list.unshift(own)
+      }
+      return list.map(witness => ({
+        label: '@' + witness.owner + (witness.rank ? ' · #' + witness.rank : ''),
+        value: witness.owner
+      }))
     },
     cutoffHp () {
       return topTwentyCutoffHp(this.witnesses, this.globalProps)
@@ -285,6 +291,11 @@ export default {
     witnesses: {
       immediate: true,
       handler (list) {
+        const preferred = this.defaultOwner
+        if (preferred && list.some(witness => witness.owner === preferred)) {
+          this.selectedOwner = preferred
+          return
+        }
         if (!this.selectedOwner && list.length) this.selectedOwner = list[0].owner
       }
     }

@@ -294,6 +294,24 @@ export function proposalVoteQueueItem (username, proposalId, approve) {
   ]
 }
 
+/** Refresh the expiry for every currently approved proposal in one operation. */
+export function proposalVotesRefreshQueueItem (username, proposalIds) {
+  const ids = [...new Set((Array.isArray(proposalIds) ? proposalIds : [])
+    .map(Number)
+    .filter(Number.isInteger))]
+  if (!ids.length) return null
+  return [
+    username,
+    'active',
+    ['update_proposal_votes', {
+      voter: username,
+      proposal_ids: ids,
+      approve: true,
+      extensions: []
+    }]
+  ]
+}
+
 export async function listProposals (options = {}) {
   const {
     limit = 1000,
