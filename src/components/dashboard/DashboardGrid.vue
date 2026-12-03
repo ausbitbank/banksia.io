@@ -62,7 +62,7 @@
           />
           <home-trending-posts
             v-else-if="entry.widget.type === 'posts'"
-            v-bind="settingsFor(entry.widget, { reference: entry.widget.settings?.reference, source: entry.widget.settings?.source, tag: entry.widget.settings?.tag, account: entry.widget.settings?.account, feedSort: entry.widget.settings?.feedSort, limit: entry.widget.settings?.limit, showSortToggle: entry.widget.settings?.showSortToggle, view: entry.widget.settings?.view, showBody: entry.widget.settings?.showBody, pollSeconds: entry.widget.settings?.pollSeconds })"
+            v-bind="settingsFor(entry.widget, { sourceMode: entry.widget.settings?.sourceMode, reference: entry.widget.settings?.reference, source: entry.widget.settings?.source, tag: entry.widget.settings?.tag, account: entry.widget.settings?.account, feedSort: entry.widget.settings?.feedSort, limit: entry.widget.settings?.limit, showSortToggle: entry.widget.settings?.showSortToggle, view: entry.widget.settings?.view, showBody: entry.widget.settings?.showBody, pollSeconds: entry.widget.settings?.pollSeconds })"
           />
           <widget-my-witness
             v-else-if="entry.widget.type === 'myWitness'"

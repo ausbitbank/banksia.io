@@ -156,6 +156,15 @@ export const POST_SOURCE_OPTIONS = [
   { value: 'myCommunities', label: 'My communities' }
 ]
 
+/** The guided source modes used by the content-browser settings panel. */
+export const POST_SOURCE_MODE_OPTIONS = [
+  { value: 'network', label: 'Network feed' },
+  { value: 'myCommunities', label: 'My communities' },
+  { value: 'account', label: 'One account' },
+  { value: 'tag', label: 'Community or tag' },
+  { value: 'reference', label: 'Paste a Hive path' }
+]
+
 const ACCOUNT_FIELD = {
   key: 'account',
   kind: 'text',
@@ -209,6 +218,7 @@ export function settingsFieldsFor (type) {
       ]
     case 'posts':
       return [
+        { key: 'sourceMode', kind: 'select', label: 'Posts source', options: POST_SOURCE_MODE_OPTIONS },
         referenceField('Paste a Hive path. When set, it overrides the account, feed type, sort and tag below.'),
         { key: 'account', kind: 'text', label: 'Account feed', placeholder: 'ausbitbank', hint: 'Leave empty for a network, tag or community feed. Set it to browse one account.', stripAt: true },
         { key: 'feedSort', kind: 'select', label: 'Account feed type', options: ACCOUNT_FEED_SORTS },

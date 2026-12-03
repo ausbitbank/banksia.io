@@ -107,6 +107,7 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'full',
     minWidth: 'half',
     defaultSettings: {
+      sourceMode: '',
       source: 'trending',
       tag: '',
       reference: '',
@@ -590,9 +591,9 @@ export const WIDGET_CATEGORIES = [
  *   │ live block       │ coin prices        │
  *   ├──────────────────┼────────────────────┤
  *   │ trending posts   │ Hive news digest   │
- *   ├────────┬─────────┼─────────┬──────────┤
- *   │spotlight│  tags  │  HBD    │          │
- *   ├────────┴─────────┴─────────┴──────────┤
+ *   ├──────────────────┼────────────────────┤
+ *   │ community spot.  │ HBD peg & yield    │
+ *   ├──────────────────┴────────────────────┤
  *   │ top witnesses                          │
  *   └────────────────────────────────────────┘
  *
@@ -610,9 +611,8 @@ export const DEFAULT_LAYOUT = [
     settings: { source: 'trending', limit: 4, view: 'list', showBody: false }
   },
   { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
-  { type: 'communitySpotlight', width: 'third', settings: {} },
-  { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
-  { type: 'hbd', width: 'third', settings: { showProjection: false } },
+  { type: 'communitySpotlight', width: 'half', settings: {} },
+  { type: 'hbd', width: 'half', settings: { showProjection: false } },
   { type: 'witnesses', width: 'full', settings: { limit: 5 } }
 ]
 
@@ -637,9 +637,8 @@ export const LOGGED_IN_STARTER_LAYOUT = [
     settings: { source: 'trending', limit: 5, view: 'list', showBody: false }
   },
   { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
-  { type: 'notifications', width: 'third', settings: {} },
-  { type: 'communitySpotlight', width: 'third', settings: {} },
-  { type: 'trendingTags', width: 'third', settings: { limit: 6 } }
+  { type: 'notifications', width: 'half', settings: {} },
+  { type: 'communitySpotlight', width: 'half', settings: {} }
 ]
 
 /** Explicit signed-in alias for new callers. */
@@ -1140,6 +1139,30 @@ const LEGACY_DEFAULT_LAYOUTS = [
     { type: 'posts', width: 'full', settings: { source: 'trending' } },
     { type: 'witnesses', width: 'full', settings: { limit: 6 } },
     { type: 'posts', width: 'full', settings: { account: 'ausbitbank', feedSort: 'blog', limit: 4 } }
+  ],
+  // The first public default after the 2026-12 dashboard pass, before trending
+  // tags were removed.
+  [
+    { type: 'network', width: 'full', settings: {} },
+    { type: 'block', width: 'half', settings: { compact: true } },
+    { type: 'market', width: 'half', settings: { compact: true } },
+    { type: 'posts', width: 'half', settings: { source: 'trending', limit: 4, view: 'list', showBody: false } },
+    { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+    { type: 'communitySpotlight', width: 'third', settings: {} },
+    { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
+    { type: 'hbd', width: 'third', settings: { showProjection: false } },
+    { type: 'witnesses', width: 'full', settings: { limit: 5 } }
+  ],
+  // The first signed-in starter, before trending tags were removed.
+  [
+    { type: 'pulse', width: 'full', settings: {} },
+    { type: 'vitals', width: 'half', settings: {} },
+    { type: 'wallet', width: 'half', settings: {} },
+    { type: 'posts', width: 'half', settings: { source: 'trending', limit: 5, view: 'list', showBody: false } },
+    { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+    { type: 'notifications', width: 'third', settings: {} },
+    { type: 'communitySpotlight', width: 'third', settings: {} },
+    { type: 'trendingTags', width: 'third', settings: { limit: 6 } }
   ]
 ]
 

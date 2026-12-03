@@ -13,6 +13,7 @@ import {
   insertWidget,
   isDefaultLayout,
   isKnownWidgetType,
+  isLegacyDefaultLayout,
   moveWidget,
   normaliseLayout,
   normaliseWidget,
@@ -284,6 +285,22 @@ describe('layout normalisation', () => {
     expect(isDefaultLayout(buildLayout(DEFAULT_LAYOUT))).toBe(true)
     expect(isDefaultLayout(buildLayout(LOGGED_IN_STARTER_LAYOUT))).toBe(true)
     expect(isDefaultLayout(buildLayout([{ type: 'wallet' }]))).toBe(false)
+  })
+
+  it('recognises the previous trending-tags default as legacy', () => {
+    const old = [
+      { type: 'network', width: 'full', settings: {} },
+      { type: 'block', width: 'half', settings: { compact: true } },
+      { type: 'market', width: 'half', settings: { compact: true } },
+      { type: 'posts', width: 'half', settings: { source: 'trending', limit: 4, view: 'list', showBody: false } },
+      { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+      { type: 'communitySpotlight', width: 'third', settings: {} },
+      { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
+      { type: 'hbd', width: 'third', settings: { showProjection: false } },
+      { type: 'witnesses', width: 'full', settings: { limit: 5 } }
+    ]
+    expect(isDefaultLayout(buildLayout(old))).toBe(false)
+    expect(isLegacyDefaultLayout(buildLayout(old))).toBe(true)
   })
 
   it('treats a settings-only change as a customisation', () => {

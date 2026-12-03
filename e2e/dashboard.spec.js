@@ -48,7 +48,6 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
       'posts',
       'newsDigest',
       'communitySpotlight',
-      'trendingTags',
       'hbd',
       'witnesses'
     ])
@@ -197,6 +196,8 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await page.getByText('Configure', { exact: true }).click()
 
     const dialog = page.locator('.dw-settings')
+    await dialog.getByLabel('Posts source').click()
+    await page.getByRole('option', { name: 'Paste a Hive path', exact: true }).click()
     await dialog.getByLabel('Feed reference').fill('/@ausbitbank/feed')
     await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
 
@@ -221,6 +222,8 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
       await posts.getByRole('button', { name: /^Options for Content browser/ }).click()
       await page.getByText('Configure', { exact: true }).click()
       const dialog = page.locator('.dw-settings')
+      await dialog.getByLabel('Posts source').click()
+      await page.getByRole('option', { name: 'Paste a Hive path', exact: true }).click()
       await dialog.getByLabel('Feed reference').fill(reference)
       await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
     }
@@ -339,9 +342,11 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await page.getByText('Configure', { exact: true }).click()
 
     const dialog = page.locator('.dw-settings')
+    await dialog.getByLabel('Posts source').click()
+    await page.getByRole('option', { name: 'One account', exact: true }).click()
+    await dialog.getByLabel('Account feed', { exact: true }).fill('ausbitbank')
     await dialog.getByLabel('Account feed type').click()
     await page.getByRole('option', { name: 'Feed', exact: true }).click()
-    await dialog.getByLabel('Feed reference').fill('/@ausbitbank/feed')
     await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
 
     await expect(card.locator('.home-eyebrow')).toHaveText('Feed')
@@ -351,7 +356,8 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     const stored = await readDashboard(page, GUEST_KEY)
     const settings = stored.widgets.find(widget => widget.type === 'posts').settings
     expect(settings.feedSort).toBe('feed')
-    expect(settings.reference).toBe('/@ausbitbank/feed')
+    expect(settings.account).toBe('ausbitbank')
+    expect(settings.reference).toBe('')
   })
 
   test('notifications widget names the account in its header', async ({ page }) => {
@@ -540,8 +546,8 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   test('renders the phase-2 discovery and infrastructure widgets', async ({ page }) => {
     await openEditor(page)
     await page.getByRole('button', { name: 'Add widget' }).click()
-    // Tags and the spotlight ship in the public default; add the rest.
-    for (const label of ['Drafts & queue', 'Node health', 'Hive-Engine watchlist', 'Witness round']) {
+    // The spotlight ships in the public default; add the rest.
+    for (const label of ['Trending tags', 'Drafts & queue', 'Node health', 'Hive-Engine watchlist', 'Witness round']) {
       await page.getByRole('button', { name: 'Add ' + label }).click()
     }
     await page.getByRole('button', { name: 'Done' }).click()
