@@ -315,7 +315,7 @@ export default {
   top: 1px;
   bottom: 1px;
   left: 0;
-  opacity: 0.22;
+  opacity: 0.12;
   pointer-events: none;
 }
 
