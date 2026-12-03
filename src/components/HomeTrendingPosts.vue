@@ -275,8 +275,11 @@ export default {
     },
     isAccountFeed () {
       // An explicit account mode can start empty and fall back to the signed-in
-      // account inside resolveAccountFeed().
-      return this.sourceMode === 'account' || Boolean(String(this.account || '').trim())
+      // account. A guest with no account stays on the network feed instead of
+      // requesting an empty account name.
+      const name = String(this.account || '').trim()
+      if (name) return true
+      return this.sourceMode === 'account' && Boolean(this.loggedInUser)
     },
     needsLogin () {
       return Boolean(this.feed?.requiresAccount) && !this.loggedInUser
