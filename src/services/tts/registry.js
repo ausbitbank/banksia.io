@@ -24,7 +24,7 @@ export const TTS_PROVIDERS = Object.freeze([
   Object.freeze({
     id: 'pocket-18m',
     label: 'Pocket TTS 18M',
-    description: 'Small, fast English model with streaming playback. Good balance of size and quality.',
+    description: 'English model with streaming playback. Choose Best for the 100M browser-demo voice; Fast and Balanced use the compact 18M model.',
     kind: 'local',
     downloadBytes: 107_628_867,
     languages: Object.freeze(['English']),
@@ -46,7 +46,7 @@ export const TTS_PROVIDERS = Object.freeze([
         label: 'Balanced',
         manifestId: 'pocket-18m:balanced',
         downloadBytes: 107_628_867,
-        note: 'Full-precision 18M flow model.'
+        note: 'Compact 18M model. Choose Best for demo-quality speech.'
       }),
       Object.freeze({
         id: 'best',
