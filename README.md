@@ -586,6 +586,9 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/performance/`](docs/performance/) — performance dashboard, budgets and bundle analysis
 - [`docs/integrations/vault-relay.md`](docs/integrations/vault-relay.md) — optional Vault relay companion; self-hosted relay at <https://github.com/ausbitbank/banksia-vault-relay>
 - [`docs/integrations/vault-relay-hosting.md`](docs/integrations/vault-relay-hosting.md) — managed relay design, pricing, tenant lifecycle and operator automation
+- [`docs/integrations/entitlements-service.md`](docs/integrations/entitlements-service.md) — shared billing/entitlement loop, domain shadow read and the analytics plan
+- [`docs/integrations/entitlements-cutover-runbook.md`](docs/integrations/entitlements-cutover-runbook.md) — operator sequence for the domain cutover and analytics launch
+- [`deploy/analytics/README.md`](deploy/analytics/README.md) — privacy-first log-driven analytics collector, API and entitlement gate
 - [`docs/promotion/relay-provider-listing.md`](docs/promotion/relay-provider-listing.md) — publish a managed relay listing on Hive Open Market
 - [`deploy/relay-portal/README.md`](deploy/relay-portal/README.md) — tokenised upload portal, worker, nginx and systemd setup for a managed relay
 - [`docs/integrations/v4vapp-lightning.md`](docs/integrations/v4vapp-lightning.md) — Lightning bridge research and integration contract

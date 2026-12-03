@@ -1,0 +1,22 @@
+[Unit]
+Description=Banksia entitlement control plane
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=banksia
+Group=banksia
+EnvironmentFile=/etc/banksia/entitlements.env
+ExecStart=/usr/bin/node /opt/banksia/entitlements/server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/banksia
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

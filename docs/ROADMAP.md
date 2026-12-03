@@ -442,6 +442,18 @@ principles that constrain it. Delivered work and its verification records live i
   formatting. Posts stay in their author's language and the command catalog
   keeps English search aliases. See
   [`docs/workstreams/W176-i18n-expansion.md`](workstreams/W176-i18n-expansion.md).
+- W177 adds the entitlement shadow read and the first new product on the shared
+  billing loop. The domain control plane gains `off` / `shadow` / `authoritative`
+  modes (authoritative also syncs the entitlement gate) and an offline
+  comparison CLI; the `analytics` plan is enabled at 1 HBD per 30 days with an
+  explicit-consent first-party event pipeline, SQLite event store, creator and
+  browser operator summaries, and a `/analytics` creator page (direct-address
+  only until launch). The operator panel unlocks with a posting-key challenge
+  for `ausbitbank` and `banksia-io`. nginx snippets for
+  `/api/entitlements` and `/api/analytics` are installed. Local gate: lint clean,
+  **3,217 fast unit tests**, build succeeded, and analytics/consent E2E checks
+  with axe. See
+  [`docs/workstreams/W177-entitlements-analytics.md`](workstreams/W177-entitlements-analytics.md).
 - W178 is a public-launch newcomer pass: a plain-English `/start` guide,
   real `/settings` and `/wallet` hubs, Privacy and Terms pages, natural-URL
   redirects, a sign-in menu that reveals its methods while typing, unload guards

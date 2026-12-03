@@ -1,0 +1,107 @@
+// Entitlement plan registry.
+//
+// A plan is the durable description of one paid capability. The on-chain HOM
+// product remains the source of truth for price and recurrence; these defaults
+// are used only to publish the product, render it before publishing, and choose
+// the lifecycle windows. Adding a monetization surface should mean adding a
+// plan here plus one product post, not building another control plane.
+
+export const ENTITLEMENT_PLAN_DEFAULTS = Object.freeze({
+  graceHours: 24,
+  cutoffDays: 7,
+  retainDays: 30,
+  maxPerAccount: 10,
+  autoCreate: true
+})
+
+export const ENTITLEMENT_PLANS = Object.freeze([
+  Object.freeze({
+    kind: 'custom_domain',
+    label: 'Custom domain',
+    description: 'Serve a Banksia blog on a hostname the owner already controls.',
+    enabled: true,
+    subjectType: 'host',
+    products: Object.freeze([
+      Object.freeze({ ref: 'banksia-io/custom-domain', oneTime: false }),
+      Object.freeze({ ref: 'banksia-io/custom-domain-annual', oneTime: true })
+    ]),
+    defaultProduct: 'banksia-io/custom-domain',
+    price: '3.000 HBD',
+    recurrenceHours: 730,
+    graceHours: 24,
+    cutoffDays: 7,
+    retainDays: 30,
+    maxPerAccount: 10,
+    // DNS and the on-chain blog declaration are verified by the existing
+    // custom-domain control plane. This service records the money and waits for
+    // that plane to open the gate.
+    autoCreate: false
+  }),
+  Object.freeze({
+    kind: 'vault_relay',
+    label: 'Managed Vault relay',
+    description: 'A hosted relay that issues delegated Vault grants for one blog.',
+    enabled: true,
+    subjectType: 'account',
+    products: Object.freeze([
+      Object.freeze({ ref: 'banksia-io/relay-service', oneTime: false })
+    ]),
+    defaultProduct: 'banksia-io/relay-service',
+    price: '5.000 HBD',
+    recurrenceHours: 730,
+    graceHours: 72,
+    cutoffDays: 7,
+    retainDays: 7,
+    maxPerAccount: 3,
+    autoCreate: true
+  }),
+  Object.freeze({
+    kind: 'analytics',
+    label: 'Banksia Pro analytics',
+    description: 'Creator analytics and audience reporting for one account, 30 days at a time.',
+    enabled: true,
+    subjectType: 'account',
+    products: Object.freeze([
+      Object.freeze({ ref: 'banksia-io/banksia-pro', oneTime: true })
+    ]),
+    defaultProduct: 'banksia-io/banksia-pro',
+    price: '1.000 HBD',
+    recurrenceHours: 730,
+    graceHours: 72,
+    cutoffDays: 14,
+    retainDays: 30,
+    maxPerAccount: 1,
+    autoCreate: true
+  }),
+  // Example plan: disabled until an operator publishes the product and flips
+  // `enabled` (or lists the kind in ENTITLEMENTS_ENABLED_PLANS).
+  Object.freeze({
+    kind: 'alerts',
+    label: 'Banksia alerts',
+    description: 'Account, witness, governance and price alerts for one account.',
+    enabled: false,
+    subjectType: 'account',
+    products: Object.freeze([
+      Object.freeze({ ref: 'banksia-io/alerts', oneTime: false })
+    ]),
+    defaultProduct: 'banksia-io/alerts',
+    price: '3.000 HBD',
+    recurrenceHours: 730,
+    graceHours: 72,
+    cutoffDays: 14,
+    retainDays: 30,
+    maxPerAccount: 1,
+    autoCreate: true
+  })
+])
+
+/** One enabled plan by kind, or null. */
+export function getEntitlementPlan (kind) {
+  const wanted = String(kind || '').trim().toLowerCase()
+  return ENTITLEMENT_PLANS.find(plan => plan.kind === wanted && plan.enabled !== false) || null
+}
+
+/** Every enabled plan. */
+export function listEntitlementPlans () {
+  return ENTITLEMENT_PLANS.filter(plan => plan.enabled !== false)
+}

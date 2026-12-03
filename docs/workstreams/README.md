@@ -240,4 +240,5 @@ service.
 | [W174-tip-dialog-rebuild](W174-tip-dialog-rebuild.md) | Recipient, amount, memo, encryption and inline Lightning invoice tip modal |
 | [W175-local-fix-integration](W175-local-fix-integration.md) | custom_json queue labels, phishing defanging, comment reputation and palette focus |
 | [W176-i18n-expansion](W176-i18n-expansion.md) | Sixteen interface locales, translated chrome/settings/command palette, plurals and Intl formatting |
+| [W177-entitlements-analytics](W177-entitlements-analytics.md) | Entitlement shadow read, domain cutover modes and the log-driven analytics plan |
 | [W178-launch-ux](W178-launch-ux.md) | Newcomer guide, settings/wallet hubs, natural URLs, broken-link and plain-English launch pass |

@@ -58,6 +58,8 @@
     "blog:demo:publish": "bun scripts/blog-demo-publish.mjs",
     "metadata:deploy": "bash scripts/deploy-metadata.sh",
     "verify:deploy": "node scripts/verify-deploy.mjs",
+    "compare:entitlements": "node scripts/compare-entitlements.mjs",
+    "publish:entitlement": "bun scripts/publish-entitlement-product.mjs",
     "v4vapp:contract": "node scripts/v4vapp-contract-check.mjs",
     "devlog": "node scripts/devlog.mjs",
     "icons:subset": "node scripts/subset-icons.mjs"

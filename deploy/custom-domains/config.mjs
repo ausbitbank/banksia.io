@@ -38,6 +38,11 @@ function bool (value, fallback = false) {
   return value === true || value === '1' || String(value).toLowerCase() === 'true'
 }
 
+function mode (value, fallback = 'off') {
+  const text = String(value || '').trim().toLowerCase()
+  return ['off', 'shadow', 'authoritative'].includes(text) ? text : fallback
+}
+
 export function createConfig (env = process.env) {
   return {
     seller: text(env.CUSTOM_DOMAIN_SELLER, CUSTOM_DOMAIN_SELLER).toLowerCase(),
@@ -60,6 +65,14 @@ export function createConfig (env = process.env) {
     productTtlMs: number(env.CUSTOM_DOMAIN_PRODUCT_TTL_MS, 5 * 60 * 1000, { min: 10_000, max: 24 * 60 * 60 * 1000 }),
     dnsIntervalMs: number(env.CUSTOM_DOMAIN_DNS_INTERVAL_MS, 30 * 60 * 1000, { min: 60_000, max: 24 * 60 * 60 * 1000 }),
     onchainIntervalMs: number(env.CUSTOM_DOMAIN_ONCHAIN_INTERVAL_MS, 6 * 60 * 60 * 1000, { min: 60_000, max: 7 * 24 * 60 * 60 * 1000 }),
+    // The entitlement service is the new billing ledger. `off` keeps the
+    // current control plane authoritative; `shadow` only compares;
+    // `authoritative` overlays paid-through and price from the entitlement.
+    entitlementsMode: mode(env.CUSTOM_DOMAIN_ENTITLEMENTS_MODE, 'off'),
+    entitlementsUrl: text(env.CUSTOM_DOMAIN_ENTITLEMENTS_URL, 'http://127.0.0.1:8786'),
+    entitlementsToken: text(env.CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN, ''),
+    entitlementsTimeoutMs: number(env.CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS, 3000, { min: 500, max: 30_000 }),
+    entitlementsShadowGraceMs: number(env.CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS, 10 * 60 * 1000, { min: 0, max: 60 * 60 * 1000 }),
     tickIntervalMs: number(env.CUSTOM_DOMAIN_TICK_INTERVAL_MS, 5 * 60 * 1000, { min: 30_000, max: 60 * 60 * 1000 }),
     addGraceMs: number(env.CUSTOM_DOMAIN_ONCHAIN_RELEASE_GRACE_MS, 10 * 60 * 1000, { min: 0, max: 24 * 60 * 60 * 1000 }),
     dataFile: text(env.CUSTOM_DOMAIN_DATA, '/data/domains.json'),

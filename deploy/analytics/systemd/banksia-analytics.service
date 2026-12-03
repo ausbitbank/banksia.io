@@ -1,0 +1,25 @@
+[Unit]
+Description=Banksia analytics collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=banksia
+Group=banksia
+# Read-only access to the nginx access logs.
+SupplementaryGroups=adm
+EnvironmentFile=/etc/banksia/analytics.env
+ExecStart=/usr/bin/node /opt/banksia/analytics/server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/banksia
+ReadOnlyPaths=/var/log/nginx
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

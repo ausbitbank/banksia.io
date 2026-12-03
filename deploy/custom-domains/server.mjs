@@ -20,6 +20,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { createConfig } from './config.mjs'
 import { createStore } from './store.mjs'
 import { createHiveClient } from './hive.mjs'
+import { createEntitlementsClient } from './entitlements.mjs'
 import {
   createCustomDomainService,
   CustomDomainServiceError
@@ -166,6 +167,15 @@ function createApiServer ({ config, service, logger }) {
         return
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/domains/shadow') {
+        if (!isAdmin(req, config.adminToken)) {
+          throw new CustomDomainServiceError(403, 'forbidden', 'Admin token required.')
+        }
+        const report = await service.shadowReport()
+        sendJson(res, 200, { ok: true, report })
+        return
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/domains/release') {
         if (!isAdmin(req, config.adminToken)) {
           throw new CustomDomainServiceError(403, 'forbidden', 'Admin token required.')
@@ -243,7 +253,14 @@ async function main () {
 
   const store = createStore({ file: config.dataFile })
   const hive = createHiveClient({ rpcs: config.hiveRpcs, timeoutMs: config.hiveTimeoutMs })
-  const service = createCustomDomainService({ store, hive, config, logger })
+  const entitlements = config.entitlementsMode === 'off'
+    ? null
+    : createEntitlementsClient({
+        baseUrl: config.entitlementsUrl,
+        token: config.entitlementsToken,
+        timeoutMs: config.entitlementsTimeoutMs
+      })
+  const service = createCustomDomainService({ store, hive, config, logger, entitlements })
   const api = createApiServer({ config, service, logger })
   const ask = createAskServer({ service, logger })
 
@@ -264,7 +281,8 @@ async function main () {
     product: config.productRef,
     ingressIpv4: config.ingressIpv4.length,
     ingressIpv6: config.ingressIpv6.length,
-    poller: config.enablePoller
+    poller: config.enablePoller,
+    entitlements: config.entitlementsMode
   })
 
   if (!config.adminToken) {

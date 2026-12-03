@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { parseProductMetadata } from '../../src/services/blogShop'
+import { parseEntitlementMemo } from '../../src/services/entitlements.js'
 import {
   buildCheckoutOperations,
   buildPaymentOperation,
@@ -109,6 +110,26 @@ describe('payment operations', () => {
   it('rounds sub-unit totals to three decimals', () => {
     const cheap = product({ price: 0.1, permlink: 'cheap' })
     expect(buildPaymentOperation(cheap, 3, 'buyer')[1].amount).toBe('0.300 HBD')
+  })
+
+  it('adds the entitlement memo to an entitlement product', () => {
+    const analytics = product({
+      price: 5,
+      banksia_entitlement: { v: 1, kind: 'analytics', one_time: true, period_hours: 730 }
+    })
+    const operation = buildPaymentOperation(analytics, 1, 'buyer')
+    expect(operation[0]).toBe('transfer')
+    expect(operation[1]).toMatchObject({
+      to: 'alice',
+      from: 'buyer',
+      amount: '5.000 HBD'
+    })
+    expect(parseEntitlementMemo(operation[1].memo)).toMatchObject({
+      product: 'alice/managed-hosting',
+      kind: 'analytics',
+      subject: 'buyer',
+      account: 'buyer'
+    })
   })
 
   it('forces subscriptions to recurrent_transfer with quantity 1 and a chosen count', () => {

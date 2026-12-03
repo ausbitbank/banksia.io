@@ -30,6 +30,7 @@ import {
   releaseCustomDomainClaim,
   remember
 } from './lib.mjs'
+import { compareDomainEntitlement } from './shadow.mjs'
 
 export class CustomDomainServiceError extends Error {
   constructor (status, code, message) {
@@ -149,6 +150,7 @@ export function createCustomDomainService ({
   hive,
   resolveDns,
   config,
+  entitlements = null,
   now = () => Date.now(),
   logger = defaultLogger(config && config.logLevel)
 } = {}) {
@@ -156,6 +158,10 @@ export function createCustomDomainService ({
   if (!hive) throw new Error('A Hive client is required')
   if (!config) throw new Error('Custom-domain config is required')
   const lookupDns = resolveDns || createDnsResolver({ timeoutMs: config.dnsTimeoutMs })
+  const entitlementsMode = config.entitlementsMode === 'shadow' || config.entitlementsMode === 'authoritative'
+    ? config.entitlementsMode
+    : 'off'
+  const entitlementsShadowGraceMs = Number(config.entitlementsShadowGraceMs) || 0
 
   const productCache = new Map()
   let ticking = null
@@ -166,6 +172,222 @@ export function createCustomDomainService ({
       cutoffDays: config.cutoffDays,
       retainDays: config.retainDays
     }
+  }
+
+  function entitlementsEnabled () {
+    return Boolean(entitlements) && entitlementsMode !== 'off'
+  }
+
+  async function fetchEntitlement (host) {
+    if (!entitlementsEnabled()) return { entitlement: null, error: '' }
+    try {
+      const result = await entitlements.status({ kind: 'custom_domain', subject: host })
+      return { entitlement: result && result.entitlement ? result.entitlement : null, error: '' }
+    } catch (error) {
+      if (error && error.code === 'not_found') return { entitlement: null, error: '' }
+      return {
+        entitlement: null,
+        error: error && error.message ? error.message : 'entitlement-unavailable'
+      }
+    }
+  }
+
+  function shadowCandidates (state, at) {
+    let skipped = 0
+    const claims = Object.values(state.claims).filter(claim => {
+      if (timeMs(claim.releasedAt) || !timeMs(claim.paidThrough)) {
+        skipped++
+        return false
+      }
+      if (entitlementsShadowGraceMs > 0 && at - timeMs(claim.updatedAt) < entitlementsShadowGraceMs) {
+        skipped++
+        return false
+      }
+      return true
+    })
+    return { claims, skipped }
+  }
+
+  /**
+   * Read-only comparison. Both planes process the same seller history; this
+   * records whether their money state agrees without changing a domain.
+   */
+  async function shadowClaims (state) {
+    if (!entitlementsEnabled() || entitlementsMode !== 'shadow') return null
+    const at = now()
+    const { claims, skipped } = shadowCandidates(state, at)
+    const report = {
+      at: new Date(at).toISOString(),
+      checked: 0,
+      matched: 0,
+      mismatched: 0,
+      skipped,
+      missing: 0,
+      ok: true,
+      error: '',
+      results: []
+    }
+    await mapLimit(claims, 4, async claim => {
+      const { entitlement, error } = await fetchEntitlement(claim.host)
+      if (error) {
+        report.error = error
+        return
+      }
+      const comparison = compareDomainEntitlement(claim, entitlement, {
+        now: at,
+        ...lifecycleOptions()
+      })
+      if (comparison.skipped) {
+        report.skipped++
+        return
+      }
+      report.checked++
+      if (comparison.ok) {
+        report.matched++
+        return
+      }
+      report.mismatched++
+      if (comparison.reason === 'missing') report.missing++
+      if (report.results.length < 100) {
+        report.results.push({ subject: claim.host, ...comparison })
+      }
+    })
+    report.ok = report.mismatched === 0 && !report.error
+    state.shadow = report
+    if (report.error) {
+      logger.warn({ message: 'entitlement shadow read failed', error: report.error })
+    } else {
+      logger.info({
+        message: 'entitlement shadow read',
+        checked: report.checked,
+        matched: report.matched,
+        mismatched: report.mismatched,
+        missing: report.missing,
+        skipped: report.skipped
+      })
+    }
+    return report
+  }
+
+  /**
+   * Money cutover. The entitlement's paid-through and price are monotonic
+   * overlays: a lagging entitlement can never shorten a domain's paid period.
+   * DNS, TLS and revocation stay with this control plane until a later phase.
+   */
+  async function authoritativeClaims (state) {
+    if (!entitlementsEnabled() || entitlementsMode !== 'authoritative') return null
+    const at = now()
+    const summary = {
+      at: new Date(at).toISOString(),
+      checked: 0,
+      applied: 0,
+      missing: 0,
+      gateOpened: 0,
+      gateBlocked: 0,
+      gateErrors: 0,
+      error: '',
+      results: []
+    }
+    // Released claims are included so their entitlement gate can be closed.
+    const claims = Object.values(state.claims).filter(claim =>
+      timeMs(claim.paidThrough) || timeMs(claim.releasedAt)
+    )
+    await mapLimit(claims, 4, async claim => {
+      const { entitlement, error } = await fetchEntitlement(claim.host)
+      if (error) {
+        summary.error = error
+        return
+      }
+      summary.checked++
+      if (!entitlement) {
+        summary.missing++
+        claim.entitlementSource = 'local'
+        return
+      }
+
+      const released = Boolean(timeMs(claim.releasedAt))
+      if (!released && timeMs(claim.paidThrough)) {
+        const localPaidThrough = timeMs(claim.paidThrough)
+        const entitlementPaidThrough = timeMs(entitlement.paidThrough)
+        const nextPaidThrough = Math.max(localPaidThrough, entitlementPaidThrough)
+        let changed = false
+        if (nextPaidThrough > localPaidThrough) {
+          claim.paidThrough = new Date(nextPaidThrough).toISOString()
+          changed = true
+        }
+        const price = Number(entitlement.price)
+        if (Number.isFinite(price) && price > 0 && price !== claim.price) {
+          claim.price = price
+          changed = true
+        }
+        if (changed) {
+          claim.updatedAt = at
+          summary.applied++
+          if (summary.results.length < 100) {
+            summary.results.push({
+              subject: claim.host,
+              paidThrough: claim.paidThrough,
+              price: claim.price
+            })
+          }
+        }
+      }
+
+      claim.entitlementSource = 'entitlement'
+      claim.entitlementStatus = entitlement.status || ''
+      claim.entitlementGate = entitlement.gate || ''
+
+      const gate = released
+        ? { value: 'blocked', reason: 'released' }
+        : claim.dnsOk === true && !claim.onchainError && timeMs(claim.onchainSeenAt) > 0
+            ? { value: 'open', reason: '' }
+            : {
+                value: 'blocked',
+                reason: claim.dnsOk !== true ? 'dns-pending' : 'declaration-pending'
+              }
+      if (entitlement.gate === gate.value) {
+        claim.gateSyncError = ''
+        return
+      }
+
+      try {
+        if (gate.value === 'open') {
+          await entitlements.activate({ kind: 'custom_domain', subject: claim.host })
+          summary.gateOpened++
+        } else {
+          await entitlements.block({
+            kind: 'custom_domain',
+            subject: claim.host,
+            reason: gate.reason
+          })
+          summary.gateBlocked++
+        }
+        claim.entitlementGate = gate.value
+        claim.gateSyncedAt = at
+        claim.gateSyncError = ''
+        if (summary.results.length < 100) {
+          summary.results.push({ subject: claim.host, gate: gate.value, reason: gate.reason })
+        }
+      } catch (gateError) {
+        summary.gateErrors++
+        claim.gateSyncError = gateError && gateError.message ? gateError.message : 'gate-sync-failed'
+        logger.warn({
+          message: 'entitlement gate sync failed',
+          host: claim.host,
+          gate: gate.value,
+          error: claim.gateSyncError
+        })
+      }
+    })
+    if (summary.error) {
+      logger.warn({ message: 'entitlement authoritative read failed', error: summary.error })
+    }
+    return summary
+  }
+
+  async function shadowReport () {
+    const state = await store.load()
+    return state.shadow || null
   }
 
   function view (claim, at = now()) {
@@ -199,7 +421,10 @@ export function createCustomDomainService ({
       graceHours: config.graceHours,
       cutoffDays: config.cutoffDays,
       retainDays: config.retainDays,
-      maxHostsPerAccount: config.maxHostsPerAccount
+      maxHostsPerAccount: config.maxHostsPerAccount,
+      entitlements: {
+        mode: entitlementsMode
+      }
     }
   }
 
@@ -794,6 +1019,8 @@ export function createCustomDomainService ({
         const payments = await pollPayments(state)
         await refreshDns(state)
         await syncOnChain(state)
+        const shadow = await shadowClaims(state)
+        const authoritative = await authoritativeClaims(state)
         refreshStatuses(state)
         return {
           claims: Object.keys(state.claims).length,
@@ -802,6 +1029,8 @@ export function createCustomDomainService ({
           cursor: payments.cursor,
           deferred: payments.deferred === true,
           products: [config.productRef, config.annualProductRef].filter(Boolean),
+          shadow,
+          authoritative,
           at: new Date(now()).toISOString()
         }
       })
@@ -824,6 +1053,7 @@ export function createCustomDomainService ({
     list,
     ask,
     release,
+    shadowReport,
     tick
   }
 }

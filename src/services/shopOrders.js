@@ -9,7 +9,7 @@
 // and `condenser_api.find_recurrent_transfers`. Amounts are chain strings and
 // are never recomputed from URL or client state.
 
-import { isValidHiveAccountName } from './blogHost'
+import { isValidHiveAccountName } from './blogHost.js'
 
 const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/i
 const AMOUNT_RE = /^(\d+(?:\.\d+)?)\s+(HIVE|HBD)$/i
