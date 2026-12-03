@@ -59,7 +59,9 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      // Only retire old shell caches. TTS model downloads live in separate
+      // Cache Storage buckets and must survive a service-worker update.
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('banksia-shell-') && key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   )
 })
