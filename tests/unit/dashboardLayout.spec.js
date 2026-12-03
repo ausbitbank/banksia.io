@@ -56,6 +56,40 @@ describe('dashboard widget registry', () => {
     expect(watchlistB).toEqual([])
   })
 
+  it('curates the news digest without the de-listed source', () => {
+    expect(defaultSettingsFor('newsDigest').accounts).toEqual([
+      'hiveio',
+      'ecency',
+      'peakd',
+      'banksia-io',
+      'gtg',
+      'blocktrades'
+    ])
+  })
+
+  it('migrates the old digest default but leaves a custom list alone', () => {
+    const oldDefault = normaliseWidget({
+      type: 'newsDigest',
+      width: 'half',
+      settings: { accounts: ['hiveio', 'ecency', 'peakd', 'leofinance'] }
+    })
+    expect(oldDefault.settings.accounts).toEqual([
+      'hiveio',
+      'ecency',
+      'peakd',
+      'banksia-io',
+      'gtg',
+      'blocktrades'
+    ])
+
+    const custom = normaliseWidget({
+      type: 'newsDigest',
+      width: 'half',
+      settings: { accounts: ['leofinance', 'hiveio'] }
+    })
+    expect(custom.settings.accounts).toEqual(['leofinance', 'hiveio'])
+  })
+
   it('registers the phase-1 account, creator, governance and community widgets', () => {
     const expected = {
       vitals: 'account',

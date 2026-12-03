@@ -375,8 +375,8 @@ export function settingsFieldsFor (type) {
           key: 'accounts',
           kind: 'accounts',
           label: 'Curated accounts',
-          hint: 'Up to 5 accounts whose blog posts are merged. This is a curated list, not an editorial news desk.',
-          maxItems: 5
+          hint: 'Up to 6 accounts whose blog posts are merged. This is a curated list, not an editorial news desk.',
+          maxItems: 6
         },
         LIMIT_FIELD(12, 'Posts to show'),
         { key: 'showPayout', kind: 'toggle', label: 'Show payouts' }

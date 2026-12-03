@@ -44,6 +44,21 @@ export const MAX_WIDGETS = 20
  * grid shows a skeleton and only mounts their body when the card is near the
  * viewport.
  */
+// The digest is curated, not editorial. Keep this list to established
+// ecosystem/news accounts; every entry is a normal Hive blog feed.
+const NEWS_DIGEST_DEFAULT_ACCOUNTS = [
+  'hiveio',
+  'ecency',
+  'peakd',
+  'banksia-io',
+  'gtg',
+  'blocktrades'
+]
+
+// The pre-2026-12 default. Stored dashboards that still carry this exact list
+// are migrated so an old default does not keep a de-listed source.
+const LEGACY_NEWS_DIGEST_ACCOUNTS = ['hiveio', 'ecency', 'peakd', 'leofinance']
+
 export const WIDGET_REGISTRY = [
   {
     type: 'block',
@@ -254,7 +269,7 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'half',
     minWidth: 'third',
     defaultSettings: {
-      accounts: ['hiveio', 'ecency', 'peakd', 'leofinance'],
+      accounts: NEWS_DIGEST_DEFAULT_ACCOUNTS,
       limit: 6,
       showPayout: true
     },
@@ -826,6 +841,18 @@ export function normaliseWidget (input) {
   if (rawType === 'accountPosts') {
     if (!settings.feedSort && settings.sort) settings.feedSort = settings.sort
     delete settings.sort
+  }
+  // Replace the exact old digest default (including the de-listed leofinance
+  // entry). A custom list that merely contains one of those names is untouched.
+  if (
+    meta.type === 'newsDigest' &&
+    Array.isArray(settings.accounts) &&
+    settings.accounts.length === LEGACY_NEWS_DIGEST_ACCOUNTS.length &&
+    settings.accounts.every((value, index) => (
+      String(value || '').toLowerCase() === LEGACY_NEWS_DIGEST_ACCOUNTS[index]
+    ))
+  ) {
+    settings.accounts = [...NEWS_DIGEST_DEFAULT_ACCOUNTS]
   }
   return {
     id: typeof input.id === 'string' && input.id ? input.id : createWidgetId(meta.type),

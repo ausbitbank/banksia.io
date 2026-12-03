@@ -7,7 +7,7 @@
 import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from './posts'
 
 export const NEWS_ACCOUNTS = ['hiveio', 'ecency', 'peakd', 'leofinance']
-export const MAX_NEWS_ACCOUNTS = 5
+export const MAX_NEWS_ACCOUNTS = 6
 export const MAX_NEWS_ITEMS = 12
 
 const ACCOUNT_NAME = /^[a-z0-9][a-z0-9.-]{1,15}$/
