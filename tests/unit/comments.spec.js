@@ -4,6 +4,7 @@ import {
   commentQueueItem,
   countDiscussion,
   deleteCommentQueueItem,
+  discussionVisibility,
   flattenDiscussion,
   formatReputation
 } from '../../src/services/comments'
@@ -48,6 +49,36 @@ describe('comment helpers', () => {
     const flat = flattenDiscussion(map, 'poster/post', { sort: 'old' })
     expect(flat.map(item => item.key)).toEqual(['a/one', 'b/two', 'c/three'])
     expect(flat.map(item => item.depth)).toEqual([1, 2, 1])
+    expect(flat.map(item => item.parentKey)).toEqual(['poster/post', 'a/one', 'poster/post'])
+    expect(flat.map(item => item.hasReplies)).toEqual([true, false, false])
+  })
+
+  it('hides descendants of a collapsed thread and counts them', () => {
+    const d = comment({ author: 'd', permlink: 'four', depth: 3 })
+    const b = comment({ author: 'b', permlink: 'two', depth: 2, replies: ['d/four'] })
+    const a = comment({ author: 'a', permlink: 'one', replies: ['b/two'] })
+    const e = comment({ author: 'e', permlink: 'five' })
+    const map = {
+      ...discussion(['a/one', 'e/five']),
+      'a/one': a,
+      'b/two': b,
+      'd/four': d,
+      'e/five': e
+    }
+    const flat = flattenDiscussion(map, 'poster/post', { sort: 'old' })
+
+    const all = discussionVisibility(flat)
+    expect(all.map(item => item.key)).toEqual(['a/one', 'b/two', 'd/four', 'e/five'])
+    expect(all.every(item => item.collapsed === false)).toBe(true)
+
+    const collapsedA = discussionVisibility(flat, ['a/one'])
+    expect(collapsedA.map(item => item.key)).toEqual(['a/one', 'e/five'])
+    expect(collapsedA[0]).toMatchObject({ collapsed: true, hiddenReplies: 2 })
+    expect(collapsedA[1]).toMatchObject({ collapsed: false, hiddenReplies: 0 })
+
+    const collapsedB = discussionVisibility(flat, ['b/two'])
+    expect(collapsedB.map(item => item.key)).toEqual(['a/one', 'b/two', 'e/five'])
+    expect(collapsedB[1]).toMatchObject({ collapsed: true, hiddenReplies: 1 })
   })
 
   it('sorts sibling groups by the selected method', () => {

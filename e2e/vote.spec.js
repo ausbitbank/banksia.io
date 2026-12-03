@@ -45,9 +45,8 @@ test('queued vote stops spinning once the queue confirms it', async ({ page }) =
   const control = page.locator('.vote-control')
   await expect(control).toBeVisible({ timeout: 30000 })
   await page.locator('.vote-control__btn--up').first().click()
-  await page.locator('.vote-control__confirm').first().click()
 
-  // Queued: a pending state with a spinner.
+  // Quick vote: a first upvote queues immediately at the saved weight.
   await expect(page.locator('.vote-control__sent--pending')).toBeVisible()
   await expect(page.locator('.vote-control__sent .q-spinner')).toBeVisible()
 
@@ -67,7 +66,6 @@ test('failed vote offers a retry instead of spinning forever', async ({ page }) 
 
   await expect(page.locator('.vote-control')).toBeVisible({ timeout: 30000 })
   await page.locator('.vote-control__btn--up').first().click()
-  await page.locator('.vote-control__confirm').first().click()
   await setQueuedVoteStatus(page, 'failed')
 
   await expect(page.locator('.vote-control__sent--failed')).toBeVisible()

@@ -468,6 +468,7 @@ export const COMMANDS = [
   { label: 'Start here', category: 'Explore', featured: true, description: 'What Hive is, in plain English', icon: 'school', path: '/start', keywords: 'help faq guide new to hive start welcome learn' },
   { label: 'Browse posts', category: 'Explore', featured: true, description: 'Latest posts across Hive', icon: 'explore', path: '/created', keywords: 'browse posts feed content latest new created' },
   { label: 'Trending posts', category: 'Explore', featured: true, description: 'What Hive is reading now', icon: 'trending_up', path: '/trending', keywords: 'hot popular trending' },
+  { label: 'Saved posts', category: 'Explore', description: 'Your local reading list on this device', icon: 'bookmark', path: '/saved', keywords: 'saved bookmarks reading list later' },
   { label: 'Hot posts', category: 'Explore', description: 'Posts gaining activity right now', icon: 'local_fire_department', path: '/hot', keywords: 'hot popular rising' },
   { label: 'Pending payouts', category: 'Explore', description: 'Posts closest to their payout time', icon: 'payments', path: '/payout', keywords: 'payout rewards pending' },
   { label: 'Payout comments', category: 'Explore', description: 'Comments closest to their payout time', icon: 'forum', path: '/payout_comments', keywords: 'payout comments rewards pending' },
