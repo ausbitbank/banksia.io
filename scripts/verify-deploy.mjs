@@ -17,6 +17,7 @@ const DEFAULT_URL = BRAND.url + '/'
 const REQUIRED = [
   [/default-src\s+'self'/, "default-src 'self'"],
   [/script-src-attr\s+'none'/, "script-src-attr 'none'"],
+  [/'wasm-unsafe-eval'/, "script-src 'wasm-unsafe-eval'"],
   [/object-src\s+'none'/, "object-src 'none'"],
   [/base-uri\s+'self'/, "base-uri 'self'"],
   [/frame-ancestors\s+'none'/, "frame-ancestors 'none'"]

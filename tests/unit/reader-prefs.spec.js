@@ -20,7 +20,12 @@ describe('reader preferences', () => {
       fontSize: 'default',
       lineHeight: 'comfortable',
       measure: 'comfortable',
-      speechRate: 1
+      speechRate: 1,
+      ttsProvider: 'system',
+      ttsVoice: '',
+      ttsQuality: 'balanced',
+      ttsLanguage: 'auto',
+      ttsRate: 1
     })
   })
 
@@ -43,6 +48,32 @@ describe('reader preferences', () => {
       fontSize: 'small',
       lineHeight: 'compact'
     })
+  })
+
+  it('persists the selected speech engine, voice, quality and rate', () => {
+    expect(setReaderPref('ttsProvider', 'pocket-18m')).toBe(true)
+    expect(setReaderPref('ttsQuality', 'fast')).toBe(true)
+    expect(setReaderPref('ttsVoice', 'alba')).toBe(true)
+    expect(setReaderPref('ttsRate', 1.15)).toBe(true)
+    expect(readerPrefs).toMatchObject({
+      ttsProvider: 'pocket-18m',
+      ttsQuality: 'fast',
+      ttsVoice: 'alba',
+      ttsRate: 1.15,
+      speechRate: 1.15
+    })
+    expect(JSON.parse(localStorage.getItem('banksia.reader.v1'))).toMatchObject({
+      ttsProvider: 'pocket-18m',
+      ttsQuality: 'fast',
+      ttsVoice: 'alba',
+      ttsRate: 1.15
+    })
+  })
+
+  it('rejects unknown engines and qualities', () => {
+    expect(setReaderPref('ttsProvider', 'cloud-tts')).toBe(false)
+    expect(setReaderPref('ttsQuality', 'ultra')).toBe(false)
+    expect(readerPrefs.ttsProvider).toBe('system')
   })
 
   it('builds the CSS custom properties consumed by the post body', () => {

@@ -24,6 +24,18 @@ describe('CSP and inline-script discipline', () => {
 
   it.each([
     'deploy/nginx/banksia.io.conf',
+    'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
+    'deploy/nginx/snippets/banksia-security-headers.conf',
+    'docs/SECURITY.md'
+  ])('allows local WASM workers in %s', (file) => {
+    const text = read(file)
+    const csp = text.match(/Content-Security-Policy "([^"]+)"/)?.[1] || ''
+    expect(csp).toContain("'wasm-unsafe-eval'")
+    expect(csp).toContain("worker-src 'self' blob:")
+  })
+
+  it.each([
+    'deploy/nginx/banksia.io.conf',
     'docs/SECURITY.md'
   ])('blocks inline event handlers in %s', (file) => {
     const text = read(file)

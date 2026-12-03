@@ -92,6 +92,10 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
+  // ONNX Runtime Web is large runtime code, not app shell. Let the browser
+  // HTTP cache handle it and keep it out of the offline shell cache.
+  if (url.pathname.startsWith('/statics/ort/')) return
+
   // Build metadata must always come from the network: the update notice and the
   // About build panel compare it with the running commit, so a cached copy
   // would hide a deploy.

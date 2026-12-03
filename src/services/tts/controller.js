@@ -1,0 +1,614 @@
+// Shared text-to-speech controller.
+//
+// The controller is deliberately provider-agnostic. Provider modules are
+// imported through the registry only when the reader prepares an engine, so
+// selecting an engine or opening the post page never pulls in a runtime or a
+// model. The current state is reactive because ReaderTools and the engine
+// picker are separate components.
+
+import { reactive } from 'vue'
+import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
+import { speechUnavailableReason } from 'src/utils/speech'
+import { TtsAudioPlayer } from './audioPlayer'
+import { TTS_ERRORS, TtsError, isAbortError } from './errors'
+import { getModelManifest, manifestTotalBytes } from './modelManifests'
+import { ttsModelManager } from './modelManager'
+import { TTS_PROVIDERS } from './registry'
+
+const SYSTEM = 'system'
+
+function voiceId (voice) {
+  return voice.voiceURI || voice.name
+}
+
+function mapSystemVoices (voices) {
+  return voices.map(voice => ({
+    id: voiceId(voice),
+    label: voice.name,
+    language: voice.lang,
+    default: Boolean(voice.default),
+    localService: Boolean(voice.localService),
+    voice
+  }))
+}
+
+export function createTtsState () {
+  return reactive({
+    providerId: SYSTEM,
+    quality: 'balanced',
+    voice: '',
+    language: 'auto',
+    rate: 1,
+    status: 'idle',
+    error: '',
+    progress: 0,
+    progressText: '',
+    voices: [],
+    systemVoices: [],
+    installed: {},
+    downloadPrompt: null,
+    systemSupported: false,
+    providerLoaded: false,
+    modelReady: false
+  })
+}
+
+export const ttsState = createTtsState()
+
+export class TtsController {
+  constructor ({
+    state = ttsState,
+    registry = TTS_PROVIDERS,
+    modelManager = ttsModelManager,
+    playerFactory = options => new TtsAudioPlayer(options),
+    prefs = readerPrefs,
+    persist = setReaderPref,
+    system = null
+  } = {}) {
+    this.state = state
+    this.registry = registry
+    this.modelManager = modelManager
+    this.playerFactory = playerFactory
+    this.prefs = prefs
+    this.persist = persist
+    this._system = system || (typeof window !== 'undefined' ? window : null)
+    this._provider = null
+    this._providerKey = ''
+    this._player = null
+    this._enqueueChain = Promise.resolve()
+    this._token = 0
+    this._voiceTimer = null
+    this._abort = null
+    this._synced = false
+  }
+
+  get currentProvider () {
+    return this._providerMeta(this.state.providerId)
+  }
+
+  get currentQuality () {
+    return this._qualityMeta(this.state.providerId, this.state.quality)
+  }
+
+  _providerMeta (id) {
+    return this.registry.find(provider => provider.id === id) ||
+      this.registry.find(provider => provider.id === SYSTEM) ||
+      this.registry[0]
+  }
+
+  _qualityMeta (providerId, qualityId) {
+    const provider = this._providerMeta(providerId)
+    return provider.qualities.find(quality => quality.id === qualityId) || provider.qualities[0]
+  }
+
+  get currentManifest () {
+    const manifestId = this.currentQuality.manifestId
+    return manifestId ? getModelManifest(manifestId) : null
+  }
+
+  get isLocal () {
+    return this.currentProvider.kind === 'local'
+  }
+
+  get installedStatus () {
+    const manifest = this.currentManifest
+    return manifest ? this.state.installed[manifest.id] || null : null
+  }
+
+  syncFromPrefs () {
+    if (this._synced) return
+    this._synced = true
+    const providerId = this.registry.some(provider => provider.id === this.prefs.ttsProvider) ? this.prefs.ttsProvider : SYSTEM
+    const provider = this._providerMeta(providerId)
+    const quality = provider.qualities.some(entry => entry.id === this.prefs.ttsQuality)
+      ? this.prefs.ttsQuality
+      : provider.qualities[0].id
+    this.state.providerId = providerId
+    this.state.quality = quality
+    this.state.voice = this._preferredVoice(providerId)
+    this.state.language = this.prefs.ttsLanguage || 'auto'
+    this.state.rate = Number(this.prefs.ttsRate) || 1
+    this.state.systemSupported = this._speechSupported()
+    this.state.systemVoices = mapSystemVoices(this._systemVoices())
+    this.state.voices = provider.kind === 'system'
+      ? this.state.systemVoices
+      : provider.voices.slice()
+    this._ensureVoice()
+    this.refreshVoices()
+  }
+
+  _speechSupported () {
+    return Boolean(this._system?.speechSynthesis && this._system?.SpeechSynthesisUtterance)
+  }
+
+  _systemVoices () {
+    try {
+      return this._speechSupported() ? this._system.speechSynthesis.getVoices() : []
+    } catch {
+      return []
+    }
+  }
+
+  _preferredVoice (providerId) {
+    const saved = this.prefs.ttsVoices?.[providerId] || this.prefs.ttsVoice || ''
+    return providerId === SYSTEM ? saved : saved
+  }
+
+  _setState (patch) {
+    Object.assign(this.state, patch)
+  }
+
+  _setError (error) {
+    this.state.error = String(error?.message || error || 'Speech could not start.')
+  }
+
+  async refreshVoices ({ retry = false } = {}) {
+    const requestedProvider = this.state.providerId
+    if (requestedProvider !== SYSTEM) {
+      this.state.voices = this._provider?.listVoices?.() || this.currentProvider.voices.slice()
+      return this.state.voices
+    }
+    this.state.systemSupported = this._speechSupported()
+    if (!this.state.systemSupported) {
+      this._setState({ status: 'unavailable', error: speechUnavailableReason(false, []), voices: [], systemVoices: [] })
+      return []
+    }
+    const immediate = mapSystemVoices(this._systemVoices())
+    if (immediate.length) {
+      this._setState({ status: 'idle', error: '', voices: immediate, systemVoices: immediate })
+      return immediate
+    }
+    if (retry) this._setState({ status: 'loading', error: '' })
+    const voices = await this._waitForSystemVoices(retry ? 2600 : 1800)
+    if (this.state.providerId !== SYSTEM) return this.state.voices
+    if (voices.length) {
+      const mapped = mapSystemVoices(voices)
+      this._setState({ status: 'idle', error: '', voices: mapped, systemVoices: mapped })
+      return this.state.voices
+    }
+    if (this.state.providerId === SYSTEM && this.state.status !== 'speaking') {
+      this._setState({
+        status: 'unavailable',
+        error: speechUnavailableReason(true, []),
+        voices: [],
+        systemVoices: []
+      })
+    }
+    return []
+  }
+
+  _waitForSystemVoices (timeoutMs) {
+    if (!this._speechSupported()) return Promise.resolve([])
+    const immediate = this._systemVoices()
+    if (immediate.length) return Promise.resolve(immediate)
+    return new Promise(resolve => {
+      let done = false
+      const finish = voices => {
+        if (done) return
+        done = true
+        clearTimeout(this._voiceTimer)
+        this._system.speechSynthesis.removeEventListener?.('voiceschanged', onChange)
+        resolve(voices || [])
+      }
+      const onChange = () => {
+        const voices = this._systemVoices()
+        if (voices.length) finish(voices)
+      }
+      this._system.speechSynthesis.addEventListener?.('voiceschanged', onChange)
+      this._voiceTimer = setTimeout(() => finish(this._systemVoices()), timeoutMs)
+    })
+  }
+
+  async refreshInstalled (providerId = null) {
+    const providers = providerId ? [this._providerMeta(providerId)] : this.registry
+    for (const provider of providers) {
+      if (provider.kind !== 'local') continue
+      const seen = new Set()
+      for (const quality of provider.qualities) {
+        if (!quality.manifestId || seen.has(quality.manifestId)) continue
+        seen.add(quality.manifestId)
+        const manifest = getModelManifest(quality.manifestId)
+        if (!manifest) continue
+        const status = await this.modelManager.status(manifest)
+        this.state.installed = {
+          ...this.state.installed,
+          [manifest.id]: status
+        }
+      }
+    }
+    return this.state.installed
+  }
+
+  async checkInstalled (providerId = this.state.providerId, quality = this.state.quality) {
+    const entry = this._qualityMeta(providerId, quality)
+    const manifest = entry.manifestId ? getModelManifest(entry.manifestId) : null
+    if (!manifest) return null
+    const status = await this.modelManager.status(manifest)
+    this.state.installed = { ...this.state.installed, [manifest.id]: status }
+    return status
+  }
+
+  _persistProvider (providerId, quality = this.state.quality) {
+    this.persist('ttsProvider', providerId)
+    this.persist('ttsQuality', quality)
+  }
+
+  _persistVoice (voice) {
+    this.persist('ttsVoice', voice)
+    if (this.state.providerId !== SYSTEM) {
+      const map = { ...(this.prefs.ttsVoices || {}), [this.state.providerId]: voice }
+      this.persist('ttsVoices', map)
+    }
+  }
+
+  async setProvider (providerId, { persist = true } = {}) {
+    const provider = this._providerMeta(providerId)
+    if (provider.id === this.state.providerId && !persist) return
+    this.stop()
+    this._disposeProvider()
+    const quality = provider.qualities.some(entry => entry.id === this.state.quality)
+      ? this.state.quality
+      : provider.qualities[0].id
+    this._setState({
+      providerId: provider.id,
+      quality,
+      voice: provider.kind === 'system' ? this._preferredVoice(provider.id) : this._preferredVoice(provider.id),
+      status: 'idle',
+      error: '',
+      progress: 0,
+      progressText: '',
+      systemVoices: mapSystemVoices(this._systemVoices()),
+      voices: provider.kind === 'system'
+        ? mapSystemVoices(this._systemVoices())
+        : provider.voices.slice()
+    })
+    if (persist) this._persistProvider(provider.id, quality)
+    this._ensureVoice()
+    if (provider.kind === 'system') await this.refreshVoices()
+    else await this.refreshInstalled(provider.id)
+    return provider
+  }
+
+  async setQuality (quality) {
+    const provider = this.currentProvider
+    if (!provider.qualities.some(entry => entry.id === quality)) return false
+    if (quality === this.state.quality) return true
+    this.stop()
+    this._disposeProvider()
+    this.state.quality = quality
+    this.state.status = 'idle'
+    this.state.error = ''
+    this.persist('ttsQuality', quality)
+    await this.refreshInstalled(this.state.providerId)
+    return true
+  }
+
+  setVoice (voice) {
+    this.state.voice = String(voice || '')
+    this._persistVoice(this.state.voice)
+  }
+
+  setLanguage (language) {
+    this.state.language = String(language || 'auto')
+    this.persist('ttsLanguage', this.state.language)
+  }
+
+  setRate (rate) {
+    const value = Number(rate) || 1
+    this.state.rate = value
+    this.persist('ttsRate', value)
+  }
+
+  requestDownload (providerId = this.state.providerId, quality = this.state.quality) {
+    const provider = this._providerMeta(providerId)
+    if (provider.kind !== 'local') return null
+    this.state.downloadPrompt = {
+      providerId: provider.id,
+      quality,
+      nonce: Date.now()
+    }
+    return this.state.downloadPrompt
+  }
+
+  clearDownloadPrompt () {
+    this.state.downloadPrompt = null
+  }
+
+  async download ({ providerId = this.state.providerId, quality = this.state.quality, onProgress = null, signal = null, allowMetered = false } = {}) {
+    const entry = this._qualityMeta(providerId, quality)
+    const manifest = entry.manifestId ? getModelManifest(entry.manifestId) : null
+    if (!manifest) throw new TtsError('The selected engine has no downloadable model.', TTS_ERRORS.MODEL_MISSING)
+    this._setState({ status: 'downloading', error: '', progress: 0, progressText: 'Starting download…' })
+    try {
+      const status = await this.modelManager.download(manifest, {
+        signal,
+        allowMetered,
+        onProgress: progress => {
+          this.state.progress = progress.percent || 0
+          this.state.progressText = progress.phase === 'done'
+            ? 'Downloaded.'
+            : 'Downloading ' + progress.file + '…'
+          onProgress?.(progress)
+        }
+      })
+      this.state.installed = { ...this.state.installed, [manifest.id]: status }
+      this._setState({ status: 'idle', progress: 100, progressText: 'Downloaded.' })
+      return status
+    } catch (error) {
+      if (isAbortError(error)) {
+        this._setState({ status: 'idle', progress: 0, progressText: 'Download cancelled.' })
+      } else {
+        this._setState({ status: 'error', progress: 0 })
+        this._setError(error)
+      }
+      throw error
+    }
+  }
+
+  async storageUsage () {
+    return this.modelManager.storageUsage ? this.modelManager.storageUsage() : null
+  }
+
+  async remove ({ providerId = this.state.providerId, quality = this.state.quality } = {}) {
+    const entry = this._qualityMeta(providerId, quality)
+    const manifest = entry.manifestId ? getModelManifest(entry.manifestId) : null
+    if (!manifest) return false
+    if (this.state.providerId === providerId) this._disposeProvider()
+    const removed = await this.modelManager.remove(manifest)
+    const status = await this.modelManager.status(manifest)
+    this.state.installed = { ...this.state.installed, [manifest.id]: status }
+    if (this.state.providerId === providerId) {
+      this._setState({ status: 'idle', error: '', progress: 0, progressText: '' })
+    }
+    return removed
+  }
+
+  _disposeProvider () {
+    try { this._provider?.dispose?.() } catch {}
+    this._provider = null
+    this._providerKey = ''
+    this.state.providerLoaded = false
+    this.state.modelReady = false
+  }
+
+  _providerModuleClass (module) {
+    return module.SystemSpeechProvider ||
+      module.PocketProvider ||
+      module.KokoroProvider ||
+      module.SupertonicProvider ||
+      module.default
+  }
+
+  async _loadProvider () {
+    const provider = this.currentProvider
+    const manifest = this.currentManifest
+    const key = provider.id + ':' + (manifest?.id || 'system')
+    if (this._provider && this._providerKey === key) return this._provider
+
+    this._disposeProvider()
+    const module = await provider.load()
+    const Provider = this._providerModuleClass(module)
+    if (!Provider) throw new TtsError('The speech provider could not be loaded.', TTS_ERRORS.PROVIDER_FAILED)
+
+    if (provider.kind === 'system') {
+      const instance = new Provider()
+      await instance.init()
+      this._provider = instance
+      this._providerKey = key
+      this.state.providerLoaded = true
+      this.state.modelReady = true
+      this.state.voices = instance.listVoices()
+      return instance
+    }
+
+    const installed = await this.checkInstalled(provider.id, this.state.quality)
+    if (!installed?.installed) {
+      throw new TtsError('Download this voice engine before listening.', TTS_ERRORS.MODEL_MISSING)
+    }
+    const instance = new Provider({ manifest, quality: this.state.quality })
+    await instance.load({
+      onStatus: (message, state) => {
+        if (message) this.state.progressText = message
+        if (state === 'preparing') this.state.status = 'preparing'
+      }
+    })
+    this._provider = instance
+    this._providerKey = key
+    this.state.providerLoaded = true
+    this.state.modelReady = true
+    this.state.voices = instance.listVoices()
+    this._ensureVoice()
+    return instance
+  }
+
+  _ensureVoice () {
+    const voices = this.state.voices || []
+    if (!voices.length) return
+    if (this.state.providerId === SYSTEM) return
+    if (!voices.some(voice => voice.id === this.state.voice)) {
+      this.state.voice = voices[0].id
+      this._persistVoice(this.state.voice)
+    }
+  }
+
+  async speak (text, { onStart = null, signal = null } = {}) {
+    if (!text) return { started: false }
+    if (this.state.status === 'speaking' || this.state.status === 'preparing') {
+      this.stop()
+      return { stopped: true }
+    }
+
+    const token = ++this._token
+    this._abort = new AbortController()
+    const abort = () => this._abort?.abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    const internalSignal = this._abort.signal
+    const providerId = this.state.providerId
+
+    this._setState({ error: '', progress: 0, progressText: '' })
+
+    try {
+      if (providerId !== SYSTEM) {
+        const installed = await this.checkInstalled(providerId, this.state.quality)
+        if (!installed?.installed) {
+          this.requestDownload(providerId, this.state.quality)
+          this._setState({ status: 'idle', error: 'Download this voice engine before listening.' })
+          return { needsDownload: true }
+        }
+      }
+
+      const provider = await this._loadProvider()
+      if (token !== this._token) return { stopped: true }
+      if (providerId === SYSTEM && !this.state.voices.length) {
+        throw new TtsError(speechUnavailableReason(true, []), TTS_ERRORS.UNAVAILABLE)
+      }
+
+      this._setState({ status: 'preparing', progressText: 'Preparing voice…' })
+      let audioSeen = false
+      const markStart = () => {
+        if (token !== this._token) return
+        if (this.state.status !== 'speaking') {
+          this.state.status = 'speaking'
+          this.state.progressText = 'Reading aloud'
+          onStart?.()
+        }
+      }
+
+      if (providerId === SYSTEM) {
+        await provider.speak({
+          text,
+          voice: this.state.voice,
+          rate: this.state.rate,
+          signal: internalSignal,
+          onStart: markStart
+        })
+        if (token === this._token) this._setState({ status: 'idle', progressText: '' })
+        return { started: true }
+      }
+
+      this._player = this.playerFactory({
+        sampleRate: provider.sampleRate || 24_000,
+        rate: provider.appliesRate ? 1 : this.state.rate,
+        onStart: markStart
+      })
+      await provider.speak({
+        text,
+        voice: this.state.voice,
+        rate: this.state.rate,
+        language: this.state.language,
+        signal: internalSignal,
+        onAudio: pcm => {
+          if (token !== this._token) return
+          audioSeen = true
+          this._enqueueChain = this._enqueueChain.then(() => this._player?.enqueue(pcm))
+        }
+      })
+      if (token !== this._token) return { stopped: true }
+      await this._enqueueChain
+      await this._player?.drain()
+      if (token === this._token) this._setState({ status: 'idle', progressText: '' })
+      return { started: audioSeen || Boolean(this._player?.started) }
+    } catch (error) {
+      if (token !== this._token || isAbortError(error)) {
+        if (token === this._token) this._setState({ status: 'idle', progressText: '' })
+        return { stopped: true }
+      }
+      this._player?.stop()
+      this._player = null
+      if (providerId !== SYSTEM && this._speechSupported()) {
+        const fallback = await this._speakWithSystem(text, { onStart })
+        if (fallback.started) {
+          this._setError(error)
+          this._setState({ error: 'The selected engine failed, so the system voice read this post instead. ' + (error.message || '') })
+          return { ...fallback, fallback: true }
+        }
+      }
+      this._setState({
+        status: error?.code === TTS_ERRORS.UNAVAILABLE ? 'unavailable' : 'error',
+        progressText: ''
+      })
+      this._setError(error)
+      throw error
+    } finally {
+      signal?.removeEventListener('abort', abort)
+    }
+  }
+
+  async _speakWithSystem (text, { onStart = null } = {}) {
+    try {
+      const module = await this._providerMeta(SYSTEM).load()
+      const Provider = this._providerModuleClass(module)
+      const provider = new Provider()
+      await provider.init()
+      this.state.voices = provider.listVoices()
+      this.state.status = 'preparing'
+      let started = false
+      await provider.speak({
+        text,
+        voice: '',
+        rate: this.state.rate,
+        onStart: () => {
+          started = true
+          this.state.status = 'speaking'
+          onStart?.()
+        }
+      })
+      if (started) this.state.status = 'idle'
+      return { started }
+    } catch (error) {
+      return { started: false, error }
+    }
+  }
+
+  stop () {
+    this._token += 1
+    this._abort?.abort()
+    this._abort = null
+    try { this._provider?.stop?.() } catch {}
+    this._player?.stop()
+    this._player = null
+    if (this.state.status !== 'unavailable') {
+      this._setState({ status: 'idle', progressText: '', progress: 0 })
+    }
+  }
+
+  reset () {
+    this.stop()
+    this._disposeProvider()
+    this._synced = false
+    this.state.installed = {}
+    this.state.downloadPrompt = null
+    this.syncFromPrefs()
+  }
+
+  dispose () {
+    this.stop()
+    this._disposeProvider()
+    this.state.installed = {}
+    this.state.downloadPrompt = null
+  }
+}
+
+export const ttsController = new TtsController()
+
+export { manifestTotalBytes }
