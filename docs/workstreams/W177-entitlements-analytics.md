@@ -44,7 +44,7 @@ the analytics product, or a live payment smoke.
 | Domain comparison CLI | `scripts/compare-entitlements.mjs`, `compare:entitlements` package script |
 | Product publisher | `scripts/publish-entitlement-product.mjs`, `publish:entitlement` package script |
 | Analytics collector | `deploy/analytics/` (`db`, `collect`, `parse`, `logs`, `config`, `service`, `server`, Dockerfile, README, env example) |
-| Analytics SPA | `src/pages/analytics.vue`, `src/services/analytics.js`, `src/config/analytics.js`, route, account menu, command palette |
+| Analytics SPA | `src/pages/analytics.vue`, `src/services/analytics.js`, `src/config/analytics.js`; direct-address route only (no account-menu or command-palette entry until launch) |
 | Consent and client events | `src/services/usageAnalytics.js`, `src/components/AnalyticsConsent.vue`, `src/App.vue`, `src/router/index.js`, `src/pages/settingsIndex.vue`, `src/pages/privacy.vue` |
 | Edge | `deploy/nginx/snippets/banksia-entitlements-api.conf`, `banksia-analytics-api.conf`, `deploy/nginx/banksia.io.conf`, `scripts/check-nginx-host.sh` |
 | Tests | `tests/unit/entitlements-*.spec.js`, `custom-domain-shadow.spec.js`, extended `custom-domain-service.spec.js`, `analytics-*.spec.js`, `e2e/analytics.spec.js` |

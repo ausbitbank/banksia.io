@@ -93,7 +93,9 @@ entitlement:
 - countries and devices
 - a zero-filled daily series
 
-The dashboard at `/analytics` renders these for the signed-in account.
+The dashboard at `/analytics` renders these for the signed-in account. It is
+currently **direct-address only**: the account-menu and command-palette entries
+were removed until the product is published and the data has time to collect.
 
 ## Operator summary
 

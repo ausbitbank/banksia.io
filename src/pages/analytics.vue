@@ -81,6 +81,18 @@
           <q-btn flat no-caps icon="refresh" label="Refresh" :loading="loading" @click="load" />
         </div>
 
+        <q-banner v-if="summary.views === 0" rounded class="analytics-banner">
+          <template #avatar><q-icon name="info" /></template>
+          <div>
+            <strong>No views of your content yet.</strong>
+            This dashboard counts consented views of pages owned by
+            <strong>@{{ requestedAccount }}</strong> — posts, profile, blog and
+            products. Generic app pages are not counted here. Open one of your
+            posts or your profile while consented, then refresh.
+            <router-link :to="'/@' + requestedAccount">Open your profile</router-link>.
+          </div>
+        </q-banner>
+
         <section class="analytics-kpis" aria-label="Summary">
           <article class="analytics-kpi">
             <span class="analytics-kpi__label">Page views</span>
