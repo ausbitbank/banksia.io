@@ -2,10 +2,11 @@ name: CI
 
 on:
   push:
-    # Dependabot already gets a pull_request run; the push run only duplicated
-    # the full lint/unit/build/E2E job for every bump branch.
-    branches-ignore:
-      - 'dependabot/**'
+    # Feature branches already run this on their pull request. Running it again
+    # on every branch push wasted a full suite and created two checks with the
+    # same required name, so a flaky duplicate could block a green PR.
+    branches:
+      - master
     tags:
       - 'v*'
   pull_request:
