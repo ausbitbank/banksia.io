@@ -24,6 +24,17 @@
       <span v-if="comment.children" class="comment__reply-count">
         {{ comment.children }} {{ comment.children === 1 ? 'reply' : 'replies' }}
       </span>
+      <button
+        v-if="comment.children"
+        type="button"
+        class="comment__collapse"
+        :aria-expanded="collapsed ? 'false' : 'true'"
+        :aria-label="(collapsed ? 'Expand' : 'Collapse') + ' this thread'"
+        :title="(collapsed ? 'Expand' : 'Collapse') + ' this thread'"
+        @click="$emit('toggle-collapse')"
+      >
+        <q-icon :name="collapsed ? 'expand_more' : 'expand_less'" size="14px" aria-hidden="true" />
+      </button>
       <q-badge v-if="comment.stats && comment.stats.hide" color="grey-9" class="comment__flag">hidden</q-badge>
       <q-badge v-else-if="comment.stats && comment.stats.gray" color="grey-9" class="comment__flag">gray</q-badge>
     </header>
@@ -40,9 +51,19 @@
       @ignore-voter="moderationToggleIgnoredVoter"
     />
 
-    <render v-if="!collapsed" :input="comment.body" class="postbody comment__body" />
+    <button
+      v-if="collapsed"
+      type="button"
+      class="comment__collapsed"
+      @click="$emit('toggle-collapse')"
+    >
+      <q-icon name="expand_more" size="15px" aria-hidden="true" />
+      Show {{ hiddenReplies || comment.children }} {{ (hiddenReplies || comment.children) === 1 ? 'reply' : 'replies' }} in this thread
+    </button>
 
-    <post-footer v-if="!collapsed" :post="comment" compact class="comment__footer" @posted="$emit('posted')" />
+    <render v-if="!collapsed && !moderationCollapsed" :input="comment.body" class="postbody comment__body" />
+
+    <post-footer v-if="!collapsed && !moderationCollapsed" :post="comment" compact class="comment__footer" @posted="$emit('posted')" />
   </article>
 </template>
 
@@ -57,7 +78,7 @@ import moderation from 'src/mixins/moderation'
 
 export default {
   name: 'comment',
-  emits: ['posted'],
+  emits: ['posted', 'toggle-collapse'],
   mixins: [moderation],
   components: {
     render,
@@ -67,7 +88,9 @@ export default {
   props: {
     comment: { type: Object, required: true },
     depth: { type: Number, default: 1 },
-    forceShow: { type: Boolean, default: false }
+    forceShow: { type: Boolean, default: false },
+    collapsed: { type: Boolean, default: false },
+    hiddenReplies: { type: Number, default: 0 }
   },
   computed: {
     moderation () {
@@ -83,7 +106,7 @@ export default {
         reason.layer === CONTENT_LAYER.SAFETY_FLOOR || reason.layer === CONTENT_LAYER.BLOCKED_LINK
       )
     },
-    collapsed () {
+    moderationCollapsed () {
       // "Show hidden or flagged comments" is a convenience filter. It must not
       // bypass the phishing safety floor or a blocked phishing link; those keep
       // their own per-item "Show anyway" action.
@@ -175,6 +198,48 @@ export default {
   font-size: var(--fs-2xs);
 }
 
+.comment__collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-text-faint);
+  cursor: pointer;
+}
+
+.comment__collapse:hover,
+.comment__collapse:focus-visible {
+  background: color-mix(in srgb, var(--c-link) 10%, transparent);
+  color: var(--c-link-hover);
+}
+
+.comment__collapsed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0.2rem 2.15rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
+  color: var(--c-text-muted);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.comment__collapsed:hover,
+.comment__collapsed:focus-visible {
+  border-color: color-mix(in srgb, var(--c-link) 38%, transparent);
+  color: var(--c-link-hover);
+}
+
 .comment__flag {
   font-size: var(--fs-2xs);
 }
@@ -212,6 +277,10 @@ export default {
   .comment__footer {
     margin-left: 0;
     font-size: var(--fs-sm);
+  }
+
+  .comment__collapsed {
+    margin-left: 0;
   }
 }
 </style>

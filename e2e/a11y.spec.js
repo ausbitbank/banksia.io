@@ -6,6 +6,7 @@ const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explo
 const ROUTES = [
   '/',
   '/browse',
+  '/saved',
   '/blocks',
   '/witnesses',
   '/proposals',

@@ -39,37 +39,53 @@
             <q-btn flat dense no-caps size="sm" icon="open_in_new" :href="externalUrl" target="_blank" rel="noopener noreferrer" />
           </header>
 
-          <div class="sfp-post__body">
-            <render :input="post.body" />
-          </div>
+          <moderation-notice
+            v-if="postModeration.primary"
+            :decision="postModeration"
+            :show-disclosure="moderationStore && moderationStore.shouldDisclose"
+            class="sfp-moderation"
+            @dismiss-disclosure="moderationMarkDisclosure"
+            @show="moderationShowItem(postModeration)"
+            @show-author="moderationShowAuthor(postModeration)"
+            @hide-author="moderationHideAuthor(postModeration)"
+            @ignore-voter="moderationToggleIgnoredVoter"
+          />
 
-          <short-form-media :items="media" :author="post.author" linked />
+          <template v-if="!isModerationCollapsed(postModeration)">
+            <div class="sfp-post__body">
+              <render :input="post.body" />
+            </div>
 
-          <footer class="sfp-post__foot">
-            <vote
-              :votes="post.active_votes"
-              :author="post.author"
-              :permlink="post.permlink"
-              @Voted="weight => onVoted(weight)"
-            />
-            <reblog :author="post.author" :permlink="post.permlink" :reblogged="alreadyReblogged" />
-            <sats-zap-button :account="post.author" :permlink="post.permlink" compact />
-            <span class="sfp-action sfp-action--static">
-              <q-icon name="mode_comment" size="16px" aria-hidden="true" /> {{ replies.length }} replies
-            </span>
-            <span class="sfp-action sfp-action--static">
-              <q-icon name="paid" size="15px" aria-hidden="true" /> {{ payout }}
-            </span>
-            <span class="sfp-flex" />
-            <q-btn flat dense no-caps size="sm" icon="code" label="Raw post" :to="{ name: 'post', params: { author: post.author, permlink: post.permlink } }" />
-          </footer>
+            <short-form-media :items="media" :author="post.author" linked />
 
-          <p v-if="container" class="sfp-container-note">
-            Part of container
-            <router-link :to="{ name: 'post', params: { author: container.author, permlink: container.permlink } }">
-              @{{ container.author }}/{{ container.permlink }}
-            </router-link>
-          </p>
+            <footer class="sfp-post__foot">
+              <vote
+                quick-vote
+                :votes="post.active_votes"
+                :author="post.author"
+                :permlink="post.permlink"
+                @Voted="weight => onVoted(weight)"
+              />
+              <reblog :author="post.author" :permlink="post.permlink" :reblogged="alreadyReblogged" />
+              <sats-zap-button :account="post.author" :permlink="post.permlink" compact />
+              <span class="sfp-action sfp-action--static">
+                <q-icon name="mode_comment" size="16px" aria-hidden="true" /> {{ replies.length }} replies
+              </span>
+              <span class="sfp-action sfp-action--static">
+                <q-icon name="paid" size="15px" aria-hidden="true" /> {{ payout }}
+              </span>
+              <span class="sfp-flex" />
+              <bookmark-button :post="post" />
+              <q-btn flat dense no-caps size="sm" icon="code" label="Raw post" :to="{ name: 'post', params: { author: post.author, permlink: post.permlink } }" />
+            </footer>
+
+            <p v-if="container" class="sfp-container-note">
+              Part of container
+              <router-link :to="{ name: 'post', params: { author: container.author, permlink: container.permlink } }">
+                @{{ container.author }}/{{ container.permlink }}
+              </router-link>
+            </p>
+          </template>
         </article>
 
         <section class="sfp-reply home-card" aria-labelledby="sfp-reply-title">
@@ -109,24 +125,38 @@
 
         <section class="sfp-replies" aria-labelledby="sfp-replies-title">
           <h2 id="sfp-replies-title" class="sfp-replies__title">Replies ({{ replies.length }})</h2>
-          <ol v-if="replies.length" class="sfp-replies__list">
+          <ol v-if="replyItems.length" class="sfp-replies__list">
             <li
-              v-for="reply in replies"
-              :key="reply.author + '/' + reply.permlink"
+              v-for="item in replyItems"
+              :key="item.reply.author + '/' + item.reply.permlink"
               class="sfp-reply-item home-card"
-              :style="{ marginLeft: indent(reply._depth) }"
+              :style="{ marginLeft: indent(item.reply._depth) }"
             >
               <header class="sfp-reply-item__head">
-                <router-link :to="{ name: 'account', params: { username: reply.author } }" class="sfp-reply-author">@{{ reply.author }}</router-link>
+                <router-link :to="{ name: 'account', params: { username: item.reply.author } }" class="sfp-reply-author">@{{ item.reply.author }}</router-link>
                 <span class="sfp-reply-meta">
-                  <time :datetime="reply.created">{{ replyAge(reply) }}</time>
-                  <q-btn flat dense no-caps size="sm" icon="reply" label="Reply" @click="replyTo(reply)" />
+                  <time :datetime="item.reply.created">{{ replyAge(item.reply) }}</time>
+                  <q-btn flat dense no-caps size="sm" icon="reply" label="Reply" @click="replyTo(item.reply)" />
                 </span>
               </header>
-              <div class="sfp-reply-item__body">
-                <render :input="reply.body" />
-              </div>
-              <short-form-media :items="replyMedia(reply)" :author="reply.author" />
+              <moderation-notice
+                v-if="item.moderation.primary"
+                :decision="item.moderation"
+                compact
+                :show-disclosure="moderationStore && moderationStore.shouldDisclose"
+                class="sfp-reply-item__moderation"
+                @dismiss-disclosure="moderationMarkDisclosure"
+                @show="moderationShowItem(item.moderation)"
+                @show-author="moderationShowAuthor(item.moderation)"
+                @hide-author="moderationHideAuthor(item.moderation)"
+                @ignore-voter="moderationToggleIgnoredVoter"
+              />
+              <template v-if="!isModerationCollapsed(item.moderation)">
+                <div class="sfp-reply-item__body">
+                  <render :input="item.reply.body" />
+                </div>
+                <short-form-media :items="replyMedia(item.reply)" :author="item.reply.author" />
+              </template>
             </li>
           </ol>
           <p v-else class="sfp-empty">No replies yet.</p>
@@ -161,12 +191,25 @@ import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
 import Vote from 'components/vote.vue'
 import SatsZapButton from 'components/lightning/SatsZapButton.vue'
 import Reblog from 'components/reblog.vue'
+import BookmarkButton from 'components/BookmarkButton.vue'
+import moderation from 'src/mixins/moderation'
 
 const Render = defineAsyncComponent(() => import('components/render.vue'))
 
 export default {
   name: 'ShortFormPost',
-  components: { DataNotice, ImageUploadButton, Render, ShortFormMedia, Vote, Reblog, SatsZapButton },
+  mixins: [moderation],
+  components: {
+    DataNotice,
+    ImageUploadButton,
+    Render,
+    ShortFormMedia,
+    Vote,
+    Reblog,
+    SatsZapButton,
+    BookmarkButton,
+    ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue'))
+  },
   props: {
     formatId: { type: String, required: true },
     author: { type: String, required: true },
@@ -187,6 +230,26 @@ export default {
   computed: {
     format () {
       return getShortFormat(this.formatId)
+    },
+    postModeration () {
+      if (!this.post) return { display: 'show', primary: null, reasons: [], overrides: [] }
+      return this.moderationDecision({
+        author: this.post.author,
+        post: this.post,
+        surface: 'post',
+        itemKey: this.post.author + '/' + this.post.permlink
+      })
+    },
+    replyItems () {
+      return this.replies.map(reply => ({
+        reply,
+        moderation: this.moderationDecision({
+          author: reply.author,
+          post: reply,
+          surface: 'comment',
+          itemKey: reply.author + '/' + reply.permlink
+        })
+      }))
     },
     loggedInUser () {
       return this.$hiveStore.user.username
@@ -267,6 +330,9 @@ export default {
     },
     replyMedia (reply) {
       return shortMedia(reply, { limit: 2 })
+    },
+    isModerationCollapsed (decision) {
+      return Boolean(decision && (decision.display === 'collapse' || decision.display === 'hide'))
     },
     indent (depth) {
       return Math.min(4, Math.max(0, Number(depth) - 1)) * 18 + 'px'
@@ -380,6 +446,14 @@ export default {
 .sfp-post {
   padding: var(--space-4);
   border-left: 3px solid var(--sfp-accent);
+}
+
+.sfp-moderation {
+  margin: var(--space-2) 0;
+}
+
+.sfp-reply-item__moderation {
+  margin-top: var(--space-1);
 }
 
 .sfp-post__head {

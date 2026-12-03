@@ -1,6 +1,9 @@
 <template>
   <q-page class="post-page">
     <div class="post-shell">
+      <div class="post-reading-progress" aria-hidden="true">
+        <span :style="{ width: readingProgress + '%' }"></span>
+      </div>
       <div class="post-error" v-if="error !== null">
         <q-card flat bordered class="post-state-card">
           <q-icon name="error_outline" size="2.2em" color="orange" aria-hidden="true" />
@@ -132,6 +135,7 @@
                 <div class="post-hero__actions">
                   <vote
                     v-if="loggedInUser"
+                    quick-vote
                     :author="author"
                     :permlink="permlink"
                     :votes="post.active_votes || []"
@@ -151,12 +155,32 @@
                   />
                   <q-btn class="post-action-btn" v-if="loggedInUser" flat dense no-caps icon="comment" label="Reply" @click="showReply = true" />
                   <q-btn class="post-action-btn" flat dense no-caps icon="share" label="Share" @click="showShareDialog = true" />
+                  <bookmark-button class="post-action-btn" :post="post" label />
                   <reblog class="post-action-btn" v-if="loggedInUser" label="Reblog this post" :author="author" :permlink="permlink" :reblogged="alreadyReblogged" />
                 </div>
               </header>
 
+              <nav v-if="headings.length > 1" class="post-toc" aria-label="Post contents">
+                <details open>
+                  <summary>
+                    Contents
+                    <span class="post-toc__count">{{ headings.length }}</span>
+                  </summary>
+                  <ol class="post-toc__list">
+                    <li
+                      v-for="item in headings"
+                      :key="item.id"
+                      class="post-toc__item"
+                      :class="'post-toc__item--h' + item.level"
+                    >
+                      <a :href="'#' + item.id" @click.prevent="jumpToHeading(item.id)">{{ item.text }}</a>
+                    </li>
+                  </ol>
+                </details>
+              </nav>
+
               <div class="post-body-section">
-                <render v-if="displayBody" :input="displayBody" class="postbody" preload />
+                <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" />
                 <VaultLockedSection
                   v-if="vaultMetadata"
                   :metadata="vaultMetadata"
@@ -192,6 +216,75 @@
                 </span>
               </footer>
             </q-card>
+
+            <section class="post-after home-card" aria-labelledby="post-after-title">
+              <div class="post-after__head">
+                <div>
+                  <div class="home-eyebrow">Before you go</div>
+                  <h2 id="post-after-title" class="home-panel__title">Keep reading, keep in touch</h2>
+                </div>
+                <bookmark-button :post="post" label />
+              </div>
+
+              <div class="post-after__author">
+                <q-avatar size="44px" class="post-after__avatar">
+                  <q-img :src="GetHiveAvatarUrl(author)" :alt="'Avatar of @' + author" />
+                </q-avatar>
+                <div class="post-after__author-text">
+                  <router-link :to="linkAccount(author)" class="post-after__author-name">@{{ author }}</router-link>
+                  <span class="post-after__author-meta">{{ reputation }} reputation · {{ readingTime }} min read</span>
+                </div>
+                <follow-button :username="author" />
+              </div>
+
+              <div class="post-after__actions">
+                <q-btn
+                  v-if="loggedInUser"
+                  outline
+                  no-caps
+                  color="primary"
+                  icon="edit"
+                  label="Write a reply"
+                  @click="inlineComposerOpen = !inlineComposerOpen"
+                />
+                <q-btn
+                  v-else
+                  outline
+                  no-caps
+                  color="primary"
+                  icon="login"
+                  label="Sign in to reply"
+                  @click="openLogin"
+                />
+                <q-btn flat no-caps icon="forum" :label="commentCount + ' comments'" @click="scrollToComments" />
+                <div class="post-after__tip">
+                  <tip-button :account="author" :permlink="permlink" />
+                </div>
+              </div>
+
+              <div v-if="inlineComposerOpen" class="post-after__composer">
+                <comment-form
+                  heading="Join the conversation"
+                  :context="'Replying to @' + author"
+                  submit-label="Reply"
+                  :parent-author="author"
+                  :parent-permlink="permlink"
+                  @cancel="inlineComposerOpen = false"
+                  @posted="onCommentPosted"
+                />
+              </div>
+
+              <div v-if="moreFromAuthor.length" class="post-after__more">
+                <h3 class="post-after__more-title">More from @{{ author }}</h3>
+                <ul class="post-after__more-list">
+                  <li v-for="item in moreFromAuthor" :key="item.permlink">
+                    <router-link :to="'/@' + item.author + '/' + item.permlink">
+                      {{ item.title || item.permlink }}
+                    </router-link>
+                  </li>
+                </ul>
+              </div>
+            </section>
           </article>
 
         <aside class="post-sidebar" aria-label="Post information">
@@ -213,6 +306,7 @@
                 </div>
                 <p v-if="authorAbout" class="post-author-card__about">{{ authorAbout }}</p>
                 <q-btn outline no-caps color="primary" icon="person" label="Open profile" :to="linkAccount(author)" class="post-side-card__action" />
+                <follow-button :username="author" block class="post-author-card__follow" />
               </div>
             </q-card>
 
@@ -305,7 +399,7 @@
           </div>
         </aside>
 
-        <comments class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
+        <comments ref="comments" class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
 
         <section v-if="similarPosts.length" class="home-card home-panel post-similar" aria-labelledby="post-similar-title">
           <div class="home-panel__head">
@@ -352,7 +446,7 @@
       <q-card class="post-share-card">
         <q-card-section>
           <div class="post-share-card__title">Share this post</div>
-          <shareButtons v-if="post" :title="post.title" />
+          <shareButtons v-if="post" :title="shareTitle" :url="shareUrl" />
         </q-card-section>
       </q-card>
     </q-dialog>
@@ -387,6 +481,199 @@
   max-width: 1120px;
   margin: 0 auto;
   padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.post-reading-progress {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  height: 2px;
+  background: color-mix(in srgb, var(--c-text) 6%, transparent);
+  pointer-events: none;
+}
+
+.post-reading-progress span {
+  display: block;
+  height: 100%;
+  background: var(--c-link);
+  transition: width 0.08s linear;
+}
+
+.post-toc {
+  margin: 0 1.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.post-toc summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.post-toc__count {
+  padding: 0 0.35rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0;
+}
+
+.post-toc__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-toc__item a {
+  display: block;
+  padding: 0.2rem 0.35rem;
+  border-radius: var(--radius-sm);
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.post-toc__item--h3 a {
+  padding-left: 1.2rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.post-toc__item a:hover,
+.post-toc__item a:focus-visible {
+  background: color-mix(in srgb, var(--c-link) 9%, transparent);
+  color: var(--c-link-hover);
+}
+
+.post-after {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+}
+
+.post-after__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.post-after__head .home-panel__title {
+  margin: 0.15rem 0 0;
+}
+
+.post-after__author {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.post-after__avatar {
+  flex: none;
+  border: 1px solid var(--border-subtle);
+}
+
+.post-after__author-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.post-after__author-name {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.post-after__author-name:hover {
+  color: var(--c-link-hover);
+}
+
+.post-after__author-meta {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.post-after__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.post-after__tip {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.post-after__composer {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.post-after__more-title {
+  margin: 0 0 0.4rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.post-after__more-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-after__more-list a {
+  display: block;
+  padding: 0.2rem 0.35rem;
+  border-radius: var(--radius-sm);
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.post-after__more-list a:hover,
+.post-after__more-list a:focus-visible {
+  background: color-mix(in srgb, var(--c-link) 8%, transparent);
+  color: var(--c-link-hover);
+}
+
+.post-author-card__follow {
+  margin-top: var(--space-2);
 }
 
 .post-moderation {
@@ -1069,8 +1356,8 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "article"
-      "sidebar"
       "comments"
+      "sidebar"
       "similar";
   }
 
@@ -1111,6 +1398,19 @@
 
   .post-hero {
     padding: 1rem 0.9rem 0.8rem;
+  }
+
+  .post-toc {
+    margin-left: 0.9rem;
+    margin-right: 0.9rem;
+  }
+
+  .post-after {
+    padding: var(--space-3);
+  }
+
+  .post-after__head {
+    align-items: stretch;
   }
 
   .post-body-section {
@@ -1187,11 +1487,13 @@ const shareButtons = defineAsyncComponent(() => import('components/shareButtons.
 const votesDialog = defineAsyncComponent(() => import('components/votesDialog.vue'))
 const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
 import tipButton from 'components/tipButton.vue'
+import BookmarkButton from 'components/BookmarkButton.vue'
+import FollowButton from 'components/FollowButton.vue'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
 import reblog from 'components/reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
 import { AI_TOOL_LABELS, readCrossPostMetadata } from 'src/services/publish'
-import { fetchAccount, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchAccountPosts, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
 import { setPageMeta, stripHtml as stripHtmlForMeta, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { isValidTag } from 'src/utils/hiveTag'
@@ -1212,6 +1514,8 @@ export default {
     vote,
     jsonViewer,
     tipButton,
+    BookmarkButton,
+    FollowButton,
     CommentForm,
     shareButtons,
     reblog,
@@ -1234,6 +1538,11 @@ export default {
       error: null,
       nowMs: Date.now(),
       countdownTimer: null,
+      headings: [],
+      readingProgress: 0,
+      scrollFrame: 0,
+      inlineComposerOpen: false,
+      moreFromAuthor: [],
       vaultMetadata: null,
       vaultPlan: null,
       vaultPlanError: '',
@@ -1394,6 +1703,13 @@ export default {
       const value = postPayoutValue(this.post)
       return value > 0 ? value.toFixed(3) + ' HBD' : ''
     },
+    shareUrl () {
+      if (!this.author || !this.permlink) return ''
+      return BASE_URL + '/@' + this.author + '/' + this.permlink
+    },
+    shareTitle () {
+      return stripHtml((this.post && this.post.title) || '')
+    },
     maxPayoutCapped () {
       if (!this.post || typeof this.post.max_accepted_payout !== 'string') return false
       const max = parseFloat(this.post.max_accepted_payout)
@@ -1487,6 +1803,7 @@ export default {
         this.$hiveStore.getCommunityInfo(category)
       }
       this.loadSimilarPosts()
+      this.loadMoreFromAuthor()
     },
     loadSimilarPosts () {
       this.similarPosts = []
@@ -1500,6 +1817,47 @@ export default {
           }
         })
         .catch(() => {})
+    },
+    loadMoreFromAuthor () {
+      this.moreFromAuthor = []
+      if (!this.author || !this.permlink) return
+      fetchAccountPosts({ account: this.author, sort: 'blog', limit: 8 })
+        .then(rows => {
+          this.moreFromAuthor = (Array.isArray(rows) ? rows : [])
+            .filter(item => item && item.permlink !== this.permlink && !item.parent_author)
+            .slice(0, 3)
+        })
+        .catch(() => {})
+    },
+    onHeadings (headings) {
+      this.headings = Array.isArray(headings) ? headings : []
+    },
+    jumpToHeading (id) {
+      if (!id) return
+      const target = document.getElementById(id)
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      this.$router.replace({ hash: '#' + id }).catch(() => {})
+    },
+    onScroll () {
+      if (this.scrollFrame) return
+      this.scrollFrame = requestAnimationFrame(() => {
+        this.scrollFrame = 0
+        this.updateReadingProgress()
+      })
+    },
+    updateReadingProgress () {
+      const article = this.$el?.querySelector?.('.post-article-card')
+      if (!article) {
+        this.readingProgress = 0
+        return
+      }
+      const rect = article.getBoundingClientRect()
+      const articleTop = rect.top + window.scrollY
+      const articleHeight = rect.height
+      const viewport = window.innerHeight || document.documentElement.clientHeight
+      const range = Math.max(articleHeight - viewport * 0.25, 1)
+      const progress = ((window.scrollY - articleTop + viewport * 0.25) / range) * 100
+      this.readingProgress = Math.min(100, Math.max(0, Math.round(progress)))
     },
     createdLabel (created) {
       return created ? moment.utc(created).format('D MMM YYYY') : 'Hive'
@@ -1863,13 +2221,23 @@ export default {
     GetHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     stripHtml,
     scrollToComments () {
-      document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      // The discussion is lazy by design, so clicking the count has to do the
+      // thing the label promises: start the read and then bring it into view.
+      // The hash keeps the location shareable and makes the intent explicit.
+      this.$refs.comments?.start?.()
+      if (this.$route.hash !== '#comments') {
+        this.$router.replace({ hash: '#comments' }).catch(() => {})
+      }
+      this.$nextTick(() => {
+        document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
     },
     refreshPost () {
       this.getPost(this.author, this.permlink)
     },
     onCommentPosted () {
       this.showReply = false
+      this.inlineComposerOpen = false
       this.commentRefreshToken += 1
       if (this.post) this.post.children = (Number(this.post.children) || 0) + 1
     },
@@ -1900,6 +2268,14 @@ export default {
       this.post = null
       this.error = null
       this.rebloggers = []
+      this.headings = []
+      this.readingProgress = 0
+      this.inlineComposerOpen = false
+      this.moreFromAuthor = []
+      if (this.scrollFrame) {
+        cancelAnimationFrame(this.scrollFrame)
+        this.scrollFrame = 0
+      }
       this.author = this.$route.params.author
       this.permlink = this.$route.params.permlink
       const token = ++this.postToken
@@ -1914,12 +2290,16 @@ export default {
   },
   mounted () {
     this.init()
+    window.addEventListener('scroll', this.onScroll, { passive: true })
+    this.$nextTick(this.onScroll)
   },
   beforeUnmount () {
     if (this.post && this.vaultStoreRef) {
       this.vaultStoreRef.lockPost(this.blogAccountName, this.post.permlink)
     }
     this.stopCountdownTimer()
+    window.removeEventListener('scroll', this.onScroll)
+    if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame)
   }
 }
 </script>

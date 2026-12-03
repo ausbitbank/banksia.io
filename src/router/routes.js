@@ -95,6 +95,7 @@ const routes = [
       // /browse and /created render the same "new posts" page. Keep the old
       // URL working but make /created the single canonical surface.
       { path: 'browse', name: 'browse', redirect: to => ({ name: 'created', query: to.query, hash: to.hash }) },
+      { path: 'saved', name: 'saved', component: () => import('pages/saved.vue') },
       { path: 'search/:type(accounts|posts|tags|communities|blocks|transactions|proposals|witnesses)?/:term?', name: 'search', component: () => import('pages/search.vue') },      { path: 'browse/:sortMethod/:tag?', name: 'browse-sorted', component: () => import('pages/browse.vue'), beforeEnter: redirectDiscontinuedSort },
       { path: 'trending/:tag?', name: 'trending', component: () => import('pages/browse.vue'), props: { defaultSort: 'trending' } },
       { path: 'created/:tag?', name: 'created', component: () => import('pages/browse.vue'), props: { defaultSort: 'created' } },

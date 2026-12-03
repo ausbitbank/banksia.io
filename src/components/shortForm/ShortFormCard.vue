@@ -57,6 +57,7 @@
         <span>{{ payout }}</span>
       </span>
       <span class="sfc-spacer" />
+      <bookmark-button :post="post" />
       <q-btn flat dense no-caps size="sm" icon="open_in_new" label="Open" data-post-nav @click="$emit('open', post)" />
     </footer>
   </article>
@@ -69,6 +70,7 @@ import { shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
 import Vote from 'components/vote.vue'
 import Reblog from 'components/reblog.vue'
+import BookmarkButton from 'components/BookmarkButton.vue'
 import { defineAsyncComponent } from 'vue'
 import moderation from 'src/mixins/moderation'
 
@@ -81,6 +83,7 @@ export default {
     ShortFormMedia,
     Vote,
     Reblog,
+    BookmarkButton,
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue'))
   },
   props: {
