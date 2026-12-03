@@ -602,7 +602,7 @@ test('community moderation context explains muted posts, roles and rules', async
     }
   })
 
-  await page.goto('/c/hive-1')
+  await page.goto('/c/hive-1?tab=insights')
   await waitForApp(page)
   const context = page.locator('#moderation-context')
   await expect(context.getByRole('heading', { name: 'Community moderation context' })).toBeVisible({ timeout: 20000 })
