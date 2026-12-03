@@ -74,6 +74,13 @@
 
     <div v-else class="market-layout">
       <div class="market-main">
+        <div class="market-chart-grid">
+          <market-price-chart :trades="trades" :stats="stats" :loading="loading" />
+          <market-pulse :trades="trades" :book="book" :stats="stats" />
+        </div>
+
+        <market-depth-chart :book="book" :stats="stats" :loading="loading" @select="onBookSelect" />
+
         <div class="market-data-grid">
           <market-order-book
             :asks="book.asks"
@@ -164,10 +171,13 @@
 <script>
 import moment from 'src/utils/time'
 import VueTimers from 'src/mixins/timers.js'
+import MarketDepthChart from 'components/market/MarketDepthChart.vue'
 import MarketInventory from 'components/market/MarketInventory.vue'
 import MarketOpenOrders from 'components/market/MarketOpenOrders.vue'
 import MarketOrderBook from 'components/market/MarketOrderBook.vue'
 import MarketPriceAlert from 'components/market/MarketPriceAlert.vue'
+import MarketPriceChart from 'components/market/MarketPriceChart.vue'
+import MarketPulse from 'components/market/MarketPulse.vue'
 import MarketTradePanel from 'components/market/MarketTradePanel.vue'
 import MarketTrades from 'components/market/MarketTrades.vue'
 import { getHivePrices } from 'src/services/prices'
@@ -194,8 +204,11 @@ const EMPTY_BOOK = { asks: [], bids: [] }
 export default {
   name: 'internalMarket',
   components: {
+    MarketDepthChart,
     MarketInventory,
     MarketOpenOrders,
+    MarketPriceChart,
+    MarketPulse,
     MarketOrderBook,
     MarketPriceAlert,
     MarketTradePanel,
@@ -219,11 +232,15 @@ export default {
       lastUpdated: null,
       cancellingId: null,
       cancellingAll: false,
-      stackMode: false
+      stackMode: false,
+      refreshingAccount: false,
+      fastConfirmUntil: 0
     }
   },
   timers: {
-    refreshMarket: { time: 15000, autostart: true, repeat: true, immediate: true }
+    refreshMarket: { time: 10000, autostart: true, repeat: true, immediate: true },
+    refreshBalances: { time: 5000, autostart: true, repeat: true },
+    confirmBalances: { time: 1500, autostart: true, repeat: true }
   },
   computed: {
     loggedInUser () {
@@ -295,8 +312,8 @@ export default {
 
       const calls = [
         this.$hive.api.getTickerAsync(),
-        this.$hive.api.getOrderBookAsync(200),
-        this.$hive.api.getRecentTradesAsync(100),
+        this.$hive.api.getOrderBookAsync(500),
+        this.$hive.api.getRecentTradesAsync(1000),
         getHivePrices(),
         this.$hive.api.getCurrentMedianHistoryPriceAsync()
       ]
@@ -341,9 +358,23 @@ export default {
       await this.loadMarketData({ quiet: true })
     },
     async refreshAccount () {
+      if (!this.loggedInUser || this.refreshingAccount) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      this.refreshingAccount = true
+      try {
+        await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
+        await this.loadOpenOrders()
+      } finally {
+        this.refreshingAccount = false
+      }
+    },
+    async refreshBalances () {
       if (!this.loggedInUser) return
-      await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
-      await this.loadOpenOrders()
+      await this.refreshAccount()
+    },
+    async confirmBalances () {
+      if (!this.loggedInUser || Date.now() > this.fastConfirmUntil) return
+      await this.refreshAccount()
     },
     async loadOpenOrders () {
       if (!this.loggedInUser) {
@@ -426,6 +457,8 @@ export default {
       cancels.forEach(id => this.$hiveStore.addToQueue(buildCancelOrder(this.loggedInUser, id)))
       queued.forEach(op => this.$hiveStore.addToQueue(op))
 
+      this.fastConfirmUntil = Date.now() + 30000
+      setTimeout(() => { this.refreshAccount() }, 1200)
       if (payload.kind === 'single') this.$refs.tradePanel?.resetAmount()
       const noun = queued.length === 1 ? 'order' : 'orders'
       const prefix = cancels.length ? cancels.length + ' cancel' + (cancels.length === 1 ? '' : 's') + ' and ' : ''
@@ -585,6 +618,14 @@ export default {
 .market-main {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.market-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  align-items: stretch;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -767,7 +808,15 @@ export default {
 }
 
 @media (max-width: 799px) {
-  .market-data-grid {
+  .market-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  align-items: stretch;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.market-data-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

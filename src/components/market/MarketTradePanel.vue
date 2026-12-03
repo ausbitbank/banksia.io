@@ -91,6 +91,17 @@
         @submit="$emit('submit', $event)"
       />
 
+      <market-grid-builder
+        v-else-if="intent === 'advanced' && advancedTab === 'grid'"
+        :stats="stats"
+        :book="book"
+        :account="account"
+        :open-orders="openOrders"
+        :trades="trades"
+        :logged-in="loggedIn"
+        @submit="$emit('submit', $event)"
+      />
+
       <market-both-sides
         v-else-if="intent === 'advanced' && advancedTab === 'both'"
         :stats="stats"
@@ -355,6 +366,7 @@ import { defineAsyncComponent } from 'vue'
 // user acts. Keeping them out of the route chunk keeps /market inside its
 // performance budget.
 const MarketBothSides = defineAsyncComponent(() => import('components/market/MarketBothSides.vue'))
+const MarketGridBuilder = defineAsyncComponent(() => import('components/market/MarketGridBuilder.vue'))
 const MarketLadderBuilder = defineAsyncComponent(() => import('components/market/MarketLadderBuilder.vue'))
 const MarketOrderBasket = defineAsyncComponent(() => import('components/market/MarketOrderBasket.vue'))
 const MarketOrderReceipt = defineAsyncComponent(() => import('components/market/MarketOrderReceipt.vue'))
@@ -366,6 +378,7 @@ export default {
   name: 'MarketTradePanel',
   components: {
     MarketBothSides,
+    MarketGridBuilder,
     MarketLadderBuilder,
     MarketOrderBasket,
     MarketOrderReceipt,
@@ -411,6 +424,7 @@ export default {
         { value: 'single', label: 'Single order' },
         { value: 'ladder', label: 'Ladder' },
         { value: 'basket', label: 'Basket' },
+        { value: 'grid', label: 'Grid' },
         { value: 'both', label: 'Both sides' }
       ]
     }
@@ -601,7 +615,7 @@ export default {
       if (this.intent === 'good') {
         return 'Leaves a limit order on the book at your price and expires when the timer ends.'
       }
-      return 'Build a single order, a stepped ladder, a click-to-stack basket, or a two-sided quote.'
+      return 'Build a single order, a stepped ladder, a click-to-stack basket, a grid, or a two-sided quote.'
     },
     stackMode () {
       return this.intent === 'advanced' && (this.advancedTab === 'ladder' || this.advancedTab === 'basket')

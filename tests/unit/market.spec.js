@@ -653,3 +653,134 @@ describe('ticket validation and expiry', () => {
     expect(alertCrossed(null, 0.31)).toBe(false)
   })
 })
+
+// --- Charting and strategy -------------------------------------------------
+
+import {
+  emaSeries,
+  gridPlan,
+  marketPulse,
+  rsiSeries,
+  simulateGrid,
+  tradeCandles
+} from '../../src/services/market'
+
+describe('chart aggregation', () => {
+  it('aggregates trades into OHLC candles with volume', () => {
+    const trades = [
+      { date: '2026-12-03T10:00:10', price: 0.30, hive: 100, hbd: 30, side: 'buy' },
+      { date: '2026-12-03T10:01:20', price: 0.31, hive: 50, hbd: 15.5, side: 'buy' },
+      { date: '2026-12-03T10:02:30', price: 0.29, hive: 20, hbd: 5.8, side: 'sell' }
+    ]
+    const candles = tradeCandles(trades, { rangeMs: 60 * 60 * 1000, bucketMs: 60 * 1000, now: Date.parse('2026-12-03T10:10:00Z') })
+    expect(candles).toHaveLength(3)
+    expect(candles[0]).toMatchObject({ open: 0.30, high: 0.30, low: 0.30, close: 0.30, hive: 100 })
+    expect(candles[1]).toMatchObject({ open: 0.31, high: 0.31, low: 0.31, close: 0.31 })
+    expect(candles[2]).toMatchObject({ open: 0.29, high: 0.29, low: 0.29, close: 0.29 })
+    expect(candles.reduce((sum, candle) => sum + candle.hive, 0)).toBe(170)
+  })
+
+  it('merges trades in the same bucket and ignores malformed rows', () => {
+    const trades = [
+      { date: '2026-12-03T10:00:10', price: 0.30, hive: 10, hbd: 3 },
+      { date: '2026-12-03T10:00:40', price: 0.32, hive: 10, hbd: 3.2 },
+      { date: '2026-12-03T10:01:10', price: 0.28, hive: 10, hbd: 2.8 },
+      { date: 'bad', price: 1, hive: 1, hbd: 1 }
+    ]
+    const candles = tradeCandles(trades, { rangeMs: 60 * 60 * 1000, bucketMs: 60 * 1000, now: Date.parse('2026-12-03T10:10:00Z') })
+    expect(candles).toHaveLength(2)
+    expect(candles[0]).toMatchObject({ open: 0.30, high: 0.32, low: 0.30, close: 0.32 })
+    expect(candles[1].close).toBe(0.28)
+  })
+
+  it('computes EMA and RSI series', () => {
+    expect(emaSeries([1, 2, 3], 3)).toHaveLength(3)
+    expect(emaSeries([1, 2, 3], 3)[2]).toBeGreaterThan(2)
+    const rsi = rsiSeries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 14)
+    expect(rsi[0]).toBeNull()
+    expect(rsi[rsi.length - 1]).toBeGreaterThan(90)
+  })
+
+  it('describes buy/sell flow and book imbalance', () => {
+    const pulse = marketPulse({
+      trades: [
+        { date: '2026-12-03T10:00:00', price: 0.30, hive: 100, hbd: 30, side: 'buy' },
+        { date: '2026-12-03T10:05:00', price: 0.305, hive: 50, hbd: 15.25, side: 'buy' },
+        { date: '2026-12-03T10:10:00', price: 0.295, hive: 50, hbd: 14.75, side: 'sell' }
+      ],
+      book: {
+        bids: [{ price: 0.298, hive: 300 }, { price: 0.29, hive: 100 }],
+        asks: [{ price: 0.302, hive: 100 }]
+      },
+      stats: { mid: 0.3, spreadPercent: 0.5 }
+    })
+    expect(pulse.vwap).toBeCloseTo(60 / 200, 8)
+    expect(pulse.flow).toBeCloseTo(0.5, 8)
+    expect(pulse.imbalance).toBeCloseTo(0.5, 8)
+    expect(['bullish', 'neutral', 'bearish']).toContain(pulse.bias)
+  })
+})
+
+describe('grid strategy', () => {
+  it('builds an arithmetic grid around the mid and reports capital', () => {
+    const plan = gridPlan({
+      mid: 0.30,
+      lower: 0.28,
+      upper: 0.32,
+      levels: 5,
+      sizeHive: 100
+    })
+    expect(plan.buys.map(level => level.price)).toEqual([0.28, 0.29])
+    expect(plan.sells.map(level => level.price)).toEqual([0.31, 0.32])
+    expect(plan.requiredHbd).toBe(57)
+    expect(plan.requiredHive).toBe(200)
+    expect(plan.gap).toBeCloseTo(0.01, 8)
+    expect(plan.profitPerCycle).toBeCloseTo(1, 8)
+    expect(plan.profitPercent).toBeCloseTo(3.333, 2)
+  })
+
+  it('can build one-sided grids', () => {
+    const buysOnly = gridPlan({ mid: 0.30, lower: 0.28, upper: 0.32, levels: 5, sizeHive: 100, sides: 'buy' })
+    expect(buysOnly.buys).toHaveLength(2)
+    expect(buysOnly.sells).toHaveLength(0)
+    expect(buysOnly.requiredHive).toBe(0)
+    const sellsOnly = gridPlan({ mid: 0.30, lower: 0.28, upper: 0.32, levels: 5, sizeHive: 100, sides: 'sell' })
+    expect(sellsOnly.buys).toHaveLength(0)
+    expect(sellsOnly.sells).toHaveLength(2)
+    expect(sellsOnly.requiredHbd).toBe(0)
+  })
+
+  it('supports geometric spacing and skew', () => {
+    const plan = gridPlan({
+      mid: 0.30,
+      lower: 0.28,
+      upper: 0.32,
+      levels: 5,
+      sizeHive: 100,
+      spacing: 'geometric',
+      skew: 0.1
+    })
+    expect(plan.levels).toHaveLength(5)
+    expect(plan.gap).toBeGreaterThan(0)
+    expect(plan.buys[0].hive).toBe(110)
+    expect(plan.sells[0].hive).toBe(90)
+    expect(gridPlan({ mid: 0, lower: 1, upper: 2, sizeHive: 1 })).toBeNull()
+  })
+
+  it('simulates crossings without shorting', () => {
+    const plan = gridPlan({ mid: 0.30, lower: 0.28, upper: 0.32, levels: 5, sizeHive: 100 })
+    const simulation = simulateGrid({
+      plan,
+      trades: [
+        { date: '2026-12-03T10:00:00', price: 0.30, hive: 10, hbd: 3 },
+        { date: '2026-12-03T10:01:00', price: 0.29, hive: 10, hbd: 2.9 },
+        { date: '2026-12-03T10:02:00', price: 0.31, hive: 10, hbd: 3.1 }
+      ]
+    })
+    expect(simulation.buys).toBe(1)
+    expect(simulation.sells).toBe(1)
+    expect(simulation.cycles).toBe(1)
+    expect(simulation.cashHbd).toBe(2)
+    expect(simulation.inventoryHive).toBe(0)
+  })
+})

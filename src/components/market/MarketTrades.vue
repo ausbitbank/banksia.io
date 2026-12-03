@@ -29,7 +29,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(trade, index) in visibleTrades" :key="trade.date + '-' + trade.taker + '-' + index">
+          <tr v-for="(trade, index) in visibleTrades" :key="tradeKey(trade) + '-' + index" :class="{ 'is-new': newKeys[tradeKey(trade)] }">
             <td>
               <span class="sr-only">{{ trade.side === 'buy' ? 'Buy' : 'Sell' }} </span>
               <q-icon
@@ -72,13 +72,43 @@ export default {
     limit: { type: Number, default: 12 },
     headingId: { type: String, default: 'recent-trades-title' }
   },
+  data () {
+    return {
+      newKeys: {},
+      previousKeys: null,
+      flashTimer: null
+    }
+  },
   computed: {
     visibleTrades () {
       return this.trades.slice(0, this.limit)
     }
   },
+  watch: {
+    trades () { this.markNewTrades() }
+  },
+  beforeUnmount () {
+    if (this.flashTimer) clearTimeout(this.flashTimer)
+  },
   methods: {
     formatAmount,
+    tradeKey (trade) {
+      return trade.date + '|' + trade.taker + '|' + trade.price + '|' + trade.hive
+    },
+    markNewTrades () {
+      const keys = new Set(this.visibleTrades.map(trade => this.tradeKey(trade)))
+      if (!this.previousKeys) {
+        this.previousKeys = keys
+        return
+      }
+      const next = {}
+      for (const key of keys) if (!this.previousKeys.has(key)) next[key] = true
+      this.previousKeys = keys
+      if (!Object.keys(next).length) return
+      this.newKeys = { ...this.newKeys, ...next }
+      if (this.flashTimer) clearTimeout(this.flashTimer)
+      this.flashTimer = setTimeout(() => { this.newKeys = {} }, 1200)
+    },
     formatPrice,
     accountLink (account) {
       return '/@' + encodeURIComponent(account || '')
@@ -181,5 +211,20 @@ export default {
 .market-trades__taker:hover {
   color: var(--c-link);
   text-decoration: underline;
+}
+
+.market-trades__table tbody tr.is-new {
+  animation: tapeRowFlash 1.2s ease-out;
+}
+
+@keyframes tapeRowFlash {
+  0% { background: color-mix(in srgb, var(--c-positive) 16%, transparent); }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-trades__table tbody tr.is-new {
+    animation: none;
+  }
 }
 </style>

@@ -243,3 +243,4 @@ service.
 | [W177-entitlements-analytics](W177-entitlements-analytics.md) | Entitlement shadow read, domain cutover modes and the log-driven analytics plan |
 | [W178-launch-ux](W178-launch-ux.md) | Newcomer guide, settings/wallet hubs, natural URLs, broken-link and plain-English launch pass |
 | [W179-market-trading-revamp](W179-market-trading-revamp.md) | Intent-based trading ticket, depth-aware instant fills, price ladder, ladders, basket, two-sided quotes, inventory and alerts |
+| [W180-market-charts-strategy](W180-market-charts-strategy.md) | Price and depth charts, live row activity, faster confirmation, market pulse and grid strategy workbench |
