@@ -74,6 +74,7 @@ function defaultLogger (level = 'info') {
 export function createAnalyticsService ({
   db,
   config,
+  operatorAuth = null,
   now = () => Date.now(),
   logger = defaultLogger(config && config.logLevel),
   readLines = readNewLines,
@@ -291,6 +292,40 @@ export function createAnalyticsService ({
     }
   }
 
+  function operatorChallenge ({ account } = {}) {
+    if (!operatorAuth) {
+      throw new AnalyticsServiceError(503, 'operator_unavailable', 'Operator access is not configured.')
+    }
+    try {
+      return operatorAuth.challenge({ account })
+    } catch (error) {
+      throw new AnalyticsServiceError(
+        error.status || 403,
+        error.code || 'operator_forbidden',
+        error.message || 'The operator challenge could not be issued.'
+      )
+    }
+  }
+
+  async function verifyOperator ({ account, challenge, signature } = {}) {
+    if (!operatorAuth) {
+      throw new AnalyticsServiceError(503, 'operator_unavailable', 'Operator access is not configured.')
+    }
+    try {
+      return await operatorAuth.verify({ account, challenge, signature })
+    } catch (error) {
+      throw new AnalyticsServiceError(
+        error.status || 403,
+        error.code || 'signature_invalid',
+        error.message || 'The operator signature could not be verified.'
+      )
+    }
+  }
+
+  function operatorSession (token) {
+    return operatorAuth ? operatorAuth.session(token) : null
+  }
+
   async function operator ({ days } = {}) {
     const span = Math.max(1, Math.min(
       Number(config.maxDays) || 90,
@@ -329,6 +364,9 @@ export function createAnalyticsService ({
     collect,
     status,
     summary,
+    operatorChallenge,
+    verifyOperator,
+    operatorSession,
     operator,
     tick
   }

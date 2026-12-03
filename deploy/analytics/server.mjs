@@ -20,7 +20,9 @@ import { timingSafeEqual } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { createConfig } from './config.mjs'
 import { openAnalyticsDb } from './db.mjs'
+import { createOperatorAuth } from './operatorAuth.mjs'
 import { createAnalyticsService, AnalyticsServiceError } from './service.mjs'
+import { createHiveClient } from '../custom-domains/hive.mjs'
 
 const RATE_LIMIT = { windowMs: 60_000, max: 120 }
 
@@ -95,11 +97,15 @@ function safeEqual (actual, expected) {
   return timingSafeEqual(a, b)
 }
 
-function isAdmin (req, token) {
-  if (!token) return false
+function bearerToken (req) {
   const header = String(req.headers.authorization || '')
   const match = header.match(/^Bearer\s+(.+)$/i)
-  return Boolean(match) && safeEqual(match[1], token)
+  return match ? match[1] : ''
+}
+
+function isAdmin (req, token) {
+  if (!token) return false
+  return safeEqual(bearerToken(req), token)
 }
 
 export function createApiServer ({ config, service, logger }) {
@@ -157,12 +163,46 @@ export function createApiServer ({ config, service, logger }) {
         return
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/analytics/operator/challenge') {
+        if (!allow(clientIp(req))) {
+          throw new AnalyticsServiceError(429, 'rate_limited', 'Too many requests. Try again shortly.')
+        }
+        const result = service.operatorChallenge({
+          account: url.searchParams.get('account') || ''
+        })
+        sendJson(res, 200, { ok: true, ...result })
+        return
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/analytics/operator') {
-        if (!isAdmin(req, config.adminToken)) {
-          throw new AnalyticsServiceError(403, 'forbidden', 'Admin token required.')
+        const token = bearerToken(req)
+        const admin = isAdmin(req, config.adminToken)
+        const session = admin ? null : service.operatorSession(token)
+        if (!admin && !session) {
+          throw new AnalyticsServiceError(403, 'forbidden', 'An operator signature or admin token is required.')
         }
         const result = await service.operator({ days: url.searchParams.get('days') || '' })
-        sendJson(res, 200, { ok: true, operator: result })
+        sendJson(res, 200, { ok: true, operator: result, session })
+        return
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/analytics/operator') {
+        if (!allow(clientIp(req))) {
+          throw new AnalyticsServiceError(429, 'rate_limited', 'Too many requests. Try again shortly.')
+        }
+        if (isAdmin(req, config.adminToken)) {
+          const result = await service.operator({ days: url.searchParams.get('days') || '' })
+          sendJson(res, 200, { ok: true, operator: result, session: null })
+          return
+        }
+        const body = await readJson(req, 8 * 1024)
+        const session = await service.verifyOperator({
+          account: body.account,
+          challenge: body.challenge,
+          signature: body.signature
+        })
+        const result = await service.operator({ days: body.days || '' })
+        sendJson(res, 200, { ok: true, operator: result, session })
         return
       }
 
@@ -210,7 +250,14 @@ async function main () {
   }
 
   const db = openAnalyticsDb(config.dataFile)
-  const service = createAnalyticsService({ db, config, logger })
+  const hive = createHiveClient({ rpcs: config.hiveRpcs, timeoutMs: config.hiveTimeoutMs })
+  const operatorAuth = createOperatorAuth({
+    hive,
+    accounts: config.operatorAccounts,
+    challengeTtlMs: config.operatorChallengeTtlMs,
+    sessionTtlMs: config.operatorSessionTtlMs
+  })
+  const service = createAnalyticsService({ db, config, operatorAuth, logger })
   const api = createApiServer({ config, service, logger })
 
   await new Promise((resolve, reject) => {

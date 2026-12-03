@@ -99,15 +99,30 @@ were removed until the product is published and the data has time to collect.
 
 ## Operator summary
 
-`GET /api/analytics/operator?days=30` with the admin bearer token:
+Two authorisation paths share the same query:
+
+- **Browser posting-key challenge.** `GET /api/analytics/operator/challenge?account=…`
+  issues a five-minute text challenge, but only for accounts in
+  `ANALYTICS_OPERATOR_ACCOUNTS` (default `ausbitbank,banksia-io`). The client
+  signs it with the account's normal posting-key signer (Keychain, SmartLock or
+  HiveAuth) and posts `{ account, challenge, signature, days }` to
+  `POST /api/analytics/operator`. The server verifies the recovered key against
+  the on-chain posting authority and returns a 30-minute in-memory session
+  token. `/analytics` shows the operator panel only for allowlisted accounts and
+  uses the session for range changes.
+- **Admin token.** `GET /api/analytics/operator?days=30` with
+  `Authorization: Bearer $ANALYTICS_ADMIN_TOKEN` remains available for CLI and
+  local reports.
+
+The summary contains:
 
 - client views, visitors, sessions and signed-in views
 - server/edge request baseline
 - top routes, event types and content owners
 - countries, devices and a combined daily series
 
-This is deliberately not a public SPA route. Use the admin token from a private
-terminal, a local report, or a host behind Cloudflare Access.
+It is aggregate app usage only; no account identity or event-level visitor data
+is exposed.
 
 ## HTTP API
 
@@ -117,7 +132,9 @@ terminal, a local report, or a host behind Cloudflare Access.
 | `GET` | `/api/analytics/config` | none | Plan, price, consent mode, batch limits |
 | `GET` | `/api/analytics/status?account=` | none | Whether the account is entitled |
 | `GET` | `/api/analytics/summary?account=&days=` | entitlement | Creator dashboard |
-| `GET` | `/api/analytics/operator?days=` | bearer admin | Whole-app summary |
+| `GET` | `/api/analytics/operator/challenge?account=` | operator allowlist | Issue a signed operator challenge |
+| `POST` | `/api/analytics/operator` | posting-key signature | Verify, create a session, return the summary |
+| `GET` | `/api/analytics/operator?days=` | admin token or operator session | Whole-app summary |
 | `POST` | `/api/analytics/tick` | bearer admin | Tail the nginx logs now |
 
 `collect` accepts at most 50 events per batch and 32 KB by default. Invalid
@@ -138,6 +155,11 @@ events are dropped individually.
 | `ANALYTICS_PLAN` | `analytics` | Entitlement kind |
 | `ANALYTICS_RETENTION_DAYS` | `90` | Raw event retention |
 | `ANALYTICS_MAX_DAYS` | `90` | Largest summary range |
+| `ANALYTICS_OPERATOR_ACCOUNTS` | `ausbitbank,banksia-io` | Browser operator allowlist |
+| `ANALYTICS_OPERATOR_CHALLENGE_TTL_MS` | `300000` | Signed challenge lifetime |
+| `ANALYTICS_OPERATOR_SESSION_TTL_MS` | `1800000` | In-memory operator session |
+| `HIVE_RPC_URLS` | public defaults | Posting-authority lookup |
+| `HIVE_RPC_TIMEOUT_MS` | `3000` | |
 | `ANALYTICS_TICK_INTERVAL_MS` | `60000` | Log tail interval |
 | `ANALYTICS_ENABLE_POLLER` | `true` | |
 | `ANALYTICS_BACKFILL` | `false` | First log run starts at EOF |

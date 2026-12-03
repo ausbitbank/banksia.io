@@ -203,9 +203,10 @@ bun build deploy/entitlements/server.mjs --target=node --outfile=/tmp/server.bun
 bun build deploy/analytics/server.mjs --target=node --outfile=/tmp/analytics.bundle.mjs
 ```
 
-The slice passes 46 entitlement, 10 shadow/client, 32 analytics (including
-consent and telemetry), 6 domain gate-sync and 6 HTTP-route tests, lint, a
-production build and the analytics/consent/domain E2E specs. A live payment smoke has not been run because the
+The slice passes 46 entitlement, 10 shadow/client, 36 analytics (including
+consent, telemetry and operator authentication), 6 domain gate-sync and 6
+HTTP-route tests, lint, a production build and the analytics/consent/domain E2E
+specs. A live payment smoke has not been run because the
 services are not deployed.
 
 ## Non-goals

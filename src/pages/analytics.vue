@@ -213,6 +213,136 @@
           with an anonymised, day-rotating hash; no cookie, account name, raw IP
           or cross-day identity is stored. You can change consent in Settings.
         </p>
+
+        <q-card v-if="isOperatorAccount" flat bordered class="analytics-card analytics-operator">
+          <q-card-section>
+            <div class="analytics-section-head">
+              <div>
+                <p class="analytics-kicker">Operator</p>
+                <h2 class="analytics-section-title">All app usage</h2>
+              </div>
+              <q-btn
+                v-if="operator"
+                flat
+                no-caps
+                icon="lock"
+                label="Lock"
+                @click="clearOperatorSession"
+              />
+            </div>
+            <p class="analytics-muted">
+              Whole-app consented events plus the nginx server baseline. Only
+              <strong>@ausbitbank</strong> and <strong>@banksia-io</strong> can
+              unlock this view.
+            </p>
+
+            <div v-if="operatorError" class="analytics-operator__error" role="alert">
+              {{ operatorError }}
+            </div>
+
+            <div v-if="!operator" class="analytics-actions">
+              <q-btn
+                unelevated
+                no-caps
+                color="primary"
+                icon="lock_open"
+                label="Unlock operator view"
+                :loading="operatorBusy"
+                @click="unlockOperator"
+              />
+            </div>
+
+            <template v-else>
+              <div class="analytics-kpis analytics-kpis--operator">
+                <article class="analytics-kpi">
+                  <span class="analytics-kpi__label">Client views</span>
+                  <strong class="analytics-kpi__value">{{ formatNumber(operator.views) }}</strong>
+                </article>
+                <article class="analytics-kpi">
+                  <span class="analytics-kpi__label">Visitors</span>
+                  <strong class="analytics-kpi__value">{{ formatNumber(operator.visitors) }}</strong>
+                </article>
+                <article class="analytics-kpi">
+                  <span class="analytics-kpi__label">Sessions</span>
+                  <strong class="analytics-kpi__value">{{ formatNumber(operator.sessions) }}</strong>
+                </article>
+                <article class="analytics-kpi">
+                  <span class="analytics-kpi__label">Server requests</span>
+                  <strong class="analytics-kpi__value">{{ formatNumber(operator.serverRequests) }}</strong>
+                </article>
+              </div>
+
+              <div class="analytics-grid">
+                <div>
+                  <h3 class="analytics-subtitle">Top routes</h3>
+                  <div v-if="operator.routes.length" class="analytics-table-wrap">
+                    <table class="analytics-table">
+                      <thead>
+                        <tr><th scope="col">Route</th><th scope="col" class="analytics-num">Views</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="row in operator.routes" :key="row.route">
+                          <td>{{ row.route }}</td>
+                          <td class="analytics-num">{{ formatNumber(row.views) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p v-else class="analytics-muted">No client routes yet.</p>
+                </div>
+                <div>
+                  <h3 class="analytics-subtitle">Top content owners</h3>
+                  <div v-if="operator.owners.length" class="analytics-table-wrap">
+                    <table class="analytics-table">
+                      <thead>
+                        <tr><th scope="col">Owner</th><th scope="col" class="analytics-num">Views</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="row in operator.owners" :key="row.owner">
+                          <td>{{ row.owner }}</td>
+                          <td class="analytics-num">{{ formatNumber(row.views) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p v-else class="analytics-muted">No content-owner views yet.</p>
+                </div>
+              </div>
+
+              <div class="analytics-grid">
+                <div>
+                  <h3 class="analytics-subtitle">Event types</h3>
+                  <ul v-if="operator.types.length" class="analytics-referrers">
+                    <li v-for="row in operator.types" :key="row.type">
+                      <span>{{ row.type }}</span>
+                      <strong>{{ formatNumber(row.events) }}</strong>
+                    </li>
+                  </ul>
+                  <p v-else class="analytics-muted">No events yet.</p>
+                </div>
+                <div>
+                  <h3 class="analytics-subtitle">Countries &amp; devices</h3>
+                  <ul v-if="operator.countries.length || operator.devices.length" class="analytics-referrers">
+                    <li v-for="row in operator.countries" :key="'c-' + row.country">
+                      <span>{{ row.country }}</span>
+                      <strong>{{ formatNumber(row.views) }}</strong>
+                    </li>
+                    <li v-for="row in operator.devices" :key="'d-' + row.device">
+                      <span>{{ row.device }}</span>
+                      <strong>{{ formatNumber(row.views) }}</strong>
+                    </li>
+                  </ul>
+                  <p v-else class="analytics-muted">No audience data yet.</p>
+                </div>
+              </div>
+
+              <p class="analytics-note">
+                Operator session ends {{ operatorExpiresLabel }}. Client views and
+                the nginx server baseline are counted separately.
+              </p>
+            </template>
+          </q-card-section>
+        </q-card>
       </template>
     </div>
   </q-page>
@@ -230,8 +360,12 @@ import {
 import {
   fetchAnalyticsStatus,
   fetchAnalyticsSummary,
-  isAnalyticsPlanRequired
+  fetchOperatorChallenge,
+  fetchOperatorSummary,
+  isAnalyticsPlanRequired,
+  unlockOperator as unlockOperatorSession
 } from 'src/services/analytics'
+import { signAuthChallenge } from 'src/services/v4vappAuth'
 
 export default {
   name: 'AnalyticsPage',
@@ -243,7 +377,12 @@ export default {
       summary: null,
       days: ANALYTICS_DEFAULT_DAYS,
       ranges: ANALYTICS_RANGES,
-      loadSeq: 0
+      loadSeq: 0,
+      operator: null,
+      operatorBusy: false,
+      operatorError: '',
+      operatorSession: '',
+      operatorExpiresAt: ''
     }
   },
   computed: {
@@ -256,6 +395,17 @@ export default {
     },
     canView () {
       return Boolean(this.loggedInUser && this.requestedAccount === this.loggedInUser)
+    },
+    isOperatorAccount () {
+      return ['ausbitbank', 'banksia-io'].includes(this.requestedAccount)
+    },
+    operatorStorageKey () {
+      return this.requestedAccount ? 'banksia.analyticsOperator.' + this.requestedAccount : ''
+    },
+    operatorExpiresLabel () {
+      if (!this.operatorExpiresAt) return ''
+      const time = Date.parse(this.operatorExpiresAt)
+      return Number.isFinite(time) ? new Date(time).toLocaleString() : ''
     },
     planUrl () {
       return '/@' + ANALYTICS_PRODUCT
@@ -313,6 +463,8 @@ export default {
       this.loading = true
       this.error = ''
       this.summary = null
+      this.operator = null
+      this.operatorError = ''
       this.status = { entitled: false, plan: 'analytics', status: 'missing' }
       if (!this.canView) {
         this.loading = false
@@ -330,6 +482,7 @@ export default {
         const summary = await fetchAnalyticsSummary({ account, days: this.days })
         if (seq !== this.loadSeq) return
         this.summary = summary
+        if (this.isOperatorAccount) this.loadOperator()
       } catch (error) {
         if (seq !== this.loadSeq) return
         if (!isAnalyticsPlanRequired(error)) {
@@ -344,6 +497,89 @@ export default {
       if (this.days === days) return
       this.days = days
       await this.load()
+    },
+    readOperatorSession () {
+      if (!this.operatorStorageKey || typeof sessionStorage === 'undefined') return null
+      try {
+        const raw = sessionStorage.getItem(this.operatorStorageKey)
+        if (!raw) return null
+        const value = JSON.parse(raw)
+        if (!value || !value.token) return null
+        const expires = Date.parse(value.expiresAt || '')
+        if (Number.isFinite(expires) && expires <= Date.now()) {
+          sessionStorage.removeItem(this.operatorStorageKey)
+          return null
+        }
+        return value
+      } catch {
+        return null
+      }
+    },
+    async loadOperator () {
+      if (!this.isOperatorAccount) return
+      const stored = this.readOperatorSession()
+      if (!stored) return
+      try {
+        const result = await fetchOperatorSummary({ days: this.days, session: stored.token })
+        this.operator = result.operator
+        this.operatorSession = stored.token
+        this.operatorExpiresAt = (result.session && result.session.expiresAt) || stored.expiresAt
+        this.operatorError = ''
+      } catch (error) {
+        this.operator = null
+        if (error && error.status === 403) {
+          this.clearOperatorSession()
+        } else {
+          this.operatorError = error && error.message ? error.message : 'The operator view could not be loaded.'
+        }
+      }
+    },
+    async unlockOperator () {
+      if (!this.isOperatorAccount || this.operatorBusy) return
+      this.operatorBusy = true
+      this.operatorError = ''
+      try {
+        const account = this.requestedAccount
+        const loginType = useHiveStore().user.loginType ||
+          (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('loginType') : '') ||
+          ''
+        if (!loginType) {
+          throw new Error('Sign in with Keychain, SmartLock or HiveAuth to unlock the operator view.')
+        }
+        const challenge = await fetchOperatorChallenge({ account })
+        const proof = await signAuthChallenge({
+          account,
+          challenge: challenge.challenge,
+          loginType
+        })
+        const result = await unlockOperatorSession({
+          account,
+          days: this.days,
+          challenge: challenge.challenge,
+          signature: proof.signature
+        })
+        this.operator = result.operator
+        this.operatorSession = result.session.token
+        this.operatorExpiresAt = result.session.expiresAt
+        if (this.operatorStorageKey && typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(this.operatorStorageKey, JSON.stringify(result.session))
+        }
+      } catch (error) {
+        this.operatorError = error && error.message ? error.message : 'The operator view could not be unlocked.'
+      } finally {
+        this.operatorBusy = false
+      }
+    },
+    clearOperatorSession () {
+      this.operator = null
+      this.operatorSession = ''
+      this.operatorExpiresAt = ''
+      this.operatorError = ''
+      if (this.operatorStorageKey && typeof sessionStorage !== 'undefined') {
+        try {
+          sessionStorage.removeItem(this.operatorStorageKey)
+        } catch {}
+      }
     },
     barHeight (views) {
       const ratio = (Number(views) || 0) / this.chartMax
@@ -484,6 +720,31 @@ export default {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-top: 16px;
+}
+
+.analytics-kpis--operator {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.analytics-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.analytics-operator {
+  margin-top: 24px;
+}
+
+.analytics-operator__error {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--c-negative);
+  border-radius: 8px;
+  background: var(--c-negative-soft);
+  color: var(--c-text);
 }
 
 .analytics-kpi {
@@ -628,8 +889,15 @@ export default {
   color: var(--c-text-subtle);
 }
 
+@media (max-width: 900px) {
+  .analytics-kpis--operator {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 760px) {
   .analytics-kpis,
+  .analytics-kpis--operator,
   .analytics-grid,
   .analytics-audience {
     grid-template-columns: 1fr;

@@ -447,8 +447,9 @@ principles that constrain it. Delivered work and its verification records live i
   modes (authoritative also syncs the entitlement gate) and an offline
   comparison CLI; the `analytics` plan is enabled at 1 HBD per 30 days with an
   explicit-consent first-party event pipeline, SQLite event store, creator and
-  operator summaries, and a `/analytics` creator page (direct-address only until
-  launch). nginx snippets for
+  browser operator summaries, and a `/analytics` creator page (direct-address
+  only until launch). The operator panel unlocks with a posting-key challenge
+  for `ausbitbank` and `banksia-io`. nginx snippets for
   `/api/entitlements` and `/api/analytics` are installed. Local gate: lint clean,
   **3,217 fast unit tests**, build succeeded, and analytics/consent E2E checks
   with axe. See

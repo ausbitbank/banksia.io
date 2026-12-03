@@ -26,7 +26,8 @@ and future products, then ship the first new product on it.
   attribution, consented client events, a SQLite event store, a creator summary
   scoped to the account's content and an admin-token operator summary. The
   nginx log tail is kept as an operator-side server baseline, not a creator
-  pageview source.
+  pageview source. The browser operator panel is shown only to `ausbitbank` and
+  `banksia-io` and unlocks with a one-time posting-key challenge.
 - **Deploy wiring.** nginx snippets and vhost locations for `/api/entitlements`
   and `/api/analytics`; a deploy guard that fails when the locations are missing;
   a generic product publisher for new entitlement plans.
@@ -43,7 +44,7 @@ the analytics product, or a live payment smoke.
 | Domain shadow read | `deploy/custom-domains/entitlements.mjs`, `shadow.mjs`, `service.mjs`, `store.mjs`, `config.mjs`, `server.mjs` |
 | Domain comparison CLI | `scripts/compare-entitlements.mjs`, `compare:entitlements` package script |
 | Product publisher | `scripts/publish-entitlement-product.mjs`, `publish:entitlement` package script |
-| Analytics collector | `deploy/analytics/` (`db`, `collect`, `parse`, `logs`, `config`, `service`, `server`, Dockerfile, README, env example) |
+| Analytics collector | `deploy/analytics/` (`db`, `collect`, `parse`, `logs`, `config`, `service`, `server`, `operatorAuth`, Dockerfile, README, env example) |
 | Analytics SPA | `src/pages/analytics.vue`, `src/services/analytics.js`, `src/config/analytics.js`; direct-address route only (no account-menu or command-palette entry until launch) |
 | Consent and client events | `src/services/usageAnalytics.js`, `src/components/AnalyticsConsent.vue`, `src/App.vue`, `src/router/index.js`, `src/pages/settingsIndex.vue`, `src/pages/privacy.vue` |
 | Edge | `deploy/nginx/snippets/banksia-entitlements-api.conf`, `banksia-analytics-api.conf`, `deploy/nginx/banksia.io.conf`, `scripts/check-nginx-host.sh` |
@@ -100,7 +101,7 @@ Local, 2026-12-03:
   - 46 entitlement contract/lib/service/store tests.
   - 10 shadow/client tests plus 6 domain-service shadow/authoritative tests
     and 6 gate-sync tests.
-  - 32 analytics parse/collect/db/service/http/telemetry tests.
+  - 36 analytics parse/collect/db/service/http/telemetry/operator-auth tests.
   - 4 entitlement HTTP-route tests and 2 analytics HTTP-route tests.
   - Shop entitlement-memo coverage in `hive-market` and `shop-cart`.
 - `bun run test:fast` — **3,217 passed, 49 skipped** (3,266 total).

@@ -48,6 +48,13 @@ export function createConfig (env = process.env) {
     maxBytesPerTick: number(env.ANALYTICS_MAX_BYTES_PER_TICK, 2 * 1024 * 1024, { min: 65_536, max: 64 * 1024 * 1024 }),
     collectBodyLimit: number(env.ANALYTICS_COLLECT_BODY_LIMIT, 32 * 1024, { min: 4096, max: 256 * 1024 }),
     collectRateLimit: number(env.ANALYTICS_COLLECT_RATE_LIMIT, 240, { min: 30, max: 5000 }),
+    operatorAccounts: list(env.ANALYTICS_OPERATOR_ACCOUNTS).length
+      ? list(env.ANALYTICS_OPERATOR_ACCOUNTS).map(item => item.toLowerCase().replace(/^@/, ''))
+      : ['ausbitbank', 'banksia-io'],
+    operatorChallengeTtlMs: number(env.ANALYTICS_OPERATOR_CHALLENGE_TTL_MS, 5 * 60 * 1000, { min: 60_000, max: 15 * 60 * 1000 }),
+    operatorSessionTtlMs: number(env.ANALYTICS_OPERATOR_SESSION_TTL_MS, 30 * 60 * 1000, { min: 60_000, max: 8 * 60 * 60 * 1000 }),
+    hiveRpcs: list(env.HIVE_RPC_URLS),
+    hiveTimeoutMs: number(env.HIVE_RPC_TIMEOUT_MS, 3000, { min: 500, max: 30_000 }),
     logLevel: text(env.ANALYTICS_LOG_LEVEL, 'info')
   }
 }
