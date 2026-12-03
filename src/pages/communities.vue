@@ -33,7 +33,7 @@
         </div>
       </header>
 
-      <section v-if="loading && !cards.length" class="communities-stats" aria-label="Loading community summary">
+      <section v-if="(loading && !cards.length) || (cards.length && statsLoading)" class="communities-stats" aria-label="Loading community summary">
         <q-card v-for="i in 4" :key="i" flat bordered class="communities-stat">
           <q-skeleton type="text" width="45%" />
           <q-skeleton type="text" width="70%" />
@@ -223,6 +223,8 @@ export default {
     return {
       username: this.$route.params.account || this.$route.params.username,
       loading: false,
+      statsLoading: false,
+      loadToken: 0,
       error: '',
       cards: [],
       role: 'all',
@@ -350,24 +352,37 @@ export default {
       this.query = ''
     },
     async load ({ force = false } = {}) {
+      const token = ++this.loadToken
       this.loading = true
+      this.statsLoading = false
       this.error = ''
       try {
+        // One bridge read is enough to render the cards and start the merged
+        // feed. Statistics arrive afterwards so a slow long-tail lookup cannot
+        // block the whole page.
         const subscriptions = await fetchAccountSubscriptions(this.username, { force })
-        const stats = await this.loadStats(subscriptions, force)
-        if (!this.isCurrentAccount()) return
-        this.cards = buildCommunityCards(subscriptions, stats)
+        if (token !== this.loadToken || !this.isCurrentAccount()) return
+        this.cards = buildCommunityCards(subscriptions, {})
+        this.loading = false
         if (this.isSelf) {
           this.$hiveStore.user.communities = subscriptions.map(row => [row.name, row.title, row.role, row.guestTitle])
         }
+        this.updatePageMeta()
+        if (!subscriptions.length) return
+
+        this.statsLoading = true
+        const stats = await this.loadStats(subscriptions, force)
+        if (token !== this.loadToken || !this.isCurrentAccount()) return
+        this.cards = buildCommunityCards(subscriptions, stats)
+        this.updatePageMeta()
       } catch (error) {
         console.error('Failed to load community subscriptions', error)
-        if (!this.isCurrentAccount()) return
+        if (token !== this.loadToken || !this.isCurrentAccount()) return
         this.error = 'Could not load the communities for @' + this.username + '.'
       } finally {
-        if (this.isCurrentAccount()) {
+        if (token === this.loadToken && this.isCurrentAccount()) {
           this.loading = false
-          this.updatePageMeta()
+          this.statsLoading = false
         }
       }
     },

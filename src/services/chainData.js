@@ -598,10 +598,24 @@ export function fetchAccountSubscriptions (account, { force = false } = {}) {
  * unlisted communities) are then searched by title via `titleFor`. Anything
  * still missing is simply absent from the result map.
  */
+async function mapLimited (items, limit, mapper) {
+  const source = Array.isArray(items) ? items : []
+  if (!source.length) return []
+  const results = new Array(source.length)
+  let next = 0
+  const workers = Array.from({ length: Math.min(Math.max(1, limit), source.length) }, async () => {
+    while (next < source.length) {
+      const index = next++
+      results[index] = await mapper(source[index], index)
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
 export function fetchCommunityInfoBatch (names, {
   force = false,
   limit = 40,
-  titleFor = null,
   fallback = true,
   maxPages = 10
 } = {}) {
@@ -609,7 +623,12 @@ export function fetchCommunityInfoBatch (names, {
   if (unique.length === 0) return Promise.resolve({})
 
   const pageSize = Math.max(1, Number(limit) || 40)
-  const pageBudget = Math.max(1, Math.min(10, Number(maxPages) || 10))
+  // A handful of ranked pages is enough for the popular communities in the
+  // batch. Walking all ten pages for a short subscription list was the main
+  // first-load cost on /@account/communities.
+  const pagesNeeded = Math.ceil(unique.length / pageSize) + 1
+  const configuredPages = Math.max(1, Math.min(10, Number(maxPages) || 10))
+  const pageBudget = fallback ? Math.min(configuredPages, pagesNeeded) : configuredPages
   const cacheKey = 'communities:batch:' + unique.slice().sort().join(',') +
     ':' + pageSize + ':' + pageBudget + ':' + (fallback ? 'full' : 'ranked')
 
@@ -630,20 +649,19 @@ export function fetchCommunityInfoBatch (names, {
       last = next
     }
 
-    // Smaller communities are not ranked high enough to reach; look them up
-    // one by one using the subscription title as the search needle. Callers
-    // that only need quick picker metadata can skip this long-tail pass.
+    // Long-tail communities are not ranked high enough to reach. Fetch each
+    // exact record in parallel, with a small cap so a large subscription list
+    // cannot flood one API node. Missing records only cost their card stats.
     const missing = fallback ? unique.filter(name => !found[name]) : []
-    for (const name of missing) {
-      const needle = typeof titleFor === 'function' ? titleFor(name) : name
-      if (!needle) continue
+    const records = await mapLimited(missing, 6, async name => {
       try {
-        const matches = await apiListCommunities({ last: '', limit: 5, query: needle, sort: 'subs' })
-        const match = Array.isArray(matches) ? matches.find(community => community?.name === name) : null
-        if (match) found[name] = match
+        return await fetchCommunity(name, null, { force })
       } catch {
-        // A failed lookup only costs that card its stats.
+        return null
       }
+    })
+    for (const record of records) {
+      if (record?.name) found[record.name] = record
     }
 
     return found
