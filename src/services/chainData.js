@@ -161,6 +161,35 @@ export function fetchWitnessByAccount (owner, { force = false } = {}) {
   })
 }
 
+/**
+ * The ranked witness rows and the chain head they should be judged against.
+ *
+ * Witness health compares `last_confirmed_block_num` with `head_block_number`.
+ * Reading them through separate caches lets an SPA navigation pair a stale
+ * witness list (60s TTL, stale-while-revalidate) with a much newer head, which
+ * makes every scheduled witness look like it missed blocks. Both reads are
+ * forced and started together so the comparison describes one moment.
+ *
+ * A failed head read returns `headBlock: 0` rather than the old cached head:
+ * callers then skip the missed-block check instead of inventing a gap.
+ */
+export async function fetchWitnessSnapshot (limit = 200) {
+  const [propsResult, witnessesResult] = await Promise.allSettled([
+    fetchGlobalProps({ force: true }),
+    fetchWitnessesByVote(limit, { force: true })
+  ])
+
+  if (witnessesResult.status === 'rejected') throw witnessesResult.reason
+
+  const globalProps = propsResult.status === 'fulfilled' ? propsResult.value : null
+  return {
+    globalProps: globalProps || null,
+    witnesses: Array.isArray(witnessesResult.value) ? witnessesResult.value : [],
+    headBlock: Number(globalProps?.head_block_number) || 0,
+    fetchedAt: Date.now()
+  }
+}
+
 export function fetchFollowCount (account, { force = false } = {}) {
   if (!account) return Promise.resolve(null)
   return loadCached('followCount:' + account, () => apiGetFollowCount(account), {

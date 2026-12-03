@@ -717,7 +717,7 @@ const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'
 import HealthStatCard from 'components/health/HealthStatCard.vue'
 import WitnessSigningKeyDialog from 'components/witness/WitnessSigningKeyDialog.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchWitnessByAccount, fetchWitnessesByVote } from 'src/services/chainData'
+import { fetchWitnessByAccount, fetchWitnessSnapshot } from 'src/services/chainData'
 import {
   DISABLED_SIGNING_KEY,
   MISSED_BLOCK_GAP,
@@ -754,6 +754,9 @@ export default {
       witness: null,
       rank: null,
       hardforkVersion: '',
+      // Head from the same read as `witness`; never judge the record against a
+      // head fetched at a different time.
+      headBlock: 0,
       loading: false,
       initToken: 0,
       attempted: false,
@@ -783,12 +786,12 @@ export default {
       return Number(this.witness?.total_missed || 0).toLocaleString('en-US')
     },
     blocksSinceLast () {
-      const head = Number(this.globalProps?.head_block_number) || 0
+      const head = Number(this.headBlock) || 0
       const last = Number(this.witness?.last_confirmed_block_num) || 0
       return head > 0 && last > 0 ? Math.max(0, head - last).toLocaleString('en-US') : '—'
     },
     missedStatus () {
-      const head = Number(this.globalProps?.head_block_number || 0)
+      const head = Number(this.headBlock) || 0
       const last = Number(this.witness?.last_confirmed_block_num || 0)
       if (!this.witness || !head || !last) return { label: 'Unknown', color: 'grey' }
       // Only consensus witnesses are scheduled to sign; a backup witness with
@@ -827,7 +830,7 @@ export default {
       return witnessHealth(this.witness, {
         globalProps: this.globalProps,
         hardforkVersion: this.hardforkVersion,
-        headBlock: this.globalProps?.head_block_number,
+        headBlock: this.headBlock,
         scheduled: this.rank ? this.rank <= SCHEDULED_WITNESSES : false
       }).filter(warning => warning.severity !== 'info')
     },
@@ -854,6 +857,7 @@ export default {
       this.witness = null
       this.rank = null
       this.hardforkVersion = ''
+      this.headBlock = 0
       this.form = formFromWitness(null)
       this.initialForm = formFromWitness(null)
       this.attempted = false
@@ -933,16 +937,13 @@ export default {
       const requested = this.username
       this.loading = true
       try {
-        if (!this.globalProps || this.globalProps.empty) {
-          await this.$hiveStore.getGlobalProps()
-        }
         if (this.$hiveStore.accounts[requested] === undefined) {
           await this.$hiveStore.getAccount(requested)
         }
 
-        const [witnessResult, ranked, hardfork] = await Promise.allSettled([
-          fetchWitnessByAccount(requested),
-          fetchWitnessesByVote(200),
+        const [snapshot, witnessResult, hardfork] = await Promise.allSettled([
+          fetchWitnessSnapshot(200),
+          fetchWitnessByAccount(requested, { force: true }),
           this.$hive.api.callAsync('condenser_api.get_hardfork_version', [])
         ])
 
@@ -951,9 +952,13 @@ export default {
         if (token !== this.initToken || this.username !== requested) return
 
         const witness = witnessResult.status === 'fulfilled' ? witnessResult.value : null
-        const list = ranked.status === 'fulfilled' && Array.isArray(ranked.value) ? ranked.value : []
+        const list = snapshot.status === 'fulfilled' ? snapshot.value.witnesses : []
         const index = witness ? list.findIndex(item => item.owner === witness.owner) : -1
 
+        if (snapshot.status === 'fulfilled') {
+          this.headBlock = snapshot.value.headBlock
+          if (snapshot.value.globalProps) this.$hiveStore.updateGlobalProps(snapshot.value.globalProps)
+        }
         this.witness = witness || null
         this.rank = index >= 0 ? index + 1 : null
         this.hardforkVersion = hardfork.status === 'fulfilled' ? (hardfork.value || '') : ''

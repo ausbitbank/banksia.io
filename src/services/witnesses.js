@@ -125,7 +125,7 @@ export function versionMatches (runningVersion, networkVersion) {
 export function witnessHealth (witness, {
   globalProps = null,
   hardforkVersion = '',
-  headBlock = 0,
+  headBlock = null,
   now = Date.now(),
   staleHours = PRICE_FEED_STALE_HOURS,
   missedGap = MISSED_BLOCK_GAP,
@@ -135,7 +135,13 @@ export function witnessHealth (witness, {
   const warnings = []
   const disabled = witness.signing_key === DISABLED_SIGNING_KEY
   const feedAge = ageHours(witness.last_hbd_exchange_update, now)
-  const head = Number(headBlock) || parseAmount(globalProps?.head_block_number)
+  // An explicit head of 0 means "the head is unavailable", not "fall back to
+  // whatever head is lying around in global properties": the two reads may be
+  // from different moments, which is exactly the stale comparison this guard
+  // exists to avoid.
+  const head = headBlock === null || headBlock === undefined
+    ? parseAmount(globalProps?.head_block_number)
+    : Number(headBlock) || 0
   const lastConfirmed = Number(witness.last_confirmed_block_num) || 0
   const gap = head > 0 && lastConfirmed > 0 ? Math.max(0, head - lastConfirmed) : 0
 
