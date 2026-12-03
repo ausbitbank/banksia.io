@@ -16,6 +16,7 @@ import {
   proposalPhase,
   proposalStatus,
   proposalVoteQueueItem,
+  proposalVotesRefreshQueueItem,
   sortProposals,
   toPayHbd,
   voteValueHp
@@ -50,6 +51,20 @@ describe('proposal helpers', () => {
       }]
     ])
     expect(proposalVoteQueueItem('alice', 373, false)[2][1].approve).toBe(false)
+  })
+
+  it('builds one active-key refresh for every active proposal id', () => {
+    expect(proposalVotesRefreshQueueItem('alice', ['373', 42, 42, 'bad'])).toEqual([
+      'alice',
+      'active',
+      ['update_proposal_votes', {
+        voter: 'alice',
+        proposal_ids: [373, 42],
+        approve: true,
+        extensions: []
+      }]
+    ])
+    expect(proposalVotesRefreshQueueItem('alice', [])).toBeNull()
   })
 
   it('parses typed and string daily pay', () => {

@@ -133,6 +133,38 @@ describe('chain data cache', () => {
     expect(apiGetWitnessesByVote).toHaveBeenCalledTimes(2)
   })
 
+  it('reads witness rows and the chain head as one fresh snapshot', async () => {
+    apiGetGlobalProps.mockResolvedValueOnce({ head_block_number: 100 })
+    apiGetWitnessesByVote.mockResolvedValueOnce([{ owner: 'alice', last_confirmed_block_num: 95 }])
+    const data = await chainData()
+
+    await data.fetchGlobalProps()
+    await data.fetchWitnessesByVote(200)
+
+    // A stale witness list beside a newer head is what made every scheduled
+    // witness look like it missed blocks after SPA navigation.
+    apiGetGlobalProps.mockResolvedValueOnce({ head_block_number: 500 })
+    apiGetWitnessesByVote.mockResolvedValueOnce([{ owner: 'alice', last_confirmed_block_num: 495 }])
+
+    const snapshot = await data.fetchWitnessSnapshot(200)
+
+    expect(snapshot.headBlock).toBe(500)
+    expect(snapshot.witnesses[0].last_confirmed_block_num).toBe(495)
+    expect(apiGetGlobalProps).toHaveBeenCalledTimes(2)
+    expect(apiGetWitnessesByVote).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports an unknown head instead of a stale one when properties fail', async () => {
+    apiGetGlobalProps.mockRejectedValue(new Error('node down'))
+    apiGetWitnessesByVote.mockResolvedValue([{ owner: 'alice', last_confirmed_block_num: 95 }])
+    const data = await chainData()
+
+    const snapshot = await data.fetchWitnessSnapshot(200)
+
+    expect(snapshot.headBlock).toBe(0)
+    expect(snapshot.witnesses).toHaveLength(1)
+  })
+
   it('caches follower and following pages by account and cursor', async () => {
     apiGetFollowers.mockResolvedValue([{ follower: 'alice' }])
     apiGetFollowing.mockResolvedValue([{ following: 'bob' }])

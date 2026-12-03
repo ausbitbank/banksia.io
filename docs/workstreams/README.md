@@ -244,3 +244,4 @@ service.
 | [W178-launch-ux](W178-launch-ux.md) | Newcomer guide, settings/wallet hubs, natural URLs, broken-link and plain-English launch pass |
 | [W179-market-trading-revamp](W179-market-trading-revamp.md) | Intent-based trading ticket, depth-aware instant fills, price ladder, ladders, basket, two-sided quotes, inventory and alerts |
 | [W180-market-charts-strategy](W180-market-charts-strategy.md) | Price and depth charts, live row activity, faster confirmation, market pulse and grid strategy workbench |
+| [W182-witness-console](W182-witness-console.md) | Witness control panel: signing, feed, rank, voters, earnings, safety, governance, operations and public witness page |

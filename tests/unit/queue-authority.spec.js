@@ -11,7 +11,7 @@ describe('requiredAuthority', () => {
   })
 
   it('maps active operations', () => {
-    for (const name of ['transfer', 'recurrent_transfer', 'delegate_vesting_shares', 'update_proposal_votes', 'withdraw_vesting', 'account_witness_vote']) {
+    for (const name of ['transfer', 'recurrent_transfer', 'delegate_vesting_shares', 'update_proposal_votes', 'withdraw_vesting', 'account_witness_vote', 'feed_publish', 'witness_update']) {
       expect(requiredAuthority([name, {}]), name).toBe('active')
     }
   })

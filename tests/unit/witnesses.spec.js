@@ -157,6 +157,17 @@ describe('witnessHealth', () => {
     expect(warnings).toEqual([])
   })
 
+  it('treats an explicit unknown head as unavailable instead of borrowing another head', () => {
+    const warnings = witnessHealth(witness({ last_confirmed_block_num: 100 }), {
+      globalProps: GLOBAL_PROPS,
+      headBlock: 0,
+      hardforkVersion: '1.28.9',
+      now: NOW
+    })
+
+    expect(warnings.map(item => item.id)).not.toContain('missed-blocks')
+  })
+
   it('compares only the major/minor version for mismatches', () => {
     expect(versionMatches('1.28.8', '1.28.9')).toBe(true)
     expect(versionMatches('1.27.0', '1.28.9')).toBe(false)

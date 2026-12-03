@@ -292,7 +292,7 @@ import WitnessRow from 'components/witness/WitnessRow.vue'
 import WitnessVoteCalculator from 'components/witness/WitnessVoteCalculator.vue'
 import WitnessAnalytics from 'components/witness/WitnessAnalytics.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchWitnessByAccount, fetchWitnessesByVote } from 'src/services/chainData'
+import { fetchWitnessByAccount, fetchWitnessSnapshot } from 'src/services/chainData'
 import {
   accountVoteWeight,
   aggregateWitnessHealth,
@@ -324,6 +324,9 @@ export default {
       witnesses: [],
       rankMap: new Map(),
       hardforkVersion: '',
+      // The head that came with this witness list. Health must never compare
+      // these rows with a head from a different read.
+      headBlock: 0,
       loading: true,
       loadError: '',
       search: typeof query.search === 'string' ? query.search : '',
@@ -373,7 +376,7 @@ export default {
         const health = witnessHealth(witness, {
           globalProps: this.globalProps,
           hardforkVersion: this.hardforkVersion,
-          headBlock: this.globalProps?.head_block_number,
+          headBlock: this.headBlock,
           scheduled: rank !== null ? rank <= SCHEDULED_WITNESSES : false
         })
         return {
@@ -457,16 +460,17 @@ export default {
       this.loading = true
       this.loadError = ''
       try {
-        if (!this.globalProps || this.globalProps.empty) {
-          await this.$hiveStore.getGlobalProps()
-        }
-
-        const [witnesses, hardforkVersion] = await Promise.all([
-          fetchWitnessesByVote(200),
+        // Health needs the witness rows and the head from the same read. Two
+        // separate cache lookups (or a store head from an earlier page) can
+        // otherwise flag every top witness as having missed blocks.
+        const [snapshot, hardforkVersion] = await Promise.all([
+          fetchWitnessSnapshot(200),
           this.$hive.api.callAsync('condenser_api.get_hardfork_version', []).catch(() => '')
         ])
 
-        const list = Array.isArray(witnesses) ? witnesses : []
+        const list = snapshot.witnesses
+        this.headBlock = snapshot.headBlock
+        if (snapshot.globalProps) this.$hiveStore.updateGlobalProps(snapshot.globalProps)
         this.witnesses = list
         this.rankMap = new Map(list.map((witness, index) => [witness.owner, index + 1]))
         this.hardforkVersion = hardforkVersion || ''

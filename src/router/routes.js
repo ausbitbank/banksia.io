@@ -84,6 +84,7 @@ const routes = [
       { path: 'magi', name: 'magi', component: () => import('pages/magi.vue') },
       { path: 'witnesses', name: 'witnesses', component: () => import('pages/witnesses.vue') },
       { path: 'witness', name: 'witness', component: () => import('pages/witness.vue') },
+      { path: 'witness/:username', name: 'witness-public', component: () => import('pages/witnessPublic.vue') },
       { path: 'recovery', name: 'recovery', component: () => import('pages/recovery.vue') },
       { path: 'recovery/request', name: 'recovery-request', component: () => import('pages/recovery.vue') },
       { path: 'recovery/@:username', name: 'recovery-account', component: () => import('pages/recovery.vue') },
