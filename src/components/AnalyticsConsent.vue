@@ -11,7 +11,7 @@
         <p>
           Help us see which posts and features are used. First-party only: no
           cookies, no third-party trackers and no account identity.
-          <router-link to="/privacy">Privacy</router-link>.
+          <a :href="privacyUrl">Privacy</a>.
         </p>
       </div>
       <div class="analytics-consent__actions">
@@ -29,6 +29,14 @@ export default {
   name: 'AnalyticsConsent',
   data () {
     return { visible: false }
+  },
+  computed: {
+    privacyUrl () {
+      const host = typeof window !== 'undefined' ? window.location.hostname : ''
+      const apex = host === 'banksia.io' || host === 'www.banksia.io' ||
+        host === 'hive.ausbit.dev' || host === 'localhost' || host === '127.0.0.1'
+      return apex ? '/privacy' : 'https://banksia.io/privacy'
+    }
   },
   mounted () {
     this.visible = !analyticsConsentDecided()
