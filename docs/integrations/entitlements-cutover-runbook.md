@@ -149,6 +149,10 @@ curl -fsS http://127.0.0.1:8787/health
 bash scripts/apply-nginx-vhost-remote.sh <host> apply
 ```
 
+On `hurgenburgen` the services run in Docker. The analytics container listens on
+`8787` internally but is published on `127.0.0.1:8791` because `8787` is already
+used by `pc-web`; the checked-in nginx snippet proxies to `8791`.
+
 Check the public path:
 
 ```bash

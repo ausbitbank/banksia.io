@@ -91,6 +91,10 @@ permlink to `--status 1` after the live smoke.
 
 Loopback listener: `127.0.0.1:8787`, proxied at `/api/analytics`.
 
+On `hurgenburgen` the host publishes the container's `8787` as
+`127.0.0.1:8791` because `8787` is already used by `pc-web`; the nginx snippet
+proxies to `8791`.
+
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/health` | none | Liveness |
