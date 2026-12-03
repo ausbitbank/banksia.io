@@ -4,7 +4,19 @@ import { runAxe, waitForApp } from './helpers'
 test.use({ serviceWorkers: 'block' })
 
 const POST_ROUTE = '/@dim753/such-is-life'
-const MODEL_HOST = 'https://huggingface.co'
+
+function isForbiddenModelRequest (value) {
+  try {
+    const url = new URL(value)
+    const host = url.hostname
+    if (host === 'huggingface.co' || host.endsWith('.huggingface.co') || host === 'models.banksia.io') return true
+    return url.pathname.endsWith('.onnx') ||
+      url.pathname.startsWith('/statics/ort/') ||
+      /\/assets\/(pocket|kokoro|supertonic)(\.worker)?-/.test(url.pathname)
+  } catch {
+    return false
+  }
+}
 
 async function openReader (page) {
   await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
@@ -83,13 +95,7 @@ test('opening a post and the reader never requests a model or provider chunk', a
   await openReader(page)
   await page.waitForTimeout(1200)
 
-  const forbidden = requests.filter(url =>
-    url.startsWith(MODEL_HOST) ||
-    url.includes('models.banksia.io') ||
-    /\.onnx(\?|$)/.test(url) ||
-    url.includes('/statics/ort/') ||
-    /\/assets\/(pocket|kokoro|supertonic)(\.worker)?-/.test(url)
-  )
+  const forbidden = requests.filter(isForbiddenModelRequest)
   expect(forbidden).toEqual([])
 })
 
@@ -108,7 +114,7 @@ test('selecting a local engine shows the download confirmation', async ({ page }
 })
 
 test('cancelling a download leaves no ready model behind', async ({ page }) => {
-  await page.route(MODEL_HOST + '/**', async route => {
+  await page.route('https://huggingface.co/**', async route => {
     await new Promise(resolve => setTimeout(resolve, 5000))
     await route.fulfill({ status: 200, body: 'slow model' }).catch(() => {})
   })
