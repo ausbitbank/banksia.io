@@ -19,6 +19,7 @@ import {
   resolveChartInterval,
   resolveTradingPair,
   roundAmount,
+  sanitizeDecimal,
   savingsApr,
   savingsProjection,
   validateOrder
@@ -42,6 +43,9 @@ describe('market helpers', () => {
     expect(assetSymbol('1.078 HBD')).toBe('HBD')
     expect(assetSymbol('')).toBe('')
     expect(roundAmount(1.23456)).toBe(1.235)
+    expect(sanitizeDecimal('1.2.3')).toBe('1.23')
+    expect(sanitizeDecimal('0.005abc')).toBe('0.005')
+    expect(sanitizeDecimal('..')).toBe('.')
     expect(formatAmount(1234.5)).toBe('1,234.500')
     expect(formatAmount(null)).toBe('—')
     expect(formatPrice(0.038805)).toBe('0.038805')
@@ -306,5 +310,346 @@ describe('market helpers', () => {
     expect(formatConversionRate('hive-to-hbd', 0.04)).toBe('1 HIVE = 0.040000 HBD')
     expect(formatConversionRate('hbd-to-hive', 0.04)).toBe('1 HBD = 25.0000 HIVE')
     expect(formatConversionRate('hive-to-hbd', null)).toBe('—')
+  })
+})
+
+// --- Trading ticket --------------------------------------------------------
+
+import {
+  alertCrossed,
+  bothSidesPlan,
+  depthQuote,
+  depthQuoteForReceive,
+  depthQuoteForSpend,
+  expiryLabel,
+  externalFairPrice,
+  fillOutlook,
+  inventorySummary,
+  ladderPlan,
+  marketPriceBounds,
+  medianHivePrice,
+  nowPrice,
+  orderPlan,
+  premiumPercent,
+  queueAhead,
+  tradeRange,
+  validateTicket
+} from '../../src/services/market'
+
+const ticketBook = {
+  asks: [
+    { price: 0.3090, hive: 150 },
+    { price: 0.3105, hive: 220 },
+    { price: 0.3130, hive: 300 }
+  ],
+  bids: [
+    { price: 0.3060, hive: 200 },
+    { price: 0.3040, hive: 400 },
+    { price: 0.3000, hive: 1000 }
+  ]
+}
+
+const ticketStats = {
+  bestBid: 0.3060,
+  bestAsk: 0.3090,
+  mid: 0.3075,
+  latest: 0.3078
+}
+
+describe('depth walking', () => {
+  it('walks asks for a HIVE target and reports average and worst price', () => {
+    const quote = depthQuote(ticketBook, 'buy', 500)
+    expect(quote.filled).toBeCloseTo(500, 8)
+    expect(quote.hbd).toBeCloseTo(155.35, 6)
+    expect(quote.avgPrice).toBeCloseTo(0.3107, 6)
+    expect(quote.worstPrice).toBe(0.313)
+    expect(quote.complete).toBe(true)
+    expect(quote.levels).toHaveLength(3)
+  })
+
+  it('stops at the limit price and reports the remainder', () => {
+    const quote = depthQuote(ticketBook, 'buy', 500, 0.3105)
+    expect(quote.filled).toBeCloseTo(370, 8)
+    expect(quote.remaining).toBeUndefined()
+    expect(quote.complete).toBe(false)
+    expect(quote.worstPrice).toBe(0.3105)
+  })
+
+  it('walks bids for a HIVE target', () => {
+    const quote = depthQuote(ticketBook, 'sell', 300)
+    expect(quote.filled).toBeCloseTo(300, 8)
+    expect(quote.hbd).toBeCloseTo(91.6, 6)
+    expect(quote.avgPrice).toBeCloseTo(0.305333, 6)
+    expect(quote.worstPrice).toBe(0.304)
+  })
+
+  it('spends a fixed HBD budget on the ask side', () => {
+    const quote = depthQuoteForSpend(ticketBook, 'buy', 100)
+    expect(quote.hbd).toBeCloseTo(100, 8)
+    expect(quote.filled).toBeCloseTo(150 + (100 - 46.35) / 0.3105, 6)
+    expect(quote.complete).toBe(true)
+  })
+
+  it('collects a fixed HBD target on the bid side', () => {
+    const quote = depthQuoteForReceive(ticketBook, 'sell', 40)
+    expect(quote.hbd).toBeCloseTo(40, 8)
+    expect(quote.filled).toBeCloseTo(40 / 0.306, 6)
+    expect(quote.complete).toBe(true)
+  })
+
+  it('returns an empty quote for missing sizes and empty books', () => {
+    expect(depthQuote(ticketBook, 'buy', 0).complete).toBe(false)
+    expect(depthQuote({ asks: [], bids: [] }, 'buy', 10).filled).toBe(0)
+  })
+})
+
+describe('price guidance', () => {
+  it('derives the recent trade range and VWAP', () => {
+    const range = tradeRange([
+      { price: 0.306, hive: 100, hbd: 30.6 },
+      { price: 0.31, hive: 200, hbd: 62 }
+    ])
+    expect(range.low).toBe(0.306)
+    expect(range.high).toBe(0.31)
+    expect(range.vwap).toBeCloseTo(92.6 / 300, 8)
+    expect(range.count).toBe(2)
+    expect(tradeRange([])).toBeNull()
+  })
+
+  it('reads the chain median as HBD per HIVE', () => {
+    expect(medianHivePrice({ current_median_history: { base: '0.034000 HBD', quote: '1.000 HIVE' } })).toBeCloseTo(0.034, 8)
+    expect(medianHivePrice({ base: '0.5 HBD', quote: '20.000 HIVE' })).toBeCloseTo(0.025, 8)
+    expect(medianHivePrice(null)).toBe(0)
+    expect(medianHivePrice({ base: '1 HBD', quote: '0 HIVE' })).toBe(0)
+  })
+
+  it('derives fair value and premium from external quotes', () => {
+    expect(externalFairPrice({ hiveUsd: 0.306, hbdUsd: 1.02 })).toBeCloseTo(0.3, 8)
+    expect(externalFairPrice({ hiveUsd: 0 })).toBeNull()
+    expect(premiumPercent(0.309, 0.3)).toBeCloseTo(3, 8)
+    expect(premiumPercent(null, 0.3)).toBeNull()
+  })
+
+  it('builds padded bounds that contain every marker', () => {
+    const bounds = marketPriceBounds({ stats: ticketStats, range: { low: 0.3, high: 0.314 }, fair: 0.3 })
+    expect(bounds.min).toBeCloseTo(0.2972, 8)
+    expect(bounds.max).toBeCloseTo(0.3168, 8)
+    expect(marketPriceBounds({})).toEqual({ min: 0, max: 1 })
+  })
+
+  it('measures the queue ahead at equal-or-better prices', () => {
+    expect(queueAhead(ticketBook, 'buy', 0.306)).toBe(200)
+    expect(queueAhead(ticketBook, 'buy', 0.305)).toBe(200)
+    expect(queueAhead(ticketBook, 'buy', 0.304)).toBe(600)
+    expect(queueAhead(ticketBook, 'sell', 0.309)).toBe(150)
+  })
+
+  it('labels whether a price is marketable, inside or outside the range', () => {
+    expect(fillOutlook({ side: 'buy', price: 0.309, stats: ticketStats, book: ticketBook }).key).toBe('now')
+    expect(fillOutlook({ side: 'buy', price: 0.3075, stats: ticketStats, book: ticketBook }).key).toBe('inside')
+    expect(fillOutlook({
+      side: 'buy',
+      price: 0.299,
+      stats: ticketStats,
+      book: ticketBook,
+      range: { low: 0.3, high: 0.314 }
+    }).key).toBe('outside')
+    expect(fillOutlook({ side: 'buy', price: 0.306, stats: ticketStats, book: ticketBook }).key).toBe('queued')
+    expect(fillOutlook({ side: 'buy', price: 0.3, stats: {}, book: { asks: [], bids: [] } }).key).toBe('best')
+    expect(fillOutlook({ side: 'buy', price: 0, stats: ticketStats, book: ticketBook }).key).toBe('none')
+  })
+
+  it('resolves the now price from the walked book', () => {
+    expect(nowPrice({ side: 'buy', intent: 'receive', amount: 500, book: ticketBook }).price).toBe(0.313)
+    expect(nowPrice({ side: 'sell', intent: 'spend', amount: 300, book: ticketBook }).price).toBe(0.304)
+    expect(nowPrice({ side: 'buy', intent: 'spend', amount: 0, book: ticketBook })).toBeNull()
+  })
+})
+
+describe('order plans', () => {
+  it('spends a fixed HBD budget and never relaxes the price cap', () => {
+    const plan = orderPlan({
+      side: 'buy',
+      intent: 'spend',
+      amount: 155,
+      limitPrice: 0.313,
+      book: ticketBook,
+      slippageBps: 0
+    })
+    expect(plan.amountToSell).toBe(155)
+    expect(plan.limitPrice).toBe(0.313)
+    expect(plan.minToReceive).toBeCloseTo(Math.ceil((155 / 0.313) * 1000) / 1000, 8)
+    expect(plan.amountToSell / plan.minToReceive).toBeLessThanOrEqual(0.313 + 1e-9)
+    expect(plan.expectedReceive).toBeCloseTo(498.88, 1)
+    expect(plan.complete).toBe(true)
+    expect(plan.spendAsset).toBe('HBD')
+    expect(plan.receiveAsset).toBe('HIVE')
+  })
+
+  it('receives a fixed HIVE target and bounds the spend', () => {
+    const plan = orderPlan({
+      side: 'buy',
+      intent: 'receive',
+      amount: 500,
+      limitPrice: 0.313,
+      book: ticketBook,
+      slippageBps: 0
+    })
+    expect(plan.minToReceive).toBe(500)
+    expect(plan.amountToSell).toBe(156.5)
+    expect(plan.amountToSell / plan.minToReceive).toBeLessThanOrEqual(0.313 + 1e-9)
+    expect(plan.expectedSpend).toBeCloseTo(155.35, 6)
+    expect(plan.complete).toBe(true)
+  })
+
+  it('plans sells by spend and receive as well', () => {
+    const spend = orderPlan({
+      side: 'sell',
+      intent: 'spend',
+      amount: 300,
+      limitPrice: 0.304,
+      book: ticketBook,
+      slippageBps: 0
+    })
+    expect(spend.amountToSell).toBe(300)
+    expect(spend.minToReceive).toBe(91.2)
+    expect(spend.expectedReceive).toBeCloseTo(91.6, 6)
+
+    const receive = orderPlan({
+      side: 'sell',
+      intent: 'receive',
+      amount: 90,
+      limitPrice: 0.304,
+      book: ticketBook,
+      slippageBps: 0
+    })
+    expect(receive.minToReceive).toBe(90)
+    expect(receive.amountToSell).toBeCloseTo(296.052, 3)
+    expect(receive.expectedSpend).toBeCloseTo(294.736, 2)
+    expect(receive.expectedReceive).toBeCloseTo(90, 6)
+  })
+
+  it('adds the slippage buffer in the protective direction', () => {
+    const buy = orderPlan({ side: 'buy', intent: 'receive', amount: 100, limitPrice: 0.31, book: ticketBook, slippageBps: 100 })
+    expect(buy.limitPrice).toBeCloseTo(0.3131, 8)
+    const sell = orderPlan({ side: 'sell', intent: 'spend', amount: 100, limitPrice: 0.31, book: ticketBook, slippageBps: 100 })
+    expect(sell.limitPrice).toBeCloseTo(0.3069, 8)
+  })
+
+  it('returns null for missing values', () => {
+    expect(orderPlan({ side: 'buy', intent: 'spend', amount: 0, limitPrice: 0.3, book: ticketBook })).toBeNull()
+    expect(orderPlan({ side: 'buy', intent: 'spend', amount: 10, limitPrice: 0, book: ticketBook })).toBeNull()
+  })
+})
+
+describe('advanced order builders', () => {
+  it('builds a stepped ladder with a remainder on the last level', () => {
+    const ladder = ladderPlan({ side: 'buy', levels: 3, totalHive: 300, startPrice: 0.306, stepPercent: 1 })
+    expect(ladder).toHaveLength(3)
+    expect(ladder[0]).toMatchObject({ side: 'buy', price: 0.306, hive: 100 })
+    expect(ladder[1].price).toBeCloseTo(0.30294, 6)
+    expect(ladder[2].price).toBeCloseTo(0.29988, 6)
+    expect(ladder.reduce((sum, row) => sum + row.hive, 0)).toBeCloseTo(300, 6)
+    expect(ladderPlan({ side: 'buy', levels: 3, totalHive: 0, startPrice: 0.3 })).toEqual([])
+  })
+
+  it('quotes both sides and reports the spread capture', () => {
+    const plan = bothSidesPlan({ mid: 0.3075, spreadPercent: 1, sizeHive: 500 })
+    expect(plan.bid.price).toBeCloseTo(0.305962, 6)
+    expect(plan.ask.price).toBeCloseTo(0.309037, 6)
+    expect(plan.capture).toBeCloseTo(1.537, 3)
+    expect(plan.capturePercent).toBeCloseTo(1, 6)
+    expect(bothSidesPlan({ mid: 0, sizeHive: 10 })).toBeNull()
+  })
+
+  it('summarises liquid inventory and open order commitments', () => {
+    const summary = inventorySummary({
+      account: { balance: '100.000 HIVE', hbd_balance: '50.000 HBD', savings_hbd_balance: '1000.000 HBD' },
+      openOrders: [
+        { side: 'buy', hiveAmount: 500, totalHbd: 150 },
+        { side: 'sell', hiveAmount: 200, totalHbd: 60 }
+      ],
+      stats: { mid: 0.31 }
+    })
+    expect(summary.liquidHive).toBe(100)
+    expect(summary.buyingHive).toBe(500)
+    expect(summary.sellingHive).toBe(200)
+    expect(summary.heldHive).toBe(300)
+    expect(summary.settledHive).toBe(600)
+    expect(summary.openBuyAvg).toBeCloseTo(0.3, 8)
+    expect(summary.openSellAvg).toBeCloseTo(0.3, 8)
+    expect(summary.valueHbd).toBeCloseTo(186, 8)
+  })
+})
+
+describe('ticket validation and expiry', () => {
+  it('labels expiry presets and falls back safely', () => {
+    expect(expiryLabel(3600)).toBe('1 hour')
+    expect(expiryLabel(86400)).toBe('1 day')
+    expect(expiryLabel(123)).toBe('27 days')
+  })
+
+  it('blocks overspending and warns about savings, fat fingers and duplicates', () => {
+    const result = validateTicket({
+      side: 'buy',
+      price: 0.35,
+      amountToSell: 100,
+      minToReceive: 300,
+      balanceHbd: 10,
+      balanceSavingsHbd: 200,
+      referencePrice: 0.31,
+      openOrders: [{ side: 'buy', price: 0.35 }]
+    })
+    expect(result.valid).toBe(false)
+    expect(result.errors[0]).toBe('Not enough HBD for this buy order.')
+    expect(result.warnings.join(' ')).toMatch(/savings/i)
+    expect(result.warnings.join(' ')).toMatch(/away from the current mid/i)
+    expect(result.warnings.join(' ')).toMatch(/already have/i)
+  })
+
+  it('accepts a valid ticket and rejects sub-minimum sizes', () => {
+    expect(validateTicket({
+      side: 'sell',
+      price: 0.3,
+      amountToSell: 100,
+      minToReceive: 30,
+      balanceHive: 100
+    }).valid).toBe(true)
+
+    const dusty = validateTicket({
+      side: 'sell',
+      price: 0.3,
+      amountToSell: 0.0004,
+      minToReceive: 0.0001,
+      balanceHive: 100
+    })
+    expect(dusty.errors.join(' ')).toMatch(/0\.001/)
+  })
+
+  it('builds explicit amounts and honours a short expiry', () => {
+    const now = Date.UTC(2026, 11, 3, 12, 0, 0)
+    const op = buildLimitOrder({
+      owner: 'alice',
+      side: 'buy',
+      amountToSell: 155,
+      minToReceive: 495.208,
+      fillOrKill: true,
+      expirySeconds: 3600,
+      now
+    })
+    expect(op[2][1]).toMatchObject({
+      amount_to_sell: '155.000 HBD',
+      min_to_receive: '495.208 HIVE',
+      fill_or_kill: true,
+      expiration: '2026-12-03T13:00:00'
+    })
+  })
+
+  it('detects a crossed price alert once', () => {
+    expect(alertCrossed({ direction: 'above', price: 0.31 }, 0.311)).toBe(true)
+    expect(alertCrossed({ direction: 'above', price: 0.31 }, 0.309)).toBe(false)
+    expect(alertCrossed({ direction: 'below', price: 0.31 }, 0.309)).toBe(true)
+    expect(alertCrossed({ direction: 'below', price: 0.31 }, 0.311)).toBe(false)
+    expect(alertCrossed(null, 0.31)).toBe(false)
   })
 })

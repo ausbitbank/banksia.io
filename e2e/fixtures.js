@@ -17,12 +17,16 @@ export const test = OBSCURA_CDP
 
 // The first-party analytics consent banner would otherwise overlay every spec.
 // Tests that exercise the banner use the raw Playwright test instead.
-test.beforeEach(async ({ context }) => {
-  await context.addInitScript(() => {
+test.beforeEach(async ({ context, page }) => {
+  const dismissAnalytics = () => {
     try {
       window.localStorage.setItem('banksia.analyticsConsent.v1', 'denied')
     } catch {}
-  })
+  }
+  await context.addInitScript(dismissAnalytics)
+  // The context script covers new pages; the page script makes sure the page
+  // that the test is about to drive has the decision before the banner mounts.
+  await page.addInitScript(dismissAnalytics)
 })
 
 export { expect }

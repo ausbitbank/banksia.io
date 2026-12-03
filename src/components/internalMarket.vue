@@ -5,7 +5,7 @@
         <div class="market-ticker__pair">
           <div class="home-eyebrow">
             <span class="home-live-dot" :class="{ 'is-live': !loading && hasData }" aria-hidden="true"></span>
-            Internal market
+            Live market
           </div>
           <div class="market-ticker__pair-name">
             <q-icon name="img:/statics/hive.svg" size="20px" aria-hidden="true" />
@@ -29,6 +29,12 @@
         </div>
 
         <div class="market-ticker__stat">
+          <span class="market-ticker__label">External fair value</span>
+          <span class="market-ticker__value market-ticker__value--small">{{ fair ? formatPrice(fair.price) : '—' }}</span>
+          <span class="market-ticker__sub" :class="fairClass">{{ fairPremiumLabel }}</span>
+        </div>
+
+        <div class="market-ticker__stat">
           <span class="market-ticker__label">24h volume</span>
           <span class="market-ticker__value market-ticker__value--small">{{ formatVolume(stats.hiveVolume) }} HIVE</span>
           <span class="market-ticker__sub">{{ formatVolume(stats.hbdVolume) }} HBD</span>
@@ -40,6 +46,7 @@
           <q-icon name="schedule" size="13px" aria-hidden="true" />
           {{ updatedLabel }}
         </span>
+        <market-price-alert ref="priceAlert" :latest="stats.latest" @trigger="onAlert" />
         <q-btn
           flat
           dense
@@ -73,40 +80,51 @@
             :bids="book.bids"
             :spread="stats.spread"
             :spread-percent="stats.spreadPercent"
+            :mid="stats.mid"
+            :range="range"
+            :open-orders="openOrders"
+            :stack-mode="stackMode"
             :loading="loading"
             @select="onBookSelect"
           />
           <market-trades :trades="trades" :loading="loading" />
         </div>
 
+        <market-inventory
+          :account="account"
+          :open-orders="openOrders"
+          :stats="stats"
+        />
+
         <market-open-orders
           :orders="openOrders"
+          :stats="stats"
           :loading="loading"
           :logged-in="Boolean(loggedInUser)"
           :cancelling-id="cancellingId"
+          :cancelling-all="cancellingAll"
           @cancel="cancelOrder"
+          @cancel-all="cancelOrders"
         />
 
         <q-card flat bordered class="home-card home-panel market-info">
-          <q-card-section class="home-panel__head">
-            <div>
-              <div class="home-eyebrow">About</div>
-              <h2 class="home-panel__title">How the internal market works</h2>
+          <details class="market-info__details">
+            <summary>How the Hive exchange works</summary>
+            <div class="market-info__body">
+              <ul class="market-info__list">
+                <li>HIVE and HBD trade natively on-chain. There is no trading fee, no deposit step and no intermediary.</li>
+                <li>Every trade is a limit order. The “Get it now” ticket walks the book, caps the price and sets all-or-nothing by default.</li>
+                <li>The book can be thin. Large orders may fill through arbitrage against external exchanges rather than resting orders.</li>
+                <li>Creating or cancelling an order uses the active key. Actions queue for review before broadcast.</li>
+                <li>External fair value combines the HIVE/USD quote with the HBD/USD quote. It is a reference, not a promise.</li>
+              </ul>
+              <p class="market-info__links">
+                <router-link to="/markets">Price charts and HBD tools</router-link>
+                <router-link to="/hbdstabilizer">HBD stabilizer</router-link>
+                <a href="https://wallet.hive.blog/market" target="_blank" rel="noopener noreferrer">Original market interface</a>
+              </p>
             </div>
-          </q-card-section>
-          <div class="market-info__body">
-            <ul class="market-info__list">
-              <li>The Hive internal market is a native on-chain exchange for HIVE and HBD. There is no trading fee, no deposit step and no intermediary.</li>
-              <li>Orders are limit orders. They stay open until filled or cancelled and expire after 27 days.</li>
-              <li>The book can be thin. Larger orders may fill by arbitrage against external exchanges rather than against resting orders.</li>
-              <li>Creating or cancelling an order uses the active key. Queue actions are reviewed before broadcast.</li>
-            </ul>
-            <p class="market-info__links">
-              <router-link to="/markets">Price charts and HBD tools</router-link>
-              <router-link to="/hbdstabilizer">HBD stabilizer</router-link>
-              <a href="https://wallet.hive.blog/market" target="_blank" rel="noopener noreferrer">Original market interface</a>
-            </p>
-          </div>
+          </details>
         </q-card>
       </div>
 
@@ -114,13 +132,31 @@
         <market-trade-panel
           ref="tradePanel"
           :logged-in="Boolean(loggedInUser)"
+          :account-name="loggedInUser"
           :account="account"
           :stats="stats"
+          :book="book"
+          :trades="trades"
+          :fair="fair"
+          :median-fair="medianFair"
+          :open-orders="openOrders"
           :loading="loading"
-          @submit="queueOrder"
+          @submit="queueOrders"
           @refresh="refreshAccount"
+          @stack-mode="stackMode = $event"
         />
       </aside>
+    </div>
+
+    <div class="market-mobile-bar" role="group" aria-label="Quick trade">
+      <button type="button" class="market-mobile-bar__btn is-buy" @click="openTicket('buy')">
+        <q-icon name="trending_up" size="17px" aria-hidden="true" />
+        Get HIVE
+      </button>
+      <button type="button" class="market-mobile-bar__btn is-sell" @click="openTicket('sell')">
+        <q-icon name="trending_down" size="17px" aria-hidden="true" />
+        Get HBD
+      </button>
     </div>
   </div>
 </template>
@@ -128,21 +164,29 @@
 <script>
 import moment from 'src/utils/time'
 import VueTimers from 'src/mixins/timers.js'
-import MarketOrderBook from 'components/market/MarketOrderBook.vue'
-import MarketTrades from 'components/market/MarketTrades.vue'
+import MarketInventory from 'components/market/MarketInventory.vue'
 import MarketOpenOrders from 'components/market/MarketOpenOrders.vue'
+import MarketOrderBook from 'components/market/MarketOrderBook.vue'
+import MarketPriceAlert from 'components/market/MarketPriceAlert.vue'
 import MarketTradePanel from 'components/market/MarketTradePanel.vue'
+import MarketTrades from 'components/market/MarketTrades.vue'
+import { getHivePrices } from 'src/services/prices'
 import {
   buildCancelOrder,
   buildLimitOrder,
+  expiryLabel,
+  externalFairPrice,
   formatPrice,
   formatSignedPercent,
   formatVolume,
   marketStats,
+  medianHivePrice,
   normalizeOpenOrders,
   normalizeOrderBook,
   normalizeTrades,
-  validateOrder
+  parseAssetAmount,
+  premiumPercent,
+  tradeRange
 } from 'src/services/market'
 
 const EMPTY_BOOK = { asks: [], bids: [] }
@@ -150,10 +194,12 @@ const EMPTY_BOOK = { asks: [], bids: [] }
 export default {
   name: 'internalMarket',
   components: {
-    MarketOrderBook,
-    MarketTrades,
+    MarketInventory,
     MarketOpenOrders,
-    MarketTradePanel
+    MarketOrderBook,
+    MarketPriceAlert,
+    MarketTradePanel,
+    MarketTrades
   },
   mixins: [VueTimers],
   props: {
@@ -165,11 +211,15 @@ export default {
       book: { ...EMPTY_BOOK },
       trades: [],
       openOrders: [],
+      prices: null,
+      medianHistory: null,
       loading: true,
       refreshing: false,
       loadError: '',
       lastUpdated: null,
-      cancellingId: null
+      cancellingId: null,
+      cancellingAll: false,
+      stackMode: false
     }
   },
   timers: {
@@ -184,6 +234,31 @@ export default {
     },
     stats () {
       return marketStats(this.ticker, this.book)
+    },
+    range () {
+      return tradeRange(this.trades)
+    },
+    fair () {
+      const hiveUsd = Number(this.prices?.hive?.usd)
+      const hbdUsd = Number(this.prices?.hive_dollar?.usd) || 1
+      const price = externalFairPrice({ hiveUsd, hbdUsd })
+      if (!(price > 0)) return null
+      return { price, hiveUsd, hbdUsd, source: this.prices?.source || 'coingecko' }
+    },
+    medianFair () {
+      const value = medianHivePrice(this.medianHistory)
+      return value > 0 ? value : null
+    },
+    fairPremium () {
+      return this.fair ? premiumPercent(this.stats.latest, this.fair.price) : null
+    },
+    fairPremiumLabel () {
+      if (this.fairPremium === null) return 'External quote unavailable'
+      return 'Internal ' + formatSignedPercent(this.fairPremium) + ' vs fair'
+    },
+    fairClass () {
+      if (this.fairPremium === null) return 'is-flat'
+      return Math.abs(this.fairPremium) >= 5 ? 'is-warning' : 'is-flat'
     },
     hasData () {
       return Boolean(this.stats.latest) || this.book.asks.length > 0 || this.book.bids.length > 0 || this.trades.length > 0
@@ -221,9 +296,11 @@ export default {
       const calls = [
         this.$hive.api.getTickerAsync(),
         this.$hive.api.getOrderBookAsync(200),
-        this.$hive.api.getRecentTradesAsync(100)
+        this.$hive.api.getRecentTradesAsync(100),
+        getHivePrices(),
+        this.$hive.api.getCurrentMedianHistoryPriceAsync()
       ]
-      const [tickerResult, bookResult, tradesResult] = await Promise.allSettled(calls)
+      const [tickerResult, bookResult, tradesResult, pricesResult, medianResult] = await Promise.allSettled(calls)
       let failed = false
 
       if (tickerResult.status === 'fulfilled') {
@@ -242,14 +319,17 @@ export default {
       } else {
         failed = true
       }
+      if (pricesResult.status === 'fulfilled') this.prices = pricesResult.value
+      if (medianResult.status === 'fulfilled') this.medianHistory = medianResult.value
 
       if (this.loggedInUser && !this.account) {
         await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
       }
       await this.loadOpenOrders()
+      this.$refs.priceAlert?.check(this.stats.latest)
 
       if (failed) {
-        this.loadError = 'Some internal market data could not be loaded. Showing the latest available values.'
+        this.loadError = 'Some market data could not be loaded. Showing the latest available values.'
       } else {
         this.lastUpdated = Date.now()
       }
@@ -279,50 +359,83 @@ export default {
     onBookSelect ({ price, side }) {
       this.$refs.tradePanel?.applyBookPrice({ price, side })
       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        this.$refs.tradePanel?.$el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        this.scrollToTicket()
       }
     },
-    queueOrder (order) {
+    scrollToTicket () {
+      this.$refs.tradePanel?.$el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    },
+    openTicket (side) {
+      this.$refs.tradePanel?.openTicket(side)
+      this.$nextTick(() => this.scrollToTicket())
+    },
+    onAlert (alert) {
+      this.$q.notify({
+        message: (alert.direction === 'above' ? 'Price rose above ' : 'Price fell below ') + formatPrice(alert.price) + '.',
+        caption: 'Market alert',
+        color: 'primary',
+        textColor: 'black',
+        icon: 'notifications_active',
+        position: 'top',
+        timeout: 8000
+      })
+    },
+    queueOrders (payload) {
       if (!this.loggedInUser) {
         this.$q.notify({ message: 'Log in to place an order.', color: 'orange', icon: 'lock' })
         return
       }
+      const orders = Array.isArray(payload?.orders) ? payload.orders : []
+      const cancels = [...new Set(Array.isArray(payload?.cancels) ? payload.cancels : [])]
+      if (!orders.length) return
 
       const account = this.account || {}
-      const validation = validateOrder({
-        side: order.side,
-        price: order.price,
-        amount: order.amount,
-        total: order.total,
-        balanceHive: parseFloat(account.balance || 0),
-        balanceHbd: parseFloat(account.hbd_balance || 0),
-        loggedIn: true
-      })
-
-      if (!validation.valid) {
-        this.$q.notify({
-          message: validation.errors[0] || 'Check the order details.',
-          color: 'orange',
-          icon: 'warning'
-        })
+      const available = {
+        HBD: parseAssetAmount(account.hbd_balance),
+        HIVE: parseAssetAmount(account.balance)
+      }
+      // A replace queues its cancels first, so the funds those orders hold are
+      // available to the new orders in the same review.
+      for (const id of cancels) {
+        const order = this.openOrders.find(row => String(row.orderid) === String(id) || String(row.id) === String(id))
+        if (!order) continue
+        if (order.side === 'buy') available.HBD += Number(order.totalHbd) || 0
+        else available.HIVE += Number(order.hiveAmount) || 0
+      }
+      const spend = { HBD: 0, HIVE: 0 }
+      for (const order of orders) {
+        spend[order.side === 'buy' ? 'HBD' : 'HIVE'] += Number(order.amountToSell) || 0
+      }
+      if (spend.HBD > available.HBD + 1e-9) {
+        this.$q.notify({ message: 'Not enough HBD for this order.', color: 'orange', icon: 'warning' })
+        return
+      }
+      if (spend.HIVE > available.HIVE + 1e-9) {
+        this.$q.notify({ message: 'Not enough HIVE for this order.', color: 'orange', icon: 'warning' })
         return
       }
 
-      const queued = buildLimitOrder({
+      const queued = orders.map(order => buildLimitOrder({
         owner: this.loggedInUser,
         side: order.side,
-        price: order.price,
-        amount: order.amount,
-        total: order.total,
-        fillOrKill: order.fillOrKill
-      })
-      this.$hiveStore.addToQueue(queued)
-      this.$refs.tradePanel?.resetAmount()
+        amountToSell: order.amountToSell,
+        minToReceive: order.minToReceive,
+        fillOrKill: order.fillOrKill,
+        expirySeconds: order.expirySeconds
+      }))
+      cancels.forEach(id => this.$hiveStore.addToQueue(buildCancelOrder(this.loggedInUser, id)))
+      queued.forEach(op => this.$hiveStore.addToQueue(op))
+
+      if (payload.kind === 'single') this.$refs.tradePanel?.resetAmount()
+      const noun = queued.length === 1 ? 'order' : 'orders'
+      const prefix = cancels.length ? cancels.length + ' cancel' + (cancels.length === 1 ? '' : 's') + ' and ' : ''
       this.$q.notify({
-        message: (order.side === 'buy' ? 'Buy' : 'Sell') + ' order queued. Review and broadcast it with your active key.',
+        message: prefix + queued.length + ' ' + (payload.label || '') + ' ' + noun + ' queued. Review and broadcast with your active key.',
+        caption: 'Expires ' + expiryLabel(orders[0].expirySeconds),
         color: 'orange',
         icon: 'schedule',
-        position: 'top'
+        position: 'top',
+        timeout: 7000
       })
     },
     cancelOrder (orderid) {
@@ -336,6 +449,18 @@ export default {
         position: 'top'
       })
       setTimeout(() => { this.cancellingId = null }, 800)
+    },
+    cancelOrders (orderids) {
+      if (!this.loggedInUser || !orderids?.length) return
+      this.cancellingAll = true
+      orderids.forEach(orderid => this.$hiveStore.addToQueue(buildCancelOrder(this.loggedInUser, orderid)))
+      this.$q.notify({
+        message: orderids.length + ' cancels queued. Review and broadcast them with your active key.',
+        color: 'orange',
+        icon: 'schedule',
+        position: 'top'
+      })
+      setTimeout(() => { this.cancellingAll = false }, 900)
     }
   }
 }
@@ -451,7 +576,7 @@ export default {
 
 .market-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   align-items: start;
   gap: var(--space-4);
   margin-top: var(--space-4);
@@ -466,19 +591,56 @@ export default {
 
 .market-data-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
   min-width: 0;
-  min-height: 960px;
 }
 
 .market-side {
   min-width: 0;
+  position: sticky;
+  top: 76px;
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.market-info {
+  overflow: hidden;
+}
+
+.market-info__details summary {
+  padding: 0.75rem 1rem;
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.market-info__details summary::-webkit-details-marker {
+  display: none;
+}
+
+.market-info__details summary::after {
+  content: '+';
+  float: right;
+  color: var(--c-text-faint);
+  font-weight: 400;
+}
+
+.market-info__details[open] summary::after {
+  content: '−';
+}
+
+.market-info__details summary:hover {
+  color: var(--c-text);
 }
 
 .market-info__body {
-  padding: 0.75rem 1rem 0.8rem;
+  padding: 0 1rem 0.85rem;
 }
 
 .market-info__list {
@@ -524,9 +686,21 @@ export default {
   color: var(--c-text-subtle);
 }
 
+.is-warning {
+  color: var(--c-warning);
+}
+
+.market-mobile-bar {
+  display: none;
+}
+
 @media (max-width: 1199px) {
   .market-ticker__main {
     gap: var(--space-4);
+  }
+
+  .market-layout {
+    grid-template-columns: minmax(0, 1fr) 360px;
   }
 }
 
@@ -537,6 +711,9 @@ export default {
   }
 
   .market-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
     order: -1;
     width: 100%;
   }
@@ -544,12 +721,54 @@ export default {
   .market-main {
     width: 100%;
   }
+
+  .internal-market {
+    padding-bottom: 64px;
+  }
+
+  .market-mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    padding: 0.4rem max(0.5rem, env(safe-area-inset-left)) calc(0.4rem + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--c-bg) 92%, transparent);
+    border-top: 1px solid var(--border-subtle);
+    backdrop-filter: blur(8px);
+  }
+
+  .market-mobile-bar__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.6rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .market-mobile-bar__btn.is-buy {
+    background: var(--c-positive);
+    color: var(--c-text-inverse);
+  }
+
+  .market-mobile-bar__btn.is-sell {
+    background: var(--c-negative);
+    color: var(--c-text-inverse);
+  }
 }
 
 @media (max-width: 799px) {
   .market-data-grid {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 1400px;
   }
 }
 

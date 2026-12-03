@@ -8,6 +8,19 @@
       <span class="market-book__unit">HBD per HIVE</span>
     </q-card-section>
 
+    <div class="market-book__meta">
+      <span v-if="range">
+        Recent range
+        <strong>{{ formatPrice(range.low) }} – {{ formatPrice(range.high) }}</strong>
+        <span class="market-book__meta-count">{{ range.count }} trades</span>
+      </span>
+      <span v-else class="market-book__meta-count">No recent trades</span>
+      <span v-if="stackMode" class="market-book__stackhint">
+        <q-icon name="add_circle" size="13px" aria-hidden="true" />
+        Click a price to use it in the builder
+      </span>
+    </div>
+
     <div v-if="loading && !hasOrders" class="market-book__skeleton">
       <q-skeleton v-for="i in 8" :key="i" type="text" height="18px" />
     </div>
@@ -34,13 +47,25 @@
           </thead>
           <tbody>
             <tr v-for="ask in displayAsks" :key="'ask-' + ask.price + '-' + ask.created">
-              <td>
+              <td class="market-book__price-cell">
+                <span
+                  class="market-book__bar market-book__bar--ask"
+                  :style="{ width: askBar(ask) }"
+                  aria-hidden="true"
+                ></span>
                 <button
                   type="button"
                   class="market-book__price market-book__price--ask"
-                  :aria-label="'Use ask price ' + formatPrice(ask.price) + ' HBD per HIVE'"
-                  @click="$emit('select', { price: ask.price, side: 'buy' })"
+                  :aria-label="priceLabel('ask', ask.price)"
+                  @click="selectPrice(ask.price, 'buy')"
                 >{{ formatPrice(ask.price) }}</button>
+                <q-icon
+                  v-if="hasOrder('sell', ask.price)"
+                  name="check_circle"
+                  size="11px"
+                  class="market-book__own"
+                  aria-label="You have an order at this price"
+                />
               </td>
               <td>{{ formatAmount(ask.hive) }}</td>
               <td>{{ formatAmount(ask.cumulativeHbd) }}</td>
@@ -50,8 +75,8 @@
       </section>
 
       <div class="market-book__spread">
-        <span>Spread</span>
-        <strong>{{ spreadLabel }}</strong>
+        <span>Spread <strong>{{ spreadLabel }}</strong></span>
+        <span v-if="midLabel" class="market-book__mid">Mid {{ midLabel }}</span>
       </div>
 
       <section aria-labelledby="book-bids-heading">
@@ -70,13 +95,25 @@
           </thead>
           <tbody>
             <tr v-for="bid in displayBids" :key="'bid-' + bid.price + '-' + bid.created">
-              <td>
+              <td class="market-book__price-cell">
+                <span
+                  class="market-book__bar market-book__bar--bid"
+                  :style="{ width: bidBar(bid) }"
+                  aria-hidden="true"
+                ></span>
                 <button
                   type="button"
                   class="market-book__price market-book__price--bid"
-                  :aria-label="'Use bid price ' + formatPrice(bid.price) + ' HBD per HIVE'"
-                  @click="$emit('select', { price: bid.price, side: 'sell' })"
+                  :aria-label="priceLabel('bid', bid.price)"
+                  @click="selectPrice(bid.price, 'sell')"
                 >{{ formatPrice(bid.price) }}</button>
+                <q-icon
+                  v-if="hasOrder('buy', bid.price)"
+                  name="check_circle"
+                  size="11px"
+                  class="market-book__own"
+                  aria-label="You have an order at this price"
+                />
               </td>
               <td>{{ formatAmount(bid.hive) }}</td>
               <td>{{ formatAmount(bid.cumulativeHbd) }}</td>
@@ -87,7 +124,7 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>Click a price to prefill the order form</span>
+      <span>{{ stackMode ? 'Click a price to use it in the builder' : 'Click a price to prefill the ticket' }}</span>
       <span>Cumulative depth</span>
     </q-card-section>
   </q-card>
@@ -103,8 +140,12 @@ export default {
     bids: { type: Array, default: () => [] },
     spread: { type: Number, default: null },
     spreadPercent: { type: Number, default: null },
+    mid: { type: Number, default: null },
+    range: { type: Object, default: null },
+    openOrders: { type: Array, default: () => [] },
+    stackMode: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
-    limit: { type: Number, default: 14 },
+    limit: { type: Number, default: 10 },
     headingId: { type: String, default: 'order-book-title' }
   },
   emits: ['select'],
@@ -118,15 +159,44 @@ export default {
     displayBids () {
       return this.bids.slice(0, this.limit)
     },
+    maxAskDepth () {
+      return this.displayAsks.reduce((max, row) => Math.max(max, row.cumulativeHive || 0), 0)
+    },
+    maxBidDepth () {
+      return this.displayBids.reduce((max, row) => Math.max(max, row.cumulativeHive || 0), 0)
+    },
     spreadLabel () {
       if (this.spread === null || this.spread === undefined) return '—'
       if (this.spreadPercent === null || this.spreadPercent === undefined) return formatPrice(this.spread)
       return formatPrice(this.spread) + ' · ' + this.spreadPercent.toFixed(2) + '%'
+    },
+    midLabel () {
+      return Number(this.mid) > 0 ? formatPrice(this.mid) : ''
     }
   },
   methods: {
     formatAmount,
-    formatPrice
+    formatPrice,
+    askBar (row) {
+      if (!(this.maxAskDepth > 0)) return '0%'
+      return Math.min(100, ((row.cumulativeHive || 0) / this.maxAskDepth) * 100) + '%'
+    },
+    bidBar (row) {
+      if (!(this.maxBidDepth > 0)) return '0%'
+      return Math.min(100, ((row.cumulativeHive || 0) / this.maxBidDepth) * 100) + '%'
+    },
+    hasOrder (side, price) {
+      return (this.openOrders || []).some(order =>
+        order.side === side && Math.abs(Number(order.price) - Number(price)) < 1e-9
+      )
+    },
+    priceLabel (kind, price) {
+      const label = formatPrice(price) + ' HBD per HIVE'
+      return this.stackMode ? 'Add level at ' + label : 'Use ' + kind + ' price ' + label
+    },
+    selectPrice (price, side) {
+      this.$emit('select', { price, side })
+    }
   }
 }
 </script>
@@ -136,6 +206,37 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   white-space: nowrap;
+}
+
+.market-book__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.3rem 0.55rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-book__meta strong {
+  color: var(--c-text-soft);
+  font-weight: 600;
+}
+
+.market-book__meta-count {
+  margin-left: 0.3rem;
+  color: var(--c-text-faint);
+}
+
+.market-book__stackhint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--c-link);
+  font-weight: 600;
 }
 
 .market-book__body {
@@ -202,7 +303,32 @@ export default {
   text-align: left;
 }
 
+.market-book__price-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.market-book__bar {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.market-book__bar--ask {
+  background: var(--c-negative);
+}
+
+.market-book__bar--bid {
+  background: var(--c-positive);
+}
+
 .market-book__price {
+  position: relative;
   padding: 0;
   border: 0;
   background: none;
@@ -227,6 +353,11 @@ export default {
   color: var(--c-positive);
 }
 
+.market-book__own {
+  position: relative;
+  color: var(--c-info);
+}
+
 .market-book__spread {
   display: flex;
   align-items: center;
@@ -239,10 +370,14 @@ export default {
   background: color-mix(in srgb, var(--c-text) 3%, transparent);
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .market-book__spread strong {
   color: var(--c-text);
-  font-variant-numeric: tabular-nums;
+}
+
+.market-book__mid {
+  color: var(--c-text-faint);
 }
 </style>
