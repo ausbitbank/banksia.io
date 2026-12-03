@@ -81,6 +81,19 @@ async function chooseRecipient (page, dialog) {
   await expect(to).toHaveValue('alice')
 }
 
+
+async function openHiveTransfer (page) {
+  const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
+  await expect(manage).toBeVisible({ timeout: 30000 })
+  const transfer = page.getByText('Transfer HIVE', { exact: true })
+  // The wallet refresh can replace the open menu's items while the test is
+  // clicking. Re-open and retry until the item is actually actionable.
+  await expect(async () => {
+    if (!(await transfer.isVisible().catch(() => false))) await manage.click()
+    await transfer.click({ timeout: 3000 })
+  }).toPass({ timeout: 45000 })
+}
+
 test.describe('action flows', () => {
   test('compose autosaves and restores a local draft', async ({ page }) => {
     test.setTimeout(120000)
@@ -1005,10 +1018,7 @@ test.describe('action flows', () => {
     await mockRecipientLookup(page)
     await page.goto('/@ausbitbank/wallet')
     await waitForApp(page)
-    const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
-    await expect(manage).toBeVisible({ timeout: 30000 })
-    await manage.click()
-    await page.getByText('Transfer HIVE', { exact: true }).click()
+    await openHiveTransfer(page)
 
     const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
     await expect(dialog).toBeVisible()
@@ -1030,10 +1040,7 @@ test.describe('action flows', () => {
       await mockRecipientLookup(page)
       await page.goto('/@ausbitbank/wallet')
       await waitForApp(page)
-      const manage = page.getByRole('button', { name: 'Manage Liquid HIVE' })
-      await expect(manage).toBeVisible({ timeout: 30000 })
-      await manage.click()
-      await page.getByText('Transfer HIVE', { exact: true }).click()
+      await openHiveTransfer(page)
 
       const dialog = page.locator('.q-dialog').filter({ hasText: 'Send HIVE' }).last()
       await expect(dialog).toBeVisible()
