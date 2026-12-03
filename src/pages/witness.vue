@@ -3002,13 +3002,13 @@ export default {
       return hardforkTagUrl(this.schedule?.majority_version || this.hardforkVersion)
     },
     configTemplate () {
-      const witnessUrl = String(this.witness?.url || 'https://your-witness.example').replace(/"/g, '\\"')
+      const witnessUrl = String(this.witness?.url || 'https://your-witness.example')
       return [
         '# Hive witness node configuration (placeholders)',
         'witness = "' + (this.username || 'your-witness') + '"',
         'private-key = "<WITNESS_SIGNING_WIF>"',
         'shared-file-size = 5000000',
-        'witness-url = "' + witnessUrl + '"',
+        'witness-url = ' + JSON.stringify(witnessUrl),
         'seed-node = "any"',
         'p2p-endpoint = "0.0.0.0:2001"',
         'rpc-endpoint = "127.0.0.1:8090"',
