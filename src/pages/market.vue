@@ -5,13 +5,13 @@
         <div class="market-head__text">
           <div class="market-eyebrow">
             <span class="home-live-dot is-live" aria-hidden="true"></span>
-            On-chain exchange
+            Hive exchange
           </div>
-          <h1 class="market-head__title">Internal market</h1>
+          <h1 class="market-head__title">Buy or sell HIVE</h1>
           <p class="market-intro">
-            Trade HIVE and HBD directly on the Hive blockchain. Compare the live
-            order book and recent trades, then queue a limit order with your
-            active key.
+            Trade HIVE and HBD directly on the Hive blockchain with no fees. Get a fill
+            now from the order book, name your price and wait, or build a ladder and
+            quote both sides.
           </p>
         </div>
         <div class="market-actions">
@@ -34,8 +34,8 @@ export default {
   components: { internalMarket },
   mounted () {
     setPageMeta({
-      title: 'Hive internal market — trade HIVE and HBD',
-      description: 'Trade HIVE and HBD on the Hive internal market with a live order book, recent trades, open orders, balances and zero trading fees.',
+      title: 'Buy or sell HIVE and HBD — Hive exchange',
+      description: 'Trade HIVE and HBD on the Hive exchange with instant order-book fills, price recommendations, limit orders, ladders and two-sided quotes. No trading fees, no deposit step.',
       url: '/market'
     })
   }

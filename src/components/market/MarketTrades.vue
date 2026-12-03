@@ -26,7 +26,6 @@
             <th scope="col">HIVE</th>
             <th scope="col">HBD</th>
             <th scope="col">Time</th>
-            <th scope="col" class="market-trades__taker-col">Taker</th>
           </tr>
         </thead>
         <tbody>
@@ -45,11 +44,9 @@
             </td>
             <td>{{ formatAmount(trade.hive) }}</td>
             <td>{{ formatAmount(trade.hbd) }}</td>
-            <td>
+            <td class="market-trades__time-cell">
               <time :datetime="trade.date">{{ timeAgo(trade.date) }}</time>
-            </td>
-            <td class="market-trades__taker-col">
-              <router-link :to="accountLink(trade.taker)">{{ trade.taker }}</router-link>
+              <router-link class="market-trades__taker" :to="accountLink(trade.taker)">{{ trade.taker }}</router-link>
             </td>
           </tr>
         </tbody>
@@ -72,7 +69,7 @@ export default {
   props: {
     trades: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
-    limit: { type: Number, default: 20 },
+    limit: { type: Number, default: 12 },
     headingId: { type: String, default: 'recent-trades-title' }
   },
   computed: {
@@ -157,29 +154,32 @@ export default {
   font-weight: 600;
 }
 
+.market-trades__time-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.05rem;
+  max-width: 120px;
+}
+
 .market-trades__table time {
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
 }
 
-.market-trades__table a {
-  color: var(--c-link);
-  text-decoration: none;
-}
-
-.market-trades__table a:hover {
-  text-decoration: underline;
-}
-
-.market-trades__taker-col {
-  max-width: 110px;
+.market-trades__taker {
+  display: block;
+  max-width: 120px;
   overflow: hidden;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  text-decoration: none;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (max-width: 599px) {
-  .market-trades__taker-col {
-    display: none;
-  }
+.market-trades__taker:hover {
+  color: var(--c-link);
+  text-decoration: underline;
 }
 </style>
