@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   SHARE_SERVICES,
+  buildQuoteUrl,
   buildShareUrl,
   normalizeShareUrl,
   shareText
@@ -52,11 +53,22 @@ describe('share links', () => {
     expect(buildShareUrl('bluesky', { title, url }))
       .toBe('https://bsky.app/intent/compose?text=' +
         encodeURIComponent(title + '\n\n' + url))
+    expect(buildShareUrl('mastodon', { title, url }))
+      .toBe('https://mastodon.social/share?text=' +
+        encodeURIComponent(title + '\n\n' + url))
+  })
+
+  it('wraps a quoted title for quote-style intents', () => {
+    const url = 'https://banksia.io/@alice/hello'
+    expect(buildQuoteUrl('x', { title: 'Hello Hive', url }))
+      .toBe('https://x.com/intent/post?text=' + encodeURIComponent('“Hello Hive”') +
+        '&url=' + encodeURIComponent(url))
+    expect(buildQuoteUrl('unknown', { title: 'Hello Hive', url })).toBe('')
   })
 
   it('exposes a stable service list and ignores unknown services', () => {
     expect(SHARE_SERVICES.map(service => service.id)).toEqual([
-      'x', 'bluesky', 'telegram', 'facebook', 'reddit', 'linkedin', 'dbuzz'
+      'x', 'bluesky', 'mastodon', 'telegram', 'facebook', 'reddit', 'linkedin', 'dbuzz'
     ])
     expect(buildShareUrl('myspace', { title: 'Hello', url: 'https://banksia.io' })).toBe('')
   })

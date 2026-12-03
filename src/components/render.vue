@@ -309,7 +309,7 @@ function installPurifyHooks () {
 
 export default {
   name: 'render',
-  emits: ['headings'],
+  emits: ['headings', 'rendered'],
   props: {
     input: { type: String, default: '' },
     preload: { type: Boolean, default: false },
@@ -493,6 +493,7 @@ export default {
       const root = this.$refs.root
       if (!root) return
       this.$emit('headings', collectHeadings(root))
+      this.$emit('rendered')
     },
 
     /** Set missing width/height attributes after the article has painted. */

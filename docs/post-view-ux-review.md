@@ -1,7 +1,7 @@
 # Full post views — UX and functionality review
 
 Date: 2026-12-03
-Status: research + brainstorm, with Slices A and B implemented (report/flag excluded)
+Status: research + brainstorm, with Slices A and B shipped and the implemented parts of C delivered (report/flag excluded)
 Scope: the canonical Hive post page, quick look, blog-host post, short-form post,
 feed cards, and the comment thread around them.
 
@@ -74,14 +74,14 @@ engagement or reading loss; **P2** = differentiator / larger investment.
 | # | Finding | Severity | Evidence / detail |
 | --- | --- | --- | --- |
 | R1 | No reading progress, table of contents, or section navigation on long posts. | Done (Slice B) | Long-form bodies can run thousands of words; the post page now builds a TOC from rendered `h2`/`h3` headings and shows a reading-progress bar. |
-| R2 | No reader controls on the apex post (font size, measure, line height, theme). | P2 | The blog host gets owner-set width (`BlogPost.vue`), but a reader on `/@author/permlink` cannot adjust the page. |
-| R3 | No "Listen" / text-to-speech, and no translate affordance. | P2 | Ecency ships TTS and language banners; this is becoming table stakes for accessibility and non-native readers. |
+| R2 | No reader controls on the apex post (font size, measure, line height, theme). | Partial (Slice C) | `ReaderTools.vue` adds text size, line spacing and reading width; a reader theme switch is still open. |
+| R3 | No "Listen" / text-to-speech, and no translate affordance. | Partial (Slice C) | Listen now uses `speechSynthesis` with chunking and a stop control; translation remains open. |
 | R4 | The hero does not surface a cover image; lead images render inside the body. | P2 | Works for many posts, but image-led posts lose the visual hierarchy that `BlogPost.vue` gets from `blog-post__cover`. |
 | R5 | Relative timestamps are static until refresh. | P2 | `timeDelta()` / `moment.fromNow()` in `post.vue`, `comment.vue`, `PostPeek.vue`, `ShortFormPost.vue`. A post "2 minutes ago" still says that an hour later. |
 | R6 | On mobile, the sidebar (author, details, actions, external links) renders **before** comments. | Done (Slice A) | `post.vue` now orders `article → comments → sidebar → similar` below 1024px. |
 | R7 | The end of the article has no clear "what next" moment. | Done (Slice B) | The new `.post-after` card adds the author, follow, tip, bookmark, inline reply, comments jump and "More from @author". |
 | R8 | Related posts are only "Similar posts" from HiveSense, at the very bottom, with no loading/error state. | P2 | `loadSimilarPosts()` fails silently and hides the section. No "More from @author", no community context. |
-| R9 | Portfolio/collection badges are labels, not navigation. | P1 | `isPortfolio` / `isCollection` in `post.vue` and `postPreview.vue` only render a badge. A reader cannot open the collection or portfolio the badge refers to. |
+| R9 | Portfolio/collection badges are labels, not navigation. | Deferred | The metadata carries boolean `collection`/`portfolio` flags, not a stable collection id or ordered list; resolving a collection page needs an authoring convention first. |
 | R10 | Reading time is computed at 200 wpm and word count includes Markdown syntax. | P2 | `wordCount` strips HTML but not Markdown. Fine as an estimate; the copy should not imply precision. |
 
 ### 3.2 Actions and engagement
@@ -91,13 +91,13 @@ engagement or reading loss; **P2** = differentiator / larger investment.
 | A1 | Voting is always two-step: click up/down, then confirm in the weight composer. | Done (Slice A) | `vote.vue` now has an opt-in `quickVote` path: a first upvote sends the saved weight in one click; the tune button opens the composer, and downvotes remain deliberate. |
 | A2 | No bookmark / save / reading list anywhere. | Done (Slice B) | `src/services/bookmarks.js` is a local-first, per-account/guest reading list; `BookmarkButton.vue` and `/saved` cover post, quick look, feed cards and short form. No chain write. |
 | A3 | No follow/subscribe author action on the post page. | Done (Slice B) | `FollowButton.vue` reuses the cached following list and `followOperation`; it is on the author card, end-of-post block and quick look. |
-| A4 | No "notify me of replies" subscription for a post or comment. | P1 | `notifications.vue` can queue a `notify` custom_json, but the post surfaces never offer it. Ecency bookmarks explicitly notify on new replies. |
+| A4 | No "notify me of replies" subscription for a post or comment. | Deferred | Banksia only uses `notify` for `setLastRead`; there is no post-level reply subscription in the current Hive/Hivemind surface. Adding a private `custom_json` would not interoperate with other front ends. |
 | A5 | The main post has no report/flag action. | Deferred | `postFooter.vue` has "Report to community", but the canonical post does not use `postFooter`. This was intentionally left out of Slice A: the existing action is a standard Hivemind `community` / `flagPost` custom_json (a 1–120 character note to community moderators), not a new moderation level. Product chose not to expand reporting. |
 | A6 | No quick mute/hide author outside a moderation decision. | P1 | `ModerationNotice` exposes "Always hide" only when a decision includes that override. There is no general "Mute @author" in a post menu. |
 | A7 | Tip is buried in the sidebar "Actions" card. | P1 | `tipButton.vue` is strong (HBD/HIVE/Lightning rails) but not in the hero and absent from comments. Tips at the moment of appreciation convert better. |
 | A8 | Share is a custom dialog with four networks and no native share. | Done (Slice A) | `shareButtons.vue` now uses `navigator.share` when available and adds Telegram, LinkedIn and Bluesky. |
 | A9 | Share URL construction has real bugs. | Done (Slice A) | `src/utils/shareLinks.js` encodes each value once, strips `?peek=`, and removes the malformed Reddit/Facebook URLs. |
-| A10 | No quote/crosspost, only reblog. | P2 | `reblog.vue` is a clean reblog toggle. InLeo supports quote threads; X/Bluesky quote posts are expected social primitives. |
+| A10 | No quote/crosspost, only reblog. | Partial (Slice C) | `shareButtons.vue` now has quote intents for X, Bluesky and Mastodon; a first-class on-chain quote remains a separate protocol decision. |
 | A11 | No "promote"/boost action. | P2 | PeakD has promotion; optional for Banksia's calmer brand. |
 | A12 | The hero "N comments" button only scrolls; it does not load comments. | Done (Slice A) | `scrollToComments()` now calls the comments component's `start()`, sets `#comments`, and then scrolls. |
 | A13 | No inline comment composer at the end of the article. | Done (Slice B) | The `.post-after` card opens the existing `CommentForm` inline; preview and Ctrl+Enter still work. |
@@ -464,6 +464,44 @@ Verification for Slice B:
 | Reply notifications | `comments.vue`, `post.vue`, `notifications.vue` | "Notify me" queues the existing `notify` custom_json and the inbox shows the subscription. |
 | Collection/portfolio pages | `post.vue`, new collection page | Badge links resolve; collection shows ordered posts and next/previous. |
 | Quote/share intents | `shareButtons.vue` | Quote on Bluesky/X/Mastodon opens the composer with the canonical URL. |
+
+**Status: reader tools, listen, local highlights and quote/share intents are
+implemented. Reply notifications and collection/portfolio pages are deferred.**
+
+Implementation notes:
+
+- `src/services/readerPrefs.js` stores text size, line spacing, reading width
+  and speech rate in this browser. `ReaderTools.vue` maps them to CSS custom
+  properties on the post body; the four-step type scale uses the existing
+  `--fs-base` token.
+- `ReaderTools.vue` also drives `speechSynthesis`. `src/utils/speech.js` chunks
+  long posts at sentence/word boundaries so long utterances do not cut off.
+  Listen has a stop control and a live status line.
+- `src/services/highlights.js` stores local selections as text offsets with the
+  selected text as a verification/fallback anchor. Selecting text in the body
+  opens a small Highlight/Copy toolbar; highlights are re-applied after render,
+  listed in Reader tools, scrollable and removable. Nothing is published.
+- `shareLinks.js` adds Mastodon and `buildQuoteUrl`; the share dialog gains a
+  Quote menu for X, Bluesky and Mastodon.
+- Reply notifications are deferred: Banksia only uses the `notify` custom_json
+  for `setLastRead`, and Hivemind does not expose a post-level reply
+  subscription here. Inventing a new `custom_json` would not be visible to other
+  Hive front ends, so this needs a protocol decision first.
+- Collection/portfolio badges are deferred: the current metadata carries a
+  boolean `collection`/`portfolio` flag, not a stable collection identifier or
+  ordered collection list. Blog portfolios exist, but apex posts cannot yet
+  resolve a reliable collection target without a new authoring convention.
+
+Verification for Slice C (implemented parts):
+
+- `bun run lint` — clean.
+- `bun run test` — 364 files / 3,401 tests passing.
+- `bun run build` — succeeds.
+- New unit coverage: `reader-prefs.spec.js`, `highlights.spec.js`,
+  `speech.spec.js`, expanded `share-links.spec.js`.
+- Targeted Playwright `post-view.spec.js` — 9/9 passing, including reader type
+  scale, Listen controls, text highlight add/remove and quote intents.
+- Axe on the post page and `/saved` at desktop and mobile — clean.
 
 ### Explicit non-goals for this pass
 

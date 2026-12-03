@@ -155,6 +155,13 @@
                   />
                   <q-btn class="post-action-btn" v-if="loggedInUser" flat dense no-caps icon="comment" label="Reply" @click="showReply = true" />
                   <q-btn class="post-action-btn" flat dense no-caps icon="share" label="Share" @click="showShareDialog = true" />
+                  <reader-tools
+                    class="post-action-btn"
+                    :post-key="postKey"
+                    :text="speechText"
+                    @highlights-changed="rerenderHighlights"
+                    @show-highlight="showPostHighlight"
+                  />
                   <bookmark-button class="post-action-btn" :post="post" label />
                   <reblog class="post-action-btn" v-if="loggedInUser" label="Reblog this post" :author="author" :permlink="permlink" :reblogged="alreadyReblogged" />
                 </div>
@@ -179,8 +186,8 @@
                 </details>
               </nav>
 
-              <div class="post-body-section">
-                <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" />
+              <div class="post-body-section" :style="readerBodyStyle">
+                <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="rerenderHighlights" />
                 <VaultLockedSection
                   v-if="vaultMetadata"
                   :metadata="vaultMetadata"
@@ -421,6 +428,18 @@
         </section>
       </div>
       </profile-skin>
+    </div>
+
+    <div
+      v-if="highlightSelection"
+      class="post-highlight-toolbar"
+      :style="highlightToolbarStyle"
+      role="toolbar"
+      aria-label="Selected text actions"
+      @mousedown.prevent
+    >
+      <q-btn flat dense no-caps icon="highlight" label="Highlight" @click="saveHighlightSelection" />
+      <q-btn flat dense no-caps icon="content_copy" label="Copy" @click="copyHighlightSelection" />
     </div>
 
     <q-dialog v-model="showVotes">
@@ -824,6 +843,58 @@
 
 .post-body-section {
   padding: 1.25rem 1.5rem 1.6rem;
+  font-size: var(--reader-font-size, var(--fs-base));
+  line-height: var(--reader-line-height, 1.7);
+}
+
+.post-body-section :deep(.postbody) {
+  max-width: var(--reader-measure, 100%);
+  margin-right: auto;
+  margin-left: auto;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.post-body-section :deep(mark.reader-highlight) {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c-warning) 26%, transparent);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.post-body-section :deep(mark.reader-highlight--active) {
+  background: color-mix(in srgb, var(--c-warning) 42%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-warning) 35%, transparent);
+}
+
+.post-highlight-toolbar {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-1);
+  box-shadow: var(--shadow-pop);
+  transform: translate(-50%, -100%);
+}
+
+.post-highlight-toolbar :deep(.q-btn) {
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  color: var(--c-text);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.post-highlight-toolbar :deep(.q-btn:hover) {
+  background: color-mix(in srgb, var(--c-link) 12%, transparent);
+  color: var(--c-link-hover);
 }
 
 .post-reply-to {
@@ -1489,7 +1560,18 @@ const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'
 import tipButton from 'components/tipButton.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
+import ReaderTools from 'components/ReaderTools.vue'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
+import { postSummary } from 'src/utils/postPreview'
+import { readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
+import {
+  addHighlight,
+  applyHighlights,
+  findRenderedHighlight,
+  highlightState,
+  selectionOffsets,
+  setHighlightScope
+} from 'src/services/highlights'
 import reblog from 'components/reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
 import { AI_TOOL_LABELS, readCrossPostMetadata } from 'src/services/publish'
@@ -1516,6 +1598,7 @@ export default {
     tipButton,
     BookmarkButton,
     FollowButton,
+    ReaderTools,
     CommentForm,
     shareButtons,
     reblog,
@@ -1543,6 +1626,7 @@ export default {
       scrollFrame: 0,
       inlineComposerOpen: false,
       moreFromAuthor: [],
+      highlightSelection: null,
       vaultMetadata: null,
       vaultPlan: null,
       vaultPlanError: '',
@@ -1710,6 +1794,26 @@ export default {
     shareTitle () {
       return stripHtml((this.post && this.post.title) || '')
     },
+    postKey () {
+      const post = this.post
+      if (post && post.author && post.permlink) return post.author + '/' + post.permlink
+      return (this.author || '') + '/' + (this.permlink || '')
+    },
+    readerBodyStyle () {
+      return buildReaderStyle()
+    },
+    speechText () {
+      if (!this.displayBody) return ''
+      return postSummary({ body: this.displayBody }, 300000).replace(/\s+/g, ' ').trim()
+    },
+    highlightToolbarStyle () {
+      const selection = this.highlightSelection
+      if (!selection) return {}
+      return {
+        top: selection.top + 'px',
+        left: selection.left + 'px'
+      }
+    },
     maxPayoutCapped () {
       if (!this.post || typeof this.post.max_accepted_payout !== 'string') return false
       const max = parseFloat(this.post.max_accepted_payout)
@@ -1793,6 +1897,7 @@ export default {
         return
       }
       this.post = post
+      setHighlightScope(this.postKey)
       this.updatePageMeta(post)
       this.applyApexCanonical(post)
       this.prepareVault(post).catch(() => {})
@@ -1804,6 +1909,7 @@ export default {
       }
       this.loadSimilarPosts()
       this.loadMoreFromAuthor()
+      this.$nextTick(this.rerenderHighlights)
     },
     loadSimilarPosts () {
       this.similarPosts = []
@@ -1837,6 +1943,75 @@ export default {
       const target = document.getElementById(id)
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
       this.$router.replace({ hash: '#' + id }).catch(() => {})
+    },
+    postBodyRoot () {
+      return this.$el?.querySelector?.('.post-body-section .postbody') || null
+    },
+    rerenderHighlights () {
+      const root = this.postBodyRoot()
+      if (!root) return
+      applyHighlights(root, highlightState.items)
+    },
+    onSelectionChange (event) {
+      const target = event?.target
+      if (target instanceof Element && target.closest('input, textarea, [contenteditable="true"], .comment-form, .reader-menu, .post-highlight-toolbar')) {
+        return
+      }
+      const root = this.postBodyRoot()
+      const selection = typeof window !== 'undefined' ? window.getSelection() : null
+      const offsets = selectionOffsets(root, selection)
+      if (!offsets) {
+        this.highlightSelection = null
+        return
+      }
+      const range = selection.getRangeAt(0)
+      const rect = range.getBoundingClientRect()
+      const left = Math.min(window.innerWidth - 90, Math.max(90, rect.left + rect.width / 2))
+      const top = Math.min(window.innerHeight - 52, Math.max(60, rect.top - 8))
+      this.highlightSelection = { ...offsets, top, left }
+    },
+    onDocumentPointerDown (event) {
+      const target = event.target
+      if (target instanceof Element && target.closest('.post-highlight-toolbar, .reader-menu')) return
+      this.highlightSelection = null
+    },
+    saveHighlightSelection () {
+      const selection = this.highlightSelection
+      if (!selection) return
+      const overlap = highlightState.items.some(item =>
+        selection.start < item.end && selection.end > item.start
+      )
+      if (overlap) {
+        this.$q.notify({ type: 'info', message: 'That text is already highlighted', timeout: 1800 })
+        return
+      }
+      const record = addHighlight(this.postKey, selection)
+      if (!record) {
+        this.$q.notify({ type: 'negative', message: 'Could not save that highlight', timeout: 2200 })
+        return
+      }
+      this.rerenderHighlights()
+      window.getSelection()?.removeAllRanges()
+      this.highlightSelection = null
+      this.$q.notify({ type: 'positive', message: 'Highlight saved', caption: 'It stays in this browser.', timeout: 1800 })
+    },
+    async copyHighlightSelection () {
+      const text = this.highlightSelection?.text
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        this.$q.notify({ type: 'positive', message: 'Selected text copied', timeout: 1600 })
+      } catch {
+        this.$q.notify({ type: 'negative', message: 'Could not copy the selection', timeout: 2200 })
+      }
+    },
+    showPostHighlight (id) {
+      const root = this.postBodyRoot()
+      const mark = findRenderedHighlight(root, id)
+      if (!mark) return
+      mark.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      mark.classList.add('reader-highlight--active')
+      setTimeout(() => mark.classList.remove('reader-highlight--active'), 1600)
     },
     onScroll () {
       if (this.scrollFrame) return
@@ -2272,12 +2447,14 @@ export default {
       this.readingProgress = 0
       this.inlineComposerOpen = false
       this.moreFromAuthor = []
+      this.highlightSelection = null
       if (this.scrollFrame) {
         cancelAnimationFrame(this.scrollFrame)
         this.scrollFrame = 0
       }
       this.author = this.$route.params.author
       this.permlink = this.$route.params.permlink
+      setHighlightScope(this.author + '/' + this.permlink)
       const token = ++this.postToken
       this.updatePageMeta(null)
       if (this.author) this.$hiveStore.getAccount(this.author)
@@ -2291,6 +2468,10 @@ export default {
   mounted () {
     this.init()
     window.addEventListener('scroll', this.onScroll, { passive: true })
+    this.$el.addEventListener('mouseup', this.onSelectionChange)
+    this.$el.addEventListener('touchend', this.onSelectionChange)
+    this.$el.addEventListener('keyup', this.onSelectionChange)
+    document.addEventListener('mousedown', this.onDocumentPointerDown)
     this.$nextTick(this.onScroll)
   },
   beforeUnmount () {
@@ -2299,6 +2480,10 @@ export default {
     }
     this.stopCountdownTimer()
     window.removeEventListener('scroll', this.onScroll)
+    this.$el?.removeEventListener('mouseup', this.onSelectionChange)
+    this.$el?.removeEventListener('touchend', this.onSelectionChange)
+    this.$el?.removeEventListener('keyup', this.onSelectionChange)
+    document.removeEventListener('mousedown', this.onDocumentPointerDown)
     if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame)
   }
 }
