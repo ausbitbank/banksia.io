@@ -35,7 +35,7 @@ export default {
     enabled: { type: Boolean, default: false },
     // Live widgets unmount again when they scroll away so their pollers stop.
     recycle: { type: Boolean, default: false },
-    rootMargin: { type: String, default: '240px' },
+    rootMargin: { type: String, default: '0px' },
     minHeight: { type: String, default: '120px' }
   },
   data () {

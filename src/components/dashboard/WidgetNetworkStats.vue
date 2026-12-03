@@ -1,5 +1,30 @@
 <template>
   <div class="dw-network">
+    <q-card-section class="home-panel__head">
+      <div>
+        <div class="home-eyebrow">Network</div>
+        <h2 class="home-panel__title">Network stats</h2>
+      </div>
+      <div class="home-panel__actions">
+        <q-btn
+          flat
+          dense
+          round
+          icon="refresh"
+          aria-label="Refresh network stats"
+          title="Refresh network stats"
+          :loading="loading"
+          @click="refresh"
+        />
+        <router-link to="/health" class="home-panel__link">Health</router-link>
+      </div>
+    </q-card-section>
+
+    <p v-if="loadError && stats" class="row items-center q-gutter-xs text-warning text-caption q-px-md q-pt-sm" role="status">
+      <q-icon name="cloud_off" size="15px" aria-hidden="true" />
+      <span>{{ loadError }}</span>
+    </p>
+
     <q-card-section v-if="loading && !stats" class="dw-network__grid">
       <q-skeleton v-for="i in 4" :key="i" type="rect" height="52px" />
     </q-card-section>
@@ -38,7 +63,7 @@
 
       <q-card-section class="home-panel__footer">
         <span>{{ stats.hbdSavingsApr }}% HBD savings APR</span>
-        <router-link to="/health">Network health</router-link>
+        <span>{{ updatedLabel }}</span>
       </q-card-section>
     </template>
   </div>
@@ -109,7 +134,17 @@ export default {
     return {
       stats: null,
       loading: true,
-      loadError: ''
+      loadError: '',
+      updatedAt: 0
+    }
+  },
+  computed: {
+    updatedLabel () {
+      if (!this.updatedAt) return 'Updating…'
+      return 'Updated ' + new Date(this.updatedAt).toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
     }
   },
   created () {
@@ -126,20 +161,25 @@ export default {
       const section = snapshot?.network
       if (!section?.props) return false
       this.stats = networkStats(section.props, { medianHiveUsd: medianPrice(section.median).hiveUsd })
+      this.updatedAt = Number(snapshot.generatedAt) || 0
       this.loading = false
       return true
     },
     formatCount,
-    async reload () {
+    refresh () {
+      this.reload({ force: true })
+    },
+    async reload ({ force = false } = {}) {
       this.loading = !this.stats
       this.loadError = ''
       try {
         const [props, median] = await Promise.all([
-          fetchGlobalProps(),
+          fetchGlobalProps({ force }),
           fetchMedianHistoryPrice().catch(() => null)
         ])
         if (!props || props.empty) throw new Error('Global properties unavailable')
         this.stats = networkStats(props, { medianHiveUsd: medianPrice(median).hiveUsd })
+        this.updatedAt = Date.now()
         saveSnapshot(SNAPSHOT_KEY, { props, median, savedAt: Date.now() })
       } catch (error) {
         console.error('Failed to load network stats', error)
@@ -157,6 +197,7 @@ export default {
       const data = snapshot?.data
       if (!data?.props) return false
       this.stats = networkStats(data.props, { medianHiveUsd: medianPrice(data.median).hiveUsd })
+      this.updatedAt = snapshot.savedAt
       this.loadError = 'Showing saved network stats.'
       return true
     }

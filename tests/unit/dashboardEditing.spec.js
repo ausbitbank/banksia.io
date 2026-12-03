@@ -118,7 +118,7 @@ describe('edit-mode drafts', () => {
   it('summarises what changed for the bar', () => {
     const layout = defaultLayout()
     const draft = draftWidgets(layout)
-    draft[0].width = 'full'
+    draft[1].width = 'full'
     draft.push({ id: 'new', type: 'network', width: 'full', settings: {} })
     const changes = draftChanges(draft, layout)
     expect(changes.added).toBe(1)

@@ -5,7 +5,7 @@
         <div class="home-head__text" :lang="lang">
           <div class="home-head__eyebrow">
             <span class="home-live-dot is-live" aria-hidden="true"></span>
-            {{ translate('home.eyebrow') }}
+            {{ signedIn ? 'Welcome back, @' + signedInUsername : translate('home.eyebrow') }}
           </div>
           <h1 class="home-head__title">{{ translate('home.title') }}</h1>
           <p class="home-head__tagline">
@@ -62,6 +62,7 @@
         :tiling="draftTiling"
         :layouts="savedLayouts"
         :active-layout-id="draftLayoutId"
+        :signed-in="signedIn"
         @save="saveDraft"
         @cancel="cancelEditing"
         @reset="resetToDefault"
@@ -81,6 +82,24 @@
         @apply="useStarterLayout"
         @dismiss="dismissSetupPrompt"
       />
+
+      <q-card v-if="!editing && widgets.length === 0" flat bordered class="q-pa-md" aria-labelledby="home-empty-title">
+        <div class="row wrap items-center q-gutter-md">
+          <q-icon name="dashboard_customize" size="30px" aria-hidden="true" />
+          <div class="col">
+            <h2 id="home-empty-title" class="home-panel__title">Your dashboard is empty</h2>
+            <p class="text-body2 q-mt-xs q-mb-none">
+              Add a widget or start from a ready-made layout. You can drag, resize
+              and rename cards once you are editing.
+            </p>
+          </div>
+          <div class="row items-center q-gutter-sm">
+            <q-btn no-caps unelevated color="primary" icon="add" label="Add a widget" @click="startEditingAndAdd" />
+            <q-btn flat no-caps icon="dashboard" label="Customise" @click="startEditing" />
+            <q-btn flat no-caps icon="restart_alt" label="Use the default" @click="restoreDefaultNow" />
+          </div>
+        </div>
+      </q-card>
 
       <dashboard-grid
         :class="{ 'home-editing': editing }"
@@ -232,6 +251,7 @@ import WidgetSettingsDialog from 'components/dashboard/WidgetSettingsDialog.vue'
 import GuestWelcome from 'components/onboarding/GuestWelcome.vue'
 import WrappedSeasonBanner from 'components/wrapped/WrappedSeasonBanner.vue'
 import {
+  DEFAULT_LAYOUT,
   LOGGED_IN_STARTER_LAYOUT,
   buildLayout,
   moveWidget,
@@ -299,6 +319,9 @@ export default {
     signedIn () {
       return Boolean(this.$hiveStore.user.username)
     },
+    signedInUsername () {
+      return this.$hiveStore.user.username || ''
+    },
     draftChanges () {
       return draftChanges(this.draft, this.draftBase)
     },
@@ -353,7 +376,7 @@ export default {
       this.draftTiling = value === 'masonry' ? 'masonry' : 'rows'
     },
     saveDraft () {
-      const customised = this.draftTiling !== 'rows' ||
+      const customised = this.draftTiling !== 'masonry' ||
         Boolean(this.draftLayoutId) ||
         !isDefaultDraft(this.draft)
       this.$hiveStore.applyDashboardWidgets(this.draft, {
@@ -378,8 +401,18 @@ export default {
       this.$hiveStore.setDashboardEditing(false)
     },
     resetToDefault () {
+      this.draft = buildLayout(this.signedIn ? LOGGED_IN_STARTER_LAYOUT : DEFAULT_LAYOUT)
+      this.draftTiling = 'masonry'
+      this.draftLayoutId = ''
+      this.$q.notify({ type: 'info', message: 'Default layout loaded — review it, then press Save' })
+    },
+    restoreDefaultNow () {
       this.$hiveStore.resetDashboard()
-      this.finishEditing()
+      this.$q.notify({ type: 'positive', message: 'Default layout restored' })
+    },
+    startEditingAndAdd () {
+      this.startEditing()
+      this.drawerOpen = true
     },
     useStarterLayout () {
       this.$hiveStore.applyDashboardPreset(LOGGED_IN_STARTER_LAYOUT)

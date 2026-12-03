@@ -7,6 +7,9 @@
           <template v-if="targetAccount">@{{ targetAccount }}</template>
           <template v-else>Notifications</template>
         </h2>
+        <span v-if="unreadCount" class="text-primary text-weight-medium q-mt-xs">
+          {{ unreadCount > 99 ? '99+' : unreadCount }} new
+        </span>
       </div>
     </q-card-section>
 

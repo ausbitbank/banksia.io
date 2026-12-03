@@ -67,6 +67,16 @@
         <p class="dw-widget__guest-text">
           Log in to see your own numbers here. The dashboard stays saved to this browser until then.
         </p>
+        <q-btn
+          flat
+          dense
+          no-caps
+          color="primary"
+          icon="login"
+          label="Sign in"
+          to="/start#signing-in"
+          class="q-mt-sm"
+        />
       </div>
     </q-card-section>
 
