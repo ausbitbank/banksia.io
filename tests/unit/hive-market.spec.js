@@ -120,6 +120,22 @@ describe('normalizeProduct', () => {
     })).recurrenceHours).toBe(0)
   })
 
+  it('exposes generic entitlement products but not host-scoped domains', () => {
+    expect(normalizeProduct(productPost({
+      meta: {
+        price: 5,
+        banksia_entitlement: { v: 1, kind: 'analytics', one_time: true, period_hours: 730 }
+      }
+    })).entitlement).toEqual({ kind: 'analytics', oneTime: true })
+
+    expect(normalizeProduct(productPost({
+      meta: {
+        price: 3,
+        banksia_custom_domain: { v: 1, plan: 'domain', recurrence: 730, executions: 24 }
+      }
+    })).entitlement).toBeNull()
+  })
+
   it('rejects a status the protocol does not define', () => {
     expect(normalizeProduct(productPost({ meta: { status: 9 } }))).toBeNull()
   })

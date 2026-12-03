@@ -159,6 +159,11 @@ source-relative import.
 | `CUSTOM_DOMAIN_GRACE_HOURS` | `24` | Normal service after the due time. |
 | `CUSTOM_DOMAIN_CUTOFF_DAYS` | `7` | Suspended after this many days. |
 | `CUSTOM_DOMAIN_RETAIN_DAYS` | `30` | Keep the suspended page/certificate alive. |
+| `CUSTOM_DOMAIN_ENTITLEMENTS_MODE` | `off` | `off`, `shadow` or `authoritative`. |
+| `CUSTOM_DOMAIN_ENTITLEMENTS_URL` | `http://127.0.0.1:8786` | Entitlement control plane. |
+| `CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN` | empty | Required for `authoritative` gate writes. |
+| `CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS` | `3000` | Status read timeout. |
+| `CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS` | `600000` | Skip claims touched inside this window. |
 | `HIVE_RPC_URLS` | built-in list | Comma-separated Hive RPC endpoints. |
 
 If you override `CUSTOM_DOMAIN_GRACE_HOURS`, `CUSTOM_DOMAIN_CUTOFF_DAYS` or
@@ -226,6 +231,38 @@ The poller reads only the seller's public history.
 - `CUSTOM_DOMAIN_CONFIRMATIONS` (default 1) checks the row block against the
   head block before applying. A head-read failure is logged and skipped rather
   than blocking every payment.
+
+## Entitlement shadow read
+
+The billing ledger can move to the shared entitlement service without changing
+DNS, TLS or the `/api/domains` contract.
+
+- `CUSTOM_DOMAIN_ENTITLEMENTS_MODE=off` — the current store is the only money
+  source. This is the default and changes nothing.
+- `shadow` — after each tick, fetch `custom_domain:<host>` from the entitlement
+  service and compare paid-through and lifecycle. The report is stored in
+  `domains.json.shadow` and returned by admin `GET /api/domains/shadow`. No
+  writes and no domain changes.
+- `authoritative` — overlay paid-through and price from the entitlement as a
+  monotonic maximum. A lagging entitlement can never shorten a paid period. It
+  also syncs the gate: `activate` when DNS and the on-chain declaration verify,
+  `block` when DNS lapses or the claim is released. Set
+  `CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN` for these writes. A gate-sync failure is
+  logged, stored on the claim as `gateSyncError` and retried on the next tick;
+  it never stops the domain tick. DNS, TLS and the operator release stay here.
+
+Before enabling shadow, compare copies offline:
+
+```bash
+node scripts/compare-entitlements.mjs \
+  --domains /data/domains.json \
+  --entitlements /data/entitlements.json
+```
+
+Exit 0 means every paid claim agrees. Exit 1 prints the subject, reason and the
+expected/actual paid-through and status. The shadow comparison skips claims
+updated inside `CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS` so a payment one
+poller applied first is not reported as a mismatch.
 
 ## Runbook
 

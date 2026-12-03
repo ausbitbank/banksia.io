@@ -15,6 +15,20 @@ import { customDomainLifecycle } from '../../src/services/customDomains.js'
 
 export const STORE_VERSION = 1
 
+export function emptyShadow () {
+  return {
+    at: '',
+    checked: 0,
+    matched: 0,
+    mismatched: 0,
+    skipped: 0,
+    missing: 0,
+    ok: true,
+    error: '',
+    results: []
+  }
+}
+
 export function emptyStore () {
   return {
     version: STORE_VERSION,
@@ -24,7 +38,10 @@ export function emptyStore () {
     // Incremental payment scan. `account` guards against running the cursor
     // against a different seller after a config change; `cursor` is the
     // highest fully examined history index.
-    history: { account: '', cursor: -1 }
+    history: { account: '', cursor: -1 },
+    // Last entitlement shadow-read comparison. Read-only; never used to grant
+    // or deny a domain.
+    shadow: emptyShadow()
   }
 }
 
@@ -44,6 +61,15 @@ function normaliseStore (value) {
     value.history = {
       account: typeof value.history.account === 'string' ? value.history.account : '',
       cursor: Number.isInteger(cursor) && cursor >= -1 ? cursor : -1
+    }
+  }
+  if (!value.shadow || typeof value.shadow !== 'object' || Array.isArray(value.shadow)) {
+    value.shadow = emptyShadow()
+  } else {
+    value.shadow = {
+      ...emptyShadow(),
+      ...value.shadow,
+      results: Array.isArray(value.shadow.results) ? value.shadow.results.slice(0, 100) : []
     }
   }
   return value

@@ -13,6 +13,7 @@ import {
   productTotalLabel,
   purchaseMemo
 } from './blogShop'
+import { buildEntitlementMemo } from './entitlements.js'
 import { isMembershipProduct } from './shopMembership'
 
 export const CART_STORAGE_KEY = 'banksia:shop-cart'
@@ -149,9 +150,19 @@ export function buildPaymentOperation (product, quantity = 1, username = '', { e
   const amount = subscription ? 1 : clampQuantity(quantity)
   const totalLabel = productTotalLabel(product, amount)
   if (!totalLabel || !(Number.parseFloat(totalLabel) > 0)) return null
-  const memo = purchaseMemo(product.author, product.permlink, amount)
   const to = String(product.author).toLowerCase()
   const from = String(username || '')
+  // An entitlement product needs the namespaced memo so the shared ledger can
+  // verify the purchase. Account-scoped plans use the payer as the subject.
+  const entitlementMemo = product.entitlement && product.entitlement.kind && from
+    ? buildEntitlementMemo({
+        product: product.author + '/' + product.permlink,
+        kind: product.entitlement.kind,
+        subject: from,
+        account: from
+      })
+    : ''
+  const memo = entitlementMemo || purchaseMemo(product.author, product.permlink, amount)
 
   if (subscription) {
     return ['recurrent_transfer', {

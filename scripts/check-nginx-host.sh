@@ -45,6 +45,14 @@ grep -q 'location = /api/domains' "$CONF" || {
   echo "error: $CONF is missing the /api/domains location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
+grep -q 'location = /api/entitlements' "$CONF" || {
+  echo "error: $CONF is missing the /api/entitlements location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -q 'location = /api/analytics' "$CONF" || {
+  echo "error: $CONF is missing the /api/analytics location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 
 # The metadata migration moved the theme shells and the chain-aware HTML into
 # nginx. A stale vhost keeps serving 404s while the sidecar looks healthy, so

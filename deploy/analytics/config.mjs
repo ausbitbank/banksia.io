@@ -1,0 +1,51 @@
+// Runtime configuration for the analytics collector.
+
+import { MAX_DAYS } from './aggregate.mjs'
+
+const DEFAULT_LOGS = [
+  '/var/log/nginx/banksia.io.access.log',
+  '/var/log/nginx/banksia.blog.access.log'
+]
+
+function text (value, fallback = '') {
+  const result = String(value === undefined || value === null ? '' : value).trim()
+  return result || fallback
+}
+
+function number (value, fallback, { min = -Infinity, max = Infinity } = {}) {
+  const result = Number(value)
+  if (!Number.isFinite(result)) return fallback
+  return Math.max(min, Math.min(max, result))
+}
+
+function list (value) {
+  if (Array.isArray(value)) return value.map(item => String(item || '').trim()).filter(Boolean)
+  return String(value || '').split(',').map(item => item.trim()).filter(Boolean)
+}
+
+function bool (value, fallback = false) {
+  if (value === undefined || value === null || value === '') return fallback
+  return value === true || value === '1' || String(value).toLowerCase() === 'true'
+}
+
+export function createConfig (env = process.env) {
+  const logFiles = list(env.ANALYTICS_LOG_FILES)
+  return {
+    dataFile: text(env.ANALYTICS_DATA, '/data/analytics.json'),
+    port: number(env.ANALYTICS_PORT, 8787, { min: 1, max: 65535 }),
+    host: text(env.ANALYTICS_HOST || env.HOST, '127.0.0.1'),
+    adminToken: text(env.ANALYTICS_ADMIN_TOKEN, ''),
+    logFiles: logFiles.length ? logFiles : DEFAULT_LOGS,
+    domainsFile: text(env.ANALYTICS_DOMAINS_FILE, '/var/lib/banksia-custom-domains/domains.json'),
+    entitlementsFile: text(env.ANALYTICS_ENTITLEMENTS_FILE, '/var/lib/banksia/entitlements.json'),
+    allowAccounts: list(env.ANALYTICS_ALLOW_ACCOUNTS).map(item => item.toLowerCase()),
+    plan: text(env.ANALYTICS_PLAN, 'analytics').toLowerCase(),
+    retentionDays: number(env.ANALYTICS_RETENTION_DAYS, 90, { min: 1, max: 365 }),
+    maxDays: number(env.ANALYTICS_MAX_DAYS, MAX_DAYS, { min: 1, max: 365 }),
+    tickIntervalMs: number(env.ANALYTICS_TICK_INTERVAL_MS, 60_000, { min: 10_000, max: 3_600_000 }),
+    enablePoller: bool(env.ANALYTICS_ENABLE_POLLER, true),
+    backfill: bool(env.ANALYTICS_BACKFILL, false),
+    maxBytesPerTick: number(env.ANALYTICS_MAX_BYTES_PER_TICK, 2 * 1024 * 1024, { min: 65_536, max: 64 * 1024 * 1024 }),
+    logLevel: text(env.ANALYTICS_LOG_LEVEL, 'info')
+  }
+}

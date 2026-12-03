@@ -17,6 +17,7 @@ import {
 import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import { blogPostImage } from './blogPosts'
 import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from './chainData'
+import { parseEntitlementProduct } from './entitlements.js'
 import { postMetadata } from './posts'
 
 const SUPPORTED = {
@@ -143,6 +144,13 @@ export function normalizeProduct (post) {
     ? meta.tags.filter(tag => typeof tag === 'string' && tag.trim()).slice(0, 6)
     : []
   const images = productImages(post)
+  const entitlementProduct = parseEntitlementProduct(post)
+  // Custom domains use a host subject and a dedicated purchase flow, so the
+  // generic shop does not build their memo. Every other entitlement product is
+  // scoped to the paying account.
+  const entitlement = entitlementProduct && entitlementProduct.kind !== 'custom_domain'
+    ? { kind: entitlementProduct.kind, oneTime: entitlementProduct.oneTime === true }
+    : null
   return {
     author: String(post.author).toLowerCase(),
     permlink: String(post.permlink),
@@ -160,6 +168,7 @@ export function normalizeProduct (post) {
     subscription,
     recurrenceHours: subscription ? recurrenceHours : 0,
     tags,
+    entitlement,
     post
   }
 }

@@ -524,6 +524,7 @@ export const COMMANDS = [
   { label: 'Skin studio', category: 'Settings', description: 'Build and publish a profile skin', icon: 'brush', path: '/settings/skin', keywords: 'skin studio profile customise design' },
   { label: 'Moderation', category: 'Settings', description: 'Local moderation policy and overrides', icon: 'shield', path: '/settings/moderation', keywords: 'moderation muted blocked policy filters' },
   { label: 'Blog settings', category: 'Settings', description: 'Claim or customise your username.banksia.io page', icon: 'web', path: '/settings/blog', keywords: 'blog settings claim domain theme reading page' },
+  { label: 'Creator analytics', category: 'Settings', description: 'Page views, top posts and referrers for your account', icon: 'insights', path: '/analytics', keywords: 'analytics stats views traffic referrers posts readers' },
   { label: 'Vault dashboard', category: 'Settings', description: 'Membership payments, grants and reader keys', icon: 'lock', path: '/settings/blog/vault', keywords: 'vault dashboard membership payments grants creator' },
   { label: 'Vault relays', category: 'Settings', description: 'Self-host a relay or compare managed providers', icon: 'dns', path: '/relays', keywords: 'vault relay self-host managed provider offline grants' },
   { label: 'Offer a relay service', category: 'Settings', description: 'Publish a managed relay listing on Hive Open Market', icon: 'campaign', path: '/settings/relay-provider', keywords: 'relay provider listing operator service publish hom' },
