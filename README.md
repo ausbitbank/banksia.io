@@ -583,6 +583,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/workstreams/README.md`](docs/workstreams/README.md) — index of every implementation record
 - [`docs/promotion/vault-launch.md`](docs/promotion/vault-launch.md) — Banksia Vault announcement copy, FAQ, demo script, screenshots and launch checklist
 - [`docs/SECURITY.md`](docs/SECURITY.md) — response headers and the client-side key model
+- [`docs/TTS.md`](docs/TTS.md) — on-device speech engines, model sizes, licences, downloads, CSP and fallback behaviour
 - [`docs/e2e.md`](docs/e2e.md) — Chromium functional/release suite split, optional Obscura lane and troubleshooting
 - [`docs/performance/`](docs/performance/) — performance dashboard, budgets and bundle analysis
 - [`docs/integrations/vault-relay.md`](docs/integrations/vault-relay.md) — optional Vault relay companion; self-hosted relay at <https://github.com/ausbitbank/banksia-vault-relay>

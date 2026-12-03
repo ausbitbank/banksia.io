@@ -26,8 +26,8 @@
   "packageManager": "bun@1.4.4",
   "type": "module",
   "scripts": {
-    "dev": "quasar dev",
-    "build": "quasar build && node scripts/cf-compat.mjs && node scripts/stamp-build.mjs && node scripts/generate-feed.mjs && node scripts/generate-home-snapshot.mjs",
+    "dev": "node scripts/copy-tts-runtime.mjs && quasar dev",
+    "build": "node scripts/copy-tts-runtime.mjs && quasar build && node scripts/cf-compat.mjs && node scripts/stamp-build.mjs && node scripts/generate-feed.mjs && node scripts/generate-home-snapshot.mjs",
     "lint": "eslint . && node scripts/check-theme-tokens.mjs && node scripts/check-aria-labels.mjs",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
@@ -67,6 +67,7 @@
   "dependencies": {
     "@ecency/render-helper": "^2.5.47",
     "@hiveio/keychain": "^1.0.7",
+    "@huggingface/transformers": "4.3.2",
     "@noble/hashes": "^2.4.0",
     "bs58": "^6.0.0",
     "buffer": "^6.0.3",
@@ -74,6 +75,8 @@
     "dompurify": "^3.5.0",
     "hive-tx": "^7.4.2",
     "linkify-it": "^6.1.0",
+    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
+    "phonemizer": "1.2.1",
     "pinia": "^4.1.0",
     "quasar": "^2.35.6",
     "sjcl": "^1.0.9",

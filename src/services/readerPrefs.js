@@ -5,6 +5,7 @@
 // properties so the rendered body keeps the design-system type scale.
 
 import { reactive } from 'vue'
+import { TTS_PROVIDER_IDS } from './tts/registry'
 
 const STORAGE_KEY = 'banksia.reader.v1'
 
@@ -33,11 +34,23 @@ export const SPEECH_RATE_OPTIONS = Object.freeze([
   { value: 1.15, label: '1.15×' }
 ])
 
+export const TTS_QUALITY_OPTIONS = Object.freeze([
+  { value: 'fast', label: 'Fast' },
+  { value: 'balanced', label: 'Balanced' },
+  { value: 'best', label: 'Best' }
+])
+
 const DEFAULT_PREFS = Object.freeze({
   fontSize: 'default',
   lineHeight: 'comfortable',
   measure: 'comfortable',
-  speechRate: 1
+  speechRate: 1,
+  ttsProvider: 'system',
+  ttsVoice: '',
+  ttsVoices: Object.freeze({}),
+  ttsQuality: 'balanced',
+  ttsLanguage: 'auto',
+  ttsRate: 1
 })
 
 function optionValue (options, value) {
@@ -55,9 +68,21 @@ function readStored () {
       fontSize: optionValue(FONT_SIZE_OPTIONS, parsed.fontSize) ? parsed.fontSize : DEFAULT_PREFS.fontSize,
       lineHeight: optionValue(LINE_HEIGHT_OPTIONS, parsed.lineHeight) ? parsed.lineHeight : DEFAULT_PREFS.lineHeight,
       measure: optionValue(MEASURE_OPTIONS, parsed.measure) ? parsed.measure : DEFAULT_PREFS.measure,
-      speechRate: SPEECH_RATE_OPTIONS.some(option => option.value === Number(parsed.speechRate))
-        ? Number(parsed.speechRate)
-        : DEFAULT_PREFS.speechRate
+      speechRate: SPEECH_RATE_OPTIONS.some(option => option.value === Number(parsed.speechRate ?? parsed.ttsRate))
+        ? Number(parsed.speechRate ?? parsed.ttsRate)
+        : DEFAULT_PREFS.speechRate,
+      ttsProvider: TTS_PROVIDER_IDS.includes(parsed.ttsProvider) ? parsed.ttsProvider : DEFAULT_PREFS.ttsProvider,
+      ttsVoice: typeof parsed.ttsVoice === 'string' ? parsed.ttsVoice : DEFAULT_PREFS.ttsVoice,
+      ttsVoices: parsed.ttsVoices && typeof parsed.ttsVoices === 'object' && !Array.isArray(parsed.ttsVoices)
+        ? { ...parsed.ttsVoices }
+        : { ...DEFAULT_PREFS.ttsVoices },
+      ttsQuality: TTS_QUALITY_OPTIONS.some(option => option.value === parsed.ttsQuality)
+        ? parsed.ttsQuality
+        : DEFAULT_PREFS.ttsQuality,
+      ttsLanguage: typeof parsed.ttsLanguage === 'string' ? parsed.ttsLanguage : DEFAULT_PREFS.ttsLanguage,
+      ttsRate: SPEECH_RATE_OPTIONS.some(option => option.value === Number(parsed.ttsRate ?? parsed.speechRate))
+        ? Number(parsed.ttsRate ?? parsed.speechRate)
+        : DEFAULT_PREFS.ttsRate
     }
   } catch {
     return { ...DEFAULT_PREFS }
@@ -75,6 +100,12 @@ function writeStored () {
 
 function apply (prefs) {
   Object.assign(readerPrefs, prefs)
+  if (Object.prototype.hasOwnProperty.call(prefs, 'speechRate') && !Object.prototype.hasOwnProperty.call(prefs, 'ttsRate')) {
+    readerPrefs.ttsRate = prefs.speechRate
+  }
+  if (Object.prototype.hasOwnProperty.call(prefs, 'ttsRate') && !Object.prototype.hasOwnProperty.call(prefs, 'speechRate')) {
+    readerPrefs.speechRate = prefs.ttsRate
+  }
   writeStored()
 }
 
@@ -83,8 +114,14 @@ export function setReaderPref (key, value) {
   if (key === 'fontSize' && !optionValue(FONT_SIZE_OPTIONS, value)) return false
   if (key === 'lineHeight' && !optionValue(LINE_HEIGHT_OPTIONS, value)) return false
   if (key === 'measure' && !optionValue(MEASURE_OPTIONS, value)) return false
-  if (key === 'speechRate' && !SPEECH_RATE_OPTIONS.some(option => option.value === Number(value))) return false
-  apply({ [key]: key === 'speechRate' ? Number(value) : value })
+  if ((key === 'speechRate' || key === 'ttsRate') && !SPEECH_RATE_OPTIONS.some(option => option.value === Number(value))) return false
+  if (key === 'ttsProvider' && !TTS_PROVIDER_IDS.includes(value)) return false
+  if (key === 'ttsQuality' && !TTS_QUALITY_OPTIONS.some(option => option.value === value)) return false
+  if (key === 'ttsVoice' && typeof value !== 'string') return false
+  if (key === 'ttsLanguage' && typeof value !== 'string') return false
+  if (key === 'ttsVoices' && (!value || typeof value !== 'object' || Array.isArray(value))) return false
+  const next = (key === 'speechRate' || key === 'ttsRate') ? Number(value) : value
+  apply({ [key]: next })
   return true
 }
 

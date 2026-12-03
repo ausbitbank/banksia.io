@@ -1,0 +1,183 @@
+import { test, expect } from './fixtures'
+import { runAxe, waitForApp } from './helpers'
+
+test.use({ serviceWorkers: 'block' })
+
+const POST_ROUTE = '/@dim753/such-is-life'
+const MODEL_HOST = 'https://huggingface.co'
+
+async function openReader (page) {
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+  const trigger = page.locator('.reader-tools__trigger')
+  await expect(trigger).toBeVisible({ timeout: 30000 })
+  await trigger.click()
+  await expect(page.locator('.reader-menu')).toBeVisible()
+}
+
+async function mockSystemVoices (page, { duration = 2000 } = {}) {
+  await page.addInitScript(({ duration }) => {
+    const voices = [{
+      name: 'Banksia Test Voice',
+      voiceURI: 'banksia-test-voice',
+      lang: 'en-US',
+      default: true,
+      localService: true
+    }]
+    const synth = {
+      getVoices: () => voices,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      cancel: () => {},
+      resume: () => {},
+      speak: utterance => {
+        setTimeout(() => utterance.onstart?.(), 10)
+        setTimeout(() => utterance.onend?.(), duration)
+      }
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true })
+    window.SpeechSynthesisUtterance = class {
+      constructor (text) {
+        this.text = text
+        this.rate = 1
+        this.lang = 'en'
+      }
+    }
+  }, { duration })
+}
+
+async function seedInstalled (page, manifestId) {
+  const { MODEL_MANIFESTS, modelFileUrl } = await import('../src/services/tts/modelManifests.js')
+  const manifest = MODEL_MANIFESTS[manifestId]
+  const files = manifest.files.map(file => ({
+    url: modelFileUrl(manifest, file),
+    sha256: file.sha256
+  }))
+  await page.evaluate(async ({ cacheName, version, files }) => {
+    const cache = await caches.open(cacheName)
+    for (const file of files) {
+      await cache.put(file.url, new Response(new Uint8Array([1]), {
+        headers: {
+          'x-banksia-tts-version': version,
+          'x-banksia-tts-sha256': file.sha256
+        }
+      }))
+    }
+  }, { cacheName: manifest.cacheName, version: manifest.version, files })
+}
+
+test('the system engine still reports reading only after it starts', async ({ page }) => {
+  await mockSystemVoices(page)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
+  await expect(page.locator('.reader-menu__listen-btn')).toContainText('Stop listening')
+  await page.locator('.reader-menu__listen-btn').click()
+})
+
+test('opening a post and the reader never requests a model or provider chunk', async ({ page }) => {
+  const requests = []
+  page.on('request', request => requests.push(request.url()))
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  await page.waitForTimeout(1200)
+
+  const forbidden = requests.filter(url =>
+    url.startsWith(MODEL_HOST) ||
+    url.includes('models.banksia.io') ||
+    /\.onnx(\?|$)/.test(url) ||
+    url.includes('/statics/ort/') ||
+    /\/assets\/(pocket|kokoro|supertonic)(\.worker)?-/.test(url)
+  )
+  expect(forbidden).toEqual([])
+})
+
+test('selecting a local engine shows the download confirmation', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  await page.locator('.tts-engine__select').filter({ hasText: 'Pocket TTS 18M' }).click()
+
+  const dialog = page.locator('.tts-download')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('CC BY 4.0')
+  await expect(dialog).toContainText('108 MB')
+  await expect(dialog).toContainText('Runs locally; post text never leaves this device.')
+  await expect(dialog).toContainText('maxime/pocket-tts-18m-onnx@9b874ef')
+  await expect(dialog.getByRole('button', { name: /Download 108 MB/ })).toBeVisible()
+})
+
+test('cancelling a download leaves no ready model behind', async ({ page }) => {
+  await page.route(MODEL_HOST + '/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 5000))
+    await route.fulfill({ status: 200, body: 'slow model' }).catch(() => {})
+  })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  await page.locator('.tts-engine__select').filter({ hasText: 'Pocket TTS 18M' }).click()
+  const dialog = page.locator('.tts-download')
+  await dialog.getByRole('button', { name: /Download 108 MB/ }).click()
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toContainText('Download cancelled.')
+
+  const pocket = page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 18M' })
+  await expect(pocket).not.toContainText('✓ ready')
+  const keys = await page.evaluate(async () => {
+    const cache = await caches.open('banksia-tts-models-v1')
+    return (await cache.keys()).filter(request => request.url.includes('pocket-tts-18m-onnx')).length
+  })
+  expect(keys).toBe(0)
+})
+
+test('removing an installed model clears its cache', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+  await seedInstalled(page, 'pocket-18m:fast')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+  await page.locator('.reader-tools__trigger').click()
+  const pocket = page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 18M' })
+  await expect(pocket).toContainText('✓ ready')
+  await pocket.getByRole('button', { name: 'Remove Pocket TTS 18M' }).click()
+  await expect(pocket).not.toContainText('✓ ready')
+  const keys = await page.evaluate(async () => {
+    const cache = await caches.open('banksia-tts-models-v1')
+    return (await cache.keys()).filter(request => request.url.includes('pocket-tts-18m-onnx')).length
+  })
+  expect(keys).toBe(0)
+})
+
+test('a broken provider falls back to the system voice', async ({ page }) => {
+  await mockSystemVoices(page, { duration: 1200 })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+  await seedInstalled(page, 'kokoro-q8:balanced')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+  await page.locator('.reader-tools__trigger').click()
+  const kokoro = page.locator('.tts-engine').filter({ hasText: 'Kokoro 82M' })
+  await expect(kokoro).toContainText('✓ ready')
+  await kokoro.locator('.tts-engine__select').click()
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-menu__status')).toContainText(/system voice/i, { timeout: 30000 })
+})
+
+test('the post reader and download dialog are axe clean at desktop and phone widths', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+    await page.evaluate(() => localStorage.removeItem('banksia.reader.v1'))
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    await page.locator('.reader-tools__trigger').click()
+    await expect(page.locator('.reader-menu')).toBeVisible()
+    expect(await runAxe(page, { context: '.reader-menu' })).toEqual([])
+    await page.locator('.tts-engine__select').filter({ hasText: 'Pocket TTS 18M' }).click()
+    await expect(page.locator('.tts-download')).toBeVisible()
+    expect(await runAxe(page, { context: '.tts-download' })).toEqual([])
+    await page.keyboard.press('Escape')
+  }
+})

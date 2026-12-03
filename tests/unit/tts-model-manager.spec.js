@@ -1,0 +1,161 @@
+import { describe, expect, it, vi } from 'vitest'
+import { sha256 } from '@noble/hashes/sha2.js'
+import { TtsModelManager } from '../../src/services/tts/modelManager'
+
+function hex (bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+class FakeCache {
+  constructor () {
+    this.map = new Map()
+  }
+
+  async match (key) {
+    return this.map.get(key) || null
+  }
+
+  async put (key, response) {
+    this.map.set(key, response)
+  }
+
+  async delete (key) {
+    this.map.delete(typeof key === 'string' ? key : key.url)
+    return true
+  }
+
+  async keys () {
+    return Array.from(this.map.keys(), url => ({ url }))
+  }
+}
+
+function fakeCaches () {
+  const cache = new FakeCache()
+  return {
+    cache,
+    open: vi.fn(async () => cache)
+  }
+}
+
+function manifestFor (data, overrides = {}) {
+  return {
+    id: 'test:model',
+    providerId: 'test',
+    version: 'test-v1',
+    cacheName: 'test-cache',
+    repo: 'owner/repo',
+    revision: 'a'.repeat(40),
+    root: '',
+    files: [{
+      path: 'model.bin',
+      bytes: data.byteLength,
+      sha256: hex(sha256(data))
+    }],
+    ...overrides
+  }
+}
+
+describe('TTS model manager', () => {
+  it('downloads with progress, verifies the hash and reports ready', async () => {
+    const data = new TextEncoder().encode('banksia speech model')
+    const manifest = manifestFor(data)
+    const caches = fakeCaches()
+    const manager = new TtsModelManager({
+      cacheStorage: caches,
+      fetchImpl: async () => new Response(data, { headers: { 'content-length': String(data.byteLength) } })
+    })
+    const progress = []
+    const status = await manager.download(manifest, { onProgress: event => progress.push(event) })
+
+    expect(status.installed).toBe(true)
+    expect(status.bytes).toBe(data.byteLength)
+    expect(progress.at(-1)).toMatchObject({ phase: 'done', percent: 100 })
+    expect(progress.some(event => event.phase === 'downloading')).toBe(true)
+    expect(await manager.status(manifest)).toMatchObject({ installed: true, stale: false })
+  })
+
+  it('returns not installed without a network request', async () => {
+    const data = new TextEncoder().encode('x')
+    const manifest = manifestFor(data)
+    const caches = fakeCaches()
+    const fetchImpl = vi.fn()
+    const manager = new TtsModelManager({ cacheStorage: caches, fetchImpl })
+
+    expect(await manager.status(manifest)).toMatchObject({ installed: false, missing: 1 })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('removes a partial download when the checksum does not match', async () => {
+    const data = new TextEncoder().encode('tampered')
+    const manifest = manifestFor(data, {
+      files: [{ path: 'model.bin', bytes: data.byteLength, sha256: '0'.repeat(64) }]
+    })
+    const caches = fakeCaches()
+    const manager = new TtsModelManager({
+      cacheStorage: caches,
+      fetchImpl: async () => new Response(data)
+    })
+
+    await expect(manager.download(manifest)).rejects.toMatchObject({ code: 'TTS_MODEL_HASH_MISMATCH' })
+    expect(caches.cache.map.size).toBe(0)
+  })
+
+  it('cancels cleanly and leaves no cached files', async () => {
+    const data = new TextEncoder().encode('first chunk')
+    let streamController
+    const stream = new ReadableStream({
+      start (controller) {
+        streamController = controller
+        controller.enqueue(data)
+      }
+    })
+    const manifest = manifestFor(data)
+    const caches = fakeCaches()
+    const manager = new TtsModelManager({
+      cacheStorage: caches,
+      fetchImpl: async (url, { signal }) => {
+        signal.addEventListener('abort', () => {
+          try { streamController.error(new DOMException('Aborted', 'AbortError')) } catch {}
+        })
+        return new Response(stream)
+      }
+    })
+    const abort = new AbortController()
+    await expect(manager.download(manifest, {
+      signal: abort.signal,
+      onProgress: event => {
+        if (event.fileLoaded > 0) abort.abort()
+      }
+    })).rejects.toMatchObject({ code: 'TTS_CANCELLED' })
+    expect(caches.cache.map.size).toBe(0)
+  })
+
+  it('refuses to download while Data Saver is on unless confirmed', async () => {
+    const data = new TextEncoder().encode('x')
+    const manifest = manifestFor(data)
+    const manager = new TtsModelManager({
+      cacheStorage: fakeCaches(),
+      saveData: true,
+      fetchImpl: vi.fn()
+    })
+    await expect(manager.download(manifest)).rejects.toMatchObject({ code: 'TTS_SAVE_DATA' })
+    expect(manager._fetch).not.toHaveBeenCalled()
+  })
+
+  it('marks a cached model from another manifest version as stale', async () => {
+    const data = new TextEncoder().encode('old model')
+    const manifest = manifestFor(data)
+    const caches = fakeCaches()
+    await caches.cache.put(
+      'https://huggingface.co/owner/repo/resolve/' + manifest.revision + '/model.bin',
+      new Response(data, {
+        headers: {
+          'x-banksia-tts-version': 'older',
+          'x-banksia-tts-sha256': manifest.files[0].sha256
+        }
+      })
+    )
+    const manager = new TtsModelManager({ cacheStorage: caches })
+    expect(await manager.status(manifest)).toMatchObject({ installed: false, stale: true })
+  })
+})
