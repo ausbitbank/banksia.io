@@ -120,7 +120,7 @@ test('reader tools change the type scale and expose listen controls', async ({ p
 
   const menu = page.locator('.reader-menu')
   await expect(menu).toBeVisible()
-  await expect(menu.getByRole('button', { name: 'Listen to this post' })).toBeVisible()
+  await expect(menu.locator('.reader-menu__listen-btn')).toBeVisible()
 
   const textSize = menu.locator('.reader-menu__section').filter({ hasText: 'Text size' })
   await textSize.getByRole('button', { name: 'Large', exact: true }).click()

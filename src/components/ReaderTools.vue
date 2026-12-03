@@ -70,9 +70,9 @@
               class="reader-menu__listen-btn"
               outline
               no-caps
-              :icon="speaking ? 'stop' : 'play_arrow'"
-              :label="speaking ? 'Stop listening' : 'Listen to this post'"
-              :disable="!text || !speechSupported"
+              :icon="speechIcon"
+              :label="speechLabel"
+              :disable="listenDisabled"
               @click="toggleSpeech"
             />
             <div class="reader-menu__rates" role="group" aria-label="Speech speed">
@@ -87,9 +87,24 @@
               >{{ option.label }}</button>
             </div>
           </div>
-          <p v-if="!speechSupported" class="reader-menu__hint">Speech is not available in this browser.</p>
-          <p v-else-if="!text" class="reader-menu__hint">There is no text to read yet.</p>
-          <p class="reader-menu__status" role="status">{{ speaking ? 'Reading aloud' : '' }}</p>
+          <p v-if="speechStatus" class="reader-menu__status" :class="{ 'reader-menu__status--error': speechState === 'error' || speechState === 'unavailable' }" role="status">
+            {{ speechStatus }}
+          </p>
+          <q-btn
+            v-if="speechState === 'unavailable'"
+            flat
+            dense
+            no-caps
+            label="Check again"
+            @click="retryVoices"
+          />
+          <p v-if="!text" class="reader-menu__hint">There is no text to read yet.</p>
+          <p v-else-if="speechState === 'idle'" class="reader-menu__hint">
+            Uses the voice installed in your browser or system.
+          </p>
+          <p v-if="speechState === 'speaking'" class="reader-menu__hint">
+            If you hear nothing, check your system voice and volume.
+          </p>
         </section>
 
         <section v-if="highlightItems.length" class="reader-menu__section reader-menu__highlights">
@@ -140,7 +155,11 @@ import {
   removeHighlight,
   setHighlightScope
 } from 'src/services/highlights'
-import { speechChunks } from 'src/utils/speech'
+import {
+  selectSpeechVoice,
+  speechChunks,
+  speechUnavailableReason
+} from 'src/utils/speech'
 
 export default {
   name: 'ReaderTools',
@@ -156,11 +175,18 @@ export default {
       measures: MEASURE_OPTIONS,
       speechRates: SPEECH_RATE_OPTIONS,
       readerPrefs,
-      speechSupported: typeof window !== 'undefined' && typeof window.speechSynthesis !== 'undefined',
-      speaking: false,
+      speechSupported: typeof window !== 'undefined' &&
+        typeof window.speechSynthesis !== 'undefined' &&
+        typeof window.SpeechSynthesisUtterance !== 'undefined',
+      speechState: 'idle',
+      speechError: '',
+      voices: [],
       utterance: null,
       chunks: [],
-      chunkIndex: 0
+      chunkIndex: 0,
+      voiceTimer: null,
+      startTimer: null,
+      speakTimer: null
     }
   },
   computed: {
@@ -170,6 +196,33 @@ export default {
     highlightItems () {
       if (highlightState.scope !== highlightScope(this.postKey)) return []
       return highlightState.items
+    },
+    speaking () {
+      return this.speechState === 'speaking'
+    },
+    unavailableReason () {
+      return speechUnavailableReason(this.speechSupported, this.voices)
+    },
+    speechIcon () {
+      if (this.speechState === 'unavailable') return 'volume_off'
+      return this.speaking ? 'stop' : 'play_arrow'
+    },
+    speechLabel () {
+      if (this.speechState === 'unavailable') return 'Speech unavailable'
+      if (this.speaking) return 'Stop listening'
+      if (this.speechState === 'loading') return 'Preparing voice…'
+      return 'Listen to this post'
+    },
+    listenDisabled () {
+      return !this.text || !this.speechSupported ||
+        this.speechState === 'loading' || this.speechState === 'unavailable'
+    },
+    speechStatus () {
+      if (this.speechState === 'unavailable') return this.unavailableReason
+      if (this.speechState === 'loading') return 'Preparing the voice…'
+      if (this.speechState === 'speaking') return 'Reading aloud'
+      if (this.speechState === 'error') return this.speechError
+      return ''
     }
   },
   watch: {
@@ -178,14 +231,33 @@ export default {
       this.stopSpeech()
     },
     text () {
-      if (this.speaking) this.stopSpeech()
+      if (this.speechState !== 'idle') this.stopSpeech()
     }
   },
   created () {
     setHighlightScope(this.postKey)
+    this.voicesHandler = () => {
+      const voices = window.speechSynthesis.getVoices()
+      if (!voices.length) return
+      this.voices = voices
+      if (this.speechState === 'loading' || this.speechState === 'unavailable') {
+        this.speechState = 'idle'
+        this.speechError = ''
+      }
+    }
+    if (this.speechSupported) {
+      window.speechSynthesis.addEventListener?.('voiceschanged', this.voicesHandler)
+      this.initVoices()
+    } else {
+      this.speechState = 'unavailable'
+    }
   },
   beforeUnmount () {
     this.stopSpeech()
+    if (this.speechSupported) {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', this.voicesHandler)
+    }
+    clearTimeout(this.voiceTimer)
   },
   methods: {
     setPref (key, value) {
@@ -198,44 +270,157 @@ export default {
       const clean = String(text || '').replace(/\s+/g, ' ').trim()
       return clean.length > 90 ? clean.slice(0, 87).trimEnd() + '…' : clean
     },
+    initVoices () {
+      if (!this.speechSupported) {
+        this.speechState = 'unavailable'
+        return
+      }
+      this.voices = window.speechSynthesis.getVoices()
+      if (this.voices.length) {
+        this.speechState = 'idle'
+        this.speechError = ''
+        return
+      }
+      this.speechState = 'loading'
+      this.speechError = ''
+      clearTimeout(this.voiceTimer)
+      this.voiceTimer = setTimeout(() => {
+        this.voices = window.speechSynthesis.getVoices()
+        if (this.voices.length) {
+          this.speechState = 'idle'
+          return
+        }
+        if (this.speechState !== 'speaking') {
+          this.speechState = 'unavailable'
+          this.speechError = speechUnavailableReason(this.speechSupported, this.voices)
+        }
+      }, 1800)
+    },
+    retryVoices () {
+      this.initVoices()
+      this.$q.notify({ type: 'info', message: 'Checking for a speech voice…', timeout: 1800 })
+    },
+    clearSpeechTimers () {
+      if (this.voiceTimer) {
+        clearTimeout(this.voiceTimer)
+        this.voiceTimer = null
+      }
+      if (this.startTimer) {
+        clearTimeout(this.startTimer)
+        this.startTimer = null
+      }
+      if (this.speakTimer) {
+        clearTimeout(this.speakTimer)
+        this.speakTimer = null
+      }
+    },
     toggleSpeech () {
       if (this.speaking) {
         this.stopSpeech()
         return
       }
-      if (!this.speechSupported || !this.text) return
+      if (!this.text) return
+      if (!this.speechSupported) {
+        this.speechState = 'unavailable'
+        this.speechError = speechUnavailableReason(false, this.voices)
+        return
+      }
+      if (!this.voices.length) {
+        this.initVoices()
+        this.$q.notify({
+          type: 'negative',
+          message: this.unavailableReason || 'No speech voice is available.',
+          timeout: 6000
+        })
+        return
+      }
       const chunks = speechChunks(this.text)
       if (!chunks.length) return
+      this.clearSpeechTimers()
       window.speechSynthesis.cancel()
       this.chunks = chunks
       this.chunkIndex = 0
-      this.speaking = true
-      this.speakNext()
+      this.speechState = 'loading'
+      this.speechError = ''
+      this.$nextTick(() => this.speakNext())
     },
     speakNext () {
-      if (!this.speaking || this.chunkIndex >= this.chunks.length) {
-        this.speaking = false
+      if (this.speechState !== 'loading' && this.speechState !== 'speaking') return
+      if (this.chunkIndex >= this.chunks.length) {
+        this.speechState = 'idle'
         this.utterance = null
         return
       }
+      const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en'
       const utterance = new window.SpeechSynthesisUtterance(this.chunks[this.chunkIndex])
       utterance.rate = Number(readerPrefs.speechRate) || 1
-      utterance.lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en'
+      utterance.lang = lang
+      const voice = selectSpeechVoice(this.voices, lang)
+      if (voice) utterance.voice = voice
+      utterance.onstart = () => {
+        if (this.speechState !== 'loading' && this.speechState !== 'speaking') return
+        if (this.startTimer) {
+          clearTimeout(this.startTimer)
+          this.startTimer = null
+        }
+        this.speechState = 'speaking'
+      }
       utterance.onend = () => {
+        if (this.startTimer) {
+          clearTimeout(this.startTimer)
+          this.startTimer = null
+        }
+        if (this.speechState !== 'speaking') return
         this.chunkIndex += 1
         this.speakNext()
       }
-      utterance.onerror = () => {
-        this.speaking = false
+      utterance.onerror = event => {
+        if (this.startTimer) {
+          clearTimeout(this.startTimer)
+          this.startTimer = null
+        }
+        if (this.speechState === 'idle') return
+        this.speechState = 'error'
         this.utterance = null
+        this.speechError = event?.error === 'not-allowed'
+          ? 'The browser blocked speech. Allow audio for this site and try again.'
+          : 'The browser could not play the speech voice. Check your system voice and volume.'
       }
       this.utterance = utterance
-      window.speechSynthesis.speak(utterance)
+      this.startTimer = setTimeout(() => {
+        this.startTimer = null
+        if (this.speechState !== 'loading') return
+        window.speechSynthesis.cancel()
+        this.speechState = 'error'
+        this.utterance = null
+        this.speechError = 'The browser did not start the voice. Check that a system voice is installed and the tab is not muted.'
+      }, 2500)
+      try {
+        // Chrome can ignore a speak() issued in the same task as cancel().
+        window.speechSynthesis.cancel()
+        window.speechSynthesis.resume?.()
+        this.speakTimer = setTimeout(() => {
+          this.speakTimer = null
+          if (this.speechState !== 'loading' || this.utterance !== utterance) return
+          try {
+            window.speechSynthesis.speak(utterance)
+          } catch {
+            this.speechState = 'error'
+            this.utterance = null
+            this.speechError = 'The browser could not start speech synthesis.'
+          }
+        }, 60)
+      } catch {
+        this.speechState = 'error'
+        this.utterance = null
+        this.speechError = 'The browser could not start speech synthesis.'
+      }
     },
     stopSpeech () {
-      if (!this.speechSupported) return
-      window.speechSynthesis.cancel()
-      this.speaking = false
+      this.clearSpeechTimers()
+      if (this.speechSupported) window.speechSynthesis.cancel()
+      this.speechState = this.voices.length || !this.speechSupported ? 'idle' : 'unavailable'
+      if (!this.speechSupported) this.speechState = 'unavailable'
       this.utterance = null
       this.chunks = []
       this.chunkIndex = 0
@@ -373,6 +558,10 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   line-height: 1.4;
+}
+
+.reader-menu__status--error {
+  color: var(--c-warning);
 }
 
 .reader-menu__status:empty {
