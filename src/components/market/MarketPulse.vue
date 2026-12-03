@@ -1,0 +1,202 @@
+<template>
+  <q-card flat bordered class="home-card home-panel market-pulse">
+    <q-card-section class="home-panel__head">
+      <div>
+        <div class="home-eyebrow">Market pulse</div>
+        <h2 class="home-panel__title">Flow and pressure</h2>
+      </div>
+      <span class="market-pulse__bias" :class="'is-' + pulse.bias">{{ biasLabel }}</span>
+    </q-card-section>
+
+    <div class="market-pulse__body">
+      <div class="market-pulse__bar" aria-hidden="true">
+        <span class="market-pulse__bar-buy" :style="{ width: buyWidth }"></span>
+        <span class="market-pulse__bar-sell" :style="{ width: sellWidth }"></span>
+      </div>
+      <p class="market-pulse__legend">
+        <span>{{ formatAmount(pulse.buyHive) }} HIVE bought</span>
+        <span>{{ formatAmount(pulse.sellHive) }} HIVE sold</span>
+      </p>
+
+      <dl class="market-pulse__rows">
+        <div>
+          <dt>VWAP (24h)</dt>
+          <dd>{{ formatPrice(pulse.vwap) }}</dd>
+        </div>
+        <div>
+          <dt>Book imbalance</dt>
+          <dd :class="imbalanceClass">{{ imbalanceLabel }}</dd>
+        </div>
+        <div>
+          <dt>Spread</dt>
+          <dd>{{ formatPercent(pulse.spreadPct) }}</dd>
+        </div>
+        <div>
+          <dt>RSI 14</dt>
+          <dd>{{ pulse.rsi === null ? '—' : pulse.rsi.toFixed(1) }}</dd>
+        </div>
+        <div>
+          <dt>Volatility</dt>
+          <dd>{{ formatPercent(pulse.volatility) }}</dd>
+        </div>
+        <div>
+          <dt>Trades (24h)</dt>
+          <dd>{{ pulse.tradeCount }}</dd>
+        </div>
+      </dl>
+
+      <p class="market-pulse__note">
+        A heuristic read of the last 24 hours and the current book, not advice.
+        Thin books make every signal noisier.
+      </p>
+    </div>
+  </q-card>
+</template>
+
+<script>
+import {
+  formatAmount,
+  formatPrice,
+  marketPulse
+} from 'src/services/market'
+
+export default {
+  name: 'MarketPulse',
+  props: {
+    trades: { type: Array, default: () => [] },
+    book: { type: Object, default: () => ({ asks: [], bids: [] }) },
+    stats: { type: Object, default: () => ({}) }
+  },
+  computed: {
+    pulse () {
+      return marketPulse({ trades: this.trades, book: this.book, stats: this.stats })
+    },
+    buyWidth () {
+      const total = (this.pulse.buyHive || 0) + (this.pulse.sellHive || 0)
+      if (!(total > 0)) return '50%'
+      return ((this.pulse.buyHive / total) * 100).toFixed(1) + '%'
+    },
+    sellWidth () {
+      const total = (this.pulse.buyHive || 0) + (this.pulse.sellHive || 0)
+      if (!(total > 0)) return '50%'
+      return ((this.pulse.sellHive / total) * 100).toFixed(1) + '%'
+    },
+    biasLabel () {
+      return this.pulse.bias === 'bullish' ? 'Bid-side' : this.pulse.bias === 'bearish' ? 'Ask-side' : 'Balanced'
+    },
+    imbalanceLabel () {
+      if (this.pulse.imbalance === null) return '—'
+      const value = this.pulse.imbalance * 100
+      return (value >= 0 ? '+' : '') + value.toFixed(1) + '% bids'
+    },
+    imbalanceClass () {
+      if (this.pulse.imbalance === null) return ''
+      if (this.pulse.imbalance > 0.15) return 'is-positive'
+      if (this.pulse.imbalance < -0.15) return 'is-negative'
+      return ''
+    }
+  },
+  methods: {
+    formatAmount,
+    formatPrice,
+    formatPercent (value) {
+      return value === null || value === undefined ? '—' : Number(value).toFixed(2) + '%'
+    }
+  }
+}
+</script>
+
+<style scoped>
+.market-pulse__bias {
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-pulse__bias.is-bullish {
+  background: color-mix(in srgb, var(--c-positive) 16%, transparent);
+  color: var(--c-positive);
+}
+
+.market-pulse__bias.is-bearish {
+  background: color-mix(in srgb, var(--c-negative) 16%, transparent);
+  color: var(--c-negative);
+}
+
+.market-pulse__bias.is-neutral {
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  color: var(--c-text-subtle);
+}
+
+.market-pulse__body {
+  padding: 0.55rem 0.7rem 0.65rem;
+}
+
+.market-pulse__bar {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+}
+
+.market-pulse__bar-buy {
+  background: var(--c-positive);
+}
+
+.market-pulse__bar-sell {
+  background: var(--c-negative);
+}
+
+.market-pulse__legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-pulse__rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+}
+
+.market-pulse__rows div {
+  min-width: 0;
+}
+
+.market-pulse__rows dt {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.market-pulse__rows dd {
+  margin: 0.05rem 0 0;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-pulse__rows dd.is-positive {
+  color: var(--c-positive);
+}
+
+.market-pulse__rows dd.is-negative {
+  color: var(--c-negative);
+}
+
+.market-pulse__note {
+  margin: 0.55rem 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+</style>

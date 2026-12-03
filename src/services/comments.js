@@ -36,14 +36,20 @@ export function flattenDiscussion (discussion, rootKey, options = {}) {
   const out = []
   const seen = new Set()
 
-  const visit = (key, depth) => {
+  const visit = (key, depth, parentKey = '') => {
     if (!key || seen.has(key)) return
     const comment = discussion[key]
     if (!comment) return
     seen.add(key)
 
     if (depth > 0) {
-      out.push({ key, comment, depth })
+      out.push({
+        key,
+        comment,
+        depth,
+        parentKey,
+        hasReplies: Array.isArray(comment.replies) && comment.replies.length > 0
+      })
     }
 
     const replies = (comment.replies || [])
@@ -52,7 +58,7 @@ export function flattenDiscussion (discussion, rootKey, options = {}) {
       .sort(sortFn)
 
     for (const reply of replies) {
-      visit(reply.author + '/' + reply.permlink, depth + 1)
+      visit(reply.author + '/' + reply.permlink, depth + 1, key)
     }
   }
 
@@ -67,8 +73,49 @@ export function flattenDiscussion (discussion, rootKey, options = {}) {
     .map(([key, comment]) => ({
       key,
       comment,
-      depth: Math.max(1, Number(comment.depth) || 1)
+      depth: Math.max(1, Number(comment.depth) || 1),
+      parentKey: '',
+      hasReplies: Array.isArray(comment.replies) && comment.replies.length > 0
     }))
+}
+
+/**
+ * Apply collapsed threads to a flattened discussion.
+ *
+ * A collapsed thread stays visible as a summary row; every descendant after it
+ * is hidden until the thread is expanded. `hiddenReplies` on the visible row
+ * counts all descendants so the UI can say "12 replies hidden".
+ */
+export function discussionVisibility (flat, collapsedKeys = []) {
+  const items = Array.isArray(flat) ? flat : []
+  const collapsed = collapsedKeys instanceof Set ? collapsedKeys : new Set(collapsedKeys || [])
+  const visible = []
+  const collapsedDepths = []
+
+  for (const item of items) {
+    while (collapsedDepths.length && collapsedDepths[collapsedDepths.length - 1] >= item.depth) {
+      collapsedDepths.pop()
+    }
+    if (collapsedDepths.length) continue
+
+    const isCollapsed = collapsed.has(item.key)
+    visible.push({ ...item, collapsed: isCollapsed, hiddenReplies: 0 })
+    if (isCollapsed) collapsedDepths.push(item.depth)
+  }
+
+  for (const item of visible) {
+    if (!item.collapsed) continue
+    const index = items.findIndex(entry => entry.key === item.key)
+    if (index === -1) continue
+    let count = 0
+    for (let cursor = index + 1; cursor < items.length; cursor++) {
+      if (items[cursor].depth <= item.depth) break
+      count += 1
+    }
+    item.hiddenReplies = count
+  }
+
+  return visible
 }
 
 /** Total comments in a discussion map, excluding the root post. */

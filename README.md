@@ -579,6 +579,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — current open work and next priorities
 - [`docs/HIVE_OPEN_MARKET.md`](docs/HIVE_OPEN_MARKET.md) — HOM protocol reference, honest limitations, non-goal justifications and the shop roadmap
+- [`docs/BOUNTIES.md`](docs/BOUNTIES.md) — feasibility and phased design for a demand-side bounty/paid-request board beside the shop
 - [`docs/workstreams/README.md`](docs/workstreams/README.md) — index of every implementation record
 - [`docs/promotion/vault-launch.md`](docs/promotion/vault-launch.md) — Banksia Vault announcement copy, FAQ, demo script, screenshots and launch checklist
 - [`docs/SECURITY.md`](docs/SECURITY.md) — response headers and the client-side key model

@@ -18,6 +18,16 @@
           @click="composerOpen = true"
         />
         <q-btn flat dense round icon="refresh" aria-label="Refresh comments" title="Refresh comments" :loading="refreshing" @click="fetchComments" />
+        <q-btn
+          v-if="threadKeys.length"
+          flat
+          dense
+          round
+          :icon="allCollapsed ? 'expand_more' : 'expand_less'"
+          :aria-label="allCollapsed ? 'Expand all threads' : 'Collapse all threads'"
+          :title="allCollapsed ? 'Expand all threads' : 'Collapse all threads'"
+          @click="toggleAllThreads"
+        />
         <q-select
           v-model="sort"
           :options="sortOptions"
@@ -114,6 +124,9 @@
             :comment="item.comment"
             :depth="item.depth"
             :force-show="showFiltered"
+            :collapsed="item.collapsed"
+            :hidden-replies="item.hiddenReplies"
+            @toggle-collapse="toggleCollapsed(item.key)"
             @posted="onCommentPosted"
           />
         </div>
@@ -158,6 +171,7 @@ import comment from 'components/comment.vue'
 import {
   COMMENT_SORT_OPTIONS,
   countDiscussion,
+  discussionVisibility,
   flattenDiscussion
 } from 'src/services/comments'
 
@@ -184,6 +198,7 @@ export default {
       error: '',
       sort: 'best',
       showFiltered: false,
+      collapsedKeys: [],
       visibleCount: PAGE_SIZE,
       pageSize: PAGE_SIZE,
       paging: false,
@@ -214,11 +229,20 @@ export default {
         showFiltered: this.showFiltered
       })
     },
+    visibleDiscussion () {
+      return discussionVisibility(this.flatComments, this.collapsedKeys)
+    },
     visibleComments () {
-      return this.flatComments.slice(0, this.visibleCount)
+      return this.visibleDiscussion.slice(0, this.visibleCount)
     },
     hasMore () {
-      return this.visibleCount < this.flatComments.length
+      return this.visibleCount < this.visibleDiscussion.length
+    },
+    threadKeys () {
+      return this.flatComments.filter(item => item.hasReplies).map(item => item.key)
+    },
+    allCollapsed () {
+      return this.threadKeys.length > 0 && this.threadKeys.every(key => this.collapsedKeys.includes(key))
     }
   },
   watch: {
@@ -294,6 +318,17 @@ export default {
       this.visibleCount += PAGE_SIZE
       this.$nextTick(() => { this.paging = false })
     },
+    toggleCollapsed (key) {
+      if (!key) return
+      if (this.collapsedKeys.includes(key)) {
+        this.collapsedKeys = this.collapsedKeys.filter(item => item !== key)
+      } else {
+        this.collapsedKeys = [...this.collapsedKeys, key]
+      }
+    },
+    toggleAllThreads () {
+      this.collapsedKeys = this.allCollapsed ? [] : [...this.threadKeys]
+    },
     backToPost () {
       const post = document.querySelector('.post-article')
       post?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -346,6 +381,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  flex-wrap: wrap;
 }
 
 .comments__sort {

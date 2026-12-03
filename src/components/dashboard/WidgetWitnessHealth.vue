@@ -27,7 +27,7 @@
             <div class="dw-whealth__sub">
               <template v-if="witnessesError">
                 {{ witnessesError }}
-                <button type="button" class="dw-whealth__retry" @click="loadWitnesses(true)">Retry</button>
+                <button type="button" class="dw-whealth__retry" @click="loadWitnesses">Retry</button>
               </template>
               <template v-else>
                 {{ summary.votesUsed }} of {{ summary.votesMax }} votes · weight {{ summary.weightLabel }}
@@ -211,7 +211,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
-import { fetchWitnessesByVote } from 'src/services/chainData'
+import { fetchWitnessSnapshot } from 'src/services/chainData'
 import { voteHealthSummary } from 'src/services/dashboardWidgets'
 
 export default {
@@ -224,13 +224,18 @@ export default {
   data () {
     return {
       witnesses: [],
+      witnessGlobalProps: null,
       witnessesLoading: false,
       witnessesError: ''
     }
   },
   computed: {
     summary () {
-      return voteHealthSummary(this.witnesses, this.accountRecord, this.globalProps)
+      return voteHealthSummary(
+        this.witnesses,
+        this.accountRecord,
+        this.witnessGlobalProps || this.globalProps
+      )
     },
     slatePercent () {
       return Math.min(100, (this.summary.votesUsed / this.summary.votesMax) * 100)
@@ -242,14 +247,17 @@ export default {
   methods: {
     retryAll () {
       this.refresh()
-      this.loadWitnesses(true)
+      this.loadWitnesses()
     },
-    async loadWitnesses (force = false) {
+    async loadWitnesses () {
       this.witnessesLoading = true
       this.witnessesError = ''
       try {
-        const list = await fetchWitnessesByVote(200, { force })
-        this.witnesses = Array.isArray(list) ? list : []
+        // Keep the witness rows and the head they are judged against from the
+        // same read, so a cached head cannot make healthy votes look missed.
+        const snapshot = await fetchWitnessSnapshot(200)
+        this.witnesses = snapshot.witnesses
+        this.witnessGlobalProps = snapshot.globalProps
       } catch (error) {
         console.error('Failed to load witnesses for the witness-health widget', error)
         this.witnessesError = 'Could not load the witness list.'

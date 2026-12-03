@@ -1,162 +1,310 @@
 <template>
-  <q-card flat bordered class="home-card home-panel market-trade-panel">
+  <q-card flat bordered class="home-card home-panel market-ticket">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Trade</div>
+        <div class="home-eyebrow">Trade ticket</div>
         <h2 :id="headingId" class="home-panel__title">Place an order</h2>
       </div>
-      <span class="market-trade-panel__authority">
+      <span class="market-ticket__authority">
         <q-icon name="lock" size="13px" aria-hidden="true" />
         Active key
       </span>
     </q-card-section>
 
-    <div class="market-trade-panel__body">
-      <p v-if="!loggedIn" class="market-trade-panel__login">
+    <div class="market-ticket__body">
+      <p v-if="!loggedIn" class="market-ticket__login">
         <q-icon name="info" size="15px" aria-hidden="true" />
-        Log in from the header to trade. You can still preview the calculator below.
+        Log in from the header to trade. You can still build and preview an order below.
       </p>
 
-      <q-tabs
-        v-model="side"
-        dense
-        align="justify"
-        narrow-indicator
-        indicator-color="primary"
-        class="market-trade-panel__tabs"
-        @update:model-value="onSideChange"
-      >
-        <q-tab name="buy" icon="trending_up" label="Buy HIVE" class="text-green" />
-        <q-tab name="sell" icon="trending_down" label="Sell HIVE" class="text-red" />
-      </q-tabs>
-      <q-separator />
-
-      <q-form class="market-trade-panel__form" @submit.prevent="submit">
-        <q-input
-          v-model="price"
-          type="number"
-          min="0"
-          step="0.000001"
-          inputmode="decimal"
-          dense
-          outlined
-          label="Price (HBD per HIVE)"
-          suffix="HBD"
-          @update:model-value="onPriceInput"
+      <div class="market-ticket__direction" role="group" aria-label="Trade direction">
+        <button
+          type="button"
+          class="market-ticket__direction-btn"
+          :class="{ 'is-active': side === 'buy' }"
+          :aria-pressed="side === 'buy'"
+          @click="setSide('buy')"
         >
-          <template #append>
-            <q-btn
+          <span class="market-ticket__direction-main">Get HIVE</span>
+          <span class="market-ticket__direction-sub">Pay with HBD</span>
+        </button>
+        <button
+          type="button"
+          class="market-ticket__direction-btn"
+          :class="{ 'is-active': side === 'sell' }"
+          :aria-pressed="side === 'sell'"
+          @click="setSide('sell')"
+        >
+          <span class="market-ticket__direction-main">Get HBD</span>
+          <span class="market-ticket__direction-sub">Sell HIVE</span>
+        </button>
+      </div>
+
+      <div class="market-ticket__doors" role="tablist" aria-label="Order style">
+        <button
+          v-for="door in doors"
+          :key="door.value"
+          type="button"
+          role="tab"
+          class="market-ticket__door"
+          :class="{ 'is-active': intent === door.value }"
+          :aria-selected="intent === door.value"
+          @click="setIntent(door.value)"
+        >
+          <q-icon :name="door.icon" size="15px" aria-hidden="true" />
+          <span class="market-ticket__door-label">{{ door.label }}</span>
+        </button>
+      </div>
+
+      <p class="market-ticket__door-hint">{{ activeDoorHint }}</p>
+
+      <div v-if="intent === 'advanced'" class="market-ticket__subtabs" role="tablist" aria-label="Advanced tools">
+        <button
+          v-for="tab in advancedTabs"
+          :key="tab.value"
+          type="button"
+          role="tab"
+          :class="{ 'is-active': advancedTab === tab.value }"
+          :aria-selected="advancedTab === tab.value"
+          @click="advancedTab = tab.value"
+        >{{ tab.label }}</button>
+      </div>
+
+      <market-ladder-builder
+        v-if="intent === 'advanced' && advancedTab === 'ladder'"
+        :side="side"
+        :stats="stats"
+        :book="book"
+        :account="account"
+        :open-orders="openOrders"
+        :logged-in="loggedIn"
+        :price-request="bookPriceRequest"
+        @submit="$emit('submit', $event)"
+      />
+
+      <market-order-basket
+        v-else-if="intent === 'advanced' && advancedTab === 'basket'"
+        :book="book"
+        :account="account"
+        :logged-in="loggedIn"
+        :price-request="bookPriceRequest"
+        @submit="$emit('submit', $event)"
+      />
+
+      <market-grid-builder
+        v-else-if="intent === 'advanced' && advancedTab === 'grid'"
+        :stats="stats"
+        :book="book"
+        :account="account"
+        :open-orders="openOrders"
+        :trades="trades"
+        :logged-in="loggedIn"
+        @submit="$emit('submit', $event)"
+      />
+
+      <market-both-sides
+        v-else-if="intent === 'advanced' && advancedTab === 'both'"
+        :stats="stats"
+        :book="book"
+        :account="account"
+        :open-orders="openOrders"
+        :logged-in="loggedIn"
+        @submit="$emit('submit', $event)"
+      />
+
+      <template v-else>
+        <div class="market-ticket__inputmode">
+          <span>Enter</span>
+          <button
+            type="button"
+            :class="{ 'is-active': inputMode === 'spend' }"
+            :aria-pressed="inputMode === 'spend'"
+            @click="setInputMode('spend')"
+          >what I spend</button>
+          <button
+            type="button"
+            :class="{ 'is-active': inputMode === 'receive' }"
+            :aria-pressed="inputMode === 'receive'"
+            @click="setInputMode('receive')"
+          >what I receive</button>
+        </div>
+
+        <label class="market-ticket__field" :for="amountId">
+          <span class="market-ticket__field-label">{{ amountLabel }}</span>
+          <span class="market-ticket__amount">
+            <input
+              :id="amountId"
+              :value="amountInput"
+              class="market-ticket__amount-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0.000"
+              @input="onAmountInput"
+            >
+            <span class="market-ticket__asset">{{ inputAsset }}</span>
+          </span>
+        </label>
+
+        <div class="market-ticket__quick">
+          <div class="market-ticket__percentages" role="group" aria-label="Order size as a percentage of balance">
+            <button
+              v-for="percent in [25, 50, 75, 100]"
+              :key="percent"
               type="button"
-              flat
-              dense
-              no-caps
-              size="sm"
-              color="primary"
-              :label="side === 'buy' ? 'Best ask' : 'Best bid'"
-              :disable="bestPrice === null"
-              @click="applyBestPrice"
-            />
-          </template>
-        </q-input>
-
-        <div class="market-trade-panel__quotes">
-          <button type="button" class="market-trade-panel__quote" :disabled="stats.bestAsk === null" @click="usePrice(stats.bestAsk, 'buy')">
-            Ask {{ priceLabel(stats.bestAsk) }}
-          </button>
-          <button type="button" class="market-trade-panel__quote" :disabled="stats.bestBid === null" @click="usePrice(stats.bestBid, 'sell')">
-            Bid {{ priceLabel(stats.bestBid) }}
-          </button>
-          <button type="button" class="market-trade-panel__quote" :disabled="stats.latest === null" @click="usePrice(stats.latest)">
-            Last {{ priceLabel(stats.latest) }}
-          </button>
+              :disabled="!canUsePercent"
+              @click="applyPercent(percent)"
+            >{{ percent }}%</button>
+          </div>
+          <span class="market-ticket__available">{{ availableLabel }}</span>
         </div>
 
-        <q-input
-          v-model="amount"
-          type="number"
-          min="0"
-          step="0.001"
-          inputmode="decimal"
-          dense
-          outlined
-          label="Amount"
-          suffix="HIVE"
-          @update:model-value="onAmountInput"
-        />
+        <template v-if="intent === 'now'">
+          <div v-if="plan" class="market-ticket__now">
+            <div class="market-ticket__now-main">
+              <span class="market-ticket__field-label">Best available</span>
+              <strong>{{ formatPrice(plan.expectedAvg) }}</strong>
+              <span class="market-ticket__now-sub">avg · limit {{ formatPrice(plan.limitPrice) }}</span>
+            </div>
+            <span class="market-ticket__now-levels">
+              {{ plan.levels }} book {{ plan.levels === 1 ? 'level' : 'levels' }} · 0.20% buffer
+            </span>
+          </div>
+          <div v-else-if="amountValue > 0" class="market-ticket__empty">
+            <q-icon name="menu_book" size="18px" aria-hidden="true" />
+            <span>No resting {{ side === 'buy' ? 'asks' : 'bids' }} to fill against right now.</span>
+            <q-btn flat dense no-caps color="primary" label="Set your own price" @click="setIntent('good')" />
+          </div>
+          <div v-else class="market-ticket__empty is-hint">
+            <q-icon name="info" size="18px" aria-hidden="true" />
+            <span>Enter an amount and this ticket walks the book for the best fill.</span>
+          </div>
+        </template>
 
-        <q-input
-          v-model="total"
-          type="number"
-          min="0"
-          step="0.001"
-          inputmode="decimal"
-          dense
-          outlined
-          :label="side === 'buy' ? 'Total cost' : 'Total receive'"
-          suffix="HBD"
-          @update:model-value="onTotalInput"
-        />
-
-        <div class="market-trade-panel__percentages" role="group" aria-label="Order size as a percentage of balance">
-          <q-btn
-            v-for="percent in [25, 50, 75, 100]"
-            :key="percent"
-            flat
-            dense
-            no-caps
-            size="sm"
-            :label="percent + '%'"
-            :disable="!loggedIn || !(priceValue > 0)"
-            @click="applyPercent(percent)"
+        <template v-else>
+          <market-price-ladder
+            :model-value="priceValue"
+            :min="bounds.min"
+            :max="bounds.max"
+            :step="0.000001"
+            :markers="markers"
+            :band="range"
+            aria-label="Limit price in HBD per HIVE"
+            @update:model-value="onLadderPrice"
           />
+
+          <div class="market-ticket__presets" role="group" aria-label="Price presets">
+            <button type="button" :disabled="!presets.instant" @click="usePreset('instant')">
+              Instant{{ presets.instant ? ' · ' + formatPrice(presets.instant) : '' }}
+            </button>
+            <button type="button" :disabled="!presets.fair" @click="usePreset('fair')">
+              Fair{{ presets.fair ? ' · ' + formatPrice(presets.fair) : '' }}
+            </button>
+            <button type="button" :disabled="!presets.patient" @click="usePreset('patient')">
+              Patient{{ presets.patient ? ' · ' + formatPrice(presets.patient) : '' }}
+            </button>
+          </div>
+
+          <label class="market-ticket__field market-ticket__field--price" :for="priceId">
+            <span class="market-ticket__field-label">Your price (HBD per HIVE)</span>
+            <input
+              :id="priceId"
+              :value="priceInput"
+              class="market-ticket__price-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0.000000"
+              @input="onPriceInput"
+            >
+          </label>
+
+          <div class="market-ticket__outlook" :class="'is-' + fill.tone">
+            <strong>{{ fill.label }}</strong>
+            <span>{{ fill.detail }}</span>
+          </div>
+        </template>
+
+        <div v-if="intent === 'now'" class="market-ticket__fillmode" role="group" aria-label="Fill protection">
+          <button
+            type="button"
+            :class="{ 'is-active': fillMode === 'aon' }"
+            :aria-pressed="fillMode === 'aon'"
+            @click="fillMode = 'aon'"
+          >All or nothing</button>
+          <button
+            type="button"
+            :class="{ 'is-active': fillMode === 'rest' }"
+            :aria-pressed="fillMode === 'rest'"
+            @click="fillMode = 'rest'"
+          >Fill now, rest the rest</button>
         </div>
 
-        <div class="market-trade-panel__available">
-          <span>Available: {{ availableLabel }}</span>
-          <q-btn
-            flat
+        <div v-if="intent !== 'now' || fillMode === 'rest'" class="market-ticket__expiry">
+          <span class="market-ticket__field-label">Good for</span>
+          <div class="market-ticket__expiry-options" role="group" aria-label="Order expiry">
+            <button
+              v-for="preset in expiryPresets"
+              :key="preset.value"
+              type="button"
+              :class="{ 'is-active': expirySeconds === preset.value }"
+              :aria-pressed="expirySeconds === preset.value"
+              @click="expirySeconds = preset.value"
+            >{{ preset.short }}</button>
+          </div>
+        </div>
+
+        <div v-if="intent === 'advanced'" class="market-ticket__advanced-controls">
+          <q-checkbox
+            v-model="advancedFillOrKill"
             dense
-            no-caps
-            size="sm"
-            color="primary"
-            label="Max"
-            :disable="!loggedIn || !(priceValue > 0)"
-            @click="applyPercent(100)"
+            label="All or nothing at this price"
+            title="Cancel the order unless it fills completely"
           />
+          <span class="market-ticket__advanced-hint">Price is exact; no slippage buffer is added.</span>
         </div>
 
-        <q-checkbox
-          v-model="fillOrKill"
-          dense
-          label="Fill or kill"
-          title="Cancel the order unless it fills completely"
+        <market-order-receipt
+          v-if="plan"
+          :plan="plan"
+          :fill="fill"
+          :stats="stats"
+          :fair="fair"
+          :fill-mode="receiptFillMode"
+          :expiry-text="expiryText"
         />
-
-        <div class="market-trade-panel__fee">
-          <span><q-icon name="receipt" size="14px" aria-hidden="true" /> Trading fee <strong>{{ feePercent }}%</strong></span>
-          <span>No deposit or withdrawal step</span>
-        </div>
-
-        <p v-if="formHint" class="market-trade-panel__hint">
-          <q-icon name="info" size="14px" aria-hidden="true" />
-          {{ formHint }}
+        <p v-else class="market-ticket__receipt-hint">
+          The order summary appears once the amount and price are set.
         </p>
 
+        <div v-if="warnings.length" class="market-ticket__warnings">
+          <p v-for="warning in warnings" :key="warning">
+            <q-icon name="warning" size="14px" aria-hidden="true" />
+            {{ warning }}
+            <router-link
+              v-if="/savings/i.test(warning) && accountName"
+              :to="'/' + accountName + '/wallet'"
+            >Open wallet</router-link>
+          </p>
+          <q-checkbox v-model="ackWarnings" dense label="I understand, continue" />
+        </div>
+
         <q-btn
-          type="submit"
+          type="button"
           no-caps
           unelevated
-          class="market-trade-panel__submit"
+          class="market-ticket__submit"
           :color="side === 'buy' ? 'green' : 'red'"
           text-color="black"
           :icon="side === 'buy' ? 'trending_up' : 'trending_down'"
-          :label="side === 'buy' ? 'Queue buy order' : 'Queue sell order'"
+          :label="submitLabel"
           :disable="!canSubmit"
+          @click="submit"
         />
-      </q-form>
+      </template>
 
-      <section class="market-trade-panel__balances" aria-labelledby="trade-balances-title">
-        <div class="market-trade-panel__balances-head">
+      <section class="market-ticket__balances" aria-labelledby="trade-balances-title">
+        <div class="market-ticket__balances-head">
           <h3 id="trade-balances-title">Balances</h3>
           <q-btn
             v-if="loggedIn"
@@ -169,16 +317,16 @@
             @click="$emit('refresh')"
           />
         </div>
-        <dl class="market-trade-panel__balance-list">
-          <div class="market-trade-panel__balance-row">
+        <dl class="market-ticket__balance-list">
+          <div class="market-ticket__balance-row">
             <dt><q-icon name="img:/statics/hive.svg" size="14px" aria-hidden="true" /> Liquid HIVE</dt>
             <dd>{{ formatAmount(balanceHive) }} HIVE</dd>
           </div>
-          <div class="market-trade-panel__balance-row">
+          <div class="market-ticket__balance-row">
             <dt><q-icon name="img:/statics/hbd.svg" size="14px" aria-hidden="true" /> Liquid HBD</dt>
             <dd>{{ formatAmount(balanceHbd) }} HBD</dd>
           </div>
-          <div class="market-trade-panel__balance-row">
+          <div class="market-ticket__balance-row">
             <dt><q-icon name="savings" size="14px" aria-hidden="true" /> HBD savings</dt>
             <dd>{{ formatAmount(balanceSavingsHbd) }} HBD</dd>
           </div>
@@ -188,177 +336,437 @@
 
     <q-card-section class="home-panel__footer">
       <span>Orders queue for review before broadcast.</span>
-      <span>{{ feePercent }}% fee · limit orders expire in {{ expiryDays }} days</span>
+      <span>0% fee · limit orders expire after 1 hour to 27 days</span>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
 import {
-  MARKET_FEE_PERCENT,
-  ORDER_EXPIRY_DAYS,
+  DEFAULT_SLIPPAGE_BPS,
+  EXPIRY_PRESETS,
+  depthQuote,
+  depthQuoteForSpend,
+  expiryLabel,
+  fillOutlook,
   formatAmount,
   formatPrice,
+  marketPriceBounds,
+  nowPrice,
+  orderPlan,
   parseAssetAmount,
   roundAmount,
-  validateOrder
+  sanitizeDecimal,
+  tradeRange,
+  validateTicket
 } from 'src/services/market'
+import { defineAsyncComponent } from 'vue'
 
-function balanceOf (account, field) {
-  return account ? parseAssetAmount(account[field]) : 0
-}
+// The advanced builders, receipt and price ladder are only needed after the
+// user acts. Keeping them out of the route chunk keeps /market inside its
+// performance budget.
+const MarketBothSides = defineAsyncComponent(() => import('components/market/MarketBothSides.vue'))
+const MarketGridBuilder = defineAsyncComponent(() => import('components/market/MarketGridBuilder.vue'))
+const MarketLadderBuilder = defineAsyncComponent(() => import('components/market/MarketLadderBuilder.vue'))
+const MarketOrderBasket = defineAsyncComponent(() => import('components/market/MarketOrderBasket.vue'))
+const MarketOrderReceipt = defineAsyncComponent(() => import('components/market/MarketOrderReceipt.vue'))
+const MarketPriceLadder = defineAsyncComponent(() => import('components/market/MarketPriceLadder.vue'))
+
+let ticketId = 0
 
 export default {
   name: 'MarketTradePanel',
+  components: {
+    MarketBothSides,
+    MarketGridBuilder,
+    MarketLadderBuilder,
+    MarketOrderBasket,
+    MarketOrderReceipt,
+    MarketPriceLadder
+  },
   props: {
     loggedIn: { type: Boolean, default: false },
+    accountName: { type: String, default: '' },
     account: { type: Object, default: null },
     stats: { type: Object, default: () => ({}) },
+    book: { type: Object, default: () => ({ asks: [], bids: [] }) },
+    trades: { type: Array, default: () => [] },
+    fair: { type: Object, default: null },
+    medianFair: { type: Number, default: null },
+    openOrders: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     headingId: { type: String, default: 'trade-order-title' }
   },
-  emits: ['submit', 'refresh'],
+  emits: ['submit', 'refresh', 'stack-mode'],
   data () {
+    const id = ++ticketId
     return {
+      amountId: 'ticket-amount-' + id,
+      priceId: 'ticket-price-' + id,
       side: 'buy',
-      price: '',
-      amount: '',
-      total: '',
-      fillOrKill: false,
-      feePercent: MARKET_FEE_PERCENT,
-      expiryDays: ORDER_EXPIRY_DAYS
+      intent: 'now',
+      advancedTab: 'single',
+      inputMode: 'spend',
+      amountInput: '',
+      priceInput: '',
+      fillMode: 'aon',
+      advancedFillOrKill: false,
+      expirySeconds: 86400,
+      ackWarnings: false,
+      slippageBps: DEFAULT_SLIPPAGE_BPS,
+      bookPriceRequest: null,
+      doors: [
+        { value: 'now', label: 'Get it now', icon: 'bolt' },
+        { value: 'good', label: 'My price', icon: 'tune' },
+        { value: 'advanced', label: 'Advanced', icon: 'insights' }
+      ],
+      advancedTabs: [
+        { value: 'single', label: 'Single order' },
+        { value: 'ladder', label: 'Ladder' },
+        { value: 'basket', label: 'Basket' },
+        { value: 'grid', label: 'Grid' },
+        { value: 'both', label: 'Both sides' }
+      ]
     }
   },
   computed: {
+    buy () {
+      return this.side === 'buy'
+    },
     balanceHive () {
-      return balanceOf(this.account, 'balance')
+      return parseAssetAmount(this.account?.balance)
     },
     balanceHbd () {
-      return balanceOf(this.account, 'hbd_balance')
+      return parseAssetAmount(this.account?.hbd_balance)
     },
     balanceSavingsHbd () {
-      return balanceOf(this.account, 'savings_hbd_balance')
-    },
-    priceValue () {
-      return Number(this.price)
+      return parseAssetAmount(this.account?.savings_hbd_balance)
     },
     amountValue () {
-      return Number(this.amount)
+      return Number(this.amountInput) || 0
     },
-    totalValue () {
-      return Number(this.total)
+    priceValue () {
+      return Number(this.priceInput) || 0
     },
-    bestPrice () {
-      const price = this.side === 'buy' ? this.stats.bestAsk : this.stats.bestBid
-      return Number.isFinite(Number(price)) ? Number(price) : null
+    fairPrice () {
+      return Number(this.fair?.price) > 0 ? Number(this.fair.price) : null
     },
-    validation () {
-      return validateOrder({
-        side: this.side,
-        price: this.priceValue,
-        amount: this.amountValue,
-        total: this.totalValue,
-        balanceHive: this.balanceHive,
-        balanceHbd: this.balanceHbd,
-        loggedIn: this.loggedIn
+    range () {
+      return tradeRange(this.trades)
+    },
+    bounds () {
+      return marketPriceBounds({
+        stats: this.stats,
+        range: this.range,
+        fair: this.fairPrice || this.medianFair
       })
     },
-    canSubmit () {
-      return this.loggedIn && this.validation.valid && !this.loading
+    markers () {
+      const rows = []
+      const push = (value, label, tone) => {
+        const price = Number(value)
+        if (!(price > 0)) return
+        if (rows.some(row => Math.abs(row.value - price) < 1e-9)) return
+        rows.push({ value: price, label, tone })
+      }
+      push(this.stats.bestBid, 'Bid ' + formatPrice(this.stats.bestBid), 'positive')
+      push(this.stats.mid, 'Mid ' + formatPrice(this.stats.mid), 'neutral')
+      push(this.stats.bestAsk, 'Ask ' + formatPrice(this.stats.bestAsk), 'negative')
+      push(this.fairPrice, 'Fair ' + formatPrice(this.fairPrice), 'info')
+      push(this.medianFair, 'Median ' + formatPrice(this.medianFair), 'info')
+      return rows
+    },
+    presets () {
+      return {
+        instant: this.buy ? this.stats.bestAsk : this.stats.bestBid,
+        fair: this.stats.mid || this.stats.latest,
+        patient: this.buy ? this.stats.bestBid : this.stats.bestAsk
+      }
+    },
+    inputAsset () {
+      if (this.buy) return this.inputMode === 'spend' ? 'HBD' : 'HIVE'
+      return this.inputMode === 'spend' ? 'HIVE' : 'HBD'
+    },
+    spendAsset () {
+      return this.buy ? 'HBD' : 'HIVE'
+    },
+    receiveAsset () {
+      return this.buy ? 'HIVE' : 'HBD'
+    },
+    amountLabel () {
+      if (this.inputMode === 'spend') {
+        return this.buy ? 'HBD to spend' : 'HIVE to sell'
+      }
+      return this.buy ? 'HIVE to receive' : 'HBD to receive'
+    },
+    availableSpend () {
+      return this.buy ? this.balanceHbd : this.balanceHive
+    },
+    referencePrice () {
+      return this.nowQuote?.price || this.priceValue || Number(this.stats.mid) || 0
+    },
+    maxReceive () {
+      if (!(this.availableSpend > 0)) return 0
+      if (this.intent === 'now') {
+        if (this.buy) return depthQuoteForSpend(this.book, 'buy', this.availableSpend).filled
+        return depthQuote(this.book, 'sell', this.availableSpend).hbd
+      }
+      const price = this.priceValue || this.referencePrice
+      if (!(price > 0)) return 0
+      return this.buy ? this.availableSpend / price : this.availableSpend * price
     },
     availableLabel () {
-      if (!this.loggedIn) return 'log in to load balances'
-      if (this.side === 'buy') return formatAmount(this.balanceHbd) + ' HBD'
-      return formatAmount(this.balanceHive) + ' HIVE'
+      if (!this.loggedIn) return 'Log in to load balances'
+      const spend = formatAmount(this.availableSpend) + ' ' + this.spendAsset
+      if (this.inputMode === 'spend') return 'Available: ' + spend
+      if (!(this.maxReceive > 0)) return 'Balance: ' + spend
+      return 'Balance: ' + spend + ' · up to ' + formatAmount(this.maxReceive) + ' ' + this.receiveAsset
     },
-    formHint () {
-      if (!this.loggedIn) return 'Log in from the header to place an order.'
-      if (!(this.priceValue > 0)) return 'Enter a price or select an order-book level.'
-      if (!(this.amountValue > 0)) return 'Enter an HIVE amount.'
-      const balanceError = this.validation.errors.find(error => error.startsWith('Not enough'))
-      return balanceError || ''
+    canUsePercent () {
+      return this.loggedIn && this.availableSpend > 0 && (this.inputMode === 'spend' || this.maxReceive > 0)
+    },
+    nowQuote () {
+      if (this.intent !== 'now' || !(this.amountValue > 0)) return null
+      return nowPrice({
+        side: this.side,
+        intent: this.inputMode,
+        amount: this.amountValue,
+        book: this.book
+      })
+    },
+    limitBase () {
+      if (this.intent === 'now') return this.nowQuote?.price || null
+      return this.priceValue > 0 ? this.priceValue : null
+    },
+    plan () {
+      if (this.intent === 'advanced' && this.advancedTab !== 'single') return null
+      return orderPlan({
+        side: this.side,
+        intent: this.inputMode,
+        amount: this.amountValue,
+        limitPrice: this.limitBase,
+        book: this.book,
+        slippageBps: this.intent === 'now' ? this.slippageBps : 0
+      })
+    },
+    fill () {
+      if (this.intent === 'now') {
+        if (!this.plan) {
+          return { key: 'none', label: 'No fill yet', detail: 'Enter an amount to walk the book.', tone: 'neutral' }
+        }
+        if (this.plan.complete) {
+          return {
+            key: 'now',
+            label: 'Fills now',
+            detail: 'Across ' + this.plan.levels + ' book ' + (this.plan.levels === 1 ? 'level' : 'levels') + '.',
+            tone: 'positive'
+          }
+        }
+        return {
+          key: 'thin',
+          label: 'Thin book',
+          detail: this.fillMode === 'aon'
+            ? 'Not enough depth for the full size. All-or-nothing cancels instead of resting.'
+            : 'Part of this order will wait on the book.',
+          tone: 'warning'
+        }
+      }
+      return fillOutlook({
+        side: this.side,
+        price: this.priceValue,
+        stats: this.stats,
+        book: this.book,
+        range: this.range
+      })
+    },
+    validation () {
+      if (!this.plan) return { valid: false, errors: [], warnings: [] }
+      return validateTicket({
+        side: this.side,
+        price: this.plan.limitPrice,
+        amountToSell: this.plan.amountToSell,
+        minToReceive: this.plan.minToReceive,
+        balanceHive: this.balanceHive,
+        balanceHbd: this.balanceHbd,
+        balanceSavingsHbd: this.balanceSavingsHbd,
+        loggedIn: this.loggedIn,
+        referencePrice: Number(this.stats.mid) || null,
+        openOrders: this.openOrders
+      })
+    },
+    warnings () {
+      return this.validation.warnings
+    },
+    receiptFillMode () {
+      if (this.intent === 'now') return this.fillMode
+      if (this.intent === 'advanced' && this.advancedFillOrKill) return 'aon'
+      return 'limit'
+    },
+    expiryText () {
+      return expiryLabel(this.expirySeconds)
+    },
+    expiryPresets () {
+      return EXPIRY_PRESETS
+    },
+    activeDoorHint () {
+      if (this.intent === 'now') {
+        return 'Crosses the book at the best price it can, with a hard limit and a 0.20% buffer.'
+      }
+      if (this.intent === 'good') {
+        return 'Leaves a limit order on the book at your price and expires when the timer ends.'
+      }
+      return 'Build a single order, a stepped ladder, a click-to-stack basket, a grid, or a two-sided quote.'
+    },
+    stackMode () {
+      return this.intent === 'advanced' && (this.advancedTab === 'ladder' || this.advancedTab === 'basket')
+    },
+    canSubmit () {
+      return Boolean(
+        this.loggedIn &&
+        this.plan &&
+        this.validation.valid &&
+        !this.loading &&
+        (this.warnings.length === 0 || this.ackWarnings)
+      )
+    },
+    submitLabel () {
+      if (!this.plan) return this.intent === 'now' ? 'Enter an amount' : 'Set a price and amount'
+      if (this.intent === 'now') return this.buy ? 'Review instant buy' : 'Review instant sell'
+      if (this.intent === 'advanced' && this.advancedFillOrKill) {
+        return this.buy ? 'Review all-or-nothing buy' : 'Review all-or-nothing sell'
+      }
+      return this.buy ? 'Review buy order' : 'Review sell order'
     }
   },
+  mounted () {
+    this.$emit('stack-mode', this.stackMode)
+  },
   watch: {
-    bestPrice (value) {
-      if (!this.price && Number(value) > 0) this.price = this.priceInput(value)
+    'stats.mid' () {
+      if (this.intent !== 'now' && !(this.priceValue > 0)) this.useMidPrice()
+    },
+    amountInput () {
+      this.ackWarnings = false
+    },
+    priceInput () {
+      this.ackWarnings = false
+    },
+    inputMode () {
+      this.ackWarnings = false
+    },
+    intent () {
+      this.ackWarnings = false
+    },
+    fillMode () {
+      this.ackWarnings = false
+    },
+    expirySeconds () {
+      this.ackWarnings = false
+    },
+    stackMode (value) {
+      this.$emit('stack-mode', value)
     }
   },
   methods: {
     formatAmount,
-    priceLabel (value) {
-      return Number(value) > 0 ? formatPrice(value) : '—'
+    formatPrice,
+    setSide (next) {
+      if (next === this.side) return
+      this.side = next
+      this.amountInput = ''
+      this.ackWarnings = false
+      if (this.intent !== 'now') this.useMidPrice()
     },
-    priceInput (value) {
-      return String(roundAmount(value, 6))
+    setIntent (next) {
+      this.intent = next
+      this.ackWarnings = false
+      if (next !== 'now' && !(this.priceValue > 0)) this.useMidPrice()
+      if (next === 'advanced') this.advancedTab = 'single'
     },
-    numberInput (value) {
-      return String(roundAmount(value, 3))
+    setInputMode (next) {
+      if (next === this.inputMode) return
+      this.inputMode = next
+      this.amountInput = ''
     },
-    onSideChange (side) {
-      this.side = side
-      const price = side === 'buy' ? this.stats.bestAsk : this.stats.bestBid
-      if (Number(price) > 0) this.price = this.priceInput(price)
-      this.syncTotal()
+    useMidPrice () {
+      const price = Number(this.stats.mid) || Number(this.stats.latest)
+      if (price > 0) this.priceInput = String(roundAmount(price, 6))
     },
-    onPriceInput () {
-      this.syncTotal()
+    usePreset (kind) {
+      const price = Number(this.presets[kind])
+      if (price > 0) this.priceInput = String(roundAmount(price, 6))
     },
-    onAmountInput () {
-      this.syncTotal()
+    onLadderPrice (value) {
+      this.priceInput = String(roundAmount(value, 6))
     },
-    onTotalInput () {
-      if (!(this.priceValue > 0)) return
-      const amount = this.totalValue / this.priceValue
-      this.amount = amount > 0 ? this.numberInput(amount) : ''
+    sanitize (value) {
+      return sanitizeDecimal(value)
     },
-    syncTotal () {
-      if (!(this.priceValue > 0) || !(this.amountValue > 0)) {
-        this.total = ''
-        return
-      }
-      this.total = this.numberInput(this.priceValue * this.amountValue)
+    onAmountInput (event) {
+      this.amountInput = this.sanitize(event.target.value)
     },
-    applyBestPrice () {
-      const price = this.side === 'buy' ? this.stats.bestAsk : this.stats.bestBid
-      if (Number(price) > 0) this.price = this.priceInput(price)
-      this.syncTotal()
-    },
-    usePrice (price, side = this.side) {
-      if (!(Number(price) > 0)) return
-      this.side = side
-      this.price = this.priceInput(price)
-      this.syncTotal()
+    onPriceInput (event) {
+      this.priceInput = this.sanitize(event.target.value)
     },
     applyPercent (percent) {
-      if (!(this.priceValue > 0)) return
-      if (this.side === 'buy') {
-        const total = this.balanceHbd * (percent / 100)
-        this.total = this.numberInput(total)
-        this.amount = total > 0 ? this.numberInput(total / this.priceValue) : ''
-      } else {
-        const amount = this.balanceHive * (percent / 100)
-        this.amount = amount > 0 ? this.numberInput(amount) : ''
-        this.total = amount > 0 ? this.numberInput(amount * this.priceValue) : ''
-      }
+      if (!this.canUsePercent) return
+      const share = percent / 100
+      const value = this.inputMode === 'spend'
+        ? this.availableSpend * share
+        : this.maxReceive * share
+      this.amountInput = String(roundAmount(value, 3))
     },
-    /** Called by the parent when an order-book level is clicked. */
+    /** Called by the parent when an order-book price is clicked. */
+    requestBookPrice (price, side) {
+      this.bookPriceRequest = { id: Date.now() + Math.random(), price, side }
+    },
     applyBookPrice ({ price, side }) {
-      this.usePrice(price, side)
+      if (side !== this.side) this.amountInput = ''
+      if (this.intent === 'advanced' && (this.advancedTab === 'ladder' || this.advancedTab === 'basket')) {
+        this.requestBookPrice(price, side)
+        return
+      }
+      this.side = side
+      this.intent = 'good'
+      this.priceInput = String(roundAmount(price, 6))
+      this.ackWarnings = false
+    },
+    addStackLevel (price, side) {
+      if (!this.stackMode) {
+        this.intent = 'advanced'
+        this.advancedTab = 'basket'
+      }
+      this.requestBookPrice(price, side)
+    },
+    openTicket (side) {
+      this.side = side
+      this.intent = 'now'
+      this.inputMode = 'spend'
+      this.amountInput = ''
+      this.ackWarnings = false
     },
     resetAmount () {
-      this.amount = ''
-      this.total = ''
-      this.fillOrKill = false
+      this.amountInput = ''
+      this.ackWarnings = false
     },
     submit () {
-      if (!this.validation.valid) return
+      if (!this.canSubmit) return
+      const fillOrKill = this.intent === 'now'
+        ? this.fillMode === 'aon'
+        : Boolean(this.advancedFillOrKill)
+      const expirySeconds = this.intent === 'now' && this.fillMode === 'aon'
+        ? 3600
+        : this.expirySeconds
       this.$emit('submit', {
-        side: this.side,
-        price: this.priceValue,
-        amount: this.amountValue,
-        total: this.totalValue,
-        fillOrKill: this.fillOrKill
+        kind: 'single',
+        label: this.intent === 'now' ? 'instant ' + this.side : this.side + ' limit',
+        orders: [{
+          side: this.plan.side,
+          amountToSell: this.plan.amountToSell,
+          minToReceive: this.plan.minToReceive,
+          fillOrKill,
+          expirySeconds
+        }]
       })
     }
   }
@@ -366,7 +774,7 @@ export default {
 </script>
 
 <style scoped>
-.market-trade-panel__authority {
+.market-ticket__authority {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -375,135 +783,535 @@ export default {
   white-space: nowrap;
 }
 
-.market-trade-panel__body {
-  padding: 0.35rem 0.85rem 0.55rem;
+.market-ticket__body {
+  padding: 0.5rem 0.85rem 0.65rem;
 }
 
-.market-trade-panel__login {
+.market-ticket__login {
   display: flex;
   align-items: flex-start;
   gap: 0.3rem;
-  margin: 0.45rem 0 0.2rem;
+  margin: 0 0 0.45rem;
   color: var(--c-warning);
   font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
-.market-trade-panel__tabs {
-  margin: 0 -0.35rem;
+.market-ticket__direction {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
 }
 
-.market-trade-panel__form {
+.market-ticket__direction-btn {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding-top: 0.55rem;
+  align-items: flex-start;
+  gap: 0.05rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background 150ms ease-out;
 }
 
-.market-trade-panel__quotes {
+.market-ticket__direction-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.market-ticket__direction-btn.is-active {
+  border-color: color-mix(in srgb, var(--c-link) 55%, transparent);
+  background: color-mix(in srgb, var(--c-link) 10%, transparent);
+  color: var(--c-text);
+}
+
+.market-ticket__direction-main {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.market-ticket__direction-sub {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+}
+
+.market-ticket__direction-btn.is-active .market-ticket__direction-sub {
+  color: var(--c-text-soft);
+}
+
+.market-ticket__doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-text) 2.5%, transparent);
+}
+
+.market-ticket__door {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.38rem 0.3rem;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.market-trade-panel__quote {
-  padding: 0.15rem 0.4rem;
+.market-ticket__door:hover {
+  color: var(--c-text);
+}
+
+.market-ticket__door.is-active {
+  background: var(--c-surface-1);
+  color: var(--c-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.market-ticket__door-label {
+  white-space: nowrap;
+}
+
+.market-ticket__door-hint {
+  margin: 0.3rem 0 0.45rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.market-ticket__subtabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.market-ticket__subtabs button {
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--c-text-faint);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.market-ticket__subtabs button:hover {
+  color: var(--c-text-soft);
+}
+
+.market-ticket__subtabs button.is-active {
+  border-bottom-color: var(--c-link);
+  color: var(--c-text);
+}
+
+.market-ticket__inputmode {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.35rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.market-ticket__inputmode button {
+  padding: 0.12rem 0.1rem;
+  border: 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--c-text) 24%, transparent);
+  background: transparent;
+  color: var(--c-text-faint);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+}
+
+.market-ticket__inputmode button.is-active {
+  border-bottom-color: var(--c-link);
+  color: var(--c-text);
+}
+
+.market-ticket__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.market-ticket__field-label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.market-ticket__amount {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.35rem 0.55rem 0.4rem;
+  border: 1px solid var(--c-field-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+}
+
+.market-ticket__amount:focus-within {
+  border-color: var(--c-link);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-focus) 55%, transparent);
+}
+
+.market-ticket__amount-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.market-ticket__amount-input::placeholder {
+  color: var(--c-text-faint);
+}
+
+.market-ticket__asset {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-ticket__quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.market-ticket__percentages {
+  display: flex;
+  gap: 2px;
+}
+
+.market-ticket__percentages button {
+  padding: 0.12rem 0.36rem;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+  background: transparent;
   color: var(--c-text-subtle);
+  font: inherit;
   font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
-.market-trade-panel__quote:hover:not(:disabled) {
+.market-ticket__percentages button:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
   color: var(--c-text);
 }
 
-.market-trade-panel__quote:disabled {
-  opacity: 0.5;
+.market-ticket__percentages button:disabled {
+  opacity: 0.45;
   cursor: default;
 }
 
-.market-trade-panel__percentages {
-  display: flex;
-  gap: 0.15rem;
-}
-
-.market-trade-panel__percentages :deep(.q-btn) {
-  flex: 1;
-  min-width: 0;
-}
-
-.market-trade-panel__available {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  color: var(--c-text-subtle);
+.market-ticket__available {
+  color: var(--c-text-faint);
   font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
 }
 
-.market-trade-panel__fee {
+.market-ticket__now {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.4rem;
   flex-wrap: wrap;
-  padding-top: 0.1rem;
+  padding: 0.4rem 0.5rem;
+  margin-bottom: 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-positive) 6%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-ticket__now-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.market-ticket__now-main strong {
+  color: var(--c-text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.market-ticket__empty.is-hint {
+  border-style: solid;
+  border-color: var(--border-subtle);
+  color: var(--c-text-faint);
+}
+
+.market-ticket__receipt-hint {
+  margin: 0.2rem 0 0.45rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.market-ticket__now-sub,
+.market-ticket__now-levels {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
 }
 
-.market-trade-panel__fee strong {
+.market-ticket__empty {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0.5rem;
+  margin-bottom: 0.45rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+}
+
+.market-ticket__presets {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.4rem;
+}
+
+.market-ticket__presets button {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.market-ticket__presets button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
+  color: var(--c-text);
+}
+
+.market-ticket__presets button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.market-ticket__price-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--c-field-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.market-ticket__price-input:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+.market-ticket__outlook {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.45rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.market-ticket__outlook strong {
+  font-weight: 600;
+}
+
+.market-ticket__outlook span {
+  color: var(--c-text-faint);
+}
+
+.market-ticket__outlook.is-positive strong {
   color: var(--c-positive);
 }
 
-.market-trade-panel__hint {
+.market-ticket__outlook.is-warning strong {
+  color: var(--c-warning);
+}
+
+.market-ticket__outlook.is-negative strong {
+  color: var(--c-negative);
+}
+
+.market-ticket__fillmode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin-bottom: 0.45rem;
+}
+
+.market-ticket__fillmode button {
+  padding: 0.28rem 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.market-ticket__fillmode button.is-active {
+  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
+  background: color-mix(in srgb, var(--c-link) 9%, transparent);
+  color: var(--c-text);
+}
+
+.market-ticket__expiry {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.market-ticket__expiry-options {
+  display: flex;
+  gap: 2px;
+}
+
+.market-ticket__expiry-options button {
+  padding: 0.12rem 0.38rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.market-ticket__expiry-options button.is-active {
+  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
+  background: color-mix(in srgb, var(--c-link) 9%, transparent);
+  color: var(--c-text);
+}
+
+.market-ticket__advanced-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.market-ticket__advanced-hint {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.market-ticket__warnings {
+  margin: 0.45rem 0;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-warning) 6%, transparent);
+}
+
+.market-ticket__warnings p {
   display: flex;
   align-items: flex-start;
   gap: 0.3rem;
-  margin: 0;
+  flex-wrap: wrap;
+  margin: 0 0 0.25rem;
   color: var(--c-warning);
   font-size: var(--fs-2xs);
   line-height: 1.4;
 }
 
-.market-trade-panel__submit {
-  margin-top: 0.1rem;
+.market-ticket__warnings a {
+  color: var(--c-link);
+  font-weight: 600;
 }
 
-.market-trade-panel__submit.q-btn--disabled {
-  opacity: 0.5;
+.market-ticket__submit {
+  margin-top: 0.15rem;
+  width: 100%;
 }
 
-.market-trade-panel__balances {
+.market-ticket__submit.q-btn--disabled {
+  opacity: 0.55;
+}
+
+.market-ticket__balances {
   margin-top: 0.75rem;
   padding-top: 0.6rem;
   border-top: 1px solid var(--border-subtle);
 }
 
-.market-trade-panel__balances-head {
+.market-ticket__balances-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
 }
 
-.market-trade-panel__balances-head h3 {
+.market-ticket__balances-head h3 {
   margin: 0;
   color: var(--c-text-soft);
   font-size: var(--fs-xs);
   font-weight: 600;
 }
 
-.market-trade-panel__balance-list {
+.market-ticket__balance-list {
   margin: 0.2rem 0 0;
 }
 
-.market-trade-panel__balance-row {
+.market-ticket__balance-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -512,11 +1320,11 @@ export default {
   border-top: 1px solid var(--border-subtle);
 }
 
-.market-trade-panel__balance-row:first-child {
+.market-ticket__balance-row:first-child {
   border-top: 0;
 }
 
-.market-trade-panel__balance-row dt {
+.market-ticket__balance-row dt {
   display: flex;
   align-items: center;
   gap: 0.3rem;
@@ -524,7 +1332,7 @@ export default {
   font-size: var(--fs-2xs);
 }
 
-.market-trade-panel__balance-row dd {
+.market-ticket__balance-row dd {
   margin: 0;
   color: var(--c-text);
   font-size: var(--fs-xs);

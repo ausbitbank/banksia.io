@@ -12,6 +12,7 @@ import DOMPurify from 'dompurify'
 import { EMBED_HOSTS } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
+import { collectHeadings } from 'src/utils/postHeadings'
 import { blockedDomainForUrl, hiveBlogImpersonation } from 'src/services/blockedLinks'
 import {
   decodeProxiedImageUrl,
@@ -308,6 +309,7 @@ function installPurifyHooks () {
 
 export default {
   name: 'render',
+  emits: ['headings', 'rendered'],
   props: {
     input: { type: String, default: '' },
     preload: { type: Boolean, default: false },
@@ -451,6 +453,7 @@ export default {
               this.prioritize ? this.prioritizeFirstImage(titled) : titled
             )
             this.loading = false
+            this.$nextTick(this.prepareHeadings)
             return
           }
 
@@ -467,6 +470,7 @@ export default {
             )
             this.loading = false
             this.patchImageDimensions()
+            this.$nextTick(this.prepareHeadings)
           })
         })
         .catch(error => {
@@ -479,6 +483,17 @@ export default {
             .replaceAll('\n', '<br>') + '</p>'
           this.loading = false
         })
+    },
+
+    /**
+     * Give rendered headings stable ids and publish them so the post page can
+     * build a table of contents without parsing the source twice.
+     */
+    prepareHeadings () {
+      const root = this.$refs.root
+      if (!root) return
+      this.$emit('headings', collectHeadings(root))
+      this.$emit('rendered')
     },
 
     /** Set missing width/height attributes after the article has painted. */

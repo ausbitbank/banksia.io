@@ -1,40 +1,157 @@
 <template>
-  <span>
-    <q-btn v-for="service in services" :key="service" dense push no-caps size="md" class="hvr" @click="share(service)" :icon="returnServiceIcon(service)" :label="returnServiceLabel(service)" />
-    <q-btn size="md" class="hvr" no-caps @click="copy()" dense push icon="content_copy" label="Copy URL" />
-  </span>
+  <div class="share-buttons">
+    <q-btn
+      v-if="nativeSupported"
+      unelevated
+      no-caps
+      color="primary"
+      icon="ios_share"
+      label="Share…"
+      class="share-buttons__native"
+      @click="nativeShare"
+    />
+    <q-btn
+      v-for="service in services"
+      :key="service.id"
+      dense
+      push
+      no-caps
+      class="hvr share-buttons__service"
+      :icon="service.icon"
+      :label="service.label"
+      @click="share(service.id)"
+    />
+    <q-btn-dropdown
+      dense
+      push
+      no-caps
+      icon="format_quote"
+      label="Quote"
+      class="share-buttons__quote"
+    >
+      <q-list dense class="share-buttons__quote-menu" role="menu" aria-label="Quote this post">
+        <q-item
+          v-for="service in quoteServices"
+          :key="'quote-' + service.id"
+          clickable
+          role="menuitem"
+          @click="quote(service.id)"
+        >
+          <q-item-section avatar>
+            <q-icon :name="service.icon" size="18px" aria-hidden="true" />
+          </q-item-section>
+          <q-item-section>Quote on {{ service.label }}</q-item-section>
+        </q-item>
+      </q-list>
+    </q-btn-dropdown>
+    <q-btn
+      dense
+      push
+      no-caps
+      icon="content_copy"
+      label="Copy URL"
+      class="share-buttons__copy"
+      @click="copy"
+    />
+  </div>
 </template>
+
 <script>
 import { copyToClipboard } from 'quasar'
+import {
+  QUOTE_SERVICES,
+  SHARE_SERVICES,
+  buildQuoteUrl,
+  buildShareUrl,
+  normalizeShareUrl,
+  shareText
+} from 'src/utils/shareLinks'
+
 export default {
   name: 'shareButtons',
+  props: {
+    title: { type: String, default: '' },
+    url: { type: String, default: '' }
+  },
   data () {
     return {
-      services: ['dbuzz', 'x', 'facebook', 'reddit']
+      services: SHARE_SERVICES
     }
   },
-  props: ['title'],
+  computed: {
+    nativeSupported () {
+      return typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+    },
+    shareUrl () {
+      return normalizeShareUrl(this.url || (typeof window !== 'undefined' ? window.location.href : ''))
+    },
+    shareTitle () {
+      return shareText(this.title) || (typeof document !== 'undefined' ? shareText(document.title) : '')
+    },
+    quoteServices () {
+      return this.services.filter(service => QUOTE_SERVICES.includes(service.id))
+    }
+  },
   methods: {
-    returnServiceIcon (service) { return 'img:/statics/' + service + '.svg' },
-    returnServiceLabel (service) { return service === 'x' ? 'X' : service },
-    returnCurrentUrl () { return 'https://banksia.io' + this.$route.path },
-    copy () { var i = this.returnCurrentUrl(); copyToClipboard(i); this.$q.notify('Copied to clipboard: ' + i) },
-    returnServiceUrl (service) {
-      var url = this.returnCurrentUrl()
-      switch (service) {
-        case 'x':
-          return 'https://x.com/intent/post?text=' + encodeURIComponent(this.title) + '&url=' + encodeURIComponent(url)
-        case 'facebook':
-          return 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURI(url) + 'title=&description=&quote=' + encodeURI(this.title) + '&hashtag='
-        case 'dbuzz':
-          return 'https://d.buzz/#/intent/buzz?text=' + encodeURI(this.title) + '&url=' + encodeURI(url) + '&tags=#hive'
-        case 'reddit':
-          return 'https://www.reddit.com/submit?url="' + encodeURI(url) + '"&title="' + encodeURI(this.title) + '"'
+    share (service) {
+      const href = buildShareUrl(service, { title: this.shareTitle, url: this.shareUrl })
+      if (!href) return
+      window.open(href, '_blank', 'noopener,noreferrer')
+    },
+    quote (service) {
+      const href = buildQuoteUrl(service, { title: this.shareTitle, url: this.shareUrl })
+      if (!href) return
+      window.open(href, '_blank', 'noopener,noreferrer')
+    },
+    async copy () {
+      const url = this.shareUrl
+      try {
+        const copied = await copyToClipboard(url)
+        if (copied === false) throw new Error('Clipboard unavailable')
+        this.$q.notify({ type: 'positive', message: 'Link copied', caption: url, timeout: 2600 })
+      } catch {
+        this.$q.notify({ type: 'negative', message: 'Could not copy the link. Select it manually.', caption: url, timeout: 5000 })
       }
     },
-    share (service) {
-      window.open(this.returnServiceUrl(service), '_blank', 'noopener,noreferrer')
+    async nativeShare () {
+      if (!this.nativeSupported) return
+      try {
+        await navigator.share({
+          title: this.shareTitle || undefined,
+          text: this.shareTitle || undefined,
+          url: this.shareUrl
+        })
+      } catch (error) {
+        // A cancelled share sheet is not an error worth interrupting the reader.
+        if (error && error.name === 'AbortError') return
+        this.copy()
+      }
     }
   }
 }
 </script>
+
+<style scoped>
+.share-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.share-buttons__native {
+  margin-right: 0.25rem;
+}
+
+.share-buttons__service.q-btn,
+.share-buttons__copy.q-btn,
+.share-buttons__quote.q-btn {
+  min-height: 34px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.share-buttons__quote-menu {
+  min-width: 190px;
+}
+</style>

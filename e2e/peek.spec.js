@@ -133,7 +133,6 @@ test('a vote queued in the quick look updates the source card', async ({ page })
 
   await expect(peek.locator('.vote-control')).toBeVisible({ timeout: 30000 })
   await peek.locator('.vote-control__btn--up').first().click()
-  await peek.locator('.vote-control__confirm').first().click()
   await expect(peek.locator('.vote-control__sent')).toBeVisible()
 
   await peek.locator('.post-peek__close').click()

@@ -921,7 +921,10 @@ export default {
       this.loadError = ''
       try {
         const [props, median, feed, config, schedule, hardfork, accounts, count, witnesses] = await Promise.allSettled([
-          fetchGlobalProps(),
+          // The head and the witness rows feed the same missed-block check, so
+          // both must be read fresh together; mixing cached generations makes
+          // healthy consensus witnesses look like they missed blocks.
+          fetchGlobalProps({ force: true }),
           this.$hive.api.getCurrentMedianHistoryPriceAsync(),
           this.$hive.api.callAsync('condenser_api.get_feed_history', []),
           this.$hive.api.callAsync('condenser_api.get_config', []),
@@ -929,7 +932,7 @@ export default {
           this.$hive.api.callAsync('condenser_api.get_hardfork_version', []),
           fetchAccounts(['hive.fund']),
           this.$hive.api.getAccountCountAsync(),
-          fetchWitnessesByVote(200)
+          fetchWitnessesByVote(200, { force: true })
         ])
 
         this.props = settledValue(props, this.globalProps)

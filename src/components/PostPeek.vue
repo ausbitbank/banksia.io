@@ -60,7 +60,13 @@
           @ignore-voter="moderationToggleIgnoredVoter"
         />
 
-        <div v-if="error && !body" class="post-peek__state post-peek__state--error" role="alert">
+        <div v-if="vaultLoading" role="status" class="post-peek__state" aria-label="Preparing post preview">
+          <q-skeleton type="text" />
+          <q-skeleton type="text" width="88%" />
+          <q-skeleton type="rect" height="180px" class="q-mt-md" />
+        </div>
+
+        <div v-else-if="error && !body && !vaultLocked" class="post-peek__state post-peek__state--error" role="alert">
           <q-icon name="error_outline" size="28px" aria-hidden="true" />
           <p>{{ error }}</p>
           <div class="post-peek__state-actions">
@@ -69,15 +75,23 @@
           </div>
         </div>
 
-        <div role="status" v-else-if="loading && !body" class="post-peek__state" aria-label="Loading post">
+        <div role="status" v-else-if="loading && !body && !vaultLocked" class="post-peek__state" aria-label="Loading post">
           <q-skeleton type="rect" height="28px" width="64%" />
           <q-skeleton type="text" />
           <q-skeleton type="text" width="88%" />
           <q-skeleton type="rect" height="240px" class="q-mt-md" />
         </div>
 
-        <div v-else-if="body" class="post-peek__content">
-          <render :input="body" class="postbody" />
+        <div v-else-if="body || vaultLocked" class="post-peek__content">
+          <render v-if="body" :input="body" class="postbody" />
+          <div v-if="vaultLocked" class="post-peek__vault">
+            <q-icon name="lock" size="18px" aria-hidden="true" />
+            <div class="post-peek__vault-copy">
+              <strong>Members-only section</strong>
+              <p>This post has a members-only section. Open the full post to unlock it.</p>
+            </div>
+            <q-btn outline no-caps color="primary" icon="open_in_new" label="Open full post" :to="postLink" />
+          </div>
           <div v-if="loading" class="post-peek__refreshing" role="status">
             <q-spinner-dots size="16px" aria-hidden="true" /> Refreshing post…
           </div>
@@ -98,6 +112,7 @@
       <footer class="post-peek__foot">
         <vote
           v-if="loggedInUser"
+          quick-vote
           :votes="activeVotes"
           :author="author"
           :permlink="permlink"
@@ -125,6 +140,8 @@
         <span class="post-peek__stat post-peek__payout">
           <q-icon name="monetization_on" size="16px" aria-hidden="true" />{{ payoutLabel }}
         </span>
+        <bookmark-button :post="post" />
+        <follow-button :username="author" compact />
         <router-link :to="postLink" class="post-peek__open">
           Open full post <q-icon name="arrow_forward" size="16px" aria-hidden="true" />
         </router-link>
@@ -250,6 +267,47 @@
 
 .post-peek__content {
   min-width: 0;
+}
+
+.post-peek__vault {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--c-primary) 34%, var(--c-border));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--c-primary) 8%, transparent);
+  color: var(--c-text-muted);
+}
+
+.post-peek__vault > .q-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-primary);
+}
+
+.post-peek__vault-copy {
+  flex: 1;
+  min-width: 180px;
+}
+
+.post-peek__vault-copy strong {
+  display: block;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+
+.post-peek__vault-copy p {
+  margin: 0.2rem 0 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.post-peek__vault .q-btn {
+  flex: none;
 }
 
 .post-peek__refreshing,
@@ -400,6 +458,8 @@ import {
   postPeek
 } from 'src/services/postPeek'
 import { fetchPostContent } from 'src/services/chainData'
+import BookmarkButton from 'components/BookmarkButton.vue'
+import FollowButton from 'components/FollowButton.vue'
 import {
   postCommunityTitle,
   postDisplayTitle,
@@ -415,7 +475,9 @@ export default {
     render: defineAsyncComponent(() => import('components/render.vue')),
     vote: defineAsyncComponent(() => import('components/vote.vue')),
     votesDialog: defineAsyncComponent(() => import('components/votesDialog.vue')),
-    ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue'))
+    ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
+    BookmarkButton,
+    FollowButton
   },
   data () {
     return {
@@ -427,12 +489,15 @@ export default {
       navigatingAway: false,
       ready: false,
       // Whether the last press started on the peek's own surface.
-      pressOnPeek: false
+      pressOnPeek: false,
+      vaultPreview: null,
+      vaultLoading: false,
+      publicBody: ''
     }
   },
   computed: {
     membersOnly () {
-      return Boolean(vaultSummary(this.post && this.post.json_metadata))
+      return Boolean(this.vaultPreview || vaultSummary(this.post && this.post.json_metadata))
     },
     peek () {
       return postPeek
@@ -456,7 +521,15 @@ export default {
       return postCommunityTitle(this.post)
     },
     body () {
-      return this.post.body || ''
+      // A section-mode Vault body keeps its encrypted premium text after the
+      // marker. Never render the raw seed body before the split is resolved.
+      if (this.vaultPreview) return this.publicBody
+      const raw = this.post.body || ''
+      if (raw.includes('<!--banksia:vault-->')) return ''
+      return raw
+    },
+    vaultLocked () {
+      return Boolean(this.vaultPreview)
     },
     createdLabel () {
       return this.post.created ? moment.utc(this.post.created).fromNow() : ''
@@ -571,6 +644,9 @@ export default {
       const requestId = ++this.requestId
       this.loading = true
       this.error = ''
+      this.vaultPreview = null
+      this.vaultLoading = false
+      this.publicBody = ''
       try {
         const fresh = await fetchPostContent(author, permlink, { force: true })
         if (requestId !== this.requestId) return
@@ -579,6 +655,7 @@ export default {
         Object.assign(target, fresh)
         applyLocalPeekVote(target, this.loggedInUser)
         this.fullPost = target
+        await this.prepareVaultPreview(target, requestId)
       } catch (error) {
         if (requestId !== this.requestId) return
         this.error = error?.message || 'Could not load this post.'
@@ -586,11 +663,38 @@ export default {
         if (requestId === this.requestId) this.loading = false
       }
     },
+    /**
+     * Show only the public teaser for a Vault post in quick look. The full
+     * unlock flow lives on the post page; duplicating it here would mean a
+     * second entitlement state machine, so the quick look deliberately hands
+     * premium readers to the full surface.
+     */
+    async prepareVaultPreview (post, requestId = this.requestId) {
+      const summary = vaultSummary(post && post.json_metadata)
+      if (!summary) return
+      this.vaultPreview = summary
+      this.publicBody = ''
+      this.vaultLoading = true
+      try {
+        const { parseVaultMetadata, splitVaultBody } = await import('src/services/vaultPayload')
+        if (requestId !== this.requestId) return
+        const metadata = parseVaultMetadata(post && post.json_metadata)
+        const split = splitVaultBody(post && post.body, metadata ? metadata.mode : summary.mode)
+        this.publicBody = split.publicBody
+      } catch {
+        if (requestId === this.requestId) this.publicBody = ''
+      } finally {
+        if (requestId === this.requestId) this.vaultLoading = false
+      }
+    },
     reset () {
       this.requestId += 1
       this.fullPost = null
       this.error = ''
       this.loading = false
+      this.vaultPreview = null
+      this.vaultLoading = false
+      this.publicBody = ''
     },
     onVoted (weight) {
       noteLocalPeekVote(this.author, this.permlink, this.loggedInUser, weight)

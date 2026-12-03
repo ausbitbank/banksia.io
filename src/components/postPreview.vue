@@ -141,6 +141,7 @@
           title="Quick look"
           @click.stop="openQuickLook"
         />
+        <bookmark-button class="post-card__bookmark" :post="post" />
         <span
           class="post-card__stat post-card__stat--votes"
           :class="userVote ? 'post-card__stat--voted-' + userVote : null"
@@ -514,6 +515,14 @@
   color: var(--c-text-faint);
 }
 
+.post-card__bookmark.q-btn {
+  min-width: 26px;
+  min-height: 26px;
+  margin: -0.2rem 0 -0.2rem -0.4rem;
+  padding: 0;
+  color: var(--c-text-faint);
+}
+
 .post-card__peek.q-btn:hover {
   background: color-mix(in srgb, var(--c-link) 12%, transparent);
   color: var(--c-link-hover);
@@ -659,11 +668,13 @@ import { hiveAvatarUrl } from 'src/utils/avatar'
 import moderation from 'src/mixins/moderation'
 import { localVoteFor, openPostPeek } from 'src/services/postPeek'
 import { vaultSummary } from 'src/utils/vaultSummary'
+import BookmarkButton from 'components/BookmarkButton.vue'
 
 export default {
   name: 'postPreview',
   components: {
-    ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue'))
+    ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
+    BookmarkButton
   },
   mixins: [moderation],
   props: {

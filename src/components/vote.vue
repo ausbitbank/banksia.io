@@ -31,6 +31,19 @@
         :disable="disableVoting"
         @click="voteClicked('down')"
       />
+      <q-btn
+        v-if="quickVote"
+        class="vote-control__adjust"
+        flat
+        dense
+        round
+        size="sm"
+        icon="tune"
+        aria-label="Adjust vote weight"
+        title="Adjust vote weight"
+        :disable="disableVoting"
+        @click="openComposer(myDownvote ? 'down' : 'up')"
+      />
     </template>
 
     <span v-else-if="voteSent" class="vote-control__sent" :class="sentStateClass" role="status" :aria-label="sentStateLabel">
@@ -129,7 +142,15 @@ const QUICK_WEIGHTS = [25, 50, 75, 100]
 
 export default {
   name: 'vote',
-  props: ['votes', 'active_votes', 'author', 'permlink'],
+  props: {
+    votes: { type: Array, default: null },
+    active_votes: { type: Array, default: null },
+    author: { type: String, required: true },
+    permlink: { type: String, required: true },
+    // One-click voting for reading surfaces. The composer stays available
+    // through the tune icon and whenever an existing vote needs adjusting.
+    quickVote: { type: Boolean, default: false }
+  },
   data () {
     return {
       weight: Number(this.$hiveStore.user.settings.voteWeightPost) || 100,
@@ -269,15 +290,36 @@ export default {
       return { '--vote-weight': Math.min(100, Math.max(1, pct)) + '%' }
     },
     voteClicked (d) {
+      if (this.quickVote) {
+        this.quickVoteClicked(d)
+        return
+      }
       // Opening the composer twice for the same direction submits; clicking the
       // opposite button switches direction at any point.
       if (this.direction === d) {
         this.submitVote()
         return
       }
+      this.openComposer(d)
+    },
+    openComposer (d) {
       this.direction = d
       const preferred = Math.abs(Number(this.$hiveStore.user.settings.voteWeightPost) || 0) || 100
       this.weight = d === 'down' ? -preferred : preferred
+    },
+    quickVoteClicked (d) {
+      if (!this.loggedInUser) return
+      const current = this.myVote
+      const currentDirection = current ? Math.sign(Number(current.rshares) || 0) : 0
+      // Downvotes stay deliberate, and changing or adjusting a live vote opens
+      // the composer. A first upvote is the one-click case.
+      if (currentDirection !== 0 || d === 'down') {
+        this.openComposer(d)
+        return
+      }
+      const preferred = Math.abs(Number(this.$hiveStore.user.settings.voteWeightPost) || 0) || 100
+      this.weight = d === 'down' ? -preferred : preferred
+      this.submitVote()
     },
     voteButtonTitle (d) {
       if (!this.loggedInUser) return 'Log in to vote'
@@ -286,6 +328,10 @@ export default {
       if (this.myUpvote && d === 'down') return 'Change your upvote to a downvote'
       if (this.myDownvote && d === 'down') return 'You downvoted this post — adjust the downvote weight'
       if (this.myUpvote && d === 'up') return 'You upvoted this post — adjust the upvote weight'
+      if (this.quickVote && d === 'up') {
+        const preferred = Math.abs(Number(this.$hiveStore.user.settings.voteWeightPost) || 0) || 100
+        return verb + ' at ' + preferred + '% (use the tune button to adjust)'
+      }
       return verb + ' this post'
     },
     submitVote () {
@@ -363,6 +409,18 @@ export default {
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
   font-weight: 600;
+}
+
+.vote-control__adjust.q-btn {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  color: var(--c-text-faint);
+}
+
+.vote-control__adjust.q-btn:hover:not(.disabled) {
+  background: color-mix(in srgb, var(--c-link) 10%, transparent);
+  color: var(--c-link-hover);
 }
 
 .vote-control__btn .q-btn__content .q-icon {

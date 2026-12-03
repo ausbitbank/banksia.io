@@ -69,6 +69,7 @@ const POST_OPERATIONS = new Set([
 const WITNESS_OPERATIONS = new Set([
   'account_witness_vote',
   'account_witness_proxy',
+  'feed_publish',
   'witness_update',
   'witness_set_properties'
 ])

@@ -27,6 +27,7 @@ export async function waitForApp (page) {
 
 export async function loginAs (page, username = 'ausbitbank', loginType = 'keychain') {
   await page.addInitScript(({ username, loginType }) => {
+    try { localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch {}
     sessionStorage.setItem('loggedInUser', username)
     sessionStorage.setItem('loginType', loginType)
   }, { username, loginType })

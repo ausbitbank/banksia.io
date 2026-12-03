@@ -22,13 +22,13 @@ const QBtn = defineComponent({
 const Stub = defineComponent({ name: 'Stub', setup: (_, { slots }) => () => h('span', slots.default ? slots.default() : []) })
 const Spinner = defineComponent({ name: 'QSpinnerTail', setup: () => () => h('span', { class: 'q-spinner-stub' }) })
 
-function mountVote (store, votes = []) {
+function mountVote (store, votes = [], props = {}) {
   // The component reads settings and username straight off the store, so keep
   // the shape identical to the real store.
   store.user.username = 'alice'
   store.user.settings = { ...store.user.settings, voteWeightPost: 100 }
   return mount(Vote, {
-    props: { votes, author: 'bob', permlink: 'hello-world' },
+    props: { votes, author: 'bob', permlink: 'hello-world', ...props },
     global: {
       plugins: [{ install (app) { app.config.globalProperties.$hiveStore = store } }],
       components: { QBtn, QIcon: Stub, QSpinnerTail: Spinner }
@@ -209,5 +209,57 @@ describe('vote control', () => {
     expect(wrapper.find('.vote-control__composer').exists()).toBe(false)
     expect(store.queue).toHaveLength(0)
     expect(wrapper.find('.vote-control__btn--down').exists()).toBe(true)
+  })
+
+  it('queues a first vote in one click when quick vote is enabled', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [], { quickVote: true })
+
+    await wrapper.find('.vote-control__btn--up').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('.vote-control__composer').exists()).toBe(false)
+    expect(store.queue).toHaveLength(1)
+    expect(store.queue[0][2][1].weight).toBe(10000)
+    expect(wrapper.find('.vote-control__sent--pending').exists()).toBe(true)
+  })
+
+  it('opens the weight composer instead of re-voting when quick vote sees an existing vote', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [{ voter: 'alice', rshares: 100, percent: 10000 }], { quickVote: true })
+
+    await wrapper.find('.vote-control__btn--up').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('.vote-control__composer').exists()).toBe(true)
+    expect(store.queue).toHaveLength(0)
+  })
+
+  it('keeps a first downvote deliberate even when quick vote is enabled', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [], { quickVote: true })
+
+    await wrapper.find('.vote-control__btn--down').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('.vote-control__composer--down').exists()).toBe(true)
+    expect(store.queue).toHaveLength(0)
+  })
+
+  it('offers a visible weight adjuster beside quick-vote buttons', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [], { quickVote: true })
+
+    const adjust = wrapper.find('.vote-control__adjust')
+    expect(adjust.exists()).toBe(true)
+    await adjust.trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('.vote-control__composer').exists()).toBe(true)
+    expect(store.queue).toHaveLength(0)
   })
 })

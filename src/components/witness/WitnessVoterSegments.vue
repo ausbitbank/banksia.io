@@ -171,10 +171,11 @@ export default {
   name: 'WitnessVoterSegments',
   props: {
     witnesses: { type: Array, default: () => [] },
-    globalProps: { type: Object, default: null }
+    globalProps: { type: Object, default: null },
+    defaultOwner: { type: String, default: '' }
   },
   data () {
-    const first = this.witnesses[0]?.owner || ''
+    const first = this.defaultOwner || this.witnesses[0]?.owner || ''
     return {
       selected: first,
       voters: [],
@@ -196,7 +197,6 @@ export default {
     witnessOptions () {
       return this.witnesses
         .filter(witness => witness?.owner)
-        .slice(0, 200)
         .map(witness => ({
           label: '@' + witness.owner + (witness.rank ? ' · rank ' + witness.rank : ''),
           value: witness.owner
@@ -214,8 +214,13 @@ export default {
   watch: {
     witnesses: {
       handler () {
-        if (!this.selected && this.witnesses.length) this.selected = this.witnesses[0].owner
+        if (!this.selected && this.witnesses.length) {
+          this.selected = this.defaultOwner || this.witnesses[0].owner
+        }
       }
+    },
+    defaultOwner (value) {
+      if (value && !this.loaded) this.selected = value
     }
   },
   methods: {
