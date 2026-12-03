@@ -44,6 +44,21 @@ export const MAX_WIDGETS = 20
  * grid shows a skeleton and only mounts their body when the card is near the
  * viewport.
  */
+// The digest is curated, not editorial. Keep this list to established
+// ecosystem/news accounts; every entry is a normal Hive blog feed.
+const NEWS_DIGEST_DEFAULT_ACCOUNTS = [
+  'hiveio',
+  'ecency',
+  'peakd',
+  'banksia-io',
+  'gtg',
+  'blocktrades'
+]
+
+// The pre-2026-12 default. Stored dashboards that still carry this exact list
+// are migrated so an old default does not keep a de-listed source.
+const LEGACY_NEWS_DIGEST_ACCOUNTS = ['hiveio', 'ecency', 'peakd', 'leofinance']
+
 export const WIDGET_REGISTRY = [
   {
     type: 'block',
@@ -92,6 +107,7 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'full',
     minWidth: 'half',
     defaultSettings: {
+      sourceMode: '',
       source: 'trending',
       tag: '',
       reference: '',
@@ -254,7 +270,7 @@ export const WIDGET_REGISTRY = [
     defaultWidth: 'half',
     minWidth: 'third',
     defaultSettings: {
-      accounts: ['hiveio', 'ecency', 'peakd', 'leofinance'],
+      accounts: NEWS_DIGEST_DEFAULT_ACCOUNTS,
       limit: 6,
       showPayout: true
     },
@@ -575,9 +591,9 @@ export const WIDGET_CATEGORIES = [
  *   │ live block       │ coin prices        │
  *   ├──────────────────┼────────────────────┤
  *   │ trending posts   │ Hive news digest   │
- *   ├────────┬─────────┼─────────┬──────────┤
- *   │spotlight│  tags  │  HBD    │          │
- *   ├────────┴─────────┴─────────┴──────────┤
+ *   ├──────────────────┼────────────────────┤
+ *   │ community spot.  │ HBD peg & yield    │
+ *   ├──────────────────┴────────────────────┤
  *   │ top witnesses                          │
  *   └────────────────────────────────────────┘
  *
@@ -595,9 +611,8 @@ export const DEFAULT_LAYOUT = [
     settings: { source: 'trending', limit: 4, view: 'list', showBody: false }
   },
   { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
-  { type: 'communitySpotlight', width: 'third', settings: {} },
-  { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
-  { type: 'hbd', width: 'third', settings: { showProjection: false } },
+  { type: 'communitySpotlight', width: 'half', settings: {} },
+  { type: 'hbd', width: 'half', settings: { showProjection: false } },
   { type: 'witnesses', width: 'full', settings: { limit: 5 } }
 ]
 
@@ -622,9 +637,8 @@ export const LOGGED_IN_STARTER_LAYOUT = [
     settings: { source: 'trending', limit: 5, view: 'list', showBody: false }
   },
   { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
-  { type: 'notifications', width: 'third', settings: {} },
-  { type: 'communitySpotlight', width: 'third', settings: {} },
-  { type: 'trendingTags', width: 'third', settings: { limit: 6 } }
+  { type: 'notifications', width: 'half', settings: {} },
+  { type: 'communitySpotlight', width: 'half', settings: {} }
 ]
 
 /** Explicit signed-in alias for new callers. */
@@ -826,6 +840,18 @@ export function normaliseWidget (input) {
   if (rawType === 'accountPosts') {
     if (!settings.feedSort && settings.sort) settings.feedSort = settings.sort
     delete settings.sort
+  }
+  // Replace the exact old digest default (including the de-listed leofinance
+  // entry). A custom list that merely contains one of those names is untouched.
+  if (
+    meta.type === 'newsDigest' &&
+    Array.isArray(settings.accounts) &&
+    settings.accounts.length === LEGACY_NEWS_DIGEST_ACCOUNTS.length &&
+    settings.accounts.every((value, index) => (
+      String(value || '').toLowerCase() === LEGACY_NEWS_DIGEST_ACCOUNTS[index]
+    ))
+  ) {
+    settings.accounts = [...NEWS_DIGEST_DEFAULT_ACCOUNTS]
   }
   return {
     id: typeof input.id === 'string' && input.id ? input.id : createWidgetId(meta.type),
@@ -1113,6 +1139,30 @@ const LEGACY_DEFAULT_LAYOUTS = [
     { type: 'posts', width: 'full', settings: { source: 'trending' } },
     { type: 'witnesses', width: 'full', settings: { limit: 6 } },
     { type: 'posts', width: 'full', settings: { account: 'ausbitbank', feedSort: 'blog', limit: 4 } }
+  ],
+  // The first public default after the 2026-12 dashboard pass, before trending
+  // tags were removed.
+  [
+    { type: 'network', width: 'full', settings: {} },
+    { type: 'block', width: 'half', settings: { compact: true } },
+    { type: 'market', width: 'half', settings: { compact: true } },
+    { type: 'posts', width: 'half', settings: { source: 'trending', limit: 4, view: 'list', showBody: false } },
+    { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+    { type: 'communitySpotlight', width: 'third', settings: {} },
+    { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
+    { type: 'hbd', width: 'third', settings: { showProjection: false } },
+    { type: 'witnesses', width: 'full', settings: { limit: 5 } }
+  ],
+  // The first signed-in starter, before trending tags were removed.
+  [
+    { type: 'pulse', width: 'full', settings: {} },
+    { type: 'vitals', width: 'half', settings: {} },
+    { type: 'wallet', width: 'half', settings: {} },
+    { type: 'posts', width: 'half', settings: { source: 'trending', limit: 5, view: 'list', showBody: false } },
+    { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+    { type: 'notifications', width: 'third', settings: {} },
+    { type: 'communitySpotlight', width: 'third', settings: {} },
+    { type: 'trendingTags', width: 'third', settings: { limit: 6 } }
   ]
 ]
 

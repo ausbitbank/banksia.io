@@ -14,8 +14,10 @@ Scope: the home dashboard at `/` — `src/pages/Index.vue`,
 > below-fold deferral pass are implemented. The logged-out default uses the
 > lighter full-width network strip; signed-in users get the richer personal
 > pulse bar. The read-only "needs attention" card ships in
-> [`W184`](workstreams/W184-dashboard-attention-card.md) and the getting-started
-> checklist in [`W185`](workstreams/W185-dashboard-getting-started.md). See
+> [`W184`](workstreams/W184-dashboard-attention-card.md), the getting-started
+> checklist in [`W185`](workstreams/W185-dashboard-getting-started.md) and the
+> content-browser source picker in
+> [`W186`](workstreams/W186-content-browser-settings.md). See
 > [`W181`](workstreams/W181-dashboard-first-screen.md). The per-persona picker,
 > layout sync and the remaining widget upgrades are still open.
 

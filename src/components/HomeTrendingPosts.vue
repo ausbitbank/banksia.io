@@ -206,6 +206,8 @@ export default {
   mixins: [moderation],
   components: { HomePostRow, PostPreview, DataNotice },
   props: {
+    // Guided source mode selected in the dashboard settings panel.
+    sourceMode: { type: String, default: '' },
     // Initial global sort: trending | created | hot.
     source: { type: String, default: 'trending' },
     // Restrict to one community/tag ('' = the whole network).
@@ -272,7 +274,12 @@ export default {
       return QUICK_SORTS.includes(this.source) ? this.sort : this.source
     },
     isAccountFeed () {
-      return Boolean(String(this.account || '').trim())
+      // An explicit account mode can start empty and fall back to the signed-in
+      // account. A guest with no account stays on the network feed instead of
+      // requesting an empty account name.
+      const name = String(this.account || '').trim()
+      if (name) return true
+      return this.sourceMode === 'account' && Boolean(this.loggedInUser)
     },
     needsLogin () {
       return Boolean(this.feed?.requiresAccount) && !this.loggedInUser

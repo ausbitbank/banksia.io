@@ -13,6 +13,7 @@ import {
   insertWidget,
   isDefaultLayout,
   isKnownWidgetType,
+  isLegacyDefaultLayout,
   moveWidget,
   normaliseLayout,
   normaliseWidget,
@@ -54,6 +55,40 @@ describe('dashboard widget registry', () => {
     const watchlistB = defaultSettingsFor('governance').watchlist
     watchlistA.push('1')
     expect(watchlistB).toEqual([])
+  })
+
+  it('curates the news digest without the de-listed source', () => {
+    expect(defaultSettingsFor('newsDigest').accounts).toEqual([
+      'hiveio',
+      'ecency',
+      'peakd',
+      'banksia-io',
+      'gtg',
+      'blocktrades'
+    ])
+  })
+
+  it('migrates the old digest default but leaves a custom list alone', () => {
+    const oldDefault = normaliseWidget({
+      type: 'newsDigest',
+      width: 'half',
+      settings: { accounts: ['hiveio', 'ecency', 'peakd', 'leofinance'] }
+    })
+    expect(oldDefault.settings.accounts).toEqual([
+      'hiveio',
+      'ecency',
+      'peakd',
+      'banksia-io',
+      'gtg',
+      'blocktrades'
+    ])
+
+    const custom = normaliseWidget({
+      type: 'newsDigest',
+      width: 'half',
+      settings: { accounts: ['leofinance', 'hiveio'] }
+    })
+    expect(custom.settings.accounts).toEqual(['leofinance', 'hiveio'])
   })
 
   it('registers the phase-1 account, creator, governance and community widgets', () => {
@@ -250,6 +285,22 @@ describe('layout normalisation', () => {
     expect(isDefaultLayout(buildLayout(DEFAULT_LAYOUT))).toBe(true)
     expect(isDefaultLayout(buildLayout(LOGGED_IN_STARTER_LAYOUT))).toBe(true)
     expect(isDefaultLayout(buildLayout([{ type: 'wallet' }]))).toBe(false)
+  })
+
+  it('recognises the previous trending-tags default as legacy', () => {
+    const old = [
+      { type: 'network', width: 'full', settings: {} },
+      { type: 'block', width: 'half', settings: { compact: true } },
+      { type: 'market', width: 'half', settings: { compact: true } },
+      { type: 'posts', width: 'half', settings: { source: 'trending', limit: 4, view: 'list', showBody: false } },
+      { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+      { type: 'communitySpotlight', width: 'third', settings: {} },
+      { type: 'trendingTags', width: 'third', settings: { limit: 6 } },
+      { type: 'hbd', width: 'third', settings: { showProjection: false } },
+      { type: 'witnesses', width: 'full', settings: { limit: 5 } }
+    ]
+    expect(isDefaultLayout(buildLayout(old))).toBe(false)
+    expect(isLegacyDefaultLayout(buildLayout(old))).toBe(true)
   })
 
   it('treats a settings-only change as a customisation', () => {

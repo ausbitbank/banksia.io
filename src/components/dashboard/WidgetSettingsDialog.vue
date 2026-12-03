@@ -13,7 +13,13 @@
       </q-card-section>
 
       <q-card-section class="dw-settings__body">
-        <template v-if="fields.length">
+        <content-browser-settings
+          v-if="widget && widget.type === 'posts'"
+          :model-value="draft"
+          @update:model-value="draft = $event"
+        />
+
+        <template v-else-if="fields.length">
           <div v-for="field in fields" :key="field.key" class="dw-settings__field">
             <template v-if="field.kind === 'toggle'">
               <q-toggle
@@ -222,12 +228,14 @@
 </style>
 
 <script>
+import ContentBrowserSettings from 'components/dashboard/ContentBrowserSettings.vue'
 import { settingsFieldsFor, sanitiseWidgetSettings } from 'src/services/dashboardEditing'
 import { HOME_MARKET_COIN_SUGGESTIONS, HOME_MARKET_CURRENCIES } from 'src/services/homeMarket'
 import { defaultSettingsFor, widgetMeta } from 'src/services/dashboardLayout'
 
 export default {
   name: 'WidgetSettingsDialog',
+  components: { ContentBrowserSettings },
   props: {
     modelValue: { type: Boolean, default: false },
     widget: { type: Object, default: null }

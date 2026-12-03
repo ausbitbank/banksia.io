@@ -29,7 +29,7 @@ three first-order problems:
   network stats (full)
   block (half) | coin prices (half)
   trending posts (half, list, 4) | Hive news (half, 4)
-  community spotlight | trending tags | HBD peg
+  community spotlight (half) | HBD peg (half)
   top witnesses (full, 5)
   ```
 
@@ -43,7 +43,7 @@ three first-order problems:
   pulse (full)
   account vitals (half) | wallet (half)
   trending posts (half, list, 5) | Hive news (half, 4)
-  notifications | community spotlight | trending tags
+  notifications (half) | community spotlight (half)
   ```
 
 - The built-in default is masonry. The 10-row witness list is gone from the
