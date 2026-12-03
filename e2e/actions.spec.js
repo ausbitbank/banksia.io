@@ -896,18 +896,18 @@ test.describe('action flows', () => {
     await expect(avatar).toHaveAttribute('src', 'https://images.hive.blog/u/hive-111111/avatar/small')
 
     await select.click()
-    await select.fill('hive-999999')
+    await select.fill('hive-199999')
     await page.keyboard.press('Enter')
     await page.getByRole('heading', { level: 1, name: 'Write a post' }).click()
     // Quasar's menu content is a scrollable region without its own tab stop, so
     // only sweep the page itself. The transient popup lives in a body portal and
     // can re-open while the list is still settling.
     await page.keyboard.press('Escape')
-    await expect(card).toContainText('#hive-999999')
+    await expect(card).toContainText('#hive-199999')
     const warning = page.locator('.compose-warning').filter({ hasText: 'not one of your subscribed communities' })
     await expect(warning).toBeVisible()
     await expect(warning.getByRole('link', { name: 'Read the rules' }))
-      .toHaveAttribute('href', '/c/hive-999999?tab=about')
+      .toHaveAttribute('href', '/c/hive-199999?tab=about')
 
     for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)

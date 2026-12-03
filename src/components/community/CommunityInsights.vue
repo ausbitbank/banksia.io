@@ -53,7 +53,12 @@
             </div>
             <span class="community-insights__muted">last {{ insights.cadence.length }} days</span>
           </div>
-          <div class="community-cadence" role="img" :aria-label="'Posts per day for the last ' + insights.cadence.length + ' days'">
+          <div
+            class="community-cadence"
+            role="group"
+            tabindex="0"
+            :aria-label="'Posts per day for the last ' + insights.cadence.length + ' days'"
+          >
             <div v-for="day in insights.cadence" :key="day.key" class="community-cadence__day">
               <div class="community-cadence__track">
                 <div class="community-cadence__fill" :style="{ height: cadenceHeight(day.count) }" />
