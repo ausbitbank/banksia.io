@@ -22,6 +22,10 @@ function configureRuntime (wasmPath, baseUrl) {
   env.allowRemoteModels = true
   env.remoteHost = baseUrl || env.remoteHost
   env.useBrowserCache = true
+  // Import the ONNX factory from our own origin. Transformers.js would
+  // otherwise wrap it in a blob: URL, which the production script-src
+  // deliberately does not allow.
+  env.useWasmCache = false
   env.backends.onnx.wasm.numThreads = 1
   env.backends.onnx.wasm.proxy = false
   env.backends.onnx.wasm.wasmPaths = {

@@ -525,6 +525,7 @@ export class TtsController {
       })
       if (token !== this._token) return { stopped: true }
       await this._enqueueChain
+      await this._player?.flush()
       await this._player?.drain()
       if (token === this._token) this._setState({ status: 'idle', progressText: '' })
       return { started: audioSeen || Boolean(this._player?.started) }

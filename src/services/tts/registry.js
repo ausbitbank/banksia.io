@@ -31,7 +31,7 @@ export const TTS_PROVIDERS = Object.freeze([
     licence: 'CC BY 4.0 (model weights)',
     source: 'maxime/pocket-tts-18m-onnx',
     revision: '9b874ef8e0be4a95a352a0fe0455e064e75404e0',
-    attribution: 'Pocket TTS by Kyutai Labs, ONNX export by Maxime. Weights CC BY 4.0.',
+    attribution: 'Pocket TTS by Kyutai Labs. 18M ONNX export by Maxime; 100M browser-demo export by KevinAHM. Weights CC BY 4.0.',
     privacy: 'Runs locally with ONNX Runtime Web. Post text never leaves this device.',
     qualities: Object.freeze([
       Object.freeze({
@@ -46,7 +46,14 @@ export const TTS_PROVIDERS = Object.freeze([
         label: 'Balanced',
         manifestId: 'pocket-18m:balanced',
         downloadBytes: 107_628_867,
-        note: 'Full-precision flow model.'
+        note: 'Full-precision 18M flow model.'
+      }),
+      Object.freeze({
+        id: 'best',
+        label: 'Best',
+        manifestId: 'pocket-18m:best',
+        downloadBytes: 177_861_718,
+        note: '100M model used by the Pocket TTS browser demo.'
       })
     ]),
     variants: Object.freeze([]),

@@ -24,7 +24,7 @@
           </div>
           <div>
             <dt>Source</dt>
-            <dd class="tts-download__mono">{{ provider.source }}@{{ shortRevision }}</dd>
+            <dd class="tts-download__mono">{{ sourceLabel }}</dd>
           </div>
         </dl>
 
@@ -141,8 +141,9 @@ export default {
       const quota = this.storageUsage.quota ? formatBytes(this.storageUsage.quota) : ''
       return 'Browser storage used: ' + usage + (quota ? ' of ' + quota : '')
     },
-    shortRevision () {
-      return String(this.provider.revision || '').slice(0, 7)
+    sourceLabel () {
+      if (this.manifest) return this.manifest.repo + '@' + this.manifest.revision.slice(0, 7)
+      return this.provider.source + '@' + String(this.provider.revision || '').slice(0, 7)
     },
     languageSummary () {
       const languages = this.provider.languages || []
