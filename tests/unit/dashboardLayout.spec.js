@@ -28,7 +28,8 @@ import {
   updateWidgetSettings,
   widgetMeta,
   widthChoicesFor,
-  DEFAULT_LAYOUT
+  DEFAULT_LAYOUT,
+  LOGGED_IN_STARTER_LAYOUT
 } from '../../src/services/dashboardLayout'
 
 function layoutOf (...types) {
@@ -75,9 +76,11 @@ describe('dashboard widget registry', () => {
     expect(widgetMeta('creatorStats').defer).toBe(true)
     expect(widgetMeta('vitals').requiresAccount).toBe(true)
     // Live pollers must declare `live` so the grid can recycle them off-screen.
-    for (const type of ['block', 'network', 'vitals', 'operations', 'priceAlert']) {
+    for (const type of ['block', 'vitals', 'operations', 'priceAlert']) {
       expect(widgetMeta(type).live, type).toBe(true)
     }
+    expect(widgetMeta('network').live).toBe(false)
+    expect(widgetMeta('pulse').live).toBe(false)
     expect(widgetMeta('market').live).toBeUndefined()
     expect(widgetMeta('governance').requiresAccount).toBeUndefined()
     expect(widgetMeta('hbd').requiresAccount).toBeUndefined()
@@ -245,13 +248,14 @@ describe('layout normalisation', () => {
 
   it('recognises an untouched default layout', () => {
     expect(isDefaultLayout(buildLayout(DEFAULT_LAYOUT))).toBe(true)
+    expect(isDefaultLayout(buildLayout(LOGGED_IN_STARTER_LAYOUT))).toBe(true)
     expect(isDefaultLayout(buildLayout([{ type: 'wallet' }]))).toBe(false)
   })
 
   it('treats a settings-only change as a customisation', () => {
     const layout = buildLayout(DEFAULT_LAYOUT)
     expect(isDefaultLayout(layout)).toBe(true)
-    layout[2].settings.limit = 25
+    layout.find(widget => widget.type === 'witnesses').settings.limit = 6
     expect(isDefaultLayout(layout)).toBe(false)
   })
 })

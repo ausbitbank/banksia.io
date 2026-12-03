@@ -52,7 +52,7 @@ describe('dashboard widget viewport', () => {
 
   it('recycles a live widget when it leaves the viewport', async () => {
     const wrapper = makeWrapper({ enabled: true, recycle: true })
-    expect(observer.options.rootMargin).toBe('240px')
+    expect(observer.options.rootMargin).toBe('0px')
 
     observer.callback([{ isIntersecting: true }])
     await nextTick()

@@ -15,6 +15,7 @@
 
 import {
   DEFAULT_LAYOUT,
+  LOGGED_IN_STARTER_LAYOUT,
   buildLayout,
   createWidgetId,
   isDefaultLayout,
@@ -147,8 +148,13 @@ export function removeSavedLayout (layouts, id) {
   return (Array.isArray(layouts) ? layouts : []).filter(entry => entry.id !== id)
 }
 
-export function defaultDashboard () {
-  return buildLayout(DEFAULT_LAYOUT)
+/**
+ * The built-in layout for a scope. Guests get the public front page; a signed-in
+ * account with no saved layout gets the neutral account starter.
+ */
+export function defaultDashboard (scope = GUEST_SCOPE) {
+  const signedIn = normaliseScope(scope) !== GUEST_SCOPE
+  return buildLayout(signedIn ? LOGGED_IN_STARTER_LAYOUT : DEFAULT_LAYOUT)
 }
 
 /** True when a stored document exists for this scope (customised or not). */
@@ -190,12 +196,12 @@ export function readDashboard (scope, storage) {
 /** The current built-in default, carrying over a stored layout library. */
 function builtinDashboard (scope, stored = null) {
   return {
-    widgets: defaultDashboard(),
+    widgets: defaultDashboard(scope),
     source: 'builtin',
     scope,
     savedAt: stored?.savedAt ?? null,
     customised: false,
-    tiling: 'rows',
+    tiling: 'masonry',
     // Named layouts are independent of the active widgets; keep them even when
     // the stored layout itself was never customised.
     layouts: stored?.layouts || [],
@@ -235,6 +241,21 @@ export function resolveDashboard (username, storage) {
         activeLayoutId: own.activeLayoutId
       }
     }
+    // A deliberately emptied dashboard is a real state: keep it so the page can
+    // show its "add your first widget" surface instead of silently restoring
+    // the default on reload.
+    if (own && !own.corrupt && own.customised) {
+      return {
+        widgets: [],
+        source: 'account',
+        scope: account,
+        savedAt: own.savedAt,
+        customised: true,
+        tiling: own.tiling,
+        layouts: own.layouts,
+        activeLayoutId: ''
+      }
+    }
   }
   const guest = readDashboard(GUEST_SCOPE, storage)
   if (guest && !guest.corrupt && guest.widgets.length) {
@@ -255,6 +276,18 @@ export function resolveDashboard (username, storage) {
       tiling: guest.tiling,
       layouts: guest.layouts,
       activeLayoutId: guest.activeLayoutId
+    }
+  }
+  if (guest && !guest.corrupt && guest.customised) {
+    return {
+      widgets: [],
+      source: 'guest',
+      scope: account && account !== GUEST_SCOPE ? account : GUEST_SCOPE,
+      savedAt: guest.savedAt,
+      customised: true,
+      tiling: guest.tiling,
+      layouts: guest.layouts,
+      activeLayoutId: ''
     }
   }
   return builtinDashboard(account && account !== GUEST_SCOPE ? account : GUEST_SCOPE)

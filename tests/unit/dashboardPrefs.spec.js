@@ -60,12 +60,36 @@ describe('saving and reading dashboards', () => {
     storage = memoryStorage()
   })
 
-  it('returns the built-in default when nothing is stored', () => {
+  it('returns the public built-in default when nothing is stored', () => {
     const resolved = resolveDashboard(null, storage)
     expect(resolved.source).toBe('builtin')
     expect(resolved.widgets.map(widget => widget.type)).toEqual(
       defaultDashboard().map(widget => widget.type)
     )
+  })
+
+  it('gives guests the public default and signed-in accounts the starter', () => {
+    const guest = defaultDashboard()
+    const account = defaultDashboard('alice')
+    expect(guest.some(widget => widget.type === 'newsDigest')).toBe(true)
+    expect(guest.some(widget => widget.type === 'vitals')).toBe(false)
+    expect(account.some(widget => widget.type === 'vitals')).toBe(true)
+    expect(account.some(widget => widget.type === 'wallet')).toBe(true)
+  })
+
+  it('keeps a deliberately emptied dashboard empty instead of restoring the default', () => {
+    storage.setItem(dashboardStorageKey('alice'), JSON.stringify({
+      version: 1,
+      savedAt: 123,
+      customised: true,
+      widgets: [],
+      layouts: []
+    }))
+
+    const resolved = resolveDashboard('alice', storage)
+    expect(resolved.source).toBe('account')
+    expect(resolved.customised).toBe(true)
+    expect(resolved.widgets).toEqual([])
   })
 
   it('shows the current built-in default to a stored but never-customised layout', () => {
@@ -88,20 +112,20 @@ describe('saving and reading dashboards', () => {
     expect(resolved.customised).toBe(false)
     expect(resolved.savedAt).toBe(123)
     expect(resolved.widgets.map(widget => widget.type + ':' + widget.width)).toEqual(
-      defaultDashboard().map(widget => widget.type + ':' + widget.width)
+      defaultDashboard('alice').map(widget => widget.type + ':' + widget.width)
     )
     expect(resolved.layouts.map(entry => entry.label)).toEqual(['Keep'])
   })
 
   it('keeps a settings-only customisation saved with a stale flag', () => {
-    const layout = defaultDashboard()
-    layout[2].settings.limit = 25
+    const layout = defaultDashboard('alice')
+    layout.find(widget => widget.type === 'posts').settings.limit = 9
     saveDashboard('alice', layout, { storage, customised: false })
 
     const resolved = resolveDashboard('alice', storage)
     expect(resolved.source).toBe('account')
     expect(resolved.customised).toBe(true)
-    expect(resolved.widgets[2].settings.limit).toBe(25)
+    expect(resolved.widgets.find(widget => widget.type === 'posts').settings.limit).toBe(9)
   })
 
   it('migrates the old account-posts widget into the content browser', () => {

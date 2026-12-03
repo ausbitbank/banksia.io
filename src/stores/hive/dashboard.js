@@ -131,8 +131,8 @@ export function applyDashboardPreset (preset) {
 }
 
 export function resetDashboard () {
-  this.dashboard.widgets = defaultDashboard()
-  this.dashboard.tiling = 'rows'
+  this.dashboard.widgets = defaultDashboard(this.dashboard.scope)
+  this.dashboard.tiling = 'masonry'
   this.dashboard.activeLayoutId = ''
   return this.persistDashboard({ customised: false })
 }

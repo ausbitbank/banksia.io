@@ -41,7 +41,34 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     const types = await page
       .locator('.dw-grid--packed [data-widget-type]')
       .evaluateAll(nodes => nodes.map(node => node.dataset.widgetType))
-    expect(types).toEqual(['block', 'market', 'witnesses', 'posts', 'posts', 'posts'])
+    expect(types).toEqual([
+      'network',
+      'block',
+      'market',
+      'posts',
+      'newsDigest',
+      'communitySpotlight',
+      'trendingTags',
+      'hbd',
+      'witnesses'
+    ])
+  })
+
+  test('renders the public network strip and no account-only cards for guests', async ({ page }) => {
+    const network = page.locator('[data-widget-type="network"]')
+    await expect(network).toContainText('Network stats')
+    await expect(page.locator('[data-widget-type="vitals"]')).toHaveCount(0)
+  })
+
+  test('renders the pulse bar when it is added', async ({ page }) => {
+    await openEditor(page)
+    await addWidget(page, 'Pulse bar')
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
+
+    const pulse = page.locator('[data-widget-type="pulse"]')
+    await pulse.scrollIntoViewIfNeeded()
+    await expect(pulse).toContainText('HIVE')
+    await expect(pulse).toContainText('Head block')
   })
 
   test('adds a widget, saves it and keeps it after a reload', async ({ page }) => {
@@ -65,7 +92,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('cancelling leaves the saved layout untouched', async ({ page }) => {
     await openEditor(page)
-    await addWidget(page, 'Network stats')
+    await addWidget(page, 'Price alert')
     await page.locator('.dw-bar').getByRole('button', { name: 'Cancel', exact: true }).click()
 
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
@@ -74,17 +101,19 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('reset returns to the built-in layout', async ({ page }) => {
     await openEditor(page)
-    await addWidget(page, 'Network stats')
+    await addWidget(page, 'Price alert')
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
 
     await openEditor(page)
     await page.getByRole('button', { name: 'Reset to default' }).click()
+    await expect(page.getByText(/Default layout loaded/)).toBeVisible()
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
     const stored = await readDashboard(page, GUEST_KEY)
     expect(stored.customised).toBe(false)
-    expect(stored.widgets.map(widget => widget.type)).not.toContain('network')
+    expect(stored.widgets.map(widget => widget.type)).not.toContain('priceAlert')
   })
 
   test('keyboard reordering marks the draft as changed', async ({ page }) => {
@@ -101,14 +130,14 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await openEditor(page)
     const block = page.locator('[data-widget-type="block"]')
     const label = block.locator('.dw-widget__width-label')
-    await expect(label).toHaveText('Third')
-
-    await block.getByRole('button', { name: 'Make Live block wider' }).click()
     await expect(label).toHaveText('Half')
-    await expect(page.getByText('1 width change')).toBeVisible()
 
     await block.getByRole('button', { name: 'Make Live block narrower' }).click()
     await expect(label).toHaveText('Third')
+    await expect(page.getByText('1 width change')).toBeVisible()
+
+    await block.getByRole('button', { name: 'Make Live block wider' }).click()
+    await expect(label).toHaveText('Half')
     await expect(page.getByText('width change')).toHaveCount(0)
   })
 
@@ -213,6 +242,10 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     await openEditor(page)
     await expect(page.getByRole('button', { name: 'Masonry', exact: true })).toBeVisible()
+    // The built-in default is masonry; switch to rows, add a widget so the
+    // draft is dirty, then preview masonry again.
+    await page.getByRole('button', { name: 'Rows', exact: true }).click()
+    await addWidget(page, 'Price alert')
     await page.getByRole('button', { name: 'Masonry', exact: true }).click()
     await expect(page.locator('.home-editing.dw-grid--masonry')).toBeVisible()
 
@@ -260,12 +293,12 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     // A second snapshot with an extra widget, so loading the first one is a
     // real change to the dashboard rather than a no-op.
     await openEditor(page)
-    await addWidget(page, 'Network stats')
+    await addWidget(page, 'Price alert')
     await snapshot('Evening')
     await bar.getByRole('button', { name: 'Save', exact: true }).click()
     stored = await readDashboard(page, GUEST_KEY)
     expect(stored.layouts.map(entry => entry.label)).toEqual(['Morning', 'Evening'])
-    expect(stored.widgets.map(widget => widget.type)).toContain('network')
+    expect(stored.widgets.map(widget => widget.type)).toContain('priceAlert')
     expect(stored.activeLayoutId).toBe(stored.layouts[1].id)
 
     // Load Morning back into the draft and save it.
@@ -276,7 +309,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await bar.getByRole('button', { name: 'Save', exact: true }).click()
 
     stored = await readDashboard(page, GUEST_KEY)
-    expect(stored.widgets.map(widget => widget.type)).not.toContain('network')
+    expect(stored.widgets.map(widget => widget.type)).not.toContain('priceAlert')
     expect(stored.activeLayoutId).toBe(morningId)
 
     // Rename, then delete the active snapshot. The dashboard itself stays put.
@@ -301,7 +334,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('account posts accept a feed type and reference', async ({ page }) => {
     await openEditor(page)
-    const card = page.locator('[data-widget-type="posts"]').nth(1)
+    const card = page.locator('[data-widget-type="posts"]').first()
     await card.getByRole('button', { name: /^Options for Content browser/ }).click()
     await page.getByText('Configure', { exact: true }).click()
 
@@ -316,7 +349,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     const stored = await readDashboard(page, GUEST_KEY)
-    const settings = stored.widgets.filter(widget => widget.type === 'posts')[1].settings
+    const settings = stored.widgets.find(widget => widget.type === 'posts').settings
     expect(settings.feedSort).toBe('feed')
     expect(settings.reference).toBe('/@ausbitbank/feed')
   })
@@ -325,14 +358,8 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)
-    await openEditor(page)
-    await addWidget(page, 'Notifications')
-
-    const card = page.locator('[data-widget-type="notifications"]')
+    const card = page.locator('[data-widget-type="notifications"]').first()
     await expect(card.locator('.home-eyebrow')).toHaveText('Notifications')
-    await expect(card.locator('.home-panel__title')).toHaveText('@ausbitbank')
-
-    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(card.locator('.home-panel__title')).toHaveText('@ausbitbank')
   })
 
@@ -404,7 +431,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   test('offers the new account, creator, governance and HBD widgets in the drawer', async ({ page }) => {
     await openEditor(page)
     await page.getByRole('button', { name: 'Add widget' }).click()
-    for (const label of ['Account vitals', 'Wallet actions', 'Creator stats', 'Governance watch', 'HBD peg & yield', 'Community pulse']) {
+    for (const label of ['Getting started', 'Needs attention', 'Account vitals', 'Wallet actions', 'Creator stats', 'Governance watch', 'HBD peg & yield', 'Community pulse']) {
       await expect(page.getByRole('button', { name: 'Add ' + label })).toBeVisible()
     }
     await page.getByRole('button', { name: 'Done' }).click()
@@ -412,11 +439,13 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('renders the public phase-1 widgets after save', async ({ page }) => {
     await openEditor(page)
-    await addWidget(page, 'HBD peg & yield')
+    // HBD ships in the public default; add governance and community pulse.
     await addWidget(page, 'Governance watch')
     await addWidget(page, 'Community pulse')
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
 
+    await page.locator('[data-widget-type="hbd"]').scrollIntoViewIfNeeded()
+    await page.locator('[data-widget-type="governance"]').scrollIntoViewIfNeeded()
     await expect(page.locator('[data-widget-type="hbd"]')).toBeVisible()
     await expect(page.locator('[data-widget-type="governance"]')).toBeVisible()
     await expect(page.locator('[data-widget-type="communityPulse"]')).toBeVisible()
@@ -434,6 +463,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await expect(page.locator('[data-widget-type="vitals"]')).toContainText('Account vitals needs an account')
     await expect(page.locator('[data-widget-type="walletActions"]')).toContainText('Wallet actions needs an account')
     await expect(page.locator('[data-widget-type="creatorStats"]')).toContainText('Creator stats needs an account')
+    await expect(page.locator('[data-widget-type="vitals"]').getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
   test('renders signed-in account widgets with live data', async ({ page }) => {
@@ -444,7 +474,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     if (await notNow.isVisible().catch(() => false)) await notNow.click()
 
     await openEditor(page)
-    await addWidget(page, 'Account vitals')
+    // Account vitals ships in the signed-in starter; add the other two cards.
     await addWidget(page, 'Wallet actions')
     await addWidget(page, 'Creator stats')
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
@@ -471,10 +501,47 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await expect(creator).not.toContainText('needs an account')
   })
 
+  test('mounts the getting-started card for a signed-in account', async ({ page }) => {
+    await loginAs(page)
+    await page.goto('/')
+    await waitForApp(page)
+    const notNow = page.getByRole('button', { name: 'Not now' })
+    if (await notNow.isVisible().catch(() => false)) await notNow.click()
+
+    await openEditor(page)
+    await addWidget(page, 'Getting started')
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
+
+    const card = page.locator('[data-widget-type="gettingStarted"]')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card).toContainText('Complete your profile')
+    await expect(card).toContainText('Write your first post')
+    await expect(card).toContainText('Follow a few people')
+    await expect(card).not.toContainText('needs an account')
+  })
+
+  test('mounts the needs-attention card for a signed-in account', async ({ page }) => {
+    await loginAs(page)
+    await page.goto('/')
+    await waitForApp(page)
+    const notNow = page.getByRole('button', { name: 'Not now' })
+    if (await notNow.isVisible().catch(() => false)) await notNow.click()
+
+    await openEditor(page)
+    await addWidget(page, 'Needs attention')
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
+
+    const card = page.locator('[data-widget-type="needsAttention"]')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card).toContainText(/All clear|Claim pending rewards|unread notification|Power-down|open market order|draft waiting/)
+    await expect(card).not.toContainText('needs an account')
+  })
+
   test('renders the phase-2 discovery and infrastructure widgets', async ({ page }) => {
     await openEditor(page)
     await page.getByRole('button', { name: 'Add widget' }).click()
-    for (const label of ['Trending tags', 'Drafts & queue', 'Community spotlight', 'Node health', 'Hive-Engine watchlist', 'Witness round']) {
+    // Tags and the spotlight ship in the public default; add the rest.
+    for (const label of ['Drafts & queue', 'Node health', 'Hive-Engine watchlist', 'Witness round']) {
       await page.getByRole('button', { name: 'Add ' + label }).click()
     }
     await page.getByRole('button', { name: 'Done' }).click()
@@ -618,7 +685,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('renders the public phase-3 discovery widgets after save', async ({ page }) => {
     await openEditor(page)
-    await addWidget(page, 'Hive news digest')
+    // The news digest ships in the public default; add community growth.
     await addWidget(page, 'Community growth')
 
     // Configure while the editor is still open: the Options menu only exists

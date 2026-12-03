@@ -5,6 +5,17 @@
       <div>
         <div class="dw-state__title">{{ guestTitle }}</div>
         <p class="dw-state__text">{{ guestText }}</p>
+        <q-btn
+          v-if="guestCta"
+          flat
+          dense
+          no-caps
+          color="primary"
+          icon="login"
+          :label="guestCtaLabel"
+          :to="guestCtaTo"
+          class="q-mt-sm"
+        />
       </div>
     </template>
 
@@ -68,7 +79,10 @@ export default {
     state: { type: String, default: 'loading' },
     error: { type: String, default: '' },
     guestTitle: { type: String, default: 'Log in to see this widget' },
-    guestText: { type: String, default: 'This widget reads your own Hive account, so it needs a signed-in user.' }
+    guestText: { type: String, default: 'This widget reads your own Hive account, so it needs a signed-in user.' },
+    guestCta: { type: Boolean, default: true },
+    guestCtaLabel: { type: String, default: 'Sign in' },
+    guestCtaTo: { type: String, default: '/start#signing-in' }
   },
   emits: ['retry']
 }
