@@ -1,18 +1,32 @@
 // Web Audio playback queue for generated speech chunks.
 //
-// Providers deliver mono Float32 PCM at their own sample rate. This player
-// schedules chunks back-to-back so streaming synthesis can start on the first
-// chunk, and reports the first audible start separately from the first chunk
-// arriving.
+// Providers deliver mono Float32 PCM at their own sample rate. A small initial
+// jitter buffer keeps the first seconds smooth when synthesis is close to
+// real-time: Pocket sends its first 240 ms almost immediately, and starting
+// playback that early leaves an audible hole before the next decode batch.
+// Once the buffer reaches minLead (or the provider calls flush), chunks are
+// scheduled back-to-back and the player reports the first audible start.
+
+const FADE_SECONDS = 0.006
 
 export class TtsAudioPlayer {
-  constructor ({ sampleRate = 24_000, rate = 1, onStart = null, AudioContextImpl = null } = {}) {
+  constructor ({
+    sampleRate = 24_000,
+    rate = 1,
+    onStart = null,
+    minLead = 0.5,
+    AudioContextImpl = null
+  } = {}) {
     this.sampleRate = sampleRate
     this.rate = rate > 0 ? rate : 1
     this._onStart = onStart
+    this._minLead = Math.max(0, Number(minLead) || 0)
     this._started = false
     this._stopped = false
     this._sources = new Set()
+    this._pending = []
+    this._pendingDuration = 0
+    this._pumping = false
     this._nextTime = 0
     this._context = null
     this._AudioContext = AudioContextImpl ||
@@ -34,14 +48,42 @@ export class TtsAudioPlayer {
 
   async enqueue (pcm) {
     if (this._stopped || !pcm?.length) return
-    const context = await this._ready
-    if (!context || this._stopped) return
+    this._pending.push(new Float32Array(pcm))
+    this._pendingDuration += pcm.length / this.sampleRate
+    if (this._started || this._pendingDuration >= this._minLead) await this._pump()
+  }
+
+  async _pump () {
+    if (this._pumping || this._stopped) return
+    this._pumping = true
+    try {
+      const context = await this._ready
+      if (!context || this._stopped) return
+      while (this._pending.length) {
+        const pcm = this._pending.shift()
+        this._pendingDuration = Math.max(0, this._pendingDuration - pcm.length / this.sampleRate)
+        await this._schedule(context, pcm)
+      }
+      if (this._pending.length === 0 && !this._started) {
+        // A very short utterance still needs a first-chunk start report.
+      }
+    } finally {
+      this._pumping = false
+    }
+  }
+
+  async _schedule (context, pcm) {
     if (context.state === 'suspended') {
       try { await context.resume() } catch {}
     }
-    const buffer = context.createBuffer(1, pcm.length, this.sampleRate)
-    if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(pcm, 0)
-    else buffer.getChannelData(0).set(pcm)
+    const samples = new Float32Array(pcm)
+    const fade = Math.min(Math.max(1, Math.round(FADE_SECONDS * this.sampleRate)), samples.length)
+    if (!this._started) {
+      for (let index = 0; index < fade; index++) samples[index] *= index / fade
+    }
+    const buffer = context.createBuffer(1, samples.length, this.sampleRate)
+    if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(samples, 0)
+    else buffer.getChannelData(0).set(samples)
     const source = context.createBufferSource()
     source.buffer = buffer
     source.playbackRate.value = this.rate
@@ -68,14 +110,21 @@ export class TtsAudioPlayer {
     return this._started
   }
 
+  async flush () {
+    await this._pump()
+  }
+
   async drain () {
     if (!this._context || this._stopped) return
+    await this._pump()
     const remaining = this.duration
     if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining * 1000 + 80))
   }
 
   stop () {
     this._stopped = true
+    this._pending = []
+    this._pendingDuration = 0
     for (const source of this._sources) {
       try { source.stop() } catch {}
     }
