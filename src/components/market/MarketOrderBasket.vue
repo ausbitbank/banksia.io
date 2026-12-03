@@ -67,6 +67,7 @@ export default {
   props: {
     book: { type: Object, default: () => ({ asks: [], bids: [] }) },
     account: { type: Object, default: null },
+    priceRequest: { type: Object, default: null },
     loggedIn: { type: Boolean, default: false },
     defaultSize: { type: Number, default: 100 }
   },
@@ -126,6 +127,14 @@ export default {
     },
     canSubmit () {
       return this.loggedIn && this.orders.length > 0 && !this.balanceError
+    }
+  },
+  watch: {
+    priceRequest: {
+      immediate: true,
+      handler (request) {
+        if (request && Number(request.price) > 0) this.addLevel(request.price, request.side)
+      }
     }
   },
   methods: {
@@ -299,4 +308,13 @@ export default {
   font-size: var(--fs-2xs);
   line-height: 1.4;
 }
+
+.ticket__submit {
+  width: 100%;
+}
+
+.ticket__submit.q-btn--disabled {
+  opacity: 0.55;
+}
+
 </style>

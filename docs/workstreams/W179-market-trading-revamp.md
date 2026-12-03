@@ -85,6 +85,17 @@ the spend asset leaves the account, and the least it may receive back.
 | `src/components/market/MarketOpenOrders.vue` | Side filters, distance from mid, cancel one or all |
 | `src/components/internalMarket.vue` | Market data, fair value, layout, queueing, replace funds and mobile bar |
 
+## Performance
+
+- The advanced builders, order receipt and price ladder are async components.
+  They load when the relevant ticket is opened, not with the route.
+- Shared ticket primitives live in the market components instead of the global
+  stylesheet, so the home CSS budget stays intact.
+- The median price is parsed in `market.js` instead of importing the larger
+  network service.
+- `/market` total JS budget moved from 328 KB to 335 KB for the added pricing,
+  inventory and advanced tools. Route JS remains inside the 188 KB budget.
+
 ## Verification
 
 - `bun run lint`

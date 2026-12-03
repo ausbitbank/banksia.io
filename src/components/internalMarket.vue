@@ -171,7 +171,6 @@ import MarketPriceAlert from 'components/market/MarketPriceAlert.vue'
 import MarketTradePanel from 'components/market/MarketTradePanel.vue'
 import MarketTrades from 'components/market/MarketTrades.vue'
 import { getHivePrices } from 'src/services/prices'
-import { medianPrice } from 'src/services/network'
 import {
   buildCancelOrder,
   buildLimitOrder,
@@ -181,6 +180,7 @@ import {
   formatSignedPercent,
   formatVolume,
   marketStats,
+  medianHivePrice,
   normalizeOpenOrders,
   normalizeOrderBook,
   normalizeTrades,
@@ -246,7 +246,7 @@ export default {
       return { price, hiveUsd, hbdUsd, source: this.prices?.source || 'coingecko' }
     },
     medianFair () {
-      const value = medianPrice(this.medianHistory).hiveUsd
+      const value = medianHivePrice(this.medianHistory)
       return value > 0 ? value : null
     },
     fairPremium () {

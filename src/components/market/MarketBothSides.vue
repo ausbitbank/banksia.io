@@ -295,4 +295,40 @@ export default {
   font-size: var(--fs-2xs);
   line-height: 1.4;
 }
+
+.ticket__compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.ticket__compact input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.32rem 0.45rem;
+  border: 1px solid var(--c-field-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.ticket__compact input:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+.ticket__submit {
+  width: 100%;
+}
+
+.ticket__submit.q-btn--disabled {
+  opacity: 0.55;
+}
+
 </style>

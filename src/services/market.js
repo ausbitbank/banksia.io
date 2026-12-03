@@ -606,6 +606,14 @@ export function depthQuoteForReceive (book, side, target, limitPrice = null) {
   }
 }
 
+/** HBD per HIVE from the chain median history price. */
+export function medianHivePrice (history) {
+  const price = history?.current_median_history || history || null
+  const base = parseAssetAmount(price?.base)
+  const quote = parseAssetAmount(price?.quote)
+  return quote > 0 ? base / quote : 0
+}
+
 /** Low, high and volume-weighted average across the recent trade sample. */
 export function tradeRange (trades = []) {
   const rows = (Array.isArray(trades) ? trades : []).filter(trade => numberOrNull(trade?.price) > 0)

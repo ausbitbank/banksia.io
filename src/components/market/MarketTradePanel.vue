@@ -72,22 +72,22 @@
 
       <market-ladder-builder
         v-if="intent === 'advanced' && advancedTab === 'ladder'"
-        ref="ladder"
         :side="side"
         :stats="stats"
         :book="book"
         :account="account"
         :open-orders="openOrders"
         :logged-in="loggedIn"
+        :price-request="bookPriceRequest"
         @submit="$emit('submit', $event)"
       />
 
       <market-order-basket
         v-else-if="intent === 'advanced' && advancedTab === 'basket'"
-        ref="basket"
         :book="book"
         :account="account"
         :logged-in="loggedIn"
+        :price-request="bookPriceRequest"
         @submit="$emit('submit', $event)"
       />
 
@@ -349,11 +349,16 @@ import {
   tradeRange,
   validateTicket
 } from 'src/services/market'
-import MarketBothSides from 'components/market/MarketBothSides.vue'
-import MarketLadderBuilder from 'components/market/MarketLadderBuilder.vue'
-import MarketOrderBasket from 'components/market/MarketOrderBasket.vue'
-import MarketOrderReceipt from 'components/market/MarketOrderReceipt.vue'
-import MarketPriceLadder from 'components/market/MarketPriceLadder.vue'
+import { defineAsyncComponent } from 'vue'
+
+// The advanced builders, receipt and price ladder are only needed after the
+// user acts. Keeping them out of the route chunk keeps /market inside its
+// performance budget.
+const MarketBothSides = defineAsyncComponent(() => import('components/market/MarketBothSides.vue'))
+const MarketLadderBuilder = defineAsyncComponent(() => import('components/market/MarketLadderBuilder.vue'))
+const MarketOrderBasket = defineAsyncComponent(() => import('components/market/MarketOrderBasket.vue'))
+const MarketOrderReceipt = defineAsyncComponent(() => import('components/market/MarketOrderReceipt.vue'))
+const MarketPriceLadder = defineAsyncComponent(() => import('components/market/MarketPriceLadder.vue'))
 
 let ticketId = 0
 
@@ -396,6 +401,7 @@ export default {
       expirySeconds: 86400,
       ackWarnings: false,
       slippageBps: DEFAULT_SLIPPAGE_BPS,
+      bookPriceRequest: null,
       doors: [
         { value: 'now', label: 'Get it now', icon: 'bolt' },
         { value: 'good', label: 'My price', icon: 'tune' },
@@ -697,14 +703,13 @@ export default {
       this.amountInput = String(roundAmount(value, 3))
     },
     /** Called by the parent when an order-book price is clicked. */
+    requestBookPrice (price, side) {
+      this.bookPriceRequest = { id: Date.now() + Math.random(), price, side }
+    },
     applyBookPrice ({ price, side }) {
       if (side !== this.side) this.amountInput = ''
-      if (this.intent === 'advanced' && this.advancedTab === 'ladder') {
-        this.$refs.ladder?.usePrice(price)
-        return
-      }
-      if (this.intent === 'advanced' && this.advancedTab === 'basket') {
-        this.$refs.basket?.addLevel(price, side)
+      if (this.intent === 'advanced' && (this.advancedTab === 'ladder' || this.advancedTab === 'basket')) {
+        this.requestBookPrice(price, side)
         return
       }
       this.side = side
@@ -717,10 +722,7 @@ export default {
         this.intent = 'advanced'
         this.advancedTab = 'basket'
       }
-      this.$nextTick(() => {
-        if (this.advancedTab === 'basket') this.$refs.basket?.addLevel(price, side)
-        else this.$refs.ladder?.usePrice(price)
-      })
+      this.requestBookPrice(price, side)
     },
     openTicket (side) {
       this.side = side

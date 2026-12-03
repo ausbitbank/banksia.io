@@ -327,6 +327,7 @@ import {
   inventorySummary,
   ladderPlan,
   marketPriceBounds,
+  medianHivePrice,
   nowPrice,
   orderPlan,
   premiumPercent,
@@ -413,6 +414,13 @@ describe('price guidance', () => {
     expect(range.vwap).toBeCloseTo(92.6 / 300, 8)
     expect(range.count).toBe(2)
     expect(tradeRange([])).toBeNull()
+  })
+
+  it('reads the chain median as HBD per HIVE', () => {
+    expect(medianHivePrice({ current_median_history: { base: '0.034000 HBD', quote: '1.000 HIVE' } })).toBeCloseTo(0.034, 8)
+    expect(medianHivePrice({ base: '0.5 HBD', quote: '20.000 HIVE' })).toBeCloseTo(0.025, 8)
+    expect(medianHivePrice(null)).toBe(0)
+    expect(medianHivePrice({ base: '1 HBD', quote: '0 HIVE' })).toBe(0)
   })
 
   it('derives fair value and premium from external quotes', () => {

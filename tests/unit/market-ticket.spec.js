@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { Quasar } from 'quasar'
 import MarketTradePanel from '../../src/components/market/MarketTradePanel.vue'
 
@@ -54,8 +54,16 @@ function mountTicket (overrides = {}) {
   })
 }
 
+async function settle (wrapper) {
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await wrapper.vm.$nextTick()
+  await flushPromises()
+}
+
 async function setAmount (wrapper, value) {
   await wrapper.find('.market-ticket__amount-input').setValue(value)
+  await settle(wrapper)
 }
 
 describe('market trade ticket', () => {
@@ -87,6 +95,7 @@ describe('market trade ticket', () => {
   it('leaves a limit order resting and shows the receive amount when filled', async () => {
     const wrapper = mountTicket()
     await wrapper.findAll('.market-ticket__door')[1].trigger('click')
+    await settle(wrapper)
     expect(wrapper.find('.market-ticket__price-input').element.value).toBe('0.3075')
 
     await setAmount(wrapper, '100')
@@ -122,6 +131,7 @@ describe('market trade ticket', () => {
   it('warns about a price far from mid and blocks submission until acknowledged', async () => {
     const wrapper = mountTicket()
     await wrapper.findAll('.market-ticket__door')[1].trigger('click')
+    await settle(wrapper)
     await wrapper.find('.market-ticket__price-input').setValue('0.5')
     await setAmount(wrapper, '100')
 
