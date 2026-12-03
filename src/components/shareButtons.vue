@@ -21,6 +21,29 @@
       :label="service.label"
       @click="share(service.id)"
     />
+    <q-btn-dropdown
+      dense
+      push
+      no-caps
+      icon="format_quote"
+      label="Quote"
+      class="share-buttons__quote"
+    >
+      <q-list dense class="share-buttons__quote-menu" role="menu" aria-label="Quote this post">
+        <q-item
+          v-for="service in quoteServices"
+          :key="'quote-' + service.id"
+          clickable
+          role="menuitem"
+          @click="quote(service.id)"
+        >
+          <q-item-section avatar>
+            <q-icon :name="service.icon" size="18px" aria-hidden="true" />
+          </q-item-section>
+          <q-item-section>Quote on {{ service.label }}</q-item-section>
+        </q-item>
+      </q-list>
+    </q-btn-dropdown>
     <q-btn
       dense
       push
@@ -36,7 +59,9 @@
 <script>
 import { copyToClipboard } from 'quasar'
 import {
+  QUOTE_SERVICES,
   SHARE_SERVICES,
+  buildQuoteUrl,
   buildShareUrl,
   normalizeShareUrl,
   shareText
@@ -62,11 +87,19 @@ export default {
     },
     shareTitle () {
       return shareText(this.title) || (typeof document !== 'undefined' ? shareText(document.title) : '')
+    },
+    quoteServices () {
+      return this.services.filter(service => QUOTE_SERVICES.includes(service.id))
     }
   },
   methods: {
     share (service) {
       const href = buildShareUrl(service, { title: this.shareTitle, url: this.shareUrl })
+      if (!href) return
+      window.open(href, '_blank', 'noopener,noreferrer')
+    },
+    quote (service) {
+      const href = buildQuoteUrl(service, { title: this.shareTitle, url: this.shareUrl })
       if (!href) return
       window.open(href, '_blank', 'noopener,noreferrer')
     },
@@ -111,9 +144,14 @@ export default {
 }
 
 .share-buttons__service.q-btn,
-.share-buttons__copy.q-btn {
+.share-buttons__copy.q-btn,
+.share-buttons__quote.q-btn {
   min-height: 34px;
   font-size: var(--fs-xs);
   font-weight: 600;
+}
+
+.share-buttons__quote-menu {
+  min-width: 190px;
 }
 </style>

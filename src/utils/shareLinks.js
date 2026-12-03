@@ -9,12 +9,16 @@ import { stripHtml } from './safeHtml'
 export const SHARE_SERVICES = Object.freeze([
   { id: 'x', label: 'X', icon: 'img:/statics/x.svg' },
   { id: 'bluesky', label: 'Bluesky', icon: 'flutter_dash' },
+  { id: 'mastodon', label: 'Mastodon', icon: 'img:/statics/mastodon.svg' },
   { id: 'telegram', label: 'Telegram', icon: 'img:/statics/telegram.svg' },
   { id: 'facebook', label: 'Facebook', icon: 'img:/statics/facebook.svg' },
   { id: 'reddit', label: 'Reddit', icon: 'img:/statics/reddit.svg' },
   { id: 'linkedin', label: 'LinkedIn', icon: 'img:/statics/linkedin.svg' },
   { id: 'dbuzz', label: 'DBuzz', icon: 'img:/statics/dbuzz.svg' }
 ])
+
+export const QUOTE_SERVICES = Object.freeze(['x', 'bluesky', 'mastodon'])
+
 
 /** Normalise a headline to plain, single-spaced text. */
 export function shareText (value, limit = 280) {
@@ -57,6 +61,10 @@ export function buildShareUrl (service, { title = '', url = '' } = {}) {
       return 'https://bsky.app/intent/compose?text=' + encodeURIComponent(
         text ? text + '\n\n' + target : target
       )
+    case 'mastodon':
+      return 'https://mastodon.social/share?text=' + encodeURIComponent(
+        text ? text + '\n\n' + target : target
+      )
     case 'telegram':
       return 'https://t.me/share/url?url=' + encodeURIComponent(target) +
         '&text=' + encodeURIComponent(text)
@@ -73,4 +81,11 @@ export function buildShareUrl (service, { title = '', url = '' } = {}) {
     default:
       return ''
   }
+}
+
+/** A quote-style share: the post title is wrapped as a quoted excerpt. */
+export function buildQuoteUrl (service, { title = '', url = '' } = {}) {
+  const text = shareText(title)
+  if (!text) return ''
+  return buildShareUrl(service, { title: '“' + text + '”', url })
 }

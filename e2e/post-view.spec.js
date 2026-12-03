@@ -108,3 +108,72 @@ test('long posts expose a table of contents and reading progress', async ({ page
   await expect(page).toHaveURL(/#post-section-/)
   await expect(page.locator('.post-reading-progress span')).toBeVisible()
 })
+
+test('reader tools change the type scale and expose listen controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  const trigger = page.locator('.reader-tools__trigger')
+  await expect(trigger).toBeVisible({ timeout: 30000 })
+  await trigger.click()
+
+  const menu = page.locator('.reader-menu')
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('button', { name: 'Listen to this post' })).toBeVisible()
+
+  const textSize = menu.locator('.reader-menu__section').filter({ hasText: 'Text size' })
+  await textSize.getByRole('button', { name: 'Large', exact: true }).click()
+  const scale = await page.locator('.post-body-section').evaluate(el => el.style.getPropertyValue('--reader-font-size'))
+  expect(scale).toContain('1.08')
+})
+
+test('selecting text saves and removes a local highlight', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  await expect(page.locator('.post-body-section .postbody')).toBeVisible({ timeout: 30000 })
+  await page.evaluate(() => {
+    const root = document.querySelector('.post-body-section .postbody')
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    let node
+    while ((node = walker.nextNode()) && node.data.trim().length < 12) {
+      // Find the first text node long enough to select.
+    }
+    if (!node) throw new Error('No selectable text')
+    ;(node.parentElement || root).scrollIntoView({ block: 'center' })
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, Math.min(20, node.data.length))
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    root.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+  })
+
+  const toolbar = page.locator('.post-highlight-toolbar')
+  await expect(toolbar).toBeVisible({ timeout: 10000 })
+  await toolbar.getByRole('button', { name: 'Highlight' }).click()
+  await expect(page.locator('mark.reader-highlight')).toHaveCount(1)
+
+  await page.locator('.reader-tools__trigger').click()
+  const menu = page.locator('.reader-menu')
+  await expect(menu.locator('.reader-menu__highlight')).toHaveCount(1)
+  await menu.getByRole('button', { name: 'Remove highlight' }).click()
+  await expect(page.locator('mark.reader-highlight')).toHaveCount(0)
+})
+
+test('the share dialog offers quote intents', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  await page.locator('.post-hero__actions').getByRole('button', { name: 'Share', exact: true }).click()
+  await expect(page.locator('.post-share-card')).toBeVisible()
+  const quote = page.locator('.share-buttons__quote')
+  await expect(quote).toBeVisible()
+  await quote.click()
+  await expect(page.getByText('Quote on X', { exact: true })).toBeVisible()
+  await expect(page.getByText('Quote on Bluesky', { exact: true })).toBeVisible()
+})
