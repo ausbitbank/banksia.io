@@ -46,7 +46,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="ask in displayAsks" :key="'ask-' + ask.price + '-' + ask.created">
+            <tr v-for="ask in displayAsks" :key="'ask-' + ask.price + '-' + ask.created" :class="{ 'is-flash': isFlashing('ask', ask.price) }">
               <td class="market-book__price-cell">
                 <span
                   class="market-book__bar market-book__bar--ask"
@@ -94,7 +94,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="bid in displayBids" :key="'bid-' + bid.price + '-' + bid.created">
+            <tr v-for="bid in displayBids" :key="'bid-' + bid.price + '-' + bid.created" :class="{ 'is-flash': isFlashing('bid', bid.price) }">
               <td class="market-book__price-cell">
                 <span
                   class="market-book__bar market-book__bar--bid"
@@ -149,6 +149,13 @@ export default {
     headingId: { type: String, default: 'order-book-title' }
   },
   emits: ['select'],
+  data () {
+    return {
+      flashKeys: {},
+      previousRows: null,
+      flashTimer: null
+    }
+  },
   computed: {
     hasOrders () {
       return this.asks.length > 0 || this.bids.length > 0
@@ -174,8 +181,37 @@ export default {
       return Number(this.mid) > 0 ? formatPrice(this.mid) : ''
     }
   },
+  watch: {
+    asks () { this.markChanges() },
+    bids () { this.markChanges() }
+  },
+  beforeUnmount () {
+    if (this.flashTimer) clearTimeout(this.flashTimer)
+  },
   methods: {
     formatAmount,
+    isFlashing (side, price) {
+      return Boolean(this.flashKeys[side + ':' + price])
+    },
+    markChanges () {
+      const next = new Map()
+      for (const level of this.asks) next.set('ask:' + level.price, level.hive)
+      for (const level of this.bids) next.set('bid:' + level.price, level.hive)
+      if (!this.previousRows) {
+        this.previousRows = next
+        return
+      }
+      const flash = {}
+      for (const [key, value] of next) {
+        const previous = this.previousRows.get(key)
+        if (previous === undefined || Math.abs(previous - value) > 1e-9) flash[key] = true
+      }
+      this.previousRows = next
+      if (!Object.keys(flash).length) return
+      this.flashKeys = { ...this.flashKeys, ...flash }
+      if (this.flashTimer) clearTimeout(this.flashTimer)
+      this.flashTimer = setTimeout(() => { this.flashKeys = {} }, 900)
+    },
     formatPrice,
     askBar (row) {
       if (!(this.maxAskDepth > 0)) return '0%'
@@ -379,5 +415,20 @@ export default {
 
 .market-book__mid {
   color: var(--c-text-faint);
+}
+
+.market-book__table tbody tr.is-flash {
+  animation: bookRowFlash 0.9s ease-out;
+}
+
+@keyframes bookRowFlash {
+  0% { background: color-mix(in srgb, var(--c-link) 16%, transparent); }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-book__table tbody tr.is-flash {
+    animation: none;
+  }
 }
 </style>

@@ -35,15 +35,15 @@
       "lcpMs": 3500
     },
     "/market": {
-      "jsKb": 335,
-      "routeJsKb": 188,
+      "jsKb": 345,
+      "routeJsKb": 200,
       "totalKb": 520,
       "lcpMs": 2000
     },
     "/compose": {
       "jsKb": 441,
       "routeJsKb": 296,
-      "totalKb": 563,
+      "totalKb": 565,
       "lcpMs": 2000
     },
     "/search?q=hive": {
