@@ -28,6 +28,10 @@ model host.
 - A timeout aborts the file, reports
   “The download stalled at <file>. Check your connection or browser extensions
   and try again.”, and clears the partial model.
+- Cache writes have a separate 15-second timeout. If `cache.put` hangs
+  (reported in Chromium at “Storing config.json…”), the dialog offers
+  **Reset voice storage**, which deletes that engine's cache and lets the reader
+  retry. The error also points at clearing site data if storage itself is wedged.
 - Progress now reports `requesting`, `downloading`, `verifying`, `storing`,
   `cached`, `verified` and `done`, and the dialog shows the matching verb.
 - Cancellation now rejects the per-file abortable read/cache promises cleanly.
@@ -42,16 +46,21 @@ model host.
 
 ## Verification
 
-- `bun run test` — model-manager tests cover phased progress, small-file
-  buffering, checksum failure and cancellation with clean cache removal.
-- `bun run test:e2e -- tts.spec.js` — download confirmation, cancel and remove
-  paths still pass.
+- `bun run test` — 3,513 passed; model-manager tests cover phased progress,
+  small-file buffering, checksum failure, cancellation and a never-resolving
+  cache write timing out with clean cache removal.
+- `bun run test:e2e -- tts.spec.js` — 13 passed, including download
+  confirmation, cancel and remove paths.
 - Clean Chromium and Firefox have completed the real Supertonic download in
   previous smokes; the reported stall was on a browser with extensions enabled.
 - A fresh Chromium run that cleared the Supertonic cache reached
   `Requesting tokenizer.json…` then `Requesting onnx/text_encoder.onnx…` and
   cancelled cleanly, confirming the small-file buffered path no longer stalls at
   `config.json`.
+- A reader then reported the Chromium stall moved to `Storing config.json…`,
+  which isolates it to the Cache API write rather than the network. The unit
+  suite now covers a never-resolving `cache.put` timing out with
+  `TTS_MODEL_STORAGE`, and the dialog has a reset path.
 - The reader should retry in a clean/incognito profile if the timeout message
   appears, so a blocked fetch can be separated from a Cache API problem.
 

@@ -91,6 +91,9 @@
         </div>
 
         <p v-if="error" class="tts-download__error" role="alert">{{ error }}</p>
+        <div v-if="error" class="tts-download__buttons">
+          <q-btn flat no-caps label="Reset voice storage" @click="resetStorage" />
+        </div>
       </q-card-section>
     </q-card>
   </q-dialog>
@@ -234,6 +237,24 @@ export default {
       } catch (error) {
         this.error = error?.message || 'The model could not be removed.'
       }
+    },
+    resetStorage () {
+      this.$q.dialog({
+        title: 'Reset voice storage?',
+        message: 'This removes the downloaded files for this engine. Use it when a download is stuck in the storing phase.',
+        cancel: true,
+        persistent: true
+      }).onOk(async () => {
+        try {
+          await ttsController.resetStorage({ providerId: this.providerId, quality: this.quality })
+          this.error = ''
+          this.progress = 0
+          this.statusText = 'Voice storage reset. Try the download again.'
+          this.$emit('removed')
+        } catch (error) {
+          this.error = error?.message || 'Could not reset voice storage.'
+        }
+      })
     }
   }
 }

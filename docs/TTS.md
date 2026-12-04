@@ -77,7 +77,8 @@ prompt and must confirm the new download.
 - Downloads stream with `Content-Length` progress and a Cancel action.
 - Downloads show the exact phase and file: requesting, downloading, verifying,
   storing, and using a cached file. A per-file stall timeout fails with a clear
-  message instead of hanging indefinitely.
+  message instead of hanging indefinitely; a Cache API write that does not
+  settle within 15 seconds offers **Reset voice storage** in the dialog.
 - Files up to 64 MB are buffered before hashing and storing. Larger files stream
   through a tee so they are not held twice in memory.
 - Every file is checked against its SHA-256 hash. A mismatch, cancel or read

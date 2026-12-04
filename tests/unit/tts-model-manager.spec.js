@@ -109,6 +109,27 @@ describe('TTS model manager', () => {
     expect(caches.cache.map.size).toBe(0)
   })
 
+  it('times out when browser storage stops responding', async () => {
+    vi.useFakeTimers()
+    const data = new TextEncoder().encode('stored model')
+    const manifest = manifestFor(data)
+    const caches = fakeCaches()
+    caches.cache.put = vi.fn(() => new Promise(() => {}))
+    const manager = new TtsModelManager({
+      cacheStorage: caches,
+      fetchImpl: async () => new Response(data)
+    })
+
+    const promise = manager.download(manifest)
+    const expectation = expect(promise).rejects.toMatchObject({
+      code: 'TTS_MODEL_STORAGE',
+      message: /Browser storage did not accept model\.bin/
+    })
+    await vi.advanceTimersByTimeAsync(15_100)
+    await expectation
+    vi.useRealTimers()
+  })
+
   it('cancels cleanly and leaves no cached files', async () => {
     const data = new TextEncoder().encode('first chunk')
     let streamController

@@ -12,6 +12,7 @@ const DEFAULT_CACHE = 'banksia-tts-models-v1'
 const VERSION_HEADER = 'x-banksia-tts-version'
 const SHA_HEADER = 'x-banksia-tts-sha256'
 const STREAM_THRESHOLD = 64 * 1024 * 1024
+const CACHE_WRITE_TIMEOUT_MS = 15_000
 
 function toHex (bytes) {
   let out = ''
@@ -45,6 +46,23 @@ function abortable (promise, signal) {
       }
     )
   })
+}
+
+function storageTimeoutError (entry) {
+  return new TtsError(
+    'Browser storage did not accept ' + entry.path + '. Try “Reset voice storage” or clear site data for this site, then download again.',
+    TTS_ERRORS.MODEL_STORAGE
+  )
+}
+
+function withCacheTimeout (promise, entry) {
+  let timer = null
+  return Promise.race([
+    promise,
+    new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(storageTimeoutError(entry)), CACHE_WRITE_TIMEOUT_MS)
+    })
+  ]).finally(() => clearTimeout(timer))
 }
 
 export function ttsDownloadProgressLabel (progress) {
@@ -258,9 +276,12 @@ export class TtsModelManager {
               )
             }
             emit(entry, entry.bytes, 'storing')
-            await abortable(
-              cache.put(this._key(manifest, entry), new Response(buffer, { headers: responseHeaders })),
-              fileController.signal
+            await withCacheTimeout(
+              abortable(
+                cache.put(this._key(manifest, entry), new Response(buffer, { headers: responseHeaders })),
+                fileController.signal
+              ),
+              entry
             )
             completed += entry.bytes
             emit(entry, entry.bytes, 'verified')
@@ -283,7 +304,7 @@ export class TtsModelManager {
               }
               digest = toHex(hash.digest())
               emit(entry, entry.bytes, 'storing')
-              await abortable(cachePromise, fileController.signal)
+              await withCacheTimeout(abortable(cachePromise, fileController.signal), entry)
             } catch (error) {
               try { await reader.cancel() } catch {}
               try { await cachePromise } catch {}
@@ -324,7 +345,11 @@ export class TtsModelManager {
       })
       return this.status(manifest)
     } catch (error) {
-      await this.remove(manifest).catch(() => {})
+      // Never let a broken Cache API keep the user on an endless cleanup.
+      await Promise.race([
+        this.remove(manifest).catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 5_000))
+      ])
       if (controller.signal.aborted && !(error instanceof TtsError)) throw abortError()
       throw error
     } finally {
