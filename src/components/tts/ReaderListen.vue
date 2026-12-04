@@ -103,9 +103,6 @@ export default {
     ttsController.syncFromPrefs()
     ttsController.refreshVoices()
   },
-  beforeUnmount () {
-    ttsController.stop()
-  },
   methods: {
     retryVoices () {
       ttsController.refreshVoices({ retry: true })

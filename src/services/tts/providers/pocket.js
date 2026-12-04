@@ -13,7 +13,6 @@ export class PocketProvider {
     this.quality = quality
     this.sampleRate = 24_000
     this.appliesRate = false
-    this.bufferAll = manifest.format === 'pocket-v1'
     this._worker = null
     this._ready = null
     this._speakResolve = null
@@ -25,9 +24,7 @@ export class PocketProvider {
 
   async load ({ onStatus = null } = {}) {
     this._onStatus = onStatus
-    this._worker = this.manifest.format === 'pocket-v1'
-      ? new Worker(new URL('../workers/pocket100.worker.js', import.meta.url), { type: 'module' })
-      : new Worker(new URL('../workers/pocket.worker.js', import.meta.url), { type: 'module' })
+    this._worker = new Worker(new URL('../workers/pocket.worker.js', import.meta.url), { type: 'module' })
     const files = Object.fromEntries(this.manifest.files.map(entry => [entry.path, modelFileUrl(this.manifest, entry)]))
     const flowFile = this.manifest.files.find(entry => entry.path.startsWith('flow_lm_main'))?.path
     if (!flowFile) throw new TtsError('Pocket TTS manifest is missing the flow model.', TTS_ERRORS.MODEL_MISSING)

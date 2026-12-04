@@ -88,6 +88,24 @@ test('the system engine still reports reading only after it starts', async ({ pa
   await page.locator('.reader-menu__listen-btn').click()
 })
 
+test('closing the reader menu does not stop playback', async ({ page }) => {
+  await mockSystemVoices(page, { duration: 10000 })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
+
+  // Close the q-menu without navigating or stopping the controller.
+  await page.locator('.post-hero__title').click()
+  await expect(page.locator('.reader-menu')).toHaveCount(0)
+  await page.waitForTimeout(500)
+  await page.locator('.reader-tools__trigger').click()
+  await expect(page.locator('.reader-menu')).toBeVisible()
+  await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
+  await expect(page.locator('.reader-menu__listen-btn')).toContainText('Stop listening')
+  await page.locator('.reader-menu__listen-btn').click()
+})
+
 test('opening a post and the reader never requests a model or provider chunk', async ({ page }) => {
   const requests = []
   page.on('request', request => requests.push(request.url()))

@@ -15,14 +15,12 @@ export class TtsAudioPlayer {
     rate = 1,
     onStart = null,
     minLead = 0.5,
-    bufferAll = false,
     AudioContextImpl = null
   } = {}) {
     this.sampleRate = sampleRate
     this.rate = rate > 0 ? rate : 1
     this._onStart = onStart
     this._minLead = Math.max(0, Number(minLead) || 0)
-    this._bufferAll = Boolean(bufferAll)
     this._started = false
     this._stopped = false
     this._sources = new Set()
@@ -52,7 +50,7 @@ export class TtsAudioPlayer {
     if (this._stopped || !pcm?.length) return
     this._pending.push(new Float32Array(pcm))
     this._pendingDuration += pcm.length / this.sampleRate
-    if (!this._bufferAll && (this._started || this._pendingDuration >= this._minLead)) await this._pump()
+    if (this._started || this._pendingDuration >= this._minLead) await this._pump()
   }
 
   async _pump () {
