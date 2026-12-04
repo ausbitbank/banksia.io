@@ -23,7 +23,7 @@ add_header Reporting-Endpoints 'csp-endpoint="https://banksia.io/csp-report"' al
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()" always;
+add_header Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), interest-cohort=()" always;
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
@@ -56,6 +56,11 @@ Notes:
   there first.
 - `worker-src 'self' blob:` is required by the production service worker and
   any blob-backed workers; `manifest-src` covers `/manifest.webmanifest`.
+- `microphone=(self)` is required by local dictation in the post composer. An
+  empty allowlist (`microphone=()`) makes `getUserMedia` fail with
+  `NotAllowedError` before any permission prompt appears, so the writer cannot
+  grant access in browser settings. Keep `camera=()`; nothing calls
+  `getUserMedia` for video.
 - If nginx sits behind Cloudflare, do not duplicate headers that Cloudflare
   already sets; either let nginx own them (Cloudflare "Transform Rules" off) or
   configure them in Cloudflare and skip the nginx `add_header` lines. Duplicate

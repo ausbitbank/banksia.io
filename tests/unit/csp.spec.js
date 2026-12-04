@@ -36,6 +36,21 @@ describe('CSP and inline-script discipline', () => {
 
   it.each([
     'deploy/nginx/banksia.io.conf',
+    'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
+    'deploy/nginx/snippets/banksia-security-headers.conf',
+    'docs/SECURITY.md'
+  ])('allows same-origin microphone access for dictation in %s', (file) => {
+    const text = read(file)
+    const policy = text.match(/Permissions-Policy "([^"]+)"/)?.[1] || ''
+
+    expect(policy).toContain('microphone=(self)')
+    // An empty allowlist rejects getUserMedia without prompting, so the
+    // composer dictation button can never obtain access.
+    expect(policy).not.toMatch(/microphone=\(\)/)
+  })
+
+  it.each([
+    'deploy/nginx/banksia.io.conf',
     'docs/SECURITY.md'
   ])('blocks inline event handlers in %s', (file) => {
     const text = read(file)
