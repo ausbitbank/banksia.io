@@ -203,7 +203,9 @@ a {
 
 /* White on the primary blue is ~3:1; use a dark ink for small status badges. */
 /* The brand primary is a light blue; white text is only ~3.4:1. Use ink. */
-.q-btn.bg-primary.text-white {
+.q-btn.bg-primary.text-white,
+.q-btn.bg-primary.text-black,
+.q-badge.bg-primary.text-black {
   color: var(--c-on-primary) !important;
 }
 

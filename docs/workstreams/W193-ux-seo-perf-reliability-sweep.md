@@ -78,7 +78,9 @@ false 404s.
 - Search arrow keys focus the result's real button, Enter opens the highlighted
   row, and a failed search is announced as an error with Retry instead of
   "No results".
-- Primary buttons and chips use `--c-on-primary` instead of hard-coded black.
+- Primary buttons, chips and the 404 search action use `--c-on-primary`
+  instead of hard-coded black; a global rule also catches primary `q-badge`s
+  while leaving fixed amber/orange/green badges on black ink.
 - `DataNotice` uses the full semantic warning/negative/link colours for text
   (the `*-soft` tokens are background tints and fell below AA as text in the
   light themes), and its action no longer uses a fixed palette colour.

@@ -17,7 +17,7 @@
           aria-label="Search accounts, posts, tags, blocks or transactions"
           class="not-found-search__input"
         />
-        <q-btn type="submit" no-caps unelevated color="primary" text-color="black" icon="search" label="Search" />
+        <q-btn type="submit" no-caps unelevated color="primary" icon="search" label="Search" class="not-found-search__submit" />
       </form>
       <p v-if="searchHint" class="not-found-hint" role="status">{{ searchHint }}</p>
       <p class="not-found-examples">
@@ -129,6 +129,10 @@ export default {
 .not-found-search__input {
   flex: 1;
   min-width: 0;
+}
+
+.not-found-search__submit {
+  color: var(--c-on-primary);
 }
 
 .not-found-hint {
