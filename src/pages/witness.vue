@@ -869,7 +869,7 @@
                   </div>
                   <q-btn flat dense no-caps color="primary" icon="content_copy" label="Copy template" @click="copyConfig" />
                 </div>
-                <pre class="witness-operations__config">{{ configTemplate }}</pre>
+                <pre class="witness-operations__config" tabindex="0" aria-label="Witness config template">{{ configTemplate }}</pre>
                 <p class="witness-edit__field-note">
                   Placeholders only. Keep the signing WIF on the node, never in this browser or a shared document.
                 </p>
