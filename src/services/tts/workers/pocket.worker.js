@@ -176,38 +176,24 @@ function prepareText (text) {
 }
 
 function splitChunks (text) {
-  const prompt = prepareText(text)
-  if (!prompt) return []
-  const sentences = prompt.match(SENTENCE_RE)?.map(value => value.trim()).filter(Boolean) || [prompt]
+  const clean = String(text || '').replace(/\r/g, ' ').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!clean) return []
+  const sentences = clean.match(SENTENCE_RE)?.map(value => value.trim()).filter(Boolean) || [clean]
   const chunks = []
-  let current = ''
   for (const sentence of sentences) {
-    const sentenceIds = tokenizer.encodeIds(sentence)
+    const spoken = prepareText(sentence)
+    if (!spoken) continue
+    const sentenceIds = tokenizer.encodeIds(spoken)
     if (sentenceIds.length > CHUNK_TOKENS) {
-      if (current) {
-        chunks.push(current)
-        current = ''
-      }
       for (let index = 0; index < sentenceIds.length; index += CHUNK_TOKENS) {
         const part = tokenizer.decodeIds(sentenceIds.slice(index, index + CHUNK_TOKENS)).trim()
-        if (part) chunks.push(part)
+        if (part) chunks.push({ text: part, spoken: prepareText(part) })
       }
       continue
     }
-    if (!current) {
-      current = sentence
-      continue
-    }
-    const combined = current + ' ' + sentence
-    if (tokenizer.encodeIds(combined).length > CHUNK_TOKENS) {
-      chunks.push(current)
-      current = sentence
-    } else {
-      current = combined
-    }
+    chunks.push({ text: sentence, spoken })
   }
-  if (current) chunks.push(current)
-  return chunks.map(chunk => prepareText(chunk)).filter(Boolean)
+  return chunks
 }
 
 function framesAfterEos (text) {
@@ -348,8 +334,9 @@ async function speak ({ text, voice = 'alba' }) {
     for (let index = 0; index < chunks.length; index++) {
       if (stopped) break
       status('Synthesising ' + (index + 1) + ' of ' + chunks.length + '…', 'speaking')
-      post({ type: 'speech-span', text: chunks[index] })
-      await generateChunk(chunks[index], selected, bundle.sample_rate)
+      post({ type: 'speech-span', text: chunks[index].text })
+      await generateChunk(chunks[index].spoken, selected, bundle.sample_rate)
+      post({ type: 'speech-span-end' })
     }
     post({ type: 'done' })
   } finally {

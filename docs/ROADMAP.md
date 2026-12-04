@@ -469,9 +469,11 @@ principles that constrain it. Delivered work and its verification records live i
   [`docs/workstreams/W187-tts-follow-along.md`](workstreams/W187-tts-follow-along.md).
 - W188 extends follow-along to Pocket, Kokoro and Supertonic by mapping each
   worker's speech span to the article and interpolating a word position on the
-  audio clock. A fixed Reading controls bar adds Stop and Resume follow after
+  audio clock. Pocket uses sentence spans and actual completed-audio durations;
+  installed local engines warm in the background; the slow engines use a larger
+  initial buffer. A fixed Reading controls bar adds Stop and Resume follow after
   the menu closes, `Escape` stops playback, and manual scrolling pauses
-  auto-scroll. Local timing is approximate rather than forced-aligned. See
+  auto-scroll. Local timing remains approximate rather than forced-aligned. See
   [`docs/workstreams/W188-local-tts-follow-along.md`](workstreams/W188-local-tts-follow-along.md).
 - The next free workstream number is **W189**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in

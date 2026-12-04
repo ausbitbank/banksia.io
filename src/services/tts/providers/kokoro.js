@@ -11,6 +11,7 @@ export class KokoroProvider {
     this.manifest = manifest
     this.sampleRate = 24_000
     this.appliesRate = true
+    this.minLead = 1.8
     this._worker = null
     this._ready = null
     this._speakResolve = null

@@ -13,12 +13,14 @@ export class PocketProvider {
     this.quality = quality
     this.sampleRate = 24_000
     this.appliesRate = false
+    this.minLead = 0.5
     this._worker = null
     this._ready = null
     this._speakResolve = null
     this._speakReject = null
     this._onAudio = null
     this._onStatus = null
+    this._onSegmentEnd = null
     this._stopped = false
     this._segment = null
     this._segmentId = 0
@@ -76,6 +78,8 @@ export class PocketProvider {
     if (message.type === 'speech-span') {
       this._segmentId += 1
       this._segment = { id: this._segmentId, text: message.text, complete: false }
+    } else if (message.type === 'speech-span-end') {
+      this._onSegmentEnd?.(this._segment?.id)
     } else if (message.type === 'audio' && this._onAudio) {
       this._onAudio(new Float32Array(message.data), message.sampleRate, this._segment)
     } else if (message.type === 'done') {
@@ -95,9 +99,10 @@ export class PocketProvider {
     return this._voicesFrom(ttsProvider(this.id).voices.map(voice => voice.id))
   }
 
-  async speak ({ text, voice, onAudio, signal }) {
+  async speak ({ text, voice, onAudio, onSegmentEnd, signal }) {
     if (!this._worker) throw new TtsError('Pocket TTS is not loaded.', TTS_ERRORS.PROVIDER_FAILED)
     this._onAudio = onAudio
+    this._onSegmentEnd = onSegmentEnd || null
     this._stopped = false
     this._segment = null
     this._segmentId = 0

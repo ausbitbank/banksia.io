@@ -142,4 +142,25 @@ describe('TTS audio player', () => {
     player.stop()
     vi.useRealTimers()
   })
+
+  it('switches to the actual duration when a streamed segment completes', async () => {
+    vi.useFakeTimers()
+    const { player, onProgress, contexts } = makePlayer({ minLead: 0 })
+    await player.enqueue(new Float32Array(24_000), {
+      id: 4,
+      start: 0,
+      end: 150,
+      text: 'x'.repeat(150)
+    })
+    const context = contexts[0]
+    context.currentTime = 0.56
+    await vi.advanceTimersByTimeAsync(120)
+    expect(onProgress.mock.calls.at(-1)[0].fraction).toBeLessThan(0.1)
+
+    player.completeSegment(4)
+    await vi.advanceTimersByTimeAsync(120)
+    expect(onProgress.mock.calls.at(-1)[0].fraction).toBeGreaterThan(0.4)
+    player.stop()
+    vi.useRealTimers()
+  })
 })
