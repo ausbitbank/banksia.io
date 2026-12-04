@@ -221,7 +221,8 @@ carrying `X-Banksia-Custom-Domain: 1` gets a 503 page, never the explorer.
   `fill_recurrent_transfer` down to a stored cursor. `fill_recurrent_transfer`
   is virtual: Hive reports a zero txid, so the payment key is the
   account-history index. Rows waiting for DNS or the on-chain declaration stay
-  below the cursor and are retried.
+  below the cursor and are retried. Ticks default to every 60 seconds, so a
+  confirmed payment updates the paid-through date within about a minute.
 - DNS is re-checked every 30 minutes and on-chain metadata every 6 hours by
   default. Both intervals are configurable.
 - A price change does not break existing subscribers: the first payment stores
