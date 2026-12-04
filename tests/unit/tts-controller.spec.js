@@ -117,11 +117,20 @@ function makeController (overrides = {}) {
 }
 
 describe('TTS controller', () => {
-  it('does not load a provider when selecting an engine', async () => {
-    const { controller, registry } = makeController()
+  it('does not load a missing engine when selecting it', async () => {
+    const { controller, registry, modelManager } = makeController()
+    modelManager.status.mockResolvedValue({ installed: false, bytes: 0, missing: 1, stale: false })
     await controller.setProvider('pocket-18m')
+    await flushPromises()
     expect(registry.localLoad).not.toHaveBeenCalled()
     expect(registry.systemLoad).not.toHaveBeenCalled()
+  })
+
+  it('warms an installed engine in the background when selected', async () => {
+    const { controller, registry } = makeController()
+    await controller.setProvider('pocket-18m')
+    await flushPromises()
+    expect(registry.localLoad).toHaveBeenCalled()
   })
 
   it('asks for an explicit download instead of loading a missing model', async () => {

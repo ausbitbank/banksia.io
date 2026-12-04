@@ -32,6 +32,7 @@ export class TtsAudioPlayer {
     this._nextTime = 0
     this._segments = new Map()
     this._progressTimer = null
+    this._charsPerSecond = 0
     this._context = null
     this._AudioContext = AudioContextImpl ||
       (typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null)
@@ -109,16 +110,41 @@ export class TtsAudioPlayer {
 
   _trackSegment (meta, when, duration) {
     const id = meta.id ?? (meta.start + ':' + meta.end)
-    const estimated = meta.text ? meta.text.length / (15 * this.rate) : 0
+    const charsPerSecond = this._charsPerSecond || 15
+    const estimated = meta.text ? meta.text.length / (charsPerSecond * this.rate) : 0
     const span = meta.complete ? duration : Math.max(duration, estimated)
     const entry = this._segments.get(id)
     if (entry) {
       entry.startAt = Math.min(entry.startAt, when)
+      entry.actualEnd = Math.max(entry.actualEnd, when + duration)
       entry.endAt = Math.max(entry.endAt, when + span)
     } else {
-      this._segments.set(id, { meta, startAt: when, endAt: when + span, lastFraction: 0 })
+      this._segments.set(id, {
+        meta,
+        startAt: when,
+        actualEnd: when + duration,
+        endAt: when + span,
+        lastFraction: 0
+      })
     }
     this._startProgress()
+  }
+
+  /** Called when a streamed span finishes synthesising. */
+  completeSegment (id) {
+    const entry = this._segments.get(id)
+    if (!entry) return
+    entry.complete = true
+    entry.endAt = Math.max(entry.startAt + 0.001, entry.actualEnd)
+    const duration = entry.actualEnd - entry.startAt
+    if (entry.meta.text && duration > 0.2) {
+      const rate = entry.meta.text.length / (duration * this.rate)
+      if (Number.isFinite(rate) && rate > 1) {
+        this._charsPerSecond = this._charsPerSecond
+          ? this._charsPerSecond * 0.7 + rate * 0.3
+          : rate
+      }
+    }
   }
 
   _startProgress () {

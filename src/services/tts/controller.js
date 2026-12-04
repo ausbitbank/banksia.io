@@ -87,7 +87,8 @@ export function createTtsState () {
     downloadPrompt: null,
     systemSupported: false,
     providerLoaded: false,
-    modelReady: false
+    modelReady: false,
+    warming: false
   })
 }
 
@@ -118,6 +119,9 @@ export class TtsController {
     this._voiceTimer = null
     this._abort = null
     this._synced = false
+    this._warmPromise = null
+    this._warmKey = ''
+    this._warmToken = 0
   }
 
   get currentProvider () {
@@ -315,6 +319,7 @@ export class TtsController {
     const provider = this._providerMeta(providerId)
     if (provider.id === this.state.providerId && !persist) return
     this.stop()
+    this._cancelWarm()
     this._disposeProvider()
     const quality = provider.qualities.some(entry => entry.id === this.state.quality)
       ? this.state.quality
@@ -335,7 +340,10 @@ export class TtsController {
     if (persist) this._persistProvider(provider.id, quality)
     this._ensureVoice()
     if (provider.kind === 'system') await this.refreshVoices()
-    else await this.refreshInstalled(provider.id)
+    else {
+      await this.refreshInstalled(provider.id)
+      this.warm()
+    }
     return provider
   }
 
@@ -344,12 +352,14 @@ export class TtsController {
     if (!provider.qualities.some(entry => entry.id === quality)) return false
     if (quality === this.state.quality) return true
     this.stop()
+    this._cancelWarm()
     this._disposeProvider()
     this.state.quality = quality
     this.state.status = 'idle'
     this.state.error = ''
     this.persist('ttsQuality', quality)
     await this.refreshInstalled(this.state.providerId)
+    this.warm()
     return true
   }
 
@@ -423,7 +433,10 @@ export class TtsController {
     const entry = this._qualityMeta(providerId, quality)
     const manifest = entry.manifestId ? getModelManifest(entry.manifestId) : null
     if (!manifest) return false
-    if (this.state.providerId === providerId) this._disposeProvider()
+    if (this.state.providerId === providerId) {
+      this._cancelWarm()
+      this._disposeProvider()
+    }
     const removed = await this.modelManager.remove(manifest)
     const status = await this.modelManager.status(manifest)
     this.state.installed = { ...this.state.installed, [manifest.id]: status }
@@ -441,6 +454,13 @@ export class TtsController {
     this.state.modelReady = false
   }
 
+  _cancelWarm () {
+    this._warmToken += 1
+    this._warmPromise = null
+    this._warmKey = ''
+    this.state.warming = false
+  }
+
   _providerModuleClass (module) {
     return module.SystemSpeechProvider ||
       module.PocketProvider ||
@@ -449,7 +469,13 @@ export class TtsController {
       module.default
   }
 
-  async _loadProvider () {
+  _providerLoadKey () {
+    const provider = this.currentProvider
+    const manifest = this.currentManifest
+    return provider.id + ':' + (manifest?.id || 'system')
+  }
+
+  async _loadProvider ({ background = false } = {}) {
     const provider = this.currentProvider
     const manifest = this.currentManifest
     const key = provider.id + ':' + (manifest?.id || 'system')
@@ -463,6 +489,10 @@ export class TtsController {
     if (provider.kind === 'system') {
       const instance = new Provider()
       await instance.init()
+      if (this._providerLoadKey() !== key) {
+        try { instance.dispose?.() } catch {}
+        return null
+      }
       this._provider = instance
       this._providerKey = key
       this.state.providerLoaded = true
@@ -475,13 +505,18 @@ export class TtsController {
     if (!installed?.installed) {
       throw new TtsError('Download this voice engine before listening.', TTS_ERRORS.MODEL_MISSING)
     }
+    if (this._providerLoadKey() !== key) return null
     const instance = new Provider({ manifest, quality: this.state.quality })
     await instance.load({
-      onStatus: (message, state) => {
+      onStatus: background ? null : (message, state) => {
         if (message) this.state.progressText = message
         if (state === 'preparing') this.state.status = 'preparing'
       }
     })
+    if (this._providerLoadKey() !== key) {
+      try { instance.dispose?.() } catch {}
+      return null
+    }
     this._provider = instance
     this._providerKey = key
     this.state.providerLoaded = true
@@ -489,6 +524,33 @@ export class TtsController {
     this.state.voices = instance.listVoices()
     this._ensureVoice()
     return instance
+  }
+
+  /**
+   * Load an installed local engine while the reader is still choosing settings
+   * or reading the post. The first Listen then does not pay the full model load.
+   */
+  async warm () {
+    if (!this.isLocal || this.state.providerLoaded || this.state.warming) return null
+    if (!['idle', 'error'].includes(this.state.status)) return null
+    const providerId = this.state.providerId
+    const key = this._providerLoadKey()
+    const installed = await this.checkInstalled(providerId, this.state.quality)
+    if (!installed?.installed) return null
+    if (this.state.providerId !== providerId || this._providerLoadKey() !== key) return null
+
+    const token = ++this._warmToken
+    this.state.warming = true
+    this._warmKey = key
+    this._warmPromise = this._loadProvider({ background: true })
+      .catch(() => null)
+      .finally(() => {
+        if (this._warmToken !== token) return
+        this._warmPromise = null
+        this._warmKey = ''
+        this.state.warming = false
+      })
+    return this._warmPromise
   }
 
   _ensureVoice () {
@@ -527,7 +589,16 @@ export class TtsController {
         }
       }
 
+      const loadKey = this._providerLoadKey()
+      const warm = this._warmPromise
+      if (warm && this._warmKey === loadKey) {
+        this._setState({ status: 'preparing', progressText: 'Preparing voice…' })
+        await warm
+        if (token !== this._token) return { stopped: true }
+      }
+
       const provider = await this._loadProvider()
+      if (!provider) return { stopped: true }
       if (token !== this._token) return { stopped: true }
       if (providerId === SYSTEM && !this.state.voices.length) {
         throw new TtsError(speechUnavailableReason(true, []), TTS_ERRORS.UNAVAILABLE)
@@ -557,10 +628,11 @@ export class TtsController {
         return { started: true }
       }
 
+      const sourceText = normalizeSpeechText(text)
       this._player = this.playerFactory({
         sampleRate: provider.sampleRate || 24_000,
         rate: provider.appliesRate ? 1 : this.state.rate,
-        minLead: 0.5,
+        minLead: provider.minLead ?? 0.5,
         onStart: markStart,
         onProgress: progress => {
           if (token !== this._token || !onProgress) return
@@ -568,7 +640,6 @@ export class TtsController {
           if (word) onProgress(word)
         }
       })
-      const sourceText = normalizeSpeechText(text)
       const mapSegment = segmentMapper(sourceText)
       const mappedSegments = new Map()
       const mapAudioSegment = segment => {
@@ -591,6 +662,10 @@ export class TtsController {
           audioSeen = true
           const mapped = mapAudioSegment(segment)
           this._enqueueChain = this._enqueueChain.then(() => this._player?.enqueue(pcm, mapped))
+        },
+        onSegmentEnd: id => {
+          if (token !== this._token) return
+          this._enqueueChain = this._enqueueChain.then(() => this._player?.completeSegment(id))
         }
       })
       if (token !== this._token) return { stopped: true }
@@ -666,6 +741,7 @@ export class TtsController {
 
   reset () {
     this.stop()
+    this._cancelWarm()
     this._disposeProvider()
     this._synced = false
     this.state.installed = {}
@@ -675,6 +751,7 @@ export class TtsController {
 
   dispose () {
     this.stop()
+    this._cancelWarm()
     this._disposeProvider()
     this.state.installed = {}
     this.state.downloadPrompt = null

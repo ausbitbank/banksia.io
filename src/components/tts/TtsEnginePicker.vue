@@ -185,7 +185,11 @@ export default {
         return ttsState.systemVoices.length ? '✓ installed' : 'Speech unavailable'
       }
       const status = this.installedStatus(provider)
-      if (status?.installed) return '✓ ready'
+      if (status?.installed) {
+        return ttsState.providerId === provider.id && ttsState.warming
+          ? '✓ ready · preparing…'
+          : '✓ ready'
+      }
       if (status?.stale) return 'Update'
       return ''
     },
@@ -213,6 +217,7 @@ export default {
     },
     onDownloaded () {
       ttsController.refreshInstalled()
+      ttsController.warm()
     },
     onRemoved () {
       ttsController.refreshInstalled()

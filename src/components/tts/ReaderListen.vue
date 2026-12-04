@@ -106,6 +106,7 @@ export default {
       if (this.ttsState.status === 'speaking') return 'Reading aloud'
       if (this.ttsState.status === 'error') return this.ttsState.error
       if (this.ttsState.error) return this.ttsState.error
+      if (this.ttsState.warming) return 'Getting the voice ready…'
       return ''
     }
   },
@@ -122,6 +123,7 @@ export default {
   created () {
     ttsController.syncFromPrefs()
     ttsController.refreshVoices()
+    ttsController.warm()
   },
   beforeUnmount () {
     if (this.ttsState.status === 'idle') speechReader.clear()

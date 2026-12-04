@@ -14,6 +14,7 @@ export class SupertonicProvider {
     this.quality = quality
     this.sampleRate = 44_100
     this.appliesRate = true
+    this.minLead = 1.5
     this._worker = null
     this._ready = null
     this._speakResolve = null

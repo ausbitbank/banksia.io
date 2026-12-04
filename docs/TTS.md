@@ -90,12 +90,17 @@ leaves the middle reading band, so the viewport does not jump on every word.
 
 - Follow-along is on by default and can be turned off in the Reader menu. The
   highlight still appears when auto-scroll is off.
-- The system voice reports word boundaries directly. Pocket, Kokoro and
-  Supertonic report the text span they are synthesising; the audio player
-  interpolates a word position from the span duration and playback clock. Pocket
-  streams audio, so it starts from a text-length estimate and never moves the
-  highlight backwards as more audio arrives. Local word timing is approximate,
-  not a forced alignment.
+- The system voice reports word boundaries directly. Pocket reports one sentence
+  per span and signals when each span finishes synthesising, so the player
+  switches from a text-length estimate to the real audio duration and calibrates
+  its speaking-rate estimate from completed spans. Kokoro and Supertonic report
+  their synthesis spans with the exact audio duration. Local word timing is
+  approximate, not a forced alignment.
+- Selecting, downloading or opening the Reader menu with an installed local
+  engine warms it in the background, so the first Listen does not pay the full
+  model-load cost. A cold start still takes as long as the engine needs.
+- Pocket starts after a 0.5 s jitter buffer. Kokoro and Supertonic use a larger
+  initial buffer (1.8 s and 1.5 s) to smooth the first chunk boundaries.
 - A fixed **Reading controls** bar stays visible while preparing or speaking,
   with **Stop** and, after a manual scroll, **Resume follow**. This works after
   the Reader menu closes and sits above the analytics consent banner.
@@ -216,5 +221,11 @@ service worker excludes `/statics/ort/` from its offline shell cache.
   hosting runbook; the manifest hashes do not change.
 - Local word timing is interpolated from each synthesis span and the playback
   clock. It is not a forced alignment, so a long synthesis span can drift within
-  a sentence. True per-word timing would need the workers to emit word
-  timestamps alongside the PCM.
+  a sentence. Pocket now tracks sentence-by-sentence to keep that drift short.
+  True per-word timing would need the workers to emit word timestamps alongside
+  the PCM.
+- Kokoro and Supertonic inference is still single-threaded WASM. On slower
+  machines synthesis can fall behind playback and leave gaps between long
+  chunks; warm-up removes the model-load cost but not the inference cost. WebGPU
+  and multithreaded WASM remain out of scope until they are benchmarked across
+  the supported browsers.
