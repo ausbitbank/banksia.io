@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -393,6 +393,15 @@ principles that constrain it. Delivered work and its verification records live i
   `20261202T105729Z-8236a6ab6bb1`, with the metadata sidecar rebuilt separately.
   The post budget grew by a documented ~2.3 KB. See
   [`docs/workstreams/W168-seo-social-correctness.md`](workstreams/W168-seo-social-correctness.md).
+- W193 is a cross-surface UX, SEO, performance and reliability sweep. It adds a
+  build-generated sitemap, richer social/article/breadcrumb metadata, noindex
+  miss shells for unknown dynamic URLs, an archive-sized blog sitemap, LCP
+  priority feed images, immutable service-worker caching, honest withdraw/RC
+  failure states, bounded external reads, Save-Data-aware node probing, and a
+  set of contrast, keyboard, focus and reduced-motion fixes. Performance budgets
+  were refreshed for the added metadata code; initial JS and LCP budgets are
+  unchanged. See
+  [`docs/workstreams/W193-ux-seo-perf-reliability-sweep.md`](workstreams/W193-ux-seo-perf-reliability-sweep.md).
 - W169 improves shop and membership recovery without changing payment
   semantics: bulk removal of unavailable cart lines, clearer fee/active-key copy,
   retry/cart/catalogue/orders paths in empty and total-failure states, order
