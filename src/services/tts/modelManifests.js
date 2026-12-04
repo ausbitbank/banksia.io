@@ -67,7 +67,6 @@ export const MODEL_MANIFESTS = Object.freeze({
     providerId: 'pocket-18m',
     quality: 'fast',
     version: 'pocket-18m-int8-2026-10',
-    format: 'pocket-v2',
     cacheName: 'banksia-tts-models-v1',
     repo: 'maxime/pocket-tts-18m-onnx',
     revision: '9b874ef8e0be4a95a352a0fe0455e064e75404e0',
@@ -82,7 +81,6 @@ export const MODEL_MANIFESTS = Object.freeze({
     providerId: 'pocket-18m',
     quality: 'balanced',
     version: 'pocket-18m-fp32-2026-10',
-    format: 'pocket-v2',
     cacheName: 'banksia-tts-models-v1',
     repo: 'maxime/pocket-tts-18m-onnx',
     revision: '9b874ef8e0be4a95a352a0fe0455e064e75404e0',
@@ -90,26 +88,6 @@ export const MODEL_MANIFESTS = Object.freeze({
     files: Object.freeze([
       ...pocketShared,
       file('flow_lm_main.onnx', 50_808_640, 'a80e8f1123b8b6bbacc0a30cd8a7a6e1874a552b2ece2296f427c09b61fed6e9')
-    ])
-  }),
-  'pocket-18m:best': Object.freeze({
-    id: 'pocket-18m:best',
-    providerId: 'pocket-18m',
-    quality: 'best',
-    version: 'pocket-100m-int8-2026-04',
-    format: 'pocket-v1',
-    cacheName: 'banksia-tts-models-v1',
-    repo: 'spaces/KevinAHM/pocket-tts-web',
-    revision: 'd0c0c79b7712256a32d691c67f20b8ae2e020d00',
-    root: 'onnx/english_2026-04',
-    files: Object.freeze([
-      file('bundle.json', 24_381, 'bab643150f437f37df080a710520ff39ed9ebd9a339f8ebdc739f7eddfc28b3f'),
-      file('tokenizer.model', 59_339, 'd461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6'),
-      file('voices.bin', 52_401_928, '044364b05514d99f72c63830b0675951137c36f836e1e71bb2546e59b8c6d625'),
-      file('text_conditioner_int8.onnx', 16_388_384, '24c0642bff11a4e1435c004d0c2aa6c68e093fadfa35f0f0dba849ac67f25ac3'),
-      file('flow_lm_main_int8.onnx', 76_341_079, 'f9bd8106b79a0192c1c43399ab938fb24900a95c1c599870d75a884e99000116'),
-      file('flow_lm_flow_int8.onnx', 9_962_530, '3dd781ee5abee9e195320bf0106bebd6372a852b3b36352524ee78b40554635d'),
-      file('mimi_decoder_int8.onnx', 22_684_077, '3630450a3297a101792a6ac66619ebc70ab916b265e6220c2afaef8b1673f925')
     ])
   }),
   'kokoro-q8:balanced': Object.freeze({

@@ -24,14 +24,14 @@ export const TTS_PROVIDERS = Object.freeze([
   Object.freeze({
     id: 'pocket-18m',
     label: 'Pocket TTS 18M',
-    description: 'English model with streaming playback. Choose Best for the 100M browser-demo voice; Fast and Balanced use the compact 18M model.',
+    description: 'Small, fast English model with streaming playback. Good balance of size and quality.',
     kind: 'local',
     downloadBytes: 107_628_867,
     languages: Object.freeze(['English']),
     licence: 'CC BY 4.0 (model weights)',
     source: 'maxime/pocket-tts-18m-onnx',
     revision: '9b874ef8e0be4a95a352a0fe0455e064e75404e0',
-    attribution: 'Pocket TTS by Kyutai Labs. 18M ONNX export by Maxime; 100M browser-demo export by KevinAHM. Weights CC BY 4.0.',
+    attribution: 'Pocket TTS by Kyutai Labs, ONNX export by Maxime. Weights CC BY 4.0.',
     privacy: 'Runs locally with ONNX Runtime Web. Post text never leaves this device.',
     qualities: Object.freeze([
       Object.freeze({
@@ -46,14 +46,7 @@ export const TTS_PROVIDERS = Object.freeze([
         label: 'Balanced',
         manifestId: 'pocket-18m:balanced',
         downloadBytes: 107_628_867,
-        note: 'Compact 18M model. Choose Best for demo-quality speech.'
-      }),
-      Object.freeze({
-        id: 'best',
-        label: 'Best',
-        manifestId: 'pocket-18m:best',
-        downloadBytes: 177_861_718,
-        note: '100M model used by the Pocket TTS browser demo. Prepares the full clip before playback; expect a longer start on CPU.'
+        note: 'Full-precision 18M flow model.'
       })
     ]),
     variants: Object.freeze([]),
