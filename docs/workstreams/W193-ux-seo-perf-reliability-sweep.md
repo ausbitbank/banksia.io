@@ -44,9 +44,10 @@ false 404s.
 
 - `postPreview` gained a `priority` prop; the first card in the browse,
   community and home-trending feeds loads eagerly with `fetchpriority="high"`.
-- `CommandPalette`, `KeyboardShortcuts` and `RecoveryModeBanner` are async in
-  `MainLayout`; opening the palette or shortcuts awaits the chunk so an early
-  click is not dropped.
+- `KeyboardShortcuts` and `RecoveryModeBanner` are async in `MainLayout`.
+  `CommandPalette` stays synchronous on purpose: it owns the input focus, and
+  deferring its chunk dropped the first keys typed after Ctrl+K (covered by
+  `e2e/search.spec.js`).
 - `WidgetWallet`, `WidgetNotifications` and `WidgetOperations` are async; the
   default-layout widgets stay synchronous.
 - The service worker treats content-hashed `/assets/*`, `/statics/fonts/*` and

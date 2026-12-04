@@ -576,12 +576,12 @@ import EssentialLink from 'components/EssentialLink.vue'
 import userLogin from 'components/userLogin.vue'
 import BackToTop from 'components/ui/BackToTop.vue'
 import BuildStamp from 'components/ui/BuildStamp.vue'
+import CommandPalette from 'components/CommandPalette.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
 import { locale, t } from 'src/i18n'
 
-const loadCommandPalette = () => import('components/CommandPalette.vue')
 const loadKeyboardShortcuts = () => import('components/ui/KeyboardShortcuts.vue')
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
 const Queue = defineAsyncComponent(() => import('components/queue.vue'))
@@ -589,7 +589,6 @@ const Settings = defineAsyncComponent(() => import('components/settings.vue'))
 const PerfPanel = defineAsyncComponent(() => import('components/ui/PerfPanel.vue'))
 const PostPeek = defineAsyncComponent(() => import('components/PostPeek.vue'))
 const AccountWelcome = defineAsyncComponent(() => import('components/onboarding/AccountWelcome.vue'))
-const CommandPalette = defineAsyncComponent(loadCommandPalette)
 const KeyboardShortcuts = defineAsyncComponent(loadKeyboardShortcuts)
 const RecoveryModeBanner = defineAsyncComponent(() => import('components/ui/RecoveryModeBanner.vue'))
 
@@ -626,7 +625,7 @@ export default {
     t (key, params) {
       return t(key, params)
     },
-    async openCommandPalette () {
+    openCommandPalette () {
       if (this.$route.name === 'search') {
         // The search page has its own full-surface search; Ctrl K focuses it
         // instead of stacking the quick-jump palette on top.
@@ -634,13 +633,8 @@ export default {
         return
       }
       this.leftDrawerOpen = false
-      // The palette is a deferred chunk. On a very early first click it may
-      // still be loading, so wait for the module before reaching through the
-      // ref instead of silently dropping the request.
-      if (!this.$refs.commandPalette) {
-        await loadCommandPalette().catch(() => {})
-        await this.$nextTick()
-      }
+      // Keep the palette synchronous: it owns the input focus, and deferring
+      // the chunk would drop the first keys typed after Ctrl+K.
       this.$refs.commandPalette?.openPalette()
     },
     openCompose () {

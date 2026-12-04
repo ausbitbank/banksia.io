@@ -134,6 +134,18 @@ test('selecting text saves and removes a local highlight', async ({ page }) => {
   await waitForApp(page)
 
   await expect(page.locator('.post-body-section .postbody')).toBeVisible({ timeout: 30000 })
+  // The container can be visible before the live post body replaces its
+  // skeleton, so wait for a real text node before selecting.
+  await page.waitForFunction(() => {
+    const root = document.querySelector('.post-body-section .postbody')
+    if (!root) return false
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    let node
+    while ((node = walker.nextNode())) {
+      if (node.data.trim().length >= 12) return true
+    }
+    return false
+  }, null, { timeout: 30000 })
   await page.evaluate(() => {
     const root = document.querySelector('.post-body-section .postbody')
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
