@@ -118,6 +118,9 @@ export default {
       return segments.length ? segments[segments.length - 1] : ''
     },
     statusText () {
+      if (dictationState.modelLoading && dictationState.status !== 'error' && dictationState.status !== 'paused') {
+        return 'Loading the speech model…'
+      }
       switch (dictationState.status) {
         case 'requesting': return 'Waiting for the microphone…'
         case 'listening': return 'Listening live'
@@ -129,6 +132,7 @@ export default {
     },
     caption () {
       if (dictationState.error) return ''
+      if (dictationState.modelLoading) return 'One-time load · the model runs in this tab'
       if (this.liveActive) return 'Previewing as you speak · inserted when you pause'
       if (dictationState.status === 'transcribing') return 'Final text appears at your cursor'
       if (this.paused) return 'Microphone off · session and text kept'
@@ -136,6 +140,7 @@ export default {
       return 'Speak naturally; short pauses never end the session'
     },
     hint () {
+      if (dictationState.modelLoading) return 'Loading the speech model — the first load can take a few seconds.'
       if (this.paused) return 'Resume when you are ready.'
       return 'Start speaking — your words appear here live.'
     },

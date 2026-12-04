@@ -69,6 +69,20 @@ describe('DictationPanel', () => {
     expect(document.body.textContent).toContain('inserted when you pause')
   })
 
+  it('explains a first-load delay while the graph warms up', () => {
+    resetState({
+      panelOpen: true,
+      status: 'listening',
+      modelLoading: true,
+      segments: [],
+      transcript: ''
+    })
+    mountPanel()
+
+    expect(document.body.textContent).toContain('Loading the speech model…')
+    expect(document.body.textContent).toContain('One-time load')
+  })
+
   it('toggles and stops the session from the keyboard', async () => {
     resetState({ panelOpen: true, status: 'paused' })
     const start = vi.spyOn(dictationController, 'startSession').mockResolvedValue({ started: true })

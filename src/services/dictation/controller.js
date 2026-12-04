@@ -32,6 +32,7 @@ export function createDictationState () {
     transcript: '',
     liveText: '',
     liveActive: false,
+    modelLoading: false,
     segments: [],
     startedAt: null,
     elapsedMs: 0,
@@ -101,6 +102,7 @@ export class DictationController {
     this._listeners = new Set()
     this._startPromise = null
     this._preRoll = []
+    this._asrWarm = false
   }
 
   get totalBytes () {
@@ -167,6 +169,8 @@ export class DictationController {
   async remove () {
     this.stop()
     const removed = await this.modelManager.remove(this.manifest)
+    this._asrWarm = false
+    try { this.asr.dispose?.() } catch {}
     await this.refreshInstalled()
     return removed
   }
@@ -180,6 +184,21 @@ export class DictationController {
       await this.modelManager.remove(DICTATION_MODEL_LEGACY)
     } catch {
       // Storage may be unavailable; the Base model is already installed.
+    }
+  }
+
+  async _prepareAsr () {
+    if (this._asrWarm) return
+    this.state.modelLoading = true
+    try {
+      await this.asr.prepare({
+        repo: this.manifest.repo,
+        revision: this.manifest.revision,
+        wasmPath: this.wasmPath
+      })
+      this._asrWarm = true
+    } finally {
+      this.state.modelLoading = false
     }
   }
 
@@ -259,6 +278,9 @@ export class DictationController {
     this.state.progressText = 'Waiting for the microphone…'
     this.state.level = 0
     this._startTicker()
+    // Warm the ASR graph while the writer gets ready; the first load can take
+    // several seconds for the 61M-parameter model.
+    void this._prepareAsr().catch(() => {})
 
     try {
       const vad = await this._ensureVad()
@@ -365,6 +387,7 @@ export class DictationController {
   dispose () {
     this.stop()
     this._listeners.clear()
+    this._asrWarm = false
     const vad = this._vad
     this._vad = null
     this._vadPromise = null
@@ -469,11 +492,7 @@ export class DictationController {
     const id = ++session.partialSeq
     session.partialBusy = true
     Promise.resolve()
-      .then(() => this.asr.prepare({
-        repo: this.manifest.repo,
-        revision: this.manifest.revision,
-        wasmPath: this.wasmPath
-      }))
+      .then(() => this._prepareAsr())
       .then(() => this.asr.transcribe(pcm))
       .then(text => {
         if (this._session !== session || id !== session.partialSeq || !session.speaking) return
@@ -522,11 +541,7 @@ export class DictationController {
           this.state.status = 'transcribing'
           this.state.progressText = 'Transcribing…'
         }
-        await this.asr.prepare({
-          repo: this.manifest.repo,
-          revision: this.manifest.revision,
-          wasmPath: this.wasmPath
-        })
+        await this._prepareAsr()
         if (session.stopped) return
         const text = cleanTranscript(String(await this.asr.transcribe(pcm) || ''))
         if (session.stopped) return
