@@ -52,13 +52,15 @@ phonetically in Spanish (`Banksya`, `IBE`), as expected.
 ## Decision
 
 Do not adopt whisper.cpp for composer dictation. Production stays on
-**Moonshine Base** for English: fast, accurate, and already shipped.
+**Moonshine Base** for English-only dictation: fast, accurate, and already
+shipped.
 
-The **Whisper Base ONNX** path remains on the branch as the multilingual
-fallback. It is accurate for non-English speech and exposes a language
-selector, but its 5–8 s final latency makes it unsuitable as the default
-engine. If multilingual dictation ships, it should be an explicit opt-in
-("Multilingual — slower") rather than a silent replacement.
+The **Whisper Base ONNX + language selector** prototype was evaluated and is
+archived on the `archive/whisper-base-onnx` branch. It is accurate for
+non-English speech but its 5–8 s final latency makes it unsuitable as the
+default engine. It is intentionally not part of the release branch. If
+multilingual dictation is revisited, it should ship as an explicit opt-in
+engine ("Multilingual — slower"), not as a silent replacement.
 
 ## Follow-ups worth considering
 
