@@ -4,11 +4,11 @@
 // Chunking at sentence or word boundaries keeps playback continuous without
 // sending one enormous utterance.
 
-export function speechChunks (text, maxLength = 3500) {
+export function speechPlan (text, maxLength = 3500) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim()
-  if (!clean) return []
+  if (!clean) return { text: '', chunks: [] }
   const limit = Math.max(200, Number(maxLength) || 3500)
-  const chunks = []
+  const chunkText = []
   let rest = clean
 
   while (rest.length > limit) {
@@ -17,11 +17,23 @@ export function speechChunks (text, maxLength = 3500) {
     if (cut < limit * 0.5) cut = rest.lastIndexOf('! ', limit)
     if (cut < limit * 0.5) cut = rest.lastIndexOf(' ', limit)
     if (cut < limit * 0.5) cut = limit
-    chunks.push(rest.slice(0, cut + 1).trim())
+    chunkText.push(rest.slice(0, cut + 1).trim())
     rest = rest.slice(cut + 1).trim()
   }
-  if (rest) chunks.push(rest)
-  return chunks.filter(Boolean)
+  if (rest) chunkText.push(rest)
+
+  let cursor = 0
+  const chunks = chunkText.filter(Boolean).map(chunk => {
+    let start = clean.indexOf(chunk, cursor)
+    if (start === -1) start = Math.min(cursor, clean.length)
+    cursor = start + chunk.length
+    return { text: chunk, start, end: start + chunk.length }
+  })
+  return { text: clean, chunks }
+}
+
+export function speechChunks (text, maxLength = 3500) {
+  return speechPlan(text, maxLength).chunks.map(chunk => chunk.text)
 }
 
 /** Pick the best installed voice for a document language. */

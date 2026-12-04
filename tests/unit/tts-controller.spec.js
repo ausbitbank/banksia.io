@@ -200,6 +200,21 @@ describe('TTS controller', () => {
     await promise
   })
 
+  it('forwards word boundaries while the system voice reads', async () => {
+    const registry = makeRegistry({
+      systemSpeak: options => {
+        options.onStart?.()
+        options.onBoundary?.({ start: 0, end: 5, text: 'Hello' })
+      }
+    })
+    const { controller } = makeController({ registry: registry.registry })
+    const onProgress = vi.fn()
+
+    await controller.speak('Hello Hive', { onProgress })
+
+    expect(onProgress).toHaveBeenCalledWith({ start: 0, end: 5, text: 'Hello' })
+  })
+
   it('persists the selected engine, quality, voice and rate', async () => {
     const persist = vi.fn()
     const { controller } = makeController({ persist })

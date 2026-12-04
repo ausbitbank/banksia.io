@@ -25,7 +25,8 @@ describe('reader preferences', () => {
       ttsVoice: '',
       ttsQuality: 'balanced',
       ttsLanguage: 'auto',
-      ttsRate: 1
+      ttsRate: 1,
+      ttsFollow: true
     })
   })
 
@@ -55,11 +56,13 @@ describe('reader preferences', () => {
     expect(setReaderPref('ttsQuality', 'fast')).toBe(true)
     expect(setReaderPref('ttsVoice', 'alba')).toBe(true)
     expect(setReaderPref('ttsRate', 1.15)).toBe(true)
+    expect(setReaderPref('ttsFollow', false)).toBe(true)
     expect(readerPrefs).toMatchObject({
       ttsProvider: 'pocket-18m',
       ttsQuality: 'fast',
       ttsVoice: 'alba',
       ttsRate: 1.15,
+      ttsFollow: false,
       speechRate: 1.15
     })
     expect(JSON.parse(localStorage.getItem('banksia.reader.v1'))).toMatchObject({

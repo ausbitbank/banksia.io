@@ -187,7 +187,7 @@
               </nav>
 
               <div class="post-body-section" :style="readerBodyStyle">
-                <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="rerenderHighlights" />
+                <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="onBodyRendered" />
                 <VaultLockedSection
                   v-if="vaultMetadata"
                   :metadata="vaultMetadata"
@@ -867,6 +867,15 @@
 .post-body-section :deep(mark.reader-highlight--active) {
   background: color-mix(in srgb, var(--c-warning) 42%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-warning) 35%, transparent);
+}
+
+.post-body-section :deep(mark.reader-speech-word) {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c-link) 22%, transparent);
+  color: inherit;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-link) 18%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .post-highlight-toolbar {
@@ -1562,8 +1571,8 @@ import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
-import { postSummary } from 'src/utils/postPreview'
 import { readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
+import { speechReader } from 'src/services/tts/reading'
 import {
   addHighlight,
   applyHighlights,
@@ -1618,6 +1627,7 @@ export default {
       commentRefreshToken: 0,
       similarPosts: [],
       rebloggers: [],
+      speechText: '',
       error: null,
       nowMs: Date.now(),
       countdownTimer: null,
@@ -1802,10 +1812,6 @@ export default {
     readerBodyStyle () {
       return buildReaderStyle()
     },
-    speechText () {
-      if (!this.displayBody) return ''
-      return postSummary({ body: this.displayBody }, 300000).replace(/\s+/g, ' ').trim()
-    },
     highlightToolbarStyle () {
       const selection = this.highlightSelection
       if (!selection) return {}
@@ -1938,6 +1944,9 @@ export default {
     onHeadings (headings) {
       this.headings = Array.isArray(headings) ? headings : []
     },
+    onBodyRendered () {
+      this.rerenderHighlights()
+    },
     jumpToHeading (id) {
       if (!id) return
       const target = document.getElementById(id)
@@ -1949,8 +1958,15 @@ export default {
     },
     rerenderHighlights () {
       const root = this.postBodyRoot()
-      if (!root) return
+      if (!root) {
+        speechReader.setRoot(null)
+        this.speechText = ''
+        return
+      }
       applyHighlights(root, highlightState.items)
+      // The speech document must be rebuilt after highlights change the text
+      // nodes; its text is unchanged, so an active reading session keeps going.
+      this.speechText = speechReader.setRoot(root)
     },
     onSelectionChange (event) {
       const target = event?.target
@@ -2485,6 +2501,7 @@ export default {
     this.$el?.removeEventListener('keyup', this.onSelectionChange)
     document.removeEventListener('mousedown', this.onDocumentPointerDown)
     if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame)
+    speechReader.reset()
   }
 }
 </script>

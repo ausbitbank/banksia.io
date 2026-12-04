@@ -27,8 +27,8 @@ async function openReader (page) {
   await expect(page.locator('.reader-menu')).toBeVisible()
 }
 
-async function mockSystemVoices (page, { duration = 2000 } = {}) {
-  await page.addInitScript(({ duration }) => {
+async function mockSystemVoices (page, { duration = 2000, boundaryAt = null } = {}) {
+  await page.addInitScript(({ duration, boundaryAt }) => {
     const voices = [{
       name: 'Banksia Test Voice',
       voiceURI: 'banksia-test-voice',
@@ -44,6 +44,15 @@ async function mockSystemVoices (page, { duration = 2000 } = {}) {
       resume: () => {},
       speak: utterance => {
         setTimeout(() => utterance.onstart?.(), 10)
+        if (boundaryAt !== null) {
+          setTimeout(() => {
+            const index = Math.min(
+              Math.max(0, Math.floor(utterance.text.length * boundaryAt)),
+              Math.max(0, utterance.text.length - 6)
+            )
+            utterance.onboundary?.({ charIndex: index, charLength: 6 })
+          }, 300)
+        }
         setTimeout(() => utterance.onend?.(), duration)
       }
     }
@@ -55,7 +64,7 @@ async function mockSystemVoices (page, { duration = 2000 } = {}) {
         this.lang = 'en'
       }
     }
-  }, { duration })
+  }, { duration, boundaryAt })
 }
 
 async function seedInstalled (page, manifestId) {
@@ -86,6 +95,21 @@ test('the system engine still reports reading only after it starts', async ({ pa
   await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
   await expect(page.locator('.reader-menu__listen-btn')).toContainText('Stop listening')
   await page.locator('.reader-menu__listen-btn').click()
+})
+
+test('the system voice highlights the spoken word and follows it down the page', async ({ page }) => {
+  await mockSystemVoices(page, { duration: 8000, boundaryAt: 0.8 })
+  await page.setViewportSize({ width: 1440, height: 600 })
+  await openReader(page)
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
+
+  const mark = page.locator('mark.reader-speech-word').first()
+  await expect(mark).toBeVisible({ timeout: 5000 })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('mark.reader-speech-word')).toHaveCount(0)
 })
 
 test('closing the reader menu does not stop playback', async ({ page }) => {

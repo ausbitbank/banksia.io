@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SystemSpeechProvider } from '../../src/services/tts/providers/system'
+import { speechPlan } from '../../src/utils/speech'
 
 function voice (name, lang = 'en-US') {
   return { name, voiceURI: name, lang, default: name === 'Default', localService: true }
@@ -71,6 +72,47 @@ describe('system speech provider', () => {
     spoken[0].onstart()
     expect(onStart).toHaveBeenCalledTimes(1)
     spoken[0].onend()
+    await pending
+  })
+
+  it('reports the current word with a global character offset', async () => {
+    voices = [voice('Default')]
+    const provider = new SystemSpeechProvider()
+    await provider.init({ timeoutMs: 50 })
+    const onBoundary = vi.fn()
+    const pending = provider.speak({ text: 'Hello Hive.', onBoundary })
+    await vi.advanceTimersByTimeAsync(70)
+    spoken[0].onstart()
+    spoken[0].onboundary({ charIndex: 6, charLength: 4 })
+    expect(onBoundary).toHaveBeenCalledWith({ start: 6, end: 10, text: 'Hive' })
+    spoken[0].onend()
+    await pending
+  })
+
+  it('maps boundaries in the second chunk back to the whole post', async () => {
+    voices = [voice('Default')]
+    const text = 'First sentence. '.repeat(300).trim()
+    const plan = speechPlan(text)
+    expect(plan.chunks.length).toBeGreaterThan(1)
+    const provider = new SystemSpeechProvider()
+    await provider.init({ timeoutMs: 50 })
+    const onBoundary = vi.fn()
+    const pending = provider.speak({ text, onBoundary })
+    await vi.advanceTimersByTimeAsync(70)
+    spoken[0].onstart()
+    spoken[0].onend()
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(70)
+    expect(spoken).toHaveLength(2)
+    spoken[1].onstart()
+    spoken[1].onboundary({ charIndex: 0, charLength: 5 })
+    const expected = plan.chunks[1]
+    expect(onBoundary).toHaveBeenCalledWith({
+      start: expected.start,
+      end: expected.start + 5,
+      text: text.slice(expected.start, expected.start + 5)
+    })
+    spoken[1].onend()
     await pending
   })
 

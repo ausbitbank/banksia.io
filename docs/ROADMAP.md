@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -462,7 +462,13 @@ principles that constrain it. Delivered work and its verification records live i
   proposals, witnesses, wallet and publishing is rewritten in plain English.
   No authority, signing, payment or Vault semantic changed. See
   [`docs/workstreams/W178-launch-ux.md`](workstreams/W178-launch-ux.md).
-- The next free workstream number is **W179**. **W90** remains the separate
+- W187 adds follow-along reading to the post reader. The system voice reports
+  word boundaries, the current word is highlighted, and the viewport scrolls
+  only when it leaves the middle reading band. The Reader menu has a
+  **Follow along** toggle. Local ONNX engines still read without word timing.
+  See
+  [`docs/workstreams/W187-tts-follow-along.md`](workstreams/W187-tts-follow-along.md).
+- The next free workstream number is **W188**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
