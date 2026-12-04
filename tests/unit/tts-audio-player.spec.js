@@ -73,6 +73,20 @@ describe('TTS audio player', () => {
     vi.useRealTimers()
   })
 
+  it('can buffer the whole utterance before starting (slower-than-real-time models)', async () => {
+    vi.useFakeTimers()
+    const { player, onStart, contexts } = makePlayer({ bufferAll: true })
+    await player.enqueue(new Float32Array(23040))
+    await player.enqueue(new Float32Array(23040))
+    expect(contexts[0].sources).toHaveLength(0)
+    expect(onStart).not.toHaveBeenCalled()
+    await player.flush()
+    expect(contexts[0].sources).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(onStart).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
   it('flushes a short utterance when synthesis finishes', async () => {
     vi.useFakeTimers()
     const { player, onStart, contexts } = makePlayer()

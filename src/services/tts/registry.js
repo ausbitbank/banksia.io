@@ -53,7 +53,7 @@ export const TTS_PROVIDERS = Object.freeze([
         label: 'Best',
         manifestId: 'pocket-18m:best',
         downloadBytes: 177_861_718,
-        note: '100M model used by the Pocket TTS browser demo.'
+        note: '100M model used by the Pocket TTS browser demo. Prepares the full clip before playback; expect a longer start on CPU.'
       })
     ]),
     variants: Object.freeze([]),
