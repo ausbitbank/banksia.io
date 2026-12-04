@@ -289,6 +289,32 @@ describe('blog host metadata', () => {
     expect(xml).toContain('<loc>https://alice.banksia.io/a-post</loc>')
   })
 
+  it('lists the visible archive beyond the first feed page', async () => {
+    const posts = Array.from({ length: 25 }, (_, index) => ({
+      ...POST,
+      permlink: 'post-' + index,
+      created: '2026-11-' + String(index + 1).padStart(2, '0') + 'T10:00:00'
+    }))
+    stubNetwork({ posts })
+
+    const xml = await (await metadata(blogRequest('/sitemap.xml'))).text()
+
+    expect(xml).toContain('<loc>https://alice.banksia.io/post-0</loc>')
+    expect(xml).toContain('<loc>https://alice.banksia.io/post-24</loc>')
+  })
+
+  it('marks a blog miss noindex and drops the shell canonical', async () => {
+    stubNetwork({ account: null, profile: null, posts: [] })
+    const response = await metadata(blogRequest('/no-such-post'))
+    const html = await response.text()
+
+    expect(response.headers.get('x-hive-meta')).toBe('blog-miss')
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, follow')
+    expect(html).toContain('<meta name="robots" content="noindex, follow">')
+    expect(html).not.toContain('<link rel="canonical" href="https://banksia.io/">')
+    expect(html).toContain('Page not found — Banksia')
+  })
+
   it('lists enabled portfolio and shop pages, but not disabled sections', async () => {
     const account = {
       ...ACCOUNT,

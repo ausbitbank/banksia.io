@@ -264,6 +264,18 @@ describe('origin metadata service', () => {
     expect(response.headers.get('cache-control')).toContain('max-age=30')
   })
 
+  it('marks an unknown apex account noindex and drops the homepage canonical', async () => {
+    stubNullNetwork()
+    const response = await handle(apexAccountRequest(), { shell: ORIGIN_HTML, cache: createMemoryCache() })
+    const html = await response.text()
+
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, follow')
+    expect(html).toContain('<meta name="robots" content="noindex, follow">')
+    expect(html).not.toContain('rel="canonical"')
+    expect(html).not.toContain('hive.ausbit.dev/@alice/a-post')
+    expect(html).toContain('Page not found — Banksia')
+  })
+
   it('negative-caches an unknown apex account', async () => {
     const calls = stubNullNetwork()
     const cache = createMemoryCache()

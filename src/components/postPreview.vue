@@ -26,7 +26,9 @@
         :src="postImage"
         :alt="displayTitle"
         fit="cover"
-        loading="lazy"
+        :loading="priority ? 'eager' : 'lazy'"
+        :fetchpriority="priority ? 'high' : undefined"
+        decoding="async"
         class="post-card__img"
         @error="imageFailed = true"
       />
@@ -46,7 +48,9 @@
         :src="postImage"
         :alt="displayTitle"
         fit="cover"
-        loading="lazy"
+        :loading="priority ? 'eager' : 'lazy'"
+        :fetchpriority="priority ? 'high' : undefined"
+        decoding="async"
         class="post-card__img"
         @error="imageFailed = true"
       />
@@ -680,7 +684,10 @@ export default {
   props: {
     post: { type: Object, required: true },
     styleType: { type: String, default: 'cards' },
-    moderationSurface: { type: String, default: 'feed' }
+    moderationSurface: { type: String, default: 'feed' },
+    // The first card in a feed is usually the LCP element, so load its image
+    // eagerly instead of deferring it behind the lazy-loading viewport margin.
+    priority: { type: Boolean, default: false }
   },
   data () {
     return {

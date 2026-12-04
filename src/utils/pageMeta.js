@@ -11,6 +11,7 @@ export const DEFAULT_DESCRIPTION = BRAND.description
 
 const JSON_LD_ID = 'page-json-ld'
 const DEFAULT_MAX_LENGTH = 200
+const DEFAULT_IMAGE_ALT = BRAND.name + ' — Hive block explorer'
 
 function absoluteUrl (value, fallback, baseUrl = BASE_URL) {
   const base = baseUrl || BASE_URL
@@ -74,6 +75,18 @@ function setPropertyMeta (property, content) {
   }, 'content', content)
 }
 
+function removePropertyMeta (property) {
+  if (typeof document === 'undefined' || !document.head) return
+  const element = document.head.querySelector('meta[property="' + property + '"]')
+  if (element) element.remove()
+}
+
+// Article-only tags must not survive client navigation to a non-article page.
+function setArticleMeta (property, value) {
+  if (value) setPropertyMeta(property, value)
+  else removePropertyMeta(property)
+}
+
 function setCanonical (href) {
   return upsert('link[rel="canonical"]', () => {
     const link = document.createElement('link')
@@ -129,10 +142,17 @@ export function setPageMeta ({
   title,
   description,
   image,
+  imageAlt,
+  imageWidth,
+  imageHeight,
   url,
   type = 'website',
   jsonLd = null,
   noindex = false,
+  publishedTime,
+  modifiedTime,
+  authorUrl,
+  section,
   baseUrl = BASE_URL,
   siteName = SITE_NAME
 } = {}) {
@@ -142,6 +162,13 @@ export function setPageMeta ({
   const pageDescription = stripHtml(description, DEFAULT_MAX_LENGTH) || DEFAULT_DESCRIPTION
   const canonical = absoluteUrl(url, '/', baseUrl)
   const imageUrl = absoluteUrl(image, DEFAULT_IMAGE, baseUrl)
+  // Only the generated brand card has a known 1200×630 geometry. A post cover
+  // can be any size, so omit the dimensions rather than advertise the wrong
+  // crop, and clear any dimensions left by the previous route.
+  const usesBrandImage = imageUrl === absoluteUrl(DEFAULT_IMAGE, DEFAULT_IMAGE, baseUrl)
+  const imageWidthValue = imageWidth || (usesBrandImage ? 1200 : null)
+  const imageHeightValue = imageHeight || (usesBrandImage ? 630 : null)
+  const imageAltText = stripHtml(imageAlt, 160) || (usesBrandImage ? DEFAULT_IMAGE_ALT : pageTitle)
 
   document.title = pageTitle
 
@@ -155,6 +182,12 @@ export function setPageMeta ({
   setPropertyMeta('og:title', pageTitle)
   setPropertyMeta('og:description', pageDescription)
   setPropertyMeta('og:image', imageUrl)
+  if (imageWidthValue) setPropertyMeta('og:image:width', String(imageWidthValue))
+  else removePropertyMeta('og:image:width')
+  if (imageHeightValue) setPropertyMeta('og:image:height', String(imageHeightValue))
+  else removePropertyMeta('og:image:height')
+  setPropertyMeta('og:image:alt', imageAltText)
+  setPropertyMeta('og:locale', 'en_US')
   setPropertyMeta('og:url', canonical)
 
   setNamedMeta('twitter:card', 'summary_large_image')
@@ -162,7 +195,28 @@ export function setPageMeta ({
   setNamedMeta('twitter:description', pageDescription)
   setNamedMeta('twitter:image', imageUrl)
 
+  const isArticle = type === 'article'
+  setArticleMeta('article:published_time', isArticle ? publishedTime : null)
+  setArticleMeta('article:modified_time', isArticle ? modifiedTime : null)
+  setArticleMeta('article:author', isArticle && authorUrl ? absoluteUrl(authorUrl, '/', baseUrl) : null)
+  setArticleMeta('article:section', isArticle ? section : null)
+
   setJsonLd(jsonLd)
 
   return { title: pageTitle, description: pageDescription, image: imageUrl, url: canonical }
+}
+
+// Build a schema.org BreadcrumbList from ordered [{ name, url }] entries.
+// Positions are 1-based as required by schema.org.
+export function buildBreadcrumbList (items = []) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url
+    }))
+  }
 }

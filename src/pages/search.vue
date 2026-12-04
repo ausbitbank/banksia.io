@@ -32,7 +32,7 @@
         aria-label="Search or paste a Hive URL"
         placeholder="@account, #tag, block, tx id, proposal, post URL…"
         autocomplete="off"
-        @keyup.enter="submit"
+        @keyup.enter="onInputEnter"
         @keydown.down.prevent="onInputArrow(1)"
         @keydown.up.prevent="onInputArrow(-1)"
         @keydown.esc.prevent="onEscape"
@@ -90,6 +90,11 @@
         <section class="search-status" aria-live="polite" role="status">
           <template v-if="submittedQuery">
             <template v-if="loading">Searching…</template>
+            <div v-else-if="searchError" class="search-status__error" role="alert">
+              <q-icon name="cloud_off" size="15px" aria-hidden="true" />
+              <span>{{ searchError }}</span>
+              <button type="button" class="search-status__retry" @click="submit">Retry</button>
+            </div>
             <template v-else-if="totalCount">Showing {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }} for “{{ submittedQuery }}”</template>
             <template v-else-if="hasErrors">Some results could not be loaded. Retry or narrow the query.</template>
             <template v-else-if="tagSuggestion">No results for “{{ submittedQuery }}”. You can still explore the #{{ tagSuggestion.tag }} feed below.</template>
@@ -564,6 +569,35 @@
 .search-status {
   color: var(--c-text-subtle);
   font-size: var(--fs-xs);
+}
+
+.search-status__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--c-warning);
+}
+
+.search-status__retry {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 45%, transparent);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--c-warning-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.search-status__retry:hover {
+  background: color-mix(in srgb, var(--c-warning) 12%, transparent);
+}
+
+.search-status__retry:focus-visible {
+  outline: 2px solid var(--c-link);
+  outline-offset: 2px;
 }
 
 .search-lightning {
@@ -1088,6 +1122,7 @@ export default {
       filters: normalizeSearchState({}),
       result: null,
       loading: false,
+      searchError: '',
       activeKey: '',
       typeTabs: SEARCH_TYPES.map(type => ({ value: type, label: SEARCH_TYPE_LABELS[type], count: 0 })),
       sortOptions: SORT_OPTIONS,
@@ -1392,6 +1427,7 @@ export default {
         this.searchToken += 1
         this.loading = false
         this.result = null
+        this.searchError = ''
         this.submittedQuery = ''
         this.activeKey = ''
         this.updateTypeCounts()
@@ -1417,6 +1453,7 @@ export default {
       }
       const token = ++this.searchToken
       this.submittedQuery = text
+      this.searchError = ''
       this.postsVisible = Math.max(1, Number(this.filters.page) || 1) * POSTS_PAGE_SIZE
       if (!text) {
         this.result = null
@@ -1434,7 +1471,10 @@ export default {
         this.updateTypeCounts()
       } catch (error) {
         console.error('Search failed', error)
-        if (token === this.searchToken) this.result = null
+        if (token === this.searchToken) {
+          this.result = null
+          this.searchError = 'Search could not be completed. Check your connection and try again.'
+        }
       } finally {
         if (token === this.searchToken) this.loading = false
       }
@@ -1540,6 +1580,7 @@ export default {
       this.searchToken += 1
       this.loading = false
       this.result = null
+      this.searchError = ''
       this.submittedQuery = ''
       this.activeKey = ''
       this.updateTypeCounts()
@@ -1557,12 +1598,22 @@ export default {
       }
       this.$refs.qInput?.blur()
     },
+    onInputEnter () {
+      if (this.activeKey) {
+        const row = this.flatRows.find(item => item.key === this.activeKey)
+        if (row) {
+          this.openRow(row)
+          return
+        }
+      }
+      this.submit()
+    },
     onInputArrow (step) {
       const rows = this.flatRows
       if (!rows.length) return
       const index = rows.findIndex(row => row.key === this.activeKey)
       this.setActive(rows[(index + step + rows.length) % rows.length])
-      this.focusActive()
+      this.$nextTick(() => this.focusActive())
     },
     onGroupsKeydown (event) {
       if (event.key === 'Escape') {
@@ -1592,7 +1643,7 @@ export default {
       this.activeKey = row.key
     },
     focusActive () {
-      const element = this.$el?.querySelector('.result-row--active')
+      const element = this.$el?.querySelector('.result-row--active .result-row__open')
       if (element) element.focus()
     },
     showResult (row) {

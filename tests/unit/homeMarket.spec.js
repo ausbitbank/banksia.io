@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_HOME_MARKET_PREFS,
   HOME_MARKET_CURRENCIES,
@@ -119,6 +119,27 @@ describe('home market preferences', () => {
     expect(currencySymbol('aud')).toBe('A$')
     expect(currencySymbol('unknown')).toBe('$')
   })
+
+  it('aborts a hung coin search instead of waiting forever', async () => {
+    vi.useFakeTimers()
+    let signal = null
+    globalThis.fetch = (url, options) => {
+      signal = options.signal
+      return new Promise((resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(new Error('search aborted')))
+      })
+    }
+    try {
+      const request = searchCoins('hive')
+      const assertion = expect(request).rejects.toThrow('search aborted')
+      await vi.advanceTimersByTimeAsync(8000)
+      await assertion
+      expect(signal.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+      delete globalThis.fetch
+    }
+  })
 })
 
 describe('home market forex conversion', () => {
@@ -185,6 +206,27 @@ describe('home market forex conversion', () => {
       expect(third).toBe(2)
       expect(calls).toEqual([HOME_MARKET_FX_URL, HOME_MARKET_FX_URL])
     } finally {
+      delete globalThis.fetch
+    }
+  })
+
+  it('aborts a hung forex request instead of waiting forever', async () => {
+    vi.useFakeTimers()
+    let signal = null
+    globalThis.fetch = (url, options) => {
+      signal = options.signal
+      return new Promise((resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(new Error('forex aborted')))
+      })
+    }
+    try {
+      const request = loadForexRate('aud', { now: 1000 })
+      const assertion = expect(request).rejects.toThrow('forex aborted')
+      await vi.advanceTimersByTimeAsync(8000)
+      await assertion
+      expect(signal.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
       delete globalThis.fetch
     }
   })

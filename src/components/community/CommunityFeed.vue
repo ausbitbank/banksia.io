@@ -153,11 +153,12 @@
     >
       <div class="community-feed__grid">
         <post-preview
-          v-for="post in visiblePosts"
+          v-for="(post, index) in visiblePosts"
           :key="postKey(post)"
           :post="post"
           :style-type="styleType"
           moderation-surface="community"
+          :priority="index === 0"
         />
       </div>
 

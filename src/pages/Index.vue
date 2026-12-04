@@ -269,7 +269,7 @@ import {
   isDirtyDraft,
   updateWidgetSettings
 } from 'src/services/dashboardEditing'
-import { setPageMeta } from 'src/utils/pageMeta'
+import { setPageMeta, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { locale, t } from 'src/i18n'
 import { pruneSnapshots } from 'src/services/snapshots'
 
@@ -352,7 +352,27 @@ export default {
     setPageMeta({
       title: 'Banksia — Hive block explorer',
       description: 'Explore the Hive blockchain: live blocks, accounts, posts, witnesses, proposals, HBD, markets and API nodes.',
-      url: '/'
+      url: '/',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: SITE_NAME,
+          url: BASE_URL + '/',
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: BASE_URL + '/search?q={search_term_string}',
+            'query-input': 'required name=search_term_string'
+          }
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: SITE_NAME,
+          url: BASE_URL + '/',
+          logo: BASE_URL + '/statics/app-logo-banksia-128x128.png'
+        }
+      ]
     })
     // Browse feeds save their own first-page snapshots. Prune expired keys on
     // the landing page so repeat visits cannot fill the origin quota.

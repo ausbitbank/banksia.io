@@ -16,17 +16,34 @@ const unlocked = {}
 const lastActivity = {}
 
 function getLocker () {
-  const storedLocker = localStorage.getItem(LOCKER_LOCALSTORAGE_KEY)
+  try {
+    if (typeof localStorage === 'undefined' || !localStorage) return {}
+    const storedLocker = localStorage.getItem(LOCKER_LOCALSTORAGE_KEY)
+    if (!storedLocker) return {}
 
-  if (storedLocker) {
     try {
-      return JSON.parse(storedLocker)
+      const parsed = JSON.parse(storedLocker)
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     } catch (error) {
       console.error("Couldn't parse stored keys", error)
     }
+  } catch (error) {
+    console.warn('SmartLock storage is unavailable', error)
   }
 
   return {}
+}
+
+/** Persist the encrypted locker. Returns false when storage is blocked. */
+function writeLocker (locker) {
+  try {
+    if (typeof localStorage === 'undefined' || !localStorage) return false
+    localStorage.setItem(LOCKER_LOCALSTORAGE_KEY, JSON.stringify(locker))
+    return true
+  } catch (error) {
+    console.warn('Could not save SmartLock keys', error)
+    return false
+  }
 }
 
 function getUser (username) {
@@ -170,7 +187,7 @@ export function save (username, password, keys) {
   // store keys
   const locker = getLocker()
   locker[username] = storedUser
-  localStorage.setItem(LOCKER_LOCALSTORAGE_KEY, JSON.stringify(locker))
+  if (!writeLocker(locker)) return false
 
   // keep the newly imported posting key in memory
   unlocked[username] = keys.posting
@@ -186,9 +203,7 @@ export function remove (username) {
   // remove from storage
   const locker = getLocker()
   delete locker[username]
-  localStorage.setItem(LOCKER_LOCALSTORAGE_KEY, JSON.stringify(locker))
-
-  return true
+  return writeLocker(locker)
 }
 
 /**

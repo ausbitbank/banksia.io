@@ -641,8 +641,9 @@ no stored active authority. Remaining work:
 - Run one small live Hivedex payment smoke (invoice → pay → account → status)
   before advertising the paid flow.
 - ~~Add opt-in `delegate_rc` / `delegate_vesting_shares` after account creation.~~
-  Delivered for `/create` and `/create/claim` in
-  [`W107`](workstreams/W107-account-delegation.md); `/create/batch` remains.
+  Delivered for `/create`, `/create/claim` and `/create/batch` in
+  [`W107`](workstreams/W107-account-delegation.md); the batch page wires both
+  delegation paths in `src/pages/batchCreate.vue`.
 - Keyless Worker queue deferred by the operator; the static batch page is the
   current substitute.
 - Later experiments: Butter Auth Google/GitHub/Discord signup and v4vapp
@@ -662,10 +663,15 @@ previews, and the claim flow is verified. Remaining work:
   on-demand TLS, a hostname/entitlement control plane, `/domains`, apex
   A/AAAA support and a monthly `@banksia-io` HBD product. Keep custom-domain
   blogs read-only for signing and premium reads on the apex.
-- Canonical policy for the duplicate: the apex
+- ~~Canonical policy for the duplicate: the apex
   `banksia.io/@author/permlink` page still canonicalizes to itself, so a
   claimed blog post exists at two URLs. Decide whether the apex post should
-  canonicalize to the blog or both should remain indexable.
+  canonicalize to the blog or both should remain indexable.~~ Decided and
+  implemented in
+  [`W168`](workstreams/W168-seo-social-correctness.md): the apex URL stays
+  canonical by default and only defers to the author's own claimed blog when
+  that blog publishes the post. `src/services/blogPostPolicy.js` owns the rule
+  and `src/pages/post.vue` applies the canonical tag.
 - Decide whether unclaimed previews stay public or become claim-only after the
   first abuse report.
 

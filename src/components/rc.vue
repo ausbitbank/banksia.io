@@ -1,45 +1,58 @@
 <template>
-  <div v-if="RC.rc_manabar !== undefined" class="rc" :class="{ 'rc--compact': compact }">
-    <template v-if="compact">
-      <span class="rc__value">{{ rcLabel }}%</span>
-      <q-linear-progress
-        rounded
-        size="8px"
-        :value="rcPercent"
-        :color="rcColor"
-        class="rc__bar account-stat__bar"
-        aria-label="Resource credits available"
-      />
-      <small class="rc__legend">
-        <span class="rc__dot" :class="'rc__dot--' + rcColor" aria-hidden="true"></span>
-        <span>{{ rcStateLabel }}</span>
-      </small>
+  <div class="rc" :class="{ 'rc--compact': compact }">
+    <template v-if="hasData">
+      <template v-if="compact">
+        <span class="rc__value">{{ rcLabel }}%</span>
+        <q-linear-progress
+          rounded
+          size="8px"
+          :value="rcPercent"
+          :color="rcColor"
+          class="rc__bar account-stat__bar"
+          aria-label="Resource credits available"
+        />
+        <small class="rc__legend">
+          <span class="rc__dot" :class="'rc__dot--' + rcColor" aria-hidden="true"></span>
+          <span>{{ rcStateLabel }}</span>
+        </small>
+      </template>
+
+      <template v-else>
+        <div class="rc__full-head">
+          <div class="rc__full-title">Resource credits</div>
+          <button type="button" class="rc__value rc__value--button" :aria-expanded="showAll" @click="showAll = !showAll" title="Show resource credit details">
+            {{ rcLabel }}%
+            <q-icon name="info" size="15px" aria-hidden="true" />
+          </button>
+        </div>
+        <q-linear-progress rounded size="10px" :value="rcPercent" :color="rcColor" class="rc__bar rc__bar--full" aria-label="Resource credits available" />
+        <div class="rc__full-legend">{{ rcStateLabel }}</div>
+
+        <div class="rc__budget" v-if="!showAccountClaimsOnly">
+          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetComments }}</span><span class="rc__budget-label">comments</span></div>
+          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetVotes }}</span><span class="rc__budget-label">votes</span></div>
+          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetTransfers }}</span><span class="rc__budget-label">transfers</span></div>
+          <div class="rc__budget-item" :class="{ 'is-low': resourceBudgetClaimAccounts < 1 }"><span class="rc__budget-value">{{ resourceBudgetClaimAccounts }}</span><span class="rc__budget-label">account claims</span></div>
+        </div>
+        <p class="rc__note">Approximate operation budgets; actual costs vary with chain state.</p>
+
+        <div class="rc__actions">
+          <q-btn dense no-caps unelevated color="primary" icon="generating_tokens" label="Claim account token" @click="claimAccount()" v-if="loggedInUser && showAccountClaimsOnly" :disable="resourceBudgetClaimAccounts < 1" class="rc__action" />
+          <q-btn dense flat round color="grey" icon="refresh" title="Refresh resource credits" aria-label="Refresh resource credits" @click="init()" class="rc__refresh" />
+        </div>
+      </template>
     </template>
 
-    <template v-else>
-      <div class="rc__full-head">
-        <div class="rc__full-title">Resource credits</div>
-        <button type="button" class="rc__value rc__value--button" :aria-expanded="showAll" @click="showAll = !showAll" title="Show resource credit details">
-          {{ rcLabel }}%
-          <q-icon name="info" size="15px" aria-hidden="true" />
-        </button>
-      </div>
-      <q-linear-progress rounded size="10px" :value="rcPercent" :color="rcColor" class="rc__bar rc__bar--full" aria-label="Resource credits available" />
-      <div class="rc__full-legend">{{ rcStateLabel }}</div>
-
-      <div class="rc__budget" v-if="!showAccountClaimsOnly">
-        <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetComments }}</span><span class="rc__budget-label">comments</span></div>
-        <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetVotes }}</span><span class="rc__budget-label">votes</span></div>
-        <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetTransfers }}</span><span class="rc__budget-label">transfers</span></div>
-        <div class="rc__budget-item" :class="{ 'is-low': resourceBudgetClaimAccounts < 1 }"><span class="rc__budget-value">{{ resourceBudgetClaimAccounts }}</span><span class="rc__budget-label">account claims</span></div>
-      </div>
-      <p class="rc__note">Approximate operation budgets; actual costs vary with chain state.</p>
-
-      <div class="rc__actions">
-        <q-btn dense no-caps unelevated color="primary" icon="generating_tokens" label="Claim account token" @click="claimAccount()" v-if="loggedInUser && showAccountClaimsOnly" :disable="resourceBudgetClaimAccounts < 1" class="rc__action" />
-        <q-btn dense flat round color="grey" icon="refresh" title="Refresh resource credits" aria-label="Refresh resource credits" @click="init()" class="rc__refresh" />
-      </div>
-    </template>
+    <div v-else class="rc__status" role="status" aria-live="polite">
+      <template v-if="error">
+        <span class="rc__status-text">Resource credits could not be loaded.</span>
+        <q-btn flat dense no-caps label="Retry" color="primary" class="rc__status-retry" @click="init()" />
+      </template>
+      <template v-else>
+        <q-spinner size="14px" color="primary" aria-hidden="true" />
+        <span class="rc__status-text">Loading resource credits…</span>
+      </template>
+    </div>
 
     <q-dialog v-model="showAll">
       <q-card flat class="rc-dialog">
@@ -83,20 +96,22 @@ export default {
   data () {
     return {
       loading: false,
+      error: false,
       RC: {},
       showAll: false
     }
   },
   computed: {
     loggedInUser: function () { return this.$hiveStore.user.username },
+    hasData: function () {
+      return Boolean(this.RC && this.RC.rc_manabar !== undefined)
+    },
     rcPercent: function () {
-      if (this.RC.max_rc !== undefined) {
-        var max = this.RC.max_rc
-        var current = this.RC.rc_manabar.current_mana
-        return Math.min(1, Math.max(0, parseFloat(((current / max)))))
-      } else {
-        return null
-      }
+      if (!this.RC || this.RC.max_rc === undefined) return null
+      const max = Number(this.RC.max_rc)
+      const current = Number(this.RC.rc_manabar && this.RC.rc_manabar.current_mana)
+      if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(current)) return null
+      return Math.min(1, Math.max(0, current / max))
     },
     rcLabel: function () {
       if (this.rcPercent === null) return '—'
@@ -168,14 +183,25 @@ export default {
     }
   },
   methods: {
-    getRcForAccount (account) {
+    async getRcForAccount (account) {
       this.loading = true
+      this.error = false
       var params = { accounts: [account] }
-      this.$hive.api.callAsync('rc_api.find_rc_accounts', params)
-        .then(res => {
-          this.loading = false
-          this.RC = res.rc_accounts[0]
-        })
+      try {
+        const res = await this.$hive.api.callAsync('rc_api.find_rc_accounts', params)
+        const rcAccount = res && Array.isArray(res.rc_accounts) ? res.rc_accounts[0] : null
+        if (!rcAccount) {
+          this.RC = {}
+          this.error = true
+          return
+        }
+        this.RC = rcAccount
+      } catch {
+        this.RC = {}
+        this.error = true
+      } finally {
+        this.loading = false
+      }
     },
     tidyNumber (x) {
       if (x) {
@@ -252,6 +278,31 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   line-height: 1.3;
+}
+
+.rc__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-height: 1.5rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.rc--compact .rc__status {
+  font-size: var(--fs-2xs);
+}
+
+.rc__status-text {
+  min-width: 0;
+}
+
+.rc__status-retry {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
 }
 
 .rc__dot {

@@ -895,6 +895,7 @@ import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
 import { wrappedSeasonYear } from 'src/services/wrapped'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { scrollToElement } from 'src/utils/scroll'
 export default {
   name: 'accountPage',
   mixins: [moderation],
@@ -1558,7 +1559,7 @@ export default {
     scrollToMetadata (id) {
       if (typeof document === 'undefined') return
       setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        scrollToElement(document.getElementById(id), { block: 'start' })
       }, 100)
     },
     async init () {

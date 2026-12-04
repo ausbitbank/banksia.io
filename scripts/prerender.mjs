@@ -59,6 +59,33 @@ function outputFile (route) {
   return resolve(DIST, route.replace(/^\//, '') + '.html')
 }
 
+// Vue mounts asynchronously after domcontentloaded. Wait for the route's real
+// metadata instead of a fixed sleep: a non-default title plus either a
+// canonical link or a robots noindex tag. The home title intentionally matches
+// the shell title, so it is detected through the mounted app instead. The wait
+// is bounded; a slow route falls back to networkidle plus a short settle and
+// is still captured (and fails the run below if the shell is wrong).
+async function waitForRouteMetadata (page, route) {
+  try {
+    await page.waitForFunction(({ route, defaultTitle }) => {
+      const title = document.title || ''
+      const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') || ''
+      const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') || ''
+      const hasCanonicalOrNoindex = Boolean(canonical) || /noindex/i.test(robots)
+
+      if (route === '/') {
+        const mounted = Boolean(document.querySelector('#q-app')?.innerHTML.trim())
+        return mounted && hasCanonicalOrNoindex
+      }
+
+      return title && title !== defaultTitle && hasCanonicalOrNoindex
+    }, { route, defaultTitle: DEFAULT_TITLE }, { timeout: 5000 })
+  } catch {
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})
+    await page.waitForTimeout(400)
+  }
+}
+
 async function main () {
   const shell = await readFile(resolve(DIST, 'index.html'), 'utf8')
 
@@ -85,7 +112,7 @@ async function main () {
 
     for (const route of ROUTES) {
       await page.goto('http://127.0.0.1:' + PORT + route, { waitUntil: 'domcontentloaded' })
-      await page.waitForTimeout(1800)
+      await waitForRouteMetadata(page, route)
       const metadata = await page.evaluate(() => {
         const content = (selector) => document.querySelector(selector)?.getAttribute('content') || ''
         const jsonLd = [...document.querySelectorAll('script[type="application/ld+json"]')]

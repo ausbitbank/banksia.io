@@ -308,6 +308,8 @@ export default {
       const address = lightningAddress(this.account, 'hive')
       Promise.resolve(copyToClipboard(address)).then(() => {
         this.$q.notify({ message: 'Copied ' + address, color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+      }).catch(() => {
+        this.$q.notify({ message: 'Could not copy the address. Select it and copy manually.', color: 'negative', icon: 'error', timeout: 4000, position: 'top' })
       })
     },
     onPaid () {

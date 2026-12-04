@@ -3,6 +3,7 @@ import {
   setPageMeta,
   setJsonLd,
   stripHtml,
+  buildBreadcrumbList,
   SITE_NAME,
   BASE_URL,
   DEFAULT_DESCRIPTION,
@@ -63,6 +64,58 @@ describe('setPageMeta', () => {
     expect(linkHref('link[rel="canonical"]')).toBe(BASE_URL + '/')
     expect(metaContent('meta[property="og:image"]')).toBe(BASE_URL + DEFAULT_IMAGE)
     expect(metaContent('meta[property="og:type"]')).toBe('website')
+  })
+
+  it('sets Open Graph image dimensions, alt text and locale for the brand card', () => {
+    setPageMeta({ title: 'Page' })
+
+    expect(metaContent('meta[property="og:image:width"]')).toBe('1200')
+    expect(metaContent('meta[property="og:image:height"]')).toBe('630')
+    expect(metaContent('meta[property="og:image:alt"]')).toBe('Banksia — Hive block explorer')
+    expect(metaContent('meta[property="og:locale"]')).toBe('en_US')
+
+    setPageMeta({ title: 'Page', imageAlt: 'A Hive post about gardens' })
+    expect(metaContent('meta[property="og:image:alt"]')).toBe('A Hive post about gardens')
+  })
+
+  it('does not claim the brand card geometry for a custom image', () => {
+    setPageMeta({ title: 'Brand page' })
+    expect(metaContent('meta[property="og:image:width"]')).toBe('1200')
+
+    setPageMeta({ title: 'A post with a cover', image: 'https://cdn.example/cover.png' })
+    expect(metaContent('meta[property="og:image:width"]')).toBeUndefined()
+    expect(metaContent('meta[property="og:image:height"]')).toBeUndefined()
+    expect(metaContent('meta[property="og:image:alt"]')).toBe('A post with a cover')
+  })
+
+  it('sets article metadata only for article pages and clears it on navigation', () => {
+    setPageMeta({
+      title: 'A post',
+      url: '/@alice/a-post',
+      type: 'article',
+      publishedTime: '2026-01-02T03:04:05Z',
+      modifiedTime: '2026-01-03T04:05:06Z',
+      authorUrl: '/@alice',
+      section: 'Hive'
+    })
+
+    expect(metaContent('meta[property="article:published_time"]')).toBe('2026-01-02T03:04:05Z')
+    expect(metaContent('meta[property="article:modified_time"]')).toBe('2026-01-03T04:05:06Z')
+    expect(metaContent('meta[property="article:author"]')).toBe(BASE_URL + '/@alice')
+    expect(metaContent('meta[property="article:section"]')).toBe('Hive')
+
+    setPageMeta({ title: 'Profile', url: '/@alice', type: 'profile' })
+
+    for (const property of ['article:published_time', 'article:modified_time', 'article:author', 'article:section']) {
+      expect(document.head.querySelector('meta[property="' + property + '"]')).toBeNull()
+    }
+  })
+
+  it('does not add article tags when an article omits the optional values', () => {
+    setPageMeta({ title: 'Bare post', url: '/@alice/bare', type: 'article' })
+
+    expect(document.head.querySelector('meta[property="article:published_time"]')).toBeNull()
+    expect(document.head.querySelector('meta[property="article:author"]')).toBeNull()
   })
 
   it('marks noindex pages and drops the canonical', () => {
@@ -206,6 +259,30 @@ describe('setJsonLd', () => {
 
     setPageMeta({ title: 'Without data' })
     expect(document.getElementById('page-json-ld')).toBeNull()
+  })
+})
+
+describe('buildBreadcrumbList', () => {
+  it('builds a schema.org BreadcrumbList with 1-based positions', () => {
+    const breadcrumb = buildBreadcrumbList([
+      { name: 'Home', url: BASE_URL + '/' },
+      { name: 'Communities', url: BASE_URL + '/communities' },
+      { name: 'Hive', url: BASE_URL + '/c/hive' }
+    ])
+
+    expect(breadcrumb).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL + '/' },
+        { '@type': 'ListItem', position: 2, name: 'Communities', item: BASE_URL + '/communities' },
+        { '@type': 'ListItem', position: 3, name: 'Hive', item: BASE_URL + '/c/hive' }
+      ]
+    })
+  })
+
+  it('returns an empty item list when there are no items', () => {
+    expect(buildBreadcrumbList().itemListElement).toEqual([])
   })
 })
 

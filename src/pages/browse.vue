@@ -29,13 +29,13 @@
     <div v-if="!isCommunity" class="browse-wrap">
       <header class="browse-head">
         <div class="browse-head__text">
-          <h1 v-if="isGlobal" class="browse-head__title">{{ heading }}</h1>
-          <h2 v-else class="browse-head__title">{{ heading }}</h2>
+          <h1 v-if="isGlobal" id="browse-page-title" class="browse-head__title">{{ heading }}</h1>
+          <h2 v-else id="browse-page-title" class="browse-head__title">{{ heading }}</h2>
           <p class="browse-head__subtitle">{{ subtitle }}</p>
         </div>
 
         <div v-if="isGlobal && tag" class="browse-head__tag">
-          <q-chip dense square color="primary" text-color="black" icon="tag">#{{ tag }}</q-chip>
+          <q-chip dense square class="browse-head__tag-chip" color="primary" icon="tag">#{{ tag }}</q-chip>
           <q-btn flat dense no-caps color="primary" icon="close" label="Clear tag" :to="clearTagLink" />
           <q-btn
             flat
@@ -62,14 +62,17 @@
         </router-link>
       </nav>
 
-      <browse-container
-        :callMethod="callMethod"
-        :sortMethod="section"
-        :showAccount="showAccount"
-        :showTag="showTag"
-        :showToolbar="false"
-        :moderation-surface="isCommunity ? 'community' : 'feed'"
-      />
+      <h2 v-if="isGlobal" id="browse-feed-heading" class="sr-only">{{ heading }} feed</h2>
+      <section class="browse-feed" :aria-labelledby="isGlobal ? 'browse-feed-heading' : 'browse-page-title'">
+        <browse-container
+          :callMethod="callMethod"
+          :sortMethod="section"
+          :showAccount="showAccount"
+          :showTag="showTag"
+          :showToolbar="false"
+          :moderation-surface="isCommunity ? 'community' : 'feed'"
+        />
+      </section>
     </div>
     </component>
   </q-page>
@@ -115,6 +118,10 @@
   align-items: center;
   gap: 0.25rem;
   flex-wrap: wrap;
+}
+
+.browse-head__tag-chip {
+  color: var(--c-on-primary);
 }
 
 .browse-sort-nav {

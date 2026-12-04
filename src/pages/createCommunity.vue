@@ -242,6 +242,7 @@ import { defineAsyncComponent } from 'vue'
 import { copyToClipboard, exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchCommunity, invalidateCommunityCache } from 'src/services/chainData'
+import { pollWhileVisible } from 'src/services/polling'
 import { buildAccountCreationMetadata } from 'src/services/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/accountDelegation'
 import {
@@ -552,12 +553,12 @@ export default {
           this.setProgress('account', 'Waiting for the account', 'error', 'Approve the queued account creation and RC delegation.')
         }
       }
-      this.pollTimer = setInterval(tick, 5000)
-      tick()
+      this.pollTimer = pollWhileVisible(tick, 5000, { immediate: true })
+      this.pollTimer.start()
     },
     stopPolling () {
       if (this.pollTimer) {
-        clearInterval(this.pollTimer)
+        this.pollTimer.stop()
         this.pollTimer = null
       }
     },

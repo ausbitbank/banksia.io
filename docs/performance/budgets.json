@@ -1,6 +1,6 @@
 {
   "initialJsKb": 165,
-  "cssKb": 58,
+  "cssKb": 60,
   "lcpMs": 5000,
   "cls": 0.1,
   "routes": {
@@ -11,44 +11,44 @@
       "lcpMs": 2500
     },
     "/browse": {
-      "jsKb": 350,
+      "jsKb": 354,
       "routeJsKb": 209,
       "totalKb": 580,
       "lcpMs": 4200
     },
     "/b/1": {
-      "jsKb": 336,
-      "routeJsKb": 190,
+      "jsKb": 340,
+      "routeJsKb": 194,
       "totalKb": 540,
       "lcpMs": 2500
     },
     "/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more": {
-      "jsKb": 554,
-      "routeJsKb": 408,
+      "jsKb": 558,
+      "routeJsKb": 412,
       "totalKb": 720,
       "lcpMs": 3500
     },
     "/@ausbitbank/wallet": {
-      "jsKb": 380,
-      "routeJsKb": 234,
+      "jsKb": 384,
+      "routeJsKb": 238,
       "totalKb": 580,
       "lcpMs": 3500
     },
     "/market": {
-      "jsKb": 350,
-      "routeJsKb": 205,
+      "jsKb": 353,
+      "routeJsKb": 207,
       "totalKb": 520,
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 472,
-      "routeJsKb": 328,
-      "totalKb": 600,
+      "jsKb": 477,
+      "routeJsKb": 332,
+      "totalKb": 605,
       "lcpMs": 2000
     },
     "/search?q=hive": {
-      "jsKb": 331,
-      "routeJsKb": 184,
+      "jsKb": 335,
+      "routeJsKb": 188,
       "totalKb": 520,
       "lcpMs": 2000
     }

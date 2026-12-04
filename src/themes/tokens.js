@@ -5,7 +5,7 @@
 // states or a missing focus ring. Built-in themes may pin derived values via
 // `overrides` to preserve a signature look.
 
-import { mix, readableOn, withAlpha } from './color'
+import { ensureContrast, mix, readableOn, withAlpha } from './color'
 
 const FONT_STACKS = {
   sans: 'Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -170,8 +170,10 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
     '--c-text-strong': dark ? '#ffffff' : '#08141b',
     '--c-text-soft': dark ? mix(text, bg, 0.16) : mix(text, bg, 0.03),
     '--c-text-muted': muted,
-    '--c-text-subtle': dark ? mix(muted, bg, 0.18) : mix(muted, bg, 0.03),
-    '--c-text-faint': dark ? mix(muted, bg, 0.34) : mix(muted, bg, 0.06),
+    // De-emphasised text is still text. Repair the derived shades against the
+    // main surface instead of letting a bright theme push them under AA.
+    '--c-text-subtle': ensureContrast(dark ? mix(muted, bg, 0.18) : mix(muted, bg, 0.03), surface, 4.5),
+    '--c-text-faint': ensureContrast(dark ? mix(muted, bg, 0.34) : mix(muted, bg, 0.06), surface, 4.5),
     '--c-text-inverse': readableOn(primary),
 
     '--c-link': primary,
