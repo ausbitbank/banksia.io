@@ -121,7 +121,9 @@ test('an entitled creator sees views, posts and referrers', async ({ page }) => 
 
   await expect(page.getByRole('heading', { name: 'Creator analytics' })).toBeVisible()
   await expect(page.getByText('Page views')).toBeVisible()
-  await expect(page.getByText('42')).toBeVisible()
+  // Exact: a non-exact match can also hit the footer's relative build time
+  // ("loaded 42s ago") on a slow run.
+  await expect(page.getByText('42', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'alice/hello' })).toHaveAttribute('href', '/@alice/hello')
   await expect(page.getByText('twitter.com')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Top products' })).toBeVisible()
