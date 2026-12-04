@@ -248,6 +248,7 @@ export default {
       broadcastingIndex: null,
       reconcilingIndex: null,
       broadcastTimer: null,
+      accountRefreshTimers: new Map(),
       hiveauthStatus: null,
       hiveauthClock: Date.now(),
       hiveauthStatusTimer: null,
@@ -342,6 +343,10 @@ export default {
   beforeUnmount () {
     window.removeEventListener('banksia:open-queue', this.openQueuePopup)
     this.clearBroadcastTimer()
+    for (const handles of this.accountRefreshTimers.values()) {
+      handles.forEach(handle => clearTimeout(handle))
+    }
+    this.accountRefreshTimers.clear()
     this.stopHiveauthClock()
     this.dismissHiveauthToast()
   },
@@ -823,20 +828,39 @@ export default {
         }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
       })
     },
+    /**
+     * Refresh an account after its balance changed.
+     *
+     * Keychain and HiveAuth can acknowledge a broadcast before the operation is
+     * included in a block. Reading the account immediately then caches the
+     * pre-action balance for the cache TTL, so the wallet keeps showing the old
+     * balance until its next poll or a manual refresh. Read right away when the
+     * node is already up to date, then re-read after the next block(s).
+     */
+    refreshAccountAfterBroadcast (account) {
+      if (!account) return
+      const refresh = () => this.$hiveStore.getAccount(account, { force: true })
+      refresh()
+      const previous = this.accountRefreshTimers.get(account)
+      if (previous) previous.forEach(handle => clearTimeout(handle))
+      this.accountRefreshTimers.set(account, [4000, 12000].map(delay => setTimeout(refresh, delay)))
+    },
     refreshAfterAction (action) {
       const op = action[2]
       if (['claim_reward_balance', 'account_update', 'account_update2', 'withdraw_vesting'].includes(op[0])) {
-        this.$hiveStore.getAccount(op[1].account, { force: true })
+        this.refreshAccountAfterBroadcast(op[1].account)
       }
-      if (['transfer', 'transfer_to_savings', 'transfer_from_savings', 'transfer_to_vesting', 'cancel_transfer_from_savings'].includes(op[0])) {
-        this.$hiveStore.getAccount(op[1].from, { force: true })
+      if (['transfer', 'recurrent_transfer', 'transfer_to_savings', 'transfer_from_savings', 'transfer_to_vesting', 'cancel_transfer_from_savings'].includes(op[0])) {
+        this.refreshAccountAfterBroadcast(op[1].from)
+      }
+      if (['delegate_vesting_shares'].includes(op[0])) {
+        this.refreshAccountAfterBroadcast(op[1].delegator)
       }
       if (['convert', 'collateralized_convert', 'limit_order_cancel', 'limit_order_create'].includes(op[0])) {
-        this.$hiveStore.getAccount(op[1].owner, { force: true })
+        this.refreshAccountAfterBroadcast(op[1].owner)
       }
       if (['account_witness_vote', 'account_witness_proxy', 'witness_update'].includes(op[0])) {
-        const witnessAccount = op[1].account || op[1].owner
-        if (witnessAccount) this.$hiveStore.getAccount(witnessAccount, { force: true })
+        this.refreshAccountAfterBroadcast(op[1].account || op[1].owner)
       }
       if (op[0] === 'custom_json' && op[1]?.id === 'notify') {
         this.$hiveStore.markNotificationsReadLocally()
