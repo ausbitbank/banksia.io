@@ -3,9 +3,9 @@
     <q-card class="dictation-download" role="document" aria-labelledby="dictation-download-title">
       <q-card-section class="dictation-download__body">
         <div class="dictation-download__eyebrow">Local dictation</div>
-        <h2 id="dictation-download-title" class="dictation-download__title">Moonshine Tiny</h2>
+        <h2 id="dictation-download-title" class="dictation-download__title">{{ manifest.label }}</h2>
         <p class="dictation-download__description">
-          A small English speech model that turns your voice into text in this tab.
+          A quantised English speech model that turns your voice into text in this tab.
           Nothing is uploaded and the recording is discarded after transcription.
         </p>
 

@@ -145,6 +145,16 @@
             <span class="compose-hint">The URL is fixed after publishing.</span>
           </div>
 
+          <dictation-panel />
+
+        <grammar-fix-popover
+          :lint="grammarFix"
+          :left="grammarFixPosition.left"
+          :top="grammarFixPosition.top"
+          @apply="applyGrammarSuggestion"
+          @dismiss="closeGrammarFix"
+        />
+
           <div
             class="compose-editor-panes"
             :class="{
@@ -161,14 +171,14 @@
                 <template #end>
                   <dictation-button
                     :disabled="isHtmlMode"
-                    @before-start="captureSelection"
-                    @transcript="insertDictationTranscript"
+                    @before-start="prepareDictationInsert"
                   />
                   <grammar-check
                     :text="draft ? draft.body : ''"
                     :disabled="isHtmlMode"
                     @apply="applyGrammarFix"
                     @select="selectGrammarRange"
+                    @lints="grammarLints = $event"
                   />
                   <q-btn
                     flat
@@ -205,6 +215,28 @@
                 </template>
               </markdown-toolbar>
               <div class="compose-editor-wrap" @dragover.prevent="onEditorDragOver" @dragleave="onEditorDragLeave" @drop="onEditorDrop">
+                <div
+                  v-if="!isHtmlMode && (grammarSegments.length || dictationGhost)"
+                  ref="grammarLayer"
+                  class="compose-highlight-layer"
+                  aria-hidden="true"
+                >
+                  <div class="compose-highlight-inner">
+                    <template v-for="(segment, index) in grammarSegments" :key="index">
+                      <span
+                        v-if="segment.lint"
+                        class="compose-highlight"
+                        :class="[
+                          'compose-highlight--' + highlightKind(segment.lint),
+                          { 'is-active': grammarFix && grammarFix.start === segment.lint.start }
+                        ]"
+                        :data-lint-start="segment.lint.start"
+                      >{{ segment.text }}</span>
+                      <template v-else>{{ segment.text }}</template>
+                    </template>
+                    <span v-if="dictationGhost" class="compose-dictation-ghost">{{ dictationGhost }}</span>
+                  </div>
+                </div>
                 <textarea
                   ref="body"
                   v-model="draft.body"
@@ -212,9 +244,14 @@
                   :class="{ 'compose-textarea--drag': dragActive }"
                   rows="18"
                   :aria-label="isHtmlMode ? 'Post body in HTML' : 'Post body in Markdown'"
-                  :placeholder="isHtmlMode ? 'Write HTML. The preview renders the sanitised result.' : 'Write in Markdown. Paste or drop images to upload them.'"
+                  :placeholder="dictationGhost ? '' : (isHtmlMode ? 'Write HTML. The preview renders the sanitised result.' : 'Write in Markdown. Paste or drop images to upload them.')"
                   @keydown="onEditorKeydown"
                   @paste="onEditorPaste"
+                  @focus="editorTouched = true"
+                  @select="onEditorSelect"
+                  @click="onEditorSelect"
+                  @keyup="onEditorSelect"
+                  @scroll="syncGrammarScroll"
                 />
                 <div v-if="dragActive" class="compose-drop-hint" aria-hidden="true">
                   <q-icon name="cloud_upload" size="22px" />
@@ -2071,6 +2108,51 @@
 
 .compose-editor-wrap {
   position: relative;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--c-drawer);
+}
+
+.compose-highlight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden auto;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  pointer-events: none;
+}
+
+.compose-highlight-inner {
+  box-sizing: border-box;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid transparent;
+  border-top: 0;
+  color: transparent;
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.compose-highlight {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c-warning) 22%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--c-warning) 70%, transparent);
+}
+
+.compose-highlight--spelling {
+  background: color-mix(in srgb, var(--c-negative) 16%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--c-negative) 65%, transparent);
+}
+
+.compose-highlight.is-active {
+  background: color-mix(in srgb, var(--c-warning) 34%, transparent);
+  box-shadow: inset 0 -2px 0 var(--c-warning);
+}
+
+.compose-dictation-ghost {
+  color: color-mix(in srgb, var(--c-link) 65%, transparent);
 }
 
 .compose-drop-hint {
@@ -2101,6 +2183,8 @@
 }
 
 .compose-textarea {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   min-height: 430px;
@@ -2110,7 +2194,7 @@
   border: 1px solid var(--border-subtle);
   border-top: 0;
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  background: var(--c-drawer);
+  background: transparent;
   color: var(--c-text);
   font: inherit;
   font-size: var(--fs-base);
@@ -3698,6 +3782,10 @@ import { defineAsyncComponent } from 'vue'
 import ProductFields from 'src/components/ProductFields.vue'
 import moment from 'src/utils/time'
 import { signImageUploadChallenge } from 'src/services/imageSigning'
+import { dictationController, dictationState } from 'src/services/dictation/controller'
+import { insertDictationSegment, resolveDictationAnchor } from 'src/services/dictation/insert'
+import { grammarController } from 'src/services/grammar/controller'
+import { buildHighlightSegments, highlightKind } from 'src/services/grammar/highlight'
 import { applyMarkdownAction, byteLength, continueMarkdownList, markdownHeadings, shortcutMarkdownAction, wordCount } from 'src/utils/markdownEditor'
 import { altFromFileName, deriveDescription, extractBodyImages, imageFilesFromTransfer, markdownImage } from 'src/utils/media'
 import { detectEmbed } from 'src/services/embeds'
@@ -3893,7 +3981,9 @@ export default {
     render: defineAsyncComponent(() => import('components/render.vue')),
     MarkdownToolbar: defineAsyncComponent(() => import('components/MarkdownToolbar.vue')),
     DictationButton: defineAsyncComponent(() => import('components/dictation/DictationButton.vue')),
+    DictationPanel: defineAsyncComponent(() => import('components/dictation/DictationPanel.vue')),
     GrammarCheck: defineAsyncComponent(() => import('components/grammar/GrammarCheck.vue')),
+    GrammarFixPopover: defineAsyncComponent(() => import('components/grammar/GrammarFixPopover.vue')),
     ProductFields
   },
   data () {
@@ -3991,6 +4081,14 @@ export default {
       dismissedChecklistWarnings: [],
       dragActive: false,
       savedSelection: { start: 0, end: 0 },
+      editorTouched: false,
+      dictationInsert: null,
+      dictationState,
+      dictationUnsubscribe: null,
+      grammarLints: [],
+      grammarFix: null,
+      grammarFixPosition: { left: 0, top: 0 },
+      grammarFixSuppress: false,
       coverDialogOpen: false,
       centerImages: LocalStorage.getItem('composeCenterImages') === true,
       reviewOpen: false,
@@ -4660,6 +4758,18 @@ export default {
         (this.draft?.beneficiaries || []).length < MAX_BENEFICIARIES &&
         Number.isFinite(percent) && percent > 0 && percent <= 100 &&
         this.beneTotal + percent <= 100
+    },
+    grammarSegments () {
+      if (!this.draft || this.isHtmlMode || !this.grammarLints.length) return []
+      return buildHighlightSegments(this.draft.body, this.grammarLints)
+    },
+    dictationGhost () {
+      if (!this.draft || this.isHtmlMode) return ''
+      const text = String(dictationState.liveText || '')
+      if (!text || !dictationState.liveActive) return ''
+      if (this.dictationInsert == null || this.dictationInsert !== this.draft.body.length) return ''
+      const body = this.draft.body
+      return (body && !/\s$/.test(body) ? ' ' : '') + text
     }
   },
   watch: {
@@ -4715,6 +4825,17 @@ export default {
     },
     'draft.body' () {
       this.schedulePreview()
+      this.closeGrammarFix()
+      this.$nextTick(this.syncGrammarScroll)
+    },
+    'dictationState.status' (status) {
+      if (status === 'idle' || status === 'error') this.dictationInsert = null
+    },
+    'dictationState.startedAt' (value) {
+      if (value) this.prepareDictationInsert()
+    },
+    grammarLints () {
+      this.$nextTick(this.syncGrammarScroll)
     },
     'vaultSplit.premiumBody': {
       immediate: true,
@@ -4729,6 +4850,7 @@ export default {
       this.$hiveStore.getCommunityInfo(tag)
     },
     mode (value) {
+      this.closeGrammarFix()
       if (value !== 'write' && this.autoUpdatePreview) this.refreshPreview()
     },
     autoUpdatePreview (value) {
@@ -4754,6 +4876,7 @@ export default {
       LocalStorage.set('composeTopDownPreview', value === true)
     },
     sourceMode (value) {
+      this.closeGrammarFix()
       LocalStorage.set('composeSourceMode', value === 'html' ? 'html' : 'markdown')
     },
     centerImages (value) {
@@ -4762,6 +4885,9 @@ export default {
   },
   created () {
     this.hydrate()
+    this.dictationUnsubscribe = dictationController.subscribe(text => {
+      this.insertDictationTranscript(text)
+    })
   },
   mounted () {
     setPageMeta({
@@ -4769,6 +4895,8 @@ export default {
       description: 'Compose a Hive post with local drafts, markdown preview, media uploads, community selection, beneficiaries, a publish checklist and posting-key signing.',
       url: '/compose'
     })
+    window.addEventListener('scroll', this.closeGrammarFix, { passive: true })
+    document.addEventListener('pointerdown', this.onGrammarPointerDown)
     this.loadCommunitySubscriptions()
     this.loadUploadHistory()
     this.loadSnippets()
@@ -4788,9 +4916,14 @@ export default {
     if (this.previewTimer) clearTimeout(this.previewTimer)
     if (this.imageProbeTimer) clearTimeout(this.imageProbeTimer)
     if (this.vaultMeasureTimer) clearTimeout(this.vaultMeasureTimer)
+    if (this.dictationUnsubscribe) this.dictationUnsubscribe()
+    dictationController.dispose()
+    grammarController.dispose()
     window.removeEventListener('keydown', this.onGlobalKeydown)
     window.removeEventListener('beforeunload', this.onBeforeUnload)
     window.removeEventListener('storage', this.onStorageChange)
+    window.removeEventListener('scroll', this.closeGrammarFix)
+    document.removeEventListener('pointerdown', this.onGrammarPointerDown)
     document.removeEventListener('visibilitychange', this.onVisibilityChange)
   },
   beforeRouteLeave (to, from, next) {
@@ -5593,23 +5726,104 @@ export default {
         end: start + inserted.length
       })
     },
+    prepareDictationInsert () {
+      if (!this.draft) return
+      this.closeGrammarFix()
+      this.captureSelection()
+      this.dictationInsert = resolveDictationAnchor(
+        this.draft.body,
+        this.savedSelection?.start,
+        this.editorTouched
+      )
+    },
     insertDictationTranscript (text) {
       if (!this.draft) return
-      const clean = String(text || '').trim()
-      if (!clean) return
       if (this.mode === 'preview') this.mode = 'write'
       const body = this.draft.body
-      const selection = this.savedSelection || { start: body.length, end: body.length }
-      const start = Math.max(0, Math.min(Number(selection.start) || 0, body.length))
-      const end = Math.max(start, Math.min(Number(selection.end) || start, body.length))
-      const before = body.slice(0, start)
-      const lead = before && !/\s$/.test(before) ? ' ' : ''
-      const inserted = lead + clean
-      this.replaceBody({
-        text: before + inserted + body.slice(end),
-        start: start + inserted.length,
-        end: start + inserted.length
+      const anchor = this.dictationInsert == null
+        ? resolveDictationAnchor(body, this.savedSelection?.start, this.editorTouched)
+        : this.dictationInsert
+      const next = insertDictationSegment(body, anchor, text)
+      if (!next.inserted) return
+      this.dictationInsert = next.start
+      this.savedSelection = { start: next.start, end: next.end }
+      this.replaceBody(next, { focus: false })
+    },
+    onEditorSelect (event) {
+      const element = event?.target
+      if (!element) return
+      const start = element.selectionStart ?? 0
+      const end = element.selectionEnd ?? start
+      this.editorTouched = true
+      this.savedSelection = { start, end }
+      // A writer can move the caret between phrases; the next phrase should
+      // land where they left it.
+      if (dictationController.active) {
+        this.dictationInsert = end
+        this.closeGrammarFix()
+        return
+      }
+      if (!this.grammarFixSuppress) this.openGrammarFixForCaret(start, end)
+    },
+    openGrammarFixForCaret (start, end) {
+      if (this.isHtmlMode || start !== end || !this.grammarLints.length) {
+        this.closeGrammarFix()
+        return
+      }
+      const lint = this.grammarLints.find(entry => start >= entry.start && start <= entry.end)
+      if (!lint) {
+        this.closeGrammarFix()
+        return
+      }
+      if (this.grammarFix && this.grammarFix.start === lint.start) return
+      this.grammarFix = lint
+      this.$nextTick(() => {
+        const span = this.$refs.grammarLayer?.querySelector('[data-lint-start="' + lint.start + '"]')
+        const rect = span ? span.getBoundingClientRect() : null
+        if (!rect) {
+          this.grammarFixPosition = { left: 16, top: 90 }
+          return
+        }
+        const width = 320
+        const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8)
+        const top = rect.bottom + 8 + 190 > window.innerHeight
+          ? Math.max(8, rect.top - 198)
+          : rect.bottom + 8
+        this.grammarFixPosition = { left, top }
       })
+    },
+    closeGrammarFix () {
+      this.grammarFix = null
+    },
+    onGrammarPointerDown (event) {
+      if (!this.grammarFix) return
+      const target = event.target
+      if (target?.closest?.('.grammar-fix')) return
+      if (target === this.$refs.body) return
+      this.closeGrammarFix()
+    },
+    applyGrammarSuggestion (suggestion) {
+      if (!this.grammarFix || !suggestion) return
+      const lint = this.grammarFix
+      this.grammarFixSuppress = true
+      this.closeGrammarFix()
+      this.applyGrammarFix({
+        start: lint.start,
+        end: lint.end,
+        replacement: suggestion.replacement
+      })
+      this.$nextTick(() => { this.grammarFixSuppress = false })
+    },
+    syncGrammarScroll () {
+      const layer = this.$refs.grammarLayer
+      const element = this.$refs.body
+      if (!layer || !element) return
+      layer.scrollTop = element.scrollTop
+      layer.scrollLeft = element.scrollLeft
+      if (this.grammarFix) this.closeGrammarFix()
+    },
+    highlightKind (lint) {
+      return highlightKind(lint)
     },
     applyGrammarFix (fix) {
       if (!this.draft || !fix) return
@@ -6515,6 +6729,8 @@ export default {
       this.vaultEditPrefillKey = ''
       this.vaultEditPrefillState = ''
       this.vaultEditPrefillCode = ''
+      this.editorTouched = false
+      this.dictationInsert = null
       this.mode = 'write'
       this.previewBody = this.vaultPublicPreviewBody(this.draft.body)
       if (this.previewTimer) {
@@ -6853,13 +7069,20 @@ export default {
         this.loadingSource = false
       }
     },
-    replaceBody (next) {
+    replaceBody (next, { focus = true } = {}) {
       this.draft.body = next.text
       this.$nextTick(() => {
         const element = this.$refs.body
         if (!element) return
-        element.focus()
-        element.setSelectionRange(next.start, next.end)
+        if (focus) {
+          element.focus()
+          element.setSelectionRange(next.start, next.end)
+          return
+        }
+        // Dictation must not pull focus (and the on-screen keyboard) away
+        // from the control panel, but an already-focused editor should still
+        // show where the next phrase will land.
+        if (document.activeElement === element) element.setSelectionRange(next.start, next.end)
       })
     },
     applyAction (action) {
@@ -6875,6 +7098,11 @@ export default {
       if (action) {
         event.preventDefault()
         this.applyAction(action)
+        return
+      }
+      if (event.key === 'Escape' && this.grammarFix) {
+        event.preventDefault()
+        this.closeGrammarFix()
         return
       }
       if (event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey) {

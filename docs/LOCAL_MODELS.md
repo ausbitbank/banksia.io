@@ -2,7 +2,7 @@
 
 Banksia's composer has two optional, on-device helpers:
 
-- **Dictation** turns speech into text with Silero VAD and Moonshine Tiny.
+- **Dictation** turns speech into text with Silero VAD and Moonshine Base.
 - **Grammar** checks English spelling, grammar and punctuation with Harper.
 
 Both are opt-in. Opening the composer, rendering the toolbar or typing a draft
@@ -32,23 +32,23 @@ check first.
 ### Model and size
 
 `src/services/dictation/modelManifests.js` pins
-`onnx-community/moonshine-tiny-ONNX` at revision
-`a6da1241cd305dcd64eab1edbd615f2bb9aabb95`.
+`onnx-community/moonshine-base-ONNX` at revision
+`b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad`.
 
 | File | Bytes |
 | --- | ---: |
-| `config.json` | 921 |
+| `config.json` | 922 |
 | `generation_config.json` | 147 |
 | `preprocessor_config.json` | 128 |
 | `special_tokens_map.json` | 3 |
 | `tokenizer.json` | 3,761,754 |
 | `tokenizer_config.json` | 135,735 |
-| `onnx/encoder_model_quantized.onnx` | 7,937,661 |
-| `onnx/decoder_model_merged_quantized.onnx` | 20,243,286 |
-| **Total** | **32,079,635** |
+| `onnx/encoder_model_quantized.onnx` | 20,513,063 |
+| `onnx/decoder_model_merged_quantized.onnx` | 42,498,870 |
+| **Total** | **66,910,622** |
 
 The files live in the `transformers-cache` Cache API bucket, which is the same
-bucket Transformers.js uses. The download dialog shows 32.1 MB, the MIT licence
+bucket Transformers.js uses. The download dialog shows 66.9 MB, the MIT licence
 and the pinned source revision.
 
 The Silero VAD model (`silero_vad_v5.onnx`, 2.2 MB) and its AudioWorklet are
@@ -58,22 +58,39 @@ downloaded, but are only fetched when dictation starts.
 
 ### Flow
 
-1. The writer clicks the microphone. The controller checks the Cache API only.
+1. The writer clicks the microphone (or presses Ctrl+Shift+D). The controller
+   checks the Cache API only.
 2. If the model is missing, the download dialog opens. Download is explicit,
    cancellable, hash-verified and blocked by `navigator.connection.saveData`
    until the writer confirms.
 3. `MicVAD` loads the Silero model and worklet, opens the microphone and waits
    for speech.
-4. On speech end, the controller copies the 16 kHz `Float32Array`, pauses the
-   VAD and sends the audio to the ASR worker.
-5. The worker loads the pinned q8 graph from the browser cache and transcribes.
-   The transcript is inserted at the saved composer selection.
-6. Audio is never persisted or uploaded. A failed or cancelled session leaves
-   no transcript.
+4. While the writer is speaking, 16 kHz VAD frames are accumulated and a
+   provisional transcript is refreshed every ~1.5 s. It appears live in the
+   control panel and as ghost text at the end of the composer. Provisional text
+   is never saved or inserted.
+5. When the VAD closes an utterance, the controller keeps listening and queues
+   the clip for a final transcription. Finished phrases are cleaned (filler
+   words, spacing, capitalisation, "new line"/"new paragraph") and inserted at
+   the composer caret.
+6. Later phrases are inserted as they finish, so a long article can be dictated
+   without stopping between sentences. The panel shows the live preview, level,
+   elapsed time, word count and recent phrase, with Pause, Copy and Stop.
+7. Pause releases the microphone but keeps the session and its text; Resume
+   reopens it. Stop ends the session. Esc also stops. A 60 s guard flushes an
+   unusually long, pause-free utterance.
+8. Audio is never persisted or uploaded. A failed or cancelled session leaves
+   no transcript beyond the phrases already inserted.
 
-The microphone is only opened by a click, and the session auto-stops after
-1.2 s of silence. A 30 s guard submits a long utterance or reports that no
-speech was detected.
+### Accuracy and languages
+
+The bundled engine is Moonshine Base (English only, 61M parameters, q8 ONNX).
+It is materially more accurate than the previous Tiny build for clean speech
+and punctuation. A multilingual Whisper pack with a language selector, or a
+server-class model, is the next step for non-English dictation and very noisy
+rooms. The manifest/worker split already keeps model files and the engine
+separate, so adding a pack does not change the composer integration. On the
+first Base download the controller prunes the old Tiny files from the cache.
 
 ### Why the ASR worker uses a URL template override
 
@@ -117,12 +134,20 @@ before the writer chooses **Enable grammar check**.
    spans to UTF-16 offsets for textarea selection.
 5. Lints inside fenced/inline code, `@mentions`, `#tags`, URLs, `hive-123`
    identifiers and domains are skipped.
-6. The menu lists the issue and up to three suggestions. **Apply** replaces the
-   exact span; clicking the issue selects it in the textarea. **Turn off**
-   disposes the worker and removes the saved preference.
+6. While grammar check is enabled, every lint is also drawn behind the composer
+   text as an inline highlight (spelling in red, other issues in amber), even
+   when the menu is closed. Clicking or moving the caret into a highlighted word
+   opens a small fix card anchored to that word, with the same suggestions and an
+   Ignore action. The overlay mirrors the textarea's typography and scrolls with
+   it; the composer text itself is never duplicated into an editor.
+7. The menu lists the issue and up to three suggestions. **Apply** replaces the
+   exact span; clicking the issue selects it in the textarea. The menu opens and
+   closes from the spellcheck button (its parent click handler is disabled so it
+   cannot fight the explicit toggle). **Turn off** disposes the worker and
+   removes the saved preference.
 
-The worker is disposed when the composer unmounts, so the 20 MB WASM instance is
-not kept alive across the app.
+The worker is disposed when the composer page unmounts, so the 20 MB WASM
+instance survives write/preview switches but is not kept alive across the app.
 
 ### Hive vocabulary
 
@@ -210,10 +235,10 @@ That smoke verifies the real Silero VAD, Moonshine graph and insertion path.
 
 ## Known limits
 
-- Dictation is English-only in this pass. Whisper Tiny or a multilingual
-  Moonshine model is the next step.
+- Dictation is English-only in this pass. A multilingual Whisper pack is the
+  next step.
 - Harper is English-only and may still flag usernames or unusual proper nouns.
-- A 32 MB download is large for mobile. The dialog shows the exact size and the
+- A 66.9 MB download is large for mobile. The dialog shows the exact size and the
   `saveData` guard requires confirmation.
 - ASR inference cannot be aborted mid-flight; navigating away stops the session
   and the result is ignored.

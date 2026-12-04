@@ -12,7 +12,7 @@
       @click="toggle"
     >
       <q-badge
-        v-if="enabled && open && lints.length"
+        v-if="enabled && lints.length"
         floating
         rounded
         color="warning"
@@ -26,6 +26,7 @@
       self="top right"
       :offset="[0, 6]"
       class="grammar-menu"
+      no-parent-event
     >
       <div class="grammar-panel" role="region" aria-label="Grammar check">
         <div class="grammar-panel__head">
@@ -111,7 +112,7 @@ export default {
     text: { type: String, default: '' },
     disabled: { type: Boolean, default: false }
   },
-  emits: ['apply', 'select'],
+  emits: ['apply', 'select', 'lints'],
   data () {
     return {
       enabled: false,
@@ -126,14 +127,22 @@ export default {
   },
   watch: {
     text () {
-      if (!this.open || !this.enabled) return
+      if (!this.enabled || this.disabled) return
       // Do not leave a suggestion clickable against text that has since moved.
       this.lints = []
+      this.$emit('lints', [])
       this.status = 'loading'
       this.scheduleCheck()
     },
     disabled (value) {
-      if (value) this.open = false
+      this.open = false
+      if (value) {
+        this.lints = []
+        this.$emit('lints', [])
+        this.status = 'idle'
+      } else if (this.enabled) {
+        this.scheduleCheck()
+      }
     }
   },
   created () {
@@ -143,9 +152,15 @@ export default {
       this.enabled = false
     }
   },
+  mounted () {
+    // Coming back from preview remounts the toolbar; refresh the inline
+    // highlights without waiting for the next keystroke.
+    if (this.enabled && !this.disabled) this.runCheck()
+  },
   beforeUnmount () {
     if (this.timer) clearTimeout(this.timer)
-    grammarController.dispose()
+    this.seq += 1
+    this.$emit('lints', [])
   },
   methods: {
     toggle () {
@@ -155,7 +170,7 @@ export default {
         return
       }
       this.open = !this.open
-      if (this.open) this.runCheck()
+      if (this.open && this.status === 'idle') this.runCheck()
     },
     enable () {
       this.enabled = true
@@ -167,7 +182,13 @@ export default {
     disable () {
       this.enabled = false
       this.open = false
+      this.seq += 1
+      if (this.timer) {
+        clearTimeout(this.timer)
+        this.timer = null
+      }
       this.lints = []
+      this.$emit('lints', [])
       this.status = 'idle'
       this.error = ''
       try { localStorage.removeItem(STORAGE_KEY) } catch {}
@@ -185,6 +206,7 @@ export default {
       const text = String(this.text || '')
       if (!text.trim()) {
         this.lints = []
+        this.$emit('lints', [])
         this.status = 'ready'
         this.error = ''
         return
@@ -196,9 +218,12 @@ export default {
         const lints = await grammarController.check(text)
         if (seq !== this.seq) return
         this.lints = Array.isArray(lints) ? lints : []
+        this.$emit('lints', this.lints)
         this.status = 'ready'
       } catch (error) {
         if (seq !== this.seq) return
+        this.lints = []
+        this.$emit('lints', [])
         this.status = 'error'
         this.error = error?.message || 'Grammar check could not start.'
       }
@@ -211,6 +236,7 @@ export default {
         replacement: suggestion.replacement
       })
       this.lints = this.lints.filter(entry => entry !== lint)
+      this.$emit('lints', this.lints)
     },
     select (lint) {
       if (!lint) return
