@@ -9,7 +9,7 @@ const root = dirname(fileURLToPath(import.meta.url))
 const src = (...parts) => resolve(root, 'src', ...parts)
 
 export default defineConfig(() => ({
-  boot: ['i18n', 'theme', 'hivejs', 'hiveStore', 'imageProxy', 'smartlock', 'pwa', 'chunkRecovery', 'safetyFloor', 'prefetch', 'routeFocus'],
+  boot: ['i18n', 'theme', 'hivejs', 'hiveStore', 'imageProxy', 'smartlock', 'pwa', 'ttsCleanup', 'chunkRecovery', 'safetyFloor', 'prefetch', 'routeFocus'],
 
   // The Material Icons font is self-hosted and subset to the icons the app
   // uses; see scripts/subset-icons.mjs and src/css/material-icons.scss.

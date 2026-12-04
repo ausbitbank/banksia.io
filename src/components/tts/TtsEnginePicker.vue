@@ -174,11 +174,12 @@ export default {
       return Boolean(this.installedStatus(provider)?.installed)
     },
     engineMeta (provider) {
-      if (provider.kind === 'system') return '0 MB'
+      if (provider.kind === 'system') return '0 MB · ' + (provider.languageLabel || 'System voices')
       const status = this.installedStatus(provider)
       const qualityId = provider.id === ttsState.providerId ? ttsState.quality : provider.qualities[0].id
       const quality = ttsQuality(provider.id, qualityId)
-      return formatBytes(status?.installed ? status.bytes : quality.downloadBytes)
+      const language = provider.languageLabel || (provider.languages || []).join(', ')
+      return formatBytes(status?.installed ? status.bytes : quality.downloadBytes) + (language ? ' · ' + language : '')
     },
     engineState (provider) {
       if (provider.kind === 'system') {

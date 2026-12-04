@@ -475,7 +475,12 @@ principles that constrain it. Delivered work and its verification records live i
   the menu closes, `Escape` stops playback, and manual scrolling pauses
   auto-scroll. Local timing remains approximate rather than forced-aligned. See
   [`docs/workstreams/W188-local-tts-follow-along.md`](workstreams/W188-local-tts-follow-along.md).
-- The next free workstream number is **W189**. **W90** remains the separate
+- W189 retires Kokoro. The picker now offers System, Pocket (English only for
+  now) and Supertonic (31 languages, slower). A startup cleanup sweeps
+  Kokoro-named cache entries without touching Supertonic's shared
+  `transformers-cache`, and repairs a stored Kokoro provider preference. See
+  [`docs/workstreams/W189-retire-kokoro.md`](workstreams/W189-retire-kokoro.md).
+- The next free workstream number is **W190**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

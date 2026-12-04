@@ -5,6 +5,9 @@ Status: implemented and verified locally
 Scope: the local TTS engines, the audio player, and the post reader's playback
 controls.
 
+> Kokoro was retired in [W189](W189-retire-kokoro.md). References to it below are
+> historical.
+
 ## Why
 
 W187 only tracked the system Web Speech voice. The reader reported that the
