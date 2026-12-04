@@ -480,11 +480,11 @@ principles that constrain it. Delivered work and its verification records live i
   Kokoro-named cache entries without touching Supertonic's shared
   `transformers-cache`, and repairs a stored Kokoro provider preference. See
   [`docs/workstreams/W189-retire-kokoro.md`](workstreams/W189-retire-kokoro.md).
-- W190 removes the low-quality 2-step Supertonic “Fast” profile. Supertonic now
-  tries WebGPU automatically with a WASM fallback, reports the active backend,
-  and has a thread-aware WASM configuration that activates when the document is
-  cross-origin isolated. The site is not isolated today; enabling COEP needs a
-  dedicated embed audit. See
+- W190 removes the low-quality 2-step Supertonic “Fast” profile. Supertonic has
+  an experimental, off-by-default WebGPU toggle with a 30-second CPU-retry
+  timeout, reports the active backend, and has a thread-aware WASM configuration
+  that activates when the document is cross-origin isolated. The site is not
+  isolated today; enabling COEP needs a dedicated embed audit. See
   [`docs/workstreams/W190-supertonic-acceleration.md`](workstreams/W190-supertonic-acceleration.md).
 - The next free workstream number is **W191**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in

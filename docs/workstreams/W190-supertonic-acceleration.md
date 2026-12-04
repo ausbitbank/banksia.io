@@ -16,14 +16,14 @@ threads (only available in a cross-origin isolated document).
 
 - Removed the Supertonic `fast` (2-step) quality. Balanced remains the default
   (5 steps), with Best (8 steps) as the quality option.
-- Supertonic now tries **WebGPU first** when `navigator.gpu` exposes an adapter:
-  - Status messages report “Checking WebGPU acceleration…” and then either the
-    WebGPU load or the CPU fallback.
-  - If WebGPU cannot create the sessions, the worker records
-    `banksia.tts.supertonic.webgpuFailed` in sessionStorage and falls back to
-    WASM. Subsequent loads in the same tab skip the failed GPU attempt.
+- Supertonic has an explicit **WebGPU acceleration (experimental)** toggle:
+  - It is off by default. Auto-selecting WebGPU was reverted after an fp32
+    Chromium GPU report where the 399 MB graph could hang before fallback.
+  - When enabled, the worker tries WebGPU first and reports the backend.
+  - A 30-second provider timeout terminates the worker and retries on CPU; a
+    failed GPU attempt is remembered per tab.
   - The `ready` message reports `backend` and `threads`; the engine picker shows
-    `✓ ready · WebGPU` or, when isolated, `✓ ready · CPU ×N`.
+    `✓ ready · WebGPU` or `✓ ready · CPU`/`CPU ×N`.
 - WASM acceleration is thread-aware:
   - `wasmThreadCount()` returns 1 without `crossOriginIsolated`, otherwise it
     uses up to four hardware threads.
@@ -39,6 +39,7 @@ threads (only available in a cross-origin isolated document).
 - `src/services/tts/providers/supertonic.js`
 - `src/services/tts/workers/supertonic.worker.js`
 - `src/services/tts/controller.js`
+- `src/services/readerPrefs.js`
 - `src/components/tts/TtsEnginePicker.vue`
 - `src/utils/ttsAcceleration.js` (new)
 - `tests/unit/tts-acceleration.spec.js` (new)
@@ -53,11 +54,12 @@ threads (only available in a cross-origin isolated document).
 - `bun run test:e2e -- tts.spec.js` — 13 passed.
 - Real Supertonic 3 smoke: the picker showed only Balanced/Best (no Fast), the
   399 MB model downloaded and warmed, the engine row reported `✓ ready · CPU`,
-  playback started, and the word mark advanced through the article. Headless
-  Chromium exposes `navigator.gpu` but returns no adapter, so the WebGPU branch
-  fell back to WASM as intended.
-- The WebGPU path itself has not been run on real GPU hardware in this
-  environment.
+  playback started, and the word mark advanced through the article. A Chromium
+  run with a WebGPU adapter (`--enable-unsafe-webgpu`, SwiftShader) failed the
+  GPU load, set the failure flag, and completed on CPU.
+- A later reader report on a real Chromium GPU showed the fp32 WebGPU load could
+  hang. WebGPU is therefore opt-in and guarded by a 30-second timeout plus a
+  worker restart on CPU.
 
 ## Remaining
 
