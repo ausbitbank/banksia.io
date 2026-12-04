@@ -9,6 +9,9 @@
 import { reactive } from 'vue'
 
 export const BUILD_VERSION_URL = '/version.json'
+export const CHANGELOG_URL = '/changelog.json'
+export const CHANGELOG_ENTRY_LIMIT = 18
+export const CHANGELOG_KIND_ORDER = Object.freeze(['new', 'fixed', 'faster'])
 export const BUILD_CHECK_INTERVAL_MS = 5 * 60 * 1000
 export const DEV_BUILD_COMMIT = 'dev'
 
@@ -40,7 +43,19 @@ export const buildInfo = reactive({
   error: ''
 })
 
+// Recent user-facing changes written by scripts/changelog.mjs at build time.
+// Kept separate from buildInfo so a changelog failure never hides the build
+// status, and so About is the only surface that pays for the second request.
+export const changelog = reactive({
+  status: 'idle',
+  entries: [],
+  generatedAt: 0,
+  commit: '',
+  error: ''
+})
+
 let inflight = null
+let changelogInflight = null
 
 /** The stamped id is `<ISO stamp>-<short sha>`; only the sha is comparable. */
 export function parseBuildCommit (id) {
@@ -59,6 +74,68 @@ export function buildStatusFor ({ running = '', deployed = '' } = {}) {
 export function shouldRefreshBuildInfo (now = Date.now(), checkedAt = 0, interval = BUILD_CHECK_INTERVAL_MS) {
   if (!checkedAt) return true
   return now - checkedAt > interval
+}
+
+function normalizeChangelogEntry (entry) {
+  if (!entry || typeof entry !== 'object') return null
+
+  const kind = CHANGELOG_KIND_ORDER.includes(entry.kind) ? entry.kind : ''
+  const summary = typeof entry.summary === 'string' ? entry.summary.trim() : ''
+  if (!kind || !summary) return null
+
+  return {
+    kind,
+    summary,
+    area: typeof entry.area === 'string' ? entry.area.trim() : '',
+    hash: typeof entry.hash === 'string' ? entry.hash.trim() : '',
+    date: Date.parse(entry.date) || 0
+  }
+}
+
+/** Validate and trim the generated changelog before it reaches the page. */
+export function normalizeChangelog (entries = []) {
+  if (!Array.isArray(entries)) return []
+  return entries
+    .map(normalizeChangelogEntry)
+    .filter(Boolean)
+    .slice(0, CHANGELOG_ENTRY_LIMIT)
+}
+
+export async function loadChangelog ({ force = false } = {}) {
+  if (changelogInflight) return changelogInflight
+  if (!force && changelog.status === 'ready') return changelog
+
+  changelogInflight = (async () => {
+    if (!changelog.entries.length) changelog.status = 'loading'
+    changelog.error = ''
+
+    try {
+      const response = await fetch(CHANGELOG_URL, { cache: 'no-store' })
+      if (!response.ok) throw new Error('HTTP ' + response.status)
+      const data = await response.json()
+      if (!data || !Array.isArray(data.entries)) throw new Error('Invalid changelog metadata')
+
+      changelog.entries = normalizeChangelog(data.entries)
+      changelog.generatedAt = Date.parse(data.generatedAt) || 0
+      changelog.commit = typeof data.commit === 'string' ? data.commit : ''
+      changelog.status = 'ready'
+    } catch (error) {
+      changelog.error = error?.message || 'Unavailable'
+      // Keep the last known list on a transient failure; a dev server without
+      // the generated file falls back to the GitHub history link instead.
+      if (!changelog.entries.length) changelog.status = 'error'
+    } finally {
+      changelogInflight = null
+    }
+
+    return changelog
+  })()
+
+  return changelogInflight
+}
+
+export function ensureChangelog () {
+  return loadChangelog()
 }
 
 export async function loadDeployedBuild ({ force = false } = {}) {
@@ -112,7 +189,10 @@ export function ensureBuildInfo () {
 
 /** Manual refresh from the About page; also ask the browser to check the worker. */
 export async function checkForUpdates () {
-  const result = await loadDeployedBuild({ force: true })
+  const [result] = await Promise.all([
+    loadDeployedBuild({ force: true }),
+    loadChangelog({ force: true })
+  ])
 
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     try {

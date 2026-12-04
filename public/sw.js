@@ -100,8 +100,8 @@ self.addEventListener('fetch', event => {
 
   // Build metadata must always come from the network: the update notice and the
   // About build panel compare it with the running commit, so a cached copy
-  // would hide a deploy.
-  if (url.pathname === '/version.json') return
+  // would hide a deploy. The same applies to the generated changelog.
+  if (url.pathname === '/version.json' || url.pathname === '/changelog.json') return
 
   event.respondWith((async () => {
     const cached = await cachedResponse(request)

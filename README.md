@@ -514,6 +514,11 @@ notice fire for normal deploys rather than only when `sw.js` is edited. The
 notice is non-modal, appears once per waiting worker, and applies the update
 automatically when the tab is backgrounded.
 
+`scripts/changelog.mjs` writes `/changelog.json` with the newest `feat`, `fix`
+and `perf` commits (docs, tests, chores, refactors and infrastructure-only areas
+are filtered out). `/about#build` renders those entries as a condensed recent
+changelog, with links to the commit and the full GitHub history.
+
 The running commit is baked into the bundle at build time, and `/about#build`
 plus the footer build stamp compare it with `/version.json` to show whether the
 tab is current, when it loaded, and when the origin last deployed. The footer
