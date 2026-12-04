@@ -28,6 +28,10 @@ Quality presets are curated:
 
 - **Pocket** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M flow model; Best uses the 100M int8 export from the Pocket TTS browser demo.
   Best is the option that matches the public Pocket TTS demo's voice quality; it is a larger download. The 7M/1.9M community exports were not verified for the browser runtime, so they are not shipped.
+  Best is slower than real-time on single-thread WASM, so the worker buffers the
+  whole clip before playback. That removes mid-utterance stutter but makes the
+  first audio start later (about 1.4x the clip duration on the measured CPU).
+  Fast/Balanced stream with a 0.5 s jitter buffer.
 - **Kokoro** — Balanced uses the q8 ONNX graph. fp32 is not exposed: it is much
   larger and has not passed browser memory testing. q4/uint8 are not exposed;
   their files are larger than q8 in the official export.

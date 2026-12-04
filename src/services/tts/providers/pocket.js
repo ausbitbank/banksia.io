@@ -13,6 +13,7 @@ export class PocketProvider {
     this.quality = quality
     this.sampleRate = 24_000
     this.appliesRate = false
+    this.bufferAll = manifest.format === 'pocket-v1'
     this._worker = null
     this._ready = null
     this._speakResolve = null

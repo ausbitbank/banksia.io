@@ -509,8 +509,11 @@ export class TtsController {
       this._player = this.playerFactory({
         sampleRate: provider.sampleRate || 24_000,
         rate: provider.appliesRate ? 1 : this.state.rate,
+        bufferAll: Boolean(provider.bufferAll),
+        minLead: provider.bufferAll ? 0 : 0.5,
         onStart: markStart
       })
+      if (provider.bufferAll) this.state.progressText = 'Preparing audio before playback…'
       await provider.speak({
         text,
         voice: this.state.voice,

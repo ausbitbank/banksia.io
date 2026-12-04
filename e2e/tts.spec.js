@@ -103,6 +103,7 @@ test('selecting a local engine shows the download confirmation', async ({ page }
   await page.setViewportSize({ width: 1440, height: 1000 })
   await openReader(page)
   await page.locator('.tts-engine__select').filter({ hasText: 'Pocket TTS 18M' }).click()
+  await page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 18M' }).getByRole('button', { name: 'Download Pocket TTS 18M' }).click()
 
   const dialog = page.locator('.tts-download')
   await expect(dialog).toBeVisible()
@@ -121,6 +122,7 @@ test('cancelling a download leaves no ready model behind', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await openReader(page)
   await page.locator('.tts-engine__select').filter({ hasText: 'Pocket TTS 18M' }).click()
+  await page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 18M' }).getByRole('button', { name: 'Download Pocket TTS 18M' }).click()
   const dialog = page.locator('.tts-download')
   await dialog.getByRole('button', { name: /Download 108 MB/ }).click()
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
@@ -182,6 +184,7 @@ test('the post reader and download dialog are axe clean at desktop and phone wid
     await expect(page.locator('.reader-menu')).toBeVisible()
     expect(await runAxe(page, { context: '.reader-menu' })).toEqual([])
     await page.locator('.tts-engine__select').filter({ hasText: 'Pocket TTS 18M' }).click()
+    await page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 18M' }).getByRole('button', { name: 'Download Pocket TTS 18M' }).click()
     await expect(page.locator('.tts-download')).toBeVisible()
     expect(await runAxe(page, { context: '.tts-download' })).toEqual([])
     await page.keyboard.press('Escape')

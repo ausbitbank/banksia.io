@@ -192,16 +192,15 @@ export default {
     async selectProvider (provider) {
       if (provider.id === ttsState.providerId) return
       await ttsController.setProvider(provider.id)
-      if (provider.kind === 'local' && !this.isInstalled(provider)) {
+      // Only a single-quality engine can open the confirmation directly.
+      // Pocket/Supertonic have several presets; the reader should pick one
+      // before the download dialog covers the quality controls.
+      if (provider.kind === 'local' && !this.isInstalled(provider) && provider.qualities.length === 1) {
         this.openDownload(provider.id)
       }
     },
     async setQuality (quality) {
       await ttsController.setQuality(quality)
-      const provider = this.currentProvider
-      if (provider.kind === 'local' && !this.isInstalled(provider)) {
-        this.openDownload(provider.id)
-      }
     },
     openDownload (providerId) {
       this.downloadProviderId = providerId
