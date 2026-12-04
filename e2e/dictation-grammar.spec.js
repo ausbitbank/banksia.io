@@ -60,11 +60,11 @@ test('dictation explains the download and leaves no cache when dismissed', async
 
   const dialog = page.locator('.dictation-download')
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Moonshine Tiny')
-  await expect(dialog).toContainText('32.1 MB')
+  await expect(dialog).toContainText('Moonshine Base')
+  await expect(dialog).toContainText('66.9 MB')
   await expect(dialog).toContainText('MIT')
   await expect(dialog).toContainText('Runs locally; your audio and transcript never leave this device.')
-  await expect(dialog).toContainText('onnx-community/moonshine-tiny-ONNX@a6da124')
+  await expect(dialog).toContainText('onnx-community/moonshine-base-ONNX@b1e9b6a')
   expect(await runAxe(page, { context: '.dictation-download' })).toEqual([])
 
   await page.keyboard.press('Escape')
@@ -94,6 +94,9 @@ test('grammar check asks once, then lints and applies a suggestion locally', asy
 
   const body = page.getByLabel('Post body in Markdown')
   await body.fill('This is an test.')
+  // The menu can still be open after a programmatic fill; close it before
+  // exercising the button as a reopen trigger.
+  await page.keyboard.press('Escape')
   await page.locator('.grammar-check button').first().click()
   await expect(page.locator('.grammar-panel__item').first()).toBeVisible({ timeout: 90000 })
   await expect(page.locator('.grammar-panel')).toContainText('Incorrect indefinite article.')
