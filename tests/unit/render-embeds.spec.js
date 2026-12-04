@@ -59,6 +59,7 @@ describe('blocked phishing links', () => {
     expect(anchor).toBeTruthy()
     expect(anchor.getAttribute('data-blocked-link')).toBe('claim-hive.blog')
     expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.getAttribute('role')).toBe('note')
     expect(anchor.className).toContain('markdown-blocked-link')
   })
 
@@ -92,6 +93,20 @@ describe('blocked phishing links', () => {
     const anchor = wrapper.element.querySelector('a')
     expect(anchor.getAttribute('href')).toBe('https://example.com/verify')
     expect(anchor.hasAttribute('data-blocked-link')).toBe(false)
+  })
+
+  it('does not name an image-only anchor whose href was stripped', async () => {
+    const wrapper = mount(render, {
+      props: { input: '<p><a><img src="https://images.example/a.png"></a></p>' },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.element.querySelector('img')).toBeTruthy())
+    const anchor = wrapper.element.querySelector('a')
+    expect(anchor).toBeTruthy()
+    expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.hasAttribute('aria-label')).toBe(false)
+    expect(anchor.querySelector('img').getAttribute('alt')).toBe('')
   })
 
   it('keeps render-helper video classes on an unblocked video link', async () => {

@@ -261,6 +261,9 @@ function installPurifyHooks () {
         node.removeAttribute('rel')
         node.setAttribute('data-blocked-link', blockedHost)
         node.setAttribute('title', 'Blocked phishing link: ' + blockedHost)
+        // The destination is gone, so the anchor is no longer a link. A note
+        // role keeps the warning name while allowing aria-label on the node.
+        node.setAttribute('role', 'note')
         const text = (node.textContent || '').trim()
         node.setAttribute('aria-label', (text ? text + ' — ' : '') + 'Blocked phishing link: ' + blockedHost)
       }
@@ -288,20 +291,25 @@ function installPurifyHooks () {
       if (!isVideo && !blockedHost && !node.textContent.trim()) {
         const image = node.querySelector('img')
         const alt = (image?.getAttribute('alt') || '').trim()
-        if (alt) {
-          node.setAttribute('aria-label', alt)
-        } else {
-          const href = node.getAttribute('href') || ''
-          let label = 'Open link'
-          try {
-            const url = new URL(href, window.location.origin)
-            label = 'Open ' + url.hostname + (url.pathname === '/' ? '' : url.pathname)
-          } catch {
-            // Keep the generic label when the URL cannot be parsed.
+        const href = node.getAttribute('href') || ''
+        // An anchor without an href has the generic role, where aria-label is
+        // prohibited. Only link anchors take a name; otherwise keep the image
+        // alt so the picture still has an accessible name.
+        if (href) {
+          if (alt) {
+            node.setAttribute('aria-label', alt)
+          } else {
+            let label = 'Open link'
+            try {
+              const url = new URL(href, window.location.origin)
+              label = 'Open ' + url.hostname + (url.pathname === '/' ? '' : url.pathname)
+            } catch {
+              // Keep the generic label when the URL cannot be parsed.
+            }
+            node.setAttribute('aria-label', label)
           }
-          node.setAttribute('aria-label', label)
+          if (image) image.setAttribute('alt', '')
         }
-        if (image) image.setAttribute('alt', '')
       }
     }
   })
