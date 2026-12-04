@@ -145,6 +145,25 @@ async function mockChain (page, {
         })
       }
 
+      if (payload.method === 'condenser_api.get_dynamic_global_properties') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+              head_block_number: 100000000,
+              last_irreversible_block_num: 99999999,
+              time: '2026-01-01T00:00:00',
+              current_witness: 'alice',
+              total_vesting_fund_hive: '150000000.000 HIVE',
+              total_vesting_shares: '400000000000.000000 VESTS'
+            }
+          })
+        })
+      }
+
       if (payload.method === 'condenser_api.get_reward_fund' && voteHistory) {
         return route.fulfill({
           status: 200,
@@ -636,7 +655,7 @@ test('downvotes tab shows voter evidence and local voter exclusion', async ({ pa
     author: 'ausbitbank',
     permlink,
     created: '2026-11-27T00:00:00',
-    cashout_time: '2026-12-04T00:00:00',
+    cashout_time: new Date(Date.now() + 7 * 86400000).toISOString(),
     pending_payout_value: '10.000 HBD',
     total_payout_value: '0.000 HBD',
     curator_payout_value: '0.000 HBD',
@@ -784,7 +803,7 @@ test('upvotes tab shows received and given upvote analytics', async ({ page }) =
     url: '/hive-1/@ausbitbank/' + permlink,
     children: 0,
     created: '2026-11-27T00:00:00',
-    cashout_time: '2026-12-04T00:00:00',
+    cashout_time: new Date(Date.now() + 7 * 86400000).toISOString(),
     pending_payout_value: '10.000 HBD',
     total_payout_value: '0.000 HBD',
     curator_payout_value: '0.000 HBD',

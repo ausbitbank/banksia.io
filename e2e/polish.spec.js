@@ -126,7 +126,7 @@ test('search page stays single-column and overflow-free on mobile', async ({ pag
   expect(desktop.topDelta).toBeLessThanOrEqual(2)
 })
 
-test('post sidebar stacks between the article and comments on mobile and aligns on desktop', async ({ page }) => {
+test('post sidebar stacks after the discussion on mobile and aligns on desktop', async ({ page }) => {
   await page.route('**/hivesense-api/posts/*/*/similar*', route => {
     const posts = Array.from({ length: 6 }, (_, index) => ({
       author: 'semantic-author-' + index,
@@ -173,7 +173,7 @@ test('post sidebar stacks between the article and comments on mobile and aligns 
   expect(mobile.children.filter(name => name !== 'post-similar'))
     .toEqual(['post-article', 'post-sidebar', 'comments'])
   expect(mobile.sidebarTop).toBeGreaterThan(mobile.articleTop)
-  expect(mobile.commentsTop).toBeGreaterThan(mobile.sidebarTop)
+  expect(mobile.commentsTop).toBeLessThan(mobile.sidebarTop)
   if (mobile.children.includes('post-similar')) {
     expect(mobile.children.at(-1)).toBe('post-similar')
     expect(mobile.similarTop).toBeGreaterThan(mobile.commentsTop)
