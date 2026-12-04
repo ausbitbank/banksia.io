@@ -96,6 +96,7 @@
         :stats="stats"
         :book="book"
         :account="account"
+        :account-name="accountName"
         :open-orders="openOrders"
         :trades="trades"
         :logged-in="loggedIn"

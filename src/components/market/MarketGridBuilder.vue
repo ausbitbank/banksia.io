@@ -88,6 +88,39 @@
       </p>
     </div>
 
+    <div class="grid-builder__paper">
+      <div class="grid-builder__paper-head">
+        <strong>Paper trading</strong>
+        <button v-if="paper" type="button" @click="resetPaper">Reset</button>
+      </div>
+      <div v-if="!paper" class="grid-builder__paper-start">
+        <label class="ticket__compact">
+          <span>Paper HBD</span>
+          <input v-model="paperHbd" type="text" inputmode="decimal">
+        </label>
+        <label class="ticket__compact">
+          <span>Paper HIVE</span>
+          <input v-model="paperHive" type="text" inputmode="decimal">
+        </label>
+        <q-btn no-caps outline color="primary" label="Start paper" :disable="!plan" @click="startPaper" />
+      </div>
+      <div v-else class="grid-builder__paper-stats">
+        <div><span>Equity</span><strong>{{ formatAmount(paperMetrics.equity) }} HBD</strong></div>
+        <div>
+          <span>PnL</span>
+          <strong :class="paperMetrics.pnl >= 0 ? 'is-good' : 'is-bad'">
+            {{ paperMetrics.pnl >= 0 ? '+' : '' }}{{ formatAmount(paperMetrics.pnl) }} HBD
+            <template v-if="paperMetrics.pnlPercent !== null">({{ paperMetrics.pnlPercent.toFixed(2) }}%)</template>
+          </strong>
+        </div>
+        <div><span>Cash</span><strong>{{ formatAmount(paperMetrics.cashHbd) }} HBD</strong></div>
+        <div><span>Inventory</span><strong>{{ formatAmount(paperMetrics.inventoryHive) }} HIVE</strong></div>
+        <div><span>Fills</span><strong>{{ paperMetrics.fills }} · {{ paperMetrics.buys }} buy / {{ paperMetrics.sells }} sell</strong></div>
+      </div>
+      <p v-if="paperError" class="grid-builder__error">{{ paperError }}</p>
+      <p class="grid-builder__paper-note">Forward paper session · one fill per rung · no signing or chain calls.</p>
+    </div>
+
     <market-expiry-picker v-model="expirySeconds" />
 
     <label v-if="replaceableOrders.length" class="grid-builder__replace">
@@ -111,6 +144,20 @@
       :label="orders.length ? 'Review ' + orders.length + ' grid orders' : 'Set a valid range'"
       @click="submit"
     />
+
+    <div class="grid-builder__loop">
+      <div class="grid-builder__loop-head">
+        <strong>Re-quote loop</strong>
+        <button type="button" :disabled="!plan" @click="armed ? disarmLoop() : armLoop()">
+          {{ armed ? 'Disarm' : 'Arm loop' }}
+        </button>
+      </div>
+      <p class="grid-builder__loop-status">{{ loopStatus }}</p>
+      <ul v-if="loopLog.length" class="grid-builder__loop-log">
+        <li v-for="(entry, index) in loopLog" :key="entry.time + '-' + index">{{ formatLogTime(entry.time) }} · {{ entry.text }}</li>
+      </ul>
+      <p class="grid-builder__loop-note">Re-quotes queue for active-key review. The loop never signs by itself.</p>
+    </div>
   </div>
 </template>
 
@@ -120,6 +167,9 @@ import {
   formatPrice,
   gridPlan,
   orderPlan,
+  paperGridMetrics,
+  paperGridStart,
+  paperGridStep,
   parseAssetAmount,
   roundAmount,
   sanitizeDecimal,
@@ -134,6 +184,7 @@ export default {
     stats: { type: Object, default: () => ({}) },
     book: { type: Object, default: () => ({ asks: [], bids: [] }) },
     account: { type: Object, default: null },
+    accountName: { type: String, default: '' },
     openOrders: { type: Array, default: () => [] },
     trades: { type: Array, default: () => [] },
     loggedIn: { type: Boolean, default: false }
@@ -152,7 +203,20 @@ export default {
       sidesTouched: false,
       skewPercent: '0',
       expirySeconds: 3600,
-      replaceOpen: false
+      replaceOpen: false,
+      paper: null,
+      paperHbd: '',
+      paperHive: '',
+      paperError: '',
+      armed: false,
+      loopPlan: null,
+      loopSeeded: false,
+      loopPaused: '',
+      seenOpen: {},
+      pendingRequeues: {},
+      requoted: 0,
+      requoteTimes: [],
+      loopLog: []
     }
   },
   computed: {
@@ -250,6 +314,22 @@ export default {
       return this.tradesForSimulation.length
         ? this.tradesForSimulation.length + ' trades in the last 24h'
         : 'not enough recent trades'
+    },
+    paperMetrics () {
+      return this.paper ? paperGridMetrics(this.paper, this.mid) : null
+    },
+    paperKey () {
+      return 'hive.market.paperGrid.v1:' + (this.accountName || 'guest')
+    },
+    loopKey () {
+      return 'hive.market.gridLoop.v1:' + (this.accountName || 'guest')
+    },
+    loopStatus () {
+      if (this.loopPaused) return this.loopPaused
+      if (!this.armed) return 'Disarmed.'
+      if (!this.loopPlan) return 'Arm to track the current grid.'
+      if (!this.loopSeeded) return 'Armed. Waiting for the grid orders to appear on the book.'
+      return 'Armed. Watching ' + this.loopPlan.levels.length + ' rungs · re-quoted ' + this.requoted + '.'
     }
   },
   watch: {
@@ -276,6 +356,24 @@ export default {
     },
     trades () {
       if (!this.rangeTouched) this.resetRange()
+      this.stepPaper()
+    },
+    openOrders: {
+      deep: true,
+      handler () { this.handleOpenOrders() }
+    },
+    accountName () {
+      this.paper = null
+      this.armed = false
+      this.loopPlan = null
+      this.loopSeeded = false
+      this.loopPaused = ''
+      this.seenOpen = {}
+      this.pendingRequeues = {}
+      this.requoted = 0
+      this.loopLog = []
+      this.loadPaper()
+      this.loadLoop()
     },
     sides () {
       if (!this.rangeTouched) this.resetRange()
@@ -286,10 +384,219 @@ export default {
     this.autoSides()
     this.resetRange()
     this.applyDefaultSize()
+    this.paperHbd = String(this.balanceHbd || 1000)
+    this.paperHive = String(this.balanceHive || 1000)
+    this.loadPaper()
+    this.loadLoop()
+    if (this.armed) this.$nextTick(() => this.handleOpenOrders())
   },
   methods: {
     formatAmount,
     formatPrice,
+    storage () {
+      try { return typeof window !== 'undefined' ? window.localStorage : null } catch { return null }
+    },
+    loadPaper () {
+      const store = this.storage()
+      if (!store) return
+      try {
+        const saved = JSON.parse(store.getItem(this.paperKey) || 'null')
+        if (saved && saved.account === this.accountName && saved.plan) this.paper = saved
+      } catch {}
+    },
+    persistPaper () {
+      const store = this.storage()
+      if (!store) return
+      try {
+        if (this.paper) store.setItem(this.paperKey, JSON.stringify({ ...this.paper, account: this.accountName }))
+        else store.removeItem(this.paperKey)
+      } catch {}
+    },
+    startPaper () {
+      if (!this.plan) return
+      const hbd = Number(this.paperHbd)
+      const hive = Number(this.paperHive)
+      if (!(hbd >= 0) || !(hive >= 0)) {
+        this.paperError = 'Enter paper HBD and HIVE balances.'
+        return
+      }
+      this.paperError = ''
+      this.paper = paperGridStart({ plan: this.plan, hbd, hive, mid: this.mid, now: Date.now() })
+      this.persistPaper()
+    },
+    resetPaper () {
+      this.paper = null
+      this.paperError = ''
+      this.persistPaper()
+    },
+    stepPaper () {
+      if (!this.paper) return
+      const next = paperGridStep(this.paper, this.trades, this.mid)
+      if (next && next.lastTradeTs !== this.paper.lastTradeTs) {
+        this.paper = next
+        this.persistPaper()
+      }
+    },
+    loadLoop () {
+      const store = this.storage()
+      if (!store) return
+      try {
+        const saved = JSON.parse(store.getItem(this.loopKey) || 'null')
+        if (saved && saved.account === this.accountName && saved.plan) {
+          this.loopPlan = saved.plan
+          this.armed = Boolean(saved.armed)
+          this.requoted = Number(saved.requoted) || 0
+          this.loopLog = Array.isArray(saved.log) ? saved.log : []
+          this.loopPaused = saved.paused || ''
+          this.loopSeeded = false
+          this.seenOpen = {}
+        }
+      } catch {}
+    },
+    persistLoop () {
+      const store = this.storage()
+      if (!store) return
+      try {
+        if (!this.loopPlan) {
+          store.removeItem(this.loopKey)
+          return
+        }
+        store.setItem(this.loopKey, JSON.stringify({
+          account: this.accountName,
+          plan: this.loopPlan,
+          armed: this.armed,
+          requoted: this.requoted,
+          paused: this.loopPaused,
+          log: this.loopLog.slice(0, 8)
+        }))
+      } catch {}
+    },
+    armLoop () {
+      if (!this.plan) return
+      if (!this.loopPlan || JSON.stringify(this.loopPlan.levels) !== JSON.stringify(this.plan.levels)) {
+        this.loopPlan = JSON.parse(JSON.stringify(this.plan))
+      }
+      this.armed = true
+      this.loopPaused = ''
+      this.loopSeeded = false
+      this.seenOpen = {}
+      this.requoteTimes = []
+      this.persistLoop()
+      this.$nextTick(() => this.handleOpenOrders())
+    },
+    disarmLoop () {
+      this.armed = false
+      this.loopPaused = ''
+      this.persistLoop()
+    },
+    levelKey (level) {
+      return level.side + '|' + Number(level.price).toFixed(6)
+    },
+    matchingLevel (order) {
+      if (!this.loopPlan) return null
+      return this.loopPlan.levels.find(level =>
+        level.side === order.side && Math.abs(Number(level.price) - Number(order.price)) < 1e-5
+      ) || null
+    },
+    handleOpenOrders () {
+      if (!this.armed || !this.loopPlan) return
+      const current = new Map()
+      for (const order of this.openOrders || []) {
+        const level = this.matchingLevel(order)
+        if (level) current.set(this.levelKey(level), order)
+      }
+      if (!this.loopSeeded) {
+        if (!current.size) return
+        this.seenOpen = Object.fromEntries([...current.keys()].map(key => [key, true]))
+        this.loopSeeded = true
+        return
+      }
+      const disappeared = Object.keys(this.seenOpen).filter(key => !current.has(key))
+      for (const key of current.keys()) delete this.pendingRequeues[key]
+      this.seenOpen = Object.fromEntries([...current.keys()].map(key => [key, true]))
+
+      if (!disappeared.length) return
+      if (disappeared.length >= 3 && disappeared.length > Math.floor(this.loopPlan.levels.length / 2)) {
+        this.armed = false
+        this.loopPaused = 'Paused: most rungs vanished at once. Re-arm if this was not a manual cancel.'
+        this.persistLoop()
+        return
+      }
+      for (const key of disappeared) {
+        if (this.pendingRequeues[key]) continue
+        const level = this.loopPlan.levels.find(item => this.levelKey(item) === key)
+        if (level) this.queueRequote(level, key)
+      }
+      this.persistLoop()
+    },
+    queueRequote (level, key) {
+      const now = Date.now()
+      this.requoteTimes = this.requoteTimes.filter(time => now - time < 60000)
+      if (this.requoteTimes.length >= 5) {
+        this.armed = false
+        this.loopPaused = 'Paused: more than five re-quotes in a minute.'
+        this.persistLoop()
+        return
+      }
+      if (level.side === 'buy' && level.price >= this.mid - 1e-9) {
+        this.logLoop('Skipped buy at ' + formatPrice(level.price) + ': the market moved through it.')
+        return
+      }
+      if (level.side === 'sell' && level.price <= this.mid + 1e-9) {
+        this.logLoop('Skipped sell at ' + formatPrice(level.price) + ': the market moved through it.')
+        return
+      }
+      if (level.side === 'buy' && level.price * level.hive > this.balanceHbd + 1e-9) {
+        this.logLoop('Skipped buy at ' + formatPrice(level.price) + ': not enough HBD.')
+        return
+      }
+      if (level.side === 'sell' && level.hive > this.balanceHive + 1e-9) {
+        this.logLoop('Skipped sell at ' + formatPrice(level.price) + ': not enough HIVE.')
+        return
+      }
+      const plan = orderPlan({
+        side: level.side,
+        intent: level.side === 'buy' ? 'receive' : 'spend',
+        amount: level.hive,
+        limitPrice: level.price,
+        book: this.book,
+        slippageBps: 0
+      })
+      if (!plan) return
+      this.pendingRequeues = { ...this.pendingRequeues, [key]: true }
+      this.requoteTimes.push(now)
+      this.requoted += 1
+      this.logLoop((level.side === 'buy' ? 'Buy ' : 'Sell ') + formatAmount(level.hive) + ' @ ' + formatPrice(level.price) + ' queued for signature.')
+      setTimeout(() => {
+        this.$emit('submit', {
+          kind: 'batch',
+          label: 'grid re-quote',
+          orders: [{
+            side: plan.side,
+            amountToSell: plan.amountToSell,
+            minToReceive: plan.minToReceive,
+            fillOrKill: false,
+            expirySeconds: this.expirySeconds
+          }],
+          cancels: []
+        })
+      }, 900)
+      setTimeout(() => {
+        const pending = { ...this.pendingRequeues }
+        delete pending[key]
+        this.pendingRequeues = pending
+      }, 30000)
+    },
+    logLoop (text) {
+      this.loopLog = [{ time: Date.now(), text }, ...this.loopLog].slice(0, 8)
+    },
+    formatLogTime (time) {
+      try {
+        return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      } catch {
+        return ''
+      }
+    },
     resetRange () {
       if (!(this.mid > 0)) return
       if (this.sides === 'buy') {
@@ -363,6 +670,12 @@ export default {
     },
     submit () {
       if (!this.canSubmit) return
+      if (this.armed) {
+        this.loopPlan = JSON.parse(JSON.stringify(this.plan))
+        this.loopSeeded = false
+        this.seenOpen = {}
+        this.persistLoop()
+      }
       this.$emit('submit', {
         kind: 'batch',
         label: 'grid',
@@ -549,6 +862,123 @@ export default {
   color: var(--c-warning);
   font-size: var(--fs-2xs);
   line-height: 1.4;
+}
+
+.grid-builder__paper {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.grid-builder__paper-head,
+.grid-builder__loop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--c-text);
+  font-size: var(--fs-2xs);
+}
+
+.grid-builder__paper-head button,
+.grid-builder__loop-head button {
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+}
+
+.grid-builder__paper-head button:hover,
+.grid-builder__loop-head button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
+  color: var(--c-text);
+}
+
+.grid-builder__loop-head button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.grid-builder__paper-start {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.grid-builder__paper-start :deep(.q-btn) {
+  grid-column: 1 / -1;
+}
+
+.grid-builder__paper-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-builder__paper-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.02rem;
+}
+
+.grid-builder__paper-stats span {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.grid-builder__paper-stats strong {
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.grid-builder__paper-stats .is-good {
+  color: var(--c-positive);
+}
+
+.grid-builder__paper-stats .is-bad {
+  color: var(--c-negative);
+}
+
+.grid-builder__paper-note,
+.grid-builder__loop-note {
+  margin: 0.35rem 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.grid-builder__loop {
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.grid-builder__loop-status {
+  margin: 0.3rem 0 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.grid-builder__loop-log {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.grid-builder__loop-log li {
+  padding: 0.15rem 0;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .grid-builder__error {

@@ -46,7 +46,7 @@
           <q-icon name="schedule" size="13px" aria-hidden="true" />
           {{ updatedLabel }}
         </span>
-        <market-price-alert ref="priceAlert" :latest="stats.latest" @trigger="onAlert" />
+        <market-price-alert ref="priceAlert" :latest="stats.latest" :book="book" :stats="stats" @trigger="onAlert" />
         <q-btn
           flat
           dense
@@ -402,7 +402,7 @@ export default {
     },
     onAlert (alert) {
       this.$q.notify({
-        message: (alert.direction === 'above' ? 'Price rose above ' : 'Price fell below ') + formatPrice(alert.price) + '.',
+        message: alert.message || ('Price ' + (alert.direction === 'above' ? 'rose above ' : 'fell below ') + formatPrice(alert.price) + '.'),
         caption: 'Market alert',
         color: 'primary',
         textColor: 'black',
