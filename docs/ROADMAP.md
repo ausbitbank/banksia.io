@@ -488,8 +488,9 @@ principles that constrain it. Delivered work and its verification records live i
   [`docs/workstreams/W190-supertonic-acceleration.md`](workstreams/W190-supertonic-acceleration.md).
 - W191 hardens TTS downloads after a Chromium stall at `config.json`: files up
   to 64 MB are buffered instead of tee'd into the Cache API, every file has a
-  stall timeout with a clear error, and the dialog reports requesting,
-  downloading, verifying and storing phases. See
+  stall timeout with a clear error, the dialog reports requesting,
+  downloading, verifying and storing phases, and a hung Cache API write offers
+  **Reset voice storage**. See
   [`docs/workstreams/W191-download-hardening.md`](workstreams/W191-download-hardening.md).
 - The next free workstream number is **W192**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in

@@ -455,6 +455,51 @@ export class TtsController {
     return removed
   }
 
+  /**
+   * Delete the whole cache for an engine. Used when a browser's Cache API is
+   * wedged and a download cannot move past the storing phase.
+   */
+  async resetStorage ({ providerId = this.state.providerId, quality = this.state.quality } = {}) {
+    const entry = this._qualityMeta(providerId, quality)
+    const manifest = entry.manifestId ? getModelManifest(entry.manifestId) : null
+    if (!manifest) return false
+    if (typeof caches === 'undefined') {
+      throw new TtsError('This browser does not support model storage.', TTS_ERRORS.MODEL_STORAGE)
+    }
+    this._cancelWarm()
+    if (this.state.providerId === providerId) this._disposeProvider()
+    await new Promise((resolve, reject) => {
+      let settled = false
+      const timer = setTimeout(() => {
+        if (settled) return
+        settled = true
+        reject(new TtsError(
+          'Browser storage did not respond. Clear site data for banksia.io in the browser settings, then try again.',
+          TTS_ERRORS.MODEL_STORAGE
+        ))
+      }, 15_000)
+      caches.delete(manifest.cacheName).then(
+        () => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          resolve()
+        },
+        error => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          reject(error)
+        }
+      )
+    })
+    await this.refreshInstalled(providerId)
+    if (this.state.providerId === providerId) {
+      this._setState({ status: 'idle', error: '', progress: 0, progressText: '' })
+    }
+    return true
+  }
+
   _disposeProvider () {
     try { this._provider?.dispose?.() } catch {}
     this._provider = null
