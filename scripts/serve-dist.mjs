@@ -71,6 +71,9 @@ async function fileFor (pathname) {
     const info = await stat(dirIndex)
     if (info.isFile()) return dirIndex
   } catch {}
+  // Match the production vhost: a missing static or extension-bearing asset is
+  // a real 404, never the SPA shell. Only extensionless routes fall back.
+  if (clean.startsWith('/statics/') || extname(clean)) return null
   return join(root, 'index.html')
 }
 
@@ -78,6 +81,11 @@ const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url || '/', 'http://localhost')
     const file = await fileFor(url.pathname)
+    if (!file) {
+      response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+      response.end('Not found')
+      return
+    }
     const body = await readFile(file)
     // A rebuilt file can keep the same byte length (asset hashes are the same
     // shape), so stamp the cache with mtime instead of the length.
