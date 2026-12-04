@@ -10,11 +10,13 @@ import { reactive } from 'vue'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 import { prepareAsr, transcribeAudio, disposeAsr } from './asrClient'
 import { dictationModelManager } from './modelManager'
-import { DICTATION_MODEL, DICTATION_MODEL_LEGACY, dictationTotalBytes } from './modelManifests'
+import { DICTATION_MODEL, DICTATION_LEGACY_MODELS, dictationTotalBytes } from './modelManifests'
+import { readDictationLanguage, writeDictationLanguage } from './languages'
 import { cleanTranscript } from './cleanup'
 
-// Flush a single non-stop utterance so the queue cannot grow without bound.
-const MAX_UTTERANCE_MS = 60_000
+// Flush a single non-stop utterance so it fits Whisper's 30 s window and the
+// queue cannot grow without bound.
+const MAX_UTTERANCE_MS = 25_000
 // After this long without speech, reassure the writer instead of failing.
 const IDLE_HINT_MS = 30_000
 const TICK_MS = 500
@@ -33,6 +35,7 @@ export function createDictationState () {
     liveText: '',
     liveActive: false,
     modelLoading: false,
+    language: readDictationLanguage(),
     segments: [],
     startedAt: null,
     elapsedMs: 0,
@@ -180,11 +183,22 @@ export class DictationController {
   }
 
   async _pruneLegacy () {
-    try {
-      await this.modelManager.remove(DICTATION_MODEL_LEGACY)
-    } catch {
-      // Storage may be unavailable; the Base model is already installed.
+    for (const manifest of DICTATION_LEGACY_MODELS) {
+      try {
+        await this.modelManager.remove(manifest)
+      } catch {
+        // Storage may be unavailable; the current model is already installed.
+      }
     }
+  }
+
+  setLanguage (code) {
+    this.state.language = writeDictationLanguage(code)
+    if (this._session) {
+      this._session.partialSeq += 1
+      this.state.liveText = ''
+    }
+    return this.state.language
   }
 
   async _prepareAsr () {
@@ -478,7 +492,7 @@ export class DictationController {
     }
     // Keep enough pre-speech audio to avoid clipping the first syllable.
     this._preRoll.push(copy)
-    if (this._preRoll.length > 16) this._preRoll.shift()
+    if (this._preRoll.length > 10) this._preRoll.shift()
   }
 
   _maybePreview (session) {
@@ -493,7 +507,7 @@ export class DictationController {
     session.partialBusy = true
     Promise.resolve()
       .then(() => this._prepareAsr())
-      .then(() => this.asr.transcribe(pcm))
+      .then(() => this.asr.transcribe(pcm, { language: this.state.language }))
       .then(text => {
         if (this._session !== session || id !== session.partialSeq || !session.speaking) return
         this.state.liveText = cleanTranscript(String(text || ''))
@@ -543,7 +557,7 @@ export class DictationController {
         }
         await this._prepareAsr()
         if (session.stopped) return
-        const text = cleanTranscript(String(await this.asr.transcribe(pcm) || ''))
+        const text = cleanTranscript(String(await this.asr.transcribe(pcm, { language: this.state.language }) || ''))
         if (session.stopped) return
         this.state.liveText = ''
         if (text) {

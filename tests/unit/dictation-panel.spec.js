@@ -97,6 +97,17 @@ describe('DictationPanel', () => {
     expect(stop).toHaveBeenCalledTimes(1)
   })
 
+  it('persists a language change from the selector', () => {
+    resetState({ panelOpen: true, status: 'paused', language: 'en' })
+    const setLanguage = vi.spyOn(dictationController, 'setLanguage').mockReturnValue('es')
+    mountPanel()
+
+    const select = document.querySelector('.dictation-panel__language')
+    select.value = 'es'
+    select.dispatchEvent(new Event('change'))
+    expect(setLanguage).toHaveBeenCalledWith('es')
+  })
+
   it('pauses and resumes without ending the session', async () => {
     resetState({ panelOpen: true, status: 'listening', transcript: 'kept text' })
     const pause = vi.spyOn(dictationController, 'pause').mockResolvedValue(true)

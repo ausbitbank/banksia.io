@@ -5,7 +5,7 @@
         <div class="dictation-download__eyebrow">Local dictation</div>
         <h2 id="dictation-download-title" class="dictation-download__title">{{ manifest.label }}</h2>
         <p class="dictation-download__description">
-          A quantised English speech model that turns your voice into text in this tab.
+          A quantised multilingual speech model that turns your voice into text in this tab.
           Nothing is uploaded and the recording is discarded after transcription.
         </p>
 
@@ -16,7 +16,16 @@
           </div>
           <div>
             <dt>Language</dt>
-            <dd>English</dd>
+            <dd>
+              <select
+                class="dictation-download__language"
+                :value="dictationState.language"
+                aria-label="Dictation language"
+                @change="dictationController.setLanguage($event.target.value)"
+              >
+                <option v-for="language in languages" :key="language.value" :value="language.value">{{ language.label }}</option>
+              </select>
+            </dd>
           </div>
           <div>
             <dt>Licence</dt>
@@ -34,6 +43,9 @@
         </p>
         <p class="dictation-download__note">
           The 2 MB Silero voice detector is already included with the app.
+        </p>
+        <p class="dictation-download__note">
+          Whisper transcribes the language selected above; detection is not automatic.
         </p>
         <p v-if="manifest.attribution" class="dictation-download__attribution">{{ manifest.attribution }}</p>
         <p v-if="storageLabel" class="dictation-download__storage">{{ storageLabel }}</p>
@@ -97,6 +109,7 @@
 import { formatBytes } from 'src/services/tts/registry'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 import { DICTATION_MODEL, dictationTotalBytes } from 'src/services/dictation/modelManifests'
+import { DICTATION_LANGUAGES } from 'src/services/dictation/languages'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
 
 export default {
@@ -107,6 +120,7 @@ export default {
   emits: ['update:modelValue', 'downloaded', 'removed'],
   data () {
     return {
+      dictationState,
       progress: 0,
       statusText: '',
       error: '',
@@ -119,6 +133,9 @@ export default {
   computed: {
     manifest () {
       return DICTATION_MODEL
+    },
+    languages () {
+      return DICTATION_LANGUAGES
     },
     downloadSize () {
       return formatBytes(dictationTotalBytes())
@@ -289,6 +306,17 @@ export default {
 
 .dictation-download__mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dictation-download__language {
+  max-width: 100%;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--c-surface-1);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-2xs);
 }
 
 .dictation-download__privacy {

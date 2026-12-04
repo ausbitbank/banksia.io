@@ -7,7 +7,7 @@ Status: research and brainstorm, not an implementation plan.
 
 The first implementation slice is live in the composer:
 
-- **Local dictation** — Silero VAD plus Moonshine Base, with a ~66.9 MB
+- **Local dictation** — Silero VAD plus multilingual Whisper Base, with a ~79.7 MB
   downloaded q8 model and a ~2.2 MB VAD asset bundled with the app. Audio is
   transcribed in a worker and never uploaded.
 - **Harper grammar check** — a ~20 MB WebAssembly model served from
@@ -84,7 +84,7 @@ record hashes exactly as the TTS manifests do.
 
 | Surface | Candidate | Why it helps |
 | --- | --- | --- |
-| `/compose` | Dictation (Moonshine Base + Silero VAD) | Write a post or comment by voice without sending audio anywhere. |
+| `/compose` | Dictation (Whisper Base + Silero VAD) | Write a post or comment by voice without sending audio anywhere. |
 | `/compose` | Grammar/style (Harper WASM) | Local proofreading that keeps up with typing. |
 | `/compose` | Tag and entity suggestions (YAKE + embeddings, or GLiNER) | Suggest Hive tags/communities from the draft, with a reason. |
 | `/compose` | Secret/PII guard (deterministic, optional small model) | Stop a user pasting a WIF key or seed phrase into a public post. |
@@ -183,9 +183,8 @@ model.
 | --- | ---: | --- | --- |
 | Silero VAD v5 | ~1.25 MB | language-agnostic | MIT |
 | Moonshine Tiny bundle | ~32.1 MB q8 | English | MIT (current models) |
-| Moonshine Base | ~66.9 MB q8 (shipped) | English | MIT (current models) |
+| Whisper Base | ~79.7 MB q8 (shipped) | multilingual | MIT |
 | Whisper Tiny | ~39 MB uint8 | multilingual | MIT |
-| Whisper Base | ~73 MB uint8 | multilingual | MIT |
 
 **What it unlocks**
 
@@ -203,8 +202,8 @@ model.
   already a strong consent moment.
 - Add a small Hive vocabulary post-processor for `HIVE`, `HBD`, `Hive-Engine`,
   usernames and tag names. ASR models routinely mangle these.
-- Whisper Tiny is the multilingual option; Moonshine Base is faster and more
-  accurate for English short utterances.
+- Whisper Base is the multilingual option and is what the composer ships;
+  Moonshine Tiny/Base remain faster English-only fallbacks.
 
 **Why it is compelling**
 
@@ -527,7 +526,7 @@ integrate with the TTS-style pipeline, and risk of a wrong or harmful output.
 
 | Rank | Feature | Model(s) | Download | Value | Effort | Risk | Phase |
 | ---: | --- | --- | ---: | --- | --- | --- | --- |
-| 1 | Dictation | Silero VAD + Moonshine Base | ~67 MB + 2 MB VAD | High | Medium | Low | 1 |
+| 1 | Dictation | Silero VAD + Whisper Base | ~80 MB + 2 MB VAD | High | Medium | Low | 1 |
 | 2 | Grammar/style | Harper WASM | ~20 MB | Medium | Low | Low | 1 |
 | 3 | Language detection | fastText LID (licence check) | ~1 MB | Medium | Low | Low | 1 |
 | 4 | Secret guard | deterministic | 0 MB | High | Low | Low | 1 |
@@ -544,7 +543,7 @@ integrate with the TTS-style pipeline, and risk of a wrong or harmful output.
 
 **The five I would actually ship first**
 
-1. Dictation (~67 MB model + ~2 MB bundled VAD) — the best creator/accessibility
+1. Dictation (~80 MB model + ~2 MB bundled VAD) — the best creator/accessibility
    feature.
 2. Grammar with Harper (~20 MB) — a quiet, useful composer upgrade.
 3. Language detection (~1 MB) — improves accessibility, TTS and translation

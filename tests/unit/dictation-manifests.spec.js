@@ -3,7 +3,7 @@ import { DICTATION_MODEL, dictationTotalBytes } from '../../src/services/dictati
 
 describe('dictation model manifest', () => {
   it('pins an immutable revision and a checksum for every file', () => {
-    expect(DICTATION_MODEL.repo).toBe('onnx-community/moonshine-base-ONNX')
+    expect(DICTATION_MODEL.repo).toBe('onnx-community/whisper-base')
     expect(DICTATION_MODEL.revision).toMatch(/^[a-f0-9]{40}$/)
     expect(DICTATION_MODEL.cacheName).toBe('transformers-cache')
     expect(DICTATION_MODEL.files.length).toBeGreaterThan(0)
@@ -19,6 +19,6 @@ describe('dictation model manifest', () => {
   })
 
   it('reports the total download size used by the dialog and tests', () => {
-    expect(dictationTotalBytes()).toBe(66_910_622)
+    expect(dictationTotalBytes()).toBe(79_664_191)
   })
 })

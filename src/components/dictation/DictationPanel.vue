@@ -11,7 +11,7 @@
       <header class="dictation-panel__head">
         <span class="dictation-panel__pulse" :class="'is-' + dictationState.status" aria-hidden="true"></span>
         <div class="dictation-panel__heading">
-          <span class="dictation-panel__eyebrow">Dictation · English · local</span>
+          <span class="dictation-panel__eyebrow">{{ modelLabel }} · {{ languageLabel }} · local</span>
           <span class="dictation-panel__title">{{ statusText }}</span>
         </div>
         <span class="dictation-panel__meta">{{ clock }} · {{ wordCount }} {{ wordCount === 1 ? 'word' : 'words' }}</span>
@@ -83,12 +83,27 @@
       <p class="dictation-panel__foot">
         <kbd>{{ shortcutLabel }}</kbd> start/stop · <kbd>Esc</kbd> stop · text is inserted when you pause.
       </p>
+
+      <label class="dictation-panel__language-row">
+        <span>Language</span>
+        <select
+          class="dictation-panel__language"
+          :value="dictationState.language"
+          aria-label="Dictation language"
+          @change="changeLanguage"
+        >
+          <option v-for="language in languages" :key="language.value" :value="language.value">{{ language.label }}</option>
+        </select>
+      </label>
     </section>
   </transition>
 </template>
 
 <script>
 import { dictationController, dictationState } from 'src/services/dictation/controller'
+import { DICTATION_LANGUAGES, dictationLanguageLabel } from 'src/services/dictation/languages'
+import { DICTATION_MODEL } from 'src/services/dictation/modelManifests'
+import { countTranscriptWords } from 'src/services/dictation/cleanup'
 
 const BARS = 28
 
@@ -106,6 +121,15 @@ export default {
     },
     paused () {
       return dictationState.status === 'paused'
+    },
+    modelLabel () {
+      return DICTATION_MODEL.label
+    },
+    languageLabel () {
+      return dictationLanguageLabel(dictationState.language)
+    },
+    languages () {
+      return DICTATION_LANGUAGES
     },
     liveActive () {
       return Boolean(dictationState.liveActive)
@@ -153,8 +177,7 @@ export default {
     wordCount () {
       const finalized = String(dictationState.transcript || '').trim()
       const live = String(dictationState.liveText || '').trim()
-      const text = [finalized, live].filter(Boolean).join(' ')
-      return text ? text.split(/\s+/).length : 0
+      return countTranscriptWords([finalized, live].filter(Boolean).join(' '))
     },
     shortcutLabel () {
       const mac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent || '')
@@ -219,6 +242,9 @@ export default {
     },
     stop () {
       dictationController.stop()
+    },
+    changeLanguage (event) {
+      dictationController.setLanguage(event?.target?.value)
     },
     async copy () {
       const text = String(dictationState.transcript || '').trim()
@@ -422,6 +448,27 @@ export default {
   border-radius: 4px;
   background: color-mix(in srgb, var(--c-text) 5%, transparent);
   font: inherit;
+}
+
+.dictation-panel__language-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: var(--space-1);
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.dictation-panel__language {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--c-surface-1);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-2xs);
 }
 
 @keyframes dictation-pulse {

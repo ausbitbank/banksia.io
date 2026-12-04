@@ -61,7 +61,7 @@ async function init (payload = {}) {
   return initPromise
 }
 
-async function transcribe ({ id, audio, sampleRate = 16_000 } = {}) {
+async function transcribe ({ id, audio, sampleRate = 16_000, language = 'en' } = {}) {
   if (!transcriber) await init()
   if (!transcriber) throw new Error('The speech model is not loaded.')
   if (!(audio instanceof Float32Array) || !audio.length) {
@@ -70,7 +70,10 @@ async function transcribe ({ id, audio, sampleRate = 16_000 } = {}) {
   if (Number(sampleRate) !== 16_000) {
     throw new Error('The recorder must provide 16 kHz audio.')
   }
-  const result = await transcriber(audio)
+  const result = await transcriber(audio, {
+    task: 'transcribe',
+    language: language || undefined
+  })
   const text = Array.isArray(result)
     ? result.map(entry => entry?.text || '').join(' ')
     : String(result?.text || '')

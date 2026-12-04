@@ -113,7 +113,7 @@ export async function prepareAsr ({ repo, revision, wasmPath = '/statics/ort/' }
 }
 
 /** Transcribe a 16 kHz mono Float32Array. Returns plain text. */
-export async function transcribeAudio (audio, { timeoutMs = 90_000 } = {}) {
+export async function transcribeAudio (audio, { timeoutMs = 90_000, language = 'en' } = {}) {
   if (!worker) throw new Error('The speech model is not loaded.')
   const id = nextId++
   return new Promise((resolve, reject) => {
@@ -122,7 +122,7 @@ export async function transcribeAudio (audio, { timeoutMs = 90_000 } = {}) {
       reject(new Error('Transcription took too long.'))
     }, timeoutMs)
     pending.set(id, { resolve, reject, timer })
-    worker.postMessage({ type: 'transcribe', id, payload: { audio, sampleRate: 16_000 } })
+    worker.postMessage({ type: 'transcribe', id, payload: { audio, sampleRate: 16_000, language } })
   })
 }
 
