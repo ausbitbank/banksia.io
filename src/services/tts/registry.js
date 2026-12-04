@@ -67,26 +67,19 @@ export const TTS_PROVIDERS = Object.freeze([
   Object.freeze({
     id: 'pocket-100m',
     label: 'Pocket TTS 100M',
-    description: 'Seven-language model with streaming playback and CPU inference. Choose a language; each model downloads separately.',
+    description: 'Six-language model with streaming playback and CPU inference. Choose a language; each model downloads separately. For English, Pocket TTS 18M sounds better and is much smaller.',
     kind: 'local',
-    downloadBytes: 178_127_186,
+    downloadBytes: 178_128_769,
     languages: Object.freeze([
-      'English', 'French', 'German', 'Spanish', 'Italian', 'Portuguese', 'Dutch'
+      'French', 'German', 'Spanish', 'Italian', 'Portuguese', 'Dutch'
     ]),
-    languageLabel: '7 languages',
+    languageLabel: '6 languages',
     licence: 'CC BY 4.0 (model weights)',
     source: 'Alias-Alias/pocket-3-3-0-tts-onnx',
     revision: '71a4d6d11a76e26b98709fa163477c77d16bdbdb',
     attribution: 'Pocket TTS by Kyutai Labs. ONNX INT8 export by Alias-Alias. Weights CC BY 4.0.',
     privacy: 'Runs locally with ONNX Runtime Web. Post text never leaves this device.',
     qualities: Object.freeze([
-      Object.freeze({
-        id: 'en',
-        label: 'English',
-        manifestId: 'pocket-100m:en',
-        downloadBytes: 178_127_186,
-        note: 'English INT8 model.'
-      }),
       Object.freeze({
         id: 'fr',
         label: 'French',

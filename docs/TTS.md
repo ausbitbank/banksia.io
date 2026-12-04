@@ -22,12 +22,13 @@ The implementation lives in:
 | --- | --- | ---: | --- | --- | --- |
 | System voice | Yes | 0 MB | OS/browser voices | Provided by the OS | Web Speech API |
 | Pocket TTS 18M | No | 70 MB fast / 108 MB balanced | **English only** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
-| Pocket TTS 100M | No | 178 MB per language | **English, French, German, Spanish, Italian, Portuguese, Dutch** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
+| Pocket TTS 100M | No | 178 MB per language | **French, German, Spanish, Italian, Portuguese, Dutch** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
 
 Pocket 18M is the fastest option: tiny, streaming and real-time on ordinary
-CPUs, but English only. Pocket 100M is the multilingual option: seven languages,
-24 kHz output and the same streaming architecture, at 178 MB per language. A
-reader downloads only the language they choose.
+CPUs, and the best-sounding English model. Pocket 100M is the multilingual
+option: six languages, 24 kHz output and the same streaming architecture, at
+178 MB per language. A reader downloads only the language they choose. English
+stays on Pocket 18M because it sounds better and is much smaller.
 
 Quality presets are curated:
 
@@ -49,7 +50,7 @@ Hugging Face revision:
 | Engine | Repository | Revision |
 | --- | --- | --- |
 | Pocket TTS 18M — Fast/Balanced | `maxime/pocket-tts-18m-onnx` (base: `kyutai/pocket-tts`) | `9b874ef8e0be4a95a352a0fe0455e064e75404e0` |
-| Pocket TTS 100M — seven languages | `Alias-Alias/pocket-3-3-0-tts-onnx` (base: `kyutai/pocket-tts-without-voice-cloning`) | `71a4d6d11a76e26b98709fa163477c77d16bdbdb` |
+| Pocket TTS 100M — six languages | `Alias-Alias/pocket-3-3-0-tts-onnx` (base: `kyutai/pocket-tts-without-voice-cloning`) | `71a4d6d11a76e26b98709fa163477c77d16bdbdb` |
 
 The base URL defaults to `https://huggingface.co`. Set
 `VITE_TTS_MODEL_BASE_URL` at build time, or
@@ -203,20 +204,22 @@ Other runtime choices:
   remove clears the cache, fallback to system, current-word highlight and
   auto-scroll, the persistent Stop bar after the menu closes, Escape stopping
   playback, manual-scroll pause/resume, the Stop bar above the analytics consent
-  banner, retired Kokoro and Supertonic cache sweeping without touching Pocket,
-  and axe checks for the reader menu and download dialog at 1440 px and 390 px.
+  banner, retired Kokoro, Supertonic and Pocket 100M English cache sweeping
+  without touching Pocket 18M or other Pocket languages, and axe checks for the
+  reader menu and download dialog at 1440 px and 390 px.
 - Bundle: the entry shell is unchanged; the Reader controls, controller and
   model manager remain a lazy chunk loaded when the Reader menu opens. Provider
   wrappers, workers (Pocket 18M about 80 KB, Pocket 100M about 113 KB including
   the tokenizer) and model files stay out of the route.
 - Real browser smoke: Pocket 18M was downloaded and played in Chromium. Pocket
   100M English was then downloaded from a local mirror, warmed and played in the
-  same build with no console errors; the engine row reported ready and first
-  audio started about 2.7 seconds after Listen on a warm model.
+  same build; the reader judged it worse than 18M, so English now stays on Pocket
+  18M and the 100M English bundle is retired. Pocket 100M French was downloaded
+  and read after that change with no console errors.
 
 ## Remaining work
 
-- Pocket 100M ships the seven languages in the community INT8 export. Adding a
+- Pocket 100M ships six languages in the community INT8 export. Adding a
   language means adding another pinned bundle, not retraining the app.
 - Pocket 7M/1.9M are not shipped. The 18M model passed real browser inference;
   the smaller community exports were not verified. Pocket 100M is the

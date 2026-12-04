@@ -73,7 +73,7 @@ export function createConfig (env = process.env) {
     entitlementsToken: text(env.CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN, ''),
     entitlementsTimeoutMs: number(env.CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS, 3000, { min: 500, max: 30_000 }),
     entitlementsShadowGraceMs: number(env.CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS, 10 * 60 * 1000, { min: 0, max: 60 * 60 * 1000 }),
-    tickIntervalMs: number(env.CUSTOM_DOMAIN_TICK_INTERVAL_MS, 5 * 60 * 1000, { min: 30_000, max: 60 * 60 * 1000 }),
+    tickIntervalMs: number(env.CUSTOM_DOMAIN_TICK_INTERVAL_MS, 60 * 1000, { min: 30_000, max: 60 * 60 * 1000 }),
     addGraceMs: number(env.CUSTOM_DOMAIN_ONCHAIN_RELEASE_GRACE_MS, 10 * 60 * 1000, { min: 0, max: 24 * 60 * 60 * 1000 }),
     dataFile: text(env.CUSTOM_DOMAIN_DATA, '/data/domains.json'),
     port: number(env.CUSTOM_DOMAIN_PORT, 8784, { min: 1, max: 65535 }),

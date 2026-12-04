@@ -37,24 +37,12 @@ const pocketShared = [
 const POCKET_100M_REVISION = '71a4d6d11a76e26b98709fa163477c77d16bdbdb'
 const POCKET_100M_REPO = 'Alias-Alias/pocket-3-3-0-tts-onnx'
 
-// Seven official-language ONNX INT8 bundles from the Pocket TTS 100M model.
+// Six official-language ONNX INT8 bundles from the Pocket TTS 100M model.
 // Each language is a separate download because the weights and tokenizer are
-// language-specific. The community export was validated against the upstream
-// PyTorch graphs and in browser WASM.
+// language-specific. English stays on the smaller 18M model, which sounds
+// better. The community export was validated against the upstream PyTorch
+// graphs and in browser WASM.
 const POCKET_100M_LANGUAGES = Object.freeze({
-  en: Object.freeze({
-    label: 'English',
-    downloadBytes: 178_127_186,
-    files: Object.freeze([
-      file('bundle.json', 13_438, 'ccbb828d6dceee19688ee6eee884bb8de16edcc0f21fac5ed713a8739d978b2e'),
-      file('tokenizer.json', 245_020, 'f498428e1eafee50492f7be13dc9bfafcfc12e508cd0eb1b01c92ecd5d8c6687'),
-      file('voices.bin', 52_404_520, '720343118b8ec5177397d3898d43b0d13c7948f76794956610e5f0e795100cf1'),
-      file('text_conditioner_int8.onnx', 16_388_338, 'a060f0926e87a12309c54a681dde9daba8e32821e1e2348224fd6c30a3a7a28b'),
-      file('flow_lm_main_int8.onnx', 76_397_201, 'c9328891492caaa7580284d81d47d01679f570f297023d68fc4c7ce503113dc8'),
-      file('flow_lm_flow_int8.onnx', 10_040_048, '7edfcbccb1d40a84b2b59ac1e921963287471ff0cb266603d7fd4282a131d716'),
-      file('mimi_decoder_int8.onnx', 22_638_621, 'b27d1c38b96947a08bc54a7b660b553866a47b3b368b2170b89b09f5c7f35b56')
-    ])
-  }),
   fr: Object.freeze({
     label: 'French',
     downloadBytes: 178_128_769,

@@ -156,6 +156,7 @@ source-relative import.
 | `CUSTOM_DOMAIN_HISTORY_LIMIT` | `1000` | Rows per page on the first (backfill) scan. |
 | `CUSTOM_DOMAIN_HISTORY_ACTIVE_LIMIT` | `100` | Rows per page on later scans. |
 | `CUSTOM_DOMAIN_CONFIRMATIONS` | `1` | Block depth required before a payment applies. |
+| `CUSTOM_DOMAIN_TICK_INTERVAL_MS` | `60000` | Seller-history poll interval; a payment applies within one tick. |
 | `CUSTOM_DOMAIN_GRACE_HOURS` | `24` | Normal service after the due time. |
 | `CUSTOM_DOMAIN_CUTOFF_DAYS` | `7` | Suspended after this many days. |
 | `CUSTOM_DOMAIN_RETAIN_DAYS` | `30` | Keep the suspended page/certificate alive. |

@@ -10,7 +10,7 @@ import {
   purgeRetiredTtsCaches
 } from 'src/services/tts/retiredEngines'
 
-const PURGE_MARKER = 'banksia.tts.retiredPurged.v2'
+const PURGE_MARKER = 'banksia.tts.retiredPurged.v3'
 
 export default defineBoot(() => {
   if (typeof window === 'undefined') return

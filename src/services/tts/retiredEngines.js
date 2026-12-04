@@ -8,8 +8,26 @@
 
 export const RETIRED_TTS_IDS = Object.freeze(['kokoro-q8', 'supertonic-3'])
 
+// Pocket TTS 100M English was removed because the 18M English model sounds
+// better and is much smaller. Keep other languages.
+const RETIRED_POCKET_100M_ENGLISH = /Alias-Alias\/pocket-3-3-0-tts-onnx\/resolve\/[^/]+\/en\//i
+
 export function isRetiredTtsUrl (url) {
-  return /kokoro|supertonic/i.test(String(url || ''))
+  const value = String(url || '')
+  return /kokoro|supertonic/i.test(value) || RETIRED_POCKET_100M_ENGLISH.test(value)
+}
+
+/**
+ * Someone who selected the brief Pocket 100M English option should land on the
+ * dedicated 18M English model, not the first multilingual language.
+ */
+export function migrateLegacyPocketPrefs (prefs) {
+  if (!prefs || typeof prefs !== 'object') return false
+  if (prefs.ttsProvider !== 'pocket-100m' || prefs.ttsQuality !== 'en') return false
+  prefs.ttsProvider = 'pocket-18m'
+  prefs.ttsQuality = 'balanced'
+  prefs.ttsVoice = prefs.ttsVoices?.['pocket-18m'] || 'alba'
+  return true
 }
 
 export async function purgeRetiredTtsCaches (cacheStorage = globalThis.caches) {
@@ -37,7 +55,7 @@ export function clearRetiredTtsPrefs (storage = globalThis.localStorage, key = '
     if (!raw) return false
     const prefs = JSON.parse(raw)
     if (!prefs || typeof prefs !== 'object') return false
-    let changed = false
+    let changed = migrateLegacyPocketPrefs(prefs)
     if (RETIRED_TTS_IDS.includes(prefs.ttsProvider)) {
       prefs.ttsProvider = 'system'
       prefs.ttsQuality = 'balanced'

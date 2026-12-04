@@ -97,16 +97,21 @@ the owner re-subscribes after that. There is no indefinite auto-renewal on Hive.
 
 ## Lifecycle
 
-All times are derived from the last verified payment, not from a local invoice
+All times are derived from verified payment history, not from a local invoice
 record.
 
 ```text
-paidThrough = last payment + recurrence
+base        = max(paidThrough, payment time)
+paidThrough = base + periods × recurrence
 grace       = paidThrough + 24 hours
 degraded    = paidThrough + 24h .. paidThrough + 7 days
 suspended   = paidThrough + 7 days .. paidThrough + 37 days
 released    = after retention, or an explicit on-chain clear
 ```
+
+Paying early therefore adds the new period to the end of the current one; unused
+days are never forfeited. A payment that arrives after the period has ended
+extends from the payment time instead.
 
 | State | Blog | TLS / certificate | Banner |
 | --- | --- | --- | --- |
@@ -221,7 +226,8 @@ carrying `X-Banksia-Custom-Domain: 1` gets a 503 page, never the explorer.
   `fill_recurrent_transfer` down to a stored cursor. `fill_recurrent_transfer`
   is virtual: Hive reports a zero txid, so the payment key is the
   account-history index. Rows waiting for DNS or the on-chain declaration stay
-  below the cursor and are retried.
+  below the cursor and are retried. Ticks default to every 60 seconds, so a
+  confirmed payment updates the paid-through date within about a minute.
 - DNS is re-checked every 30 minutes and on-chain metadata every 6 hours by
   default. Both intervals are configurable.
 - A price change does not break existing subscribers: the first payment stores
