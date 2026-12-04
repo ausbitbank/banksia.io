@@ -26,6 +26,7 @@
       self="top right"
       :offset="[0, 6]"
       class="grammar-menu"
+      no-parent-event
     >
       <div class="grammar-panel" role="region" aria-label="Grammar check">
         <div class="grammar-panel__head">

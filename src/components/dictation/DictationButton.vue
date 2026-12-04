@@ -23,7 +23,7 @@
       aria-label="Dictation settings"
       title="Dictation settings"
       :disable="disabled"
-      @click="downloadOpen = true"
+      @click="dictationState.downloadPrompt = true"
     />
     <span v-if="statusText" class="dictation-button__status" role="status" aria-live="polite">
       <span v-if="dictationState.status === 'listening'" class="dictation-button__level" :style="{ opacity: 0.25 + dictationState.level * 0.75 }" aria-hidden="true"></span>
@@ -31,7 +31,7 @@
     </span>
 
     <dictation-download-dialog
-      v-model="downloadOpen"
+      v-model="dictationState.downloadPrompt"
       @downloaded="onDownloaded"
       @removed="onRemoved"
     />
@@ -51,8 +51,7 @@ export default {
   emits: ['error', 'before-start'],
   data () {
     return {
-      dictationState,
-      downloadOpen: false
+      dictationState
     }
   },
   computed: {
@@ -71,7 +70,7 @@ export default {
     },
     buttonLabel () {
       if (this.active) return 'Stop dictation'
-      return 'Start dictation'
+      return 'Start dictation (Ctrl+Shift+D)'
     }
   },
   created () {
@@ -91,16 +90,14 @@ export default {
       this.$emit('before-start')
       try {
         const result = await dictationController.startSession()
-        if (result?.needsDownload) {
-          this.downloadOpen = true
-        }
+        if (result?.needsDownload) dictationController.requestDownload()
       } catch (error) {
         this.notify(error?.message || 'Dictation could not start.', 'negative')
         this.$emit('error', error?.message || 'Dictation could not start.')
       }
     },
     onDownloaded () {
-      this.downloadOpen = false
+      dictationState.downloadPrompt = false
       this.$nextTick(() => { this.begin() })
     },
     onRemoved () {

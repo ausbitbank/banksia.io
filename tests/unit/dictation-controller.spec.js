@@ -72,14 +72,14 @@ describe('dictation controller', () => {
     vad.onSpeechStart()
     vad.onSpeechEnd(new Float32Array([0.1, 0.2]))
 
-    await expect(resultPromise).resolves.toEqual({ text: 'hello hive' })
+    await expect(resultPromise).resolves.toEqual({ text: 'Hello hive' })
     expect(asr.prepare).toHaveBeenCalledWith(expect.objectContaining({
       repo: expect.any(String),
       revision: expect.any(String)
     }))
     expect(asr.transcribe).toHaveBeenCalledWith(expect.any(Float32Array))
     expect(state.status).toBe('idle')
-    expect(state.transcript).toBe('hello hive')
+    expect(state.transcript).toBe('Hello hive')
     controller.dispose()
   })
 
@@ -160,6 +160,35 @@ describe('dictation sessions', () => {
     expect(vadFactory).not.toHaveBeenCalled()
   })
 
+  it('shows a cleaned provisional transcript while the writer is still speaking', async () => {
+    const { controller, state, asr, getVad } = makeController({ partialIntervalMs: 0 })
+    asr.transcribe.mockResolvedValueOnce('um, live words')
+    const heard = []
+    controller.subscribe(text => heard.push(text))
+
+    await controller.startSession()
+    const vad = getVad()
+    vad.onSpeechStart()
+    for (let index = 0; index < 30; index += 1) {
+      vad.onFrameProcessed({ isSpeech: 0.9 }, new Float32Array(512))
+    }
+    await flushPromises()
+    await flushPromises()
+
+    expect(state.liveActive).toBe(true)
+    expect(state.liveText).toBe('Live words')
+    expect(heard).toEqual([])
+
+    vad.onSpeechEnd(new Float32Array(16_000))
+    await flushPromises()
+    await flushPromises()
+
+    expect(state.liveActive).toBe(false)
+    expect(state.liveText).toBe('')
+    expect(heard).toEqual(['Hello hive'])
+    controller.dispose()
+  })
+
   it('keeps listening after each phrase and publishes every segment', async () => {
     const { controller, state, getVad } = makeController()
     const heard = []
@@ -178,9 +207,9 @@ describe('dictation sessions', () => {
     await flushPromises()
     await flushPromises()
 
-    expect(heard).toEqual(['hello hive', 'hello hive'])
-    expect(state.segments).toEqual(['hello hive', 'hello hive'])
-    expect(state.transcript).toBe('hello hive hello hive')
+    expect(heard).toEqual(['Hello hive', 'Hello hive'])
+    expect(state.segments).toEqual(['Hello hive', 'Hello hive'])
+    expect(state.transcript).toBe('Hello hive Hello hive')
     expect(state.status).toBe('listening')
 
     unsubscribe()
@@ -224,7 +253,7 @@ describe('dictation sessions', () => {
     await flushPromises()
     await flushPromises()
 
-    expect(heard).toEqual(['first phrase', 'second phrase'])
+    expect(heard).toEqual(['First phrase', 'Second phrase'])
     controller.dispose()
   })
 
@@ -239,7 +268,7 @@ describe('dictation sessions', () => {
 
     const result = controller.stop()
 
-    expect(result).toEqual({ text: 'hello hive', segments: ['hello hive'] })
+    expect(result).toEqual({ text: 'Hello hive', segments: ['Hello hive'] })
     expect(state.status).toBe('idle')
     expect(controller.active).toBe(false)
   })

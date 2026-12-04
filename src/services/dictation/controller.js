@@ -11,6 +11,7 @@ import { TTS_ERRORS } from 'src/services/tts/errors'
 import { prepareAsr, transcribeAudio, disposeAsr } from './asrClient'
 import { dictationModelManager } from './modelManager'
 import { DICTATION_MODEL, dictationTotalBytes } from './modelManifests'
+import { cleanTranscript } from './cleanup'
 
 // Flush a single non-stop utterance so the queue cannot grow without bound.
 const MAX_UTTERANCE_MS = 60_000
@@ -29,6 +30,8 @@ export function createDictationState () {
     panelOpen: false,
     level: 0,
     transcript: '',
+    liveText: '',
+    liveActive: false,
     segments: [],
     startedAt: null,
     elapsedMs: 0,
@@ -57,6 +60,17 @@ function joinTranscript (current, next) {
   return /[\s]$/.test(left) ? left + right : left + ' ' + right
 }
 
+function concatFrames (frames) {
+  const total = frames.reduce((sum, frame) => sum + frame.length, 0)
+  const audio = new Float32Array(total)
+  let offset = 0
+  for (const frame of frames) {
+    audio.set(frame, offset)
+    offset += frame.length
+  }
+  return audio
+}
+
 export class DictationController {
   constructor ({
     state = dictationState,
@@ -64,7 +78,10 @@ export class DictationController {
     modelManager = dictationModelManager,
     vadFactory = null,
     asr = { prepare: prepareAsr, transcribe: transcribeAudio, dispose: disposeAsr },
-    wasmPath = '/statics/ort/'
+    wasmPath = '/statics/ort/',
+    partialIntervalMs = 1500,
+    partialMinMs = 700,
+    partialMaxMs = 20_000
   } = {}) {
     this.state = state
     this.manifest = manifest
@@ -72,6 +89,9 @@ export class DictationController {
     this.vadFactory = vadFactory
     this.asr = asr
     this.wasmPath = wasmPath
+    this.partialIntervalMs = partialIntervalMs
+    this.partialMinMs = partialMinMs
+    this.partialMaxMs = partialMaxMs
     this._vad = null
     this._vadPromise = null
     this._token = 0
@@ -80,6 +100,7 @@ export class DictationController {
     this._ticker = null
     this._listeners = new Set()
     this._startPromise = null
+    this._preRoll = []
   }
 
   get totalBytes () {
@@ -160,7 +181,7 @@ export class DictationController {
     this._vadPromise = Promise.resolve(factory({
       onSpeechStart: () => this._onSpeechStart(),
       onSpeechEnd: audio => this._onSpeechEnd(audio),
-      onFrameProcessed: probs => this._onFrameProcessed(probs),
+      onFrameProcessed: (probs, frame) => this._onFrameProcessed(probs, frame),
       onVADMisfire: () => this._onVADMisfire()
     })).then(vad => {
       this._vad = vad
@@ -207,11 +228,20 @@ export class DictationController {
       paused: false,
       stopped: false,
       needsRestart: false,
+      speaking: false,
+      liveFrames: [],
+      liveSamples: 0,
+      partialBusy: false,
+      partialSeq: 0,
+      lastPartialAt: 0,
       oneShot: null
     }
     this._session = session
+    this._preRoll = []
     this.state.segments = []
     this.state.transcript = ''
+    this.state.liveText = ''
+    this.state.liveActive = false
     this.state.emptySegments = 0
     this.state.startedAt = Date.now()
     this.state.elapsedMs = 0
@@ -256,7 +286,14 @@ export class DictationController {
     const session = this._session
     if (!session || session.paused) return false
     session.paused = true
+    session.speaking = false
+    session.partialSeq += 1
+    session.liveFrames = []
+    session.liveSamples = 0
+    this._preRoll = []
     this._clearLimit()
+    this.state.liveActive = false
+    this.state.liveText = ''
     if (this.state.status !== 'error') {
       this.state.status = 'paused'
       this.state.progressText = 'Paused. The microphone is off.'
@@ -295,7 +332,10 @@ export class DictationController {
     this._token += 1
     this._clearLimit()
     this._stopTicker()
+    this._preRoll = []
     this.state.level = 0
+    this.state.liveActive = false
+    this.state.liveText = ''
     this.state.panelOpen = false
     if (this.state.status !== 'error') {
       this.state.status = 'idle'
@@ -375,19 +415,75 @@ export class DictationController {
     const session = this._session
     if (!session || session.paused) return
     if (this.state.status !== 'requesting' && this.state.status !== 'listening') return
+    session.speaking = true
+    session.partialSeq += 1
+    session.liveFrames = this._preRoll.slice()
+    session.liveSamples = session.liveFrames.reduce((total, frame) => total + frame.length, 0)
+    session.lastPartialAt = 0
+    this.state.liveActive = true
+    this.state.liveText = ''
     this.state.status = 'listening'
     this.state.progressText = 'Listening…'
     this._armUtteranceLimit(session)
   }
 
-  _onFrameProcessed (probs) {
+  _onFrameProcessed (probs, frame) {
     const level = Number(probs?.isSpeech)
     this.state.level = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0
+    this._captureFrame(frame)
+  }
+
+  _captureFrame (frame) {
+    if (!(frame instanceof Float32Array) || !frame.length) return
+    const session = this._session
+    if (!session || session.paused) return
+    const copy = new Float32Array(frame)
+    if (session.speaking) {
+      session.liveFrames.push(copy)
+      session.liveSamples += copy.length
+      this._maybePreview(session)
+      return
+    }
+    // Keep enough pre-speech audio to avoid clipping the first syllable.
+    this._preRoll.push(copy)
+    if (this._preRoll.length > 16) this._preRoll.shift()
+  }
+
+  _maybePreview (session) {
+    if (session.partialBusy) return
+    if (session.liveSamples < this.partialMinMs * 16) return
+    if (session.liveSamples > this.partialMaxMs * 16) return
+    const now = Date.now()
+    if (now - session.lastPartialAt < this.partialIntervalMs) return
+    session.lastPartialAt = now
+    const pcm = concatFrames(session.liveFrames)
+    const id = ++session.partialSeq
+    session.partialBusy = true
+    Promise.resolve()
+      .then(() => this.asr.prepare({
+        repo: this.manifest.repo,
+        revision: this.manifest.revision,
+        wasmPath: this.wasmPath
+      }))
+      .then(() => this.asr.transcribe(pcm))
+      .then(text => {
+        if (this._session !== session || id !== session.partialSeq || !session.speaking) return
+        this.state.liveText = cleanTranscript(String(text || ''))
+      })
+      .catch(() => {})
+      .finally(() => {
+        session.partialBusy = false
+      })
   }
 
   _onVADMisfire () {
     const session = this._session
     if (!session || session.paused) return
+    session.speaking = false
+    session.partialSeq += 1
+    session.liveFrames = []
+    session.liveSamples = 0
+    this.state.liveActive = false
     this._armIdleHint(session)
   }
 
@@ -395,6 +491,11 @@ export class DictationController {
     const session = this._session
     if (!session || session.stopped) return
     this._clearLimit()
+    session.speaking = false
+    session.partialSeq += 1
+    session.liveFrames = []
+    session.liveSamples = 0
+    this.state.liveActive = false
     const pcm = audio instanceof Float32Array ? new Float32Array(audio) : null
     if (!pcm || !pcm.length) return
     session.queue.push(pcm)
@@ -418,8 +519,9 @@ export class DictationController {
           wasmPath: this.wasmPath
         })
         if (session.stopped) return
-        const text = String(await this.asr.transcribe(pcm) || '').trim()
+        const text = cleanTranscript(String(await this.asr.transcribe(pcm) || ''))
         if (session.stopped) return
+        this.state.liveText = ''
         if (text) {
           this.state.segments.push(text)
           this.state.transcript = joinTranscript(this.state.transcript, text)
@@ -487,10 +589,15 @@ export class DictationController {
     if (session && this._session === session) {
       session.stopped = true
       session.queue.length = 0
+      session.speaking = false
+      session.partialSeq += 1
       this._session = null
     }
     this._clearLimit()
     this._stopTicker()
+    this._preRoll = []
+    this.state.liveActive = false
+    this.state.liveText = ''
     const vad = this._vad
     this._vad = null
     this._vadPromise = null

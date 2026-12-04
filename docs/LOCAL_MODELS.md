@@ -58,27 +58,39 @@ downloaded, but are only fetched when dictation starts.
 
 ### Flow
 
-1. The writer clicks the microphone. The controller checks the Cache API only.
+1. The writer clicks the microphone (or presses Ctrl+Shift+D). The controller
+   checks the Cache API only.
 2. If the model is missing, the download dialog opens. Download is explicit,
    cancellable, hash-verified and blocked by `navigator.connection.saveData`
    until the writer confirms.
 3. `MicVAD` loads the Silero model and worklet, opens the microphone and waits
    for speech.
-4. A dictation session stays open across pauses. Each time the VAD closes an
-   utterance, the controller copies the 16 kHz `Float32Array`, keeps listening,
-   and queues the clip for the ASR worker. Clips are transcribed in order.
-5. The worker loads the pinned q8 graph from the browser cache and transcribes.
-   Each finished phrase is inserted at the composer caret, so a long article can
-   be dictated without stopping between sentences.
-6. The control panel shows the level, elapsed time and word count, and offers
-   Pause, Copy and Stop. Pause releases the microphone but keeps the session and
-   its text. Short pauses never end the session.
-7. Audio is never persisted or uploaded. A failed or cancelled session leaves
+4. While the writer is speaking, 16 kHz VAD frames are accumulated and a
+   provisional transcript is refreshed every ~1.5 s. It appears live in the
+   control panel and as ghost text at the end of the composer. Provisional text
+   is never saved or inserted.
+5. When the VAD closes an utterance, the controller keeps listening and queues
+   the clip for a final transcription. Finished phrases are cleaned (filler
+   words, spacing, capitalisation, "new line"/"new paragraph") and inserted at
+   the composer caret.
+6. Later phrases are inserted as they finish, so a long article can be dictated
+   without stopping between sentences. The panel shows the live preview, level,
+   elapsed time, word count and recent phrase, with Pause, Copy and Stop.
+7. Pause releases the microphone but keeps the session and its text; Resume
+   reopens it. Stop ends the session. Esc also stops. A 60 s guard flushes an
+   unusually long, pause-free utterance.
+8. Audio is never persisted or uploaded. A failed or cancelled session leaves
    no transcript beyond the phrases already inserted.
 
-The microphone is only opened by a click. A 60 s guard flushes an unusually
-long, pause-free utterance; after 30 s without speech the panel reassures the
-writer instead of failing.
+### Accuracy and languages
+
+The bundled engine is Moonshine Tiny (English only). Clean close-mic speech is
+transcribed well; accuracy is limited by the 27M-parameter quantised model
+rather than by the browser. A larger Moonshine Base pack, or a multilingual
+Whisper pack with a language selector, is the next step for accented speech,
+noisy rooms and non-English dictation. The manifest/worker split already keeps
+model files and the engine separate, so adding a pack does not change the
+composer integration.
 
 ### Why the ASR worker uses a URL template override
 
@@ -124,11 +136,15 @@ before the writer chooses **Enable grammar check**.
    identifiers and domains are skipped.
 6. While grammar check is enabled, every lint is also drawn behind the composer
    text as an inline highlight (spelling in red, other issues in amber), even
-   when the menu is closed. The overlay mirrors the textarea's typography and
-   scrolls with it; the composer text itself is never duplicated into an editor.
+   when the menu is closed. Clicking or moving the caret into a highlighted word
+   opens a small fix card anchored to that word, with the same suggestions and an
+   Ignore action. The overlay mirrors the textarea's typography and scrolls with
+   it; the composer text itself is never duplicated into an editor.
 7. The menu lists the issue and up to three suggestions. **Apply** replaces the
-   exact span; clicking the issue selects it in the textarea. **Turn off**
-   disposes the worker and removes the saved preference.
+   exact span; clicking the issue selects it in the textarea. The menu opens and
+   closes from the spellcheck button (its parent click handler is disabled so it
+   cannot fight the explicit toggle). **Turn off** disposes the worker and
+   removes the saved preference.
 
 The worker is disposed when the composer page unmounts, so the 20 MB WASM
 instance survives write/preview switches but is not kept alive across the app.

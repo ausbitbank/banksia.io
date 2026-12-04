@@ -28,7 +28,7 @@ export function createDictationVad ({
     positiveSpeechThreshold: 0.45,
     negativeSpeechThreshold: 0.3,
     redemptionMs: 1200,
-    preSpeechPadMs: 300,
+    preSpeechPadMs: 500,
     minSpeechMs: 200,
     submitUserSpeechOnPause: true,
     onSpeechStart: () => { onSpeechStart?.() },

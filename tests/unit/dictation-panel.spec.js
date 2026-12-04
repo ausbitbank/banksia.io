@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { QBtn, Quasar } from 'quasar'
 import DictationPanel from '../../src/components/dictation/DictationPanel.vue'
 import { createDictationState, dictationController, dictationState } from '../../src/services/dictation/controller'
@@ -9,18 +9,23 @@ function resetState (overrides = {}) {
 }
 
 function mountPanel () {
-  return mount(DictationPanel, {
+  activeWrapper = mount(DictationPanel, {
     attachTo: document.body,
     global: {
       plugins: [[Quasar, {}]],
       components: { QBtn }
     }
   })
+  return activeWrapper
 }
+
+let activeWrapper = null
 
 describe('DictationPanel', () => {
   beforeEach(() => resetState())
   afterEach(() => {
+    if (activeWrapper) activeWrapper.unmount()
+    activeWrapper = null
     document.body.innerHTML = ''
     vi.restoreAllMocks()
   })
@@ -34,23 +39,48 @@ describe('DictationPanel', () => {
       segments: ['the first sentence'],
       elapsedMs: 65_000
     })
-    const wrapper = mountPanel()
+    mountPanel()
 
-    expect(document.body.textContent).toContain('Listening…')
+    expect(document.body.textContent).toContain('Listening live')
     expect(document.body.textContent).toContain('the first sentence')
     expect(document.body.textContent).toContain('01:05')
     expect(document.body.textContent).toContain('3 words')
-
-    wrapper.unmount()
   })
 
   it('hides itself once the session is closed', () => {
     resetState({ panelOpen: false, status: 'idle' })
-    const wrapper = mountPanel()
+    mountPanel()
 
     expect(document.body.textContent).not.toContain('Dictation')
+  })
 
-    wrapper.unmount()
+  it('shows a cleaned provisional phrase while the writer is speaking', () => {
+    resetState({
+      panelOpen: true,
+      status: 'listening',
+      liveActive: true,
+      liveText: 'the live words appear here',
+      segments: []
+    })
+    mountPanel()
+
+    expect(document.body.textContent).toContain('the live words appear here')
+    expect(document.body.textContent).toContain('LIVE')
+    expect(document.body.textContent).toContain('inserted when you pause')
+  })
+
+  it('toggles and stops the session from the keyboard', async () => {
+    resetState({ panelOpen: true, status: 'paused' })
+    const start = vi.spyOn(dictationController, 'startSession').mockResolvedValue({ started: true })
+    const stop = vi.spyOn(dictationController, 'stop').mockReturnValue(null)
+    mountPanel()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'D', ctrlKey: true, shiftKey: true }))
+    await flushPromises()
+    expect(start).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(stop).toHaveBeenCalledTimes(1)
   })
 
   it('pauses and resumes without ending the session', async () => {
@@ -66,8 +96,6 @@ describe('DictationPanel', () => {
     const resume = vi.spyOn(dictationController, 'resume').mockResolvedValue(true)
     await wrapper.vm.togglePause()
     expect(resume).toHaveBeenCalledTimes(1)
-
-    wrapper.unmount()
   })
 
   it('stops the controller from the close button', () => {
@@ -77,7 +105,5 @@ describe('DictationPanel', () => {
 
     wrapper.vm.stop()
     expect(stop).toHaveBeenCalledTimes(1)
-
-    wrapper.unmount()
   })
 })
