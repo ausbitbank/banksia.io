@@ -10,7 +10,7 @@ import { reactive } from 'vue'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 import { prepareAsr, transcribeAudio, disposeAsr } from './asrClient'
 import { dictationModelManager } from './modelManager'
-import { DICTATION_MODEL, dictationTotalBytes } from './modelManifests'
+import { DICTATION_MODEL, DICTATION_MODEL_LEGACY, dictationTotalBytes } from './modelManifests'
 import { cleanTranscript } from './cleanup'
 
 // Flush a single non-stop utterance so the queue cannot grow without bound.
@@ -79,8 +79,8 @@ export class DictationController {
     vadFactory = null,
     asr = { prepare: prepareAsr, transcribe: transcribeAudio, dispose: disposeAsr },
     wasmPath = '/statics/ort/',
-    partialIntervalMs = 1500,
-    partialMinMs = 700,
+    partialIntervalMs = 1600,
+    partialMinMs = 900,
     partialMaxMs = 20_000
   } = {}) {
     this.state = state
@@ -152,6 +152,7 @@ export class DictationController {
       this.state.installed = status
       this.state.status = 'idle'
       this.state.progress = 100
+      await this._pruneLegacy()
       return status
     } catch (error) {
       this.state.status = 'idle'
@@ -172,6 +173,14 @@ export class DictationController {
 
   async storageUsage () {
     return this.modelManager.storageUsage ? this.modelManager.storageUsage() : null
+  }
+
+  async _pruneLegacy () {
+    try {
+      await this.modelManager.remove(DICTATION_MODEL_LEGACY)
+    } catch {
+      // Storage may be unavailable; the Base model is already installed.
+    }
   }
 
   async _ensureVad () {

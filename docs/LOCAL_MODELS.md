@@ -2,7 +2,7 @@
 
 Banksia's composer has two optional, on-device helpers:
 
-- **Dictation** turns speech into text with Silero VAD and Moonshine Tiny.
+- **Dictation** turns speech into text with Silero VAD and Moonshine Base.
 - **Grammar** checks English spelling, grammar and punctuation with Harper.
 
 Both are opt-in. Opening the composer, rendering the toolbar or typing a draft
@@ -32,23 +32,23 @@ check first.
 ### Model and size
 
 `src/services/dictation/modelManifests.js` pins
-`onnx-community/moonshine-tiny-ONNX` at revision
-`a6da1241cd305dcd64eab1edbd615f2bb9aabb95`.
+`onnx-community/moonshine-base-ONNX` at revision
+`b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad`.
 
 | File | Bytes |
 | --- | ---: |
-| `config.json` | 921 |
+| `config.json` | 922 |
 | `generation_config.json` | 147 |
 | `preprocessor_config.json` | 128 |
 | `special_tokens_map.json` | 3 |
 | `tokenizer.json` | 3,761,754 |
 | `tokenizer_config.json` | 135,735 |
-| `onnx/encoder_model_quantized.onnx` | 7,937,661 |
-| `onnx/decoder_model_merged_quantized.onnx` | 20,243,286 |
-| **Total** | **32,079,635** |
+| `onnx/encoder_model_quantized.onnx` | 20,513,063 |
+| `onnx/decoder_model_merged_quantized.onnx` | 42,498,870 |
+| **Total** | **66,910,622** |
 
 The files live in the `transformers-cache` Cache API bucket, which is the same
-bucket Transformers.js uses. The download dialog shows 32.1 MB, the MIT licence
+bucket Transformers.js uses. The download dialog shows 66.9 MB, the MIT licence
 and the pinned source revision.
 
 The Silero VAD model (`silero_vad_v5.onnx`, 2.2 MB) and its AudioWorklet are
@@ -84,13 +84,13 @@ downloaded, but are only fetched when dictation starts.
 
 ### Accuracy and languages
 
-The bundled engine is Moonshine Tiny (English only). Clean close-mic speech is
-transcribed well; accuracy is limited by the 27M-parameter quantised model
-rather than by the browser. A larger Moonshine Base pack, or a multilingual
-Whisper pack with a language selector, is the next step for accented speech,
-noisy rooms and non-English dictation. The manifest/worker split already keeps
-model files and the engine separate, so adding a pack does not change the
-composer integration.
+The bundled engine is Moonshine Base (English only, 61M parameters, q8 ONNX).
+It is materially more accurate than the previous Tiny build for clean speech
+and punctuation. A multilingual Whisper pack with a language selector, or a
+server-class model, is the next step for non-English dictation and very noisy
+rooms. The manifest/worker split already keeps model files and the engine
+separate, so adding a pack does not change the composer integration. On the
+first Base download the controller prunes the old Tiny files from the cache.
 
 ### Why the ASR worker uses a URL template override
 
@@ -235,10 +235,10 @@ That smoke verifies the real Silero VAD, Moonshine graph and insertion path.
 
 ## Known limits
 
-- Dictation is English-only in this pass. Whisper Tiny or a multilingual
-  Moonshine model is the next step.
+- Dictation is English-only in this pass. A multilingual Whisper pack is the
+  next step.
 - Harper is English-only and may still flag usernames or unusual proper nouns.
-- A 32 MB download is large for mobile. The dialog shows the exact size and the
+- A 66.9 MB download is large for mobile. The dialog shows the exact size and the
   `saveData` guard requires confirmation.
 - ASR inference cannot be aborted mid-flight; navigating away stops the session
   and the result is ignored.

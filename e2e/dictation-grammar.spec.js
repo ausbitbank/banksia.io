@@ -60,11 +60,11 @@ test('dictation explains the download and leaves no cache when dismissed', async
 
   const dialog = page.locator('.dictation-download')
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Moonshine Tiny')
-  await expect(dialog).toContainText('32.1 MB')
+  await expect(dialog).toContainText('Moonshine Base')
+  await expect(dialog).toContainText('66.9 MB')
   await expect(dialog).toContainText('MIT')
   await expect(dialog).toContainText('Runs locally; your audio and transcript never leave this device.')
-  await expect(dialog).toContainText('onnx-community/moonshine-tiny-ONNX@a6da124')
+  await expect(dialog).toContainText('onnx-community/moonshine-base-ONNX@b1e9b6a')
   expect(await runAxe(page, { context: '.dictation-download' })).toEqual([])
 
   await page.keyboard.press('Escape')

@@ -63,6 +63,17 @@ describe('dictation controller', () => {
     expect(result.installed).toBe(true)
   })
 
+  it('prunes the previous Tiny bundle after installing the Base model', async () => {
+    const { controller, modelManager } = makeController()
+
+    await controller.download()
+
+    expect(modelManager.remove).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'moonshine-tiny:q8',
+      repo: 'onnx-community/moonshine-tiny-ONNX'
+    }))
+  })
+
   it('transcribes a speech segment and returns the text', async () => {
     const { controller, state, asr, getVad } = makeController()
 

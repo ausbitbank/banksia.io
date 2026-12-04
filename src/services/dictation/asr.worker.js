@@ -1,4 +1,4 @@
-// Moonshine Tiny automatic speech recognition worker.
+// Moonshine automatic speech recognition worker.
 //
 // The model is cached in `transformers-cache` by the download manager before
 // this worker starts. Remote model loading is disabled here, so a missing or
