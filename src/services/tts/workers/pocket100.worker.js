@@ -8,11 +8,11 @@ import * as ort from 'onnxruntime-web/wasm'
 import { Tokenizer } from '@huggingface/tokenizers'
 import { wasmThreadCount } from '../../../utils/ttsAcceleration'
 import { parseVoiceBin } from './pocketVoice'
+import { buildTokenChunks } from './pocketChunker'
 
 const CACHE_FALLBACK = 'banksia-tts-pocket-100m-v1'
 const DECODE_BATCH = 12
 const FIRST_DECODE_BATCH = 3
-const SENTENCE_RE = /[^.!?]+[.!?]+|[^.!?]+$/g
 const PLACEHOLDER_CHAR = '\uE000'
 
 let bundle = null
@@ -20,6 +20,8 @@ let tokenizer = null
 let isSupportedChar = () => true
 let byteTokenIds = null
 let placeholderId = -1
+let hardBoundaryIds = null
+let softBoundaryIds = null
 let voiceRecords = {}
 let sessions = {}
 let cacheName = CACHE_FALLBACK
@@ -27,6 +29,10 @@ let ready = false
 let speaking = false
 let stopped = false
 let disposed = false
+let mimiWorker = null
+let mimiReady = null
+let decodeId = 0
+let speakId = 0
 
 function post (message, transfer = []) {
   self.postMessage(message, transfer)
@@ -115,17 +121,26 @@ async function readCached (url) {
 
 function buildTokenizerSupport (tokenizerJson) {
   const bytes = {}
+  const hardBoundaries = new Set(['.', '!', '?', '...', '…', '。'])
+  const softBoundaries = new Set([',', ';', ':', '—', '–'])
+  const hardIds = new Set()
+  const softIds = new Set()
   const vocab = tokenizerJson.model?.vocab || []
   for (let index = 0; index < vocab.length; index++) {
-    const byte = /^<0x([0-9A-F]{2})>$/.exec(String(vocab[index][0]))
+    const token = String(vocab[index][0])
+    const byte = /^<0x([0-9A-F]{2})>$/.exec(token)
     if (byte) bytes[parseInt(byte[1], 16)] = index
+    if (hardBoundaries.has(token)) hardIds.add(index)
+    if (softBoundaries.has(token)) softIds.add(index)
   }
   const scores = vocab.map(entry => Number(entry[1]) || 0)
   const minScore = scores.length ? Math.min(...scores) : 0
   tokenizerJson.model.vocab.push([PLACEHOLDER_CHAR, minScore - 10])
   return {
     byteTokenIds: bytes,
-    placeholderId: tokenizerJson.model.vocab.length - 1
+    placeholderId: tokenizerJson.model.vocab.length - 1,
+    hardBoundaryIds: hardIds,
+    softBoundaryIds: softIds
   }
 }
 
@@ -183,25 +198,20 @@ function normalizeText (raw) {
 }
 
 function splitChunks (text) {
-  const clean = String(text || '').replace(/\r/g, ' ').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()
-  if (!clean) return []
-  const sentences = clean.match(SENTENCE_RE)?.map(value => value.trim()).filter(Boolean) || [clean]
-  const chunkLimit = Number(bundle.max_token_per_chunk) || 50
-  const chunks = []
-  for (const sentence of sentences) {
-    const spoken = normalizeText(sentence)
-    if (!spoken) continue
-    const sentenceIds = tokenizer.encodeIds(spoken)
-    if (sentenceIds.length > chunkLimit) {
-      for (let index = 0; index < sentenceIds.length; index += chunkLimit) {
-        const part = tokenizer.decodeIds(sentenceIds.slice(index, index + chunkLimit)).trim()
-        if (part) chunks.push({ text: part, spoken: normalizeText(part) })
-      }
-      continue
-    }
-    chunks.push({ text: sentence, spoken })
-  }
-  return chunks
+  const prepared = normalizeText(text)
+  if (!prepared) return []
+  const tokenIds = tokenizer.encodeIds(prepared)
+  if (!tokenIds.length) return []
+  return buildTokenChunks({
+    tokenIds,
+    tokenizer,
+    hardBoundaryIds,
+    softBoundaryIds,
+    limit: Number(bundle.max_token_per_chunk) || 50
+  }).map(chunk => ({
+    text: chunk.text,
+    spoken: normalizeText(chunk.text)
+  }))
 }
 
 function framesAfterEos (text) {
@@ -270,21 +280,7 @@ async function runFlowStep (conditioning, initialLatent) {
   return latent
 }
 
-async function decodeLatents (latents, mimiState) {
-  const frames = latents.length
-  if (!frames) return null
-  const data = new Float32Array(frames * 32)
-  for (let index = 0; index < frames; index++) data.set(latents[index], index * 32)
-  const output = await sessions.mimiDecoder.run({
-    latent: makeTensor('float32', data, [1, frames, 32]),
-    ...mimiState
-  })
-  updateState(mimiState, output, bundle.mimi_state_manifest)
-  const audio = output.audio || output[Object.keys(output)[0]]
-  return new Float32Array(audio.data)
-}
-
-async function generateChunk (chunk, voice, sampleRate) {
+async function generateChunk (chunk, voice, sampleRate, segmentId) {
   const tokenIds = tokenizer.encodeIds(chunk)
   if (!tokenIds.length) return
   const frameRate = Number(bundle.frame_rate) || 12.5
@@ -295,7 +291,6 @@ async function generateChunk (chunk, voice, sampleRate) {
   const emptyText = makeTensor('float32', new Float32Array(0), [1, 0, Number(bundle.conditioning_dim) || 1024])
   await runFlowMain(emptySequence, embeddings, state)
 
-  const mimiState = initState(bundle.mimi_state_manifest)
   const pending = []
   let decodedFrames = 0
   let sequence = makeTensor('float32', new Float32Array(32).fill(NaN), [1, 1, 32])
@@ -305,7 +300,7 @@ async function generateChunk (chunk, voice, sampleRate) {
   const minFrames = Number(bundle.min_frames_before_eos ?? 6)
   let started = false
 
-  const flush = async force => {
+  const flush = force => {
     const available = pending.length - decodedFrames
     let size = 0
     if (force) size = available
@@ -314,13 +309,23 @@ async function generateChunk (chunk, voice, sampleRate) {
     if (size <= 0) return
     const slice = pending.slice(decodedFrames, decodedFrames + size)
     decodedFrames += size
-    const pcm = await decodeLatents(slice, mimiState)
-    if (!pcm) return
+    const data = new Float32Array(size * 32)
+    for (let index = 0; index < size; index++) data.set(slice[index], index * 32)
+    decodeId += 1
+    mimiWorker.postMessage({
+      type: 'decode',
+      payload: {
+        id: decodeId,
+        speakId,
+        segmentId,
+        frames: size,
+        data
+      }
+    }, [data.buffer])
     if (!started) {
       started = true
       post({ type: 'started', sampleRate })
     }
-    post({ type: 'audio', sampleRate, data: pcm }, [pcm.buffer])
   }
 
   for (let step = 0; step < maxFrames; step++) {
@@ -335,11 +340,11 @@ async function generateChunk (chunk, voice, sampleRate) {
     )
     pending.push(latent)
     sequence = makeTensor('float32', new Float32Array(latent), [1, 1, 32])
-    await flush(shouldStop)
+    flush(shouldStop)
     if (shouldStop) break
     if (step > 0 && step % 16 === 0) await new Promise(resolve => setTimeout(resolve, 0))
   }
-  await flush(true)
+  flush(true)
 }
 
 async function speak ({ text, voice = 'alba' }) {
@@ -354,13 +359,18 @@ async function speak ({ text, voice = 'alba' }) {
   }
   speaking = true
   stopped = false
+  speakId += 1
+  mimiWorker.postMessage({ type: 'reset' })
+  mimiWorker.postMessage({ type: 'start' })
+  let segmentId = 0
   try {
     for (let index = 0; index < chunks.length; index++) {
       if (stopped) break
+      segmentId += 1
       status('Synthesising ' + (index + 1) + ' of ' + chunks.length + '…', 'speaking')
-      post({ type: 'speech-span', text: chunks[index].text })
-      await generateChunk(chunks[index].spoken, selected, Number(bundle.sample_rate) || 24_000)
-      post({ type: 'speech-span-end' })
+      post({ type: 'speech-span', id: segmentId, text: chunks[index].text })
+      await generateChunk(chunks[index].spoken, selected, Number(bundle.sample_rate) || 24_000, segmentId)
+      post({ type: 'speech-span-end', id: segmentId })
     }
     post({ type: 'done' })
   } finally {
@@ -381,7 +391,6 @@ async function init (payload) {
   ort.env.wasm.numThreads = threads
   ort.env.wasm.simd = true
   ort.env.wasm.proxy = false
-
   const graphs = payload.graphs || {}
   const tokenizerFile = payload.tokenizerFile || 'tokenizer.json'
   const [bundleBytes, tokenizerBytes, voiceBytes] = await Promise.all([
@@ -394,6 +403,8 @@ async function init (payload) {
   const support = buildTokenizerSupport(tokenizerJson)
   byteTokenIds = support.byteTokenIds
   placeholderId = support.placeholderId
+  hardBoundaryIds = support.hardBoundaryIds
+  softBoundaryIds = support.softBoundaryIds
   const hfTokenizer = new Tokenizer(tokenizerJson, {})
   const supportCache = new Map()
   isSupportedChar = char => {
@@ -421,6 +432,48 @@ async function init (payload) {
   }
   voiceRecords = parseVoiceBin(voiceBytes.buffer.slice(voiceBytes.byteOffset, voiceBytes.byteOffset + voiceBytes.byteLength))
 
+  mimiWorker = new Worker(new URL('./pocket100Mimi.worker.js', import.meta.url), { type: 'module' })
+  mimiReady = new Promise((resolve, reject) => {
+    let settled = false
+    const finish = (callback, value) => {
+      if (settled) return
+      settled = true
+      callback(value)
+    }
+    mimiWorker.addEventListener('message', event => {
+      const message = event.data || {}
+      if (message.type === 'ready') {
+        finish(resolve)
+      } else if (message.type === 'audio') {
+        if (message.speakId !== speakId) return
+        post({
+          type: 'audio',
+          id: message.id,
+          segmentId: message.segmentId,
+          sampleRate: message.sampleRate,
+          data: message.data
+        }, [message.data.buffer])
+      } else if (message.type === 'error') {
+        if (!settled) finish(reject, new Error(message.message))
+        else post({ type: 'error', message: message.message, code: message.code })
+      }
+    })
+    mimiWorker.addEventListener('error', event => {
+      finish(reject, new Error(event.message || 'The Pocket audio decoder failed to start.'))
+    })
+  })
+  mimiWorker.postMessage({
+    type: 'init',
+    payload: {
+      files: payload.files,
+      graphFile: graphs.mimiDecoder,
+      cacheName,
+      stateManifest: bundle.mimi_state_manifest,
+      wasmPath: payload.wasmPath,
+      sampleRate: Number(bundle.sample_rate) || 24_000
+    }
+  })
+
   const sessionOptions = {
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all'
@@ -441,10 +494,7 @@ async function init (payload) {
     sessionOptions
   )
   status('Preparing audio decoder…', 'preparing')
-  sessions.mimiDecoder = await ort.InferenceSession.create(
-    await readCached(payload.files[graphs.mimiDecoder]),
-    sessionOptions
-  )
+  await mimiReady
 
   ready = true
   post({
@@ -463,10 +513,14 @@ self.onmessage = async event => {
     else if (type === 'speak') await speak(payload)
     else if (type === 'stop') {
       stopped = true
+      mimiWorker?.postMessage({ type: 'stop' })
       if (!speaking) post({ type: 'done', stopped: true })
     } else if (type === 'dispose') {
       disposed = true
       stopped = true
+      mimiWorker?.postMessage({ type: 'dispose' })
+      setTimeout(() => { try { mimiWorker?.terminate() } catch {} }, 50)
+      mimiWorker = null
       for (const session of Object.values(sessions)) {
         try { await session.release?.() } catch {}
       }

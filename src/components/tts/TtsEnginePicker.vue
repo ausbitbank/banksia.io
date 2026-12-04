@@ -107,7 +107,6 @@ import {
 import { getModelManifest } from 'src/services/tts/modelManifests'
 import { ttsController, ttsState } from 'src/services/tts/controller'
 import { SPEECH_RATE_OPTIONS } from 'src/services/readerPrefs'
-import { accelerationLabel } from 'src/utils/ttsAcceleration'
 import TtsDownloadDialog from 'components/tts/TtsDownloadDialog.vue'
 
 export default {
@@ -179,10 +178,7 @@ export default {
       const status = this.installedStatus(provider)
       if (status?.installed) {
         if (ttsState.providerId === provider.id && ttsState.warming) return '✓ ready · preparing…'
-        const acceleration = ttsState.providerId === provider.id
-          ? accelerationLabel(ttsState.backend, ttsState.threads)
-          : ''
-        return acceleration ? '✓ ready · ' + acceleration : '✓ ready'
+        return '✓ ready'
       }
       if (status?.stale) return 'Update'
       return ''
