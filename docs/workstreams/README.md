@@ -252,5 +252,6 @@ service.
 | [W187-tts-follow-along](W187-tts-follow-along.md) | Current-word highlighting and smooth auto-scroll while the post reader speaks |
 | [W188-local-tts-follow-along](W188-local-tts-follow-along.md) | Follow-along for Pocket/Kokoro/Supertonic plus a persistent stop/resume bar |
 | [W189-retire-kokoro](W189-retire-kokoro.md) | Retire Kokoro, purge its cached weights, and clarify Pocket/Supertonic languages |
-| [W190-supertonic-acceleration](W190-supertonic-acceleration.md) | Remove Supertonic Fast and add WebGPU/thread-aware acceleration |
+| [W190-supertonic-acceleration](W190-supertonic-acceleration.md) | Remove Supertonic Fast and add WebGPU/thread-aware acceleration (superseded by W192) |
 | [W191-download-hardening](W191-download-hardening.md) | Phased download status, small-file buffering and per-file stall timeouts |
+| [W192-pocket-multilingual](W192-pocket-multilingual.md) | Replace Supertonic and WebGPU with seven-language Pocket TTS 100M |

@@ -37,7 +37,13 @@ export const SPEECH_RATE_OPTIONS = Object.freeze([
 export const TTS_QUALITY_OPTIONS = Object.freeze([
   { value: 'fast', label: 'Fast' },
   { value: 'balanced', label: 'Balanced' },
-  { value: 'best', label: 'Best' }
+  { value: 'en', label: 'English' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'it', label: 'Italian' },
+  { value: 'pt', label: 'Portuguese' },
+  { value: 'nl', label: 'Dutch' }
 ])
 
 const DEFAULT_PREFS = Object.freeze({
@@ -49,10 +55,8 @@ const DEFAULT_PREFS = Object.freeze({
   ttsVoice: '',
   ttsVoices: Object.freeze({}),
   ttsQuality: 'balanced',
-  ttsLanguage: 'auto',
   ttsRate: 1,
-  ttsFollow: true,
-  ttsWebgpu: false
+  ttsFollow: true
 })
 
 function optionValue (options, value) {
@@ -81,12 +85,10 @@ function readStored () {
       ttsQuality: TTS_QUALITY_OPTIONS.some(option => option.value === parsed.ttsQuality)
         ? parsed.ttsQuality
         : DEFAULT_PREFS.ttsQuality,
-      ttsLanguage: typeof parsed.ttsLanguage === 'string' ? parsed.ttsLanguage : DEFAULT_PREFS.ttsLanguage,
       ttsRate: SPEECH_RATE_OPTIONS.some(option => option.value === Number(parsed.ttsRate ?? parsed.speechRate))
         ? Number(parsed.ttsRate ?? parsed.speechRate)
         : DEFAULT_PREFS.ttsRate,
-      ttsFollow: parsed.ttsFollow === undefined ? DEFAULT_PREFS.ttsFollow : Boolean(parsed.ttsFollow),
-      ttsWebgpu: parsed.ttsWebgpu === undefined ? DEFAULT_PREFS.ttsWebgpu : Boolean(parsed.ttsWebgpu)
+      ttsFollow: parsed.ttsFollow === undefined ? DEFAULT_PREFS.ttsFollow : Boolean(parsed.ttsFollow)
     }
   } catch {
     return { ...DEFAULT_PREFS }
@@ -122,10 +124,8 @@ export function setReaderPref (key, value) {
   if (key === 'ttsProvider' && !TTS_PROVIDER_IDS.includes(value)) return false
   if (key === 'ttsQuality' && !TTS_QUALITY_OPTIONS.some(option => option.value === value)) return false
   if (key === 'ttsVoice' && typeof value !== 'string') return false
-  if (key === 'ttsLanguage' && typeof value !== 'string') return false
   if (key === 'ttsVoices' && (!value || typeof value !== 'object' || Array.isArray(value))) return false
   if (key === 'ttsFollow' && typeof value !== 'boolean') return false
-  if (key === 'ttsWebgpu' && typeof value !== 'boolean') return false
   const next = (key === 'speechRate' || key === 'ttsRate') ? Number(value) : value
   apply({ [key]: next })
   return true

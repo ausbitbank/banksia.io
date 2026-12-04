@@ -1,7 +1,7 @@
 # W190 — Faster Supertonic without the Fast profile
 
 Date: 2026-12-04
-Status: implemented and verified locally
+Status: superseded by W192 — Supertonic and WebGPU were removed
 Scope: the Supertonic quality presets, acceleration selection, and WASM runtime
 configuration.
 

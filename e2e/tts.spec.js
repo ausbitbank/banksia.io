@@ -12,7 +12,7 @@ function isForbiddenModelRequest (value) {
     if (host === 'huggingface.co' || host.endsWith('.huggingface.co') || host === 'models.banksia.io') return true
     return url.pathname.endsWith('.onnx') ||
       url.pathname.startsWith('/statics/ort/') ||
-      /\/assets\/(pocket|supertonic)(\.worker)?-/.test(url.pathname)
+      /\/assets\/(pocket|pocket100)(\.worker)?-/.test(url.pathname)
   } catch {
     return false
   }
@@ -210,6 +210,25 @@ test('selecting a local engine shows the download confirmation', async ({ page }
   await expect(dialog.getByRole('button', { name: /Download 108 MB/ })).toBeVisible()
 })
 
+test('the multilingual Pocket engine downloads one language at a time', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  const engine = page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 100M' })
+  await engine.locator('.tts-engine__select').click()
+  const french = page.locator('.tts-picker__chip').filter({ hasText: 'French' })
+  await expect(french).toBeVisible()
+  await french.click()
+  await engine.getByRole('button', { name: 'Download Pocket TTS 100M' }).click()
+
+  const dialog = page.locator('.tts-download')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('CC BY 4.0')
+  await expect(dialog).toContainText('178 MB')
+  await expect(dialog).toContainText('French')
+  await expect(dialog).toContainText('Alias-Alias/pocket-3-3-0-tts-onnx@71a4d6d')
+  await expect(dialog.getByRole('button', { name: /Download 178 MB/ })).toBeVisible()
+})
+
 test('cancelling a download leaves no ready model behind', async ({ page }) => {
   await page.route('https://huggingface.co/**', async route => {
     await new Promise(resolve => setTimeout(resolve, 5000))
@@ -253,7 +272,7 @@ test('removing an installed model clears its cache', async ({ page }) => {
   expect(keys).toBe(0)
 })
 
-test('retired Kokoro cache entries are purged on boot without touching Supertonic', async ({ page }) => {
+test('retired Kokoro and Supertonic cache entries are purged on boot', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
   await waitForApp(page)
@@ -261,8 +280,9 @@ test('retired Kokoro cache entries are purged on boot without touching Supertoni
   await page.evaluate(async () => {
     const cache = await caches.open('transformers-cache')
     await cache.put('https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/abc/model.onnx', new Response('old'))
-    await cache.put('https://huggingface.co/open-world-group/Supertonic-3-ONNX/resolve/abc/onnx/text_encoder.onnx', new Response('keep'))
-    localStorage.removeItem('banksia.tts.kokoroPurged.v1')
+    await cache.put('https://huggingface.co/open-world-group/Supertonic-3-ONNX/resolve/abc/onnx/text_encoder.onnx', new Response('old'))
+    await cache.put('https://huggingface.co/maxime/pocket-tts-18m-onnx/resolve/abc/bundle.json', new Response('keep'))
+    localStorage.removeItem('banksia.tts.retiredPurged.v2')
   })
 
   await page.reload({ waitUntil: 'domcontentloaded' })
@@ -270,8 +290,8 @@ test('retired Kokoro cache entries are purged on boot without touching Supertoni
   await page.waitForFunction(async () => {
     const cache = await caches.open('transformers-cache')
     const keys = await cache.keys()
-    return !keys.some(request => /kokoro/i.test(request.url)) &&
-      keys.some(request => /Supertonic/i.test(request.url))
+    return !keys.some(request => /kokoro|supertonic/i.test(request.url)) &&
+      keys.some(request => /pocket-tts-18m-onnx/i.test(request.url))
   })
 })
 

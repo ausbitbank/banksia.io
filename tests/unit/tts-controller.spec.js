@@ -79,7 +79,6 @@ function makeController (overrides = {}) {
     ttsQuality: 'balanced',
     ttsVoice: '',
     ttsVoices: {},
-    ttsLanguage: 'auto',
     ttsRate: 1
   }
   const modelManager = {

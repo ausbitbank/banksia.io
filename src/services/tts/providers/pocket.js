@@ -7,7 +7,7 @@ import { ttsProvider } from '../registry'
 
 export class PocketProvider {
   constructor ({ manifest, quality = 'balanced' }) {
-    this.id = 'pocket-18m'
+    this.id = manifest?.providerId || 'pocket-18m'
     this.kind = 'local'
     this.manifest = manifest
     this.quality = quality
@@ -28,10 +28,23 @@ export class PocketProvider {
 
   async load ({ onStatus = null } = {}) {
     this._onStatus = onStatus
-    this._worker = new Worker(new URL('../workers/pocket.worker.js', import.meta.url), { type: 'module' })
+    this._worker = this.manifest.engine === 'pocket-100m'
+      ? new Worker(new URL('../workers/pocket100.worker.js', import.meta.url), { type: 'module' })
+      : new Worker(new URL('../workers/pocket.worker.js', import.meta.url), { type: 'module' })
     const files = Object.fromEntries(this.manifest.files.map(entry => [entry.path, modelFileUrl(this.manifest, entry)]))
-    const flowFile = this.manifest.files.find(entry => entry.path.startsWith('flow_lm_main'))?.path
+    const find = pattern => this.manifest.files.find(entry => pattern.test(entry.path))?.path || ''
+    const flowFile = find(/^flow_lm_main/)
     if (!flowFile) throw new TtsError('Pocket TTS manifest is missing the flow model.', TTS_ERRORS.MODEL_MISSING)
+    const graphs = {
+      textConditioner: find(/^text_conditioner/),
+      flowMain: flowFile,
+      flow: find(/^flow_lm_flow/),
+      mimiDecoder: find(/^mimi_decoder/)
+    }
+    const tokenizerFile = find(/^tokenizer\.(model|json)$/)
+    if (!graphs.textConditioner || !graphs.flow || !graphs.mimiDecoder || !tokenizerFile) {
+      throw new TtsError('Pocket TTS manifest is incomplete.', TTS_ERRORS.MODEL_MISSING)
+    }
 
     this._ready = new Promise((resolve, reject) => {
       const onMessage = event => {
@@ -56,7 +69,10 @@ export class PocketProvider {
       type: 'init',
       payload: {
         files,
+        graphs,
+        tokenizerFile,
         flowFile,
+        engine: this.manifest.engine || 'pocket-18m',
         cacheName: this.manifest.cacheName,
         quality: this.quality,
         wasmPath: '/statics/ort/'

@@ -1,15 +1,15 @@
 // One-time cleanup for retired local TTS engines.
 //
-// Kokoro was removed in favour of Pocket and Supertonic. Its model files live
-// in the shared `transformers-cache`, so deleting that cache would also remove
-// Supertonic. Purge only cache entries whose URL names Kokoro, across every
-// Cache Storage bucket, and repair a saved provider preference that still points
-// at the retired engine.
+// Kokoro and Supertonic were removed in favour of the Pocket engines. Their
+// model files may live in the shared `transformers-cache`, so deleting that
+// cache would also remove unrelated entries. Purge only cache entries whose URL
+// names a retired engine, across every Cache Storage bucket, and repair a saved
+// provider preference that still points at the retired engine.
 
-export const RETIRED_TTS_IDS = Object.freeze(['kokoro-q8'])
+export const RETIRED_TTS_IDS = Object.freeze(['kokoro-q8', 'supertonic-3'])
 
 export function isRetiredTtsUrl (url) {
-  return /kokoro/i.test(String(url || ''))
+  return /kokoro|supertonic/i.test(String(url || ''))
 }
 
 export async function purgeRetiredTtsCaches (cacheStorage = globalThis.caches) {
@@ -50,6 +50,11 @@ export function clearRetiredTtsPrefs (storage = globalThis.localStorage, key = '
         delete prefs.ttsVoices[id]
         changed = true
       }
+    }
+    for (const key of ['ttsWebgpu', 'ttsLanguage']) {
+      if (!Object.prototype.hasOwnProperty.call(prefs, key)) continue
+      delete prefs[key]
+      changed = true
     }
     if (changed) storage.setItem(key, JSON.stringify(prefs))
     return changed

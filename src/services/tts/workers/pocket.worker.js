@@ -6,6 +6,7 @@
 
 import * as ort from 'onnxruntime-web/wasm'
 import { createSentencePiece } from '../sentencepiece'
+import { parseVoiceBin } from './pocketVoice'
 
 const CACHE_FALLBACK = 'banksia-tts-models-v1'
 const CHUNK_TOKENS = 50
@@ -82,55 +83,6 @@ async function readCached (url) {
     throw new Error('The ' + url.split('/').pop() + ' file is not downloaded. Download the engine again.')
   }
   return new Uint8Array(await response.arrayBuffer())
-}
-
-function parseVoiceBin (buffer) {
-  const bytes = new Uint8Array(buffer)
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  let offset = 0
-  const magic = new TextDecoder().decode(bytes.subarray(0, 5))
-  offset += 5
-  if (magic !== 'PTVB1') throw new Error('Unsupported Pocket TTS voice bundle')
-  const count = view.getUint32(offset, true)
-  offset += 4
-  const voices = {}
-
-  for (let voiceIndex = 0; voiceIndex < count; voiceIndex++) {
-    const nameLength = view.getUint16(offset, true)
-    offset += 2
-    const name = new TextDecoder().decode(bytes.subarray(offset, offset + nameLength))
-    offset += nameLength
-    const tensorCount = view.getUint16(offset, true)
-    offset += 2
-    const tensors = {}
-
-    for (let tensorIndex = 0; tensorIndex < tensorCount; tensorIndex++) {
-      const keyLength = view.getUint16(offset, true)
-      offset += 2
-      const key = new TextDecoder().decode(bytes.subarray(offset, offset + keyLength))
-      offset += keyLength
-      const dtypeCode = view.getUint8(offset)
-      offset += 1
-      const rank = view.getUint8(offset)
-      offset += 1
-      const shape = []
-      for (let dim = 0; dim < rank; dim++) {
-        shape.push(view.getUint32(offset, true))
-        offset += 4
-      }
-      const byteLength = view.getUint32(offset, true)
-      offset += 4
-      let data
-      if (dtypeCode === 0) data = new Float32Array(bytes.buffer.slice(bytes.byteOffset + offset, bytes.byteOffset + offset + byteLength))
-      else if (dtypeCode === 1) data = new BigInt64Array(bytes.buffer.slice(bytes.byteOffset + offset, bytes.byteOffset + offset + byteLength))
-      else if (dtypeCode === 2) data = new Uint8Array(bytes.buffer.slice(bytes.byteOffset + offset, bytes.byteOffset + offset + byteLength))
-      else throw new Error('Unsupported Pocket TTS voice tensor dtype ' + dtypeCode)
-      offset += byteLength
-      tensors[key] = { data, shape, dtype: dtypeCode === 0 ? 'float32' : dtypeCode === 1 ? 'int64' : 'bool' }
-    }
-    voices[name] = tensors
-  }
-  return voices
 }
 
 function buildFlowState (voice, capacity) {
@@ -354,9 +306,12 @@ async function init (payload) {
   ort.env.wasm.simd = true
   ort.env.wasm.proxy = false
 
+  const graphs = payload.graphs || {}
+  const graphFile = (key, fallback) => payload.files[graphs[key] || fallback]
+  const tokenizerFile = payload.tokenizerFile || 'tokenizer.model'
   const [bundleBytes, tokenizerBytes, voiceBytes] = await Promise.all([
     readCached(payload.files['bundle.json']),
-    readCached(payload.files['tokenizer.model']),
+    readCached(payload.files[tokenizerFile]),
     readCached(payload.files['voices.bin'])
   ])
   bundle = JSON.parse(new TextDecoder().decode(bundleBytes))
@@ -368,13 +323,13 @@ async function init (payload) {
     graphOptimizationLevel: 'all'
   }
   status('Preparing text encoder…', 'preparing')
-  sessions.textConditioner = await ort.InferenceSession.create(await readCached(payload.files['text_conditioner.onnx']), sessionOptions)
+  sessions.textConditioner = await ort.InferenceSession.create(graphFile('textConditioner', 'text_conditioner.onnx'), sessionOptions)
   status('Preparing speech model…', 'preparing')
-  sessions.flowMain = await ort.InferenceSession.create(await readCached(payload.files[payload.flowFile]), sessionOptions)
+  sessions.flowMain = await ort.InferenceSession.create(graphFile('flowMain', payload.flowFile), sessionOptions)
   status('Preparing sampler…', 'preparing')
-  sessions.flow = await ort.InferenceSession.create(await readCached(payload.files['flow_lm_flow.onnx']), sessionOptions)
+  sessions.flow = await ort.InferenceSession.create(graphFile('flow', 'flow_lm_flow.onnx'), sessionOptions)
   status('Preparing audio decoder…', 'preparing')
-  sessions.mimiDecoder = await ort.InferenceSession.create(await readCached(payload.files['mimi_decoder.onnx']), sessionOptions)
+  sessions.mimiDecoder = await ort.InferenceSession.create(graphFile('mimiDecoder', 'mimi_decoder.onnx'), sessionOptions)
 
   ready = true
   post({
