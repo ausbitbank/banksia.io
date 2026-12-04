@@ -60,18 +60,18 @@ test('dictation explains the download and leaves no cache when dismissed', async
 
   const dialog = page.locator('.dictation-download')
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Whisper Base')
-  await expect(dialog).toContainText('79.7 MB')
+  await expect(dialog).toContainText('Moonshine Base')
+  await expect(dialog).toContainText('66.9 MB')
   await expect(dialog).toContainText('MIT')
   await expect(dialog).toContainText('Runs locally; your audio and transcript never leave this device.')
-  await expect(dialog).toContainText('onnx-community/whisper-base@27a07b4')
+  await expect(dialog).toContainText('onnx-community/moonshine-base-ONNX@b1e9b6a')
   expect(await runAxe(page, { context: '.dictation-download' })).toEqual([])
 
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   const keys = await page.evaluate(async () => {
     const cache = await caches.open('transformers-cache')
-    return (await cache.keys()).filter(request => request.url.includes('whisper-base')).length
+    return (await cache.keys()).filter(request => request.url.includes('moonshine')).length
   })
   expect(keys).toBe(0)
 })
@@ -122,7 +122,7 @@ test('an installed dictation model can be removed from its dialog', async ({ pag
 
   const keys = await page.evaluate(async () => {
     const cache = await caches.open('transformers-cache')
-    return (await cache.keys()).filter(request => request.url.includes('whisper-base')).length
+    return (await cache.keys()).filter(request => request.url.includes('moonshine-tiny-ONNX')).length
   })
   expect(keys).toBe(0)
 })

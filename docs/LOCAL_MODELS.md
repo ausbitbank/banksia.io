@@ -2,7 +2,7 @@
 
 Banksia's composer has two optional, on-device helpers:
 
-- **Dictation** turns speech into text with Silero VAD and multilingual Whisper Base.
+- **Dictation** turns speech into text with Silero VAD and Moonshine Base.
 - **Grammar** checks English spelling, grammar and punctuation with Harper.
 
 Both are opt-in. Opening the composer, rendering the toolbar or typing a draft
@@ -13,7 +13,7 @@ check first.
 
 | File | Responsibility |
 | --- | --- |
-| `src/services/dictation/modelManifests.js` | Pinned Whisper files, byte counts and SHA-256 hashes. |
+| `src/services/dictation/modelManifests.js` | Pinned Moonshine files, byte counts and SHA-256 hashes. |
 | `src/services/dictation/modelManager.js` | Reuses the verified TTS download manager. |
 | `src/services/dictation/asr.worker.js` | Cache-only Transformers.js ASR worker. |
 | `src/services/dictation/asrClient.js` | Lazy worker lifecycle and request matching. |
@@ -32,22 +32,23 @@ check first.
 ### Model and size
 
 `src/services/dictation/modelManifests.js` pins
-`onnx-community/whisper-base` at revision
-`27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c`.
+`onnx-community/moonshine-base-ONNX` at revision
+`b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad`.
 
 | File | Bytes |
 | --- | ---: |
-| `config.json` | 2,243 |
-| `generation_config.json` | 3,832 |
-| `preprocessor_config.json` | 339 |
-| `tokenizer.json` | 2,480,466 |
-| `tokenizer_config.json` | 282,682 |
-| `onnx/encoder_model_quantized.onnx` | 23,201,314 |
-| `onnx/decoder_model_merged_quantized.onnx` | 53,693,315 |
-| **Total** | **79,664,191** |
+| `config.json` | 922 |
+| `generation_config.json` | 147 |
+| `preprocessor_config.json` | 128 |
+| `special_tokens_map.json` | 3 |
+| `tokenizer.json` | 3,761,754 |
+| `tokenizer_config.json` | 135,735 |
+| `onnx/encoder_model_quantized.onnx` | 20,513,063 |
+| `onnx/decoder_model_merged_quantized.onnx` | 42,498,870 |
+| **Total** | **66,910,622** |
 
 The files live in the `transformers-cache` Cache API bucket, which is the same
-bucket Transformers.js uses. The download dialog shows 79.7 MB, the MIT licence
+bucket Transformers.js uses. The download dialog shows 66.9 MB, the MIT licence
 and the pinned source revision.
 
 The Silero VAD model (`silero_vad_v5.onnx`, 2.2 MB) and its AudioWorklet are
@@ -63,11 +64,9 @@ downloaded, but are only fetched when dictation starts.
    cancellable, hash-verified and blocked by `navigator.connection.saveData`
    until the writer confirms.
 3. `MicVAD` loads the Silero model and worklet, opens the microphone and waits
-   for speech. The worklet runs off the main thread; it uses a 0.55 speech
-   threshold, 0.35 negative threshold, 200 ms minimum speech, 800 ms end-of-
-   speech delay and 300 ms pre-roll.
+   for speech.
 4. While the writer is speaking, 16 kHz VAD frames are accumulated and a
-   provisional transcript is refreshed every ~1.6 s after 0.9 s of speech. It appears live in the
+   provisional transcript is refreshed every ~1.5 s. It appears live in the
    control panel and as ghost text at the end of the composer. Provisional text
    is never saved or inserted.
 5. When the VAD closes an utterance, the controller keeps listening and queues
@@ -78,23 +77,20 @@ downloaded, but are only fetched when dictation starts.
    without stopping between sentences. The panel shows the live preview, level,
    elapsed time, word count and recent phrase, with Pause, Copy and Stop.
 7. Pause releases the microphone but keeps the session and its text; Resume
-   reopens it. Stop ends the session. Esc also stops. A 25 s guard flushes an
-   unusually long, pause-free utterance so it stays inside Whisper’s window.
+   reopens it. Stop ends the session. Esc also stops. A 60 s guard flushes an
+   unusually long, pause-free utterance.
 8. Audio is never persisted or uploaded. A failed or cancelled session leaves
    no transcript beyond the phrases already inserted.
 
 ### Accuracy and languages
 
-The bundled engine is Whisper Base (74M parameters, q8 ONNX), multilingual and
-served locally from the pinned ONNX export. The panel and model dialog expose a
-language selector; Transformers.js does not implement Whisper language
-auto-detection, so the writer chooses a language and English is the default.
-Whisper is more accurate than the previous Moonshine builds, especially for
-punctuation and non-English speech, at the cost of a larger download and slower
-CPU inference. A server-class model, WebGPU or multi-threaded WASM are the next
-steps for very noisy rooms and faster live previews. On the first Whisper
-download the controller prunes the old Moonshine Tiny and Moonshine Base files
-from the cache.
+The bundled engine is Moonshine Base (English only, 61M parameters, q8 ONNX).
+It is materially more accurate than the previous Tiny build for clean speech
+and punctuation. A multilingual Whisper pack with a language selector, or a
+server-class model, is the next step for non-English dictation and very noisy
+rooms. The manifest/worker split already keeps model files and the engine
+separate, so adding a pack does not change the composer integration. On the
+first Base download the controller prunes the old Tiny files from the cache.
 
 ### Why the ASR worker uses a URL template override
 
@@ -235,14 +231,14 @@ ffmpeg -y -i /tmp/dictation.wav -af "apad=pad_dur=2.5" \
 # --use-file-for-fake-audio-capture=/tmp/dictation48.wav
 ```
 
-That smoke verifies the real Silero VAD, Whisper graph and insertion path.
+That smoke verifies the real Silero VAD, Moonshine graph and insertion path.
 
 ## Known limits
 
-- Dictation is multilingual, but the language must be selected; Whisper
-  auto-detection is not implemented in Transformers.js.
+- Dictation is English-only in this pass. A multilingual Whisper pack is the
+  next step.
 - Harper is English-only and may still flag usernames or unusual proper nouns.
-- A 79.7 MB download is large for mobile. The dialog shows the exact size and the
+- A 66.9 MB download is large for mobile. The dialog shows the exact size and the
   `saveData` guard requires confirmation.
 - ASR inference cannot be aborted mid-flight; navigating away stops the session
   and the result is ignored.

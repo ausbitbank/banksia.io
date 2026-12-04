@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanTranscript, countTranscriptWords } from '../../src/services/dictation/cleanup'
+import { cleanTranscript } from '../../src/services/dictation/cleanup'
 
 describe('dictation cleanup', () => {
   it('removes verbal filler and the commas they leave behind', () => {
@@ -23,17 +23,5 @@ describe('dictation cleanup', () => {
   it('keeps existing punctuation tidy without inventing any', () => {
     expect(cleanTranscript('Wait . . . what ?')).toBe('Wait. What?')
     expect(cleanTranscript('no trailing stop')).toBe('No trailing stop')
-  })
-
-  it('drops Whisper non-speech markers', () => {
-    expect(cleanTranscript('[BLANK_AUDIO]')).toBe('')
-    expect(cleanTranscript('Hello [Music] world (silence)')).toBe('Hello world')
-  })
-
-  it('counts CJK characters as words and Latin words normally', () => {
-    expect(countTranscriptWords('hello brave world')).toBe(3)
-    expect(countTranscriptWords('你好世界')).toBe(4)
-    expect(countTranscriptWords('hello 世界')).toBe(3)
-    expect(countTranscriptWords('')).toBe(0)
   })
 })

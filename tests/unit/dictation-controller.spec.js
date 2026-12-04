@@ -63,16 +63,14 @@ describe('dictation controller', () => {
     expect(result.installed).toBe(true)
   })
 
-  it('prunes the previous Tiny and Moonshine Base bundles after installing Whisper', async () => {
+  it('prunes the previous Tiny bundle after installing the Base model', async () => {
     const { controller, modelManager } = makeController()
 
     await controller.download()
 
     expect(modelManager.remove).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'moonshine-tiny:q8',
       repo: 'onnx-community/moonshine-tiny-ONNX'
-    }))
-    expect(modelManager.remove).toHaveBeenCalledWith(expect.objectContaining({
-      repo: 'onnx-community/moonshine-base-ONNX'
     }))
   })
 
@@ -90,9 +88,7 @@ describe('dictation controller', () => {
       repo: expect.any(String),
       revision: expect.any(String)
     }))
-    expect(asr.transcribe).toHaveBeenCalledWith(expect.any(Float32Array), expect.objectContaining({
-      language: 'en'
-    }))
+    expect(asr.transcribe).toHaveBeenCalledWith(expect.any(Float32Array))
     expect(state.status).toBe('idle')
     expect(state.transcript).toBe('Hello hive')
     controller.dispose()
@@ -245,21 +241,6 @@ describe('dictation sessions', () => {
 
     expect(state.status).toBe('listening')
     expect(getVad().start).toHaveBeenCalledTimes(2)
-    controller.dispose()
-  })
-
-  it('uses the selected language for live and final transcription', async () => {
-    const { controller, asr, getVad } = makeController()
-    controller.setLanguage('es')
-
-    await controller.startSession()
-    const vad = getVad()
-    vad.onSpeechEnd(new Float32Array([0.1]))
-    await flushPromises()
-    await flushPromises()
-
-    expect(asr.transcribe).toHaveBeenCalledWith(expect.any(Float32Array), { language: 'es' })
-    controller.setLanguage('en')
     controller.dispose()
   })
 
