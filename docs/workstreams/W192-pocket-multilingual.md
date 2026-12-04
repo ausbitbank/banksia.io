@@ -39,12 +39,20 @@ bundle was briefly shipped too, but the reader judged it worse than the dedicate
   - The worker reads the bundle’s flow and Mimi state manifests, copies the
     predefined voice caches into the fixed 1024-frame state, runs the external
     Euler flow loop with `s`/`t`, and streams 24 kHz PCM.
+  - Short sentence segments are merged up to the bundle’s 50-token target so
+    the fixed attention cache is used efficiently and sentence resets are
+    reduced.
+  - The Mimi decoder runs in its own worker. Flow generation and audio decoding
+    overlap on separate CPU cores; on the German smoke this moved synthesis
+    from about 0.84× to 1.25× real time.
   - Text preparation applies the bundle’s character replacements. Characters the
     4000-token Unigram vocabulary cannot encode are emitted as UTF-8 byte tokens
     (the JavaScript tokenizer does not implement Unigram byte fallback), so
     letters such as `w` in French or `Ä` in German are not lost.
 - The picker labels the Pocket 100M preset row **Language**. The download
-  dialog shows the selected language rather than the full language list.
+  dialog shows the selected language rather than the full language list. The
+  engine row shows only `✓ ready`; the old CPU/WebGPU backend label is gone
+  because GPU is no longer offered.
 - Retired-engine cleanup now purges Kokoro, Supertonic and Pocket 100M English
   cache entries and repairs stored `kokoro-q8` and `supertonic-3` preferences.
   A legacy `pocket-100m` / `en` preference moves to Pocket 18M balanced. The
@@ -85,6 +93,9 @@ bundle was briefly shipped too, but the reader judged it worse than the dedicate
   from a local mirror, warmed, and read with no console errors. Pocket 18M Fast
   still downloaded and read in the same build after the shared voice-parser
   change.
+- German playback on the same headless Chromium measured 0.84× real time before
+  the decoder worker and 1.25× after it, so the underrun gaps that made speech
+  choppy are gone.
 - Unit and Playwright suites are run before merge.
 
 ## Remaining

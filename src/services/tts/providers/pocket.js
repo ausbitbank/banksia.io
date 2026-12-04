@@ -24,6 +24,7 @@ export class PocketProvider {
     this._stopped = false
     this._segment = null
     this._segmentId = 0
+    this._segments = new Map()
   }
 
   async load ({ onStatus = null } = {}) {
@@ -92,12 +93,19 @@ export class PocketProvider {
   _handleMessage (event) {
     const message = event.data || {}
     if (message.type === 'speech-span') {
-      this._segmentId += 1
-      this._segment = { id: this._segmentId, text: message.text, complete: false }
+      const id = message.id ?? (this._segmentId + 1)
+      this._segmentId = Math.max(this._segmentId, id)
+      const segment = { id, text: message.text, complete: false }
+      this._segments.set(id, segment)
+      this._segment = segment
     } else if (message.type === 'speech-span-end') {
-      this._onSegmentEnd?.(this._segment?.id)
+      const id = message.id ?? this._segment?.id
+      const segment = this._segments.get(id) || this._segment
+      if (segment) segment.complete = true
+      this._onSegmentEnd?.(id)
     } else if (message.type === 'audio' && this._onAudio) {
-      this._onAudio(new Float32Array(message.data), message.sampleRate, this._segment)
+      const segment = (message.segmentId != null ? this._segments.get(message.segmentId) : null) || this._segment
+      this._onAudio(new Float32Array(message.data), message.sampleRate, segment)
     } else if (message.type === 'done') {
       this._speakResolve?.()
       this._speakResolve = null
@@ -122,6 +130,7 @@ export class PocketProvider {
     this._stopped = false
     this._segment = null
     this._segmentId = 0
+    this._segments.clear()
     return new Promise((resolve, reject) => {
       this._speakResolve = resolve
       this._speakReject = reject

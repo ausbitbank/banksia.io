@@ -150,7 +150,15 @@ The production CSP includes `script-src 'wasm-unsafe-eval'`. It already had
 and the model host.
 
 Both Pocket engines run on CPU WASM. There is no WebGPU path: it was trialled
-for Supertonic, did not beat CPU reliably, and was removed with that engine.
+for Supertonic, did not beat CPU reliably, and was removed with that engine. The
+engine row shows only `✓ ready`; it no longer reports a CPU/WebGPU backend.
+
+Pocket 100M splits inference across two workers: the flow model generates
+latents and a separate Mimi worker decodes them into PCM. The two stages overlap
+on different CPU cores, which lifted the German smoke from about 0.84× to 1.25×
+real time on the same machine. Short sentence segments are merged up to the
+bundle's 50-token target before synthesis so the fixed attention cache is used
+efficiently.
 
 WASM threading is implemented but currently inactive:
 
@@ -215,7 +223,8 @@ Other runtime choices:
   100M English was then downloaded from a local mirror, warmed and played in the
   same build; the reader judged it worse than 18M, so English now stays on Pocket
   18M and the 100M English bundle is retired. Pocket 100M French was downloaded
-  and read after that change with no console errors.
+  and read after that change with no console errors. German playback measured
+  0.84× real time before the decoder-worker split and 1.25× after it.
 
 ## Remaining work
 
