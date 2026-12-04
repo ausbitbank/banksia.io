@@ -30,7 +30,7 @@ No signing, payment, key-custody, authority or moderation behaviour changed.
 | `WebSite` + `SearchAction` + `Organization` JSON-LD on the home page | `src/pages/Index.vue` |
 | `Article` + `BreadcrumbList` on posts; `ProfilePage`/`Person` + breadcrumb on witness pages; `MonetaryGrant` + breadcrumb on proposals | `src/pages/post.vue`, `src/pages/witnessPublic.vue`, `src/pages/proposal.vue` |
 | Unknown apex/blog URLs now return a `noindex` shell without the homepage canonical/OG tags, and send `X-Robots-Tag` | `deploy/origin/metadata-core.mjs` |
-| Article JSON-LD gains `publisher` and `isPartOf`; account sub-feeds and follower lists are noindex client-side as well as at the edge | `deploy/origin/metadata-core.mjs`, `src/pages/browse.vue`, `src/pages/connections.vue` |
+| Article JSON-LD gains `publisher`, `isPartOf` and a `BreadcrumbList`; account sub-feeds and follower lists are noindex client-side as well as at the edge | `deploy/origin/metadata-core.mjs`, `src/pages/browse.vue`, `src/pages/connections.vue` |
 | Blog sitemaps list up to 100 visible posts per account instead of 20 | `deploy/origin/metadata-core.mjs` |
 | Tagged post URLs canonicalise to the untagged post; thin account activity views send `noindex, follow` while keeping the shared security headers | `deploy/nginx/banksia.io.conf` |
 | Prerender waits for route metadata instead of a fixed sleep | `scripts/prerender.mjs` |
@@ -101,6 +101,9 @@ false 404s.
 - The comment composer and the post share/delete dialogs have accessible names.
 - Phone toolbar targets are at least 40px; the drawer moves focus in and
   restores it on close.
+- Derived `text-subtle`/`text-faint` and the positive/negative/warning `*-soft`
+  status colours repair to AA against the surface; the few solid banner
+  backgrounds use an explicit low-alpha tint instead.
 - The axe gate covers `/created`, `/trending` and a reduced-motion home pass.
 
 ## Verification

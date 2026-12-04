@@ -743,7 +743,7 @@ export default {
   padding: 10px 12px;
   border-left: 3px solid var(--c-negative);
   border-radius: 8px;
-  background: var(--c-negative-soft);
+  background: color-mix(in srgb, var(--c-negative) 10%, transparent);
   color: var(--c-text);
 }
 

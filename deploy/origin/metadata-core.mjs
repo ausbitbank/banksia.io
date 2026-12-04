@@ -147,28 +147,38 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
     siteName,
     rss,
     noindex,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: title,
-      description,
-      image: [image],
-      datePublished: row.created || undefined,
-      dateModified: row.last_update || row.created || undefined,
-      author: { '@type': 'Person', name: '@' + author, url: 'https://banksia.io/@' + author },
-      publisher: {
-        '@type': 'Organization',
-        name: siteName || 'Banksia',
-        url: siteName ? origin : APEX_ORIGIN
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: title,
+        description,
+        image: [image],
+        datePublished: row.created || undefined,
+        dateModified: row.last_update || row.created || undefined,
+        author: { '@type': 'Person', name: '@' + author, url: 'https://banksia.io/@' + author },
+        publisher: {
+          '@type': 'Organization',
+          name: siteName || 'Banksia',
+          url: siteName ? origin : APEX_ORIGIN
+        },
+        url: canonicalUrl,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+        isPartOf: {
+          '@type': 'Blog',
+          name: siteName || ('@' + author + ' on Hive'),
+          url: origin + '/'
+        }
       },
-      url: canonicalUrl,
-      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
-      isPartOf: {
-        '@type': 'Blog',
-        name: siteName || ('@' + author + ' on Hive'),
-        url: origin + '/'
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: origin + '/' },
+          { '@type': 'ListItem', position: 2, name: title, item: canonicalUrl }
+        ]
       }
-    }
+    ]
   }
 }
 

@@ -133,7 +133,7 @@ html[data-blog] body {
 
 .blog-billing-banner {
   padding: 0.7rem 1rem;
-  background: var(--c-warning-soft);
+  background: color-mix(in srgb, var(--c-warning) 12%, transparent);
   color: var(--c-text);
   border-bottom: 1px solid var(--c-warning);
   font-size: 0.92rem;

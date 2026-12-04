@@ -85,6 +85,16 @@ describe('built-in themes', () => {
     }
   })
 
+  it('keeps the soft status colours legible when used as text', () => {
+    for (const theme of THEMES) {
+      const tokens = tokensFor(theme)
+      for (const key of ['--c-positive-soft', '--c-negative-soft', '--c-warning-soft']) {
+        expect(contrast(tokens[key], tokens['--c-surface']), theme.id + ' ' + key)
+          .toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
   it('keeps derived subtle and faint text at AA contrast against the surface', () => {
     for (const theme of THEMES) {
       const tokens = tokensFor(theme)

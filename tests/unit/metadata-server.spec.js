@@ -115,6 +115,8 @@ describe('origin metadata service', () => {
     expect(html).toContain('<meta name="twitter:image" content="https://images.hive.blog/800x0/https://images.hive.blog/cover.png">')
     expect(html).toContain('"publisher":{"@type":"Organization","name":"Banksia"')
     expect(html).toContain('"isPartOf":{"@type":"Blog"')
+    expect(html).toContain('"@type":"BreadcrumbList"')
+    expect(html).toContain('"position":1,"name":"Home"')
   })
 
   it('canonicalises an apex post that the author’s claimed blog publishes', async () => {
