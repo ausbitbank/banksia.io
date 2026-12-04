@@ -49,7 +49,7 @@ describe('TTS provider registry', () => {
   it('formats model sizes for the picker', () => {
     expect(formatBytes(0)).toBe('0 MB')
     expect(formatBytes(107_628_867)).toBe('108 MB')
-    expect(formatBytes(398_882_859)).toBe('399 MB')
+    expect(formatBytes(178_127_186)).toBe('178 MB')
   })
 
   it('pins every file to a revision and a SHA-256 hash', () => {

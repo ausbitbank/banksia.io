@@ -1,9 +1,9 @@
 # Text-to-speech engines
 
 Banksia's post reader can read a post aloud with the voice already installed in
-the browser or with one of two optional, on-device engines. The system voice is
-the default; a reader who never opens the engine picker downloads no model code
-or weights.
+the browser or with one of two optional, on-device Pocket engines. The system
+voice is the default; a reader who never opens the engine picker downloads no
+model code or weights.
 
 The implementation lives in:
 
@@ -12,7 +12,7 @@ The implementation lives in:
 - `src/services/tts/modelManager.js` — explicit, verified downloads.
 - `src/services/tts/modelManifests.js` — pinned files, revisions and hashes.
 - `src/services/tts/retiredEngines.js` — cache and preference cleanup.
-- `src/services/tts/providers/` — system, Pocket and Supertonic.
+- `src/services/tts/providers/` — system and Pocket.
 - `src/services/tts/workers/` — local inference workers.
 - `src/components/tts/` — engine picker and download dialog.
 
@@ -21,27 +21,24 @@ The implementation lives in:
 | Engine | Default | Download | Languages | Licence | Runtime |
 | --- | --- | ---: | --- | --- | --- |
 | System voice | Yes | 0 MB | OS/browser voices | Provided by the OS | Web Speech API |
-| Pocket TTS 18M | No | 70 MB fast / 108 MB balanced | **English only (for now)** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
-| Supertonic 3 | No | 398.9 MB | **Multilingual (31 languages)** | OpenRAIL-M weights | Transformers.js + ONNX Runtime Web (WASM) |
+| Pocket TTS 18M | No | 70 MB fast / 108 MB balanced | **English only** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
+| Pocket TTS 100M | No | 178 MB per language | **English, French, German, Spanish, Italian, Portuguese, Dutch** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
 
-Pocket is the fast option: small, streaming and real-time on ordinary CPUs, but
-English only. Supertonic is the multilingual option: 31 languages and 44.1 kHz
-output, but much larger and slower on single-thread WASM.
+Pocket 18M is the fastest option: tiny, streaming and real-time on ordinary
+CPUs, but English only. Pocket 100M is the multilingual option: seven languages,
+24 kHz output and the same streaming architecture, at 178 MB per language. A
+reader downloads only the language they choose.
 
 Quality presets are curated:
 
-- **Pocket** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M
+- **Pocket 18M** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M
   flow model. The 7M/1.9M community exports were not verified for the browser
-  runtime, so they are not shipped. A 100M export was evaluated and removed: it
-  was slower than real-time on single-thread WASM and made first audio
-  unacceptably late.
-- **Supertonic** — Balanced (5 inference steps) and Best (8 inference steps) on
-  the same fp32 graph. The 2-step Fast profile was removed because its quality
-  was not worth the speed. Balanced is the default.
+  runtime, so they are not shipped.
+- **Pocket 100M** — one INT8 ONNX bundle per language. The picker labels this row
+  **Language**; the selected language is the model that downloads and runs.
 
 All engines use the global 0.9× / 1× / 1.15× rate control. Pocket uses Web Audio
-playback rate because its graph samples at a fixed rate; Supertonic passes the
-rate to its native `speed` input.
+playback rate because its graph samples at a fixed rate.
 
 ## Hosting and pinned revisions
 
@@ -52,7 +49,7 @@ Hugging Face revision:
 | Engine | Repository | Revision |
 | --- | --- | --- |
 | Pocket TTS 18M — Fast/Balanced | `maxime/pocket-tts-18m-onnx` (base: `kyutai/pocket-tts`) | `9b874ef8e0be4a95a352a0fe0455e064e75404e0` |
-| Supertonic 3 | `open-world-group/Supertonic-3-ONNX` (base: `supertone-oss-archive/supertonic-3`) | `0642207fc25f1a390cde0d7a4536de477d372b4a` |
+| Pocket TTS 100M — seven languages | `Alias-Alias/pocket-3-3-0-tts-onnx` (base: `kyutai/pocket-tts-without-voice-cloning`) | `71a4d6d11a76e26b98709fa163477c77d16bdbdb` |
 
 The base URL defaults to `https://huggingface.co`. Set
 `VITE_TTS_MODEL_BASE_URL` at build time, or
@@ -78,14 +75,13 @@ prompt and must confirm the new download.
 - Downloads show the exact phase and file: requesting, downloading, verifying,
   storing, and using a cached file. A per-file stall timeout fails with a clear
   message instead of hanging indefinitely; a Cache API write that does not
-  settle within 15 seconds offers **Reset voice storage** in the dialog.
+  settle within 15 seconds offers **Repair browser storage** in the dialog.
 - Files up to 64 MB are buffered before hashing and storing. Larger files stream
   through a tee so they are not held twice in memory.
 - Every file is checked against its SHA-256 hash. A mismatch, cancel or read
   error deletes the partial files.
-- Files are kept in the Cache API: `banksia-tts-models-v1` for Pocket and
-  `transformers-cache` for Supertonic (so Transformers.js can reuse the same
-  entries).
+- Files are kept in the Cache API: `banksia-tts-models-v1` for Pocket 18M and
+  `banksia-tts-pocket-100m-v1` for Pocket 100M.
 - `navigator.connection.saveData` blocks the download until the reader confirms
   “Download anyway.” Downloads are never started automatically on mobile data.
 - **Remove** in the engine picker deletes the cached files for that model. It
@@ -95,13 +91,15 @@ prompt and must confirm the new download.
 ## Retired engines
 
 Kokoro 82M was removed because it was much larger and slower than Pocket while
-still English-only. On the first boot after the removal:
+still English-only. Supertonic 3 was removed because its 399 MB fp32 graph was
+slower and more fragile than Pocket 100M, and WebGPU never paid off. On the first
+boot after the removals:
 
 - `src/boot/ttsCleanup.js` sweeps every Cache Storage bucket and deletes entries
-  whose URL names Kokoro. Supertonic shares `transformers-cache`, so only
-  Kokoro-named entries are removed.
-- A saved `ttsProvider: "kokoro-q8"` preference is reset to the system voice,
-  and its voice entry is removed from `ttsVoices`.
+  whose URL names Kokoro or Supertonic. Pocket entries are left alone.
+- Saved `ttsProvider: "kokoro-q8"` and `ttsProvider: "supertonic-3"` preferences
+  are reset to the system voice, and their voice entries are removed from
+  `ttsVoices`.
 - A localStorage marker prevents the cache sweep from repeating.
 
 ## Follow-along highlighting
@@ -117,14 +115,12 @@ leaves the middle reading band, so the viewport does not jump on every word.
 - The system voice reports word boundaries directly. Pocket reports one sentence
   per span and signals when each span finishes synthesising, so the player
   switches from a text-length estimate to the real audio duration and calibrates
-  its speaking-rate estimate from completed spans. Supertonic reports its
-  synthesis spans with the exact audio duration. Local word timing is
+  its speaking-rate estimate from completed spans. Local word timing is
   approximate, not a forced alignment.
 - Selecting, downloading or opening the Reader menu with an installed local
   engine warms it in the background, so the first Listen does not pay the full
   model-load cost. A cold start still takes as long as the engine needs.
-- Pocket starts after a 0.5 s jitter buffer. Supertonic uses a larger initial
-  buffer (1.5 s) to smooth the first chunk boundaries.
+- Pocket starts after a 0.5 s jitter buffer.
 - A fixed **Reading controls** bar stays visible while preparing or speaking,
   with **Stop** and, after a manual scroll, **Resume follow**. This works after
   the Reader menu closes and sits above the analytics consent banner.
@@ -141,10 +137,10 @@ leaves the middle reading band, so the viewport does not jump on every word.
 - Post text is passed to a local Web Worker and never sent to a TTS API.
 - There is no cloud TTS, remote phonemiser or analytics event containing post
   text.
-- Pocket and Supertonic fetch model files only from the configured model host.
-  Request URLs contain model paths, not post text.
-- Voice cloning is deliberately not exposed. Pocket ships its preset voices and
-  Supertonic ships F1–F5/M1–M5.
+- Pocket fetches model files only from the configured model host. Request URLs
+  contain model paths, not post text.
+- Voice cloning is deliberately not exposed. Pocket ships its preset voices
+  (Alba, Azelma, Cosette, Eponine, Fantine, Javert, Jean and Marius).
 
 ## CSP, COOP/COEP and runtime choices
 
@@ -152,16 +148,8 @@ The production CSP includes `script-src 'wasm-unsafe-eval'`. It already had
 `worker-src 'self' blob:` and `connect-src https:`, which cover module workers
 and the model host.
 
-Supertonic has an explicit **WebGPU acceleration (experimental)** toggle in the
-engine picker. It is **off by default** because the 399 MB fp32 graph can hang or
-fail on some Chromium GPU configurations. When enabled:
-
-- The worker tries WebGPU first and reports the backend.
-- If WebGPU cannot create the sessions, fails, or does not finish within 30
-  seconds, the provider terminates that worker, records the failure for the tab,
-  and retries on CPU WASM.
-- The engine row shows `WebGPU` or `CPU`/`CPU ×N` once warm.
-- Pocket remains a WASM model.
+Both Pocket engines run on CPU WASM. There is no WebGPU path: it was trialled
+for Supertonic, did not beat CPU reliably, and was removed with that engine.
 
 WASM threading is implemented but currently inactive:
 
@@ -182,11 +170,7 @@ Other runtime choices:
 - Warm-up starts when the installed engine is selected or the Reader menu opens.
 - The Web Audio player holds a 0.5 s initial jitter buffer. Pocket's first
   240 ms chunk is not played before the next decode batch is ready, which
-  removes the initial stutter that a zero-latency start produced. Supertonic
-  uses a 1.5 s buffer.
-- Supertonic sets `env.useWasmCache = false` so Transformers.js imports the ONNX
-  factory directly from `/statics/ort/` instead of wrapping it in a `blob:` URL.
-  The production `script-src` therefore does not need to allow blob scripts.
+  removes the initial stutter that a zero-latency start produced.
 - The ONNX Runtime Web assets are copied from `node_modules` at build time by
   `scripts/copy-tts-runtime.mjs`; they are runtime code, not model weights, and
   the service worker excludes `/statics/ort/` from its offline shell cache.
@@ -211,47 +195,32 @@ Other runtime choices:
   system voice start guard, preference persistence, the engine picker component,
   speech-document text extraction, offset mapping and highlight wrapping, local
   segment-to-word mapping, the audio playback clock, the persistent
-  stop/resume bar, retired-engine cache purging and preference repair, the
-  WebGPU/thread-count acceleration helpers, phased download labels, small-file
-  buffering and the per-file stall timeout.
+  stop/resume bar, retired-engine cache purging and preference repair, thread
+  acceleration helpers, phased download labels, small-file buffering and the
+  per-file stall timeout.
 - Playwright: system engine start, no model/network/provider-chunk requests on
   post load, download confirmation contents, cancel leaves no ready state,
   remove clears the cache, fallback to system, current-word highlight and
   auto-scroll, the persistent Stop bar after the menu closes, Escape stopping
   playback, manual-scroll pause/resume, the Stop bar above the analytics consent
-  banner, retired Kokoro cache sweeping without touching Supertonic, and axe
-  checks for the reader menu and download dialog at 1440 px and 390 px.
+  banner, retired Kokoro and Supertonic cache sweeping without touching Pocket,
+  and axe checks for the reader menu and download dialog at 1440 px and 390 px.
 - Bundle: the entry shell is unchanged; the Reader controls, controller and
   model manager remain a lazy chunk loaded when the Reader menu opens. Provider
-  wrappers (2–3 KB), workers (Pocket 82 KB, Supertonic 537 KB) and model files
-  stay out of the route. Removing Kokoro removes its 1.8 MB worker chunk from the
-  build.
-- Real browser smoke: the real Pocket 18M fast model was downloaded and played
-  in Chromium; the word mark advanced, the viewport followed, the fixed Stop
-  button stayed clickable above the analytics banner, and `Escape` stopped
-  playback. Supertonic 3 was downloaded and warmed in the current build: the
-  picker showed Balanced/Best only, the engine row reported `✓ ready · CPU`, and
-  playback advanced the word mark. Headless Chromium had no WebGPU adapter, so
-  the WebGPU branch fell back to WASM.
+  wrappers, workers (Pocket 18M about 80 KB, Pocket 100M about 113 KB including
+  the tokenizer) and model files stay out of the route.
+- Real browser smoke: Pocket 18M was downloaded and played in Chromium. Pocket
+  100M English was then downloaded from a local mirror, warmed and played in the
+  same build with no console errors; the engine row reported ready and first
+  audio started about 2.7 seconds after Listen on a warm model.
 
 ## Remaining work
 
-- Pocket is English-only. Upstream Pocket TTS now supports English, French,
-  German, Spanish, Portuguese and Italian with larger 24-layer variants; adding
-  them to Banksia needs pinned ONNX exports, hashes, voice bundles and a
-  language picker. If that lands, Supertonic can be reconsidered.
+- Pocket 100M ships the seven languages in the community INT8 export. Adding a
+  language means adding another pinned bundle, not retraining the app.
 - Pocket 7M/1.9M are not shipped. The 18M model passed real browser inference;
-  the 100M export was evaluated but removed for being slower than real-time on
-  single-thread WASM. The smaller community exports were not verified.
-- WebGPU is now requested automatically for Supertonic with a WASM fallback, but
-  it has not been benchmarked across devices. The engine row reports the active
-  backend after warm-up.
-- The Supertonic repo ships fp16 and quantized variants. The fp16 graphs are a
-  candidate for a WebGPU-specific manifest (smaller and faster); the quantized
-  latent denoiser is a candidate for memory-constrained WASM. Neither is wired
-  into the current fp32 manifest yet.
-- The OpenRAIL-M weights need a legal review before the engine is ever enabled
-  by default.
+  the smaller community exports were not verified. Pocket 100M is the
+  multilingual option at 178 MB per language.
 - Models are served from Hugging Face by default. Moving them to
   `models.banksia.io` only requires setting the model base URL and updating the
   hosting runbook; the manifest hashes do not change.

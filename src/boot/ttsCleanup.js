@@ -1,4 +1,5 @@
-// Purge retired TTS model data after the Kokoro engine was removed.
+// Purge retired TTS model data after the Kokoro and Supertonic engines were
+// removed.
 //
 // The cache sweep runs once per browser; clearing a stale provider preference is
 // cheap and safe to repeat on every boot.
@@ -9,7 +10,7 @@ import {
   purgeRetiredTtsCaches
 } from 'src/services/tts/retiredEngines'
 
-const PURGE_MARKER = 'banksia.tts.kokoroPurged.v1'
+const PURGE_MARKER = 'banksia.tts.retiredPurged.v2'
 
 export default defineBoot(() => {
   if (typeof window === 'undefined') return

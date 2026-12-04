@@ -65,54 +65,83 @@ export const TTS_PROVIDERS = Object.freeze([
     load: () => import('./providers/pocket.js')
   }),
   Object.freeze({
-    id: 'supertonic-3',
-    label: 'Supertonic 3',
-    description: 'Multilingual model with 31 languages and 44.1 kHz output. High quality, but slower on CPU than Pocket.',
+    id: 'pocket-100m',
+    label: 'Pocket TTS 100M',
+    description: 'Seven-language model with streaming playback and CPU inference. Choose a language; each model downloads separately.',
     kind: 'local',
-    downloadBytes: 398_882_859,
+    downloadBytes: 178_127_186,
     languages: Object.freeze([
-      'Arabic', 'Bulgarian', 'Croatian', 'Czech', 'Danish', 'Dutch', 'English',
-      'Estonian', 'Finnish', 'French', 'German', 'Greek', 'Hindi', 'Hungarian',
-      'Indonesian', 'Italian', 'Japanese', 'Korean', 'Latvian', 'Lithuanian',
-      'Polish', 'Portuguese', 'Romanian', 'Russian', 'Slovak', 'Slovenian',
-      'Spanish', 'Swedish', 'Turkish', 'Ukrainian', 'Vietnamese'
+      'English', 'French', 'German', 'Spanish', 'Italian', 'Portuguese', 'Dutch'
     ]),
-    languageLabel: '31 languages',
-    licence: 'OpenRAIL-M (model weights)',
-    source: 'open-world-group/Supertonic-3-ONNX',
-    revision: '0642207fc25f1a390cde0d7a4536de477d372b4a',
-    attribution: 'Supertonic 3 by Supertone Inc. Repackaged for Transformers.js by open-world-group.',
+    languageLabel: '7 languages',
+    licence: 'CC BY 4.0 (model weights)',
+    source: 'Alias-Alias/pocket-3-3-0-tts-onnx',
+    revision: '71a4d6d11a76e26b98709fa163477c77d16bdbdb',
+    attribution: 'Pocket TTS by Kyutai Labs. ONNX INT8 export by Alias-Alias. Weights CC BY 4.0.',
     privacy: 'Runs locally with ONNX Runtime Web. Post text never leaves this device.',
     qualities: Object.freeze([
       Object.freeze({
-        id: 'balanced',
-        label: 'Balanced',
-        manifestId: 'supertonic-3:balanced',
-        downloadBytes: 398_882_859,
-        note: '5 inference steps.'
+        id: 'en',
+        label: 'English',
+        manifestId: 'pocket-100m:en',
+        downloadBytes: 178_127_186,
+        note: 'English INT8 model.'
       }),
       Object.freeze({
-        id: 'best',
-        label: 'Best',
-        manifestId: 'supertonic-3:balanced',
-        downloadBytes: 398_882_859,
-        note: '8 inference steps.'
+        id: 'fr',
+        label: 'French',
+        manifestId: 'pocket-100m:fr',
+        downloadBytes: 178_128_769,
+        note: 'French INT8 model.'
+      }),
+      Object.freeze({
+        id: 'de',
+        label: 'German',
+        manifestId: 'pocket-100m:de',
+        downloadBytes: 178_128_317,
+        note: 'German INT8 model.'
+      }),
+      Object.freeze({
+        id: 'es',
+        label: 'Spanish',
+        manifestId: 'pocket-100m:es',
+        downloadBytes: 178_128_992,
+        note: 'Spanish INT8 model.'
+      }),
+      Object.freeze({
+        id: 'it',
+        label: 'Italian',
+        manifestId: 'pocket-100m:it',
+        downloadBytes: 178_128_938,
+        note: 'Italian INT8 model.'
+      }),
+      Object.freeze({
+        id: 'pt',
+        label: 'Portuguese',
+        manifestId: 'pocket-100m:pt',
+        downloadBytes: 178_129_366,
+        note: 'Portuguese INT8 model.'
+      }),
+      Object.freeze({
+        id: 'nl',
+        label: 'Dutch',
+        manifestId: 'pocket-100m:nl',
+        downloadBytes: 178_127_558,
+        note: 'Dutch INT8 model.'
       })
     ]),
     variants: Object.freeze([]),
     voices: Object.freeze([
-      Object.freeze({ id: 'F1', label: 'Female 1', language: 'multilingual', gender: 'Female' }),
-      Object.freeze({ id: 'F2', label: 'Female 2', language: 'multilingual', gender: 'Female' }),
-      Object.freeze({ id: 'F3', label: 'Female 3', language: 'multilingual', gender: 'Female' }),
-      Object.freeze({ id: 'F4', label: 'Female 4', language: 'multilingual', gender: 'Female' }),
-      Object.freeze({ id: 'F5', label: 'Female 5', language: 'multilingual', gender: 'Female' }),
-      Object.freeze({ id: 'M1', label: 'Male 1', language: 'multilingual', gender: 'Male' }),
-      Object.freeze({ id: 'M2', label: 'Male 2', language: 'multilingual', gender: 'Male' }),
-      Object.freeze({ id: 'M3', label: 'Male 3', language: 'multilingual', gender: 'Male' }),
-      Object.freeze({ id: 'M4', label: 'Male 4', language: 'multilingual', gender: 'Male' }),
-      Object.freeze({ id: 'M5', label: 'Male 5', language: 'multilingual', gender: 'Male' })
+      Object.freeze({ id: 'alba', label: 'Alba', language: 'multilingual' }),
+      Object.freeze({ id: 'azelma', label: 'Azelma', language: 'multilingual' }),
+      Object.freeze({ id: 'cosette', label: 'Cosette', language: 'multilingual' }),
+      Object.freeze({ id: 'eponine', label: 'Eponine', language: 'multilingual' }),
+      Object.freeze({ id: 'fantine', label: 'Fantine', language: 'multilingual' }),
+      Object.freeze({ id: 'javert', label: 'Javert', language: 'multilingual' }),
+      Object.freeze({ id: 'jean', label: 'Jean', language: 'multilingual' }),
+      Object.freeze({ id: 'marius', label: 'Marius', language: 'multilingual' })
     ]),
-    load: () => import('./providers/supertonic.js')
+    load: () => import('./providers/pocket.js')
   })
 ])
 
@@ -120,42 +149,6 @@ export const TTS_PROVIDER_IDS = Object.freeze(TTS_PROVIDERS.map(provider => prov
 export const TTS_PROVIDER_BY_ID = Object.freeze(
   Object.fromEntries(TTS_PROVIDERS.map(provider => [provider.id, provider]))
 )
-
-/** Languages accepted by the Supertonic language picker. */
-export const TTS_LANGUAGE_OPTIONS = Object.freeze([
-  Object.freeze({ value: 'auto', label: 'Auto' }),
-  Object.freeze({ value: 'en', label: 'English' }),
-  Object.freeze({ value: 'ar', label: 'Arabic' }),
-  Object.freeze({ value: 'bg', label: 'Bulgarian' }),
-  Object.freeze({ value: 'hr', label: 'Croatian' }),
-  Object.freeze({ value: 'cs', label: 'Czech' }),
-  Object.freeze({ value: 'da', label: 'Danish' }),
-  Object.freeze({ value: 'nl', label: 'Dutch' }),
-  Object.freeze({ value: 'et', label: 'Estonian' }),
-  Object.freeze({ value: 'fi', label: 'Finnish' }),
-  Object.freeze({ value: 'fr', label: 'French' }),
-  Object.freeze({ value: 'de', label: 'German' }),
-  Object.freeze({ value: 'el', label: 'Greek' }),
-  Object.freeze({ value: 'hi', label: 'Hindi' }),
-  Object.freeze({ value: 'hu', label: 'Hungarian' }),
-  Object.freeze({ value: 'id', label: 'Indonesian' }),
-  Object.freeze({ value: 'it', label: 'Italian' }),
-  Object.freeze({ value: 'ja', label: 'Japanese' }),
-  Object.freeze({ value: 'ko', label: 'Korean' }),
-  Object.freeze({ value: 'lv', label: 'Latvian' }),
-  Object.freeze({ value: 'lt', label: 'Lithuanian' }),
-  Object.freeze({ value: 'pl', label: 'Polish' }),
-  Object.freeze({ value: 'pt', label: 'Portuguese' }),
-  Object.freeze({ value: 'ro', label: 'Romanian' }),
-  Object.freeze({ value: 'ru', label: 'Russian' }),
-  Object.freeze({ value: 'sk', label: 'Slovak' }),
-  Object.freeze({ value: 'sl', label: 'Slovenian' }),
-  Object.freeze({ value: 'es', label: 'Spanish' }),
-  Object.freeze({ value: 'sv', label: 'Swedish' }),
-  Object.freeze({ value: 'tr', label: 'Turkish' }),
-  Object.freeze({ value: 'uk', label: 'Ukrainian' }),
-  Object.freeze({ value: 'vi', label: 'Vietnamese' })
-])
 
 export function ttsProvider (id) {
   return TTS_PROVIDER_BY_ID[id] || TTS_PROVIDER_BY_ID.system
@@ -168,10 +161,6 @@ export function ttsQuality (providerId, qualityId) {
 
 export function ttsManifestId (providerId, qualityId) {
   return ttsQuality(providerId, qualityId).manifestId
-}
-
-export function ttsProviderSupportsLanguage (providerId) {
-  return providerId === 'supertonic-3'
 }
 
 export function formatBytes (bytes) {

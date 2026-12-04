@@ -38,8 +38,8 @@
     </div>
 
     <div v-if="currentProvider.qualities.length > 1" class="tts-picker__row">
-      <div class="tts-picker__row-label">Quality</div>
-      <div class="tts-picker__chips" role="group" aria-label="Speech quality">
+      <div class="tts-picker__row-label">{{ qualityRowLabel }}</div>
+      <div class="tts-picker__chips" role="group" :aria-label="qualityGroupLabel">
         <button
           v-for="quality in currentProvider.qualities"
           :key="quality.id"
@@ -51,20 +51,6 @@
         >{{ quality.label }}</button>
       </div>
       <p v-if="currentQuality?.note" class="tts-picker__hint">{{ currentQuality.note }}</p>
-    </div>
-
-    <div v-if="ttsState.providerId === 'supertonic-3'" class="tts-picker__row">
-      <q-toggle
-        class="tts-picker__webgpu"
-        :model-value="readerPrefs.ttsWebgpu"
-        label="WebGPU acceleration (experimental)"
-        dense
-        size="sm"
-        @update:model-value="setWebgpu"
-      />
-      <p class="tts-picker__hint">
-        Uses the GPU when available. Off by default because the 399 MB fp32 graph can hang on some Chromium GPUs; it falls back to CPU after a timeout.
-      </p>
     </div>
 
     <div class="tts-picker__row">
@@ -101,20 +87,6 @@
       </p>
     </div>
 
-    <div v-if="ttsState.providerId === 'supertonic-3'" class="tts-picker__row">
-      <label class="tts-picker__row-label" for="tts-language-select">Language</label>
-      <select
-        id="tts-language-select"
-        class="tts-picker__select"
-        :value="ttsState.language"
-        @change="ttsController.setLanguage($event.target.value)"
-      >
-        <option v-for="option in languageOptions" :key="option.value" :value="option.value">
-          {{ option.label }}
-        </option>
-      </select>
-    </div>
-
     <tts-download-dialog
       v-model="downloadOpen"
       :provider-id="downloadProviderId"
@@ -127,7 +99,6 @@
 
 <script>
 import {
-  TTS_LANGUAGE_OPTIONS,
   TTS_PROVIDERS,
   formatBytes,
   ttsProvider,
@@ -135,7 +106,7 @@ import {
 } from 'src/services/tts/registry'
 import { getModelManifest } from 'src/services/tts/modelManifests'
 import { ttsController, ttsState } from 'src/services/tts/controller'
-import { SPEECH_RATE_OPTIONS, readerPrefs, setReaderPref } from 'src/services/readerPrefs'
+import { SPEECH_RATE_OPTIONS } from 'src/services/readerPrefs'
 import { accelerationLabel } from 'src/utils/ttsAcceleration'
 import TtsDownloadDialog from 'components/tts/TtsDownloadDialog.vue'
 
@@ -146,8 +117,6 @@ export default {
     return {
       providers: TTS_PROVIDERS,
       rateOptions: SPEECH_RATE_OPTIONS,
-      languageOptions: TTS_LANGUAGE_OPTIONS,
-      readerPrefs,
       ttsController,
       ttsState,
       downloadOpen: false,
@@ -161,6 +130,12 @@ export default {
     },
     currentQuality () {
       return ttsQuality(ttsState.providerId, ttsState.quality)
+    },
+    qualityRowLabel () {
+      return ttsState.providerId === 'pocket-100m' ? 'Language' : 'Quality'
+    },
+    qualityGroupLabel () {
+      return ttsState.providerId === 'pocket-100m' ? 'Speech language' : 'Speech quality'
     }
   },
   watch: {
@@ -216,18 +191,14 @@ export default {
       if (provider.id === ttsState.providerId) return
       await ttsController.setProvider(provider.id)
       // Only a single-quality engine can open the confirmation directly.
-      // Pocket/Supertonic have several presets; the reader should pick one
-      // before the download dialog covers the quality controls.
+      // Pocket engines have several presets; the reader should pick one before
+      // the download dialog covers the quality controls.
       if (provider.kind === 'local' && !this.isInstalled(provider) && provider.qualities.length === 1) {
         this.openDownload(provider.id)
       }
     },
     async setQuality (quality) {
       await ttsController.setQuality(quality)
-    },
-    setWebgpu (value) {
-      setReaderPref('ttsWebgpu', Boolean(value))
-      ttsController.reload()
     },
     openDownload (providerId) {
       this.downloadProviderId = providerId
@@ -430,10 +401,5 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   line-height: 1.4;
-}
-
-.tts-picker__webgpu :deep(.q-toggle__label) {
-  color: var(--c-text-muted);
-  font-size: var(--fs-2xs);
 }
 </style>

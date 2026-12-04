@@ -92,7 +92,7 @@
 
         <p v-if="error" class="tts-download__error" role="alert">{{ error }}</p>
         <div v-if="error" class="tts-download__buttons">
-          <q-btn flat no-caps label="Reset voice storage" @click="resetStorage" />
+          <q-btn flat no-caps label="Repair browser storage" @click="repairStorage" />
         </div>
       </q-card-section>
     </q-card>
@@ -150,6 +150,9 @@ export default {
       return this.provider.source + '@' + String(this.provider.revision || '').slice(0, 7)
     },
     languageSummary () {
+      if (this.provider.id === 'pocket-100m') {
+        return ttsQuality(this.providerId, this.quality).label
+      }
       const languages = this.provider.languages || []
       if (languages.length <= 4) return languages.join(', ')
       return languages.length + ' languages (' + languages.slice(0, 4).join(', ') + ', …)'
@@ -238,21 +241,26 @@ export default {
         this.error = error?.message || 'The model could not be removed.'
       }
     },
-    resetStorage () {
+    repairStorage () {
       this.$q.dialog({
-        title: 'Reset voice storage?',
-        message: 'This removes the downloaded files for this engine. Use it when a download is stuck in the storing phase.',
+        title: 'Repair browser storage?',
+        message: 'This clears the site’s cached files and service worker, then reloads. It keeps your account, drafts, reader settings, and Vault reader keys.',
         cancel: true,
         persistent: true
       }).onOk(async () => {
         try {
-          await ttsController.resetStorage({ providerId: this.providerId, quality: this.quality })
+          await ttsController.repairStorage()
           this.error = ''
-          this.progress = 0
-          this.statusText = 'Voice storage reset. Try the download again.'
-          this.$emit('removed')
+          this.statusText = 'Browser storage repaired. Reloading…'
+          this.$q.notify({
+            type: 'positive',
+            message: 'Browser storage repaired',
+            caption: 'Cached files were cleared; your settings and Vault keys were kept.',
+            timeout: 2500
+          })
+          setTimeout(() => window.location.reload(), 700)
         } catch (error) {
-          this.error = error?.message || 'Could not reset voice storage.'
+          this.error = error?.message || 'Could not repair browser storage.'
         }
       })
     }

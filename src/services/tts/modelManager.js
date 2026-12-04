@@ -50,7 +50,7 @@ function abortable (promise, signal) {
 
 function storageTimeoutError (entry) {
   return new TtsError(
-    'Browser storage did not accept ' + entry.path + '. Try “Reset voice storage” or clear site data for this site, then download again.',
+    'Browser storage did not accept ' + entry.path + '. Try “Repair browser storage”, then download again.',
     TTS_ERRORS.MODEL_STORAGE
   )
 }

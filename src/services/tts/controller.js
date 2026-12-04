@@ -75,7 +75,6 @@ export function createTtsState () {
     providerId: SYSTEM,
     quality: 'balanced',
     voice: '',
-    language: 'auto',
     rate: 1,
     status: 'idle',
     error: '',
@@ -170,7 +169,6 @@ export class TtsController {
     this.state.providerId = providerId
     this.state.quality = quality
     this.state.voice = this._preferredVoice(providerId)
-    this.state.language = this.prefs.ttsLanguage || 'auto'
     this.state.rate = Number(this.prefs.ttsRate) || 1
     this.state.systemSupported = this._speechSupported()
     this.state.systemVoices = mapSystemVoices(this._systemVoices())
@@ -370,24 +368,10 @@ export class TtsController {
     this._persistVoice(this.state.voice)
   }
 
-  setLanguage (language) {
-    this.state.language = String(language || 'auto')
-    this.persist('ttsLanguage', this.state.language)
-  }
-
   setRate (rate) {
     const value = Number(rate) || 1
     this.state.rate = value
     this.persist('ttsRate', value)
-  }
-
-  /** Rebuild the current local provider after an acceleration change. */
-  reload () {
-    if (!this.isLocal) return
-    this.stop()
-    this._cancelWarm()
-    this._disposeProvider()
-    this.warm()
   }
 
   requestDownload (providerId = this.state.providerId, quality = this.state.quality) {
@@ -456,34 +440,31 @@ export class TtsController {
   }
 
   /**
-   * Delete the whole cache for an engine. Used when a browser's Cache API is
-   * wedged and a download cannot move past the storing phase.
+   * Clear cached files and the service worker when a browser's storage is
+   * wedged. Deliberately leaves localStorage and IndexedDB alone: Vault reader
+   * keys, drafts and reader preferences must survive a TTS repair.
    */
-  async resetStorage ({ providerId = this.state.providerId, quality = this.state.quality } = {}) {
-    const entry = this._qualityMeta(providerId, quality)
-    const manifest = entry.manifestId ? getModelManifest(entry.manifestId) : null
-    if (!manifest) return false
-    if (typeof caches === 'undefined') {
-      throw new TtsError('This browser does not support model storage.', TTS_ERRORS.MODEL_STORAGE)
-    }
+  async repairStorage () {
+    this.stop()
     this._cancelWarm()
-    if (this.state.providerId === providerId) this._disposeProvider()
-    await new Promise((resolve, reject) => {
+    this._disposeProvider()
+    const timeout = (label) => new TtsError(
+      'Browser storage did not respond while ' + label + '. A full site-data reset may be required, but that also deletes local Vault reader keys and settings; back them up first.',
+      TTS_ERRORS.MODEL_STORAGE
+    )
+    const withTimeout = (promise, label) => new Promise((resolve, reject) => {
       let settled = false
       const timer = setTimeout(() => {
         if (settled) return
         settled = true
-        reject(new TtsError(
-          'Browser storage did not respond. Clear site data for banksia.io in the browser settings, then try again.',
-          TTS_ERRORS.MODEL_STORAGE
-        ))
-      }, 15_000)
-      caches.delete(manifest.cacheName).then(
-        () => {
+        reject(timeout(label))
+      }, 10_000)
+      promise.then(
+        value => {
           if (settled) return
           settled = true
           clearTimeout(timer)
-          resolve()
+          resolve(value)
         },
         error => {
           if (settled) return
@@ -493,11 +474,35 @@ export class TtsController {
         }
       )
     })
-    await this.refreshInstalled(providerId)
-    if (this.state.providerId === providerId) {
-      this._setState({ status: 'idle', error: '', progress: 0, progressText: '' })
+
+    let cachesCleared = 0
+    if (typeof caches !== 'undefined') {
+      const names = await withTimeout(caches.keys(), 'listing caches')
+      for (const name of names) {
+        await withTimeout(caches.delete(name), 'deleting cache ' + name)
+        cachesCleared += 1
+      }
     }
-    return true
+
+    let serviceWorkersCleared = 0
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.getRegistrations) {
+      const registrations = await withTimeout(
+        navigator.serviceWorker.getRegistrations(),
+        'reading service workers'
+      )
+      for (const registration of registrations) {
+        try {
+          if (await registration.unregister()) serviceWorkersCleared += 1
+        } catch {
+          // The reload still re-registers a fresh worker.
+        }
+      }
+    }
+
+    this.state.installed = {}
+    await this.refreshInstalled()
+    this._setState({ status: 'idle', error: '', progress: 0, progressText: '' })
+    return { caches: cachesCleared, serviceWorkers: serviceWorkersCleared }
   }
 
   _disposeProvider () {
@@ -520,7 +525,6 @@ export class TtsController {
   _providerModuleClass (module) {
     return module.SystemSpeechProvider ||
       module.PocketProvider ||
-      module.SupertonicProvider ||
       module.default
   }
 
@@ -563,7 +567,7 @@ export class TtsController {
       throw new TtsError('Download this voice engine before listening.', TTS_ERRORS.MODEL_MISSING)
     }
     if (this._providerLoadKey() !== key) return null
-    const instance = new Provider({ manifest, quality: this.state.quality, webgpu: Boolean(this.prefs.ttsWebgpu) })
+    const instance = new Provider({ manifest, quality: this.state.quality })
     await instance.load({
       onStatus: background ? null : (message, state) => {
         if (message) this.state.progressText = message
@@ -714,7 +718,6 @@ export class TtsController {
         text,
         voice: this.state.voice,
         rate: this.state.rate,
-        language: this.state.language,
         signal: internalSignal,
         onAudio: (pcm, _sampleRate, segment) => {
           if (token !== this._token) return

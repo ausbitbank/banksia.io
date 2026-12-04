@@ -30,8 +30,8 @@ model host.
   and try again.”, and clears the partial model.
 - Cache writes have a separate 15-second timeout. If `cache.put` hangs
   (reported in Chromium at “Storing config.json…”), the dialog offers
-  **Reset voice storage**, which deletes that engine's cache and lets the reader
-  retry. The error also points at clearing site data if storage itself is wedged.
+  **Repair browser storage**, which clears site caches and service workers but
+  keeps localStorage and IndexedDB (Vault reader keys and settings).
 - Progress now reports `requesting`, `downloading`, `verifying`, `storing`,
   `cached`, `verified` and `done`, and the dialog shows the matching verb.
 - Cancellation now rejects the per-file abortable read/cache promises cleanly.

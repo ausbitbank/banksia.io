@@ -475,24 +475,29 @@ principles that constrain it. Delivered work and its verification records live i
   the menu closes, `Escape` stops playback, and manual scrolling pauses
   auto-scroll. Local timing remains approximate rather than forced-aligned. See
   [`docs/workstreams/W188-local-tts-follow-along.md`](workstreams/W188-local-tts-follow-along.md).
-- W189 retires Kokoro. The picker now offers System, Pocket (English only for
-  now) and Supertonic (31 languages, slower). A startup cleanup sweeps
-  Kokoro-named cache entries without touching Supertonic's shared
-  `transformers-cache`, and repairs a stored Kokoro provider preference. See
+- W189 retired Kokoro. A startup cleanup sweeps Kokoro-named cache entries and
+  repairs a stored Kokoro provider preference. See
   [`docs/workstreams/W189-retire-kokoro.md`](workstreams/W189-retire-kokoro.md).
-- W190 removes the low-quality 2-step Supertonic “Fast” profile. Supertonic has
-  an experimental, off-by-default WebGPU toggle with a 30-second CPU-retry
-  timeout, reports the active backend, and has a thread-aware WASM configuration
-  that activates when the document is cross-origin isolated. The site is not
-  isolated today; enabling COEP needs a dedicated embed audit. See
+- W190 trialled Supertonic acceleration: it removed the low-quality 2-step
+  “Fast” profile and added an off-by-default WebGPU toggle with a CPU retry.
+  WebGPU never beat CPU reliably, and Supertonic was retired in W192. The
+  thread-aware WASM helper remains and activates when the document is
+  cross-origin isolated. See
   [`docs/workstreams/W190-supertonic-acceleration.md`](workstreams/W190-supertonic-acceleration.md).
 - W191 hardens TTS downloads after a Chromium stall at `config.json`: files up
   to 64 MB are buffered instead of tee'd into the Cache API, every file has a
   stall timeout with a clear error, the dialog reports requesting,
   downloading, verifying and storing phases, and a hung Cache API write offers
-  **Reset voice storage**. See
+  **Repair browser storage** (caches and service worker only, keeping Vault
+  keys and settings). See
   [`docs/workstreams/W191-download-hardening.md`](workstreams/W191-download-hardening.md).
-- The next free workstream number is **W192**. **W90** remains the separate
+- W192 replaces Supertonic with Pocket TTS 100M, removes WebGPU entirely, and
+  adds seven per-language INT8 ONNX bundles (English, French, German, Spanish,
+  Italian, Portuguese and Dutch). Supertonic cache entries and preferences are
+  purged on boot. Pocket 100M first audio started about 2.7 s after Listen on a
+  warm model. See
+  [`docs/workstreams/W192-pocket-multilingual.md`](workstreams/W192-pocket-multilingual.md).
+- The next free workstream number is **W193**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

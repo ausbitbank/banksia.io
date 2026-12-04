@@ -29,7 +29,6 @@ const controller = {
   setQuality: vi.fn(async quality => { state.quality = quality }),
   setRate: vi.fn(rate => { state.rate = rate }),
   setVoice: vi.fn(voice => { state.voice = voice }),
-  setLanguage: vi.fn(language => { state.language = language }),
   clearDownloadPrompt: vi.fn(() => { state.downloadPrompt = null }),
   remove: vi.fn(async () => true),
   checkInstalled: vi.fn(async () => ({ installed: false }))
@@ -65,10 +64,11 @@ describe('TtsEnginePicker', () => {
     const wrapper = await mountPicker()
     expect(wrapper.text()).toContain('System voice')
     expect(wrapper.text()).toContain('Pocket TTS 18M')
-    expect(wrapper.text()).toContain('Supertonic 3')
+    expect(wrapper.text()).toContain('Pocket TTS 100M')
     expect(wrapper.text()).not.toContain('Kokoro 82M')
+    expect(wrapper.text()).not.toContain('Supertonic 3')
     expect(wrapper.text()).toContain('English only')
-    expect(wrapper.text()).toContain('31 languages')
+    expect(wrapper.text()).toContain('7 languages')
     const system = wrapper.findAll('.tts-engine__select')[0]
     expect(system.attributes('aria-pressed')).toBe('true')
     expect(wrapper.text()).toContain('✓ installed')
@@ -108,17 +108,22 @@ describe('TtsEnginePicker', () => {
     expect(controller.setVoice).toHaveBeenCalledWith('alba')
   })
 
-  it('shows only Balanced and Best for Supertonic', async () => {
-    state.providerId = 'supertonic-3'
-    state.quality = 'balanced'
-    state.installed = { 'supertonic-3:balanced': { installed: true, bytes: 398_882_859 } }
-    state.voices = [{ id: 'F1', label: 'Female 1', language: 'multilingual' }]
+  it('shows language choices for Pocket TTS 100M', async () => {
+    state.providerId = 'pocket-100m'
+    state.quality = 'en'
+    state.installed = { 'pocket-100m:en': { installed: true, bytes: 178_127_186 } }
+    state.voices = [{ id: 'alba', label: 'Alba', language: 'multilingual' }]
     const wrapper = await mountPicker()
     const chips = wrapper.findAll('.tts-picker__chip').map(chip => chip.text())
-    expect(chips).toContain('Balanced')
-    expect(chips).toContain('Best')
-    expect(chips).not.toContain('Fast')
-    expect(wrapper.text()).toContain('WebGPU acceleration')
+    expect(chips).toContain('English')
+    expect(chips).toContain('French')
+    expect(chips).toContain('German')
+    expect(chips).toContain('Spanish')
+    expect(chips).toContain('Italian')
+    expect(chips).toContain('Portuguese')
+    expect(chips).toContain('Dutch')
+    expect(wrapper.text()).toContain('Language')
+    expect(wrapper.text()).not.toContain('WebGPU')
   })
 
   it('shows ready and removes a downloaded model', async () => {

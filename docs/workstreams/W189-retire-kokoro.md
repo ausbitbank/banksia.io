@@ -1,7 +1,7 @@
 # W189 — Retire Kokoro and clarify engine languages
 
 Date: 2026-12-04
-Status: implemented and verified locally
+Status: partly superseded — Supertonic was retired in W192
 Scope: the local TTS provider registry, model manifests and startup cleanup.
 
 ## Why

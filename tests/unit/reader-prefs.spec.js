@@ -24,10 +24,8 @@ describe('reader preferences', () => {
       ttsProvider: 'system',
       ttsVoice: '',
       ttsQuality: 'balanced',
-      ttsLanguage: 'auto',
       ttsRate: 1,
-      ttsFollow: true,
-      ttsWebgpu: false
+      ttsFollow: true
     })
   })
 

@@ -911,10 +911,13 @@ export default {
       return Math.max(0, this.otherAccounts.length - this.visibleAccounts.length)
     },
     userAvatar: function () {
+      // The 64px `small` variant can stay pinned to an old placeholder on the
+      // image CDN while the 128px `medium` variant is current. Account pages
+      // use medium, so the menu must too or it shows a stale silhouette.
       if (this.loggedInUser !== '') {
-        return hiveAvatarUrl(this.loggedInUser)
+        return hiveAvatarUrl(this.loggedInUser, 'medium')
       } else {
-        return hiveAvatarUrl('null')
+        return hiveAvatarUrl('null', 'medium')
       }
     },
     votePower: function () {
