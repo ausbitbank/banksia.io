@@ -84,18 +84,28 @@ prompt and must confirm the new download.
 
 The post reader derives the spoken text from the rendered article DOM rather
 than the raw markdown. That lets every word boundary reported by the Web Speech
-API map back to the visible text. While the system voice reads, the current word
-is wrapped in `mark.reader-speech-word` and the page scrolls only when the word
+API map back to the visible text. While the voice reads, the current word is
+wrapped in `mark.reader-speech-word` and the page scrolls only when the word
 leaves the middle reading band, so the viewport does not jump on every word.
 
 - Follow-along is on by default and can be turned off in the Reader menu. The
   highlight still appears when auto-scroll is off.
+- The system voice reports word boundaries directly. Pocket, Kokoro and
+  Supertonic report the text span they are synthesising; the audio player
+  interpolates a word position from the span duration and playback clock. Pocket
+  streams audio, so it starts from a text-length estimate and never moves the
+  highlight backwards as more audio arrives. Local word timing is approximate,
+  not a forced alignment.
+- A fixed **Reading controls** bar stays visible while preparing or speaking,
+  with **Stop** and, after a manual scroll, **Resume follow**. This works after
+  the Reader menu closes and sits above the analytics consent banner.
+- `Escape` stops reading. Mouse wheel, touch scroll, scrollbar movement and
+  PageUp/PageDown/Home/End/arrow keys pause auto-scroll so the page cannot fight
+  the reader; **Resume follow** brings it back.
 - The marker is cleared on stop, post change and navigation.
 - `prefers-reduced-motion` switches the scroll from smooth to instant.
-- Word-level tracking relies on `SpeechSynthesisUtterance.onboundary`. The local
-  ONNX engines do not expose per-word timings, so they play without a word mark;
-  the Reader menu says so when one is selected. A browser that does not emit
-  boundary events still reads the post, just without the moving mark.
+- A browser that does not emit boundary events still reads the post, just
+  without the moving mark.
 
 ## Privacy
 
@@ -164,12 +174,15 @@ service worker excludes `/statics/ort/` from its offline shell cache.
   guard, controller state machine, no provider load before selection, system
   fallback, system voice start guard, preference persistence, the engine picker
   component, speech-document text extraction, offset mapping and highlight
-  wrapping.
+  wrapping, local segment-to-word mapping, the audio playback clock and the
+  persistent stop/resume bar.
 - Playwright: system engine start, no model/network/provider-chunk requests on
   post load, download confirmation contents, cancel leaves no ready state,
   remove clears the cache, fallback to system, current-word highlight and
-  auto-scroll, and axe checks for the reader menu and download dialog at
-  1440 px and 390 px.
+  auto-scroll, the persistent Stop bar after the menu closes, Escape stopping
+  playback, manual-scroll pause/resume, the Stop bar above the analytics consent
+  banner, and axe checks for the reader menu and download dialog at 1440 px and
+  390 px.
 - Bundle: the entry shell grew by 64 bytes; the post route grew by about 1 KB
   compressed because `readerPrefs` now knows the provider ids. The Reader
   controls, controller and model manager are a 34 KB lazy chunk loaded when the
@@ -182,7 +195,10 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Real browser smoke: Pocket 18M, Kokoro 82M q8 and Supertonic 3 were downloaded
   from a local pinned mirror into the Cache API, loaded in a module worker, and
   started playback (the UI reached “Reading aloud”). This verifies the real ONNX
-  graphs, not only mocked providers.
+  graphs, not only mocked providers. The follow-along path was also smoke-tested
+  with the real Pocket 18M fast model: the word mark advanced, the viewport
+  followed, the fixed Stop button stayed clickable above the analytics banner,
+  and `Escape` stopped playback.
 
 ## Remaining work
 
@@ -198,7 +214,7 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Models are served from Hugging Face by default. Moving them to
   `models.banksia.io` only requires setting the model base URL and updating the
   hosting runbook; the manifest hashes do not change.
-- Word-level tracking is limited to the system voice. Pocket, Kokoro and
-  Supertonic synthesize audio in chunks without timing metadata, so they read
-  without a moving word mark. Adding segment or word timing would need the
-  workers to report text spans and the audio player to expose a playback clock.
+- Local word timing is interpolated from each synthesis span and the playback
+  clock. It is not a forced alignment, so a long synthesis span can drift within
+  a sentence. True per-word timing would need the workers to emit word
+  timestamps alongside the PCM.

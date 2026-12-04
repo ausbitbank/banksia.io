@@ -89,8 +89,9 @@ function makeController (overrides = {}) {
   }
   const player = {
     started: false,
-    enqueue: vi.fn(function () {
+    enqueue: vi.fn(function (pcm, meta) {
       this.started = true
+      this.lastMeta = meta
       this.onStart?.()
     }),
     drain: vi.fn(async () => {}),
@@ -105,6 +106,7 @@ function makeController (overrides = {}) {
     persist: vi.fn(),
     playerFactory: options => {
       player.onStart = options.onStart
+      player.onProgress = options.onProgress
       return player
     },
     system: { speechSynthesis: {}, SpeechSynthesisUtterance: function () {} },
@@ -213,6 +215,32 @@ describe('TTS controller', () => {
     await controller.speak('Hello Hive', { onProgress })
 
     expect(onProgress).toHaveBeenCalledWith({ start: 0, end: 5, text: 'Hello' })
+  })
+
+  it('maps local engine audio segments to word progress', async () => {
+    let release
+    const custom = makeRegistry({
+      localSpeak: options => {
+        options.onAudio(new Float32Array([0.1]), 24_000, { id: 1, text: 'Hello Hive' })
+        return new Promise(resolve => { release = resolve })
+      }
+    })
+    const { controller, player } = makeController({ registry: custom.registry })
+    await controller.setProvider('pocket-18m')
+    const onProgress = vi.fn()
+
+    const promise = controller.speak('Hello Hive', { onProgress })
+    await flushPromises()
+
+    expect(player.enqueue).toHaveBeenCalledWith(
+      expect.any(Float32Array),
+      { id: 1, start: 0, end: 10, text: 'Hello Hive', complete: false }
+    )
+    player.onProgress({ offset: 6 })
+    expect(onProgress).toHaveBeenCalledWith({ start: 6, end: 10, text: 'Hive' })
+
+    release()
+    await promise
   })
 
   it('persists the selected engine, quality, voice and rate', async () => {

@@ -68,6 +68,7 @@ async function speak ({ text, voice, rate = 1, language = 'auto', steps = 5 }) {
   try {
     for (const chunk of chunks) {
       if (stopped) break
+      post({ type: 'speech-span', text: chunk })
       const output = await synthesizer('<' + tag + '>' + chunk + '</' + tag + '>', {
         speaker_embeddings: voiceData,
         num_inference_steps: steps,

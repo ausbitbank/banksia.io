@@ -122,12 +122,66 @@ test('closing the reader menu does not stop playback', async ({ page }) => {
   // Close the q-menu without navigating or stopping the controller.
   await page.locator('.post-hero__title').click()
   await expect(page.locator('.reader-menu')).toHaveCount(0)
+  await expect(page.locator('.reader-playback')).toBeVisible()
   await page.waitForTimeout(500)
   await page.locator('.reader-tools__trigger').click()
   await expect(page.locator('.reader-menu')).toBeVisible()
   await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
   await expect(page.locator('.reader-menu__listen-btn')).toContainText('Stop listening')
+
+  // The persistent bar stops playback without reopening the menu.
+  await page.locator('.post-hero__title').click()
+  await page.locator('.reader-playback').getByRole('button', { name: /stop reading/i }).click()
+  await expect(page.locator('.reader-playback')).toHaveCount(0)
+  await page.locator('.reader-tools__trigger').click()
+  await expect(page.locator('.reader-menu__listen-btn')).toContainText('Listen to this post')
+})
+
+test('Escape stops playback after the reader menu closes', async ({ page }) => {
+  await mockSystemVoices(page, { duration: 10000 })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
   await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
+
+  await page.locator('.post-hero__title').click()
+  await expect(page.locator('.reader-menu')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await expect(page.locator('.reader-playback')).toHaveCount(0)
+  await page.locator('.reader-tools__trigger').click()
+  await expect(page.locator('.reader-menu__listen-btn')).toContainText('Listen to this post')
+})
+
+test('the stop bar stays clickable above the analytics consent banner', async ({ page }) => {
+  await mockSystemVoices(page, { duration: 10000 })
+  await page.addInitScript(() => {
+    try { localStorage.removeItem('banksia.analyticsConsent.v1') } catch {}
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openReader(page)
+  await expect(page.locator('.analytics-consent')).toBeVisible()
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-playback')).toBeVisible()
+
+  await page.locator('.reader-playback').getByRole('button', { name: /stop reading/i }).click()
+  await expect(page.locator('.reader-playback')).toHaveCount(0)
+})
+
+test('manual scrolling pauses follow-along and offers a resume', async ({ page }) => {
+  await mockSystemVoices(page, { duration: 10000 })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openReader(page)
+  await page.locator('.reader-menu__listen-btn').click()
+  await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
+
+  await page.mouse.wheel(0, -400)
+  const bar = page.locator('.reader-playback')
+  await expect(bar).toContainText('Reading aloud')
+  await expect(bar.getByRole('button', { name: /resume follow/i })).toBeVisible()
+  await bar.getByRole('button', { name: /resume follow/i }).click()
+  await expect(bar.getByRole('button', { name: /resume follow/i })).toHaveCount(0)
+  await bar.getByRole('button', { name: /stop reading/i }).click()
 })
 
 test('opening a post and the reader never requests a model or provider chunk', async ({ page }) => {

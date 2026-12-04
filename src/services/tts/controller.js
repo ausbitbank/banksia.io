@@ -8,7 +8,7 @@
 
 import { reactive } from 'vue'
 import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
-import { speechUnavailableReason } from 'src/utils/speech'
+import { normalizeSpeechText, speechUnavailableReason, wordRangeAt } from 'src/utils/speech'
 import { TtsAudioPlayer } from './audioPlayer'
 import { TTS_ERRORS, TtsError, isAbortError } from './errors'
 import { getModelManifest, manifestTotalBytes } from './modelManifests'
@@ -31,6 +31,43 @@ function mapSystemVoices (voices) {
     localService: Boolean(voice.localService),
     voice
   }))
+}
+
+/**
+ * Local engines split their own text; map each reported segment back to the
+ * source so the audio player can interpolate a word position while it plays.
+ */
+function segmentMapper (text) {
+  const source = normalizeSpeechText(text)
+  const lower = source.toLowerCase()
+  let cursor = 0
+
+  return segment => {
+    const raw = normalizeSpeechText(segment?.text)
+    if (!raw) return null
+    const needle = raw.toLowerCase()
+    let start = lower.indexOf(needle, cursor)
+    if (start === -1) start = lower.indexOf(needle)
+    if (start === -1) {
+      const trimmed = needle.replace(/[.!?…]+$/, '').trim()
+      if (trimmed) {
+        start = lower.indexOf(trimmed, cursor)
+        if (start === -1) start = lower.indexOf(trimmed)
+      }
+    }
+    if (start === -1) {
+      const prefix = needle.split(' ').slice(0, 6).join(' ')
+      if (prefix) {
+        start = lower.indexOf(prefix, cursor)
+        if (start === -1) start = lower.indexOf(prefix)
+      }
+    }
+    if (start === -1) start = Math.min(cursor, source.length)
+    const end = Math.min(source.length, start + raw.length)
+    if (end <= start) return null
+    cursor = end
+    return { id: segment.id, start, end, text: source.slice(start, end) }
+  }
 }
 
 export function createTtsState () {
@@ -524,18 +561,36 @@ export class TtsController {
         sampleRate: provider.sampleRate || 24_000,
         rate: provider.appliesRate ? 1 : this.state.rate,
         minLead: 0.5,
-        onStart: markStart
+        onStart: markStart,
+        onProgress: progress => {
+          if (token !== this._token || !onProgress) return
+          const word = wordRangeAt(sourceText, progress.offset)
+          if (word) onProgress(word)
+        }
       })
+      const sourceText = normalizeSpeechText(text)
+      const mapSegment = segmentMapper(sourceText)
+      const mappedSegments = new Map()
+      const mapAudioSegment = segment => {
+        if (!segment) return null
+        const key = segment.id ?? segment.text
+        if (mappedSegments.has(key)) return mappedSegments.get(key)
+        const mapped = mapSegment(segment)
+        const result = mapped ? { ...mapped, complete: Boolean(segment.complete) } : null
+        mappedSegments.set(key, result)
+        return result
+      }
       await provider.speak({
         text,
         voice: this.state.voice,
         rate: this.state.rate,
         language: this.state.language,
         signal: internalSignal,
-        onAudio: pcm => {
+        onAudio: (pcm, _sampleRate, segment) => {
           if (token !== this._token) return
           audioSeen = true
-          this._enqueueChain = this._enqueueChain.then(() => this._player?.enqueue(pcm))
+          const mapped = mapAudioSegment(segment)
+          this._enqueueChain = this._enqueueChain.then(() => this._player?.enqueue(pcm, mapped))
         }
       })
       if (token !== this._token) return { stopped: true }
@@ -627,6 +682,6 @@ export class TtsController {
 }
 
 export const ttsController = new TtsController()
-registerTtsController(ttsController)
+registerTtsController(ttsController, ttsState)
 
 export { manifestTotalBytes }

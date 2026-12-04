@@ -214,6 +214,7 @@ export class SpeechReader {
     this.text = ''
     this.marks = []
     this._lastScrollAt = 0
+    this._autoScrollUntil = 0
   }
 
   setRoot (root) {
@@ -235,6 +236,7 @@ export class SpeechReader {
     this.doc = null
     this.text = ''
     this._lastScrollAt = 0
+    this._autoScrollUntil = 0
   }
 
   /**
@@ -268,7 +270,12 @@ export class SpeechReader {
     this._lastScrollAt = now
     const reduced = Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
     const top = Math.max(0, (win.scrollY || 0) + rect.top - viewport * 0.38)
+    this._autoScrollUntil = now + 1100
     win.scrollTo?.({ top, behavior: reduced ? 'auto' : 'smooth' })
+  }
+
+  isAutoScrolling () {
+    return Date.now() < this._autoScrollUntil
   }
 }
 

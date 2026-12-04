@@ -48,7 +48,7 @@
         Highlights the current word. Turn this off to stop the page scrolling with it.
       </p>
       <p v-if="ttsState.providerId !== 'system'" class="reader-menu__hint">
-        Word-by-word highlighting is available with the system voice.
+        Local engines follow along from the generated audio, so word timing is approximate.
       </p>
     </div>
     <tts-engine-picker />
@@ -58,6 +58,7 @@
 <script>
 import { ttsController, ttsState } from 'src/services/tts/controller'
 import { speechReader } from 'src/services/tts/reading'
+import { resumeTtsFollow, ttsPlaybackState } from 'src/services/tts/runtime'
 import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
 import { speechUnavailableReason } from 'src/utils/speech'
 import TtsEnginePicker from 'components/tts/TtsEnginePicker.vue'
@@ -70,7 +71,7 @@ export default {
     postKey: { type: String, default: '' }
   },
   data () {
-    return { ttsController, ttsState, readerPrefs }
+    return { ttsController, ttsState, readerPrefs, ttsPlaybackState }
   },
   computed: {
     speaking () {
@@ -123,11 +124,12 @@ export default {
     ttsController.refreshVoices()
   },
   beforeUnmount () {
-    speechReader.clear()
+    if (this.ttsState.status === 'idle') speechReader.clear()
   },
   methods: {
     setFollow (value) {
       setReaderPref('ttsFollow', Boolean(value))
+      if (value) resumeTtsFollow()
     },
     retryVoices () {
       ttsController.refreshVoices({ retry: true })
@@ -140,10 +142,13 @@ export default {
         return
       }
       if (!this.text) return
+      resumeTtsFollow()
       try {
         const result = await ttsController.speak(this.text, {
           onProgress: progress => {
-            speechReader.show(progress.start, progress.end, { follow: this.readerPrefs.ttsFollow })
+            speechReader.show(progress.start, progress.end, {
+              follow: this.readerPrefs.ttsFollow && !this.ttsPlaybackState.followPaused
+            })
           }
         })
         if (result?.needsDownload) {

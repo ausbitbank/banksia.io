@@ -14,12 +14,14 @@ export class TtsAudioPlayer {
     sampleRate = 24_000,
     rate = 1,
     onStart = null,
+    onProgress = null,
     minLead = 0.5,
     AudioContextImpl = null
   } = {}) {
     this.sampleRate = sampleRate
     this.rate = rate > 0 ? rate : 1
     this._onStart = onStart
+    this._onProgress = onProgress
     this._minLead = Math.max(0, Number(minLead) || 0)
     this._started = false
     this._stopped = false
@@ -28,6 +30,8 @@ export class TtsAudioPlayer {
     this._pendingDuration = 0
     this._pumping = false
     this._nextTime = 0
+    this._segments = new Map()
+    this._progressTimer = null
     this._context = null
     this._AudioContext = AudioContextImpl ||
       (typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null)
@@ -46,9 +50,9 @@ export class TtsAudioPlayer {
     return this._context
   }
 
-  async enqueue (pcm) {
+  async enqueue (pcm, meta = null) {
     if (this._stopped || !pcm?.length) return
-    this._pending.push(new Float32Array(pcm))
+    this._pending.push({ pcm: new Float32Array(pcm), meta })
     this._pendingDuration += pcm.length / this.sampleRate
     if (this._started || this._pendingDuration >= this._minLead) await this._pump()
   }
@@ -60,9 +64,9 @@ export class TtsAudioPlayer {
       const context = await this._ready
       if (!context || this._stopped) return
       while (this._pending.length) {
-        const pcm = this._pending.shift()
-        this._pendingDuration = Math.max(0, this._pendingDuration - pcm.length / this.sampleRate)
-        await this._schedule(context, pcm)
+        const entry = this._pending.shift()
+        this._pendingDuration = Math.max(0, this._pendingDuration - entry.pcm.length / this.sampleRate)
+        await this._schedule(context, entry.pcm, entry.meta)
       }
       if (this._pending.length === 0 && !this._started) {
         // A very short utterance still needs a first-chunk start report.
@@ -72,7 +76,7 @@ export class TtsAudioPlayer {
     }
   }
 
-  async _schedule (context, pcm) {
+  async _schedule (context, pcm, meta = null) {
     if (context.state === 'suspended') {
       try { await context.resume() } catch {}
     }
@@ -89,7 +93,9 @@ export class TtsAudioPlayer {
     source.playbackRate.value = this.rate
     source.connect(context.destination)
     const when = Math.max(context.currentTime + 0.01, this._nextTime)
-    this._nextTime = when + buffer.duration / this.rate
+    const duration = buffer.duration / this.rate
+    this._nextTime = when + duration
+    if (meta) this._trackSegment(meta, when, duration)
     this._sources.add(source)
     source.onended = () => this._sources.delete(source)
     source.start(when)
@@ -99,6 +105,57 @@ export class TtsAudioPlayer {
       if (delay > 0) setTimeout(() => this._onStart?.(), delay)
       else this._onStart?.()
     }
+  }
+
+  _trackSegment (meta, when, duration) {
+    const id = meta.id ?? (meta.start + ':' + meta.end)
+    const estimated = meta.text ? meta.text.length / (15 * this.rate) : 0
+    const span = meta.complete ? duration : Math.max(duration, estimated)
+    const entry = this._segments.get(id)
+    if (entry) {
+      entry.startAt = Math.min(entry.startAt, when)
+      entry.endAt = Math.max(entry.endAt, when + span)
+    } else {
+      this._segments.set(id, { meta, startAt: when, endAt: when + span, lastFraction: 0 })
+    }
+    this._startProgress()
+  }
+
+  _startProgress () {
+    if (this._progressTimer || !this._onProgress) return
+    this._progressTimer = setInterval(() => this._emitProgress(), 100)
+  }
+
+  _stopProgress () {
+    if (this._progressTimer) clearInterval(this._progressTimer)
+    this._progressTimer = null
+  }
+
+  _emitProgress () {
+    const context = this._context
+    if (!context || this._stopped) {
+      this._stopProgress()
+      return
+    }
+    const now = context.currentTime
+    let active = null
+    for (const [id, entry] of this._segments) {
+      if (now >= entry.endAt) {
+        this._segments.delete(id)
+        continue
+      }
+      if (now < entry.startAt) continue
+      if (!active || entry.startAt > active.startAt) active = entry
+    }
+    if (!active) return
+    const span = Math.max(0.001, active.endAt - active.startAt)
+    const raw = Math.min(1, Math.max(0, (now - active.startAt) / span))
+    // Streaming engines extend the segment as more audio arrives. Never move
+    // the highlight backwards when the denominator grows.
+    active.lastFraction = Math.max(active.lastFraction, raw)
+    const fraction = active.lastFraction
+    const offset = active.meta.start + Math.floor((active.meta.end - active.meta.start) * fraction)
+    this._onProgress?.({ ...active.meta, offset, fraction })
   }
 
   get duration () {
@@ -119,12 +176,16 @@ export class TtsAudioPlayer {
     await this._pump()
     const remaining = this.duration
     if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining * 1000 + 80))
+    this._stopProgress()
+    this._segments.clear()
   }
 
   stop () {
     this._stopped = true
     this._pending = []
     this._pendingDuration = 0
+    this._stopProgress()
+    this._segments.clear()
     for (const source of this._sources) {
       try { source.stop() } catch {}
     }

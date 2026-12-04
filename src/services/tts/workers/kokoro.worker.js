@@ -75,6 +75,7 @@ async function speak ({ text, voice, rate = 1 }) {
   try {
     for (const chunk of chunks) {
       if (stopped) break
+      post({ type: 'speech-span', text: chunk })
       const words = await phonemize(chunk, 'en-us')
       const phonemes = words.join(' ').trim()
       if (!phonemes) continue
