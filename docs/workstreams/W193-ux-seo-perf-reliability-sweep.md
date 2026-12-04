@@ -56,6 +56,13 @@ false 404s.
 - The Material Icons font keeps `font-display: block`: its ligatures would
   otherwise paint the literal icon names before the font arrives.
 
+## Trust and install surfaces
+
+- The web manifest gains an id, language, categories and cold-start shortcuts
+  for Search, Wallet and Compose, plus iOS standalone meta tags.
+- `/.well-known/security.txt` publishes the private reporting contact,
+  canonical location, policy and expiry.
+
 ## Reliability
 
 - `withdrawRoutes` distinguishes loading, failure and a genuinely empty list,
