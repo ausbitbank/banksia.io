@@ -252,6 +252,30 @@ describe('custom-domain control-plane service', () => {
     expect(Object.keys(state.store.value.payments)).toHaveLength(3)
   })
 
+  it('keeps the remaining days when a manual renewal is paid early', async () => {
+    const state = makeService()
+    await state.service.claim({ host: HOST, account: 'alice' })
+    state.rows = [paymentRow()]
+    await state.service.tick()
+    const first = await state.service.status({ host: HOST })
+    const firstPaidThrough = Date.parse(first.paidThrough)
+
+    // With 27 days left, pay another month by hand instead of waiting.
+    state.now = firstPaidThrough - 27 * 24 * HOUR
+    state.rows = [paymentRow({
+      timestamp: new Date(state.now).toISOString(),
+      trxId: 'manual-renewal',
+      block: 100,
+      opInTrx: 0,
+      index: 2
+    })]
+    await state.service.tick()
+
+    const renewed = await state.service.status({ host: HOST })
+    expect(renewed.status).toBe('active')
+    expect(Date.parse(renewed.paidThrough)).toBe(firstPaidThrough + 730 * HOUR)
+  })
+
   it('auto-creates a claim when the payer already declared the host', async () => {
     const state = makeService({ rows: [paymentRow()] })
     await state.service.tick()

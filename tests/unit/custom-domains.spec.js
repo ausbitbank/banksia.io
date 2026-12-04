@@ -16,7 +16,8 @@ import {
   maxCustomDomainExecutions,
   normalizeCustomHost,
   parseCustomDomainMemo,
-  parseCustomDomainProduct
+  parseCustomDomainProduct,
+  projectCustomDomainPaidThrough
 } from '../../src/services/customDomains'
 
 const SELLER = 'banksia-io'
@@ -76,6 +77,35 @@ describe('custom domain lifecycle', () => {
     expect(customDomainAccess('suspended')).toMatchObject({ serveBlog: false, tls: true })
     expect(customDomainAccess('pending').tls).toBe(false)
     expect(customDomainAccess('released').tls).toBe(false)
+  })
+})
+
+describe('custom domain renewal projection', () => {
+  const due = Date.parse('2026-12-30T00:00:00Z')
+  const hour = 60 * 60 * 1000
+
+  it('keeps the remaining days when a renewal is paid early', () => {
+    const now = due - 27 * 24 * hour
+    expect(projectCustomDomainPaidThrough(
+      { paidThrough: new Date(due).toISOString() },
+      { recurrenceHours: 730, now }
+    )).toBe(due + 730 * hour)
+  })
+
+  it('starts from now once the paid period has ended', () => {
+    const now = due + 48 * hour
+    expect(projectCustomDomainPaidThrough(
+      { paidThrough: new Date(due).toISOString() },
+      { recurrenceHours: 730, now }
+    )).toBe(now + 730 * hour)
+  })
+
+  it('returns null when the claim or recurrence is invalid', () => {
+    expect(projectCustomDomainPaidThrough({}, { recurrenceHours: 730, now: due })).toBeNull()
+    expect(projectCustomDomainPaidThrough(
+      { paidThrough: new Date(due).toISOString() },
+      { recurrenceHours: 0, now: due }
+    )).toBeNull()
   })
 })
 
