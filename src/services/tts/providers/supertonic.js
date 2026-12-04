@@ -4,7 +4,7 @@ import { TTS_ERRORS, TtsError } from '../errors'
 import { TTS_MODEL_BASE_URL, modelFileUrl } from '../modelManifests'
 import { ttsProvider } from '../registry'
 
-const STEPS = Object.freeze({ fast: 2, balanced: 5, best: 8 })
+const STEPS = Object.freeze({ balanced: 5, best: 8 })
 
 export class SupertonicProvider {
   constructor ({ manifest, quality = 'balanced' }) {
@@ -15,6 +15,8 @@ export class SupertonicProvider {
     this.sampleRate = 44_100
     this.appliesRate = true
     this.minLead = 1.5
+    this.backend = 'wasm'
+    this.threads = 1
     this._worker = null
     this._ready = null
     this._speakResolve = null
@@ -34,7 +36,11 @@ export class SupertonicProvider {
         const message = event.data || {}
         if (message.type === 'ready') {
           this.sampleRate = Number(message.sampleRate) || 44_100
+          this.backend = message.backend || 'wasm'
+          this.threads = Number(message.threads) || 1
           resolve(this.listVoices())
+        } else if (message.type === 'webgpu-failed') {
+          try { sessionStorage.setItem('banksia.tts.supertonic.webgpuFailed', '1') } catch {}
         } else if (message.type === 'status') {
           this._onStatus?.(message.message, message.state)
         } else if (message.type === 'error') {
@@ -56,7 +62,10 @@ export class SupertonicProvider {
         revision: this.manifest.revision,
         baseUrl: TTS_MODEL_BASE_URL,
         voices: ttsProvider(this.id).voices.map(voice => voice.id),
-        wasmPath: '/statics/ort/'
+        wasmPath: '/statics/ort/',
+        preferWebGPU: (() => {
+          try { return sessionStorage.getItem('banksia.tts.supertonic.webgpuFailed') !== '1' } catch { return true }
+        })()
       }
     })
     return this._ready

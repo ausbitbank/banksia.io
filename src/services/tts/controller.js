@@ -88,7 +88,9 @@ export function createTtsState () {
     systemSupported: false,
     providerLoaded: false,
     modelReady: false,
-    warming: false
+    warming: false,
+    backend: '',
+    threads: 1
   })
 }
 
@@ -452,6 +454,8 @@ export class TtsController {
     this._providerKey = ''
     this.state.providerLoaded = false
     this.state.modelReady = false
+    this.state.backend = ''
+    this.state.threads = 1
   }
 
   _cancelWarm () {
@@ -496,6 +500,8 @@ export class TtsController {
       this._providerKey = key
       this.state.providerLoaded = true
       this.state.modelReady = true
+      this.state.backend = 'system'
+      this.state.threads = 1
       this.state.voices = instance.listVoices()
       return instance
     }
@@ -520,6 +526,8 @@ export class TtsController {
     this._providerKey = key
     this.state.providerLoaded = true
     this.state.modelReady = true
+    this.state.backend = instance.backend || 'wasm'
+    this.state.threads = Number(instance.threads) || 1
     this.state.voices = instance.listVoices()
     this._ensureVoice()
     return instance
