@@ -1,9 +1,10 @@
 // Local dictation controller.
 //
-// State is reactive because the composer toolbar and the download dialog are
-// separate components. The controller never downloads a model on import: the
-// writer must confirm the download, and the VAD only opens the microphone after
-// an explicit click.
+// A session keeps the microphone open across pauses so a writer can dictate a
+// whole post. Each completed utterance is queued and transcribed in order, and
+// subscribers receive the text as soon as it is ready. The writer can pause the
+// mic without ending the session, and nothing is inserted until a subscriber
+// handles the segment.
 
 import { reactive } from 'vue'
 import { TTS_ERRORS } from 'src/services/tts/errors'
@@ -11,7 +12,11 @@ import { prepareAsr, transcribeAudio, disposeAsr } from './asrClient'
 import { dictationModelManager } from './modelManager'
 import { DICTATION_MODEL, dictationTotalBytes } from './modelManifests'
 
-const MAX_UTTERANCE_MS = 30_000
+// Flush a single non-stop utterance so the queue cannot grow without bound.
+const MAX_UTTERANCE_MS = 60_000
+// After this long without speech, reassure the writer instead of failing.
+const IDLE_HINT_MS = 30_000
+const TICK_MS = 500
 
 export function createDictationState () {
   return reactive({
@@ -21,8 +26,13 @@ export function createDictationState () {
     progressText: '',
     installed: null,
     downloadPrompt: false,
+    panelOpen: false,
     level: 0,
-    transcript: ''
+    transcript: '',
+    segments: [],
+    startedAt: null,
+    elapsedMs: 0,
+    emptySegments: 0
   })
 }
 
@@ -31,12 +41,20 @@ export const dictationState = createDictationState()
 function messageFor (error) {
   const text = String(error?.message || error || 'Dictation could not start.')
   if (/permission|notallowed/i.test(text)) {
-    return 'Microphone access was blocked. Allow the microphone for banksia.io and try again.'
+    return 'Microphone access was blocked. Allow the microphone for this site and try again.'
   }
   if (/notfound|devicesnotfound/i.test(text)) {
     return 'No microphone was found on this device.'
   }
   return text
+}
+
+function joinTranscript (current, next) {
+  const left = String(current || '')
+  const right = String(next || '')
+  if (!left) return right
+  if (!right) return left
+  return /[\s]$/.test(left) ? left + right : left + ' ' + right
 }
 
 export class DictationController {
@@ -57,16 +75,26 @@ export class DictationController {
     this._vad = null
     this._vadPromise = null
     this._token = 0
-    this._active = null
-    this._resolve = null
-    this._reject = null
-    this._ending = false
-    this._speechSeen = false
+    this._session = null
     this._limitTimer = null
+    this._ticker = null
+    this._listeners = new Set()
+    this._startPromise = null
   }
 
   get totalBytes () {
     return dictationTotalBytes()
+  }
+
+  get active () {
+    return Boolean(this._session)
+  }
+
+  /** Subscribe to transcript segments. Returns an unsubscribe function. */
+  subscribe (listener) {
+    if (typeof listener !== 'function') return () => {}
+    this._listeners.add(listener)
+    return () => this._listeners.delete(listener)
   }
 
   async refreshInstalled () {
@@ -146,64 +174,148 @@ export class DictationController {
   }
 
   /**
-   * Start listening. Resolves with `{ text }` after the VAD closes an
-   * utterance, `null` when cancelled, or `{ needsDownload: true }` when the
-   * model is not installed.
+   * Start a continuous dictation session. Resolves once the microphone is
+   * open, or with `{ needsDownload: true }` when the model is not installed.
+   * Text arrives through `subscribe()` and `state.segments`.
    */
-  async start () {
-    if (this._active) return this._active
+  startSession (options = {}) {
+    if (this._session) {
+      if (options.panel !== false) this.state.panelOpen = true
+      return Promise.resolve({ started: true })
+    }
+    if (this._startPromise) return this._startPromise
+    this._startPromise = this._beginSession(options).finally(() => {
+      this._startPromise = null
+    })
+    return this._startPromise
+  }
+
+  async _beginSession ({ panel = true } = {}) {
     this.state.error = ''
-    this.state.transcript = ''
+    const token = ++this._token
     const installed = await this.refreshInstalled()
+    if (token !== this._token) return { started: false, cancelled: true }
     if (!installed?.installed) {
       this.requestDownload()
       return { needsDownload: true }
     }
 
-    const token = ++this._token
-    this._speechSeen = false
-    this._ending = false
+    const session = {
+      token,
+      queue: [],
+      draining: false,
+      paused: false,
+      stopped: false,
+      needsRestart: false,
+      oneShot: null
+    }
+    this._session = session
+    this.state.segments = []
+    this.state.transcript = ''
+    this.state.emptySegments = 0
+    this.state.startedAt = Date.now()
+    this.state.elapsedMs = 0
+    if (panel) this.state.panelOpen = true
     this.state.status = 'requesting'
     this.state.progressText = 'Waiting for the microphone…'
     this.state.level = 0
-    const active = new Promise((resolve, reject) => {
-      this._resolve = resolve
-      this._reject = reject
-    })
-    this._active = active
+    this._startTicker()
 
     try {
       const vad = await this._ensureVad()
-      if (token !== this._token) return active
+      if (session.stopped) return { started: true }
       await vad.start()
-      if (token !== this._token) {
-        try { await vad.pause?.() } catch {}
-        return active
-      }
+      if (session.stopped) return { started: true }
       this.state.status = 'listening'
       this.state.progressText = 'Listening…'
-      this._armLimit(token)
+      this._armIdleHint(session)
+      return { started: true }
     } catch (error) {
-      this._fail(error, token)
+      this._teardown(error, session)
+      throw new Error(this.state.error || messageFor(error), { cause: error })
     }
-    return active
   }
 
+  /**
+   * One-shot dictation used by older callers and tests. Resolves with
+   * `{ text }`, `{ text: '', empty: true }`, `null` when cancelled, or
+   * `{ needsDownload: true }`.
+   */
+  async start () {
+    const started = await this.startSession({ panel: false })
+    if (started?.needsDownload) return started
+    const session = this._session
+    if (!session) return null
+    return new Promise((resolve, reject) => {
+      session.oneShot = { resolve, reject }
+    })
+  }
+
+  /** Pause the microphone but keep the session and its text. */
+  async pause () {
+    const session = this._session
+    if (!session || session.paused) return false
+    session.paused = true
+    this._clearLimit()
+    if (this.state.status !== 'error') {
+      this.state.status = 'paused'
+      this.state.progressText = 'Paused. The microphone is off.'
+    }
+    this.state.level = 0
+    try { await this._vad?.pause?.() } catch {}
+    return true
+  }
+
+  /** Re-open the microphone for an existing session. */
+  async resume () {
+    const session = this._session
+    if (!session || !session.paused) return false
+    session.paused = false
+    this.state.error = ''
+    this.state.status = 'requesting'
+    this.state.progressText = 'Waiting for the microphone…'
+    try {
+      const vad = await this._ensureVad()
+      if (session.stopped) return false
+      await vad.start()
+      if (session.stopped) return false
+      this.state.status = 'listening'
+      this.state.progressText = 'Listening…'
+      this._armIdleHint(session)
+      return true
+    } catch (error) {
+      this._teardown(error, session)
+      throw new Error(this.state.error || messageFor(error), { cause: error })
+    }
+  }
+
+  /** End the session and release the microphone. */
   stop () {
+    const session = this._session
     this._token += 1
     this._clearLimit()
-    this._ending = true
+    this._stopTicker()
     this.state.level = 0
+    this.state.panelOpen = false
     if (this.state.status !== 'error') {
       this.state.status = 'idle'
       this.state.progressText = ''
     }
+    if (!session) return null
+    session.stopped = true
+    session.queue.length = 0
+    this._session = null
     try { this._vad?.pause?.() } catch {}
-    this._settle(null)
+    const result = session.oneShot
+      ? null
+      : { text: this.state.transcript, segments: [...this.state.segments] }
+    session.oneShot?.resolve?.(null)
+    return result
   }
 
   dispose () {
     this.stop()
+    this._listeners.clear()
     const vad = this._vad
     this._vad = null
     this._vadPromise = null
@@ -211,15 +323,45 @@ export class DictationController {
     try { this.asr.dispose?.() } catch {}
   }
 
-  _armLimit (token) {
+  _emitSegment (text, session) {
+    for (const listener of [...this._listeners]) {
+      try { listener(text, { session: session.token }) } catch (error) {
+        console.error('Dictation listener failed', error)
+      }
+    }
+  }
+
+  _startTicker () {
+    this._stopTicker()
+    this._ticker = setInterval(() => {
+      if (this.state.startedAt) {
+        this.state.elapsedMs = Date.now() - this.state.startedAt
+      }
+    }, TICK_MS)
+  }
+
+  _stopTicker () {
+    if (this._ticker) clearInterval(this._ticker)
+    this._ticker = null
+  }
+
+  _armIdleHint (session) {
     this._clearLimit()
     this._limitTimer = setTimeout(() => {
-      if (token !== this._token) return
-      if (!this._speechSeen) {
-        this._fail(new Error('No speech detected. Try again and speak a little closer to the microphone.'), token)
-        return
+      if (this._session !== session || session.paused || session.queue.length) return
+      if (this.state.status === 'listening') {
+        this.state.progressText = 'Mic is live — take your time.'
       }
-      // Let the VAD submit the partial utterance through onSpeechEnd.
+    }, IDLE_HINT_MS)
+  }
+
+  _armUtteranceLimit (session) {
+    this._clearLimit()
+    this._limitTimer = setTimeout(() => {
+      if (this._session !== session || session.paused) return
+      // Submit a long, pause-free utterance so it is transcribed in chunks.
+      // The VAD stops itself when paused, so the drain loop restarts it.
+      session.needsRestart = true
       try { this._vad?.pause?.() } catch {}
     }, MAX_UTTERANCE_MS)
   }
@@ -230,11 +372,12 @@ export class DictationController {
   }
 
   _onSpeechStart () {
-    if (!this._active) return
+    const session = this._session
+    if (!session || session.paused) return
     if (this.state.status !== 'requesting' && this.state.status !== 'listening') return
-    this._speechSeen = true
     this.state.status = 'listening'
     this.state.progressText = 'Listening…'
+    this._armUtteranceLimit(session)
   }
 
   _onFrameProcessed (probs) {
@@ -243,48 +386,111 @@ export class DictationController {
   }
 
   _onVADMisfire () {
-    if (this.state.status === 'listening') this.state.progressText = 'Listening…'
+    const session = this._session
+    if (!session || session.paused) return
+    this._armIdleHint(session)
   }
 
-  async _onSpeechEnd (audio) {
-    if (this._ending || !this._active) return
-    if (this.state.status !== 'listening' && this.state.status !== 'requesting') return
-    // Copy before pausing: the VAD may reuse its frame buffer.
-    const pcm = audio instanceof Float32Array ? new Float32Array(audio) : null
-    this._ending = true
-    const token = this._token
+  _onSpeechEnd (audio) {
+    const session = this._session
+    if (!session || session.stopped) return
     this._clearLimit()
-    this.state.status = 'transcribing'
-    this.state.progressText = 'Transcribing…'
+    const pcm = audio instanceof Float32Array ? new Float32Array(audio) : null
+    if (!pcm || !pcm.length) return
+    session.queue.push(pcm)
     this.state.level = 0
-    try { await this._vad?.pause?.() } catch {}
-    if (token !== this._token) return
-    if (!pcm || !pcm.length) {
-      this._fail(new Error('No speech was recorded. Try again and speak a little closer to the microphone.'), token)
+    void this._drain(session)
+  }
+
+  async _drain (session) {
+    if (session.draining) return
+    session.draining = true
+    try {
+      while (session.queue.length && !session.stopped) {
+        const pcm = session.queue.shift()
+        if (!session.paused) {
+          this.state.status = 'transcribing'
+          this.state.progressText = 'Transcribing…'
+        }
+        await this.asr.prepare({
+          repo: this.manifest.repo,
+          revision: this.manifest.revision,
+          wasmPath: this.wasmPath
+        })
+        if (session.stopped) return
+        const text = String(await this.asr.transcribe(pcm) || '').trim()
+        if (session.stopped) return
+        if (text) {
+          this.state.segments.push(text)
+          this.state.transcript = joinTranscript(this.state.transcript, text)
+          this._emitSegment(text, session)
+          if (session.oneShot) {
+            this._finishOneShot(session, { text })
+            return
+          }
+        } else {
+          this.state.emptySegments += 1
+          if (session.oneShot) {
+            this._finishOneShot(session, { text: '', empty: true })
+            return
+          }
+        }
+      }
+    } catch (error) {
+      if (!session.stopped) this._teardown(error, session)
+      return
+    } finally {
+      session.draining = false
+    }
+    if (session.stopped || session.oneShot || this._session !== session) return
+    if (session.queue.length) {
+      void this._drain(session)
       return
     }
-
-    try {
-      await this.asr.prepare({
-        repo: this.manifest.repo,
-        revision: this.manifest.revision,
-        wasmPath: this.wasmPath
-      })
-      if (token !== this._token) return
-      const text = String(await this.asr.transcribe(pcm) || '').trim()
-      if (token !== this._token) return
-      this.state.transcript = text
-      this.state.status = 'idle'
-      this.state.progressText = ''
-      this._settle(text ? { text } : { text: '', empty: true })
-    } catch (error) {
-      this._fail(error, token)
+    if (session.needsRestart && !session.paused) {
+      session.needsRestart = false
+      try {
+        await this._ensureVad()
+        await this._vad?.start?.()
+      } catch (error) {
+        this._teardown(error, session)
+        return
+      }
+      if (session.stopped) return
+    }
+    this.state.level = 0
+    if (session.paused) {
+      this.state.status = 'paused'
+      this.state.progressText = 'Paused. The microphone is off.'
+    } else {
+      this.state.status = 'listening'
+      this.state.progressText = 'Listening…'
+      this._armIdleHint(session)
     }
   }
 
-  _fail (error, token) {
-    if (token !== undefined && token !== this._token) return
+  _finishOneShot (session, result) {
+    const resolve = session.oneShot?.resolve
+    session.oneShot = null
+    session.stopped = true
+    if (this._session === session) this._session = null
     this._clearLimit()
+    this._stopTicker()
+    this.state.level = 0
+    this.state.status = 'idle'
+    this.state.progressText = ''
+    try { this._vad?.pause?.() } catch {}
+    resolve?.(result)
+  }
+
+  _teardown (error, session) {
+    if (session && this._session === session) {
+      session.stopped = true
+      session.queue.length = 0
+      this._session = null
+    }
+    this._clearLimit()
+    this._stopTicker()
     const vad = this._vad
     this._vad = null
     this._vadPromise = null
@@ -295,18 +501,7 @@ export class DictationController {
     this.state.error = message
     this.state.progressText = ''
     this.state.level = 0
-    this._settle(null, new Error(message))
-  }
-
-  _settle (result, error = null) {
-    const resolve = this._resolve
-    const reject = this._reject
-    this._resolve = null
-    this._reject = null
-    this._active = null
-    this._ending = false
-    if (error) reject?.(error)
-    else resolve?.(result)
+    session?.oneShot?.reject?.(new Error(message))
   }
 }
 

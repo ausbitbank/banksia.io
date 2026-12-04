@@ -64,16 +64,21 @@ downloaded, but are only fetched when dictation starts.
    until the writer confirms.
 3. `MicVAD` loads the Silero model and worklet, opens the microphone and waits
    for speech.
-4. On speech end, the controller copies the 16 kHz `Float32Array`, pauses the
-   VAD and sends the audio to the ASR worker.
+4. A dictation session stays open across pauses. Each time the VAD closes an
+   utterance, the controller copies the 16 kHz `Float32Array`, keeps listening,
+   and queues the clip for the ASR worker. Clips are transcribed in order.
 5. The worker loads the pinned q8 graph from the browser cache and transcribes.
-   The transcript is inserted at the saved composer selection.
-6. Audio is never persisted or uploaded. A failed or cancelled session leaves
-   no transcript.
+   Each finished phrase is inserted at the composer caret, so a long article can
+   be dictated without stopping between sentences.
+6. The control panel shows the level, elapsed time and word count, and offers
+   Pause, Copy and Stop. Pause releases the microphone but keeps the session and
+   its text. Short pauses never end the session.
+7. Audio is never persisted or uploaded. A failed or cancelled session leaves
+   no transcript beyond the phrases already inserted.
 
-The microphone is only opened by a click, and the session auto-stops after
-1.2 s of silence. A 30 s guard submits a long utterance or reports that no
-speech was detected.
+The microphone is only opened by a click. A 60 s guard flushes an unusually
+long, pause-free utterance; after 30 s without speech the panel reassures the
+writer instead of failing.
 
 ### Why the ASR worker uses a URL template override
 
@@ -117,12 +122,16 @@ before the writer chooses **Enable grammar check**.
    spans to UTF-16 offsets for textarea selection.
 5. Lints inside fenced/inline code, `@mentions`, `#tags`, URLs, `hive-123`
    identifiers and domains are skipped.
-6. The menu lists the issue and up to three suggestions. **Apply** replaces the
+6. While grammar check is enabled, every lint is also drawn behind the composer
+   text as an inline highlight (spelling in red, other issues in amber), even
+   when the menu is closed. The overlay mirrors the textarea's typography and
+   scrolls with it; the composer text itself is never duplicated into an editor.
+7. The menu lists the issue and up to three suggestions. **Apply** replaces the
    exact span; clicking the issue selects it in the textarea. **Turn off**
    disposes the worker and removes the saved preference.
 
-The worker is disposed when the composer unmounts, so the 20 MB WASM instance is
-not kept alive across the app.
+The worker is disposed when the composer page unmounts, so the 20 MB WASM
+instance survives write/preview switches but is not kept alive across the app.
 
 ### Hive vocabulary
 

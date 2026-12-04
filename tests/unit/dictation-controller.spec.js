@@ -134,3 +134,113 @@ describe('dictation controller', () => {
     expect(modelManager.status).toHaveBeenCalled()
   })
 })
+
+describe('dictation sessions', () => {
+  it('ignores a second start request while the mic is opening', async () => {
+    const { controller, vadFactory } = makeController()
+
+    const first = controller.startSession()
+    const second = controller.startSession()
+    await Promise.all([first, second])
+
+    expect(vadFactory).toHaveBeenCalledTimes(1)
+    expect(controller.active).toBe(true)
+    controller.dispose()
+  })
+
+  it('cancels a start request that is still checking the cache', async () => {
+    const { controller, modelManager, vadFactory } = makeController()
+    let release
+    modelManager.status.mockImplementation(() => new Promise(resolve => { release = resolve }))
+
+    const promise = controller.startSession()
+    controller.stop()
+    release({ installed: true })
+    await expect(promise).resolves.toEqual({ started: false, cancelled: true })
+    expect(vadFactory).not.toHaveBeenCalled()
+  })
+
+  it('keeps listening after each phrase and publishes every segment', async () => {
+    const { controller, state, getVad } = makeController()
+    const heard = []
+    const unsubscribe = controller.subscribe(text => heard.push(text))
+
+    await controller.startSession()
+    const vad = getVad()
+    vad.onSpeechStart()
+    vad.onSpeechEnd(new Float32Array([0.1]))
+    await flushPromises()
+    await flushPromises()
+
+    expect(state.status).toBe('listening')
+    vad.onSpeechStart()
+    vad.onSpeechEnd(new Float32Array([0.2]))
+    await flushPromises()
+    await flushPromises()
+
+    expect(heard).toEqual(['hello hive', 'hello hive'])
+    expect(state.segments).toEqual(['hello hive', 'hello hive'])
+    expect(state.transcript).toBe('hello hive hello hive')
+    expect(state.status).toBe('listening')
+
+    unsubscribe()
+    controller.dispose()
+  })
+
+  it('keeps the session open while paused and resumes the microphone', async () => {
+    const { controller, state, getVad } = makeController()
+
+    await controller.startSession()
+    await controller.pause()
+
+    expect(state.status).toBe('paused')
+    expect(controller.active).toBe(true)
+    expect(getVad().pause).toHaveBeenCalled()
+
+    await controller.resume()
+
+    expect(state.status).toBe('listening')
+    expect(getVad().start).toHaveBeenCalledTimes(2)
+    controller.dispose()
+  })
+
+  it('queues a phrase that ends while the previous one is transcribing', async () => {
+    const { controller, asr, getVad } = makeController()
+    const heard = []
+    controller.subscribe(text => heard.push(text))
+    let finishFirst
+    asr.transcribe
+      .mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve }))
+      .mockResolvedValue('second phrase')
+
+    await controller.startSession()
+    const vad = getVad()
+    vad.onSpeechEnd(new Float32Array([0.1]))
+    vad.onSpeechEnd(new Float32Array([0.2]))
+    await flushPromises()
+
+    expect(asr.transcribe).toHaveBeenCalledTimes(1)
+    finishFirst('first phrase')
+    await flushPromises()
+    await flushPromises()
+
+    expect(heard).toEqual(['first phrase', 'second phrase'])
+    controller.dispose()
+  })
+
+  it('returns the session transcript when stopped', async () => {
+    const { controller, state, getVad } = makeController()
+
+    await controller.startSession()
+    const vad = getVad()
+    vad.onSpeechEnd(new Float32Array([0.1]))
+    await flushPromises()
+    await flushPromises()
+
+    const result = controller.stop()
+
+    expect(result).toEqual({ text: 'hello hive', segments: ['hello hive'] })
+    expect(state.status).toBe('idle')
+    expect(controller.active).toBe(false)
+  })
+})

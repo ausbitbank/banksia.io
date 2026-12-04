@@ -5,11 +5,11 @@
       dense
       round
       size="sm"
-      :icon="listening ? 'stop' : 'mic'"
-      :color="listening ? 'negative' : undefined"
+      :icon="active ? 'stop' : 'mic'"
+      :color="active ? 'negative' : undefined"
       :aria-label="buttonLabel"
       :title="buttonLabel"
-      :disable="disabled || dictationState.status === 'transcribing'"
+      :disable="disabled || dictationState.status === 'requesting'"
       @click="toggle"
     />
     <q-btn
@@ -26,7 +26,7 @@
       @click="downloadOpen = true"
     />
     <span v-if="statusText" class="dictation-button__status" role="status" aria-live="polite">
-      <span v-if="listening" class="dictation-button__level" :style="{ opacity: 0.25 + dictationState.level * 0.75 }" aria-hidden="true"></span>
+      <span v-if="dictationState.status === 'listening'" class="dictation-button__level" :style="{ opacity: 0.25 + dictationState.level * 0.75 }" aria-hidden="true"></span>
       {{ statusText }}
     </span>
 
@@ -48,7 +48,7 @@ export default {
   props: {
     disabled: { type: Boolean, default: false }
   },
-  emits: ['transcript', 'error', 'before-start'],
+  emits: ['error', 'before-start'],
   data () {
     return {
       dictationState,
@@ -56,60 +56,44 @@ export default {
     }
   },
   computed: {
-    listening () {
-      return dictationState.status === 'requesting' || dictationState.status === 'listening'
+    active () {
+      return Boolean(dictationController.active)
     },
     statusText () {
       switch (dictationState.status) {
         case 'requesting': return 'Waiting for mic…'
         case 'listening': return 'Listening…'
         case 'transcribing': return 'Transcribing…'
+        case 'paused': return 'Dictation paused'
         case 'downloading': return 'Downloading…'
         default: return ''
       }
     },
     buttonLabel () {
-      if (this.listening) return 'Stop dictation'
-      if (dictationState.status === 'transcribing') return 'Transcribing audio'
-      return 'Dictate text'
+      if (this.active) return 'Stop dictation'
+      return 'Start dictation'
     }
   },
   created () {
     // Cache-only check. This never starts a download.
     dictationController.refreshInstalled().catch(() => {})
   },
-  beforeUnmount () {
-    dictationController.dispose()
-  },
   methods: {
     async toggle () {
       if (this.disabled) return
-      if (this.listening) {
+      if (this.active) {
         dictationController.stop()
         return
       }
-      if (dictationState.status === 'transcribing') return
-      this.$emit('before-start')
       await this.begin()
     },
     async begin () {
+      this.$emit('before-start')
       try {
-        const installed = await dictationController.refreshInstalled()
-        if (!installed?.installed) {
+        const result = await dictationController.startSession()
+        if (result?.needsDownload) {
           this.downloadOpen = true
-          return
         }
-        const result = await dictationController.start()
-        if (!result) return
-        if (result.needsDownload) {
-          this.downloadOpen = true
-          return
-        }
-        if (result.empty) {
-          this.notify('No speech was recognised. Try again and speak a little closer to the microphone.', 'warning')
-          return
-        }
-        if (result.text) this.$emit('transcript', result.text)
       } catch (error) {
         this.notify(error?.message || 'Dictation could not start.', 'negative')
         this.$emit('error', error?.message || 'Dictation could not start.')
