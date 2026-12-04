@@ -118,7 +118,7 @@ test.describe('Lightning point of sale', () => {
     await page.goto(POST_ROUTE)
     await waitForApp(page)
 
-    const tip = page.getByRole('button', { name: 'Send a tip to @ausbitbank' })
+    const tip = page.locator('.post-after').getByRole('button', { name: 'Send a tip to @ausbitbank' })
     await expect(tip).toBeVisible({ timeout: 30000 })
     await tip.click()
 

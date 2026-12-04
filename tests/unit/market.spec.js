@@ -784,3 +784,67 @@ describe('grid strategy', () => {
     expect(simulation.inventoryHive).toBe(0)
   })
 })
+
+// --- Depth alerts and paper trading ---------------------------------------
+
+import {
+  depthWithin,
+  findWalls,
+  paperGridMetrics,
+  paperGridStart,
+  paperGridStep,
+  wallKey
+} from '../../src/services/market'
+
+describe('depth alerts', () => {
+  const alertBook = {
+    bids: [{ price: 0.298, hive: 300 }, { price: 0.295, hive: 100 }, { price: 0.27, hive: 9000 }],
+    asks: [{ price: 0.302, hive: 100 }, { price: 0.31, hive: 2000 }]
+  }
+
+  it('measures depth imbalance inside a percentage band', () => {
+    const depth = depthWithin(alertBook, 0.3, 2)
+    expect(depth.bidHive).toBe(400)
+    expect(depth.askHive).toBe(100)
+    expect(depth.imbalance).toBeCloseTo(0.6, 8)
+    expect(depthWithin(alertBook, 0, 2).imbalance).toBeNull()
+  })
+
+  it('finds walls near the mid and ignores far levels', () => {
+    const walls = findWalls(alertBook, 0.3, { pct: 4, minHive: 1000 })
+    expect(walls).toHaveLength(1)
+    expect(walls[0]).toMatchObject({ side: 'ask', price: 0.31, hive: 2000 })
+    expect(wallKey(walls[0])).toBe('ask|0.310000')
+    expect(findWalls(alertBook, 0.3, { pct: 2, minHive: 5000 })).toEqual([])
+  })
+})
+
+describe('paper grid', () => {
+  it('fills rungs forward, never shorts, and marks to market', () => {
+    const plan = gridPlan({ mid: 0.30, lower: 0.29, upper: 0.31, levels: 3, sizeHive: 100 })
+    const state = paperGridStart({ plan, hbd: 1000, hive: 0, mid: 0.30, now: 0 })
+    const stepped = paperGridStep(state, [
+      { date: '2026-12-03T10:00:00', price: 0.30, hive: 10, hbd: 3 },
+      { date: '2026-12-03T10:01:00', price: 0.29, hive: 10, hbd: 2.9 },
+      { date: '2026-12-03T10:02:00', price: 0.31, hive: 10, hbd: 3.1 }
+    ], 0.31)
+    expect(stepped.orders.filter(order => order.filled)).toHaveLength(2)
+    expect(stepped.cashHbd).toBe(1002)
+    expect(stepped.inventoryHive).toBe(0)
+    const metrics = paperGridMetrics(stepped, 0.31)
+    expect(metrics.equity).toBe(1002)
+    expect(metrics.pnl).toBe(2)
+    expect(metrics.fills).toBe(2)
+  })
+
+  it('does not sell inventory it does not have', () => {
+    const plan = gridPlan({ mid: 0.30, lower: 0.29, upper: 0.31, levels: 3, sizeHive: 100 })
+    const state = paperGridStart({ plan, hbd: 1000, hive: 0, mid: 0.30, now: 0 })
+    const stepped = paperGridStep(state, [
+      { date: '2026-12-03T10:00:00', price: 0.31, hive: 10, hbd: 3.1 },
+      { date: '2026-12-03T10:01:00', price: 0.29, hive: 10, hbd: 2.9 }
+    ], 0.30)
+    expect(stepped.orders.filter(order => order.filled).map(order => order.side)).toEqual(['buy'])
+    expect(stepped.inventoryHive).toBe(100)
+  })
+})

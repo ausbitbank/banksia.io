@@ -14,6 +14,7 @@ import { TTS_ERRORS, TtsError, isAbortError } from './errors'
 import { getModelManifest, manifestTotalBytes } from './modelManifests'
 import { ttsModelManager } from './modelManager'
 import { TTS_PROVIDERS } from './registry'
+import { registerTtsController } from './runtime'
 
 const SYSTEM = 'system'
 
@@ -175,7 +176,13 @@ export class TtsController {
     }
     const immediate = mapSystemVoices(this._systemVoices())
     if (immediate.length) {
-      this._setState({ status: 'idle', error: '', voices: immediate, systemVoices: immediate })
+      const busy = ['speaking', 'preparing', 'downloading'].includes(this.state.status)
+      this._setState({
+        status: busy ? this.state.status : 'idle',
+        error: busy ? this.state.error : '',
+        voices: immediate,
+        systemVoices: immediate
+      })
       return immediate
     }
     if (retry) this._setState({ status: 'loading', error: '' })
@@ -183,10 +190,16 @@ export class TtsController {
     if (this.state.providerId !== SYSTEM) return this.state.voices
     if (voices.length) {
       const mapped = mapSystemVoices(voices)
-      this._setState({ status: 'idle', error: '', voices: mapped, systemVoices: mapped })
+      const busy = ['speaking', 'preparing', 'downloading'].includes(this.state.status)
+      this._setState({
+        status: busy ? this.state.status : 'idle',
+        error: busy ? this.state.error : '',
+        voices: mapped,
+        systemVoices: mapped
+      })
       return this.state.voices
     }
-    if (this.state.providerId === SYSTEM && this.state.status !== 'speaking') {
+    if (this.state.providerId === SYSTEM && !['speaking', 'preparing', 'downloading'].includes(this.state.status)) {
       this._setState({
         status: 'unavailable',
         error: speechUnavailableReason(true, []),
@@ -509,6 +522,7 @@ export class TtsController {
       this._player = this.playerFactory({
         sampleRate: provider.sampleRate || 24_000,
         rate: provider.appliesRate ? 1 : this.state.rate,
+        minLead: 0.5,
         onStart: markStart
       })
       await provider.speak({
@@ -525,6 +539,7 @@ export class TtsController {
       })
       if (token !== this._token) return { stopped: true }
       await this._enqueueChain
+      await this._player?.flush()
       await this._player?.drain()
       if (token === this._token) this._setState({ status: 'idle', progressText: '' })
       return { started: audioSeen || Boolean(this._player?.started) }
@@ -610,5 +625,6 @@ export class TtsController {
 }
 
 export const ttsController = new TtsController()
+registerTtsController(ttsController)
 
 export { manifestTotalBytes }

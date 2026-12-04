@@ -159,6 +159,17 @@
               </div>
               <markdown-toolbar v-if="!isHtmlMode" @action="applyAction" @upload="openImageUpload()">
                 <template #end>
+                  <dictation-button
+                    :disabled="isHtmlMode"
+                    @before-start="captureSelection"
+                    @transcript="insertDictationTranscript"
+                  />
+                  <grammar-check
+                    :text="draft ? draft.body : ''"
+                    :disabled="isHtmlMode"
+                    @apply="applyGrammarFix"
+                    @select="selectGrammarRange"
+                  />
                   <q-btn
                     flat
                     dense
@@ -3881,6 +3892,8 @@ export default {
   components: {
     render: defineAsyncComponent(() => import('components/render.vue')),
     MarkdownToolbar: defineAsyncComponent(() => import('components/MarkdownToolbar.vue')),
+    DictationButton: defineAsyncComponent(() => import('components/dictation/DictationButton.vue')),
+    GrammarCheck: defineAsyncComponent(() => import('components/grammar/GrammarCheck.vue')),
     ProductFields
   },
   data () {
@@ -5578,6 +5591,53 @@ export default {
         text: before + inserted + after,
         start: start + inserted.length,
         end: start + inserted.length
+      })
+    },
+    insertDictationTranscript (text) {
+      if (!this.draft) return
+      const clean = String(text || '').trim()
+      if (!clean) return
+      if (this.mode === 'preview') this.mode = 'write'
+      const body = this.draft.body
+      const selection = this.savedSelection || { start: body.length, end: body.length }
+      const start = Math.max(0, Math.min(Number(selection.start) || 0, body.length))
+      const end = Math.max(start, Math.min(Number(selection.end) || start, body.length))
+      const before = body.slice(0, start)
+      const lead = before && !/\s$/.test(before) ? ' ' : ''
+      const inserted = lead + clean
+      this.replaceBody({
+        text: before + inserted + body.slice(end),
+        start: start + inserted.length,
+        end: start + inserted.length
+      })
+    },
+    applyGrammarFix (fix) {
+      if (!this.draft || !fix) return
+      if (this.mode === 'preview') this.mode = 'write'
+      const body = this.draft.body
+      const start = Math.max(0, Math.min(Number(fix.start) || 0, body.length))
+      const end = Math.max(start, Math.min(Number(fix.end) || start, body.length))
+      const replacement = String(fix.replacement ?? '')
+      this.replaceBody({
+        text: body.slice(0, start) + replacement + body.slice(end),
+        start: start + replacement.length,
+        end: start + replacement.length
+      })
+    },
+    selectGrammarRange (range) {
+      if (!this.draft || !range) return
+      if (this.mode === 'preview') this.mode = 'write'
+      this.$nextTick(() => {
+        const element = this.$refs.body
+        if (!element) return
+        const body = this.draft.body
+        const start = Math.max(0, Math.min(Number(range.start) || 0, body.length))
+        const end = Math.max(start, Math.min(Number(range.end) || start, body.length))
+        element.focus()
+        element.setSelectionRange(start, end)
+        const lineHeight = parseFloat(getComputedStyle(element).lineHeight) || 24
+        const line = body.slice(0, start).split('\n').length
+        element.scrollTop = Math.max(0, (line - 3) * lineHeight)
       })
     },
     openTemplates () {

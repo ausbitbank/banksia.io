@@ -514,6 +514,11 @@ notice fire for normal deploys rather than only when `sw.js` is edited. The
 notice is non-modal, appears once per waiting worker, and applies the update
 automatically when the tab is backgrounded.
 
+`scripts/changelog.mjs` writes `/changelog.json` with the newest `feat`, `fix`
+and `perf` commits (docs, tests, chores, refactors and infrastructure-only areas
+are filtered out). `/about#build` renders those entries as a condensed recent
+changelog, with links to the commit and the full GitHub history.
+
 The running commit is baked into the bundle at build time, and `/about#build`
 plus the footer build stamp compare it with `/version.json` to show whether the
 tab is current, when it loaded, and when the origin last deployed. The footer
@@ -584,6 +589,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/promotion/vault-launch.md`](docs/promotion/vault-launch.md) — Banksia Vault announcement copy, FAQ, demo script, screenshots and launch checklist
 - [`docs/SECURITY.md`](docs/SECURITY.md) — response headers and the client-side key model
 - [`docs/TTS.md`](docs/TTS.md) — on-device speech engines, model sizes, licences, downloads, CSP and fallback behaviour
+- [`docs/LOCAL_MODELS.md`](docs/LOCAL_MODELS.md) — local dictation and Harper grammar: pins, privacy, runtime and testing
 - [`docs/e2e.md`](docs/e2e.md) — Chromium functional/release suite split, optional Obscura lane and troubleshooting
 - [`docs/performance/`](docs/performance/) — performance dashboard, budgets and bundle analysis
 - [`docs/integrations/vault-relay.md`](docs/integrations/vault-relay.md) — optional Vault relay companion; self-hosted relay at <https://github.com/ausbitbank/banksia-vault-relay>

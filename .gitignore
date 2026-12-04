@@ -57,5 +57,7 @@ skills-lock.json
 .github/hooks/impeccable.json
 /demo/ausbitbank
 
-# ONNX Runtime Web assets copied from node_modules at build time
+# Local model runtime assets copied from node_modules at build time
 public/statics/ort/
+public/statics/vad/
+public/statics/harper/

@@ -114,6 +114,7 @@ import {
   setHighlightScope
 } from 'src/services/highlights'
 import { defineAsyncComponent } from 'vue'
+import { stopActiveTts } from 'src/services/tts/runtime'
 
 const ReaderListen = defineAsyncComponent(() => import('components/tts/ReaderListen.vue'))
 
@@ -150,6 +151,9 @@ export default {
   },
   created () {
     setHighlightScope(this.postKey)
+  },
+  beforeUnmount () {
+    stopActiveTts()
   },
   methods: {
     setPref (key, value) {

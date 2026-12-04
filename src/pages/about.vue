@@ -240,6 +240,81 @@
             @click="reloadBuild"
           />
         </div>
+
+        <div id="changes" class="about-changes" role="group" aria-labelledby="about-changes">
+          <div class="about-changes__head">
+            <h3 id="about-changes" class="about-changes__title">Recent changes</h3>
+            <a
+              class="about-changes__history"
+              :href="historyUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Full history
+              <q-icon name="open_in_new" size="14px" aria-hidden="true" />
+            </a>
+          </div>
+          <p class="about-changes__intro">
+            A condensed list of user-facing changes from recent deploys, generated from the
+            commit log.
+          </p>
+
+          <p
+            v-if="changelog.status === 'loading' || changelog.status === 'idle'"
+            class="about-changes__empty"
+          >
+            Loading recent changes…
+          </p>
+          <template v-else-if="changeGroups.length">
+            <div class="about-changes__groups">
+              <div
+                v-for="group in changeGroups"
+                :key="group.id"
+                class="about-changes__group"
+              >
+                <h4 class="about-changes__group-title">
+                  <q-icon
+                    :name="group.icon"
+                    size="18px"
+                    class="about-changes__icon"
+                    :class="'about-changes__icon--' + group.id"
+                    aria-hidden="true"
+                  />
+                  {{ group.label }}
+                </h4>
+                <ul class="about-changes__list">
+                  <li
+                    v-for="entry in group.entries"
+                    :key="entry.hash || entry.summary"
+                    class="about-changes__item"
+                  >
+                    <a
+                      v-if="entry.hash"
+                      :href="commitUrl(entry.hash)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >{{ entry.summary }}</a>
+                    <span v-else>{{ entry.summary }}</span>
+                    <span class="about-changes__meta">
+                      <span v-if="entry.area" class="about-changes__area">{{ entry.area }}</span>
+                      <span v-if="entry.area && entry.date" aria-hidden="true"> · </span>
+                      <time v-if="entry.date" :datetime="entryIsoDate(entry)">{{ entryDate(entry) }}</time>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <p v-if="changelog.generatedAt" class="about-changes__generated">
+              Generated {{ generatedAtLabel }}<template v-if="changelog.commit"> from
+              <code>{{ changelog.commit }}</code></template>.
+            </p>
+          </template>
+          <p v-else class="about-changes__empty">
+            Recent changes are not available for this build.
+            <a :href="historyUrl" target="_blank" rel="noopener noreferrer">Browse the commit history</a>
+            instead.
+          </p>
+        </div>
       </section>
 
       <section class="about-section about-source" aria-labelledby="about-source">
@@ -292,8 +367,10 @@ import { formatDate, formatRelativeTime } from 'src/i18n'
 import {
   DEV_BUILD_COMMIT,
   buildInfo,
+  changelog,
   checkForUpdates,
   ensureBuildInfo,
+  ensureChangelog,
   runningBuild
 } from 'src/services/buildInfo'
 import { applyUpdateNow, updateNotice } from 'src/services/updateNotice'
@@ -306,6 +383,7 @@ export default {
     return {
       brand: BRAND,
       buildInfo,
+      changelog,
       now: Date.now(),
       timer: null
     }
@@ -365,10 +443,29 @@ export default {
     checkedAge () {
       if (!buildInfo.checkedAt) return 'never'
       return formatRelativeTime(buildInfo.checkedAt, { now: this.now })
+    },
+    changeGroups () {
+      return [
+        { id: 'new', label: 'New', icon: 'auto_awesome' },
+        { id: 'fixed', label: 'Fixed', icon: 'check_circle' },
+        { id: 'faster', label: 'Faster', icon: 'bolt' }
+      ]
+        .map(group => ({
+          ...group,
+          entries: this.changelog.entries.filter(entry => entry.kind === group.id)
+        }))
+        .filter(group => group.entries.length)
+    },
+    historyUrl () {
+      return BRAND.repoUrl + '/commits/master'
+    },
+    generatedAtLabel () {
+      return formatDate(changelog.generatedAt, { dateStyle: 'medium', timeStyle: 'short' })
     }
   },
   mounted () {
     ensureBuildInfo().catch(() => {})
+    ensureChangelog().catch(() => {})
     this.timer = setInterval(() => {
       this.now = Date.now()
     }, 30 * 1000)
@@ -402,6 +499,15 @@ export default {
   },
   methods: {
     checkForUpdates,
+    commitUrl (hash) {
+      return BRAND.repoUrl + '/commit/' + hash
+    },
+    entryDate (entry) {
+      return formatDate(entry.date, { dateStyle: 'medium' })
+    },
+    entryIsoDate (entry) {
+      return new Date(entry.date).toISOString()
+    },
     reloadBuild () {
       applyUpdateNow()
     }
@@ -670,6 +776,142 @@ export default {
 
 .about-build__id code {
   color: var(--c-text-subtle);
+}
+
+.about-changes {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.about-changes__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.about-changes__title {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.about-changes__history {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--c-primary);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.about-changes__history:hover,
+.about-changes__history:focus-visible {
+  text-decoration: underline;
+}
+
+.about-changes__intro {
+  max-width: 760px;
+  margin: 0 0 var(--space-3);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.about-changes__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+}
+
+.about-changes__group {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-card);
+}
+
+.about-changes__group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 var(--space-2);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.about-changes__icon--new {
+  color: var(--c-positive);
+}
+
+.about-changes__icon--fixed {
+  color: var(--c-primary);
+}
+
+.about-changes__icon--faster {
+  color: var(--c-warning);
+}
+
+.about-changes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-changes__item {
+  min-width: 0;
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.about-changes__item a {
+  color: var(--c-text-soft);
+  text-decoration: none;
+}
+
+.about-changes__item a:hover,
+.about-changes__item a:focus-visible {
+  color: var(--c-primary);
+  text-decoration: underline;
+}
+
+.about-changes__meta {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.about-changes__area {
+  text-transform: capitalize;
+}
+
+.about-changes__empty,
+.about-changes__generated {
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.6;
+}
+
+.about-changes__empty a {
+  color: var(--c-primary);
+}
+
+.about-changes__generated code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .about-source {

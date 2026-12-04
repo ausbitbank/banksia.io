@@ -20,13 +20,13 @@ The implementation lives in:
 | Engine | Default | Download | Languages | Licence | Runtime |
 | --- | --- | ---: | --- | --- | --- |
 | System voice | Yes | 0 MB | OS/browser voices | Provided by the OS | Web Speech API |
-| Pocket TTS 18M | No | 67 MB fast / 108 MB balanced | English | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
+| Pocket TTS 18M | No | 70 MB fast / 108 MB balanced | English | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
 | Kokoro 82M q8 | No | 98.1 MB | English (US, UK) | Apache-2.0 | Transformers.js + ONNX Runtime Web (WASM) |
 | Supertonic 3 | No | 398.9 MB | 31 languages | OpenRAIL-M weights | Transformers.js + ONNX Runtime Web (WASM) |
 
 Quality presets are curated:
 
-- **Pocket** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M flow model. The 7M/1.9M community exports were not verified for the browser runtime, so they are not shipped. The 100M checkpoint is not shipped in this pass.
+- **Pocket** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M flow model. The 7M/1.9M community exports were not verified for the browser runtime, so they are not shipped. A 100M export was evaluated and removed: it was slower than real-time on single-thread WASM and made first audio unacceptably late.
 - **Kokoro** — Balanced uses the q8 ONNX graph. fp32 is not exposed: it is much
   larger and has not passed browser memory testing. q4/uint8 are not exposed;
   their files are larger than q8 in the official export.
@@ -45,7 +45,7 @@ Hugging Face revision:
 
 | Engine | Repository | Revision |
 | --- | --- | --- |
-| Pocket TTS 18M | `maxime/pocket-tts-18m-onnx` (base: `kyutai/pocket-tts`) | `9b874ef8e0be4a95a352a0fe0455e064e75404e0` |
+| Pocket TTS 18M — Fast/Balanced | `maxime/pocket-tts-18m-onnx` (base: `kyutai/pocket-tts`) | `9b874ef8e0be4a95a352a0fe0455e064e75404e0` |
 | Kokoro 82M | `onnx-community/Kokoro-82M-v1.0-ONNX` | `1939ad2a8e416c0acfeecc08a694d14ef25f2231` |
 | Supertonic 3 | `open-world-group/Supertonic-3-ONNX` (base: `supertone-oss-archive/supertonic-3`) | `0642207fc25f1a390cde0d7a4536de477d372b4a` |
 
@@ -111,6 +111,13 @@ Consequences:
   utterances reuse the loaded sessions. A production measurement in headless
   Chromium on this machine showed Pocket starting in about 2 seconds, Kokoro in
   about 45 seconds and Supertonic in about 23 seconds for the first utterance.
+- The Web Audio player holds a 0.5 s initial jitter buffer. Pocket's first
+  240 ms chunk is not played before the next decode batch is ready, which
+  removes the initial stutter that a zero-latency start produced.
+- Kokoro and Supertonic set `env.useWasmCache = false` so Transformers.js
+  imports the ONNX factory directly from `/statics/ort/` instead of wrapping it
+  in a `blob:` URL. The production `script-src` therefore does not need to
+  allow blob scripts.
 - If multithreading is enabled later, the site must send COOP/COEP, every
   cross-origin embed and model host must be tested, and this document must be
   updated with the result.
@@ -147,8 +154,9 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Bundle: the entry shell grew by 64 bytes; the post route grew by about 1 KB
   compressed because `readerPrefs` now knows the provider ids. The Reader
   controls, controller and model manager are a 34 KB lazy chunk loaded when the
-  Reader menu opens. Provider wrappers (2–3 KB), workers (Pocket 81 KB, Kokoro
-  1.8 MB, Supertonic 537 KB) and model files stay out of the route.
+  Reader menu opens. Provider wrappers (2–3 KB), workers (Pocket 18M 82 KB,
+  Pocket 82 KB, Kokoro 1.8 MB, Supertonic 537 KB) and model files stay out
+  of the route.
   `bun run perf:check` passes after refreshing the budgets to the already-failing
   master baseline plus this 1 KB delta; the baseline worktree had the same
   failures without TTS.
@@ -159,9 +167,9 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 
 ## Remaining work
 
-- Pocket 7M/1.9M and the 100M checkpoint are not shipped. The 18M model passed
-  real browser inference; the smaller community exports were not verified and
-  the 100M checkpoint is a larger download.
+- Pocket 7M/1.9M are not shipped. The 18M model passed real browser inference;
+  the 100M export was evaluated but removed for being slower than real-time on
+  single-thread WASM. The smaller community exports were not verified.
 - WebGPU acceleration has not been benchmarked across devices; WASM remains the
   supported path.
 - Kokoro fp32 and Supertonic fp16/q8 variants are not exposed. Kokoro fp32 needs

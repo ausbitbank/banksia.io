@@ -188,6 +188,22 @@ test.describe('navigation and quick wins', () => {
     await expect(page.locator('.build-stamp')).toContainText(commit)
   })
 
+  test('about page lists recent changes from the build', async ({ page }) => {
+    const response = await page.request.get('/changelog.json')
+    expect(response.ok()).toBe(true)
+    const changelog = await response.json()
+    expect(Array.isArray(changelog.entries)).toBe(true)
+    expect(changelog.entries.length).toBeGreaterThan(0)
+
+    await page.goto('/about#changes')
+    await waitForApp(page)
+
+    const changes = page.locator('#changes')
+    await expect(changes).toBeVisible()
+    await expect(changes).toContainText('Recent changes')
+    await expect(changes.locator('.about-changes__item').first()).toBeVisible()
+  })
+
   test('keyboard shortcuts open help and navigate with g sequences', async ({ page }) => {
     await page.goto('/')
     await waitForApp(page)

@@ -46,7 +46,7 @@ export const TTS_PROVIDERS = Object.freeze([
         label: 'Balanced',
         manifestId: 'pocket-18m:balanced',
         downloadBytes: 107_628_867,
-        note: 'Full-precision flow model.'
+        note: 'Full-precision 18M flow model.'
       })
     ]),
     variants: Object.freeze([]),

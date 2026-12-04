@@ -59,7 +59,9 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      // Only retire old shell caches. TTS model downloads live in separate
+      // Cache Storage buckets and must survive a service-worker update.
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('banksia-shell-') && key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   )
 })
@@ -92,14 +94,20 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // ONNX Runtime Web is large runtime code, not app shell. Let the browser
-  // HTTP cache handle it and keep it out of the offline shell cache.
-  if (url.pathname.startsWith('/statics/ort/')) return
+  // Local model runtime assets are large and versioned with the build, not the
+  // app shell. Let the browser HTTP cache handle them and keep them out of the
+  // offline shell cache.
+  if (
+    url.pathname.startsWith('/statics/ort/') ||
+    url.pathname.startsWith('/statics/vad/') ||
+    url.pathname.startsWith('/statics/harper/') ||
+    url.pathname.endsWith('.wasm')
+  ) return
 
   // Build metadata must always come from the network: the update notice and the
   // About build panel compare it with the running commit, so a cached copy
-  // would hide a deploy.
-  if (url.pathname === '/version.json') return
+  // would hide a deploy. The same applies to the generated changelog.
+  if (url.pathname === '/version.json' || url.pathname === '/changelog.json') return
 
   event.respondWith((async () => {
     const cached = await cachedResponse(request)
