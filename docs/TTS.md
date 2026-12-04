@@ -75,6 +75,11 @@ prompt and must confirm the new download.
   source revision and the line “Runs locally; post text never leaves this
   device.”
 - Downloads stream with `Content-Length` progress and a Cancel action.
+- Downloads show the exact phase and file: requesting, downloading, verifying,
+  storing, and using a cached file. A per-file stall timeout fails with a clear
+  message instead of hanging indefinitely.
+- Files up to 64 MB are buffered before hashing and storing. Larger files stream
+  through a tee so they are not held twice in memory.
 - Every file is checked against its SHA-256 hash. A mismatch, cancel or read
   error deletes the partial files.
 - Files are kept in the Cache API: `banksia-tts-models-v1` for Pocket and
@@ -205,8 +210,9 @@ Other runtime choices:
   system voice start guard, preference persistence, the engine picker component,
   speech-document text extraction, offset mapping and highlight wrapping, local
   segment-to-word mapping, the audio playback clock, the persistent
-  stop/resume bar, retired-engine cache purging and preference repair, and the
-  WebGPU/thread-count acceleration helpers.
+  stop/resume bar, retired-engine cache purging and preference repair, the
+  WebGPU/thread-count acceleration helpers, phased download labels, small-file
+  buffering and the per-file stall timeout.
 - Playwright: system engine start, no model/network/provider-chunk requests on
   post load, download confirmation contents, cancel leaves no ready state,
   remove clears the cache, fallback to system, current-word highlight and

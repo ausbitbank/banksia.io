@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sha256 } from '@noble/hashes/sha2.js'
-import { TtsModelManager } from '../../src/services/tts/modelManager'
+import { TtsModelManager, ttsDownloadProgressLabel } from '../../src/services/tts/modelManager'
 
 function hex (bytes) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
@@ -70,8 +70,17 @@ describe('TTS model manager', () => {
     expect(status.installed).toBe(true)
     expect(status.bytes).toBe(data.byteLength)
     expect(progress.at(-1)).toMatchObject({ phase: 'done', percent: 100 })
-    expect(progress.some(event => event.phase === 'downloading')).toBe(true)
+    expect(progress.some(event => event.phase === 'requesting')).toBe(true)
+    expect(progress.some(event => event.phase === 'verifying')).toBe(true)
+    expect(progress.some(event => event.phase === 'storing')).toBe(true)
     expect(await manager.status(manifest)).toMatchObject({ installed: true, stale: false })
+  })
+
+  it('formats the download phase for the dialog', () => {
+    expect(ttsDownloadProgressLabel({ phase: 'requesting', file: 'config.json' })).toBe('Requesting config.json…')
+    expect(ttsDownloadProgressLabel({ phase: 'verifying', file: 'config.json' })).toBe('Verifying config.json…')
+    expect(ttsDownloadProgressLabel({ phase: 'storing', file: 'config.json' })).toBe('Storing config.json…')
+    expect(ttsDownloadProgressLabel({ phase: 'done', file: 'config.json' })).toBe('Downloaded and verified.')
   })
 
   it('returns not installed without a network request', async () => {
@@ -109,13 +118,15 @@ describe('TTS model manager', () => {
         controller.enqueue(data)
       }
     })
-    const manifest = manifestFor(data)
+    const manifest = manifestFor(data, {
+      files: [{ path: 'model.bin', bytes: 70 * 1024 * 1024, sha256: hex(sha256(data)) }]
+    })
     const caches = fakeCaches()
     const manager = new TtsModelManager({
       cacheStorage: caches,
       fetchImpl: async (url, { signal }) => {
         signal.addEventListener('abort', () => {
-          try { streamController.error(new DOMException('Aborted', 'AbortError')) } catch {}
+          try { streamController.close() } catch {}
         })
         return new Response(stream)
       }

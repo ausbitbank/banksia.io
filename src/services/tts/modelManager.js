@@ -11,6 +11,7 @@ import { manifestTotalBytes, modelFileUrl } from './modelManifests'
 const DEFAULT_CACHE = 'banksia-tts-models-v1'
 const VERSION_HEADER = 'x-banksia-tts-version'
 const SHA_HEADER = 'x-banksia-tts-sha256'
+const STREAM_THRESHOLD = 64 * 1024 * 1024
 
 function toHex (bytes) {
   let out = ''
@@ -20,6 +21,45 @@ function toHex (bytes) {
 
 function abortError () {
   return new TtsError('Download cancelled.', TTS_ERRORS.CANCELLED)
+}
+
+function fileTimeoutMs (entry) {
+  const bytes = Number(entry?.bytes) || 0
+  return Math.max(60_000, Math.ceil(bytes / 500_000) * 1000)
+}
+
+function abortable (promise, signal) {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.reject(abortError())
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(abortError())
+    signal.addEventListener('abort', abort, { once: true })
+    promise.then(
+      value => {
+        signal.removeEventListener('abort', abort)
+        resolve(value)
+      },
+      error => {
+        signal.removeEventListener('abort', abort)
+        reject(error)
+      }
+    )
+  })
+}
+
+export function ttsDownloadProgressLabel (progress) {
+  if (!progress) return ''
+  if (progress.phase === 'done') return 'Downloaded and verified.'
+  const verb = progress.phase === 'requesting'
+    ? 'Requesting '
+    : progress.phase === 'verifying'
+      ? 'Verifying '
+      : progress.phase === 'storing'
+        ? 'Storing '
+        : progress.phase === 'cached'
+          ? 'Using cached '
+          : 'Downloading '
+  return verb + progress.file + '…'
 }
 
 function cacheStorage () {
@@ -176,67 +216,102 @@ export class TtsModelManager {
           continue
         }
 
-        emit(entry, 0)
-        const response = await this._fetchFile(manifest, entry, controller.signal)
-        const declared = Number(response.headers.get('content-length'))
-        const fileTotal = Number.isFinite(declared) && declared > 0 ? declared : entry.bytes
-        const responseHeaders = new Headers()
-        responseHeaders.set('content-type', response.headers.get('content-type') || 'application/octet-stream')
-        responseHeaders.set(VERSION_HEADER, manifest.version)
-        responseHeaders.set(SHA_HEADER, entry.sha256)
-        responseHeaders.set('x-banksia-tts-bytes', String(entry.bytes))
+        const fileController = new AbortController()
+        const onAbort = () => fileController.abort()
+        signal?.addEventListener('abort', onAbort, { once: true })
+        let timedOut = false
+        const timer = setTimeout(() => {
+          timedOut = true
+          fileController.abort()
+        }, fileTimeoutMs(entry))
 
-        let digest
-        if (!response.body || typeof response.body.tee !== 'function') {
-          const buffer = new Uint8Array(await response.arrayBuffer())
-          if (controller.signal.aborted) throw abortError()
-          digest = toHex(this._hashFactory().update(buffer).digest())
-          await cache.put(this._key(manifest, entry), new Response(buffer, { headers: responseHeaders }))
-          completed += entry.bytes
-          emit(entry, entry.bytes, 'verifying')
-        } else {
-          const [cacheStream, hashStream] = response.body.tee()
-          const hash = this._hashFactory()
-          let fileLoaded = 0
-          const reader = hashStream.getReader()
-          const cachePromise = cache.put(
-            this._key(manifest, entry),
-            new Response(cacheStream, { headers: responseHeaders })
-          )
-          try {
-            while (true) {
-              const { done, value } = await reader.read()
-              if (done) break
-              if (controller.signal.aborted) throw abortError()
-              hash.update(value)
-              fileLoaded += value.byteLength
-              emit(entry, Math.min(fileLoaded, fileTotal))
+        try {
+          emit(entry, 0, 'requesting')
+          const response = await this._fetchFile(manifest, entry, fileController.signal)
+          const declared = Number(response.headers.get('content-length'))
+          const fileTotal = Number.isFinite(declared) && declared > 0 ? declared : entry.bytes
+          const responseHeaders = new Headers()
+          responseHeaders.set('content-type', response.headers.get('content-type') || 'application/octet-stream')
+          responseHeaders.set(VERSION_HEADER, manifest.version)
+          responseHeaders.set(SHA_HEADER, entry.sha256)
+          responseHeaders.set('x-banksia-tts-bytes', String(entry.bytes))
+
+          // Small files use a buffered response. Chrome extensions and some
+          // proxies can leave a tee'd stream pending without surfacing an error;
+          // avoiding the stream for config/tokenizer/voice files keeps those
+          // downloads deterministic.
+          const useStream = entry.bytes > STREAM_THRESHOLD &&
+            response.body &&
+            typeof response.body.tee === 'function'
+
+          let digest
+          if (!useStream) {
+            const buffer = new Uint8Array(await response.arrayBuffer())
+            if (fileController.signal.aborted) throw abortError()
+            emit(entry, 0, 'verifying')
+            digest = toHex(this._hashFactory().update(buffer).digest())
+            if (digest !== entry.sha256) {
+              await cache.delete(this._key(manifest, entry))
+              throw new TtsError(
+                'The downloaded ' + entry.path + ' did not match its pinned checksum.',
+                TTS_ERRORS.MODEL_HASH
+              )
             }
-            digest = toHex(hash.digest())
-            await cachePromise
-          } catch (error) {
-            try { await reader.cancel() } catch {}
-            try { await cachePromise } catch {}
-            throw error
-          }
+            emit(entry, entry.bytes, 'storing')
+            await abortable(
+              cache.put(this._key(manifest, entry), new Response(buffer, { headers: responseHeaders })),
+              fileController.signal
+            )
+            completed += entry.bytes
+            emit(entry, entry.bytes, 'verified')
+          } else {
+            const [cacheStream, hashStream] = response.body.tee()
+            const hash = this._hashFactory()
+            let fileLoaded = 0
+            const reader = hashStream.getReader()
+            const cachePromise = cache.put(
+              this._key(manifest, entry),
+              new Response(cacheStream, { headers: responseHeaders })
+            )
+            try {
+              while (true) {
+                const { done, value } = await abortable(reader.read(), fileController.signal)
+                if (done) break
+                hash.update(value)
+                fileLoaded += value.byteLength
+                emit(entry, Math.min(fileLoaded, fileTotal))
+              }
+              digest = toHex(hash.digest())
+              emit(entry, entry.bytes, 'storing')
+              await abortable(cachePromise, fileController.signal)
+            } catch (error) {
+              try { await reader.cancel() } catch {}
+              try { await cachePromise } catch {}
+              throw error
+            }
 
-          if (digest !== entry.sha256) {
-            await cache.delete(this._key(manifest, entry))
+            if (digest !== entry.sha256) {
+              await cache.delete(this._key(manifest, entry))
+              throw new TtsError(
+                'The downloaded ' + entry.path + ' did not match its pinned checksum.',
+                TTS_ERRORS.MODEL_HASH
+              )
+            }
+            completed += entry.bytes
+            emit(entry, entry.bytes, 'verified')
+          }
+        } catch (error) {
+          if (timedOut) {
             throw new TtsError(
-              'The downloaded ' + entry.path + ' did not match its pinned checksum.',
-              TTS_ERRORS.MODEL_HASH
+              'The download stalled at ' + entry.path + '. Check your connection or browser extensions and try again.',
+              TTS_ERRORS.MODEL_STORAGE
             )
           }
-          completed += entry.bytes
-          emit(entry, entry.bytes, 'verified')
-        }
-
-        if (digest !== entry.sha256) {
-          await cache.delete(this._key(manifest, entry))
-          throw new TtsError(
-            'The downloaded ' + entry.path + ' did not match its pinned checksum.',
-            TTS_ERRORS.MODEL_HASH
-          )
+          if (signal?.aborted) throw abortError()
+          throw error
+        } finally {
+          clearTimeout(timer)
+          signal?.removeEventListener('abort', onAbort)
         }
       }
       onProgress?.({
