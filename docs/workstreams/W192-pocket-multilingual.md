@@ -2,7 +2,7 @@
 
 Date: 2026-12-04
 Status: implemented and verified locally
-Scope: remove WebGPU and Supertonic 3, add the seven-language Pocket TTS 100M
+Scope: remove WebGPU and Supertonic 3, add the six-language Pocket TTS 100M
 engine, and retire Supertonic cache/preferences.
 
 ## Why
@@ -15,16 +15,18 @@ it.
 
 Pocket 18M is much faster and simpler, but it is English-only. Kyutai’s
 multilingual Pocket model is a different 100M model. A community INT8 ONNX
-export provides English, French, German, Spanish, Italian, Portuguese and Dutch
-with the same four streaming graphs the 18M worker already uses. Each language
-is about 178 MB, so the reader downloads only the language they choose.
+export provides French, German, Spanish, Italian, Portuguese and Dutch with the
+same four streaming graphs the 18M worker already uses. Each language is about
+178 MB, so the reader downloads only the language they choose. An English 100M
+bundle was briefly shipped too, but the reader judged it worse than the dedicated
+18M English model, so English stays on 18M.
 
 ## Shipped
 
 - Removed the Supertonic provider, worker, manifest and picker metadata.
 - Removed WebGPU selection, the toggle, the per-tab failure flag and the
   WebGPU error state. Both Pocket engines run on CPU WASM.
-- Added `pocket-100m` with seven language bundles:
+- Added `pocket-100m` with six language bundles:
   - `Alias-Alias/pocket-3-3-0-tts-onnx@71a4d6d11a76e26b98709fa163477c77d16bdbdb`
   - INT8 `text_conditioner`, `flow_lm_main`, `flow_lm_flow` and
     `mimi_decoder` graphs, plus `bundle.json`, `tokenizer.json` and
@@ -43,9 +45,10 @@ is about 178 MB, so the reader downloads only the language they choose.
     letters such as `w` in French or `Ä` in German are not lost.
 - The picker labels the Pocket 100M preset row **Language**. The download
   dialog shows the selected language rather than the full language list.
-- Retired-engine cleanup now purges Kokoro and Supertonic cache entries and
-  repairs stored `kokoro-q8` and `supertonic-3` preferences. The purge marker was
-  bumped to `banksia.tts.retiredPurged.v2`.
+- Retired-engine cleanup now purges Kokoro, Supertonic and Pocket 100M English
+  cache entries and repairs stored `kokoro-q8` and `supertonic-3` preferences.
+  A legacy `pocket-100m` / `en` preference moves to Pocket 18M balanced. The
+  purge marker was bumped to `banksia.tts.retiredPurged.v3`.
 
 ## Files
 
@@ -69,18 +72,19 @@ is about 178 MB, so the reader downloads only the language they choose.
 
 ## Verification
 
-- `bun run test` — 3,518 passed.
+- `bun run test` — 3,520 passed.
 - `bun run test:e2e -- tts.spec.js` — 14 passed, including the new
   Pocket 100M language-download confirmation.
 - Tokenizer parity: every `tokenizer.json` reproduced all of the exporter’s
-  fixture token IDs for all seven languages, including byte-fallback letters and
-  digits.
+  fixture token IDs for the six shipped languages (and the retired English
+  bundle), including byte-fallback letters and digits.
 - Node/ONNX smoke: the four graphs, voice state copy, flow loop and Mimi decoder
   produced 2.00 s of non-silent audio for “Your story awaits, traveler.”
-- Real Chromium smoke: Pocket 100M English downloaded from a local mirror,
-  warmed, and read the post with no console errors. First audio started about
-  2.7 s after Listen on a warm model. Pocket 18M Fast still downloaded and read
-  in the same build after the shared voice-parser change.
+- Real Chromium smoke: Pocket 100M English was downloaded first and exposed the
+  quality gap; after English moved back to 18M, Pocket 100M French downloaded
+  from a local mirror, warmed, and read with no console errors. Pocket 18M Fast
+  still downloaded and read in the same build after the shared voice-parser
+  change.
 - Unit and Playwright suites are run before merge.
 
 ## Remaining

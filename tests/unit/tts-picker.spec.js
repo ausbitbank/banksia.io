@@ -68,7 +68,7 @@ describe('TtsEnginePicker', () => {
     expect(wrapper.text()).not.toContain('Kokoro 82M')
     expect(wrapper.text()).not.toContain('Supertonic 3')
     expect(wrapper.text()).toContain('English only')
-    expect(wrapper.text()).toContain('7 languages')
+    expect(wrapper.text()).toContain('6 languages')
     const system = wrapper.findAll('.tts-engine__select')[0]
     expect(system.attributes('aria-pressed')).toBe('true')
     expect(wrapper.text()).toContain('✓ installed')
@@ -110,18 +110,18 @@ describe('TtsEnginePicker', () => {
 
   it('shows language choices for Pocket TTS 100M', async () => {
     state.providerId = 'pocket-100m'
-    state.quality = 'en'
-    state.installed = { 'pocket-100m:en': { installed: true, bytes: 178_127_186 } }
+    state.quality = 'fr'
+    state.installed = { 'pocket-100m:fr': { installed: true, bytes: 178_128_769 } }
     state.voices = [{ id: 'alba', label: 'Alba', language: 'multilingual' }]
     const wrapper = await mountPicker()
     const chips = wrapper.findAll('.tts-picker__chip').map(chip => chip.text())
-    expect(chips).toContain('English')
     expect(chips).toContain('French')
     expect(chips).toContain('German')
     expect(chips).toContain('Spanish')
     expect(chips).toContain('Italian')
     expect(chips).toContain('Portuguese')
     expect(chips).toContain('Dutch')
+    expect(chips).not.toContain('English')
     expect(wrapper.text()).toContain('Language')
     expect(wrapper.text()).not.toContain('WebGPU')
   })

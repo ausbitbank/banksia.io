@@ -215,6 +215,7 @@ test('the multilingual Pocket engine downloads one language at a time', async ({
   await openReader(page)
   const engine = page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 100M' })
   await engine.locator('.tts-engine__select').click()
+  await expect(page.locator('.tts-picker__chip').filter({ hasText: 'English' })).toHaveCount(0)
   const french = page.locator('.tts-picker__chip').filter({ hasText: 'French' })
   await expect(french).toBeVisible()
   await french.click()
@@ -272,26 +273,33 @@ test('removing an installed model clears its cache', async ({ page }) => {
   expect(keys).toBe(0)
 })
 
-test('retired Kokoro and Supertonic cache entries are purged on boot', async ({ page }) => {
+test('retired Kokoro, Supertonic and Pocket 100M English entries are purged on boot', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
   await waitForApp(page)
 
   await page.evaluate(async () => {
-    const cache = await caches.open('transformers-cache')
-    await cache.put('https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/abc/model.onnx', new Response('old'))
-    await cache.put('https://huggingface.co/open-world-group/Supertonic-3-ONNX/resolve/abc/onnx/text_encoder.onnx', new Response('old'))
-    await cache.put('https://huggingface.co/maxime/pocket-tts-18m-onnx/resolve/abc/bundle.json', new Response('keep'))
-    localStorage.removeItem('banksia.tts.retiredPurged.v2')
+    const transformers = await caches.open('transformers-cache')
+    await transformers.put('https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/abc/model.onnx', new Response('old'))
+    await transformers.put('https://huggingface.co/open-world-group/Supertonic-3-ONNX/resolve/abc/onnx/text_encoder.onnx', new Response('old'))
+    await transformers.put('https://huggingface.co/maxime/pocket-tts-18m-onnx/resolve/abc/bundle.json', new Response('keep'))
+    const pocket = await caches.open('banksia-tts-pocket-100m-v1')
+    await pocket.put('https://huggingface.co/Alias-Alias/pocket-3-3-0-tts-onnx/resolve/abc/en/bundle.json', new Response('old'))
+    await pocket.put('https://huggingface.co/Alias-Alias/pocket-3-3-0-tts-onnx/resolve/abc/fr/bundle.json', new Response('keep'))
+    localStorage.removeItem('banksia.tts.retiredPurged.v3')
   })
 
   await page.reload({ waitUntil: 'domcontentloaded' })
   await waitForApp(page)
   await page.waitForFunction(async () => {
-    const cache = await caches.open('transformers-cache')
-    const keys = await cache.keys()
+    const transformers = await caches.open('transformers-cache')
+    const pocket = await caches.open('banksia-tts-pocket-100m-v1')
+    const keys = await transformers.keys()
+    const pocketKeys = await pocket.keys()
     return !keys.some(request => /kokoro|supertonic/i.test(request.url)) &&
-      keys.some(request => /pocket-tts-18m-onnx/i.test(request.url))
+      keys.some(request => /pocket-tts-18m-onnx/i.test(request.url)) &&
+      !pocketKeys.some(request => /\/en\//.test(request.url)) &&
+      pocketKeys.some(request => /\/fr\//.test(request.url))
   })
 })
 

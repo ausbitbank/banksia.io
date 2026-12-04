@@ -6,6 +6,7 @@
 
 import { reactive } from 'vue'
 import { TTS_PROVIDER_IDS } from './tts/registry'
+import { migrateLegacyPocketPrefs } from './tts/retiredEngines'
 
 const STORAGE_KEY = 'banksia.reader.v1'
 
@@ -37,7 +38,6 @@ export const SPEECH_RATE_OPTIONS = Object.freeze([
 export const TTS_QUALITY_OPTIONS = Object.freeze([
   { value: 'fast', label: 'Fast' },
   { value: 'balanced', label: 'Balanced' },
-  { value: 'en', label: 'English' },
   { value: 'fr', label: 'French' },
   { value: 'de', label: 'German' },
   { value: 'es', label: 'Spanish' },
@@ -70,6 +70,7 @@ function readStored () {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PREFS }
+    migrateLegacyPocketPrefs(parsed)
     return {
       fontSize: optionValue(FONT_SIZE_OPTIONS, parsed.fontSize) ? parsed.fontSize : DEFAULT_PREFS.fontSize,
       lineHeight: optionValue(LINE_HEIGHT_OPTIONS, parsed.lineHeight) ? parsed.lineHeight : DEFAULT_PREFS.lineHeight,

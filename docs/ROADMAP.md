@@ -492,10 +492,10 @@ principles that constrain it. Delivered work and its verification records live i
   keys and settings). See
   [`docs/workstreams/W191-download-hardening.md`](workstreams/W191-download-hardening.md).
 - W192 replaces Supertonic with Pocket TTS 100M, removes WebGPU entirely, and
-  adds seven per-language INT8 ONNX bundles (English, French, German, Spanish,
-  Italian, Portuguese and Dutch). Supertonic cache entries and preferences are
-  purged on boot. Pocket 100M first audio started about 2.7 s after Listen on a
-  warm model. See
+  adds six per-language INT8 ONNX bundles (French, German, Spanish, Italian,
+  Portuguese and Dutch). English stays on Pocket 18M after the 100M English
+  voice sounded worse. Supertonic cache entries and preferences are purged on
+  boot. See
   [`docs/workstreams/W192-pocket-multilingual.md`](workstreams/W192-pocket-multilingual.md).
 - The next free workstream number is **W193**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
