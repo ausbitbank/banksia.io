@@ -94,6 +94,9 @@ test('grammar check asks once, then lints and applies a suggestion locally', asy
 
   const body = page.getByLabel('Post body in Markdown')
   await body.fill('This is an test.')
+  // The menu can still be open after a programmatic fill; close it before
+  // exercising the button as a reopen trigger.
+  await page.keyboard.press('Escape')
   await page.locator('.grammar-check button').first().click()
   await expect(page.locator('.grammar-panel__item').first()).toBeVisible({ timeout: 90000 })
   await expect(page.locator('.grammar-panel')).toContainText('Incorrect indefinite article.')
