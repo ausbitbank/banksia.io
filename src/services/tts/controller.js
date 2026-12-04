@@ -12,7 +12,7 @@ import { normalizeSpeechText, speechUnavailableReason, wordRangeAt } from 'src/u
 import { TtsAudioPlayer } from './audioPlayer'
 import { TTS_ERRORS, TtsError, isAbortError } from './errors'
 import { getModelManifest, manifestTotalBytes } from './modelManifests'
-import { ttsModelManager } from './modelManager'
+import { ttsDownloadProgressLabel, ttsModelManager } from './modelManager'
 import { TTS_PROVIDERS } from './registry'
 import { registerTtsController } from './runtime'
 
@@ -416,9 +416,7 @@ export class TtsController {
         allowMetered,
         onProgress: progress => {
           this.state.progress = progress.percent || 0
-          this.state.progressText = progress.phase === 'done'
-            ? 'Downloaded.'
-            : 'Downloading ' + progress.file + '…'
+          this.state.progressText = ttsDownloadProgressLabel(progress)
           onProgress?.(progress)
         }
       })

@@ -99,6 +99,7 @@
 <script>
 import { formatBytes, ttsProvider, ttsQuality } from 'src/services/tts/registry'
 import { getModelManifest, manifestTotalBytes } from 'src/services/tts/modelManifests'
+import { ttsDownloadProgressLabel } from 'src/services/tts/modelManager'
 import { ttsController, ttsState } from 'src/services/tts/controller'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 
@@ -203,9 +204,7 @@ export default {
           allowMetered: this.allowMetered,
           onProgress: progress => {
             this.progress = progress.percent || 0
-            this.statusText = progress.phase === 'done'
-              ? 'Downloaded and verified.'
-              : 'Downloading ' + progress.file + '…'
+            this.statusText = ttsDownloadProgressLabel(progress)
           }
         })
         this.statusText = 'Downloaded and ready.'
