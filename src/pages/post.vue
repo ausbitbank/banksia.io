@@ -461,8 +461,8 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="showShareDialog">
-      <q-card class="post-share-card" aria-labelledby="post-share-title">
+    <q-dialog v-model="showShareDialog" aria-labelledby="post-share-title">
+      <q-card class="post-share-card">
         <q-card-section>
           <h2 id="post-share-title" class="post-share-card__title">Share this post</h2>
           <shareButtons v-if="post" :title="shareTitle" :url="shareUrl" />
@@ -470,8 +470,8 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="deleteOpen">
-      <q-card class="post-delete-card" aria-labelledby="post-delete-title">
+    <q-dialog v-model="deleteOpen" aria-labelledby="post-delete-title">
+      <q-card class="post-delete-card">
         <q-card-section>
           <div class="home-eyebrow">Delete</div>
           <h2 id="post-delete-title" class="home-panel__title">Delete this post?</h2>
