@@ -97,16 +97,21 @@ the owner re-subscribes after that. There is no indefinite auto-renewal on Hive.
 
 ## Lifecycle
 
-All times are derived from the last verified payment, not from a local invoice
+All times are derived from verified payment history, not from a local invoice
 record.
 
 ```text
-paidThrough = last payment + recurrence
+base        = max(paidThrough, payment time)
+paidThrough = base + periods × recurrence
 grace       = paidThrough + 24 hours
 degraded    = paidThrough + 24h .. paidThrough + 7 days
 suspended   = paidThrough + 7 days .. paidThrough + 37 days
 released    = after retention, or an explicit on-chain clear
 ```
+
+Paying early therefore adds the new period to the end of the current one; unused
+days are never forfeited. A payment that arrives after the period has ended
+extends from the payment time instead.
 
 | State | Blog | TLS / certificate | Banner |
 | --- | --- | --- | --- |

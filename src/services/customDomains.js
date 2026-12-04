@@ -687,6 +687,28 @@ export function customDomainPaymentSummary (product) {
 }
 
 /**
+ * Paid-through date after a manual renewal of `periods` periods.
+ *
+ * Mirrors the control-plane rule: time is added to the end of the current paid
+ * period while that period is still in the future, so unused days are kept.
+ * Once the period has ended, the extension starts from `now`.
+ *
+ * @returns {number|null} epoch milliseconds, or null for invalid input
+ */
+export function projectCustomDomainPaidThrough (claim, {
+  recurrenceHours = CUSTOM_DOMAIN_RECURRENCE_HOURS,
+  periods = 1,
+  now = Date.now()
+} = {}) {
+  const end = timeMs(claim && claim.paidThrough)
+  const hours = Number(recurrenceHours)
+  const count = Math.floor(Number(periods))
+  if (!end || !Number.isFinite(hours) || hours <= 0) return null
+  if (!Number.isFinite(count) || count < 1) return null
+  return Math.max(end, now) + count * hours * HOUR_MS
+}
+
+/**
  * Payment lifecycle for one claim.
  *
  * `paidThrough` is the end of the current paid period. The grace period is the

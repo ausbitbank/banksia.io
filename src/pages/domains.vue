@@ -314,8 +314,21 @@
             <div v-if="manualOperation" class="domains-renewal-actions">
               <p class="domains-muted">
                 Add one {{ claimProduct && claimProduct.oneTime ? 'year' : 'month' }}
-                for {{ claimProduct && claimProduct.priceLabel }}. The paid-through
-                date extends from the current period.
+                for {{ claimProduct && claimProduct.priceLabel }}.
+                <template v-if="projectedPaidThrough !== null">
+                  <template v-if="renewalKeepsRemaining">
+                    Your remaining {{ daysRemaining }}
+                    {{ daysRemaining === 1 ? 'day is' : 'days are' }} kept.
+                  </template>
+                  Paid through moves from
+                  {{ formatDate(selectedClaim.paidThrough) }} to
+                  <strong>{{ formatDate(projectedPaidThrough) }}</strong>
+                  ({{ projectedDaysRemaining }}
+                  {{ projectedDaysRemaining === 1 ? 'day' : 'days' }} remaining).
+                </template>
+                <template v-else>
+                  The paid-through date extends from the current period.
+                </template>
               </p>
               <code class="domains-memo">{{ manualOperation[1].memo }}</code>
               <q-checkbox
@@ -442,7 +455,8 @@ import {
   customDomainRecurringPlan,
   normalizeCustomHost,
   parseCustomDomainProduct,
-  parseCustomDomainProductRef
+  parseCustomDomainProductRef,
+  projectCustomDomainPaidThrough
 } from 'src/services/customDomains'
 
 const POLL_MS = 10_000
@@ -593,6 +607,30 @@ export default {
       const end = Date.parse(claim.paidThrough)
       if (!Number.isFinite(end)) return null
       return Math.max(0, Math.ceil((end - Date.now()) / (24 * 60 * 60 * 1000)))
+    },
+    renewalPeriodHours () {
+      const hours = Number(this.claimProduct && this.claimProduct.recurrenceHours)
+      return Number.isFinite(hours) && hours > 0 ? hours : null
+    },
+    /**
+     * Mirrors the service: a payment is added to the end of the current paid
+     * period when that period is still in the future, otherwise to now. The
+     * manual renewal always buys exactly one period.
+     */
+    projectedPaidThrough () {
+      const claim = this.selectedClaim
+      if (!claim || !claim.paidThrough || !this.renewalPeriodHours) return null
+      return projectCustomDomainPaidThrough(claim, {
+        recurrenceHours: this.renewalPeriodHours,
+        periods: 1
+      })
+    },
+    projectedDaysRemaining () {
+      if (this.projectedPaidThrough === null) return null
+      return Math.max(0, Math.ceil((this.projectedPaidThrough - Date.now()) / (24 * 60 * 60 * 1000)))
+    },
+    renewalKeepsRemaining () {
+      return Number(this.daysRemaining) > 0
     },
     manualOperation () {
       const claim = this.selectedClaim
@@ -1112,7 +1150,7 @@ export default {
         const baseline = this.selectedClaim ? this.selectedClaim.paidThrough : ''
         useHiveStore().addToQueue([this.loggedInUser, 'active', this.manualOperation])
         this.renewAccepted = false
-        this.notice = 'Manual renewal queued. The paid-through date extends after the transfer confirms.'
+        this.notice = 'Manual renewal queued. One period will be added to the current paid-through date after the transfer confirms.'
         this.startStatusPoll({ untilPaidThrough: baseline })
         setTimeout(() => this.loadRecurring(), 8000)
       } catch (error) {
@@ -1143,7 +1181,9 @@ export default {
       try {
         useHiveStore().addToQueue([this.loggedInUser, 'active', this.recurringOperation])
         this.recurringAccepted = false
-        this.notice = 'Recurring plan queued. It starts at the next monthly boundary; approve it in your wallet.'
+        this.notice = 'Recurring plan queued. ' + (this.recurringFirstPaymentAt
+          ? 'The first automatic payment is scheduled for ' + this.formatDate(this.recurringFirstPaymentAt) + '. '
+          : '') + 'Approve it in your wallet.'
         setTimeout(() => this.loadRecurring(), 8000)
       } catch (error) {
         this.error = error && error.message ? error.message : 'The recurring plan could not be queued.'
