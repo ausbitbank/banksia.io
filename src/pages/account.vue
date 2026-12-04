@@ -1486,41 +1486,52 @@ export default {
       return formatReputation(rep)
     },
     async loadAccount () {
+      const username = this.username
+      // The witness row does not depend on the account record, so start it in
+      // parallel instead of adding a second round trip after the account read.
+      const witnessPromise = fetchWitnessByAccount(username).catch(() => null)
       try {
-        const account = await fetchAccount(this.username)
+        const account = await fetchAccount(username)
+        if (username !== this.username) return
         if (!account || !account.name) {
           this.error = true
           this.errorKind = 'notFound'
-          this.errorMessage = 'Account @' + this.username + ' was not found.'
-          this.setNotFoundMeta('Account @' + this.username + ' was not found.')
+          this.errorMessage = 'Account @' + username + ' was not found.'
+          this.setNotFoundMeta('Account @' + username + ' was not found.')
           return
         }
         this.error = false
         this.errorMessage = ''
         this.$hiveStore.updateAccountData(account)
-        this.getWitness(this.username)
-        this.fetchProfileReputation()
+        witnessPromise.then((witness) => {
+          if (username === this.username) this.witness = witness
+        })
+        this.fetchProfileReputation(username)
       } catch {
+        if (username !== this.username) return
         this.error = true
         this.errorKind = 'load'
-        this.errorMessage = 'Could not load @' + this.username + '. Check your connection and try again.'
+        this.errorMessage = 'Could not load @' + username + '. Check your connection and try again.'
         this.setNotFoundMeta(this.errorMessage)
       }
     },
-    async fetchProfileReputation () {
+    async fetchProfileReputation (username = this.username) {
       try {
-        const profile = await this.$hive.api.callAsync('bridge.get_profile', { account: this.username })
+        const profile = await this.$hive.api.callAsync('bridge.get_profile', { account: username })
+        if (username !== this.username) return
         this.profileReputation = profile && profile.reputation !== undefined ? Number(profile.reputation) : null
       } catch {
-        this.profileReputation = null
+        if (username === this.username) this.profileReputation = null
       }
     },
     getWitness (username) {
       fetchWitnessByAccount(username)
         .then((response) => {
-          this.witness = response
+          if (username === this.username) this.witness = response
         })
-        .catch(() => console.log('Failed to load witness data'))
+        .catch(() => {
+          if (username === this.username) this.witness = null
+        })
     },
     getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     getGlobalProps () {
