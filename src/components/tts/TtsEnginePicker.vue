@@ -53,6 +53,20 @@
       <p v-if="currentQuality?.note" class="tts-picker__hint">{{ currentQuality.note }}</p>
     </div>
 
+    <div v-if="ttsState.providerId === 'supertonic-3'" class="tts-picker__row">
+      <q-toggle
+        class="tts-picker__webgpu"
+        :model-value="readerPrefs.ttsWebgpu"
+        label="WebGPU acceleration (experimental)"
+        dense
+        size="sm"
+        @update:model-value="setWebgpu"
+      />
+      <p class="tts-picker__hint">
+        Uses the GPU when available. Off by default because the 399 MB fp32 graph can hang on some Chromium GPUs; it falls back to CPU after a timeout.
+      </p>
+    </div>
+
     <div class="tts-picker__row">
       <div class="tts-picker__row-label">Speed</div>
       <div class="tts-picker__chips" role="group" aria-label="Speech speed">
@@ -121,7 +135,7 @@ import {
 } from 'src/services/tts/registry'
 import { getModelManifest } from 'src/services/tts/modelManifests'
 import { ttsController, ttsState } from 'src/services/tts/controller'
-import { SPEECH_RATE_OPTIONS } from 'src/services/readerPrefs'
+import { SPEECH_RATE_OPTIONS, readerPrefs, setReaderPref } from 'src/services/readerPrefs'
 import { accelerationLabel } from 'src/utils/ttsAcceleration'
 import TtsDownloadDialog from 'components/tts/TtsDownloadDialog.vue'
 
@@ -133,6 +147,7 @@ export default {
       providers: TTS_PROVIDERS,
       rateOptions: SPEECH_RATE_OPTIONS,
       languageOptions: TTS_LANGUAGE_OPTIONS,
+      readerPrefs,
       ttsController,
       ttsState,
       downloadOpen: false,
@@ -209,6 +224,10 @@ export default {
     },
     async setQuality (quality) {
       await ttsController.setQuality(quality)
+    },
+    setWebgpu (value) {
+      setReaderPref('ttsWebgpu', Boolean(value))
+      ttsController.reload()
     },
     openDownload (providerId) {
       this.downloadProviderId = providerId
@@ -411,5 +430,10 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   line-height: 1.4;
+}
+
+.tts-picker__webgpu :deep(.q-toggle__label) {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
 }
 </style>

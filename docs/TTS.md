@@ -146,10 +146,16 @@ The production CSP includes `script-src 'wasm-unsafe-eval'`. It already had
 `worker-src 'self' blob:` and `connect-src https:`, which cover module workers
 and the model host.
 
-Supertonic asks for **WebGPU first** when `navigator.gpu` exposes an adapter. If
-WebGPU cannot create the sessions, the worker records the failure for the tab
-and falls back to WASM on the next attempt. The engine row shows `WebGPU` or
-`CPU ×N` once the engine is warm. Pocket remains a WASM model.
+Supertonic has an explicit **WebGPU acceleration (experimental)** toggle in the
+engine picker. It is **off by default** because the 399 MB fp32 graph can hang or
+fail on some Chromium GPU configurations. When enabled:
+
+- The worker tries WebGPU first and reports the backend.
+- If WebGPU cannot create the sessions, fails, or does not finish within 30
+  seconds, the provider terminates that worker, records the failure for the tab,
+  and retries on CPU WASM.
+- The engine row shows `WebGPU` or `CPU`/`CPU ×N` once warm.
+- Pocket remains a WASM model.
 
 WASM threading is implemented but currently inactive:
 

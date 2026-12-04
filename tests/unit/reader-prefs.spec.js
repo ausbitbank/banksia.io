@@ -26,7 +26,8 @@ describe('reader preferences', () => {
       ttsQuality: 'balanced',
       ttsLanguage: 'auto',
       ttsRate: 1,
-      ttsFollow: true
+      ttsFollow: true,
+      ttsWebgpu: false
     })
   })
 

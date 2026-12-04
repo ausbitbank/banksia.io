@@ -381,6 +381,15 @@ export class TtsController {
     this.persist('ttsRate', value)
   }
 
+  /** Rebuild the current local provider after an acceleration change. */
+  reload () {
+    if (!this.isLocal) return
+    this.stop()
+    this._cancelWarm()
+    this._disposeProvider()
+    this.warm()
+  }
+
   requestDownload (providerId = this.state.providerId, quality = this.state.quality) {
     const provider = this._providerMeta(providerId)
     if (provider.kind !== 'local') return null
@@ -511,7 +520,7 @@ export class TtsController {
       throw new TtsError('Download this voice engine before listening.', TTS_ERRORS.MODEL_MISSING)
     }
     if (this._providerLoadKey() !== key) return null
-    const instance = new Provider({ manifest, quality: this.state.quality })
+    const instance = new Provider({ manifest, quality: this.state.quality, webgpu: Boolean(this.prefs.ttsWebgpu) })
     await instance.load({
       onStatus: background ? null : (message, state) => {
         if (message) this.state.progressText = message

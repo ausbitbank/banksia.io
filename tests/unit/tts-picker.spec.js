@@ -46,6 +46,11 @@ async function mountPicker () {
     global: {
       plugins: [[Quasar, {}]],
       stubs: {
+        QToggle: {
+          props: ['modelValue', 'label'],
+          emits: ['update:modelValue'],
+          template: '<label class="q-toggle-stub"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><span>{{ label }}</span></label>'
+        },
         TtsDownloadDialog: {
           props: ['modelValue', 'providerId', 'quality'],
           template: '<div class="tts-dialog-stub" />'
@@ -113,6 +118,7 @@ describe('TtsEnginePicker', () => {
     expect(chips).toContain('Balanced')
     expect(chips).toContain('Best')
     expect(chips).not.toContain('Fast')
+    expect(wrapper.text()).toContain('WebGPU acceleration')
   })
 
   it('shows ready and removes a downloaded model', async () => {
