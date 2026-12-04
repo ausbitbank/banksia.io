@@ -487,6 +487,8 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <reader-playback-bar />
   </q-page>
 </template>
 
@@ -1570,6 +1572,7 @@ import tipButton from 'components/tipButton.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
+import ReaderPlaybackBar from 'components/tts/ReaderPlaybackBar.vue'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
 import { readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
 import { speechReader } from 'src/services/tts/reading'
@@ -1608,6 +1611,7 @@ export default {
     BookmarkButton,
     FollowButton,
     ReaderTools,
+    ReaderPlaybackBar,
     CommentForm,
     shareButtons,
     reblog,

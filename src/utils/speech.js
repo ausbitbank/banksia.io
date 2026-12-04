@@ -4,8 +4,25 @@
 // Chunking at sentence or word boundaries keeps playback continuous without
 // sending one enormous utterance.
 
+export function normalizeSpeechText (text) {
+  return String(text || '').replace(/\s+/g, ' ').trim()
+}
+
+/** The word containing a character offset, including its punctuation. */
+export function wordRangeAt (text, offset) {
+  const source = String(text || '')
+  if (!source) return null
+  const index = Math.min(Math.max(0, Math.floor(Number(offset) || 0)), source.length - 1)
+  let start = index
+  while (start > 0 && !/\s/.test(source[start - 1])) start -= 1
+  let end = index
+  while (end < source.length && !/\s/.test(source[end])) end += 1
+  if (end <= start) return null
+  return { start, end, text: source.slice(start, end) }
+}
+
 export function speechPlan (text, maxLength = 3500) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim()
+  const clean = normalizeSpeechText(text)
   if (!clean) return { text: '', chunks: [] }
   const limit = Math.max(200, Number(maxLength) || 3500)
   const chunkText = []

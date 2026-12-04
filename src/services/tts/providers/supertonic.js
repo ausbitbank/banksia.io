@@ -20,6 +20,8 @@ export class SupertonicProvider {
     this._speakReject = null
     this._onAudio = null
     this._onStatus = null
+    this._segment = null
+    this._segmentId = 0
   }
 
   async load ({ onStatus = null } = {}) {
@@ -61,8 +63,11 @@ export class SupertonicProvider {
 
   _handleMessage (event) {
     const message = event.data || {}
-    if (message.type === 'audio' && this._onAudio) {
-      this._onAudio(new Float32Array(message.data), message.sampleRate)
+    if (message.type === 'speech-span') {
+      this._segmentId += 1
+      this._segment = { id: this._segmentId, text: message.text, complete: true }
+    } else if (message.type === 'audio' && this._onAudio) {
+      this._onAudio(new Float32Array(message.data), message.sampleRate, this._segment)
     } else if (message.type === 'done') {
       this._speakResolve?.()
       this._speakResolve = null
@@ -83,6 +88,8 @@ export class SupertonicProvider {
   async speak ({ text, voice, rate = 1, language = 'auto', onAudio, signal }) {
     if (!this._worker) throw new TtsError('Supertonic is not loaded.', TTS_ERRORS.PROVIDER_FAILED)
     this._onAudio = onAudio
+    this._segment = null
+    this._segmentId = 0
     return new Promise((resolve, reject) => {
       this._speakResolve = resolve
       this._speakReject = reject

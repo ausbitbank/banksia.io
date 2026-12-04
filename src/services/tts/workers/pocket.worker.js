@@ -348,6 +348,7 @@ async function speak ({ text, voice = 'alba' }) {
     for (let index = 0; index < chunks.length; index++) {
       if (stopped) break
       status('Synthesising ' + (index + 1) + ' of ' + chunks.length + '…', 'speaking')
+      post({ type: 'speech-span', text: chunks[index] })
       await generateChunk(chunks[index], selected, bundle.sample_rate)
     }
     post({ type: 'done' })

@@ -3,7 +3,8 @@ import {
   selectSpeechVoice,
   speechChunks,
   speechPlan,
-  speechUnavailableReason
+  speechUnavailableReason,
+  wordRangeAt
 } from '../../src/utils/speech'
 
 describe('speech chunking', () => {
@@ -41,6 +42,14 @@ describe('speech chunking', () => {
     const chunks = speechChunks(text, 200)
     expect(chunks.length).toBeGreaterThan(1)
     expect(chunks.every(chunk => chunk.length <= 201)).toBe(true)
+  })
+
+  it('finds the word containing a character offset', () => {
+    const text = 'Hello Hive, this is a post.'
+    expect(wordRangeAt(text, 0)).toMatchObject({ start: 0, end: 5, text: 'Hello' })
+    expect(wordRangeAt(text, 7)).toMatchObject({ start: 6, end: 11, text: 'Hive,' })
+    expect(wordRangeAt(text, 22)).toMatchObject({ start: 22, end: 27, text: 'post.' })
+    expect(wordRangeAt('', 0)).toBeNull()
   })
 
   it('selects a local voice for the document language', () => {

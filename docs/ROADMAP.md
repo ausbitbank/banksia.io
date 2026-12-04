@@ -465,10 +465,15 @@ principles that constrain it. Delivered work and its verification records live i
 - W187 adds follow-along reading to the post reader. The system voice reports
   word boundaries, the current word is highlighted, and the viewport scrolls
   only when it leaves the middle reading band. The Reader menu has a
-  **Follow along** toggle. Local ONNX engines still read without word timing.
-  See
+  **Follow along** toggle. See
   [`docs/workstreams/W187-tts-follow-along.md`](workstreams/W187-tts-follow-along.md).
-- The next free workstream number is **W188**. **W90** remains the separate
+- W188 extends follow-along to Pocket, Kokoro and Supertonic by mapping each
+  worker's speech span to the article and interpolating a word position on the
+  audio clock. A fixed Reading controls bar adds Stop and Resume follow after
+  the menu closes, `Escape` stops playback, and manual scrolling pauses
+  auto-scroll. Local timing is approximate rather than forced-aligned. See
+  [`docs/workstreams/W188-local-tts-follow-along.md`](workstreams/W188-local-tts-follow-along.md).
+- The next free workstream number is **W189**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
