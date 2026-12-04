@@ -388,6 +388,7 @@ export default {
     this.paperHive = String(this.balanceHive || 1000)
     this.loadPaper()
     this.loadLoop()
+    if (this.armed) this.$nextTick(() => this.handleOpenOrders())
   },
   methods: {
     formatAmount,
@@ -481,6 +482,7 @@ export default {
       this.seenOpen = {}
       this.requoteTimes = []
       this.persistLoop()
+      this.$nextTick(() => this.handleOpenOrders())
     },
     disarmLoop () {
       this.armed = false
