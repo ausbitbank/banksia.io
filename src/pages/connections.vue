@@ -99,7 +99,8 @@ export default {
       setPageMeta({
         title: '@' + this.username + "'s " + kind + ' — banksia.io',
         description: 'Accounts ' + (kind === 'followers' ? 'following' : 'followed by') + ' @' + this.username + ' on the Hive blockchain.',
-        url: '/@' + this.username + '/' + kind
+        url: '/@' + this.username + '/' + kind,
+        noindex: true
       })
     },
     load () {

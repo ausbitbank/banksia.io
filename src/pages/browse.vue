@@ -373,7 +373,10 @@ export default {
           : 'Browse ' + label + ' posts on the Hive blockchain: trending, new, hot and community content.'
       }
 
-      setPageMeta({ title, description, url: this.$route.path })
+      // Account-scoped activity feeds are thin filtered views of the account
+      // page. The nginx metadata location sends noindex for the same URLs;
+      // keep client-side navigation in agreement.
+      setPageMeta({ title, description, url: this.$route.path, noindex: this.isAccount })
     }
   },
   mounted () {

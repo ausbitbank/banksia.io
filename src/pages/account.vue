@@ -880,7 +880,7 @@ import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { makeBitMaskFilter, resolveOperationFilter } from 'src/services/hiveOperations'
 import rc from 'components/rc.vue'
 import withdrawRoutes from 'components/withdrawRoutes.vue'
-import { setPageMeta, stripHtml, BASE_URL } from 'src/utils/pageMeta'
+import { setPageMeta, stripHtml, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
 import { fetchAccount, fetchWitnessByAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { readBlogSettings } from 'src/services/blogSettings'
@@ -1265,21 +1265,29 @@ export default {
         title: displayName ? displayName + ' (@' + name + ') — Hive account' : '@' + name + ' — Hive account',
         description,
         image,
+        imageAlt: 'Profile picture of @' + name,
         url: '/@' + name,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'ProfilePage',
-          url: pageUrl,
-          mainEntity: {
-            '@type': 'Person',
-            identifier: '@' + name,
-            name: displayName || name,
-            alternateName: '@' + name,
-            description,
-            image,
-            url: pageUrl
-          }
-        }
+        type: 'profile',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'ProfilePage',
+            url: pageUrl,
+            mainEntity: {
+              '@type': 'Person',
+              identifier: '@' + name,
+              name: displayName || name,
+              alternateName: '@' + name,
+              description,
+              image,
+              url: pageUrl
+            }
+          },
+          buildBreadcrumbList([
+            { name: 'Home', url: BASE_URL + '/' },
+            { name: '@' + name, url: pageUrl }
+          ])
+        ]
       })
     },
     autoRefreshToggle () {

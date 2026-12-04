@@ -30,6 +30,7 @@ No signing, payment, key-custody, authority or moderation behaviour changed.
 | `WebSite` + `SearchAction` + `Organization` JSON-LD on the home page | `src/pages/Index.vue` |
 | `Article` + `BreadcrumbList` on posts; `ProfilePage`/`Person` + breadcrumb on witness pages; `MonetaryGrant` + breadcrumb on proposals | `src/pages/post.vue`, `src/pages/witnessPublic.vue`, `src/pages/proposal.vue` |
 | Unknown apex/blog URLs now return a `noindex` shell without the homepage canonical/OG tags, and send `X-Robots-Tag` | `deploy/origin/metadata-core.mjs` |
+| Article JSON-LD gains `publisher` and `isPartOf`; account sub-feeds and follower lists are noindex client-side as well as at the edge | `deploy/origin/metadata-core.mjs`, `src/pages/browse.vue`, `src/pages/connections.vue` |
 | Blog sitemaps list up to 100 visible posts per account instead of 20 | `deploy/origin/metadata-core.mjs` |
 | Tagged post URLs canonicalise to the untagged post; thin account activity views send `noindex, follow` while keeping the shared security headers | `deploy/nginx/banksia.io.conf` |
 | Prerender waits for route metadata instead of a fixed sleep | `scripts/prerender.mjs` |
@@ -50,7 +51,8 @@ false 404s.
   default-layout widgets stay synchronous.
 - The service worker treats content-hashed `/assets/*`, `/statics/fonts/*` and
   `.woff2` as immutable (cache-first, network only on a miss).
-- Material Icons uses `font-display: swap`.
+- The Material Icons font keeps `font-display: block`: its ligatures would
+  otherwise paint the literal icon names before the font arrives.
 
 ## Reliability
 
@@ -77,6 +79,9 @@ false 404s.
   row, and a failed search is announced as an error with Retry instead of
   "No results".
 - Primary buttons and chips use `--c-on-primary` instead of hard-coded black.
+- `DataNotice` uses the full semantic warning/negative/link colours for text
+  (the `*-soft` tokens are background tints and fell below AA as text in the
+  light themes), and its action no longer uses a fixed palette colour.
 - Global feeds get a labelled section and an `sr-only` `h2` before the card
   `h3`s.
 - `src/utils/scroll.js` respects `prefers-reduced-motion` (and the app's

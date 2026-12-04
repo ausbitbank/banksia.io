@@ -113,6 +113,8 @@ describe('origin metadata service', () => {
     expect(calls.rpc).toBe(2)
     expect(html).toContain('A real post title')
     expect(html).toContain('<meta name="twitter:image" content="https://images.hive.blog/800x0/https://images.hive.blog/cover.png">')
+    expect(html).toContain('"publisher":{"@type":"Organization","name":"Banksia"')
+    expect(html).toContain('"isPartOf":{"@type":"Blog"')
   })
 
   it('canonicalises an apex post that the author’s claimed blog publishes', async () => {

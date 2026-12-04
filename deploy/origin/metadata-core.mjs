@@ -156,8 +156,18 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
       datePublished: row.created || undefined,
       dateModified: row.last_update || row.created || undefined,
       author: { '@type': 'Person', name: '@' + author, url: 'https://banksia.io/@' + author },
+      publisher: {
+        '@type': 'Organization',
+        name: siteName || 'Banksia',
+        url: siteName ? origin : APEX_ORIGIN
+      },
       url: canonicalUrl,
-      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl }
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+      isPartOf: {
+        '@type': 'Blog',
+        name: siteName || ('@' + author + ' on Hive'),
+        url: origin + '/'
+      }
     }
   }
 }
