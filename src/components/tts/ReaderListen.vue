@@ -36,12 +36,29 @@
     <p v-if="ttsState.status === 'speaking'" class="reader-menu__hint">
       If you hear nothing, check your system voice and volume.
     </p>
+    <div v-if="text" class="reader-menu__follow">
+      <q-toggle
+        :model-value="readerPrefs.ttsFollow"
+        dense
+        size="sm"
+        label="Follow along"
+        @update:model-value="setFollow"
+      />
+      <p class="reader-menu__hint">
+        Highlights the current word. Turn this off to stop the page scrolling with it.
+      </p>
+      <p v-if="ttsState.providerId !== 'system'" class="reader-menu__hint">
+        Word-by-word highlighting is available with the system voice.
+      </p>
+    </div>
     <tts-engine-picker />
   </section>
 </template>
 
 <script>
 import { ttsController, ttsState } from 'src/services/tts/controller'
+import { speechReader } from 'src/services/tts/reading'
+import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
 import { speechUnavailableReason } from 'src/utils/speech'
 import TtsEnginePicker from 'components/tts/TtsEnginePicker.vue'
 
@@ -53,7 +70,7 @@ export default {
     postKey: { type: String, default: '' }
   },
   data () {
-    return { ttsController, ttsState }
+    return { ttsController, ttsState, readerPrefs }
   },
   computed: {
     speaking () {
@@ -94,16 +111,24 @@ export default {
   watch: {
     postKey () {
       ttsController.stop()
+      speechReader.clear()
     },
     text () {
       if (this.ttsState.status !== 'idle') ttsController.stop()
+      speechReader.clear()
     }
   },
   created () {
     ttsController.syncFromPrefs()
     ttsController.refreshVoices()
   },
+  beforeUnmount () {
+    speechReader.clear()
+  },
   methods: {
+    setFollow (value) {
+      setReaderPref('ttsFollow', Boolean(value))
+    },
     retryVoices () {
       ttsController.refreshVoices({ retry: true })
       this.$q.notify({ type: 'info', message: 'Checking for a speech voice…', timeout: 1800 })
@@ -111,11 +136,16 @@ export default {
     async toggleSpeech () {
       if (this.speaking || this.ttsState.status === 'preparing') {
         ttsController.stop()
+        speechReader.clear()
         return
       }
       if (!this.text) return
       try {
-        const result = await ttsController.speak(this.text)
+        const result = await ttsController.speak(this.text, {
+          onProgress: progress => {
+            speechReader.show(progress.start, progress.end, { follow: this.readerPrefs.ttsFollow })
+          }
+        })
         if (result?.needsDownload) {
           this.$q.notify({
             type: 'info',
@@ -129,6 +159,8 @@ export default {
           message: error?.message || 'Speech could not start.',
           timeout: 6000
         })
+      } finally {
+        speechReader.clear()
       }
     }
   }
@@ -163,5 +195,14 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   line-height: 1.4;
+}
+
+.reader-menu__follow {
+  padding: 0.15rem 0 0.35rem;
+}
+
+.reader-menu__follow :deep(.q-toggle__label) {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
 }
 </style>

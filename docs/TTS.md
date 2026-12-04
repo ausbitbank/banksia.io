@@ -80,6 +80,23 @@ prompt and must confirm the new download.
   also updates the engine row from “ready” to “Download.” Cached models can also
   be cleared from the browser's site-data settings.
 
+## Follow-along highlighting
+
+The post reader derives the spoken text from the rendered article DOM rather
+than the raw markdown. That lets every word boundary reported by the Web Speech
+API map back to the visible text. While the system voice reads, the current word
+is wrapped in `mark.reader-speech-word` and the page scrolls only when the word
+leaves the middle reading band, so the viewport does not jump on every word.
+
+- Follow-along is on by default and can be turned off in the Reader menu. The
+  highlight still appears when auto-scroll is off.
+- The marker is cleared on stop, post change and navigation.
+- `prefers-reduced-motion` switches the scroll from smooth to instant.
+- Word-level tracking relies on `SpeechSynthesisUtterance.onboundary`. The local
+  ONNX engines do not expose per-word timings, so they play without a word mark;
+  the Reader menu says so when one is selected. A browser that does not emit
+  boundary events still reads the post, just without the moving mark.
+
 ## Privacy
 
 - Post text is passed to a local Web Worker and never sent to a TTS API.
@@ -145,12 +162,14 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Unit: registry integrity, preset-to-manifest mapping, manifest hashes,
   download progress/cancel/hash failure, stale-version detection, save-data
   guard, controller state machine, no provider load before selection, system
-  fallback, system voice start guard, preference persistence and the engine
-  picker component.
+  fallback, system voice start guard, preference persistence, the engine picker
+  component, speech-document text extraction, offset mapping and highlight
+  wrapping.
 - Playwright: system engine start, no model/network/provider-chunk requests on
   post load, download confirmation contents, cancel leaves no ready state,
-  remove clears the cache, fallback to system, and axe checks for the reader
-  menu and download dialog at 1440 px and 390 px.
+  remove clears the cache, fallback to system, current-word highlight and
+  auto-scroll, and axe checks for the reader menu and download dialog at
+  1440 px and 390 px.
 - Bundle: the entry shell grew by 64 bytes; the post route grew by about 1 KB
   compressed because `readerPrefs` now knows the provider ids. The Reader
   controls, controller and model manager are a 34 KB lazy chunk loaded when the
@@ -179,3 +198,7 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Models are served from Hugging Face by default. Moving them to
   `models.banksia.io` only requires setting the model base URL and updating the
   hosting runbook; the manifest hashes do not change.
+- Word-level tracking is limited to the system voice. Pocket, Kokoro and
+  Supertonic synthesize audio in chunks without timing metadata, so they read
+  without a moving word mark. Adding segment or word timing would need the
+  workers to report text spans and the audio player to expose a playback clock.

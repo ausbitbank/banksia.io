@@ -6,7 +6,7 @@
 // never claim to be reading when the browser did not start.
 
 import { TTS_ERRORS, TtsError, isAbortError } from '../errors'
-import { selectSpeechVoice, speechChunks, speechUnavailableReason } from 'src/utils/speech'
+import { selectSpeechVoice, speechPlan, speechUnavailableReason } from 'src/utils/speech'
 
 function supported () {
   return typeof window !== 'undefined' &&
@@ -103,20 +103,20 @@ export class SystemSpeechProvider {
     return selectSpeechVoice(voices, lang)
   }
 
-  async speak ({ text, voice = '', rate = 1, onStart = null, signal = null }) {
+  async speak ({ text, voice = '', rate = 1, onStart = null, onBoundary = null, signal = null }) {
     if (!supported()) {
       throw new TtsError(speechUnavailableReason(false, []), TTS_ERRORS.UNAVAILABLE)
     }
-    const chunks = speechChunks(text)
-    if (!chunks.length) return
+    const plan = speechPlan(text)
+    if (!plan.chunks.length) return
     const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en'
     const selected = this._pickVoice(voice, lang)
     this._stopped = false
     this._started = false
     try {
-      for (const chunk of chunks) {
+      for (const chunk of plan.chunks) {
         if (this._stopped || signal?.aborted) return
-        await this._speakChunk(chunk, selected, lang, Number(rate) || 1, onStart)
+        await this._speakChunk(chunk, plan.text, selected, lang, Number(rate) || 1, onStart, onBoundary)
         if (this._stopped || signal?.aborted) return
       }
     } catch (error) {
@@ -125,7 +125,7 @@ export class SystemSpeechProvider {
     }
   }
 
-  _speakChunk (chunk, voice, lang, rate, onStart) {
+  _speakChunk (chunk, sourceText, voice, lang, rate, onStart, onBoundary) {
     return new Promise((resolve, reject) => {
       const synth = window.speechSynthesis
       let settled = false
@@ -152,7 +152,7 @@ export class SystemSpeechProvider {
         reject(new TtsError(message, TTS_ERRORS.PROVIDER_FAILED))
       }
 
-      const utterance = new window.SpeechSynthesisUtterance(chunk)
+      const utterance = new window.SpeechSynthesisUtterance(chunk.text)
       utterance.rate = rate
       utterance.lang = lang
       if (voice) utterance.voice = voice
@@ -167,6 +167,20 @@ export class SystemSpeechProvider {
         }
       }
       utterance.onend = finish
+      utterance.onboundary = event => {
+        if (settled || !this._started || !onBoundary) return
+        const index = Number(event?.charIndex)
+        if (!Number.isFinite(index) || index < 0) return
+        const start = chunk.start + Math.min(index, chunk.text.length)
+        let length = Number(event?.charLength)
+        if (!Number.isFinite(length) || length <= 0) {
+          const match = /^\S+/.exec(sourceText.slice(start))
+          length = match ? match[0].length : 1
+        }
+        const end = Math.min(sourceText.length, start + length)
+        if (end <= start) return
+        onBoundary({ start, end, text: sourceText.slice(start, end) })
+      }
       utterance.onerror = event => {
         if (settled) return
         if (event?.error === 'canceled' || event?.error === 'interrupted') {

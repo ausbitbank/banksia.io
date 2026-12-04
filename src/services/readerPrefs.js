@@ -50,7 +50,8 @@ const DEFAULT_PREFS = Object.freeze({
   ttsVoices: Object.freeze({}),
   ttsQuality: 'balanced',
   ttsLanguage: 'auto',
-  ttsRate: 1
+  ttsRate: 1,
+  ttsFollow: true
 })
 
 function optionValue (options, value) {
@@ -82,7 +83,8 @@ function readStored () {
       ttsLanguage: typeof parsed.ttsLanguage === 'string' ? parsed.ttsLanguage : DEFAULT_PREFS.ttsLanguage,
       ttsRate: SPEECH_RATE_OPTIONS.some(option => option.value === Number(parsed.ttsRate ?? parsed.speechRate))
         ? Number(parsed.ttsRate ?? parsed.speechRate)
-        : DEFAULT_PREFS.ttsRate
+        : DEFAULT_PREFS.ttsRate,
+      ttsFollow: parsed.ttsFollow === undefined ? DEFAULT_PREFS.ttsFollow : Boolean(parsed.ttsFollow)
     }
   } catch {
     return { ...DEFAULT_PREFS }
@@ -120,6 +122,7 @@ export function setReaderPref (key, value) {
   if (key === 'ttsVoice' && typeof value !== 'string') return false
   if (key === 'ttsLanguage' && typeof value !== 'string') return false
   if (key === 'ttsVoices' && (!value || typeof value !== 'object' || Array.isArray(value))) return false
+  if (key === 'ttsFollow' && typeof value !== 'boolean') return false
   const next = (key === 'speechRate' || key === 'ttsRate') ? Number(value) : value
   apply({ [key]: next })
   return true

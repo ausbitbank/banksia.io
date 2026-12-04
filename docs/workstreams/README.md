@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free workstream number is **W187**. **W90** remains the separate
+The next free workstream number is **W188**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -249,3 +249,4 @@ service.
 | [W184-dashboard-attention-card](W184-dashboard-attention-card.md) | Read-only needs-attention card for rewards, wallet actions, notifications and drafts |
 | [W185-dashboard-getting-started](W185-dashboard-getting-started.md) | Three-step getting-started checklist for new accounts |
 | [W186-content-browser-settings](W186-content-browser-settings.md) | Guided source picker and grouped display options for the Content browser |
+| [W187-tts-follow-along](W187-tts-follow-along.md) | Current-word highlighting and smooth auto-scroll while the post reader speaks |
