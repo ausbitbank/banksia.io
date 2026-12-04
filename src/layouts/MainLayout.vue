@@ -577,19 +577,18 @@ import userLogin from 'components/userLogin.vue'
 import BackToTop from 'components/ui/BackToTop.vue'
 import BuildStamp from 'components/ui/BuildStamp.vue'
 import CommandPalette from 'components/CommandPalette.vue'
+import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
 import { locale, t } from 'src/i18n'
 
-const loadKeyboardShortcuts = () => import('components/ui/KeyboardShortcuts.vue')
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
 const Queue = defineAsyncComponent(() => import('components/queue.vue'))
 const Settings = defineAsyncComponent(() => import('components/settings.vue'))
 const PerfPanel = defineAsyncComponent(() => import('components/ui/PerfPanel.vue'))
 const PostPeek = defineAsyncComponent(() => import('components/PostPeek.vue'))
 const AccountWelcome = defineAsyncComponent(() => import('components/onboarding/AccountWelcome.vue'))
-const KeyboardShortcuts = defineAsyncComponent(loadKeyboardShortcuts)
 const RecoveryModeBanner = defineAsyncComponent(() => import('components/ui/RecoveryModeBanner.vue'))
 
 export default {
@@ -649,12 +648,10 @@ export default {
       this.leftDrawerOpen = false
       this.settingsOpen = true
     },
-    async openShortcuts () {
+    openShortcuts () {
       this.leftDrawerOpen = false
-      // KeyboardShortcuts owns the dialog and listens for this event, so make
-      // sure its deferred chunk has mounted before announcing the open.
-      await loadKeyboardShortcuts().catch(() => {})
-      await this.$nextTick()
+      // KeyboardShortcuts stays synchronous because it owns the global `?`
+      // listener; deferring the chunk would drop an early keypress.
       window.dispatchEvent(new CustomEvent('hive:open-shortcuts'))
     },
     focusFirstDrawerItem () {
