@@ -1,0 +1,223 @@
+# Local dictation and grammar
+
+Banksia's composer has two optional, on-device helpers:
+
+- **Dictation** turns speech into text with Silero VAD and Moonshine Tiny.
+- **Grammar** checks English spelling, grammar and punctuation with Harper.
+
+Both are opt-in. Opening the composer, rendering the toolbar or typing a draft
+loads no model weights. The writer must click the microphone or enable grammar
+check first.
+
+## Implementation map
+
+| File | Responsibility |
+| --- | --- |
+| `src/services/dictation/modelManifests.js` | Pinned Moonshine files, byte counts and SHA-256 hashes. |
+| `src/services/dictation/modelManager.js` | Reuses the verified TTS download manager. |
+| `src/services/dictation/asr.worker.js` | Cache-only Transformers.js ASR worker. |
+| `src/services/dictation/asrClient.js` | Lazy worker lifecycle and request matching. |
+| `src/services/dictation/vad.js` | Silero VAD microphone wrapper. |
+| `src/services/dictation/controller.js` | Reactive download/listen/transcribe state. |
+| `src/components/dictation/` | Toolbar button, manage button and download dialog. |
+| `src/services/grammar/harper.worker.js` | Harper `LocalLinter` in a dedicated worker. |
+| `src/services/grammar/controller.js` | Lazy worker client and request matching. |
+| `src/services/grammar/serialize.js` | Code-point spans to UTF-16, lint filtering and WASM cleanup. |
+| `src/services/grammar/hiveWords.js` | Hive terms added to Harper's dictionary. |
+| `src/components/grammar/GrammarCheck.vue` | First-use consent, menu, suggestions and apply. |
+| `src/pages/compose.vue` | Toolbar wiring and insertion/selection helpers. |
+
+## Dictation
+
+### Model and size
+
+`src/services/dictation/modelManifests.js` pins
+`onnx-community/moonshine-tiny-ONNX` at revision
+`a6da1241cd305dcd64eab1edbd615f2bb9aabb95`.
+
+| File | Bytes |
+| --- | ---: |
+| `config.json` | 921 |
+| `generation_config.json` | 147 |
+| `preprocessor_config.json` | 128 |
+| `special_tokens_map.json` | 3 |
+| `tokenizer.json` | 3,761,754 |
+| `tokenizer_config.json` | 135,735 |
+| `onnx/encoder_model_quantized.onnx` | 7,937,661 |
+| `onnx/decoder_model_merged_quantized.onnx` | 20,243,286 |
+| **Total** | **32,079,635** |
+
+The files live in the `transformers-cache` Cache API bucket, which is the same
+bucket Transformers.js uses. The download dialog shows 32.1 MB, the MIT licence
+and the pinned source revision.
+
+The Silero VAD model (`silero_vad_v5.onnx`, 2.2 MB) and its AudioWorklet are
+copied from `@ricky0123/vad-web` into `public/statics/vad` by
+`scripts/copy-tts-runtime.mjs`. They are bundled with the app rather than
+downloaded, but are only fetched when dictation starts.
+
+### Flow
+
+1. The writer clicks the microphone. The controller checks the Cache API only.
+2. If the model is missing, the download dialog opens. Download is explicit,
+   cancellable, hash-verified and blocked by `navigator.connection.saveData`
+   until the writer confirms.
+3. `MicVAD` loads the Silero model and worklet, opens the microphone and waits
+   for speech.
+4. On speech end, the controller copies the 16 kHz `Float32Array`, pauses the
+   VAD and sends the audio to the ASR worker.
+5. The worker loads the pinned q8 graph from the browser cache and transcribes.
+   The transcript is inserted at the saved composer selection.
+6. Audio is never persisted or uploaded. A failed or cancelled session leaves
+   no transcript.
+
+The microphone is only opened by a click, and the session auto-stops after
+1.2 s of silence. A 30 s guard submits a long utterance or reports that no
+speech was detected.
+
+### Why the ASR worker uses a URL template override
+
+Transformers.js's file-discovery metadata probes call `get_file_metadata` with
+the default `main` revision, even when the caller passes a pinned revision. That
+would look for `.../resolve/main/config.json` while the manager cached
+`.../resolve/<sha>/config.json`. The worker sets:
+
+```js
+env.remotePathTemplate = '{model}/resolve/' + revision + '/'
+```
+
+so every URL, including metadata probes, resolves to the pinned revision.
+`env.fetch` is then replaced with a function that throws. A cache hit never
+reaches it; a cache miss fails with "The dictation model is incomplete. Download
+it again." instead of making a network request or parsing the SPA's HTML
+fallback.
+
+## Grammar
+
+### Model and consent
+
+Harper's full WASM binary is about 19.7 MB. It is copied from
+`node_modules/harper.js/dist/harper_wasm_bg.wasm` to
+`public/statics/harper/harper.wasm` by `scripts/copy-tts-runtime.mjs`. The
+neutral filename avoids Harper's internal attempt to load a slim glue binary
+first.
+
+The first click on the spellcheck button shows a consent dialog: about 20 MB,
+English only, runs locally, downloaded from `banksia.io`. Nothing is fetched
+before the writer chooses **Enable grammar check**.
+
+### Flow
+
+1. The component creates a module worker only after consent.
+2. The worker imports `LocalLinter` from `harper.js` and creates a binary module
+   from `/statics/harper/harper.wasm`.
+3. `importWords()` adds the curated Hive vocabulary from `hiveWords.js`.
+4. `lint(text, { language: 'markdown' })` returns Harper lints. The worker maps
+   messages, problems, suggestions, and converts Harper's Unicode code-point
+   spans to UTF-16 offsets for textarea selection.
+5. Lints inside fenced/inline code, `@mentions`, `#tags`, URLs, `hive-123`
+   identifiers and domains are skipped.
+6. The menu lists the issue and up to three suggestions. **Apply** replaces the
+   exact span; clicking the issue selects it in the textarea. **Turn off**
+   disposes the worker and removes the saved preference.
+
+The worker is disposed when the composer unmounts, so the 20 MB WASM instance is
+not kept alive across the app.
+
+### Hive vocabulary
+
+`src/services/grammar/hiveWords.js` contains product and chain terms such as
+`Hive`, `HBD`, `Hive-Engine`, `Keychain`, `SmartLock`, `permlink`, `reblog` and
+`VESTS`. It is deliberately not a username or tag list. Extend it when a new
+Hive term is repeatedly flagged.
+
+## Privacy
+
+- Dictation audio and transcripts stay in the tab. The ASR worker has no network
+  path to Hugging Face: a cache miss throws.
+- Grammar text stays in the tab. Harper is served from the same origin.
+- Model downloads reveal only file paths, never post text, audio or images.
+- No analytics event contains draft text, audio or lint content.
+- The VAD worklet and ONNX Runtime assets are same-origin `/statics/` files.
+
+## CSP and runtime
+
+The existing production policy is sufficient:
+
+- `script-src 'wasm-unsafe-eval'` compiles the Harper and ONNX WebAssembly.
+- `worker-src 'self' blob:` allows the module workers.
+- `connect-src https:` covers the pinned Hugging Face model host.
+- No COOP/COEP is required. Both features use single-threaded WASM.
+
+`public/sw.js` excludes `/statics/ort/`, `/statics/vad/`, `/statics/harper/` and
+any `.wasm` from the offline shell cache. Model weights stay in the Cache API or
+the browser HTTP cache, not the app-shell bucket.
+
+Nginx serves `.wasm` as `application/wasm` and has an exact location for
+`/statics/harper/harper.wasm`; `scripts/serve-dist.mjs` returns a real 404 for
+missing static or extension-bearing files so the e2e server matches production.
+
+## Updating a model
+
+1. Pin the new Hugging Face revision.
+2. Download every file that Transformers.js needs and record byte counts and
+   SHA-256 hashes in `modelManifests.js`.
+3. Change `version` so older cached files are treated as stale and the writer is
+   prompted to download again.
+4. Run the manifest unit tests and the real-browser smoke.
+5. If the model shape or runtime changes, update this document and the TTS
+   hosting notes together.
+
+For Harper, bump `harper.js`, re-run the copy script and re-test the lint/apply
+path. The WASM is versioned with the app build.
+
+## Testing
+
+Unit:
+
+```bash
+bunx vitest run tests/unit/dictation-controller.spec.js \
+  tests/unit/dictation-manifests.spec.js \
+  tests/unit/grammar-controller.spec.js \
+  tests/unit/grammar-serialize.spec.js
+```
+
+E2E:
+
+```bash
+bunx playwright test e2e/dictation-grammar.spec.js
+```
+
+The e2e spec covers no-model-on-load, the dictation download dialog and cache
+cleanup, the grammar consent + real Harper lint/apply flow, and removing a
+seeded installed model.
+
+A manual real-browser smoke with a synthetic microphone can be run with
+Chromium's fake audio capture:
+
+```bash
+espeak -v en-us -s 145 -w /tmp/dictation.wav \
+  "This is a test of local dictation on Banksia."
+ffmpeg -y -i /tmp/dictation.wav -af "apad=pad_dur=2.5" \
+  -ar 48000 -ac 1 /tmp/dictation48.wav
+# Launch Chromium with:
+# --use-fake-device-for-media-stream
+# --use-fake-ui-for-media-stream
+# --use-file-for-fake-audio-capture=/tmp/dictation48.wav
+```
+
+That smoke verifies the real Silero VAD, Moonshine graph and insertion path.
+
+## Known limits
+
+- Dictation is English-only in this pass. Whisper Tiny or a multilingual
+  Moonshine model is the next step.
+- Harper is English-only and may still flag usernames or unusual proper nouns.
+- A 32 MB download is large for mobile. The dialog shows the exact size and the
+  `saveData` guard requires confirmation.
+- ASR inference cannot be aborted mid-flight; navigating away stops the session
+  and the result is ignored.
+- If the browser evicts the model cache, the download dialog reappears. Nothing
+  silently re-downloads.
+- VAD thresholds are tuned for normal speech. Very quiet audio may need a lower
+  `positiveSpeechThreshold`; very noisy audio may cut early.
