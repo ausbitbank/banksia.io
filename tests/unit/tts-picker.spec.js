@@ -103,6 +103,18 @@ describe('TtsEnginePicker', () => {
     expect(controller.setVoice).toHaveBeenCalledWith('alba')
   })
 
+  it('shows only Balanced and Best for Supertonic', async () => {
+    state.providerId = 'supertonic-3'
+    state.quality = 'balanced'
+    state.installed = { 'supertonic-3:balanced': { installed: true, bytes: 398_882_859 } }
+    state.voices = [{ id: 'F1', label: 'Female 1', language: 'multilingual' }]
+    const wrapper = await mountPicker()
+    const chips = wrapper.findAll('.tts-picker__chip').map(chip => chip.text())
+    expect(chips).toContain('Balanced')
+    expect(chips).toContain('Best')
+    expect(chips).not.toContain('Fast')
+  })
+
   it('shows ready and removes a downloaded model', async () => {
     state.providerId = 'pocket-18m'
     state.quality = 'fast'

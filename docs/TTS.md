@@ -35,8 +35,9 @@ Quality presets are curated:
   runtime, so they are not shipped. A 100M export was evaluated and removed: it
   was slower than real-time on single-thread WASM and made first audio
   unacceptably late.
-- **Supertonic** — Fast, Balanced and Best map to 2, 5 and 8 inference steps on
-  the same fp32 graph. Fast is the recommended choice on slower CPUs.
+- **Supertonic** — Balanced (5 inference steps) and Best (8 inference steps) on
+  the same fp32 graph. The 2-step Fast profile was removed because its quality
+  was not worth the speed. Balanced is the default.
 
 All engines use the global 0.9× / 1× / 1.15× rate control. Pocket uses Web Audio
 playback rate because its graph samples at a fixed rate; Supertonic passes the
@@ -141,22 +142,32 @@ leaves the middle reading band, so the viewport does not jump on every word.
 
 ## CSP, COOP/COEP and runtime choices
 
-The production CSP now includes `script-src 'wasm-unsafe-eval'`. It already had
+The production CSP includes `script-src 'wasm-unsafe-eval'`. It already had
 `worker-src 'self' blob:` and `connect-src https:`, which cover module workers
 and the model host.
 
-Inference uses single-threaded WASM by default. We do **not** set
-`Cross-Origin-Opener-Policy` or `Cross-Origin-Embedder-Policy` for TTS. This
-keeps existing third-party embeds (YouTube, Vimeo, 3Speak, Odysee, Rumble,
-Spotify, SoundCloud, Twitch, TradingView) working without CORP/CORS changes.
+Supertonic asks for **WebGPU first** when `navigator.gpu` exposes an adapter. If
+WebGPU cannot create the sessions, the worker records the failure for the tab
+and falls back to WASM on the next attempt. The engine row shows `WebGPU` or
+`CPU ×N` once the engine is warm. Pocket remains a WASM model.
 
-Consequences:
+WASM threading is implemented but currently inactive:
 
-- No `SharedArrayBuffer` and no multithreaded ONNX Runtime.
-- Pocket is designed for single-thread use and is fast enough.
-- Supertonic spends more time preparing on first use; subsequent utterances
-  reuse the loaded session. Warm-up starts when the installed engine is selected
-  or the Reader menu opens.
+- The worker sets `ort.env.wasm.numThreads` from `crossOriginIsolated` and
+  `navigator.hardwareConcurrency`, capped at four.
+- The production document is **not** cross-origin isolated: COOP is
+  `same-origin`, but no COEP is sent, so `SharedArrayBuffer` is unavailable and
+  the worker stays on one thread.
+- Enabling COEP means choosing `credentialless` or `require-corp` and auditing
+  every third-party embed (YouTube, Vimeo, 3Speak, Odysee, Rumble, Spotify,
+  SoundCloud, Twitch, TradingView). `credentialless` is supported in
+  Chromium/Firefox but not Safari; it also strips credentials from embedded
+  third-party content. This is not worth changing globally for one TTS engine
+  without a dedicated embed audit.
+
+Other runtime choices:
+
+- Warm-up starts when the installed engine is selected or the Reader menu opens.
 - The Web Audio player holds a 0.5 s initial jitter buffer. Pocket's first
   240 ms chunk is not played before the next decode batch is ready, which
   removes the initial stutter that a zero-latency start produced. Supertonic
@@ -164,15 +175,9 @@ Consequences:
 - Supertonic sets `env.useWasmCache = false` so Transformers.js imports the ONNX
   factory directly from `/statics/ort/` instead of wrapping it in a `blob:` URL.
   The production `script-src` therefore does not need to allow blob scripts.
-- If multithreading is enabled later, the site must send COOP/COEP, every
-  cross-origin embed and model host must be tested, and this document must be
-  updated with the result.
-
-WebGPU is deliberately optional and not required. The workers request the WASM
-execution provider so Firefox, Safari and browsers without WebGPU still work.
-The ONNX Runtime Web assets are copied from `node_modules` at build time by
-`scripts/copy-tts-runtime.mjs`; they are runtime code, not model weights, and the
-service worker excludes `/statics/ort/` from its offline shell cache.
+- The ONNX Runtime Web assets are copied from `node_modules` at build time by
+  `scripts/copy-tts-runtime.mjs`; they are runtime code, not model weights, and
+  the service worker excludes `/statics/ort/` from its offline shell cache.
 
 ## Fallback behaviour
 
@@ -194,7 +199,8 @@ service worker excludes `/statics/ort/` from its offline shell cache.
   system voice start guard, preference persistence, the engine picker component,
   speech-document text extraction, offset mapping and highlight wrapping, local
   segment-to-word mapping, the audio playback clock, the persistent
-  stop/resume bar, retired-engine cache purging and preference repair.
+  stop/resume bar, retired-engine cache purging and preference repair, and the
+  WebGPU/thread-count acceleration helpers.
 - Playwright: system engine start, no model/network/provider-chunk requests on
   post load, download confirmation contents, cancel leaves no ready state,
   remove clears the cache, fallback to system, current-word highlight and
@@ -210,7 +216,10 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Real browser smoke: the real Pocket 18M fast model was downloaded and played
   in Chromium; the word mark advanced, the viewport followed, the fixed Stop
   button stayed clickable above the analytics banner, and `Escape` stopped
-  playback. Supertonic was real-smoked in an earlier workstream.
+  playback. Supertonic 3 was downloaded and warmed in the current build: the
+  picker showed Balanced/Best only, the engine row reported `✓ ready · CPU`, and
+  playback advanced the word mark. Headless Chromium had no WebGPU adapter, so
+  the WebGPU branch fell back to WASM.
 
 ## Remaining work
 
@@ -221,11 +230,15 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 - Pocket 7M/1.9M are not shipped. The 18M model passed real browser inference;
   the 100M export was evaluated but removed for being slower than real-time on
   single-thread WASM. The smaller community exports were not verified.
-- WebGPU acceleration has not been benchmarked across devices; WASM remains the
-  supported path.
-- Supertonic fp16/q8 variants are not exposed; its recommended default is the
-  fp32 graph. The OpenRAIL-M weights need a legal review before the engine is
-  ever enabled by default.
+- WebGPU is now requested automatically for Supertonic with a WASM fallback, but
+  it has not been benchmarked across devices. The engine row reports the active
+  backend after warm-up.
+- The Supertonic repo ships fp16 and quantized variants. The fp16 graphs are a
+  candidate for a WebGPU-specific manifest (smaller and faster); the quantized
+  latent denoiser is a candidate for memory-constrained WASM. Neither is wired
+  into the current fp32 manifest yet.
+- The OpenRAIL-M weights need a legal review before the engine is ever enabled
+  by default.
 - Models are served from Hugging Face by default. Moving them to
   `models.banksia.io` only requires setting the model base URL and updating the
   hosting runbook; the manifest hashes do not change.
@@ -234,8 +247,7 @@ service worker excludes `/statics/ort/` from its offline shell cache.
   a sentence. Pocket tracks sentence-by-sentence to keep that drift short. True
   per-word timing would need the workers to emit word timestamps alongside the
   PCM.
-- Supertonic inference is still single-threaded WASM. On slower machines
-  synthesis can fall behind playback and leave gaps between long chunks;
-  warm-up removes the model-load cost but not the inference cost. WebGPU and
-  multithreaded WASM remain out of scope until they are benchmarked across the
-  supported browsers.
+- WASM multithreading is implemented but inactive because the document is not
+  cross-origin isolated. Enabling it means adding COEP (`credentialless` or
+  `require-corp`) and auditing every third-party embed; that is a separate
+  site-wide change, not a TTS-only switch.

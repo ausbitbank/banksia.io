@@ -4,6 +4,7 @@
 // local, single-threaded WASM by default; WebGPU is deliberately not required.
 
 import { env, pipeline } from '@huggingface/transformers'
+import { wasmThreadCount } from '../../../utils/ttsAcceleration'
 
 let synthesizer = null
 let files = {}
@@ -23,11 +24,26 @@ function configureRuntime (wasmPath, baseUrl) {
   // otherwise wrap it in a blob: URL, which the production script-src
   // deliberately does not allow.
   env.useWasmCache = false
-  env.backends.onnx.wasm.numThreads = 1
+  const threads = wasmThreadCount({
+    isolated: Boolean(self.crossOriginIsolated),
+    cores: self.navigator?.hardwareConcurrency
+  })
+  env.backends.onnx.wasm.numThreads = threads
   env.backends.onnx.wasm.proxy = false
   env.backends.onnx.wasm.wasmPaths = {
     mjs: wasmPath + 'ort-wasm-simd-threaded.jsep.mjs',
     wasm: wasmPath + 'ort-wasm-simd-threaded.jsep.wasm'
+  }
+  return threads
+}
+
+async function canUseWebGPU () {
+  try {
+    if (!self.navigator?.gpu?.requestAdapter) return false
+    const adapter = await self.navigator.gpu.requestAdapter()
+    return Boolean(adapter)
+  } catch {
+    return false
   }
 }
 
@@ -91,17 +107,53 @@ async function speak ({ text, voice, rate = 1, language = 'auto', steps = 5 }) {
 
 async function init (payload) {
   files = payload.files || {}
-  configureRuntime(payload.wasmPath || '/statics/ort/', payload.baseUrl)
-  post({ type: 'status', message: 'Loading Supertonic…', state: 'preparing' })
-  synthesizer = await pipeline('text-to-speech', payload.repo, {
-    revision: payload.revision,
-    dtype: 'fp32',
-    device: 'wasm'
-  })
+  const threads = configureRuntime(payload.wasmPath || '/statics/ort/', payload.baseUrl)
+  let backend = 'wasm'
+  let useWebGPU = payload.preferWebGPU !== false
+
+  if (useWebGPU) {
+    post({ type: 'status', message: 'Checking WebGPU acceleration…', state: 'preparing' })
+    useWebGPU = await canUseWebGPU()
+  }
+
+  if (useWebGPU) {
+    post({ type: 'status', message: 'Loading Supertonic on WebGPU…', state: 'preparing' })
+    try {
+      synthesizer = await pipeline('text-to-speech', payload.repo, {
+        revision: payload.revision,
+        dtype: 'fp32',
+        device: 'webgpu'
+      })
+      backend = 'webgpu'
+    } catch {
+      post({ type: 'webgpu-failed' })
+      post({ type: 'status', message: 'WebGPU could not run this model; using CPU…', state: 'preparing' })
+      synthesizer = null
+    }
+  }
+
+  if (!synthesizer) {
+    post({
+      type: 'status',
+      message: threads > 1
+        ? 'Loading Supertonic on CPU (' + threads + ' threads)…'
+        : 'Loading Supertonic on CPU…',
+      state: 'preparing'
+    })
+    synthesizer = await pipeline('text-to-speech', payload.repo, {
+      revision: payload.revision,
+      dtype: 'fp32',
+      device: 'wasm'
+    })
+    backend = 'wasm'
+  }
+
   post({
     type: 'ready',
     sampleRate: 44_100,
-    voices: payload.voices || []
+    voices: payload.voices || [],
+    backend,
+    threads
   })
 }
 

@@ -85,13 +85,6 @@ export const TTS_PROVIDERS = Object.freeze([
     privacy: 'Runs locally with ONNX Runtime Web. Post text never leaves this device.',
     qualities: Object.freeze([
       Object.freeze({
-        id: 'fast',
-        label: 'Fast',
-        manifestId: 'supertonic-3:balanced',
-        downloadBytes: 398_882_859,
-        note: '2 inference steps.'
-      }),
-      Object.freeze({
         id: 'balanced',
         label: 'Balanced',
         manifestId: 'supertonic-3:balanced',
