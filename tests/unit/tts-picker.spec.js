@@ -60,8 +60,10 @@ describe('TtsEnginePicker', () => {
     const wrapper = await mountPicker()
     expect(wrapper.text()).toContain('System voice')
     expect(wrapper.text()).toContain('Pocket TTS 18M')
-    expect(wrapper.text()).toContain('Kokoro 82M')
     expect(wrapper.text()).toContain('Supertonic 3')
+    expect(wrapper.text()).not.toContain('Kokoro 82M')
+    expect(wrapper.text()).toContain('English only')
+    expect(wrapper.text()).toContain('31 languages')
     const system = wrapper.findAll('.tts-engine__select')[0]
     expect(system.attributes('aria-pressed')).toBe('true')
     expect(wrapper.text()).toContain('✓ installed')

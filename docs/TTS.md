@@ -1,9 +1,9 @@
 # Text-to-speech engines
 
 Banksia's post reader can read a post aloud with the voice already installed in
-the browser or with one of three optional, on-device engines. The system voice
-is the default; a reader who never opens the engine picker downloads no model
-code or weights.
+the browser or with one of two optional, on-device engines. The system voice is
+the default; a reader who never opens the engine picker downloads no model code
+or weights.
 
 The implementation lives in:
 
@@ -11,7 +11,8 @@ The implementation lives in:
 - `src/services/tts/controller.js` — state machine and provider lifecycle.
 - `src/services/tts/modelManager.js` — explicit, verified downloads.
 - `src/services/tts/modelManifests.js` — pinned files, revisions and hashes.
-- `src/services/tts/providers/` — system, Pocket, Kokoro and Supertonic.
+- `src/services/tts/retiredEngines.js` — cache and preference cleanup.
+- `src/services/tts/providers/` — system, Pocket and Supertonic.
 - `src/services/tts/workers/` — local inference workers.
 - `src/components/tts/` — engine picker and download dialog.
 
@@ -20,22 +21,26 @@ The implementation lives in:
 | Engine | Default | Download | Languages | Licence | Runtime |
 | --- | --- | ---: | --- | --- | --- |
 | System voice | Yes | 0 MB | OS/browser voices | Provided by the OS | Web Speech API |
-| Pocket TTS 18M | No | 70 MB fast / 108 MB balanced | English | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
-| Kokoro 82M q8 | No | 98.1 MB | English (US, UK) | Apache-2.0 | Transformers.js + ONNX Runtime Web (WASM) |
-| Supertonic 3 | No | 398.9 MB | 31 languages | OpenRAIL-M weights | Transformers.js + ONNX Runtime Web (WASM) |
+| Pocket TTS 18M | No | 70 MB fast / 108 MB balanced | **English only (for now)** | CC BY 4.0 weights | ONNX Runtime Web (WASM) |
+| Supertonic 3 | No | 398.9 MB | **Multilingual (31 languages)** | OpenRAIL-M weights | Transformers.js + ONNX Runtime Web (WASM) |
+
+Pocket is the fast option: small, streaming and real-time on ordinary CPUs, but
+English only. Supertonic is the multilingual option: 31 languages and 44.1 kHz
+output, but much larger and slower on single-thread WASM.
 
 Quality presets are curated:
 
-- **Pocket** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M flow model. The 7M/1.9M community exports were not verified for the browser runtime, so they are not shipped. A 100M export was evaluated and removed: it was slower than real-time on single-thread WASM and made first audio unacceptably late.
-- **Kokoro** — Balanced uses the q8 ONNX graph. fp32 is not exposed: it is much
-  larger and has not passed browser memory testing. q4/uint8 are not exposed;
-  their files are larger than q8 in the official export.
+- **Pocket** — Fast uses the int8 18M flow model; Balanced uses the fp32 18M
+  flow model. The 7M/1.9M community exports were not verified for the browser
+  runtime, so they are not shipped. A 100M export was evaluated and removed: it
+  was slower than real-time on single-thread WASM and made first audio
+  unacceptably late.
 - **Supertonic** — Fast, Balanced and Best map to 2, 5 and 8 inference steps on
-  the same fp32 graph.
+  the same fp32 graph. Fast is the recommended choice on slower CPUs.
 
 All engines use the global 0.9× / 1× / 1.15× rate control. Pocket uses Web Audio
-playback rate because its graph samples at a fixed rate; Kokoro and Supertonic
-pass the rate to their native `speed` input.
+playback rate because its graph samples at a fixed rate; Supertonic passes the
+rate to its native `speed` input.
 
 ## Hosting and pinned revisions
 
@@ -46,7 +51,6 @@ Hugging Face revision:
 | Engine | Repository | Revision |
 | --- | --- | --- |
 | Pocket TTS 18M — Fast/Balanced | `maxime/pocket-tts-18m-onnx` (base: `kyutai/pocket-tts`) | `9b874ef8e0be4a95a352a0fe0455e064e75404e0` |
-| Kokoro 82M | `onnx-community/Kokoro-82M-v1.0-ONNX` | `1939ad2a8e416c0acfeecc08a694d14ef25f2231` |
 | Supertonic 3 | `open-world-group/Supertonic-3-ONNX` (base: `supertone-oss-archive/supertonic-3`) | `0642207fc25f1a390cde0d7a4536de477d372b4a` |
 
 The base URL defaults to `https://huggingface.co`. Set
@@ -64,7 +68,8 @@ prompt and must confirm the new download.
 
 - Nothing is fetched on page load, route load, post render or service-worker
   install. The provider registry contains metadata only.
-- Provider chunks are loaded only when the reader listens or downloads.
+- Provider chunks are loaded when the reader listens, downloads or warms the
+  selected local engine.
 - The download dialog shows the engine name, exact size, languages, licence,
   source revision and the line “Runs locally; post text never leaves this
   device.”
@@ -72,13 +77,25 @@ prompt and must confirm the new download.
 - Every file is checked against its SHA-256 hash. A mismatch, cancel or read
   error deletes the partial files.
 - Files are kept in the Cache API: `banksia-tts-models-v1` for Pocket and
-  `transformers-cache` for Kokoro/Supertonic (so Transformers.js can reuse the
-  same entries).
+  `transformers-cache` for Supertonic (so Transformers.js can reuse the same
+  entries).
 - `navigator.connection.saveData` blocks the download until the reader confirms
   “Download anyway.” Downloads are never started automatically on mobile data.
 - **Remove** in the engine picker deletes the cached files for that model. It
   also updates the engine row from “ready” to “Download.” Cached models can also
   be cleared from the browser's site-data settings.
+
+## Retired engines
+
+Kokoro 82M was removed because it was much larger and slower than Pocket while
+still English-only. On the first boot after the removal:
+
+- `src/boot/ttsCleanup.js` sweeps every Cache Storage bucket and deletes entries
+  whose URL names Kokoro. Supertonic shares `transformers-cache`, so only
+  Kokoro-named entries are removed.
+- A saved `ttsProvider: "kokoro-q8"` preference is reset to the system voice,
+  and its voice entry is removed from `ttsVoices`.
+- A localStorage marker prevents the cache sweep from repeating.
 
 ## Follow-along highlighting
 
@@ -93,14 +110,14 @@ leaves the middle reading band, so the viewport does not jump on every word.
 - The system voice reports word boundaries directly. Pocket reports one sentence
   per span and signals when each span finishes synthesising, so the player
   switches from a text-length estimate to the real audio duration and calibrates
-  its speaking-rate estimate from completed spans. Kokoro and Supertonic report
-  their synthesis spans with the exact audio duration. Local word timing is
+  its speaking-rate estimate from completed spans. Supertonic reports its
+  synthesis spans with the exact audio duration. Local word timing is
   approximate, not a forced alignment.
 - Selecting, downloading or opening the Reader menu with an installed local
   engine warms it in the background, so the first Listen does not pay the full
   model-load cost. A cold start still takes as long as the engine needs.
-- Pocket starts after a 0.5 s jitter buffer. Kokoro and Supertonic use a larger
-  initial buffer (1.8 s and 1.5 s) to smooth the first chunk boundaries.
+- Pocket starts after a 0.5 s jitter buffer. Supertonic uses a larger initial
+  buffer (1.5 s) to smooth the first chunk boundaries.
 - A fixed **Reading controls** bar stays visible while preparing or speaking,
   with **Stop** and, after a manual scroll, **Resume follow**. This works after
   the Reader menu closes and sits above the analytics consent banner.
@@ -117,12 +134,10 @@ leaves the middle reading band, so the viewport does not jump on every word.
 - Post text is passed to a local Web Worker and never sent to a TTS API.
 - There is no cloud TTS, remote phonemiser or analytics event containing post
   text.
-- Kokoro's phonemiser (`phonemizer`) embeds eSpeak NG in the worker chunk and
-  runs locally.
-- Supertonic and Kokoro fetch model files only from the configured model host.
+- Pocket and Supertonic fetch model files only from the configured model host.
   Request URLs contain model paths, not post text.
-- Voice cloning is deliberately not exposed. Pocket ships its preset voices,
-  Kokoro ships English preset voices, and Supertonic ships F1–F5/M1–M5.
+- Voice cloning is deliberately not exposed. Pocket ships its preset voices and
+  Supertonic ships F1–F5/M1–M5.
 
 ## CSP, COOP/COEP and runtime choices
 
@@ -139,17 +154,16 @@ Consequences:
 
 - No `SharedArrayBuffer` and no multithreaded ONNX Runtime.
 - Pocket is designed for single-thread use and is fast enough.
-- Kokoro and Supertonic spend more time preparing on first use; subsequent
-  utterances reuse the loaded sessions. A production measurement in headless
-  Chromium on this machine showed Pocket starting in about 2 seconds, Kokoro in
-  about 45 seconds and Supertonic in about 23 seconds for the first utterance.
+- Supertonic spends more time preparing on first use; subsequent utterances
+  reuse the loaded session. Warm-up starts when the installed engine is selected
+  or the Reader menu opens.
 - The Web Audio player holds a 0.5 s initial jitter buffer. Pocket's first
   240 ms chunk is not played before the next decode batch is ready, which
-  removes the initial stutter that a zero-latency start produced.
-- Kokoro and Supertonic set `env.useWasmCache = false` so Transformers.js
-  imports the ONNX factory directly from `/statics/ort/` instead of wrapping it
-  in a `blob:` URL. The production `script-src` therefore does not need to
-  allow blob scripts.
+  removes the initial stutter that a zero-latency start produced. Supertonic
+  uses a 1.5 s buffer.
+- Supertonic sets `env.useWasmCache = false` so Transformers.js imports the ONNX
+  factory directly from `/statics/ort/` instead of wrapping it in a `blob:` URL.
+  The production `script-src` therefore does not need to allow blob scripts.
 - If multithreading is enabled later, the site must send COOP/COEP, every
   cross-origin embed and model host must be tested, and this document must be
   updated with the result.
@@ -176,56 +190,52 @@ service worker excludes `/statics/ort/` from its offline shell cache.
 
 - Unit: registry integrity, preset-to-manifest mapping, manifest hashes,
   download progress/cancel/hash failure, stale-version detection, save-data
-  guard, controller state machine, no provider load before selection, system
-  fallback, system voice start guard, preference persistence, the engine picker
-  component, speech-document text extraction, offset mapping and highlight
-  wrapping, local segment-to-word mapping, the audio playback clock and the
-  persistent stop/resume bar.
+  guard, controller state machine, missing-engine selection, system fallback,
+  system voice start guard, preference persistence, the engine picker component,
+  speech-document text extraction, offset mapping and highlight wrapping, local
+  segment-to-word mapping, the audio playback clock, the persistent
+  stop/resume bar, retired-engine cache purging and preference repair.
 - Playwright: system engine start, no model/network/provider-chunk requests on
   post load, download confirmation contents, cancel leaves no ready state,
   remove clears the cache, fallback to system, current-word highlight and
   auto-scroll, the persistent Stop bar after the menu closes, Escape stopping
   playback, manual-scroll pause/resume, the Stop bar above the analytics consent
-  banner, and axe checks for the reader menu and download dialog at 1440 px and
-  390 px.
-- Bundle: the entry shell grew by 64 bytes; the post route grew by about 1 KB
-  compressed because `readerPrefs` now knows the provider ids. The Reader
-  controls, controller and model manager are a 34 KB lazy chunk loaded when the
-  Reader menu opens. Provider wrappers (2–3 KB), workers (Pocket 18M 82 KB,
-  Pocket 82 KB, Kokoro 1.8 MB, Supertonic 537 KB) and model files stay out
-  of the route.
-  `bun run perf:check` passes after refreshing the budgets to the already-failing
-  master baseline plus this 1 KB delta; the baseline worktree had the same
-  failures without TTS.
-- Real browser smoke: Pocket 18M, Kokoro 82M q8 and Supertonic 3 were downloaded
-  from a local pinned mirror into the Cache API, loaded in a module worker, and
-  started playback (the UI reached “Reading aloud”). This verifies the real ONNX
-  graphs, not only mocked providers. The follow-along path was also smoke-tested
-  with the real Pocket 18M fast model: the word mark advanced, the viewport
-  followed, the fixed Stop button stayed clickable above the analytics banner,
-  and `Escape` stopped playback.
+  banner, retired Kokoro cache sweeping without touching Supertonic, and axe
+  checks for the reader menu and download dialog at 1440 px and 390 px.
+- Bundle: the entry shell is unchanged; the Reader controls, controller and
+  model manager remain a lazy chunk loaded when the Reader menu opens. Provider
+  wrappers (2–3 KB), workers (Pocket 82 KB, Supertonic 537 KB) and model files
+  stay out of the route. Removing Kokoro removes its 1.8 MB worker chunk from the
+  build.
+- Real browser smoke: the real Pocket 18M fast model was downloaded and played
+  in Chromium; the word mark advanced, the viewport followed, the fixed Stop
+  button stayed clickable above the analytics banner, and `Escape` stopped
+  playback. Supertonic was real-smoked in an earlier workstream.
 
 ## Remaining work
 
+- Pocket is English-only. Upstream Pocket TTS now supports English, French,
+  German, Spanish, Portuguese and Italian with larger 24-layer variants; adding
+  them to Banksia needs pinned ONNX exports, hashes, voice bundles and a
+  language picker. If that lands, Supertonic can be reconsidered.
 - Pocket 7M/1.9M are not shipped. The 18M model passed real browser inference;
   the 100M export was evaluated but removed for being slower than real-time on
   single-thread WASM. The smaller community exports were not verified.
 - WebGPU acceleration has not been benchmarked across devices; WASM remains the
   supported path.
-- Kokoro fp32 and Supertonic fp16/q8 variants are not exposed. Kokoro fp32 needs
-  memory testing; Supertonic's recommended default is the fp32 graph.
-- Supertonic's OpenRAIL-M weights need a legal review before the engine is ever
-  enabled by default. It is not the default today.
+- Supertonic fp16/q8 variants are not exposed; its recommended default is the
+  fp32 graph. The OpenRAIL-M weights need a legal review before the engine is
+  ever enabled by default.
 - Models are served from Hugging Face by default. Moving them to
   `models.banksia.io` only requires setting the model base URL and updating the
   hosting runbook; the manifest hashes do not change.
 - Local word timing is interpolated from each synthesis span and the playback
   clock. It is not a forced alignment, so a long synthesis span can drift within
-  a sentence. Pocket now tracks sentence-by-sentence to keep that drift short.
-  True per-word timing would need the workers to emit word timestamps alongside
-  the PCM.
-- Kokoro and Supertonic inference is still single-threaded WASM. On slower
-  machines synthesis can fall behind playback and leave gaps between long
-  chunks; warm-up removes the model-load cost but not the inference cost. WebGPU
-  and multithreaded WASM remain out of scope until they are benchmarked across
-  the supported browsers.
+  a sentence. Pocket tracks sentence-by-sentence to keep that drift short. True
+  per-word timing would need the workers to emit word timestamps alongside the
+  PCM.
+- Supertonic inference is still single-threaded WASM. On slower machines
+  synthesis can fall behind playback and leave gaps between long chunks;
+  warm-up removes the model-load cost but not the inference cost. WebGPU and
+  multithreaded WASM remain out of scope until they are benchmarked across the
+  supported browsers.

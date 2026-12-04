@@ -12,6 +12,7 @@ export const TTS_PROVIDERS = Object.freeze([
     kind: 'system',
     downloadBytes: 0,
     languages: Object.freeze(['System languages']),
+    languageLabel: 'System voices',
     licence: 'Provided by your operating system',
     source: 'Web Speech API',
     privacy: 'Text is processed by the browser or operating system voice.',
@@ -24,10 +25,11 @@ export const TTS_PROVIDERS = Object.freeze([
   Object.freeze({
     id: 'pocket-18m',
     label: 'Pocket TTS 18M',
-    description: 'Small, fast English model with streaming playback. Good balance of size and quality.',
+    description: 'Small, fast English-only model with streaming playback. English only for now; excellent speed and quality.',
     kind: 'local',
     downloadBytes: 107_628_867,
     languages: Object.freeze(['English']),
+    languageLabel: 'English only',
     licence: 'CC BY 4.0 (model weights)',
     source: 'maxime/pocket-tts-18m-onnx',
     revision: '9b874ef8e0be4a95a352a0fe0455e064e75404e0',
@@ -63,46 +65,9 @@ export const TTS_PROVIDERS = Object.freeze([
     load: () => import('./providers/pocket.js')
   }),
   Object.freeze({
-    id: 'kokoro-q8',
-    label: 'Kokoro 82M',
-    description: 'High-quality English voices, quantised for the browser. Runs locally.',
-    kind: 'local',
-    downloadBytes: 98_109_410,
-    languages: Object.freeze(['English (US, UK)']),
-    licence: 'Apache-2.0',
-    source: 'onnx-community/Kokoro-82M-v1.0-ONNX',
-    revision: '1939ad2a8e416c0acfeecc08a694d14ef25f2231',
-    attribution: 'Kokoro-82M by hexgrad, ONNX conversion by Hugging Face.',
-    privacy: 'Runs locally with ONNX Runtime Web and a bundled eSpeak phonemiser. Post text never leaves this device.',
-    qualities: Object.freeze([
-      Object.freeze({
-        id: 'balanced',
-        label: 'Balanced',
-        manifestId: 'kokoro-q8:balanced',
-        downloadBytes: 98_109_410,
-        note: 'q8 ONNX model and English voices.'
-      })
-    ]),
-    variants: Object.freeze([]),
-    voices: Object.freeze([
-      Object.freeze({ id: 'af_heart', label: 'Heart', language: 'en-US', gender: 'Female' }),
-      Object.freeze({ id: 'af_bella', label: 'Bella', language: 'en-US', gender: 'Female' }),
-      Object.freeze({ id: 'af_nova', label: 'Nova', language: 'en-US', gender: 'Female' }),
-      Object.freeze({ id: 'af_sarah', label: 'Sarah', language: 'en-US', gender: 'Female' }),
-      Object.freeze({ id: 'am_adam', label: 'Adam', language: 'en-US', gender: 'Male' }),
-      Object.freeze({ id: 'am_michael', label: 'Michael', language: 'en-US', gender: 'Male' }),
-      Object.freeze({ id: 'am_fenrir', label: 'Fenrir', language: 'en-US', gender: 'Male' }),
-      Object.freeze({ id: 'bf_emma', label: 'Emma', language: 'en-GB', gender: 'Female' }),
-      Object.freeze({ id: 'bf_isabella', label: 'Isabella', language: 'en-GB', gender: 'Female' }),
-      Object.freeze({ id: 'bm_george', label: 'George', language: 'en-GB', gender: 'Male' }),
-      Object.freeze({ id: 'bm_lewis', label: 'Lewis', language: 'en-GB', gender: 'Male' })
-    ]),
-    load: () => import('./providers/kokoro.js')
-  }),
-  Object.freeze({
     id: 'supertonic-3',
     label: 'Supertonic 3',
-    description: 'Multilingual model with 31 languages and 44.1 kHz output. Larger download.',
+    description: 'Multilingual model with 31 languages and 44.1 kHz output. High quality, but slower on CPU than Pocket.',
     kind: 'local',
     downloadBytes: 398_882_859,
     languages: Object.freeze([
@@ -112,6 +77,7 @@ export const TTS_PROVIDERS = Object.freeze([
       'Polish', 'Portuguese', 'Romanian', 'Russian', 'Slovak', 'Slovenian',
       'Spanish', 'Swedish', 'Turkish', 'Ukrainian', 'Vietnamese'
     ]),
+    languageLabel: '31 languages',
     licence: 'OpenRAIL-M (model weights)',
     source: 'open-world-group/Supertonic-3-ONNX',
     revision: '0642207fc25f1a390cde0d7a4536de477d372b4a',

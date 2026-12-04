@@ -464,7 +464,6 @@ export class TtsController {
   _providerModuleClass (module) {
     return module.SystemSpeechProvider ||
       module.PocketProvider ||
-      module.KokoroProvider ||
       module.SupertonicProvider ||
       module.default
   }

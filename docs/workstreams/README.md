@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free workstream number is **W189**. **W90** remains the separate
+The next free workstream number is **W190**. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -251,3 +251,4 @@ service.
 | [W186-content-browser-settings](W186-content-browser-settings.md) | Guided source picker and grouped display options for the Content browser |
 | [W187-tts-follow-along](W187-tts-follow-along.md) | Current-word highlighting and smooth auto-scroll while the post reader speaks |
 | [W188-local-tts-follow-along](W188-local-tts-follow-along.md) | Follow-along for Pocket/Kokoro/Supertonic plus a persistent stop/resume bar |
+| [W189-retire-kokoro](W189-retire-kokoro.md) | Retire Kokoro, purge its cached weights, and clarify Pocket/Supertonic languages |

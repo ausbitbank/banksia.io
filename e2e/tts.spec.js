@@ -12,7 +12,7 @@ function isForbiddenModelRequest (value) {
     if (host === 'huggingface.co' || host.endsWith('.huggingface.co') || host === 'models.banksia.io') return true
     return url.pathname.endsWith('.onnx') ||
       url.pathname.startsWith('/statics/ort/') ||
-      /\/assets\/(pocket|kokoro|supertonic)(\.worker)?-/.test(url.pathname)
+      /\/assets\/(pocket|supertonic)(\.worker)?-/.test(url.pathname)
   } catch {
     return false
   }
@@ -253,18 +253,41 @@ test('removing an installed model clears its cache', async ({ page }) => {
   expect(keys).toBe(0)
 })
 
+test('retired Kokoro cache entries are purged on boot without touching Supertonic', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  await page.evaluate(async () => {
+    const cache = await caches.open('transformers-cache')
+    await cache.put('https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/abc/model.onnx', new Response('old'))
+    await cache.put('https://huggingface.co/open-world-group/Supertonic-3-ONNX/resolve/abc/onnx/text_encoder.onnx', new Response('keep'))
+    localStorage.removeItem('banksia.tts.kokoroPurged.v1')
+  })
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+  await page.waitForFunction(async () => {
+    const cache = await caches.open('transformers-cache')
+    const keys = await cache.keys()
+    return !keys.some(request => /kokoro/i.test(request.url)) &&
+      keys.some(request => /Supertonic/i.test(request.url))
+  })
+})
+
 test('a broken provider falls back to the system voice', async ({ page }) => {
   await mockSystemVoices(page, { duration: 1200 })
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
   await waitForApp(page)
-  await seedInstalled(page, 'kokoro-q8:balanced')
+  await seedInstalled(page, 'pocket-18m:fast')
   await page.reload({ waitUntil: 'domcontentloaded' })
   await waitForApp(page)
   await page.locator('.reader-tools__trigger').click()
-  const kokoro = page.locator('.tts-engine').filter({ hasText: 'Kokoro 82M' })
-  await expect(kokoro).toContainText('✓ ready')
-  await kokoro.locator('.tts-engine__select').click()
+  const pocket = page.locator('.tts-engine').filter({ hasText: 'Pocket TTS 18M' })
+  await expect(pocket).toContainText('✓ ready')
+  await pocket.locator('.tts-engine__select').click()
+  await page.locator('.tts-picker__chip').filter({ hasText: /^Fast$/ }).click()
   await page.locator('.reader-menu__listen-btn').click()
   await expect(page.locator('.reader-menu__status')).toContainText(/system voice/i, { timeout: 30000 })
 })
