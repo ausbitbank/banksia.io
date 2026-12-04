@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Queue from '../../src/components/queue.vue'
 import {
   QUEUE_STATUS,
@@ -327,6 +327,62 @@ describe('comment broadcast mode', () => {
 
   it('defaults non-comment operations to raw', () => {
     expect(commentBroadcastMode(['transfer', { from: 'alice' }])).toBe('raw')
+  })
+})
+
+describe('account refresh after a broadcast', () => {
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
+  function context () {
+    const getAccount = vi.fn()
+    return {
+      getAccount,
+      vm: {
+        $hiveStore: { getAccount },
+        accountRefreshTimers: new Map(),
+        refreshAccountAfterBroadcast: Queue.methods.refreshAccountAfterBroadcast,
+        refreshAfterAction: Queue.methods.refreshAfterAction
+      }
+    }
+  }
+
+  it('re-reads a sent transfer after the next blocks', () => {
+    vi.useFakeTimers()
+    const { getAccount, vm } = context()
+
+    vm.refreshAfterAction(transfer)
+    expect(getAccount).toHaveBeenCalledTimes(1)
+    expect(getAccount).toHaveBeenLastCalledWith('alice', { force: true })
+
+    vi.advanceTimersByTime(4000)
+    expect(getAccount).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(8000)
+    expect(getAccount).toHaveBeenCalledTimes(3)
+  })
+
+  it('refreshes the sender for a recurring transfer', () => {
+    vi.useFakeTimers()
+    const { getAccount, vm } = context()
+    vm.refreshAfterAction(['alice', 'active', ['recurrent_transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE' }]])
+    expect(getAccount).toHaveBeenCalledWith('alice', { force: true })
+  })
+
+  it('replaces earlier retries when the same account sends again', () => {
+    vi.useFakeTimers()
+    const { getAccount, vm } = context()
+
+    vm.refreshAfterAction(transfer)
+    vi.advanceTimersByTime(1000)
+    vm.refreshAfterAction(transfer)
+    expect(getAccount).toHaveBeenCalledTimes(2)
+
+    vi.advanceTimersByTime(4000)
+    expect(getAccount).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(8000)
+    expect(getAccount).toHaveBeenCalledTimes(4)
   })
 })
 
