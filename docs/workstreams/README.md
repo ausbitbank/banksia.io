@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free implementation workstream number is **W200**; **W195** is the
+The next free implementation workstream number is **W201**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships

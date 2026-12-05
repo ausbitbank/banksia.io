@@ -25,6 +25,7 @@ const STM_RE = /^STM[1-9A-HJ-NP-Za-km-z]{40,60}$/
 const NONCE_RE = /^[A-Za-z0-9_-]{16,128}$/
 const SIG_RE = /^[0-9a-fA-F]{130}$/
 const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
+const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 const PBKDF2_ITERATIONS = 310000
 
 function isPlainObject (value) {
@@ -46,6 +47,72 @@ function iso (value) {
 function withoutSig (cert) {
   const { sig: _sig, ...rest } = cert
   return rest
+}
+
+function rawKeyBytes (value, label) {
+  if (typeof value !== 'string' || !value) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', `The relay bundle ${label} must be a 32-byte base64url key.`)
+  }
+  let bytes
+  try {
+    bytes = base64UrlDecode(value)
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', `The relay bundle ${label} must be a 32-byte base64url key.`, { cause: error })
+  }
+  if (bytes.length !== 32) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', `The relay bundle ${label} must be a 32-byte base64url key.`)
+  }
+}
+
+/**
+ * Normalize the optional named-tier key sets in a relay bundle.
+ *
+ * These are the creator vault's raw `tierKeys`; the relay seals each keyring as
+ * a bulletin `tierKeyrings[tier]` and wraps the configured product tier's
+ * grants with that tier's ring key. `member` stays in the top-level fields so
+ * the bundle never has two sources of truth.
+ */
+function normalizeTierKeySets (value) {
+  if (value === undefined || value === null) return undefined
+  if (!isPlainObject(value)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle tierKeys must be an object.')
+  }
+  const out = {}
+  for (const [tier, set] of Object.entries(value)) {
+    if (tier === 'member' || !TIER_RE.test(tier)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle tierKeys contains an invalid tier id.')
+    }
+    if (!isPlainObject(set)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] must be an object.`)
+    }
+    if (typeof set.kid !== 'string' || !PERIOD_RE.test(set.kid)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] kid must be YYYY-MM.`)
+    }
+    if (typeof set.ringKid !== 'string' || !PERIOD_RE.test(set.ringKid)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] ringKid must be YYYY-MM.`)
+    }
+    if (!isPlainObject(set.keyring)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] keyring is missing.`)
+    }
+    for (const [kid, key] of Object.entries(set.keyring)) {
+      if (!PERIOD_RE.test(kid)) {
+        throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] keyring contains an invalid period.`)
+      }
+      rawKeyBytes(key, `tierKeys[${tier}] content key`)
+    }
+    rawKeyBytes(set.ringKey, `tierKeys[${tier}] ring key`)
+    if (set.ringId !== undefined && (typeof set.ringId !== 'string' || !set.ringId.trim())) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] ringId must be a non-empty string when present.`)
+    }
+    out[tier] = {
+      kid: set.kid,
+      keyring: set.keyring,
+      ringKid: set.ringKid,
+      ringKey: set.ringKey,
+      ...(typeof set.ringId === 'string' && set.ringId.trim() ? { ringId: set.ringId.trim() } : {})
+    }
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 /** Canonical certificate hash referenced by a delegated bulletin. */
@@ -274,8 +341,9 @@ export function relayBundleAad (blog, relayAccount) {
 
 /**
  * Encrypt the relay bundle the operator imports into the relay. Plaintext is
- * `{ keyring, ringKid, ringKey, period, createdAt }`; the passphrase is never
- * included.
+ * `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys? }`; the
+ * passphrase is never included. `tierKeys` carries the creator vault's named
+ * tiers so the relay can seal their keyrings and issue the product's tier.
  */
 export async function createRelayBundle ({
   blog,
@@ -285,6 +353,7 @@ export async function createRelayBundle ({
   ringKey,
   period,
   ringId = '',
+  tierKeys,
   passphrase,
   now = new Date(),
   iterations = PBKDF2_ITERATIONS
@@ -332,13 +401,15 @@ export async function createRelayBundle ({
   if (ringId !== undefined && ringId !== null && typeof ringId !== 'string') {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle ringId must be a string.')
   }
+  const tierSets = normalizeTierKeySets(tierKeys)
   const plaintext = {
     keyring,
     ringKid: ringKidValue,
     ringKey,
     period: ringPeriod,
     createdAt: (now instanceof Date ? now : new Date(now)).toISOString(),
-    ...(typeof ringId === 'string' && ringId.trim() ? { ringId: ringId.trim() } : {})
+    ...(typeof ringId === 'string' && ringId.trim() ? { ringId: ringId.trim() } : {}),
+    ...(tierSets ? { tierKeys: tierSets } : {})
   }
   const sealed = await sealPassphraseEnvelope(plaintext, passphrase, relayBundleAad(owner, relay), {
     iterations
@@ -377,7 +448,9 @@ export async function openRelayBundle ({ bundle, passphrase, blog, relayAccount 
   if (!isPlainObject(payload) || !isPlainObject(payload.keyring) || !PERIOD_RE.test(String(payload.period || ''))) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle payload is invalid.')
   }
-  return payload
+  const tierSets = normalizeTierKeySets(payload.tierKeys)
+  const { tierKeys: _tierKeys, ...rest } = payload
+  return tierSets ? { ...rest, tierKeys: tierSets } : rest
 }
 
 /** Human status for the dashboard, without throwing on malformed input. */

@@ -5,6 +5,7 @@
 // normalisation and quota handling.
 
 import { byteLength, readingMinutes, wordCount } from '../utils/markdownEditor'
+import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { sanitizeTag } from '../utils/hiveTag'
 import { safeExternalUrl } from '../utils/safeUrl'
 import { normalizeProductFields } from './productDraft'
@@ -252,6 +253,8 @@ export function normalizeDraft (raw, now = Date.now()) {
     coverImage: normalizeCoverImage(source.coverImage),
     tags: normalizeTags(source.tags),
     community: normalizeTag(source.community),
+    // Optional BCP 47 declaration; empty means detect from tags and text.
+    language: normalizeLanguageTag(source.language),
     // Opt-in per draft; the composer only offers it for community posts.
     alsoReblog: source.alsoReblog === true,
     crossPost: normalizeCrossPost(source.crossPost),
@@ -420,6 +423,7 @@ function snapshotFields (draft) {
     coverImage: draft.coverImage,
     tags: draft.tags,
     community: draft.community,
+    language: draft.language,
     alsoReblog: draft.alsoReblog,
     crossPost: draft.crossPost,
     beneficiaries: draft.beneficiaries,

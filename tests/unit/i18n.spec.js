@@ -6,7 +6,9 @@ import {
   formatNumber,
   formatRelativeTime,
   locale,
+  localeDirection,
   localeTag,
+  resolveBrowserLocale,
   resolveLocale,
   setLocale,
   t
@@ -64,6 +66,16 @@ describe('i18n locale selection', () => {
     expect(localeTag('pt')).toBe('pt-BR')
     expect(localeTag('zh-CN')).toBe('zh-Hans')
     expect(localeTag('unknown')).toBe('en')
+    expect(localeDirection('en')).toBe('ltr')
+  })
+
+  it('picks the first supported browser language from the preference list', () => {
+    expect(resolveBrowserLocale(['xx-YY', 'es-MX', 'en-US'])).toBe('es')
+    expect(resolveBrowserLocale(['fr-CA'])).toBe('fr')
+    expect(resolveBrowserLocale(['zh-TW', 'ja-JP'])).toBe('en')
+    expect(resolveBrowserLocale(['xx-YY'])).toBe('en')
+    expect(resolveBrowserLocale([])).toBe('en')
+    expect(resolveBrowserLocale('de-AT')).toBe('de')
   })
 })
 

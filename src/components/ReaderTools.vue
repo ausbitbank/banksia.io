@@ -63,7 +63,7 @@
           <p v-if="isMobile" class="reader-menu__hint">Width follows the screen on phones.</p>
         </section>
 
-        <reader-listen :text="text" :post-key="postKey" />
+        <reader-listen :text="text" :post-key="postKey" :language="language" />
 
         <section v-if="highlightItems.length" class="reader-menu__section reader-menu__highlights">
           <div class="reader-menu__label">
@@ -123,7 +123,8 @@ export default {
   components: { ReaderListen },
   props: {
     postKey: { type: String, default: '' },
-    text: { type: String, default: '' }
+    text: { type: String, default: '' },
+    language: { type: String, default: '' }
   },
   emits: ['highlights-changed', 'show-highlight'],
   data () {

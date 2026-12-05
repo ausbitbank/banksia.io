@@ -22,7 +22,7 @@
 </template>
 
 <script>
-import { locale, t } from 'src/i18n'
+import { localeTag, t } from 'src/i18n'
 
 const DISMISS_KEY = 'banksia_guest_welcome_v1'
 
@@ -40,7 +40,7 @@ export default {
       return !this.hidden && !this.signedIn && !this.dismissed
     },
     lang () {
-      return locale.value
+      return localeTag()
     }
   },
   created () {

@@ -784,6 +784,32 @@ describe('vault bulletin discovery and limits', () => {
     })).toBe(true)
     expect(await pendingGrants({ bulletin, subscriber: {}, now: NOW })).toBe(true)
   })
+
+  it('checks the grant for the requested tier, not just the reader key', async () => {
+    const reader = await generateReaderKeyPair()
+    const ringKey = await randomKey()
+    const entries = await buildBulletinEntries({
+      blog: BLOG,
+      period: PERIOD,
+      ringKey,
+      tier: 'patron',
+      readers: [{ readerKey: reader.publicKeyB64, expires: '2026-11-30T00:00:00Z' }]
+    })
+    const bulletin = { entries }
+
+    expect(await pendingGrants({
+      bulletin,
+      subscriber: { readerKey: reader.publicKeyB64 },
+      tier: 'patron',
+      now: NOW
+    })).toBe(false)
+    expect(await pendingGrants({
+      bulletin,
+      subscriber: { readerKey: reader.publicKeyB64 },
+      tier: 'member',
+      now: NOW
+    })).toBe(true)
+  })
 })
 
 describe('multi-part bulletins', () => {

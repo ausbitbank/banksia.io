@@ -128,7 +128,7 @@
               <q-card-section>
                 <div class="home-eyebrow">Description</div>
                 <h2 class="community-panel__title">What this community is for</h2>
-                <div class="community-rich" v-html="communityDescription" />
+                <div class="community-rich" dir="auto" v-html="communityDescription" />
               </q-card-section>
             </q-card>
 
@@ -136,7 +136,7 @@
               <q-card-section>
                 <div class="home-eyebrow">Rules</div>
                 <h2 class="community-panel__title">Before you post</h2>
-                <div class="community-rich" v-html="communityRules" />
+                <div class="community-rich" dir="auto" v-html="communityRules" />
               </q-card-section>
             </q-card>
 

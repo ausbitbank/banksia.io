@@ -12,7 +12,7 @@
         <span v-if="displayName !== username" class="user-card__handle">@{{ username }}</span>
       </div>
 
-      <p v-if="about" class="user-card__about">{{ about }}</p>
+      <p v-if="about" class="user-card__about" dir="auto">{{ about }}</p>
 
       <div class="user-card__meta">
         <span v-if="hpLabel" :title="'Hive Power: ' + hpLabel">

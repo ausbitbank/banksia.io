@@ -1176,8 +1176,10 @@ export default {
         const verified = await this.verifyViaUnlockModule(bulletin)
         if (!verified) return
         const merged = await this.entriesViaUnlockModule(bulletin, existing.rkt)
+        const planTier = String((this.plan && this.plan.tier) || 'member').trim() || 'member'
         const entry = merged && Array.isArray(merged.entries)
-          ? merged.entries.find(item => item && item.rkt === existing.rkt)
+          ? merged.entries.find(item => item && item.rkt === existing.rkt &&
+              (String(item.tier || '').trim() || 'member') === planTier)
           : null
         if (entry && Number.isFinite(Date.parse(entry.expires)) && Date.parse(entry.expires) > Date.now()) {
           this.alreadyMember = { expires: entry.expires }
@@ -1353,7 +1355,9 @@ export default {
           return
         }
         const entry = Array.isArray(merged.entries)
-          ? merged.entries.find(item => item && item.rkt === rkt)
+          ? merged.entries.find(item => item && item.rkt === rkt &&
+              (String(item.tier || '').trim() || 'member') ===
+                (String((this.plan && this.plan.tier) || 'member').trim() || 'member'))
           : null
         if (entry && Number.isFinite(Date.parse(entry.expires)) && Date.parse(entry.expires) > Date.now()) {
           const wasGranted = this.granted

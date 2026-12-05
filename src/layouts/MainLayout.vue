@@ -1,6 +1,10 @@
 <template>
   <a href="#main-content" class="skip-link">{{ t('common.skipToContent') }}</a>
-  <q-layout view="hHh lpR fFf" :lang="lang">
+  <!-- The document element already carries the interface locale (set by
+       applyDocumentLang). Do not tag this wrapper: it also contains
+       user-authored posts, and browsers would treat that content as the
+       interface language and skip translating it. -->
+  <q-layout view="hHh lpR fFf">
     <q-header reveal elevated>
       <q-toolbar class="site-toolbar">
         <q-btn ref="menuButton" class="site-toolbar__menu" flat dense round icon="menu" :aria-label="t('nav.menu')" :title="t('nav.menu')" @click="leftDrawerOpen = !leftDrawerOpen"/>
@@ -581,7 +585,7 @@ import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
-import { locale, t } from 'src/i18n'
+import { t } from 'src/i18n'
 
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
 const Queue = defineAsyncComponent(() => import('components/queue.vue'))
@@ -700,9 +704,6 @@ export default {
     }
   },
   computed: {
-    lang () {
-      return locale.value
-    },
     commandShortcutLabel () {
       return primaryShortcutLabel('K')
     },
@@ -894,12 +895,6 @@ export default {
       ],
       externalLinks: [
         {
-          title: 'Hive signup directory',
-          caption: 'signup.hive.io',
-          icon: 'person_add',
-          link: 'https://signup.hive.io/'
-        },
-        {
           title: 'Developer Docs',
           caption: 'developers.hive.io',
           icon: 'code',
@@ -954,18 +949,6 @@ export default {
           link: 'https://www.binance.com/en/register?ref=WOL9Y5F6'
         },
         {
-          title: 'Trade HIVE on SimpleSwap',
-          caption: 'SimpleSwap.io affiliate link',
-          icon: 'monetization_on',
-          link: 'https://simpleswap.io/?ref=95c23a08220b'
-        },
-        {
-          title: 'Trade HIVE on SwapZone',
-          caption: 'SwapZone.io affiliate link',
-          icon: 'monetization_on',
-          link: 'https://swapzone.io/?refId=HQhLzavlXg'
-        },
-        {
           title: 'Buy gift cards & pay bills with Bitrefill',
           caption: 'Bitrefill.com affiliate link',
           icon: 'monetization_on',
@@ -976,12 +959,6 @@ export default {
           caption: 'Privex.io affiliate link',
           icon: 'monetization_on',
           link: 'https://www.privex.io/?r=ausbitbank'
-        },
-        {
-          title: 'Project announcement post',
-          caption: 'ANN',
-          icon: 'help',
-          link: 'https://banksia.io/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
         }
       ]
     }

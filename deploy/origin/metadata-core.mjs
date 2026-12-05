@@ -21,6 +21,7 @@ import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogF
 import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blogPostPolicy.js'
 import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
+import { contentLanguageFromMetadata, ogLocale } from '../../src/utils/contentLanguage.js'
 
 const HIVE_RPCS = [
   'https://api.hive.blog',
@@ -74,9 +75,10 @@ async function rpc (method, params) {
   return null
 }
 
-function postLanguage (metadata) {
-  const value = typeof metadata?.language === 'string' ? metadata.language.trim().toLowerCase() : ''
-  return /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/.test(value) ? value : ''
+function postLanguage (metadata, body = '') {
+  return contentLanguageFromMetadata(metadata, {
+    text: String(body || '').slice(0, 20000)
+  })
 }
 
 function stripMarkdown (value, length = 160) {
@@ -140,7 +142,7 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
   // (an apex post published by a claimed blog). Otherwise the page is its own
   // canonical at `origin + path`.
   const canonicalUrl = canonical || origin + canonicalPath
-  const language = postLanguage(metadata)
+  const language = postLanguage(metadata, row.body)
   const suffix = siteName || ('@' + author + ' on Hive')
   return {
     title: title + ' — ' + suffix,
@@ -839,6 +841,20 @@ export function rewriteHead (html, meta) {
   setMeta('property', 'og:url', canonical)
   setMeta('property', 'og:type', meta.type)
   if (meta.siteName) setMeta('property', 'og:site_name', meta.siteName)
+  // The shell ships `lang="en"`. When the chain gave us a content language,
+  // replace it so crawlers and browser translation heuristics see the post's
+  // language instead of the interface default.
+  if (meta.language) {
+    next = next.replace(/<html\b([^>]*)>/i, (match, attrs) => {
+      const clean = attrs.replace(/\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '')
+      return '<html' + clean + ' lang="' + escapeHtml(meta.language) + '">'
+    })
+    const locale = ogLocale(meta.language)
+    if (locale) setMeta('property', 'og:locale', locale)
+  } else if (meta.type === 'article') {
+    // An article with an unknown language must not inherit the shell's en_US.
+    next = next.replace(/<meta\b[^>]*property\s*=\s*["']og:locale["'][^>]*>/gi, '')
+  }
   setMeta('name', 'twitter:title', meta.title)
   setMeta('name', 'twitter:description', meta.description)
   setMeta('name', 'twitter:image', meta.image)

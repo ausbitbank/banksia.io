@@ -67,6 +67,24 @@ dictionary. Unknown tags fall back to English.
   `DataNotice` and `KeyboardShortcuts` (including the `g` destination map).
 - Home header, quick links and guest onboarding keep their existing keys and
   now work in every locale.
+- `src/utils/contentLanguage.js` resolves the language of user-authored
+  content in order: `json_metadata.language`, a Hive language tag (`cn`, `jp`,
+  `kr`, `tw`, …), then a conservative script check for Han, Kana, Hangul,
+  Greek, Hebrew, Thai, Georgian and Armenian. Latin text is never guessed.
+- Post, blog and comment bodies carry their own `lang` and direction;
+  `dir=auto` handles right-to-left content even when no language is known.
+  Code inside RTL prose stays left-to-right.
+- Page metadata, `hreflang`, `og:locale` and JSON-LD `inLanguage` now use the
+  resolved content language on the apex post page, blog post page and the edge
+  metadata rewrite. Unknown content language omits the claim instead of
+  defaulting to English.
+- The composer has an explicit Post language select (Auto plus every interface
+  locale), stored as `json_metadata.language` and round-tripped through drafts,
+  history and edits.
+- Browser locale detection uses the full `navigator.languages` preference list,
+  and the document direction follows the active interface locale.
+- Every interface locale code is reserved as a blog label, so a future locale
+  subdomain or path prefix cannot collide with an account blog.
 
 ## Deliberately still English
 
@@ -77,8 +95,11 @@ dictionary. Unknown tags fall back to English.
   names and domains.
 - Account-menu, notification and signing-queue panels are outside this pass;
   they are the next coherent surface.
-- No RTL locale is included yet, so `<html dir>` stays `ltr`.
-- Locale-aware page metadata and translated document titles remain follow-up.
+- No RTL interface locale is included yet, so the interface stays `ltr`.
+  User-authored content is direction-aware (`dir=auto` or the resolved content
+  language).
+- Locale-prefixed interface URLs remain follow-up work; content language is now
+  expressed through `lang`, `hreflang`, `og:locale` and JSON-LD.
 
 ## Translation maintenance
 

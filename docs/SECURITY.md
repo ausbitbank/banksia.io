@@ -147,7 +147,7 @@ plaintext, Hive key or platform balance.
 | --- | --- | --- | --- | --- |
 | Content key `K_kid` | AES-256-GCM, 32 bytes | One `YYYY-MM` period | Inside the passphrase-encrypted creator vault; after sealing, only inside the reader's decrypted keyring | Encrypt post payloads |
 | Keyring | JSON `{kid: K_kid}` | Grows with the archive | Creator vault; sealed once per bulletin with `K_ring` | Let a member read current and past posts |
-| Ring key `K_ring` | AES-256-GCM, 32 bytes | One period; rotated manually in the beta | Creator vault; wrapped per reader | Seal the keyring blob |
+| Ring key `K_ring` | AES-256-GCM, 32 bytes | One period; lazy rotation on the first publish in a new month, plus dashboard **Rotate period** | Creator vault; wrapped per reader | Seal the keyring blob |
 | Tier key set `tierKeys[tier]` | `{K_kid, K_ring, keyring, ringKid, ringId}` | One period per named tier | Creator vault only; sealed into `tierKeyrings[tier]` for the bulletin | Isolate a named tier's content from lower tiers. `member` stays in the top-level fields for compatibility. |
 | Reader key | P-256 ECDH | Per device/origin | Reader browser (IndexedDB `CryptoKey`, memory fallback); public half on chain in the payment memo | Receive a wrapped `K_ring` |
 | Vault passphrase | User secret | Long-lived | Creator's password manager / memory | Encrypt the creator vault at rest |
@@ -254,9 +254,10 @@ Reader-side order is fixed:
    only when the creator's posted relay certificate verifies and the delegation
    matches its delegate account, delegate key and certificate hash.
 5. Check `blog`, `period`, `rkt` and `expires` **before** any decryption.
-6. Find the entry whose `rkt` matches the reader's thumbprint, unwrap `K_ring`
-   with P-256 ECDH + HKDF-SHA256 + AES-GCM, open the sealed keyring, select
-   `K_kid`.
+6. Find the entry whose `rkt` matches the reader's thumbprint and whose tier
+   matches the post metadata; unwrap `K_ring` with P-256 ECDH + HKDF-SHA256 +
+   AES-GCM, open the sealed keyring (`keyring` for `member`, the matching
+   `tierKeyrings[tier]` otherwise), select `K_kid`.
 7. Decrypt the payload (or companions) with AES-256-GCM and the bound AAD;
    verify the SHA-256 plaintext hash.
 8. Render only through `Render`/DOMPurify. No raw `v-html` is used for decrypted
@@ -362,6 +363,11 @@ sequence.
   in [`integrations/vault-relay.md`](integrations/vault-relay.md) adds
   certificate-gated delegated signing, but it is not required for the base
   paywall.
+- **Relay key custody scales with tiers.** The encrypted relay bundle carries
+  the `member` key set and every `tierKeys` entry the creator exports. The relay
+  seals them into the delegated bulletin and can decrypt those tiers' content,
+  so export only tiers the relay is meant to serve. A named product tier missing
+  from the bundle stops issuance instead of falling back to the member key.
 - Grant issuance and the reader manager scan account history in 1,000-row
   pages over a 400-day window. The dashboard loads the newest 10 pages and
   keeps every scanned payment; the *Load older members* action continues from

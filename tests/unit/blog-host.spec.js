@@ -16,6 +16,7 @@ import {
   resolveAppBlogHost,
   resolveBlogHost
 } from '../../src/services/blogHost'
+import { SUPPORTED_LOCALES } from '../../src/i18n'
 
 describe('blog host encoding', () => {
   it('normalises a Host value', () => {
@@ -81,6 +82,16 @@ describe('resolveBlogHost', () => {
     expect(resolveBlogHost('files.banksia.io')).toMatchObject({ mode: 'apex', reason: 'reserved' })
     expect(resolveBlogHost('www.banksia.io')).toMatchObject({ mode: 'apex' })
     expect(resolveBlogHost('api.banksia.io')).toMatchObject({ mode: 'apex', reason: 'reserved' })
+  })
+
+  it('reserves every interface locale as a blog label', () => {
+    for (const { value } of SUPPORTED_LOCALES) {
+      expect(isReservedBlogLabel(value), value).toBe(true)
+      expect(resolveBlogHost(value + '.banksia.io'), value).toMatchObject({
+        mode: 'apex',
+        reason: 'reserved'
+      })
+    }
   })
 
   it('rejects deeper subdomains rather than guessing an account', () => {

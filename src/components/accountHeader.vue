@@ -9,7 +9,7 @@
       <component :is="headingTag" class="account-header__name q-my-none">{{ account.name }}</component>
       <div class="account-header__profile text-subtitle" v-if="account.posting_json_metadata && showProfile">
         <span v-if="postingJsonMeta.profile">
-            <div v-if="postingJsonMeta.profile.about">{{ stripHtml(postingJsonMeta.profile.about) }}</div>
+            <div v-if="postingJsonMeta.profile.about" dir="auto">{{ stripHtml(postingJsonMeta.profile.about) }}</div>
             <div v-if="postingJsonMeta.profile.location" title="Location"><q-icon name="location_on" /> {{ stripHtml(postingJsonMeta.profile.location) }}</div>
             <div v-if="postingJsonMeta.profile.website" title="Website"><a v-if="safeWebsite" :href="safeWebsite"><q-icon name="link" /> {{ stripHtml(postingJsonMeta.profile.website.replace('http://', '').replace('https://', '')) }}</a><span v-else><q-icon name="link" /> {{ stripHtml(postingJsonMeta.profile.website.replace('http://', '').replace('https://', '')) }}</span></div>
         </span>

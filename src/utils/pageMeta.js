@@ -5,6 +5,7 @@
 // side navigation replaces the existing tags instead of appending duplicates.
 
 import { BRAND, SITE_NAME, BASE_URL, DEFAULT_IMAGE } from '../config/brand'
+import { normalizeLanguageTag, ogLocale } from './contentLanguage'
 
 export { SITE_NAME, BASE_URL, DEFAULT_IMAGE }
 export const DEFAULT_DESCRIPTION = BRAND.description
@@ -12,20 +13,9 @@ export const DEFAULT_DESCRIPTION = BRAND.description
 const JSON_LD_ID = 'page-json-ld'
 const DEFAULT_MAX_LENGTH = 200
 const DEFAULT_IMAGE_ALT = BRAND.name + ' — Hive block explorer'
-const OG_LOCALES = {
-  en: 'en_US', es: 'es_ES', fr: 'fr_FR', de: 'de_DE', pt: 'pt_BR', ja: 'ja_JP',
-  ko: 'ko_KR', zh: 'zh_CN', ru: 'ru_RU', uk: 'uk_UA', tr: 'tr_TR', id: 'id_ID',
-  it: 'it_IT', nl: 'nl_NL', pl: 'pl_PL', vi: 'vi_VN'
-}
 
-function normalizeLanguage (value) {
-  const tag = String(value || '').trim().toLowerCase()
-  return /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/.test(tag) ? tag : 'en'
-}
-
-function ogLocale (language) {
-  const base = language.split('-')[0]
-  return OG_LOCALES[base] || OG_LOCALES.en
+function normalizeLanguage (value, fallback = 'en') {
+  return normalizeLanguageTag(value) || fallback
 }
 
 function absoluteUrl (value, fallback, baseUrl = BASE_URL) {
@@ -207,7 +197,11 @@ export function setPageMeta ({
   const pageTitle = stripHtml(title, 120) || SITE_NAME
   const pageDescription = stripHtml(description, DEFAULT_MAX_LENGTH) || DEFAULT_DESCRIPTION
   const canonical = absoluteUrl(url, '/', baseUrl)
-  const pageLanguage = normalizeLanguage(language)
+  // `null` or an empty tag means the content language is unknown. Keep the
+  // default English signal for interface pages, but never claim English for a
+  // post whose language could not be resolved.
+  const pageLanguage = language === null || language === '' ? '' : normalizeLanguage(language)
+  const pageLocale = pageLanguage ? ogLocale(pageLanguage) : ''
   const imageUrl = absoluteUrl(image, DEFAULT_IMAGE, baseUrl)
   // Only the generated brand card has a known 1200×630 geometry. A post cover
   // can be any size, so omit the dimensions rather than advertise the wrong
@@ -226,7 +220,8 @@ export function setPageMeta ({
     clearHreflang()
   } else {
     setCanonical(canonical)
-    setHreflang(pageLanguage, canonical)
+    if (pageLanguage) setHreflang(pageLanguage, canonical)
+    else clearHreflang()
   }
 
   setPropertyMeta('og:site_name', siteName || SITE_NAME)
@@ -239,7 +234,8 @@ export function setPageMeta ({
   if (imageHeightValue) setPropertyMeta('og:image:height', String(imageHeightValue))
   else removePropertyMeta('og:image:height')
   setPropertyMeta('og:image:alt', imageAltText)
-  setPropertyMeta('og:locale', ogLocale(pageLanguage))
+  if (pageLocale) setPropertyMeta('og:locale', pageLocale)
+  else removePropertyMeta('og:locale')
   setPropertyMeta('og:url', canonical)
 
   setNamedMeta('twitter:card', 'summary_large_image')

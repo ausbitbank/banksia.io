@@ -61,7 +61,13 @@
       Show {{ hiddenReplies || comment.children }} {{ (hiddenReplies || comment.children) === 1 ? 'reply' : 'replies' }} in this thread
     </button>
 
-    <render v-if="!collapsed && !moderationCollapsed" :input="comment.body" class="postbody comment__body" />
+    <render
+      v-if="!collapsed && !moderationCollapsed"
+      :input="comment.body"
+      class="postbody comment__body"
+      :lang="contentLanguage || null"
+      :dir="contentDirection"
+    />
 
     <post-footer v-if="!collapsed && !moderationCollapsed" :post="comment" compact class="comment__footer" @posted="$emit('posted')" />
   </article>
@@ -74,6 +80,7 @@ import moment from 'src/utils/time'
 import { formatReputation } from 'src/services/comments'
 import { CONTENT_LAYER } from 'src/services/moderationContent'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 import moderation from 'src/mixins/moderation'
 
 export default {
@@ -93,6 +100,12 @@ export default {
     hiddenReplies: { type: Number, default: 0 }
   },
   computed: {
+    contentLanguage () {
+      return resolveContentLanguage(this.comment)
+    },
+    contentDirection () {
+      return this.contentLanguage ? languageDirection(this.contentLanguage) : 'auto'
+    },
     moderation () {
       return this.moderationDecision({
         author: this.comment.author,
