@@ -26,6 +26,15 @@
           <stat-card label="DAO value" :value="daoValueLabel" icon="account_balance" :hint="'HIVE + HBD + HP across the three accounts'" />
           <stat-card label="Stabilizer HBD" :value="stabilizerHbdLabel" unit="HBD" icon="attach_money" :hint="'Available for stabilizer orders'" />
           <stat-card label="Open orders" :value="openOrderRows.length" icon="list_alt" :status-label="openOrderRows.length ? 'Active' : 'None'" :status-color="openOrderRows.length ? 'orange' : 'green'" hint="HIVE / HBD limit orders" />
+          <stat-card
+            label="DAO proposal"
+            :value="currentProposalLabel"
+            icon="how_to_vote"
+            :status-label="currentProposalStatus.label"
+            :status-color="currentProposalStatus.color"
+            :hint="currentProposalHint"
+            :links="currentProposalLinks"
+          />
           <stat-card label="HIVE median price" :value="medianLabel" icon="price_change" :hint="'Used to value HBD and HP'" />
         </div>
 
@@ -53,7 +62,42 @@
             <template #cell-hp="{ value }">{{ value }} HP</template>
             <template #cell-value="{ value }">{{ value }}</template>
             <template #footer>
-              <span>Estimated value based on HIVE {{ medianLabel }} and HBD at $1.</span>
+              <span>Estimated value based on HIVE {{ medianLabel }} (liquid HIVE + HP) and HBD at $1.</span>
+            </template>
+          </data-table>
+        </section>
+
+        <section class="stabilizer-section" aria-labelledby="stabilizer-proposal-title">
+          <div class="stabilizer-section__head">
+            <div>
+              <div class="home-eyebrow">DAO</div>
+              <h2 id="stabilizer-proposal-title" class="stabilizer-section__title">Funding proposal</h2>
+            </div>
+            <router-link to="/proposals" class="stabilizer-link">All proposals</router-link>
+          </div>
+          <data-table
+            :columns="proposalColumns"
+            :rows="proposalRows"
+            row-key="id"
+            caption="HBD stabilizer DAO funding proposal status"
+            :loading="loading"
+            empty-icon="how_to_vote"
+            empty-message="No HBD stabilizer proposal is currently on-chain."
+          >
+            <template #cell-proposal="{ row }">
+              <router-link :to="'/proposals/' + row.id" class="stabilizer-account-link">{{ row.subject }}</router-link>
+              <span class="stabilizer-proposal__id">#{{ row.id }}</span>
+            </template>
+            <template #cell-status="{ row }">
+              <q-badge :color="row.statusColor" text-color="black">{{ row.status }}</q-badge>
+            </template>
+            <template #cell-daily="{ value }">{{ value }} HBD</template>
+            <template #cell-support="{ row }">
+              <span>{{ row.votesHpLabel }}</span>
+              <span v-if="row.supportLabel" class="stabilizer-proposal__support">{{ row.supportLabel }}</span>
+            </template>
+            <template #footer>
+              <span>Funded when support reaches the return proposal<span v-if="returnProposalHpLabel"> ({{ returnProposalHpLabel }} HP)</span>.</span>
             </template>
           </data-table>
         </section>
@@ -128,6 +172,19 @@ import { fetchAccounts, fetchMedianHistoryPrice, fetchOpenOrders } from 'src/ser
 import { normalizeOpenOrders, formatAmount, formatPrice } from 'src/services/market'
 import { medianPrice, parseAsset } from 'src/services/network'
 import { vestToHive as vestToHiveValue } from 'src/services/wallet'
+import {
+  dailyPayHbd,
+  daysRemaining,
+  daysUntilStart,
+  formatHbd,
+  formatHp,
+  formatNumber,
+  listProposals,
+  proposalPhase,
+  proposalStatus,
+  voteValueHp
+} from 'src/services/proposals'
+import { estimatedUsdValue, stabilizerProposals } from 'src/services/stabilizer'
 import { operations as op, makeBitMaskFilter } from 'src/services/hiveOperations'
 const stabilizerBitmask = makeBitMaskFilter([
   op.transfer,
@@ -153,6 +210,7 @@ export default {
     return {
       accounts: [],
       openOrders: [],
+      proposals: [],
       medianHistory: null,
       loading: true,
       loadError: '',
@@ -181,13 +239,14 @@ export default {
         const hive = parseAsset(account.balance)
         const hbd = parseAsset(account.hbd_balance)
         const hp = vestToHiveValue(parseAsset(account.vesting_shares), this.globalProps)
-        const value = hive * this.medianHiveUsd + hbd
+        const valueUsd = estimatedUsdValue({ hive, hbd, hp, hiveUsd: this.medianHiveUsd })
         return {
           account: name,
           hive: hive.toFixed(3),
           hbd: hbd.toFixed(3),
           hp: hp.toFixed(3),
-          value: '$' + value.toFixed(2)
+          valueUsd,
+          value: '$' + valueUsd.toFixed(2)
         }
       }).filter(Boolean)
     },
@@ -212,8 +271,77 @@ export default {
         { key: 'expiry', label: 'Expires', align: 'right' }
       ]
     },
+    returnProposalVotes () {
+      const proposal = this.proposals.find(item => Number(item?.id) === 0)
+      return proposal ? Number(proposal.total_votes) || 0 : 0
+    },
+    returnProposalHp () {
+      return voteValueHp({ total_votes: this.returnProposalVotes }, this.globalProps)
+    },
+    returnProposalHpLabel () {
+      return this.returnProposalHp > 0 ? formatHp(this.returnProposalHp) : ''
+    },
+    stabilizerProposalList () {
+      return stabilizerProposals(this.proposals)
+    },
+    currentStabilizerProposal () {
+      return this.stabilizerProposalList[0] || null
+    },
+    currentProposalStatus () {
+      const proposal = this.currentStabilizerProposal
+      return proposal ? proposalStatus(proposal, this.returnProposalVotes) : { label: 'None', color: 'grey' }
+    },
+    currentProposalLabel () {
+      return this.currentStabilizerProposal ? '#' + this.currentStabilizerProposal.id : '—'
+    },
+    currentProposalHint () {
+      const proposal = this.currentStabilizerProposal
+      if (!proposal) return 'No HBD stabilizer proposal found on-chain'
+      const daily = formatHbd(dailyPayHbd(proposal))
+      const phase = proposalPhase(proposal)
+      if (phase === 'expired') return daily + ' HBD/day · term ended'
+      if (phase === 'upcoming') return daily + ' HBD/day · starts in ' + Math.ceil(daysUntilStart(proposal)) + ' days'
+      return daily + ' HBD/day · ' + daysRemaining(proposal) + ' days remaining'
+    },
+    currentProposalLinks () {
+      const proposal = this.currentStabilizerProposal
+      return proposal ? [{ label: 'View proposal', to: '/proposals/' + proposal.id }] : []
+    },
+    proposalColumns () {
+      return [
+        { key: 'proposal', label: 'Proposal' },
+        { key: 'status', label: 'Status' },
+        { key: 'daily', label: 'Daily pay', align: 'right' },
+        { key: 'support', label: 'Support', align: 'right' },
+        { key: 'remaining', label: 'Remaining', align: 'right' }
+      ]
+    },
+    proposalRows () {
+      const returnHp = this.returnProposalHp
+      return this.stabilizerProposalList.map(proposal => {
+        const status = proposalStatus(proposal, this.returnProposalVotes)
+        const votesHp = voteValueHp(proposal, this.globalProps)
+        const phase = proposalPhase(proposal)
+        const supportPercent = returnHp > 0 ? (votesHp / returnHp) * 100 : null
+        const remaining = phase === 'expired'
+          ? 'Expired'
+          : phase === 'upcoming'
+            ? 'Starts in ' + Math.ceil(daysUntilStart(proposal)) + ' days'
+            : daysRemaining(proposal) + ' days'
+        return {
+          id: Number(proposal.id),
+          subject: String(proposal.subject || '').trim() || 'Proposal #' + proposal.id,
+          status: status.label,
+          statusColor: status.color,
+          daily: formatHbd(dailyPayHbd(proposal)),
+          votesHpLabel: votesHp > 0 ? formatHp(votesHp) + ' HP' : '—',
+          supportLabel: supportPercent === null ? '' : formatNumber(supportPercent, 1) + '% of return',
+          remaining
+        }
+      })
+    },
     daoValueLabel () {
-      const total = this.accountRows.reduce((sum, row) => sum + parseFloat(row.value.replace('$', '')), 0)
+      const total = this.accountRows.reduce((sum, row) => sum + row.valueUsd, 0)
       return '$' + total.toFixed(2)
     },
     stabilizerHbdLabel () {
@@ -227,7 +355,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'HBD Stabilizer monitor — Hive DAO conversions',
-      description: 'Track the HBD Stabilizer: DAO and stabilizer balances, open market orders and conversion transactions on the Hive blockchain.',
+      description: 'Track the HBD Stabilizer: DAO and stabilizer balances, the current @hbdstabilizer funding proposal, open market orders and conversion transactions on the Hive blockchain.',
       url: '/hbdstabilizer'
     })
     if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
@@ -253,12 +381,14 @@ export default {
         fetchAccounts(ACCOUNTS, { force }),
         fetchOpenOrders('hbdstabilizer', { force }),
         fetchMedianHistoryPrice({ force }),
-        this.$hiveStore.getGlobalProps({ force })
+        this.$hiveStore.getGlobalProps({ force }),
+        listProposals({ status: 'all', force })
       ])
 
       if (results[0].status === 'fulfilled') this.accounts = results[0].value
       if (results[1].status === 'fulfilled') this.openOrders = results[1].value || []
       if (results[2].status === 'fulfilled') this.medianHistory = results[2].value
+      if (results[4].status === 'fulfilled') this.proposals = results[4].value || []
 
       const failed = results.some(result => result.status === 'rejected')
       if (failed) this.loadError = 'Some stabilizer data could not be loaded. Showing the latest available values.'
@@ -366,6 +496,18 @@ export default {
 .stabilizer-link:hover,
 .stabilizer-account-link:hover {
   text-decoration: underline;
+}
+
+.stabilizer-proposal__id {
+  margin-left: 0.35rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.stabilizer-proposal__support {
+  display: block;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
 }
 
 .stabilizer-buy {
