@@ -63,7 +63,7 @@ const broadcastAsync = async (username, operations, role = 'posting', password) 
       const receiver = await hive.api.getAccountsAsync([operation[1].to])
       if (!receiver?.length) throw new Error('Failed to load memo key of receiver')
       const receiverMemoKey = receiver[0].memo_key
-      const senderMemoKey = getMemo(username, password)
+      const senderMemoKey = await getMemo(username, password)
       if (!senderMemoKey) throw new Error('Failed to load own memo key')
       operation[1].memo = await encodeMemo(senderMemoKey, receiverMemoKey, operation[1].memo)
     } catch (error) {
@@ -77,7 +77,7 @@ const broadcastAsync = async (username, operations, role = 'posting', password) 
     wif = getPosting(username)
   } else if (normalizedRole === 'active') {
     if (password) {
-      wif = getActive(username, password)
+      wif = await getActive(username, password)
     }
   }
 

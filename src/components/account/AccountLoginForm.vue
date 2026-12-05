@@ -84,8 +84,8 @@
 </template>
 
 <script>
-// SmartLock pulls in sjcl and the signing stack. Keep it out of the login form
-// until the reader actually imports a key.
+// SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
+// Keep it out of the login form until the reader actually imports a key.
 let smartlockPromise = null
 function loadSmartlock () {
   return (smartlockPromise ||= import('components/smartlock/index.js').then(module => module.default))

@@ -807,8 +807,9 @@ import { hiveAvatarUrl } from 'src/utils/avatar'
 import { accountRouteTarget } from 'src/utils/accountRoute'
 import { isValidAccountName } from 'src/services/hiveNames'
 
-// SmartLock pulls in sjcl and the signing stack. Keep it out of the initial
-// shell; the account menu is the first surface that needs it.
+// SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
+// Keep it out of the initial shell; the account menu is the first surface that
+// needs it.
 let smartlockPromise = null
 function loadSmartlock () {
   return (smartlockPromise ||= import('components/smartlock/index.js').then(module => module.default))

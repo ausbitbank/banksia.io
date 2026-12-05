@@ -494,11 +494,15 @@ does not add a fourth signer or an owner-key custody path.
 
 ## SmartLock key model
 
-- Imported posting/active/memo keys are encrypted in the browser with SJCL
-  (AES-CCM, PBKDF2 key derivation, 310,000 iterations for new imports) and
+- Imported posting/active/memo keys are encrypted in the browser with
+  WebCrypto PBKDF2-SHA256 (600,000 iterations, 16-byte salt) and AES-256-GCM,
+  with additional authenticated data bound to the stored permission slot, and
   stored as base58 ciphertext in `localStorage` under
-  `ausbitdev_peaklock_v2`. Existing ciphertext records keep their original KDF
-  parameters and still decrypt.
+  `ausbitdev_peaklock_v2`. Records written by older builds use SJCL AES-CCM
+  with their original KDF parameters; they still decrypt and are upgraded to
+  the WebCrypto envelope after the next successful unlock. The upgrade is
+  per-role: unlocking upgrades the posting key, then active/memo are upgraded
+  the first time they are used.
 - New imports require a password of at least 8 characters. Existing accounts
   with shorter passwords can still be unlocked; the unlock path accepts any
   non-empty password.

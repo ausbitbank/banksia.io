@@ -1,4 +1,4 @@
-import { encryptKey, decryptKey } from './utils'
+import { encryptKey, decryptKey, isLegacyRecord } from './utils'
 import { summariseSmartlockAccounts } from '../../services/smartlockAudit'
 
 export const LOCKER_LOCALSTORAGE_KEY = 'ausbitdev_peaklock_v2'
@@ -75,13 +75,36 @@ export function purgeLegacyUnlockedKeyCache () {
   }
 }
 
-function getAccountKey (username, role = 'posting', password) {
+async function getAccountKey (username, role = 'posting', password) {
   const storedUser = getUser(username)
-  if (!storedUser || !storedUser[role]) {
+  const record = storedUser && storedUser[role]
+  if (!record) {
     return undefined
   }
 
-  return decryptKey(storedUser[role], password)
+  const legacy = isLegacyRecord(record)
+  const key = await decryptKey(record, password, { role })
+
+  if (legacy && key) {
+    // Upgrade one role at a time. A legacy posting key is upgraded during
+    // unlock; active and memo are upgraded the first time they are used. A
+    // failed storage write must never turn a successful unlock into an error.
+    try {
+      const upgraded = await encryptKey(key, password, { role })
+      const locker = getLocker()
+      const current = locker[username]
+      if (current && current[role] === record) {
+        current[role] = upgraded
+        if (!writeLocker(locker)) {
+          console.warn('Could not save the upgraded SmartLock key envelope')
+        }
+      }
+    } catch (error) {
+      console.warn('Could not upgrade the SmartLock key envelope', error)
+    }
+  }
+
+  return key
 }
 
 export function allUsers () {
@@ -144,17 +167,20 @@ export function hasUnlocked (timeoutMs = DEFAULT_SESSION_TIMEOUT_MS) {
   return Object.keys(unlocked).some(username => isUnlocked(username, timeoutMs))
 }
 
-export function getMemo (username, password) {
+export async function getMemo (username, password) {
   return getAccountKey(username, 'memo', password)
 }
 
-export function getActive (username, password) {
+export async function getActive (username, password) {
   return getAccountKey(username, 'active', password)
 }
 
-export function unlock (username, password, _keepUnlocked = false) {
+export async function unlock (username, password, _keepUnlocked = false) {
   // decrypt key
-  const postingKey = getAccountKey(username, 'posting', password)
+  const postingKey = await getAccountKey(username, 'posting', password)
+  if (!postingKey) {
+    throw new Error('No SmartLock posting key is stored for this account.')
+  }
 
   // keep it in memory only; never persist unlocked keys
   unlocked[username] = postingKey
@@ -170,19 +196,20 @@ export function lock (username) {
   return true
 }
 
-export function save (username, password, keys) {
-  // prepare user
-  const storedUser = {}
+export async function save (username, password, keys = {}) {
+  // Encrypt each role with its own salt and role-bound AAD.
+  const roles = [
+    ['posting', keys.posting],
+    ['active', keys.active],
+    ['memo', keys.memo]
+  ].filter(([, value]) => Boolean(value))
 
-  if (keys.posting) {
-    storedUser.posting = encryptKey(keys.posting, password)
-  }
-  if (keys.active) {
-    storedUser.active = encryptKey(keys.active, password)
-  }
-  if (keys.memo) {
-    storedUser.memo = encryptKey(keys.memo, password)
-  }
+  const storedUser = {}
+  const encrypted = await Promise.all(roles.map(async ([role, value]) => [
+    role,
+    await encryptKey(value, password, { role })
+  ]))
+  for (const [role, value] of encrypted) storedUser[role] = value
 
   // store keys
   const locker = getLocker()

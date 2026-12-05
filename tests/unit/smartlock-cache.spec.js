@@ -1,5 +1,8 @@
+import base58 from 'bs58'
+import sjcl from 'sjcl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { purgeLegacyUnlockedKeyCache, allUsers, remove } from '../../src/components/smartlock/store'
+import { purgeLegacyUnlockedKeyCache, allUsers, lock, remove, unlock } from '../../src/components/smartlock/store'
+import { decryptKey, isLegacyRecord } from '../../src/components/smartlock/utils'
 
 const LEGACY_DIRECT_KEY = 'ausbitdev_peaklock_cache_v2_alice'
 const LEGACY_LSCACHE_KEY = 'lscache-ausbitdev_peaklock_cache_v2_bob'
@@ -90,5 +93,32 @@ describe('smartlock storage failures', () => {
     expect(allUsers()).toEqual([])
     expect(remove('alice')).toBe(false)
     expect(warn).toHaveBeenCalled()
+  })
+})
+
+describe('smartlock envelope migration', { tags: ['slow'] }, () => {
+  afterEach(() => {
+    lock('alice')
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('upgrades a legacy posting record after a successful unlock', async () => {
+    const key = '5Kdummykeydummykeydummykeydummykeydummy'
+    const password = 'correct horse battery staple'
+    const legacy = base58.encode(new TextEncoder().encode(
+      sjcl.encrypt(password, key, { iter: 1000 })
+    ))
+    const storage = createStorage({
+      [LOCKER_KEY]: JSON.stringify({ alice: { posting: legacy } })
+    })
+    vi.stubGlobal('localStorage', storage)
+
+    await unlock('alice', password)
+
+    const stored = JSON.parse(storage.entries.get(LOCKER_KEY))
+    expect(stored.alice.posting).not.toBe(legacy)
+    expect(isLegacyRecord(stored.alice.posting)).toBe(false)
+    await expect(decryptKey(stored.alice.posting, password, { role: 'posting' })).resolves.toBe(key)
   })
 })
