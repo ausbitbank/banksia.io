@@ -151,8 +151,7 @@ export async function mockCommunityDirectory (page) {
   })
 
   for (const host of HIVE_API_HOSTS) {
-    const pattern = new RegExp('^' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(/.*)?$')
-    await page.route(pattern, async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       let payload = {}
       try {
@@ -245,8 +244,7 @@ export async function mockRankedPosts (page, { count = 36, post = {} } = {}) {
   const posts = Array.from({ length: count }, (_, index) => rankedPost(index, post))
 
   for (const host of HIVE_API_HOSTS) {
-    const pattern = new RegExp('^' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(/.*)?$')
-    await page.route(pattern, async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       let payload = {}
       try {

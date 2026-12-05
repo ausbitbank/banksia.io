@@ -220,8 +220,7 @@ export async function mockHiveAccountReads (page, {
   }
 
   for (const host of HIVE_API_HOSTS) {
-    const pattern = new RegExp('^' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(/.*)?$')
-    await page.route(pattern, async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
       try { payload = route.request().postDataJSON() || {} } catch {}
       const method = payload.method || ''
