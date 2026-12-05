@@ -539,7 +539,7 @@ principles that constrain it. Delivered work and its verification records live i
   needing review first and exports the payment ledger as CSV. It adds no signing,
   key, bundle or billing authority. See
   [`docs/workstreams/W199-relay-operator-console.md`](workstreams/W199-relay-operator-console.md).
-  The next free implementation workstream number is **W200**. **W90** remains
+  The next free implementation workstream number is **W201**. **W90** remains
   the separate self-hosted relay implementation; its client-side companion is
   documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

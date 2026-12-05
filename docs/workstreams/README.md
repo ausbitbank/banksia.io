@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free implementation workstream number is **W200**; **W195** is the
+The next free implementation workstream number is **W201**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -263,3 +263,4 @@ service.
 | [W197-vault-tier-isolation](W197-vault-tier-isolation.md) | Per-tier creator keys, tier-bound bulletin keyrings and fail-closed reader selection |
 | [W198-vault-relay-tier-bundle](W198-vault-relay-tier-bundle.md) | Named-tier relay bundles, `tierKeyrings` and tier-aware delegated issuance |
 | [W199-relay-operator-console](W199-relay-operator-console.md) | Read-only relay health, tenant, bundle and payment console for operators |
+| [W200-vault-waiting-vs-renewal](W200-vault-waiting-vs-renewal.md) | Separate locked-out members from valid grants renewing soon on the Vault dashboard |
