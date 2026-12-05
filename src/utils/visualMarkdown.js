@@ -16,6 +16,7 @@ import { Node } from '@tiptap/core'
 
 export const RAW_BLOCK_ATTR = 'data-banksia-raw-html'
 export const RAW_INLINE_ATTR = 'data-banksia-raw-inline'
+const SPACER_MARKER = '<!--banksia:nbsp-->'
 
 const SENTINEL_PREFIX = '\uE000'
 const SENTINEL_SUFFIX = '\uE001'
@@ -145,7 +146,12 @@ export const RawHtml = Node.create({
 
   parseMarkdown (token) {
     if (!token || !token.block) return null
-    return { type: 'rawHtml', attrs: { html: token.text || token.raw || '' } }
+    // Marked appends the blank lines that follow a block HTML token to its
+    // `text`/`raw`. Storing those newlines makes every serialize/parse cycle
+    // grow the document, so keep only the markup itself.
+    const html = String(token.text || token.raw || '').replace(/\s+$/, '')
+    if (html === SPACER_MARKER) return { type: 'spacer' }
+    return html ? { type: 'rawHtml', attrs: { html } } : null
   },
 
   renderMarkdown (node) {
@@ -188,6 +194,41 @@ export const RawHtmlInline = Node.create({
   }
 })
 
+/**
+ * A deliberate `&nbsp;` spacer line. Tiptap otherwise parses it as an empty
+ * paragraph and either drops it or rewrites it as extra blank lines. Keeping it
+ * as an atomic node preserves the author's Hive Markdown spacing exactly.
+ */
+export const Spacer = Node.create({
+  name: 'spacer',
+  group: 'block',
+  atom: true,
+  selectable: true,
+
+  parseHTML () {
+    return [{ tag: 'p[data-banksia-spacer]' }]
+  },
+
+  renderHTML () {
+    return ['p', { 'data-banksia-spacer': 'true' }, '\u00A0']
+  },
+
+  addNodeView () {
+    return () => {
+      const dom = document.createElement('div')
+      dom.className = 'banksia-visual-spacer'
+      dom.contentEditable = 'false'
+      dom.setAttribute('data-banksia-spacer', 'true')
+      dom.setAttribute('aria-hidden', 'true')
+      return { dom }
+    }
+  },
+
+  renderMarkdown () {
+    return '&nbsp;'
+  }
+})
+
 /** Collect inline HTML token raws in document order. */
 function collectInlineHtml (tokens, out = []) {
   for (const token of Array.isArray(tokens) ? tokens : []) {
@@ -210,8 +251,23 @@ function collectInlineHtml (tokens, out = []) {
  * Replace inline raw HTML with private-use sentinels before Tiptap parses the
  * Markdown. The caller restores the sentinels into `rawHtmlInline` nodes.
  */
+function protectNbspLines (markdown) {
+  let fence = ''
+  return String(markdown || '').split('\n').map(line => {
+    const trimmed = line.trim()
+    const fenceMatch = trimmed.match(/^(`{3,}|~{3,})/)
+    if (fenceMatch) {
+      if (!fence) fence = fenceMatch[1][0]
+      else if (fence === fenceMatch[1][0]) fence = ''
+      return line
+    }
+    if (!fence && /^&nbsp;\s*$/.test(line)) return SPACER_MARKER
+    return line
+  }).join('\n')
+}
+
 export function prepareMarkdownForVisual (markdown, lexer) {
-  const source = String(markdown || '')
+  const source = protectNbspLines(markdown)
   if (!source) return { markdown: '', raws: [] }
   if (typeof lexer !== 'function') return { markdown: source, raws: [] }
 
