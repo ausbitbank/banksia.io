@@ -402,6 +402,13 @@ principles that constrain it. Delivered work and its verification records live i
   were refreshed for the added metadata code; initial JS and LCP budgets are
   unchanged. See
   [`docs/workstreams/W193-ux-seo-perf-reliability-sweep.md`](workstreams/W193-ux-seo-perf-reliability-sweep.md).
+- W194 closes the follow-on engineering items: deterministic E2E account,
+  wallet and proposal fixtures; ~28 KB gzip less compose startup for
+  members-only tooling; chain-verified block/transaction/proposal metadata;
+  a permanent legacy-host 301; content-language hreflang; an axe theme matrix
+  with Solarpunk/Honeycomb contrast repairs; automatic blog-portfolio inclusion
+  for the composer flag; and a repeatable SEO checker/runbook. See
+  [`docs/workstreams/W194-technical-hardening-and-polish.md`](workstreams/W194-technical-hardening-and-polish.md).
 - W169 improves shop and membership recovery without changing payment
   semantics: bulk removal of unavailable cart lines, clearer fee/active-key copy,
   retry/cart/catalogue/orders paths in empty and total-failure states, order
@@ -506,7 +513,7 @@ principles that constrain it. Delivered work and its verification records live i
   voice sounded worse. Supertonic cache entries and preferences are purged on
   boot. See
   [`docs/workstreams/W192-pocket-multilingual.md`](workstreams/W192-pocket-multilingual.md).
-- The next free workstream number is **W193**. **W90** remains the separate
+- The next free workstream number is **W195**. **W90** remains the separate
   self-hosted relay implementation; its client-side companion is documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.

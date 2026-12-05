@@ -89,6 +89,16 @@ export function escapeRegExp (value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/**
+ * Playwright URL-predicate matcher for one Hive origin. Comparing URL.origin
+ * avoids building a regular expression from a host string (CodeQL treats an
+ * unescaped host as a risky regex) and does not rely on glob translation.
+ */
+export function hiveRouteMatcher (host) {
+  const origin = String(host).replace(/\/+$/, '')
+  return url => url.origin === origin
+}
+
 export const HIVE_API_HOSTS = [
   'https://api.hive.blog',
   'https://api.openhive.network',
@@ -141,8 +151,7 @@ export async function mockCommunityDirectory (page) {
   })
 
   for (const host of HIVE_API_HOSTS) {
-    const pattern = new RegExp('^' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(/.*)?$')
-    await page.route(pattern, async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       let payload = {}
       try {
@@ -235,8 +244,7 @@ export async function mockRankedPosts (page, { count = 36, post = {} } = {}) {
   const posts = Array.from({ length: count }, (_, index) => rankedPost(index, post))
 
   for (const host of HIVE_API_HOSTS) {
-    const pattern = new RegExp('^' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(/.*)?$')
-    await page.route(pattern, async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       let payload = {}
       try {

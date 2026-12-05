@@ -174,10 +174,10 @@ export const THEMES = [
       text: '#1f2b1a',
       muted: '#5b6b4f',
       border: '#c8c9b2',
-      primary: '#2f7d4f',
+      primary: '#2b7449',
       secondary: '#b45f06',
       accent: '#6f8f2f',
-      positive: '#2f7d4f',
+      positive: '#2b7449',
       negative: '#a63d2f',
       warning: '#9a5b00',
       info: '#2b6f7a'
@@ -186,7 +186,7 @@ export const THEMES = [
     shape: { radius: 'round', border: 'hairline', shadow: 'soft' },
     effects: { texture: 'leaves', motion: 'subtle', ambient: 'none' },
     overrides: {
-      '--c-link': '#2f7d4f',
+      '--c-link': '#2b7449',
       '--c-link-hover': '#1f5c38',
       '--c-focus': '#8a4b00'
     }

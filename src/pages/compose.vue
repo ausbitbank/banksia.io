@@ -3926,7 +3926,6 @@ import {
   vaultMetadataForEdit
 } from 'src/services/vaultCompose'
 import { insertVaultMarker, joinVaultBody, MAX_BODY_BYTES, removeVaultMarker, VAULT_MARKER } from 'src/services/vaultPayload'
-import { loadVaultParts, resolveBulletin, verifyBulletin } from 'src/services/vaultUnlock'
 import {
   currentVaultKid,
   getCreatorVault,
@@ -3934,13 +3933,47 @@ import {
   setCreatorVaultSession,
   unlockCreatorVault
 } from 'src/services/vaultSession'
-import { rotatePeriod, saveCreatorVault, vaultNeedsPeriodRotation } from 'src/services/vaultKeys'
-import { relayCertificateFromAccount } from 'src/services/vaultRelay'
-import { parseRelayAccountStatus } from 'src/services/vaultRelayProvider'
-import { readRelayState, relayNeedsBundle, syncRelayBundle, writeRelayState } from 'src/services/vaultRelaySync'
 import { readVaultSettings } from 'src/services/vaultSettings'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+
+// Vault unlocking, bulletins and relay syncing are only needed once a writer
+// actually unlocks or publishes a members-only draft. Keeping them out of the
+// initial route graph saves the whole unlock/bulletin/relay subgraph on every
+// ordinary compose visit.
+let vaultToolsPromise = null
+
+function loadVaultTools () {
+  if (!vaultToolsPromise) {
+    vaultToolsPromise = Promise.all([
+      import('src/services/vaultUnlock'),
+      import('src/services/vaultKeys'),
+      import('src/services/vaultRelay'),
+      import('src/services/vaultRelayProvider'),
+      import('src/services/vaultRelaySync')
+    ]).then(([unlock, keys, relay, provider, relaySync]) => ({
+      loadVaultParts: unlock.loadVaultParts,
+      resolveBulletin: unlock.resolveBulletin,
+      verifyBulletin: unlock.verifyBulletin,
+      rotatePeriod: keys.rotatePeriod,
+      saveCreatorVault: keys.saveCreatorVault,
+      vaultNeedsPeriodRotation: keys.vaultNeedsPeriodRotation,
+      relayCertificateFromAccount: relay.relayCertificateFromAccount,
+      parseRelayAccountStatus: provider.parseRelayAccountStatus,
+      readRelayState: relaySync.readRelayState,
+      relayNeedsBundle: relaySync.relayNeedsBundle,
+      syncRelayBundle: relaySync.syncRelayBundle,
+      writeRelayState: relaySync.writeRelayState
+    })).catch((error) => {
+      // Let a later action retry instead of caching a permanent failure.
+      vaultToolsPromise = null
+      const wrapped = new Error('Could not load the members-only vault tools. Check your connection and try again.')
+      wrapped.cause = error
+      throw wrapped
+    })
+  }
+  return vaultToolsPromise
+}
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
@@ -5038,8 +5071,13 @@ export default {
         this.vaultAccountFor = user
       }
     },
+    /** Load the on-demand vault unlock/bulletin/relay modules. */
+    vaultTools () {
+      return loadVaultTools()
+    },
     async ensureVaultUnlocked () {
       if (!this.loggedInUser) throw new Error('Log in with Keychain, SmartLock or HiveAuth first.')
+      const { rotatePeriod, saveCreatorVault, vaultNeedsPeriodRotation } = await this.vaultTools()
       const passphrase = String(this.vaultPassphrase || '')
       let unlockedNow = false
       let vault = isCreatorVaultUnlocked(this.loggedInUser)
@@ -5074,11 +5112,19 @@ export default {
      * who publishes again before opening the dashboard is not left with a stale
      * relay bundle.
      */
-    retryRelayRefreshIfNeeded (vault) {
+    async retryRelayRefreshIfNeeded (vault) {
       if (!vault || !this.loggedInUser) return
-      const state = readRelayState(this.loggedInUser)
+      let tools
+      try {
+        tools = await this.vaultTools()
+      } catch {
+        // Relay syncing is best-effort; the dashboard retries from the pending
+        // flag, so a failed lazy import must not block publishing.
+        return
+      }
+      const state = tools.readRelayState(this.loggedInUser)
       if (!state.pendingUpload) return
-      if (relayNeedsBundle({ state, vault })) this.queueRelayRefresh(vault)
+      if (tools.relayNeedsBundle({ state, vault })) this.queueRelayRefresh(vault)
     },
     /**
      * Keep the managed relay current after a lazy rotation without making the
@@ -5090,6 +5136,13 @@ export default {
       if (!account || !vault) return
       Promise.resolve().then(async () => {
         try {
+          const {
+            parseRelayAccountStatus,
+            readRelayState,
+            relayCertificateFromAccount,
+            syncRelayBundle,
+            writeRelayState
+          } = await this.vaultTools()
           if (!this.vaultAccount) await this.loadVaultAccount()
           let relay = relayCertificateFromAccount(this.vaultAccount)
           if (!relay) {
@@ -5165,6 +5218,7 @@ export default {
     /** Block publishing when the unlocked vault does not match the access bulletin. */
     async assertVaultMatchesBulletin (vault, settings) {
       if (!vault) return
+      const { resolveBulletin, verifyBulletin } = await this.vaultTools()
       let resolved
       try {
         resolved = await resolveBulletin({
@@ -5246,6 +5300,7 @@ export default {
 
       this.vaultEditPrefillState = 'loading'
       this.vaultEditPrefillCode = ''
+      const { loadVaultParts } = await this.vaultTools()
       const result = await decryptVaultForEditStatus({
         account: this.loggedInUser,
         permlink: editing.permlink,
@@ -7192,11 +7247,13 @@ export default {
           // unlocked vault. Unlock only when a passphrase was entered or the
           // premium body needs re-encrypting (prepareVaultPublish then throws).
           let vault = getCreatorVault(this.loggedInUser)
-          if ((vault && vaultNeedsPeriodRotation(vault)) ||
-            (!vault && String(this.vaultPassphrase || ''))) {
+          if (vault) {
+            const { vaultNeedsPeriodRotation } = await this.vaultTools()
+            if (vaultNeedsPeriodRotation(vault)) vault = await this.ensureVaultUnlocked()
+          } else if (String(this.vaultPassphrase || '')) {
             vault = await this.ensureVaultUnlocked()
           }
-          if (vault) this.retryRelayRefreshIfNeeded(vault)
+          if (vault) await this.retryRelayRefreshIfNeeded(vault)
           const decision = await vaultMetadataForEdit({
             draft: this.draft,
             previousMetadata: editing ? editing.previousMetadata : null,

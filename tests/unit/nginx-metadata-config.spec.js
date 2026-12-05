@@ -46,6 +46,14 @@ function blogServer (vhost) {
   return vhost.slice(vhost.indexOf('server_name *.banksia.io;'))
 }
 
+/** Slice one regex location block out of the vhost for focused assertions. */
+function locationBlock (vhost, marker) {
+  const start = vhost.indexOf(marker)
+  if (start < 0) return ''
+  const end = vhost.indexOf('\n    }', start)
+  return vhost.slice(start, end)
+}
+
 /**
  * Return every required marker that the supplied config text is missing.
  * Taking the content as an argument (instead of reading the files internally)
@@ -95,6 +103,12 @@ describe('nginx metadata config', () => {
     expect(missingConfig(CONFIG)).toEqual([])
   })
 
+  it('permanently redirects the legacy host to the apex', () => {
+    const redirects = CONFIG.vhost.match(/if \(\$host = hive\.ausbit\.dev\) \{\s*return 301 https:\/\/banksia\.io\$request_uri;/g) || []
+    // One in the TLS vhost and one in the port-80 redirect block.
+    expect(redirects).toHaveLength(2)
+  })
+
   it('uses the normalized $uri trailing-slash rule, not $request_uri', () => {
     expect(CONFIG.vhost).toContain(TRAILING_SLASH_RULE)
     expect(CONFIG.vhost).not.toContain('if ($request_uri ~')
@@ -103,6 +117,31 @@ describe('nginx metadata config', () => {
   it('routes /p/, /@ and /shop/ to the metadata proxy before the static regex', () => {
     const blog = blogServer(CONFIG.vhost)
     for (const marker of BLOG_PREFIX_LOCATIONS) expect(blog).toContain(marker)
+  })
+
+  it('routes block, transaction and proposal URLs through the metadata proxy', () => {
+    const markers = [
+      'location ~ "^/b/[0-9]+$" {',
+      'location ~ "^/tx/[0-9a-fA-F]+$" {',
+      'location ~ "^/proposals/[0-9]+$" {'
+    ]
+    for (const marker of markers) {
+      const block = locationBlock(CONFIG.vhost, marker)
+      expect(block).toContain('include snippets/banksia-metadata-proxy.conf;')
+    }
+    // No synthetic 200 title may remain for these ids.
+    expect(CONFIG.vhost).not.toContain('set $page_title "Hive block')
+    expect(CONFIG.vhost).not.toContain('set $page_title "Hive transaction')
+    expect(CONFIG.vhost).not.toContain('set $page_title "Hive proposal')
+  })
+
+  it('noindexes the synthetic Hive-Engine token shell and keeps security headers', () => {
+    const block = locationBlock(CONFIG.vhost, 'location ~ "^/token/')
+    expect(block).toContain('add_header X-Robots-Tag "noindex, follow" always;')
+    expect(block).toContain('include snippets/banksia-security-headers.conf;')
+    expect(block.indexOf('include snippets/banksia-security-headers.conf;')).toBeLessThan(
+      block.indexOf('add_header X-Robots-Tag')
+    )
   })
 
   it('keeps the metadata cache directives and per-IP limit', () => {

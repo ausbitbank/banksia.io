@@ -52,7 +52,8 @@ describe('setPageMeta', () => {
       title: 'HIVE block explorer',
       description: 'Explore the Hive blockchain.',
       image: 'https://cdn.example/cover.png',
-      url: BASE_URL + '/browse'
+      url: BASE_URL + '/browse',
+      language: 'en'
     })
   })
 
@@ -86,6 +87,26 @@ describe('setPageMeta', () => {
     expect(metaContent('meta[property="og:image:width"]')).toBeUndefined()
     expect(metaContent('meta[property="og:image:height"]')).toBeUndefined()
     expect(metaContent('meta[property="og:image:alt"]')).toBe('A post with a cover')
+  })
+
+  it('emits hreflang for the content language and x-default', () => {
+    setPageMeta({ title: 'Page', url: '/@alice/a-post', language: 'es-MX' })
+
+    expect(linkHref('link[rel="alternate"][hreflang="es-mx"]')).toBe(BASE_URL + '/@alice/a-post')
+    expect(linkHref('link[rel="alternate"][hreflang="x-default"]')).toBe(BASE_URL + '/@alice/a-post')
+    expect(metaContent('meta[property="og:locale"]')).toBe('es_ES')
+
+    setPageMeta({ title: 'English page' })
+    expect(linkHref('link[rel="alternate"][hreflang="es-mx"]')).toBeUndefined()
+    expect(linkHref('link[rel="alternate"][hreflang="en"]')).toBe(BASE_URL + '/')
+  })
+
+  it('clears hreflang on a noindex page', () => {
+    setPageMeta({ title: 'Page' })
+    expect(linkHref('link[rel="alternate"][hreflang="x-default"]')).toBeTruthy()
+
+    setPageMeta({ title: 'Missing', noindex: true })
+    expect(linkHref('link[rel="alternate"][hreflang="x-default"]')).toBeUndefined()
   })
 
   it('sets article metadata only for article pages and clears it on navigation', () => {

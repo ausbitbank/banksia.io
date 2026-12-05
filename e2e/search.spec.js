@@ -1,13 +1,16 @@
 import { test, expect } from './fixtures'
 import { HIVE_API_HOSTS, runAxe, waitForApp } from './helpers'
 
-const HIVE_API_PATTERN = new RegExp(
-  '^(' + HIVE_API_HOSTS.map(host => host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?:/.*)?$'
-)
+const HIVE_API_ORIGINS = new Set(HIVE_API_HOSTS.map(host => new URL(host).origin))
+
+/** Playwright URL predicate; avoids a dynamic regex built from host strings. */
+function isHiveApiUrl (url) {
+  return HIVE_API_ORIGINS.has(url.origin)
+}
 
 /** Answer the search reads with empty result sets so the empty state is deterministic. */
 async function mockEmptyHiveSearch (page) {
-  await page.route(HIVE_API_PATTERN, async route => {
+  await page.route(isHiveApiUrl, async route => {
     const request = route.request()
     if (request.method() !== 'POST') return route.continue()
     let body

@@ -201,14 +201,18 @@
   white-space: nowrap;
 }
 
+/* The tint is only 14%, so semantic-colour text can fall below AA in the light
+   themes. Keep the semantic wash and border, but use the body ink for the label. */
 .dw-hbd__peg-badge.is-premium {
+  border: 1px solid color-mix(in srgb, var(--c-positive) 38%, transparent);
   background: color-mix(in srgb, var(--c-positive) 14%, transparent);
-  color: var(--c-positive);
+  color: var(--c-text);
 }
 
 .dw-hbd__peg-badge.is-discount {
+  border: 1px solid color-mix(in srgb, var(--c-warning) 38%, transparent);
   background: color-mix(in srgb, var(--c-warning) 14%, transparent);
-  color: var(--c-warning-soft);
+  color: var(--c-text);
 }
 
 .dw-hbd__peg-badge.is-par {
@@ -218,7 +222,7 @@
 
 .dw-hbd__peg-badge.is-muted {
   background: color-mix(in srgb, var(--c-text) 6%, transparent);
-  color: var(--c-text-faint);
+  color: var(--c-text-subtle);
 }
 
 .dw-hbd__stats {

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, loginAs, readQueue, runAxe, waitForApp } from './helpers'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -29,7 +29,7 @@ function accountRecord (name, overrides = {}) {
 async function mockTipChain (page) {
   await page.route('https://api.coingecko.com/**', route => route.abort())
   for (const host of HIVE_API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
       try { payload = route.request().postDataJSON() || {} } catch {}
       const json = (result) => route.fulfill({

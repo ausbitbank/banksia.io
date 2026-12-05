@@ -77,6 +77,44 @@ test('axe clean: home with reduced motion', async ({ page }) => {
   }
 })
 
+// Representative theme matrix. Each theme is seeded before boot so the
+// first-paint cache and the store agree, then the shared routes are checked at
+// desktop and mobile widths. One test per theme keeps the matrix parallel and
+// under the per-test timeout.
+const THEME_MATRIX = [
+  { id: 'hive-light', mode: 'light', bg: '#f5f7fa', text: '#132029', primary: '#0b63b6' },
+  { id: 'paper-ink', mode: 'light', bg: '#f4efe4', text: '#1c1a17', primary: '#9b1c1c' },
+  { id: 'solarpunk', mode: 'light', bg: '#f3f0e2', text: '#1f2b1a', primary: '#2b7449' },
+  { id: 'honeycomb', mode: 'dark', bg: '#171007', text: '#f6e7c8', primary: '#f2b544' }
+]
+const THEME_ROUTES = ['/', '/created', '/@ausbitbank']
+
+for (const theme of THEME_MATRIX) {
+  test('axe clean: theme ' + theme.id, async ({ page }) => {
+    test.setTimeout(180000)
+    await page.addInitScript(seeded => {
+      try {
+        localStorage.setItem('ausbit:appearance', JSON.stringify({ themeId: seeded.id }))
+        localStorage.setItem('ausbit:appearance:boot', JSON.stringify(seeded))
+      } catch {}
+    }, theme)
+
+    for (const route of THEME_ROUTES) {
+      for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport)
+        await page.goto(route, { waitUntil: 'domcontentloaded' })
+        await waitForApp(page)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme.id)
+        await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 25000 })
+        await expect(page.locator('h1'), route + ' has exactly one h1').toHaveCount(1)
+        await page.waitForTimeout(3500)
+        const violations = await runAxe(page)
+        expect(violations, theme.id + ' ' + route + ' at ' + viewport.width + 'px').toEqual([])
+      }
+    }
+  })
+}
+
 test('axe clean: settings popup', async ({ page }) => {
   test.setTimeout(120000)
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {

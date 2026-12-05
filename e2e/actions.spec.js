@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
+import { mockHiveAccountReads, mockProposalReads } from './hive-fixtures'
 
 // Keep the production service worker from answering mocked reads.
 test.use({ serviceWorkers: 'block' })
@@ -15,48 +16,30 @@ const QUEUE_META = [
 
 /** The live account may currently hold no liquid balance, which correctly
  * disables Send, and a public node can answer with an HTML error page. Return a
- * deterministic account instead of reading the live response. */
+ * deterministic account, profile and global properties instead of reading the
+ * live response. */
 async function mockLiquidBalances (page) {
-  for (const host of HIVE_API_HOSTS) {
-    await page.route(host + '/**', async route => {
-      let payload = {}
-      try { payload = route.request().postDataJSON() || {} } catch {}
-      if (payload.method !== 'condenser_api.get_accounts') return route.continue()
-      const requested = payload.params?.[0]
-      const names = (Array.isArray(requested) ? requested : [requested]).filter(Boolean)
-      const result = names.map(name => ({
-        name,
-        created: '2020-01-01T00:00:00',
-        reputation: 60,
-        post_count: 0,
-        balance: '10.000 HIVE',
-        hbd_balance: '10.000 HBD',
-        savings_balance: '0.000 HIVE',
-        savings_hbd_balance: '0.000 HBD',
-        reward_hive_balance: '0.000 HIVE',
-        reward_hbd_balance: '0.000 HBD',
-        reward_vesting_balance: '0.000000 VESTS',
-        vesting_shares: '0.000000 VESTS',
-        received_vesting_shares: '0.000000 VESTS',
-        delegated_vesting_shares: '0.000000 VESTS',
-        vesting_withdraw_rate: '0.000000 VESTS',
-        json_metadata: '{}',
-        posting_json_metadata: '{}'
-      }))
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'Access-Control-Allow-Origin': '*' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result })
-      })
-    })
-  }
+  await mockHiveAccountReads(page, {
+    account: {
+      balance: '10.000 HIVE',
+      hbd_balance: '10.000 HBD',
+      savings_balance: '0.000 HIVE',
+      savings_hbd_balance: '0.000 HBD',
+      reward_hive_balance: '0.000 HIVE',
+      reward_hbd_balance: '0.000 HBD',
+      reward_vesting_balance: '0.000000 VESTS',
+      vesting_shares: '0.000000 VESTS',
+      received_vesting_shares: '0.000000 VESTS',
+      delegated_vesting_shares: '0.000000 VESTS',
+      vesting_withdraw_rate: '0.000000 VESTS'
+    }
+  })
 }
 
 /** The recipient typeahead reads live account suggestions; keep it deterministic. */
 async function mockRecipientLookup (page) {
   for (const host of HIVE_API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
       try { payload = route.request().postDataJSON() || {} } catch {}
       if (payload.method !== 'condenser_api.lookup_accounts') return route.fallback()
@@ -1000,6 +983,8 @@ test.describe('action flows', () => {
   test('proposal support queues an active vote', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
+    await mockHiveAccountReads(page)
+    await mockProposalReads(page)
     await page.goto('/proposals/392')
     await waitForApp(page)
     const vote = page.getByRole('button', { name: /(Vote for|Remove your vote from) proposal 392/ })

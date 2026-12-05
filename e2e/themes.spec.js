@@ -1,19 +1,8 @@
 import { test, expect } from './fixtures'
 import { waitForApp } from './helpers'
+import { mockHiveAccountReads } from './hive-fixtures'
 
 test.use({ serviceWorkers: 'block' })
-
-const HIVE_HOSTS = [
-  'https://api.hive.blog',
-  'https://api.openhive.network',
-  'https://api.deathwing.me',
-  'https://rpc.mahdiyari.info',
-  'https://techcoderx.com',
-  'https://api.syncad.com',
-  'https://hive.atexoras.com:2096',
-  'https://hiveapi.actifit.io',
-  'https://api.c0ff33a.uk'
-]
 
 const SKIN = {
   schema: 'hive.ausbit.dev/theme@1',
@@ -82,25 +71,19 @@ test('a published profile skin is scoped and can be hidden', async ({ page }) =>
     await route.fulfill({ status: 200, contentType: 'image/png', body: png })
   })
 
-  for (const host of HIVE_HOSTS) {
-    await page.route(host + '/**', async route => {
-      const payload = route.request().postDataJSON?.() || {}
-      if (payload.method !== 'condenser_api.get_accounts') return route.continue()
-      const response = await route.fetch()
-      const json = await response.json()
-      if (Array.isArray(json.result)) {
-        for (const account of json.result) {
-          if (account?.name !== 'ausbitbank') continue
-          let metadata
-          try { metadata = JSON.parse(account.posting_json_metadata || '{}') } catch { metadata = {} }
-          metadata['banksia.io'] = { ...(metadata['banksia.io'] || {}), theme: SKIN }; delete metadata['hive.ausbit.dev']
-          metadata.profile = { ...(metadata.profile || {}), cover_image: 'https://images.hive.blog/DQmcover/cover.png' }
-          account.posting_json_metadata = JSON.stringify(metadata)
-        }
-      }
-      await route.fulfill({ response, json })
-    })
+  const metadata = {
+    version: 2,
+    profile: {
+      name: 'Ausbitbank',
+      about: 'A deterministic Hive account used by the Banksia E2E suite.',
+      profile_image: 'https://images.hive.blog/u/ausbitbank/avatar',
+      cover_image: 'https://images.hive.blog/DQmcover/cover.png'
+    },
+    'banksia.io': { theme: SKIN }
   }
+  await mockHiveAccountReads(page, {
+    account: { posting_json_metadata: JSON.stringify(metadata) }
+  })
 
   await page.goto('/@ausbitbank')
   await waitForApp(page)

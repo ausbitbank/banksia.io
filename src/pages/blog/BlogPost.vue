@@ -369,6 +369,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { useBlogStore } from 'src/stores/blog'
 import { useHiveStore } from 'src/stores/hive'
+import { postMetadata } from 'src/services/posts'
 import {
   blogPostExcerpt,
   blogPostHasBodyImage,
@@ -827,12 +828,14 @@ export default {
             }
           }
         : {}
+      const language = postMetadata(this.post).language
       setPageMeta({
         title: this.title + ' — ' + this.blogTitle,
         description,
         image: this.cover || this.blog.ogImage || this.authorAvatar,
         url: path,
         type: 'article',
+        language: typeof language === 'string' ? language : 'en',
         baseUrl: origin,
         siteName: this.blogTitle,
         noindex: !this.blog.claimed,
@@ -841,6 +844,7 @@ export default {
           '@type': 'Article',
           headline: this.title,
           description,
+          inLanguage: typeof language === 'string' ? language : 'en',
           ...paywallMarkup,
           image: [this.cover || this.blog.ogImage || this.authorAvatar],
           datePublished: this.post.created || undefined,

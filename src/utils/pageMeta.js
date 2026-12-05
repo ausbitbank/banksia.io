@@ -12,6 +12,21 @@ export const DEFAULT_DESCRIPTION = BRAND.description
 const JSON_LD_ID = 'page-json-ld'
 const DEFAULT_MAX_LENGTH = 200
 const DEFAULT_IMAGE_ALT = BRAND.name + ' — Hive block explorer'
+const OG_LOCALES = {
+  en: 'en_US', es: 'es_ES', fr: 'fr_FR', de: 'de_DE', pt: 'pt_BR', ja: 'ja_JP',
+  ko: 'ko_KR', zh: 'zh_CN', ru: 'ru_RU', uk: 'uk_UA', tr: 'tr_TR', id: 'id_ID',
+  it: 'it_IT', nl: 'nl_NL', pl: 'pl_PL', vi: 'vi_VN'
+}
+
+function normalizeLanguage (value) {
+  const tag = String(value || '').trim().toLowerCase()
+  return /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/.test(tag) ? tag : 'en'
+}
+
+function ogLocale (language) {
+  const base = language.split('-')[0]
+  return OG_LOCALES[base] || OG_LOCALES.en
+}
 
 function absoluteUrl (value, fallback, baseUrl = BASE_URL) {
   const base = baseUrl || BASE_URL
@@ -110,6 +125,36 @@ function setRobots (noindex) {
   if (!existing) document.head.appendChild(meta)
 }
 
+function upsertHreflang (language, href) {
+  return upsert('link[rel="alternate"][hreflang="' + language + '"]', () => {
+    const link = document.createElement('link')
+    link.setAttribute('rel', 'alternate')
+    link.setAttribute('hreflang', language)
+    return link
+  }, 'href', href)
+}
+
+// The page is a single URL; hreflang describes its content language rather
+// than inventing translated URLs that do not exist. Client navigation must
+// clear tags left by the previous route.
+function setHreflang (language, href) {
+  if (typeof document === 'undefined' || !document.head) return
+  for (const element of document.head.querySelectorAll('link[rel="alternate"][hreflang]')) {
+    if (element.getAttribute('hreflang') !== language && element.getAttribute('hreflang') !== 'x-default') {
+      element.remove()
+    }
+  }
+  upsertHreflang(language, href)
+  upsertHreflang('x-default', href)
+}
+
+function clearHreflang () {
+  if (typeof document === 'undefined' || !document.head) return
+  for (const element of document.head.querySelectorAll('link[rel="alternate"][hreflang]')) {
+    element.remove()
+  }
+}
+
 function removeCanonical () {
   if (typeof document === 'undefined' || !document.head) return
   const existing = document.head.querySelector('link[rel="canonical"]')
@@ -147,6 +192,7 @@ export function setPageMeta ({
   imageHeight,
   url,
   type = 'website',
+  language = 'en',
   jsonLd = null,
   noindex = false,
   publishedTime,
@@ -161,6 +207,7 @@ export function setPageMeta ({
   const pageTitle = stripHtml(title, 120) || SITE_NAME
   const pageDescription = stripHtml(description, DEFAULT_MAX_LENGTH) || DEFAULT_DESCRIPTION
   const canonical = absoluteUrl(url, '/', baseUrl)
+  const pageLanguage = normalizeLanguage(language)
   const imageUrl = absoluteUrl(image, DEFAULT_IMAGE, baseUrl)
   // Only the generated brand card has a known 1200×630 geometry. A post cover
   // can be any size, so omit the dimensions rather than advertise the wrong
@@ -174,8 +221,13 @@ export function setPageMeta ({
 
   setNamedMeta('description', pageDescription)
   setRobots(noindex)
-  if (noindex) removeCanonical()
-  else setCanonical(canonical)
+  if (noindex) {
+    removeCanonical()
+    clearHreflang()
+  } else {
+    setCanonical(canonical)
+    setHreflang(pageLanguage, canonical)
+  }
 
   setPropertyMeta('og:site_name', siteName || SITE_NAME)
   setPropertyMeta('og:type', type)
@@ -187,7 +239,7 @@ export function setPageMeta ({
   if (imageHeightValue) setPropertyMeta('og:image:height', String(imageHeightValue))
   else removePropertyMeta('og:image:height')
   setPropertyMeta('og:image:alt', imageAltText)
-  setPropertyMeta('og:locale', 'en_US')
+  setPropertyMeta('og:locale', ogLocale(pageLanguage))
   setPropertyMeta('og:url', canonical)
 
   setNamedMeta('twitter:card', 'summary_large_image')
@@ -203,7 +255,7 @@ export function setPageMeta ({
 
   setJsonLd(jsonLd)
 
-  return { title: pageTitle, description: pageDescription, image: imageUrl, url: canonical }
+  return { title: pageTitle, description: pageDescription, image: imageUrl, url: canonical, language: pageLanguage }
 }
 
 // Build a schema.org BreadcrumbList from ordered [{ name, url }] entries.

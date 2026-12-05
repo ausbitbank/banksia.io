@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { hiveRouteMatcher, loginAs, waitForApp } from './helpers'
 
 const API_HOSTS = [
   'https://api.hive.blog',
@@ -36,7 +36,7 @@ async function mockRankedPosts (page) {
   const calls = []
 
   for (const host of API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.fulfill({ status: 204, body: '' })
       const payload = request.postDataJSON?.() || {}
@@ -121,7 +121,7 @@ async function mockDiscussion (page) {
   const base = discussionPost()
 
   for (const host of API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.fulfill({ status: 204, body: '' })
       const payload = request.postDataJSON?.() || {}
@@ -206,7 +206,7 @@ test('notifications panel pages inside its own scroll area', async ({ page }) =>
   const limit = 20
 
   for (const host of API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.fulfill({ status: 204, body: '' })
       const payload = request.postDataJSON?.() || {}
@@ -272,7 +272,7 @@ test('connections loads the next page of accounts when scrolled', async ({ page 
   // Only the follow endpoints are mocked; accounts/profiles stay live so the
   // page can still render its header.
   for (const host of API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.continue()
       const payload = request.postDataJSON?.() || {}
