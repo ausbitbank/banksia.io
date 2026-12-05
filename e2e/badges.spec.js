@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { waitForApp } from './helpers'
+import { hiveRoutePattern, waitForApp } from './helpers'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -123,7 +123,7 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
   })
 
   for (const host of HIVE_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRoutePattern(host), async route => {
       const payload = route.request().postDataJSON?.() || {}
       if (payload.method === 'bridge.get_account_posts') {
         await route.fulfill({

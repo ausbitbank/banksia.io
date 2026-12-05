@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { hiveRoutePattern, loginAs, waitForApp } from './helpers'
 
 const API_HOSTS = [
   'https://api.hive.blog',
@@ -15,7 +15,7 @@ test('following cards render the already-following state on first paint', async 
 
   // Follow reads are mocked; profiles stay live so the cards can render.
   for (const host of API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRoutePattern(host), async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.continue()
       const payload = request.postDataJSON?.() || {}

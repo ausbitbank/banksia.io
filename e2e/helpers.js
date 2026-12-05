@@ -89,6 +89,15 @@ export function escapeRegExp (value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/**
+ * Playwright route pattern for one Hive origin. Building a RegExp from an
+ * escaped origin keeps dots literal and avoids the unescaped-glob warning
+ * CodeQL raises for `host + '/**'`.
+ */
+export function hiveRoutePattern (host) {
+  return new RegExp('^' + String(host).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/')
+}
+
 export const HIVE_API_HOSTS = [
   'https://api.hive.blog',
   'https://api.openhive.network',

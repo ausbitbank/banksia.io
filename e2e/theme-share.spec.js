@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { hiveRoutePattern, loginAs, waitForApp } from './helpers'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -78,7 +78,7 @@ function account (name, metadata = {}) {
 
 async function mockChain (page) {
   for (const host of HIVE_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRoutePattern(host), async route => {
       const payload = route.request().postDataJSON?.() || {}
       if (payload.method === 'condenser_api.get_following') {
         await route.fulfill({

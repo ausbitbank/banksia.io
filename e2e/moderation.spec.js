@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { hiveRoutePattern, loginAs, readQueue, runAxe, waitForApp } from './helpers'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -108,7 +108,7 @@ async function mockChain (page, {
   }))
 
   for (const host of HIVE_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRoutePattern(host), async route => {
       const payload = route.request().postDataJSON?.() || {}
       const params = payload.params || {}
 

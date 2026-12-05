@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, hiveRoutePattern, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
 import { mockHiveAccountReads, mockProposalReads } from './hive-fixtures'
 
 // Keep the production service worker from answering mocked reads.
@@ -39,7 +39,7 @@ async function mockLiquidBalances (page) {
 /** The recipient typeahead reads live account suggestions; keep it deterministic. */
 async function mockRecipientLookup (page) {
   for (const host of HIVE_API_HOSTS) {
-    await page.route(host + '/**', async route => {
+    await page.route(hiveRoutePattern(host), async route => {
       let payload = {}
       try { payload = route.request().postDataJSON() || {} } catch {}
       if (payload.method !== 'condenser_api.lookup_accounts') return route.fallback()
