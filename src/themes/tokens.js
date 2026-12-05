@@ -142,6 +142,10 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
   const info = tokens.info || (dark ? '#81d4fa' : '#0b6f8a')
   const shadow = dark ? '#000000' : '#203547'
   const codeBg = dark ? mix(surface, '#000000', 0.3) : mix(surface, '#000000', 0.06)
+  // De-emphasised text sits on cards, not only the base surface. `surface-3`
+  // is the furthest card tone in each mode, so repairing against it keeps the
+  // muted text legible on every card in the theme.
+  const cardSurface = dark ? mix(surface, text, 0.11) : mix(surface, text, 0.07)
   // A filled toggle needs to contrast with the page as well as its own fill.
   // Keeping both in the same lightness band lets the label pass against both.
   const modeToggleBg = dark ? mix(primary, '#000000', 0.34) : mix(primary, '#ffffff', 0.86)
@@ -172,8 +176,8 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
     '--c-text-muted': muted,
     // De-emphasised text is still text. Repair the derived shades against the
     // main surface instead of letting a bright theme push them under AA.
-    '--c-text-subtle': ensureContrast(dark ? mix(muted, bg, 0.18) : mix(muted, bg, 0.03), surface, 4.5),
-    '--c-text-faint': ensureContrast(dark ? mix(muted, bg, 0.34) : mix(muted, bg, 0.06), surface, 4.5),
+    '--c-text-subtle': ensureContrast(dark ? mix(muted, bg, 0.18) : mix(muted, bg, 0.03), cardSurface, 4.5),
+    '--c-text-faint': ensureContrast(dark ? mix(muted, bg, 0.34) : mix(muted, bg, 0.06), cardSurface, 4.5),
     '--c-text-inverse': readableOn(primary),
 
     '--c-link': primary,
@@ -192,9 +196,9 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
     // These are used as de-emphasised text in many components as well as a
     // tint source. Repair them against the surface so light themes stay legible;
     // the few solid-background uses use a low-alpha color-mix instead.
-    '--c-positive-soft': ensureContrast(mix(positive, bg, 0.3), surface, 4.5),
-    '--c-negative-soft': ensureContrast(mix(negative, bg, 0.3), surface, 4.5),
-    '--c-warning-soft': ensureContrast(mix(warning, bg, 0.3), surface, 4.5),
+    '--c-positive-soft': ensureContrast(mix(positive, bg, 0.3), cardSurface, 4.5),
+    '--c-negative-soft': ensureContrast(mix(negative, bg, 0.3), cardSurface, 4.5),
+    '--c-warning-soft': ensureContrast(mix(warning, bg, 0.3), cardSurface, 4.5),
 
     '--c-border': border,
     '--c-border-subtle': withAlpha(border, 0.55),

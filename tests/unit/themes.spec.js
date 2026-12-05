@@ -91,6 +91,8 @@ describe('built-in themes', () => {
       for (const key of ['--c-positive-soft', '--c-negative-soft', '--c-warning-soft']) {
         expect(contrast(tokens[key], tokens['--c-surface']), theme.id + ' ' + key)
           .toBeGreaterThanOrEqual(4.5)
+        expect(contrast(tokens[key], tokens['--c-surface-3']), theme.id + ' ' + key + ' on card')
+          .toBeGreaterThanOrEqual(4.5)
       }
     }
   })
