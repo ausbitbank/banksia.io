@@ -667,6 +667,37 @@ hand. `record` stores the range head as the entry's `commit` when the context
 still exists. The tag is still the source of truth for the commit range; the
 JSON is the source of truth for the public URL and the publishing account.
 
+### Publishing with the account posting key
+
+`scripts/publish-devlog-posts.mjs` posts the prepared files as `@banksia-io`.
+It is a dry run unless `--broadcast` is passed, and it never prints the key.
+
+```sh
+# dry run: prints the exact comment/comment_options, metadata and record commands
+node scripts/publish-devlog-posts.mjs
+
+# broadcast one prepared post
+BANKSIA_ENV_FILE=/path/to/posting.env node scripts/publish-devlog-posts.mjs --broadcast --only tour-composer-visual
+```
+
+The script reads the title from the H1 and the body from the rest of
+`docs/blog/<slug>.md`; builds `json_metadata` with `app`, `format`, `tags`,
+`language`, `image`, `description` and the devlog's `users`; checks every image
+URL; refuses to overwrite an existing permlink unless `--replace` is passed;
+verifies the key is in the account's posting authority before broadcasting;
+waits out the 5-minute root-post interval; and prints the on-chain URL plus the
+exact `record` commands.
+
+The key comes from `HIVE_POSTING_WIF`, or from a private file named by
+`HIVE_POSTING_WIF_FILE`. Prefer `BANKSIA_ENV_FILE` or `HIVE_POSTING_WIF_FILE`
+pointing at a `600`-mode file outside the repository: the shared repo mount may
+force `.env` to be world-readable. Never put the key in a command line, a post,
+a commit or a chat message.
+
+The post order is tours first, then the range devlog, so the devlog's tour links
+resolve immediately; the tours' devlog link resolves when the devlog lands a few
+minutes later.
+
 ## Extending the tool
 
 Add a surface in `SURFACES` when a new page becomes a regular part of the
