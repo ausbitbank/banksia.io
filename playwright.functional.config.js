@@ -37,7 +37,11 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['line']] : [['list']],
   use: {
     baseURL: BASE_URL,
-    trace: 'retain-on-failure',
+    // This lane runs many short-lived contexts across four workers. Trace
+    // capture on failure races with the results-directory cleanup on some
+    // filesystems and masks the real error with an ENOENT on context close.
+    // Keep screenshots; the full release config retains traces.
+    trace: 'off',
     screenshot: 'only-on-failure',
     video: 'off'
   },

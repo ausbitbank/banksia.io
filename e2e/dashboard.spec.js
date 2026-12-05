@@ -1,9 +1,29 @@
 import { test, expect } from './fixtures'
 import { loginAs, runAxe, waitForApp } from './helpers'
+import { mockHiveAccountReads } from './hive-fixtures'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
 const ACCOUNT_KEY = 'hive:dashboard:v1:ausbitbank'
 const SETUP_KEY = 'hive:dashboard:v1:setupPromptDismissed:ausbitbank'
+
+/** A recent post so the creator-stats card renders its data body. */
+function recentCreatorPosts () {
+  return [{
+    author: 'ausbitbank',
+    permlink: 'e2e-creator-post',
+    post_id: 900001,
+    created: new Date().toISOString(),
+    title: 'E2E creator post',
+    body: 'A deterministic post for the creator-stats widget.',
+    json_metadata: { tags: ['hive'] },
+    category: 'hive',
+    children: 2,
+    net_votes: 5,
+    pending_payout_value: '1.000 HBD',
+    is_paidout: false,
+    active_votes: []
+  }]
+}
 
 async function readDashboard (page, key) {
   return page.evaluate(name => {
@@ -473,6 +493,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   })
 
   test('renders signed-in account widgets with live data', async ({ page }) => {
+    await mockHiveAccountReads(page, { accountPosts: recentCreatorPosts() })
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)
@@ -508,6 +529,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   })
 
   test('mounts the getting-started card for a signed-in account', async ({ page }) => {
+    await mockHiveAccountReads(page)
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)
@@ -527,6 +549,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   })
 
   test('mounts the needs-attention card for a signed-in account', async ({ page }) => {
+    await mockHiveAccountReads(page)
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)
@@ -569,6 +592,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   })
 
   test('renders the signed-in delegation snapshot', async ({ page }) => {
+    await mockHiveAccountReads(page)
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)
@@ -628,6 +652,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('alerts when a watched account authority changes', async ({ page }) => {
     test.setTimeout(120000)
+    await mockHiveAccountReads(page)
     await openEditor(page)
     await addWidget(page, 'Account watchlist')
 
@@ -715,6 +740,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
   test('mounts the signed-in phase-3 context widgets', async ({ page }) => {
     test.setTimeout(120000)
+    await mockHiveAccountReads(page)
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)
@@ -751,6 +777,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   })
 
   test('renders follower growth for a signed-in account', async ({ page }) => {
+    await mockHiveAccountReads(page)
     await loginAs(page)
     await page.goto('/')
     await waitForApp(page)

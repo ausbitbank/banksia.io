@@ -511,7 +511,11 @@ test('locked premium post shows a paywall and never renders plaintext', async ({
   expect(html).not.toContain(PREMIUM_TEXT)
   expect(await page.locator('body').innerText()).not.toContain(PREMIUM_TOKEN)
 
-  const jsonLd = JSON.parse(await page.locator('#page-json-ld').textContent())
+  const rawJsonLd = JSON.parse(await page.locator('#page-json-ld').textContent())
+  // The post page emits an array with the Article plus a BreadcrumbList.
+  const jsonLd = Array.isArray(rawJsonLd)
+    ? rawJsonLd.find(node => node['@type'] === 'Article')
+    : rawJsonLd
   expect(jsonLd.isAccessibleForFree).toBe(false)
   expect(jsonLd.hasPart).toMatchObject({
     '@type': 'WebPageElement',

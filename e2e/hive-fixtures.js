@@ -1,0 +1,335 @@
+// Deterministic Hive JSON-RPC fixtures for the functional E2E suite.
+//
+// Several dashboard, wallet and profile tests read a small, well-defined set
+// of public account records. Those reads are easy to make deterministic: the
+// tests only care that the account resolves and has plausible fields, not that
+// a particular public node answers right now. Live nodes sometimes return an
+// HTML error page or rate-limit the request, which turned these specs into
+// intermittent failures.
+//
+// `mockHiveAccountReads` intercepts every configured Hive API host and fulfils
+// only the account-shaped methods below. Everything else is passed to
+// `route.fallback()`, so block, market, feed, community and post reads keep
+// their normal live behaviour in other tests.
+
+import { HIVE_API_HOSTS } from './helpers'
+
+const STM_KEY = 'STM6fixtureKeyForDeterministicE2ETests000000000000000000000'
+const OTHER_KEY = 'STM6fixtureKeyForDeterministicE2ETests111111111111111111111'
+
+function json (value) {
+  return JSON.stringify(value)
+}
+
+function defaultProfile (name) {
+  return {
+    name: name === 'ausbitbank' ? 'Ausbitbank' : name,
+    about: 'A deterministic Hive account used by the Banksia E2E suite.',
+    location: 'Australia',
+    website: 'https://ausbit.dev',
+    profile_image: 'https://images.hive.blog/u/' + name + '/avatar',
+    cover_image: 'https://images.hive.blog/u/' + name + '/cover'
+  }
+}
+
+/**
+ * A realistic condenser_api.get_accounts record.
+ *
+ * Callers can override any field. The name is always the requested name so a
+ * batch lookup cannot accidentally return the same account twice.
+ */
+export function hiveAccountFixture (name, overrides = {}) {
+  const accountName = String(name || 'ausbitbank')
+  const profile = { ...defaultProfile(accountName), ...(overrides.profile || {}) }
+  const rest = { ...overrides }
+  delete rest.profile
+  return {
+    id: 1234567,
+    name: accountName,
+    owner: {
+      weight_threshold: 1,
+      account_auths: [],
+      key_auths: [[STM_KEY, 1]]
+    },
+    active: {
+      weight_threshold: 1,
+      account_auths: [],
+      key_auths: [[STM_KEY, 1]]
+    },
+    posting: {
+      weight_threshold: 1,
+      account_auths: [['hive-174578', 1]],
+      key_auths: [[OTHER_KEY, 1]]
+    },
+    memo_key: OTHER_KEY,
+    json_metadata: json({ profile }),
+    posting_json_metadata: json({ profile, version: 2 }),
+    proxy: '',
+    last_owner_update: '2024-01-01T00:00:00',
+    last_account_update: '2026-01-01T00:00:00',
+    created: '2020-01-01T00:00:00',
+    reputation: '1234567890123',
+    mined: false,
+    recovery_account: 'steem',
+    last_account_recovery: '1970-01-01T00:00:00',
+    reset_account: 'null',
+    comment_count: 0,
+    lifetime_vote_count: 0,
+    post_count: 1842,
+    can_vote: true,
+    voting_manabar: { current_mana: '9500000000000', last_update_time: 1767225600 },
+    downvote_manabar: { current_mana: '2500000000000', last_update_time: 1767225600 },
+    balance: '125.000 HIVE',
+    savings_balance: '10.000 HIVE',
+    hbd_balance: '42.500 HBD',
+    hbd_savings_balance: '0.000 HBD',
+    savings_hbd_balance: '0.000 HBD',
+    savings_hbd_seconds: '0',
+    savings_hbd_seconds_last_update: '2026-01-01T00:00:00',
+    savings_hbd_last_interest_payment: '2026-01-01T00:00:00',
+    vesting_shares: '5000000.000000 VESTS',
+    delegated_vesting_shares: '250000.000000 VESTS',
+    received_vesting_shares: '1000000.000000 VESTS',
+    vesting_withdraw_rate: '0.000000 VESTS',
+    next_vesting_withdrawal: '1969-12-31T23:59:59',
+    to_withdraw: 0,
+    withdrawn: 0,
+    vote_count: 0,
+    reward_hive_balance: '0.000 HIVE',
+    reward_hbd_balance: '0.000 HBD',
+    reward_vesting_balance: '0.000000 VESTS',
+    reward_vesting_hive: '0.000 HIVE',
+    curation_rewards: 0,
+    posting_rewards: 0,
+    voting_power: 9500,
+    last_vote_time: '2026-01-01T00:00:00',
+    witness_votes: [],
+    ...rest
+  }
+}
+
+const DEFAULT_PROPOSAL = {
+  id: 392,
+  proposal_id: 392,
+  creator: 'arcange',
+  receiver: 'hbdstabilizer',
+  start_date: '2026-11-15T00:00:00',
+  end_date: '2027-01-14T00:00:00',
+  daily_pay: { amount: '12000000', precision: 3, nai: '@@000000013' },
+  subject: 'HBD Stabilizer - Renewal R4-2026',
+  permlink: 'hbdstabilizer-2026-r5',
+  total_votes: '78688508826555985',
+  status: 'active'
+}
+
+/**
+ * Deterministic proposal reads for the governance vote flow. Only the three
+ * proposal methods are fulfilled; everything else falls through so the same
+ * page can keep its normal account/chain behaviour.
+ */
+export async function mockProposalReads (page, proposal = DEFAULT_PROPOSAL) {
+  for (const host of HIVE_API_HOSTS) {
+    await page.route(host + '/**', async route => {
+      let payload = {}
+      try { payload = route.request().postDataJSON() || {} } catch {}
+      if (!String(payload.method || '').startsWith('database_api.')) return route.fallback()
+      const result = payload.method === 'database_api.list_proposal_votes'
+        ? { proposal_votes: [], total_votes: 0 }
+        : { proposals: [proposal] }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result })
+      })
+    })
+  }
+}
+
+export const DEFAULT_DYNAMIC_GLOBAL_PROPERTIES = {
+  head_block_number: 100000000,
+  last_irreversible_block_num: 99999999,
+  time: '2026-01-01T00:00:00',
+  current_witness: 'alice',
+  total_vesting_fund_hive: '150000000.000 HIVE',
+  total_vesting_shares: '400000000000.000000 VESTS',
+  total_reward_fund_hive: '50000.000 HIVE',
+  reward_balance: '50000.000 HIVE',
+  recent_claims: '1000000000000000000000',
+  virtual_supply: '400000000.000 HIVE',
+  current_supply: '350000000.000 HIVE',
+  current_hbd_supply: '25000000.000 HBD',
+  hbd_interest_rate: 1000,
+  hbd_print_rate: 10000,
+  vote_power_reserve_rate: 10,
+  maximum_block_size: 65536
+}
+
+/**
+ * Deterministic account reads shared by dashboard, wallet and theme tests.
+ *
+ * Options:
+ * - `account`: field overrides applied to every requested account.
+ * - `accountsByName`: per-account overrides (lower-case name -> fields).
+ * - `accountPosts`: rows for `bridge.get_account_posts`, or `(params) => rows`.
+ * - `accountHistory`: rows for `condenser_api.get_account_history`, or a fn.
+ * - `followCount`: `get_follow_count` result, or a fn.
+ * - `profile`: extra fields merged into `bridge.get_profile.profile`.
+ * - `globalProps`, `medianHistory`, `rewardFund`, `rcAccount`: fixture tweaks.
+ * - `delegations`, `openOrders`, `savingsWithdrawals`, `conversions`,
+ *   `collateralizedConversions`, `recurrentTransfers`: empty by default.
+ *
+ * Unmatched JSON-RPC methods (blocks, ranked feeds, communities, market data)
+ * fall through to the live network so unrelated specs keep their real reads.
+ */
+export async function mockHiveAccountReads (page, {
+  account = {},
+  accountsByName = {},
+  accountPosts = [],
+  accountHistory = [],
+  followCount = { follower_count: 1280, following_count: 342, following_count_24h: 0, following_count_30d: 0 },
+  profile = {},
+  globalProps = {},
+  medianHistory = { base: '0.500 HBD', quote: '1.000 HIVE' },
+  rewardFund = {
+    id: 0,
+    name: 'post',
+    reward_balance: '50000.000 HIVE',
+    recent_claims: '1000000000000000000000',
+    last_update: '2026-01-01T00:00:00',
+    content_constant: '2000000000000',
+    percent_curation_rewards: 5000,
+    percent_content_rewards: 10000,
+    author_reward_curve: 'linear',
+    curation_reward_curve: 'square_root'
+  },
+  rcAccount = null,
+  delegations = [],
+  openOrders = [],
+  savingsWithdrawals = [],
+  conversions = [],
+  collateralizedConversions = [],
+  recurrentTransfers = []
+} = {}) {
+  const valueFor = (value, ...args) => typeof value === 'function' ? value(...args) : value
+
+  function accountFor (name) {
+    const key = String(name || '').toLowerCase()
+    const perAccount = accountsByName[key] || accountsByName[name] || {}
+    return hiveAccountFixture(name, { ...account, ...perAccount })
+  }
+
+  for (const host of HIVE_API_HOSTS) {
+    const pattern = new RegExp('^' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(/.*)?$')
+    await page.route(pattern, async route => {
+      let payload = {}
+      try { payload = route.request().postDataJSON() || {} } catch {}
+      const method = payload.method || ''
+      const params = payload.params
+      let result
+
+      switch (method) {
+        case 'condenser_api.get_accounts': {
+          const names = Array.isArray(params) ? (params[0] || []) : []
+          result = names.filter(Boolean).map(accountFor)
+          break
+        }
+        case 'bridge.get_profile': {
+          const name = String(params?.account || '').replace(/^@/, '')
+          if (!name) {
+            result = null
+            break
+          }
+          const record = accountFor(name)
+          let metadata = {}
+          try { metadata = JSON.parse(record.posting_json_metadata || '{}') } catch {}
+          result = {
+            id: record.id,
+            name,
+            owner: record.owner,
+            active: record.active,
+            posting: record.posting,
+            memo_key: record.memo_key,
+            json_metadata: record.json_metadata,
+            posting_json_metadata: record.posting_json_metadata,
+            profile: { ...(metadata.profile || defaultProfile(name)), ...profile },
+            reputation: record.reputation || 71,
+            post_count: record.post_count,
+            created: record.created,
+            blacklists: [],
+            stats: { rank: 1000, following_count: 342, follower_count: 1280 }
+          }
+          break
+        }
+        case 'condenser_api.get_dynamic_global_properties':
+          result = { ...DEFAULT_DYNAMIC_GLOBAL_PROPERTIES, ...globalProps }
+          break
+        case 'condenser_api.get_current_median_history_price':
+          result = valueFor(medianHistory)
+          break
+        case 'condenser_api.get_reward_fund':
+          result = valueFor(rewardFund)
+          break
+        case 'bridge.get_account_posts':
+          result = valueFor(accountPosts, params || {})
+          break
+        case 'condenser_api.get_account_history':
+          result = valueFor(accountHistory, params || {})
+          break
+        case 'condenser_api.get_vesting_delegations':
+        case 'bridge.get_vesting_delegations':
+          result = valueFor(delegations, params || {})
+          break
+        case 'condenser_api.get_follow_count':
+          result = valueFor(followCount, params || {})
+          break
+        case 'condenser_api.get_followers':
+        case 'condenser_api.get_following':
+          result = []
+          break
+        case 'condenser_api.get_open_orders':
+          result = valueFor(openOrders)
+          break
+        case 'condenser_api.get_savings_withdraw_from':
+          result = valueFor(savingsWithdrawals)
+          break
+        case 'condenser_api.get_conversion_requests':
+          result = valueFor(conversions)
+          break
+        case 'condenser_api.get_collateralized_conversion_requests':
+          result = valueFor(collateralizedConversions)
+          break
+        case 'condenser_api.find_recurrent_transfers':
+          result = valueFor(recurrentTransfers)
+          break
+        case 'rc_api.find_rc_accounts': {
+          const names = params?.accounts || []
+          result = {
+            rc_accounts: names.filter(Boolean).map(name => rcAccount || {
+              account: name,
+              rc_manabar: {
+                current_mana: '9500000000000',
+                last_update_time: 1767225600
+              },
+              max_rc: '10000000000000'
+            })
+          }
+          break
+        }
+        default:
+          // A live node also serves blocks, feeds, communities and market
+          // data. Leave those untouched for the specs that rely on them.
+          return route.fallback()
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: json({ jsonrpc: '2.0', id: payload.id ?? 1, result })
+      })
+    })
+  }
+}
+
+export default mockHiveAccountReads
