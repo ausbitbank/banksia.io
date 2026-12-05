@@ -149,14 +149,15 @@ export function voteHealthSummary (witnesses, account, globalProps, { hardforkVe
  * Headline network numbers from dynamic global properties.
  * `participation_count` is signatures in the last 128 blocks.
  */
-export function networkStats (globalProps, { medianHiveUsd = 0 } = {}) {
+export function networkStats (globalProps, { medianHiveUsd = 0, treasuryHbd = 0, haircutActive = false } = {}) {
   const props = globalProps || {}
   const participation = participationRate(props.participation_count)
   const status = participationStatus(participation)
   const debt = hbdDebtRatio({
     hbdSupply: props.current_hbd_supply,
     hiveSupply: props.current_supply,
-    hiveUsd: medianHiveUsd
+    hiveUsd: medianHiveUsd,
+    treasuryHbd
   })
   return {
     headBlock: Number(props.head_block_number) || 0,
@@ -165,11 +166,13 @@ export function networkStats (globalProps, { medianHiveUsd = 0 } = {}) {
     participationLabel: participation.toFixed(1) + '%',
     participationStatus: status.key,
     hbdSupply: parseAsset(props.current_hbd_supply),
+    debtHbd: debt.hbd,
     hiveSupply: parseAsset(props.current_supply),
     stakedHive: parseAsset(props.total_vesting_fund_hive),
     debtRatio: debt.ratio,
     debtLabel: debt.ratio === null ? '—' : debt.ratio.toFixed(2) + '%',
-    debtStatus: debt.status.key,
+    debtStatus: haircutActive ? 'critical' : debt.status.key,
+    haircutActive,
     hbdSavingsApr: Number(props.hbd_interest_rate) / 100
   }
 }
