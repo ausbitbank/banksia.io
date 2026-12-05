@@ -103,13 +103,13 @@ export class SystemSpeechProvider {
     return selectSpeechVoice(voices, lang)
   }
 
-  async speak ({ text, voice = '', rate = 1, onStart = null, onBoundary = null, signal = null }) {
+  async speak ({ text, voice = '', rate = 1, language = '', onStart = null, onBoundary = null, signal = null }) {
     if (!supported()) {
       throw new TtsError(speechUnavailableReason(false, []), TTS_ERRORS.UNAVAILABLE)
     }
     const plan = speechPlan(text)
     if (!plan.chunks.length) return
-    const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en'
+    const lang = language || (typeof document !== 'undefined' && document.documentElement.lang) || 'en'
     const selected = this._pickVoice(voice, lang)
     this._stopped = false
     this._started = false
