@@ -156,7 +156,8 @@ function productCopy (value, path, max, errors, { multiline = false } = {}) {
     errors.push(path + ' must be ' + max + ' characters or fewer')
     return text.slice(0, max)
   }
-  if (/[<>]/.test(text) || CONTROL_RE.test(text.replace(multiline ? /\n/g : /$^/, '')) || BIDI_RE.test(text)) {
+  const controlText = multiline ? text.replace(/\n/g, '') : text
+  if (/[<>]/.test(text) || CONTROL_RE.test(controlText) || BIDI_RE.test(text)) {
     errors.push(path + ' must be plain text' + (multiline ? ' with no HTML' : ''))
     return ''
   }

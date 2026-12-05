@@ -100,6 +100,16 @@ describe('local highlights', () => {
     expect(findRenderedHighlight(root, 'h3').textContent).toBe('brave')
   })
 
+  it('finds a highlight id containing selector characters without interpolating it', () => {
+    const root = body()
+    const mark = document.createElement('mark')
+    mark.className = 'reader-highlight'
+    mark.setAttribute('data-highlight-id', 'bad"\\]')
+    root.appendChild(mark)
+    expect(findRenderedHighlight(root, 'bad"\\]')).toBe(mark)
+    expect(findRenderedHighlight(root, 'missing')).toBeNull()
+  })
+
   it('reloads a persisted scope after the state is reset', () => {
     addHighlight('alice/one', { text: 'Hello', start: 0, end: 5 })
     highlightState.scope = ''

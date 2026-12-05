@@ -98,6 +98,21 @@ describe('downvote exports', () => {
     expect(markdown).toContain('Comments are context, not proof')
   })
 
+  it('escapes backslashes before pipes in Markdown table cells', () => {
+    const markdown = buildDownvoteReport({
+      username: 'alice',
+      direction: 'received',
+      rangeLabel: 'Last 30 days',
+      summary: { count: 2, distinctTargets: 2, distinctVoters: 2 },
+      impact,
+      rows,
+      notes: { 'i:11': { note: 'a\\b|c', tags: [] } },
+      patterns: { repeatTargeting: [], postPayoutSignals: { rows: [] } },
+      rewardsComparison: { lossUsd: 2, rewardsUsd: 10, sharePercent: 16.7 }
+    })
+    expect(markdown).toContain('a\\\\b\\|c')
+  })
+
   it('produces a dated, direction-specific filename', () => {
     expect(reportFilename('alice', 'received', 'csv', new Date('2026-11-28T12:00:00Z')))
       .toBe('banksia-downvotes-alice-received-2026-11-28.csv')

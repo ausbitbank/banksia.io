@@ -85,7 +85,11 @@ export function buildDownvoteCsv (rows, { notes = {} } = {}) {
 }
 
 function mdCell (value) {
-  return String(value ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function table (header, rows) {

@@ -99,7 +99,7 @@ function safeEqual (actual, expected) {
 
 function bearerToken (req) {
   const header = String(req.headers.authorization || '')
-  const match = header.match(/^Bearer\s+(.+)$/i)
+  const match = header.match(/^Bearer[ \t]+(\S+)$/i)
   return match ? match[1] : ''
 }
 

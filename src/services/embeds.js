@@ -86,8 +86,10 @@ function twitchEmbed (url) {
 
 function soundCloudEmbed (url) {
   try {
-    const parsed = new URL(url)
-    if (!parsed.hostname.endsWith('soundcloud.com')) return ''
+    const host = new URL(url).hostname.toLowerCase()
+    // Exact or subdomain, not a suffix match: evilsoundcloud.com is not
+    // SoundCloud.
+    if (host !== 'soundcloud.com' && !host.endsWith('.soundcloud.com')) return ''
     return 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url) +
       '&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false'
   } catch {
