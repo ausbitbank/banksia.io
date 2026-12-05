@@ -19,17 +19,18 @@ chain-verified canonical metadata, and an unknown token shell is noindexed.
 
 If it fails, stop and fix the deploy before touching Search Console or the cache.
 
-### Legacy host caveat
+### Legacy host is compatibility-only
 
-`hive.ausbit.dev/` and non-`@` paths return the origin 301. Cloudflare currently
-issues a managed challenge for literal `@account` paths before the origin sees
-them, so legacy account/post URLs are not redirected for crawlers. Add a WAF
-exception or a Redirect Rule for `hive.ausbit.dev/@*` in the `ausbit.dev` zone
-(Rulesets/WAF edit permission required), then re-test with:
+`hive.ausbit.dev/` and non-`@` paths return the origin 301. Cloudflare keeps its
+managed challenge on literal `@account` paths before the origin sees them. This
+is intentional: the legacy address is kept for old links but must not
+accumulate SEO signals. Do **not** add a WAF exception for `hive.ausbit.dev/@*`
+unless the host is being deliberately promoted again. Banksia.io SEO is
+unaffected because every canonical, sitemap, robots entry, RSS link and Open
+Graph URL is apex-only.
 
-```bash
-curl -sSI -A 'Googlebot/2.1' https://hive.ausbit.dev/@ausbitbank | grep -iE 'HTTP/|location'
-```
+`bun run seo:check` fails if that ever changes (for example, a legacy host
+appears in a sitemap or a page canonicalises off-apex).
 
 ## 2. Cloudflare cache purge
 

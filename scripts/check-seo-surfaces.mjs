@@ -38,7 +38,10 @@ async function checkRobots () {
   if (response.status !== 200) return fail('/robots.txt', 'expected 200, got ' + response.status)
   const missing = ['/sitemap.xml', '/sitemap-posts.xml'].filter(path => !text.includes(path))
   if (missing.length) return fail('/robots.txt', 'missing Sitemap entries: ' + missing.join(', '))
-  pass('/robots.txt', 'lists both sitemaps')
+  if (/hive\.ausbit\.dev/i.test(text)) {
+    return fail('/robots.txt', 'advertises the legacy hive.ausbit.dev host')
+  }
+  pass('/robots.txt', 'lists both sitemaps (apex only)')
 }
 
 async function checkSitemap (path) {
@@ -46,8 +49,24 @@ async function checkSitemap (path) {
   if (response.status !== 200) return fail(path, 'expected 200, got ' + response.status)
   if (!/<urlset\b/i.test(text)) return fail(path, 'not an XML <urlset>')
   if (!hasLoc(text)) return fail(path, 'no <loc> entries')
-  const count = (text.match(/<loc>/gi) || []).length
-  pass(path, 'valid urlset with ' + count + ' loc entries')
+  const locs = [...text.matchAll(/<loc>\s*(https?:\/\/[^<\s]+)\s*<\/loc>/gi)].map(match => match[1])
+  const offBase = locs.filter(loc => loc !== BASE && !loc.startsWith(BASE + '/'))
+  if (offBase.length) {
+    return fail(path, 'off-apex URLs: ' + offBase.slice(0, 3).join(', '))
+  }
+  pass(path, 'valid urlset with ' + locs.length + ' apex loc entries')
+}
+
+async function checkHomeCanonical () {
+  const { response, text } = await get('/')
+  if (response.status !== 200) return fail('/', 'expected 200, got ' + response.status)
+  const canonical = (text.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || [])[1]
+  const expected = BASE + '/'
+  if (!canonical || canonical.replace(/\/+$/, '') !== expected.replace(/\/+$/, '')) {
+    return fail('/', 'canonical is ' + (canonical || 'missing') + ', expected ' + expected)
+  }
+  if (/hive\.ausbit\.dev/i.test(text)) return fail('/', 'home HTML still references the legacy host')
+  pass('/', 'apex canonical and no legacy host reference')
 }
 
 async function checkAccountFeedNoindex () {
@@ -126,6 +145,7 @@ async function main () {
   await checkRobots()
   await checkSitemap('/sitemap.xml')
   await checkSitemap('/sitemap-posts.xml')
+  await checkHomeCanonical()
   await checkAccountFeedNoindex()
   await checkUnknownAccount()
   await checkTaggedPostCanonical()
