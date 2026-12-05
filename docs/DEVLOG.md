@@ -319,17 +319,26 @@ node scripts/devlog.mjs draft --slug 2026-12-01 --sections blog,vault,platform
 #    Replace every <!-- DEVLOG: ... --> placeholder.
 #    Move any section that is too big into a tour.
 
-# 7. Validate size, images, links, description and editorial budget
+# 7. Prove that every feature scope in the range is in a section or Also shipped
+node scripts/devlog.mjs coverage --slug 2026-12-01 --strict
+
+# 8. Validate size, images, links, description and editorial budget
 node scripts/devlog.mjs check docs/blog/2026-12-01.md --strict
 
-# 8. Commit only the screenshots, then push when ready
+# 9. Optional: put a copy of the screenshots in git. `sync` is the required step.
 node scripts/devlog.mjs package --slug 2026-12-01 --amend --tag
 
-# 9. Record the published URL so the next post links back to it
+# 10. Record the published URL so the next post links back to it
 node scripts/devlog.mjs record --slug 2026-12-01 \
   --url https://banksia.io/@banksia-io/... \
   --type devlog --account banksia-io
 ```
+
+`coverage --strict` is the guard against a polished post that silently omits a
+whole feature cluster. It lists every `feat` commit scope in the range and fails
+if the scope is not mentioned in the post. Use `--skip <scope>` only when that
+scope is deliberately covered in a linked post (for example, the first half of a
+two-part update) or is not user-facing.
 
 ### Feature tour
 
@@ -354,7 +363,7 @@ node scripts/devlog.mjs draft --slug tour-blog --type tour
 # 7. Validate the tour budget and links
 node scripts/devlog.mjs check docs/blog/tour-blog.md --type tour --strict
 
-# 8. Package the screenshots. A tour gets a tour-* tag, never devlog-*
+# 8. Optional: put a copy of the screenshots in git. `sync` is the required step.
 node scripts/devlog.mjs package --slug tour-blog --type tour --amend --tag
 
 # 9. Record it
@@ -605,6 +614,13 @@ part:
 - more than two links in an **Under the hood** line;
 - a title that leads with a commit count.
 
+`coverage --strict` is separate from `check` and catches a different failure: a
+polished post that omits a whole feature cluster. It reads the range context,
+groups every `feat` commit by scope, and fails if the post never mentions that
+scope. The checklist is written to `.devlog/<slug>/coverage.md`. Run it before
+`check --strict`. Use `--skip <scope>` only for a scope that is deliberately
+covered in a linked post or is not user-facing.
+
 The check does not prove the prose is good. Read it once for tone: does the
 first paragraph make sense to someone who has never used Hive? Does every
 technical claim have a link? Could a reader find the feature from the **Try it**
@@ -709,6 +725,26 @@ The post order is tours first, then the range devlog, so the devlog's tour links
 resolve immediately; the tours' devlog link resolves when the devlog lands a few
 minutes later.
 
+### Editing a live post without losing manual edits
+
+Use `--edit` to update a published post. It fetches the live body and metadata,
+applies a targeted insertion, preserves `json_metadata` verbatim, and refuses to
+remove any live image. It sends only the `comment` operation: no
+`comment_options` and no duplicate reblog.
+
+```sh
+BANKSIA_ENV_FILE=/path/to/posting.env \
+  node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05 \
+  --insert-after "Last time: [Your blog, your members, your shop](https://banksia.io/@banksia-io/2026-12-01)." \
+  --insert "This is part one of two. [Part two covers recovery, listening, markets and the witness console](https://banksia.io/@banksia-io/2026-12-05-part-two)."
+```
+
+The live header image and any other manual on-chain edit survive because the
+script starts from the live body. Do **not** use the local draft as the edit
+body: it does not contain manual on-chain edits such as a hand-picked header
+image. `--body <file>` is available for a deliberate full-body replacement, but
+it still refuses to remove a live image.
+
 ## Extending the tool
 
 Add a surface in `SURFACES` when a new page becomes a regular part of the
@@ -749,8 +785,9 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 - [ ] The contributors are named, with what their feedback changed.
 - [ ] **What's next** has no dates.
 - [ ] No leftover `<!-- DEVLOG: ... -->`, `TODO` or scaffold text.
+- [ ] `coverage --strict` passes; every `feat` scope is in a section or **Also shipped**, or explicitly skipped with a reason.
 - [ ] `check --strict` passes.
-- [ ] The images are synced to `files.banksia.io`.
+- [ ] The images are synced to `files.banksia.io`; committing them is optional.
 - [ ] `record` has the right `type` and `account`.
 - [ ] A range devlog got a `devlog-*` tag on the **range head**; a tour did not
       get a `devlog-*` tag.
@@ -768,6 +805,10 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 > `docs/blog/<slug>.md` using the scaffold: plain-English first, one **Try it**
 > route and one short **Under the hood** line per section, contributor thanks
 > with handles, and the suggested 120-character description. Replace every
-> `<!-- DEVLOG: ... -->` placeholder. Run `check --strict`, fix the warnings,
-> then show the user the draft and the image contact sheet. Do not commit the
-> draft or push without explicit permission.
+> `<!-- DEVLOG: ... -->` placeholder. Run `coverage --strict` before
+> `check --strict`; it is the guard against a polished post that silently omits
+> a whole feature cluster. Then run `check --strict`, fix the warnings, and show
+> the user the draft and the image contact sheet. If editing a published post,
+> use `--edit --insert-after "..." --insert "..."` so the live body, metadata
+> and manual header images survive. Do not commit the draft or push without
+> explicit permission.

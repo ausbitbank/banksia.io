@@ -8,10 +8,18 @@
 //   node scripts/publish-devlog-posts.mjs
 //   node scripts/publish-devlog-posts.mjs --only tour-composer-visual
 //   HIVE_POSTING_WIF=... node scripts/publish-devlog-posts.mjs --broadcast
+//   node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05 \
+//     --insert-after "Last time: ..." --insert "This is part one of two. ..."
 //
 // The script verifies the WIF is in @banksia-io's posting authority, refuses to
 // overwrite an existing permlink unless --replace is passed, HEAD-checks every
 // image, and waits out the chain's 5-minute root-post interval between posts.
+//
+// --edit fetches the live body and metadata first, then applies a targeted
+// --insert-after/--insert patch (or an explicit --body file). It refuses to
+// remove any live image and preserves json_metadata verbatim, so manual header
+// images and other on-chain edits survive. It sends only the comment operation;
+// no comment_options and no duplicate reblog.
 
 import './lib/env.mjs'
 import { readFileSync } from 'node:fs'
@@ -296,6 +304,16 @@ async function waitForContent (permlink, timeoutMs = 60_000) {
   return null
 }
 
+async function waitForBody (permlink, predicate, timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const found = await existingPost(permlink)
+    if (found && predicate(found)) return found
+    await sleep(2_000)
+  }
+  return null
+}
+
 async function getPostInfo (permlink) {
   try {
     return await rpc('bridge.get_post', { author: ACCOUNT, permlink })
@@ -331,6 +349,88 @@ async function main () {
   assert(selected.length, `No prepared post matches --only ${only}`)
 
   const posts = selected.map(readPost)
+
+  if (has('--edit')) {
+    const bodyFile = arg('--body')
+    const insertAfter = arg('--insert-after')
+    const insertText = arg('--insert')
+    const dryRun = has('--dry-run')
+    console.log(`Editing existing posts for @${ACCOUNT}`)
+    console.log(`Mode: ${dryRun ? 'EDIT dry run' : 'EDIT'}`)
+    for (const post of posts) console.log(`  ${post.permlink} — ${post.title}`)
+
+    let wif = ''
+    if (!dryRun) {
+      wif = loadPostingKey()
+      const { publicKey } = await verifyPostingKey(wif)
+      console.log(`\nPosting key verified for @${ACCOUNT} (${publicKey})`)
+    } else {
+      console.log('\nDry run: no key needed, no broadcast.')
+    }
+
+    for (const post of posts) {
+      const found = await existingPost(post.permlink)
+      assert(found, `@${ACCOUNT}/${post.permlink} does not exist; cannot edit`)
+      assert(found.author === ACCOUNT, `@${found.author}/${post.permlink} is not owned by @${ACCOUNT}`)
+
+      let body
+      if (bodyFile) {
+        body = readFileSync(resolve(bodyFile), 'utf8').trimEnd()
+      } else if (insertAfter && insertText) {
+        const anchor = String(insertAfter)
+        const index = found.body.indexOf(anchor)
+        assert(index !== -1, `Anchor not found in the live body: ${anchor}`)
+        assert(found.body.indexOf(anchor, index + anchor.length) === -1, 'Anchor is not unique in the live body')
+        const insertAt = index + anchor.length
+        body = found.body.slice(0, insertAt) + '\n\n' + insertText + found.body.slice(insertAt)
+      } else {
+        throw new Error('Edit mode needs --body <file> or --insert-after "<anchor>" --insert "<text>"')
+      }
+
+      // Never lose a live image (the Grok header image, screenshots, or any
+      // manual addition) when editing. The metadata is preserved verbatim too.
+      const liveImages = [...found.body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map(match => match[1])
+      for (const url of liveImages) {
+        assert(body.includes(url), `Refusing to edit: the live image would be removed: ${url}`)
+      }
+      assert(bytes(body) <= MAX_BODY_BYTES, `Edited body is ${bytes(body)} bytes, over the Hive limit`)
+
+      const operation = ['comment', {
+        parent_author: found.parent_author || '',
+        parent_permlink: found.parent_permlink || post.tags[0],
+        author: ACCOUNT,
+        permlink: post.permlink,
+        title: found.title || post.title,
+        body,
+        json_metadata: found.json_metadata || JSON.stringify(buildMetadata(post))
+      }]
+
+      if (dryRun) {
+        console.log(`  would edit ${post.permlink} (${bytes(body)} bytes; ${liveImages.length} live image(s) preserved)`)
+        if (insertText) console.log(`    insert: ${insertText}`)
+        continue
+      }
+
+      process.stdout.write(`  editing ${post.permlink} … `)
+      const result = await broadcastOperations([operation], wif)
+      console.log('ok')
+      console.log(`    tx ${result && (result.tx_id || result.txId) ? (result.tx_id || result.txId) : '(no tx id returned)'}`)
+      const updated = await waitForBody(post.permlink, item => {
+        if (bodyFile) return item.body.trim() === body.trim()
+        return (!insertText || item.body.includes(insertText)) &&
+          liveImages.every(url => item.body.includes(url))
+      })
+      if (updated) {
+        console.log(`    live images preserved: ${liveImages.every(url => updated.body.includes(url)) ? 'yes' : 'NO'}`)
+        if (insertText) console.log(`    inserted text present: ${updated.body.includes(insertText) ? 'yes' : 'NO'}`)
+        console.log(`    updated: ${updated.last_update || updated.created}`)
+        console.log(`    https://banksia.io/@${ACCOUNT}/${post.permlink}`)
+      } else {
+        console.log('    broadcast accepted; the API has not indexed the edit yet')
+      }
+    }
+    return
+  }
 
   if (reblogOnly) {
     console.log(`Reblog backfill for @${ACCOUNT}`)
