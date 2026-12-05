@@ -108,6 +108,9 @@
         <p v-if="purchased" class="product-badge" title="Found in your recent Hive transfer history">
           You bought this
         </p>
+        <p v-else-if="underpaid" class="product-badge-note">
+          Previous payment did not cover this product.
+        </p>
 
         <ul v-if="product.tags && product.tags.length" class="product-tags" aria-label="Product tags">
           <li v-for="tag in product.tags" :key="tag">#{{ tag }}</li>
@@ -159,7 +162,7 @@
           <img :src="sellerAvatar" alt="" class="product-seller-card__avatar" width="40" height="40" loading="lazy" />
           <div>
             <h2 id="product-seller-title" class="product-seller-card__title">About @{{ product.author }}</h2>
-            <p class="product-seller-card__note">Public Hive account signals only — no ratings, reviews or buyer-protection score.</p>
+            <p class="product-seller-card__note">Public Hive account signals and purchase-linked reviews — no buyer-protection score.</p>
           </div>
         </div>
         <dl class="product-seller-card__facts">
@@ -180,6 +183,13 @@
           View @{{ product.author }} on Banksia
         </a>
       </aside>
+
+      <div v-if="signedInOwner" class="product-owner">
+        <a :href="ownerEditUrl" class="product-owner__link" target="_blank" rel="noopener noreferrer">Edit product</a>
+        <a href="https://banksia.io/seller" class="product-owner__link" target="_blank" rel="noopener noreferrer">Manage shop</a>
+      </div>
+
+      <shop-reviews :product="product" :purchase-tx="reviewPurchaseTx" />
 
       <section v-if="membership" class="product-membership" aria-label="Membership details">
         <h2 class="product-description__title">Membership</h2>
@@ -377,6 +387,30 @@
   border-radius: 999px;
   color: var(--c-positive);
   font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.product-badge-note {
+  display: inline-block;
+  margin: 0.7rem 0 0;
+  color: var(--c-warning);
+  font-size: var(--fs-xs);
+}
+
+.product-owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--skin-radius-card, 12px);
+  background: var(--c-surface-2);
+}
+
+.product-owner__link {
+  color: var(--c-link);
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -681,7 +715,8 @@ import { normalizeProduct, productJsonLd } from 'src/services/hiveMarket'
 import { blogProductPath, parseProductRoute } from 'src/services/blogProductPath'
 import { blogPostExcerpt, formatBlogDate } from 'src/services/blogPosts'
 import { serializeCheckoutItems } from 'src/services/shopCart'
-import { findProductPurchase } from 'src/services/shopOrders'
+import { findCoveredProductPurchase } from 'src/services/shopOrders'
+import { recurrenceLabel as recurrencePhrase } from 'src/services/shopFormat'
 import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
 import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { buildSellerTrust } from 'src/services/shopSeller'
@@ -690,23 +725,14 @@ import { useCartStore } from 'src/stores/cart'
 import Render from 'components/render.vue'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import BlogImage from 'components/blog/BlogImage.vue'
+import ShopReviews from 'components/shop/ShopReviews.vue'
 
 const MAX_QUANTITY = 99
 const PURCHASE_HISTORY_LIMIT = 200
 
-function recurrenceLabel (product) {
-  const hours = Number(product && product.recurrenceHours) || 0
-  if (!hours) return ''
-  if (hours % 24 === 0) {
-    const days = hours / 24
-    return 'every ' + days + (days === 1 ? ' day' : ' days')
-  }
-  return 'every ' + hours + (hours === 1 ? ' hour' : ' hours')
-}
-
 export default {
   name: 'BlogProduct',
-  components: { Render, ShareMenu, BlogImage },
+  components: { Render, ShareMenu, BlogImage, ShopReviews },
   data () {
     return {
       product: null,
@@ -718,6 +744,7 @@ export default {
       quantity: 1,
       cartMessage: '',
       purchased: false,
+      purchase: null,
       requestId: 0,
       purchaseRequest: 0
     }
@@ -747,6 +774,23 @@ export default {
     isOwner () {
       if (!this.product) return false
       return String(this.product.author).toLowerCase() === String(this.blog.accountName).toLowerCase()
+    },
+    signedInOwner () {
+      if (!this.product || !this.username) return false
+      return String(this.product.author).toLowerCase() === String(this.username).toLowerCase()
+    },
+    ownerEditUrl () {
+      if (!this.product) return 'https://banksia.io/compose'
+      return 'https://banksia.io/compose?edit=' +
+        encodeURIComponent(this.product.author) + '/' + encodeURIComponent(this.product.permlink)
+    },
+    underpaid () {
+      return Boolean(this.purchase && !this.purchased)
+    },
+    reviewPurchaseTx () {
+      if (!this.purchase || !this.purchased) return ''
+      // Virtual recurring fills have no txid; use the stable block:op_in_trx id.
+      return this.purchase.txid || this.purchase.virtualId || ''
     },
     sellerUrl () {
       return this.product ? 'https://banksia.io/@' + this.product.author : 'https://banksia.io'
@@ -792,7 +836,7 @@ export default {
     ctaLabel () {
       if (this.membership) return 'Become a member'
       return this.product && this.product.subscription
-        ? 'Subscribe (' + recurrenceLabel(this.product) + ')'
+        ? 'Subscribe (' + this.recurrenceLabel(this.product) + ')'
         : 'Buy on Banksia'
     },
     path () {
@@ -843,6 +887,8 @@ export default {
       this.activeImage = 0
       this.quantity = 1
       this.cartMessage = ''
+      this.purchased = false
+      this.purchase = null
 
       if (!this.blog.accountName) {
         if (this.blog.loading) return
@@ -894,6 +940,7 @@ export default {
     },
     async loadPurchase () {
       this.purchased = false
+      this.purchase = null
       const account = this.username
       if (!account || !this.product) return
       const requestId = this.requestId
@@ -903,12 +950,16 @@ export default {
         if (requestId !== this.requestId ||
           purchaseRequest !== this.purchaseRequest ||
           !this.product) return
-        this.purchased = Boolean(findProductPurchase(rows, account, this.product))
+        const found = findCoveredProductPurchase(rows, account, this.product)
+        this.purchase = found || null
+        // A tiny underpayment must not produce a "You bought this" badge.
+        this.purchased = Boolean(found)
       } catch {
         // The badge is a convenience. A history read failure must not hide the
         // product or block payment.
         if (requestId === this.requestId && purchaseRequest === this.purchaseRequest) {
           this.purchased = false
+          this.purchase = null
         }
       }
     },
@@ -943,7 +994,9 @@ export default {
         this.cartMessage = 'The cart could not be updated. Try again.'
       }
     },
-    recurrenceLabel,
+    recurrenceLabel (product) {
+      return recurrencePhrase(product && product.recurrenceHours)
+    },
     onGalleryKey (event) {
       const length = this.images.length
       if (!length) return

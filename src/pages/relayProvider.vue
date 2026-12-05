@@ -44,7 +44,7 @@
                 <div class="relay-provider-plan">
                   <p class="relay-provider-price">{{ provider.priceLabel }}</p>
                   <p class="relay-provider-muted">
-                    {{ relayProviderBilling(provider) }} · 12 payments
+                    {{ relayProviderBilling(provider) }} · {{ executionLabel }}
                   </p>
                   <span class="relay-provider-pill">{{ provider.relay.relayAccount }}</span>
                   <p v-if="status" class="relay-provider-live">
@@ -98,12 +98,17 @@
                     in the signing queue.
                   </p>
 
+                  <p v-if="!executions" class="relay-provider-error" role="alert">
+                    This relay plan does not have a valid recurring payment schedule,
+                    so it cannot be purchased.
+                  </p>
+
                   <label class="relay-provider-terms">
                     <q-checkbox v-model="accepted" color="primary" aria-label="I understand the relay subscription terms" />
                     <span>
                       I understand this is a recurring payment of
                       {{ provider.priceLabel }} {{ recurrencePhrase }} to
-                      @{{ provider.author }} for 12 payments, and that I can cancel it
+                      @{{ provider.author }} for {{ executionLabel }}, and that I can cancel it
                       from <router-link to="/orders">Orders</router-link>.
                     </span>
                   </label>
@@ -501,7 +506,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchPostContent } from 'src/services/chainData'
-import { buildPaymentOperation } from 'src/services/shopCart'
+import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shopCart'
 import { buildSellerTrust } from 'src/services/shopSeller'
 import { productJsonLd } from 'src/services/hiveMarket'
 import { useHiveStore } from 'src/stores/hive'
@@ -563,9 +568,15 @@ export default {
       const max = this.status ? Number(this.status.capacity.maxTenants) || 0 : 0
       return max > 0 ? max + ' blog' + (max === 1 ? '' : 's') : 'Awaiting status'
     },
+    executions () {
+      return this.provider ? maxSubscriptionExecutions(this.provider.recurrenceHours) : 0
+    },
+    executionLabel () {
+      return this.executions ? this.executions + ' payments' : 'no valid payment schedule'
+    },
     operation () {
       if (!this.provider || !this.loggedInUser) return null
-      return buildPaymentOperation(this.provider, 1, this.loggedInUser, { executions: 12 })
+      return buildPaymentOperation(this.provider, 1, this.loggedInUser, { executions: this.executions })
     },
     canPay () {
       return Boolean(this.loggedInUser && this.provider && this.portalReady && this.accepted && this.operation && !this.queued && this.paymentState !== 'paid')

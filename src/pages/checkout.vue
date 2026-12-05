@@ -119,6 +119,10 @@
                   <p class="checkout-kicker">
                     Sold by
                     <router-link :to="'/@' + line.product.author">@{{ line.product.author }}</router-link>
+                    <span v-if="line.seller" class="checkout-seller">
+                      <template v-if="line.seller.ageLabel"> · on Hive {{ line.seller.ageLabel }}</template>
+                      <template v-if="line.seller.reputationLabel"> · reputation {{ line.seller.reputationLabel }}</template>
+                    </span>
                   </p>
                   <h2 :id="'checkout-line-' + line.key" class="checkout-line__title">
                     {{ line.product.title }}
@@ -156,7 +160,7 @@
               <div v-if="line.product.subscription" class="checkout-executions">
                 <q-select
                   :model-value="line.executions"
-                  :options="executionOptions"
+                  :options="executionOptionsFor(line)"
                   :label="'Payments for ' + line.product.title"
                   :aria-label="'Number of recurring payments for ' + line.product.title"
                   outlined
@@ -167,6 +171,10 @@
                 <p class="checkout-line__meta">
                   Subscriptions are limited to one per line. Choosing fewer payments
                   sends a shorter recurrent transfer.
+                </p>
+                <p class="checkout-line__meta">
+                  The first recurring payment executes immediately; Hive requires at
+                  least 2 payments and a total lifetime of at most 730 days.
                 </p>
               </div>
 
@@ -367,6 +375,13 @@
   text-underline-offset: 0.15em;
 }
 
+.checkout-seller {
+  color: var(--c-text-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .checkout-line__title {
   margin: 0;
   font-size: var(--fs-md);
@@ -515,14 +530,17 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { fetchPostContent } from 'src/services/chainData'
+import { fetchAccounts, fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
-import { formatProductAmount, parseProductMetadata } from 'src/services/blogShop'
+import { parseProductMetadata } from 'src/services/blogShop'
+import { formatCommitment } from 'src/services/shopFormat'
+import { buildSellerTrust } from 'src/services/shopSeller'
 import {
-  MAX_SUBSCRIPTION_EXECUTIONS,
-  buildPaymentOperation,
+  clampExecutions,
+  maxSubscriptionExecutions,
   parseCheckoutItems,
   serializeCheckoutItems,
+  subscriptionExecutionOptions,
   totalsByTicker,
   validateCheckout
 } from 'src/services/shopCart'
@@ -538,7 +556,8 @@ export default {
       error: '',
       queued: 0,
       queueError: '',
-      executions: {}
+      executions: {},
+      sellers: {}
     }
   },
   computed: {
@@ -548,23 +567,20 @@ export default {
     signedIn () {
       return Boolean(this.username)
     },
-    executionOptions () {
-      return Array.from({ length: MAX_SUBSCRIPTION_EXECUTIONS }, (_, index) => index + 1)
-    },
     checkout () {
-      return validateCheckout(this.products, this.items, this.username)
+      return validateCheckout(this.products, this.items, this.username, {
+        executionsByKey: this.executions
+      })
     },
     lines () {
       return this.checkout.lines.map(line => {
-        const executions = this.executions[line.key] || MAX_SUBSCRIPTION_EXECUTIONS
+        const commitmentLabel = line.subscription
+          ? formatCommitment(line.product.price, line.executions, line.product.ticker)
+          : line.totalLabel
         return {
           ...line,
-          executions,
-          operation: buildPaymentOperation(line.product, line.quantity, this.username, { executions }),
-          commitmentLabel: formatProductAmount(
-            line.product.price * line.quantity * executions,
-            line.product.ticker
-          )
+          seller: this.sellers[line.product.author] || null,
+          commitmentLabel
         }
       })
     },
@@ -617,6 +633,8 @@ export default {
       this.error = ''
       this.queueError = ''
       this.queued = 0
+      this.executions = {}
+      this.sellers = {}
 
       // A direct visit to /checkout uses the local cart. An explicit `items`
       // query still wins, so a blog-host cart handoff is never overwritten by
@@ -633,10 +651,6 @@ export default {
         return
       }
 
-      const executions = {}
-      for (const item of items) executions[item.author + '/' + item.permlink] = MAX_SUBSCRIPTION_EXECUTIONS
-      this.executions = executions
-
       try {
         const results = await Promise.allSettled(items.map(item =>
           fetchPostContent(item.author, item.permlink, { force: true })
@@ -649,8 +663,19 @@ export default {
           if (product) products.push(product)
         }
         this.products = products
+        // Size each plan from its own recurrence. A yearly plan cannot be
+        // queued with the global 12-payment default, so never use that here.
+        const executions = {}
+        for (const product of products) {
+          if (!product.subscription) continue
+          executions[product.author + '/' + product.permlink] =
+            maxSubscriptionExecutions(product.recurrenceHours)
+        }
+        this.executions = executions
         if (products.length === 0) {
           this.error = 'None of the products in this checkout could be loaded from Hive.'
+        } else {
+          this.loadSellers(products).catch(() => {})
         }
       } catch (error) {
         this.error = error && error.message ? error.message : 'The checkout could not be loaded.'
@@ -658,12 +683,42 @@ export default {
         this.loading = false
       }
     },
+    /**
+     * Load optional seller context after the products are known. A failed
+     * account read must never block or fail checkout.
+     */
+    async loadSellers (products) {
+      const list = Array.isArray(products) ? products : []
+      const byAuthor = new Map()
+      for (const product of list) {
+        const name = String(product && product.author || '').trim().toLowerCase()
+        if (name && !byAuthor.has(name)) byAuthor.set(name, product)
+      }
+      const names = [...byAuthor.keys()]
+      if (!names.length) return
+      const sellers = {}
+      try {
+        const accounts = await fetchAccounts(names)
+        for (const account of Array.isArray(accounts) ? accounts : []) {
+          const name = String(account && account.name || '').trim().toLowerCase()
+          if (!name) continue
+          const trust = buildSellerTrust(account, { product: byAuthor.get(name) || null })
+          if (trust) sellers[name] = trust
+        }
+      } catch {
+        // Seller context is supplementary; checkout still works without it.
+        return
+      }
+      this.sellers = sellers
+    },
+    executionOptionsFor (line) {
+      return subscriptionExecutionOptions(line && line.recurrenceHours)
+    },
     setExecutions (line, value) {
-      const number = Math.floor(Number(value))
-      const clamped = Number.isFinite(number)
-        ? Math.min(MAX_SUBSCRIPTION_EXECUTIONS, Math.max(1, number))
-        : MAX_SUBSCRIPTION_EXECUTIONS
-      this.executions = { ...this.executions, [line.key]: clamped }
+      this.executions = {
+        ...this.executions,
+        [line.key]: clampExecutions(Number(value), line.recurrenceHours)
+      }
     },
     removeUnavailable () {
       const keys = new Set(this.removable.map(entry => entry.key))
@@ -687,9 +742,9 @@ export default {
       if (!this.canQueue) return
       const user = this.username
       const lines = this.lines
-      const operations = lines.map(line =>
-        buildPaymentOperation(line.product, line.quantity, user, { executions: line.executions })
-      )
+      // `validateCheckout` already built the exact operation for each line,
+      // including the chosen execution count and namespaced entitlement memo.
+      const operations = lines.map(line => line.operation)
       if (operations.some(operation => !operation)) {
         this.queueError = 'One product could not be prepared for payment. Reload and try again.'
         return
@@ -701,6 +756,12 @@ export default {
         }
         this.queueError = ''
         this.queued = operations.length
+        // The queue now owns these payments. Drop them from the local cart and
+        // the URL so a refresh cannot queue the same lines a second time.
+        const cart = useCartStore()
+        for (const line of lines) cart.remove(line.key)
+        const navigation = this.$router.replace({ path: '/checkout' })
+        if (navigation && typeof navigation.catch === 'function') navigation.catch(() => {})
         this.$q.notify({
           message: operations.length + (operations.length === 1 ? ' payment' : ' payments') + ' queued. Nothing has been sent yet.',
           color: 'primary',

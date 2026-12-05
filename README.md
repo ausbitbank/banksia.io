@@ -99,10 +99,10 @@ searches live in your browser.
 | Route | What it does |
 | --- | --- |
 | `/@:author/:permlink` | Content-first post page, comments, replies and a native markdown composer |
-| `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue filters, product pages and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
+| `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue-wide search, tag/co-author sources, product pages, purchase-bound reviews and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
 | `/blogs` | Free Hive blog landing page: preview any account's `username.banksia.io`, see the reading themes, read the free/paid story and open the claim flow. |
 | `/domains` | Paid custom-domain hosting: declare a subdomain or apex in blog metadata, verify DNS, pay `@banksia-io` monthly in HBD and track active/grace/degraded/suspended status. The blog stays read-only. |
-| `/settings/blog` | Claim or edit an account blog. Writes `banksia.io.blog` to posting metadata with the posting key: title, theme, reader mode, layouts, typography, sections, custom CSS, branding, portfolio, shop source/tag/featured products/layout/sort, paid membership offer, pinned posts, contributors, community and a generated social card. |
+| `/settings/blog` | Claim or edit an account blog. Writes `banksia.io.blog` to posting metadata with the posting key: title, theme, reader mode, layouts, typography, sections, custom CSS, branding, portfolio, shop source/tags/featured products/layout/sort, paid membership offer, pinned posts, contributors, community and a generated social card. |
 | `/subscribe`, `/subscriptions` | Join a blog membership with a direct HBD payment and manage recurring payments, payment history and device reader keys. No platform fee, no escrow and no Banksia-held funds. |
 | `/settings/blog/vault` | Creator membership dashboard: subscribers, renewals, access updates, premium posts, revenue CSV, share links, relay status and passphrase-encrypted vault backup. Content is encrypted in the browser; the posting key signs public setup and access updates. |
 | `/relays`, `/relays/:author/:permlink` | Vault relay directory: self-hosting guidance and managed provider listings published as Hive Open Market subscriptions, with relay status and capacity read from the relay account's public metadata. `/settings/relay-provider` publishes or updates a provider listing. |
@@ -127,7 +127,8 @@ searches live in your browser.
 | `/markets` | External charts, HBD peg/premium, savings APR, HIVE/HBD conversion calculator and a live sats quote |
 | `/hbd`, `/hbdstabilizer` | HBD debt ratio, haircut conditions and the HBD Stabilizer monitor |
 | `/lightning`, `/@:account/lightning` | Lightning addresses, receive invoices, payment links and Hive/HBD → Lightning payments bridged by v4v.app; the wallet adds the opt-in keepsats panel and zap buttons appear on posts |
-| `/pay`, `/cart`, `/checkout`, `/orders` | Review a Hive Open Market product, derive the seller, amount and purchase memo from chain data, and queue a direct Hive transfer or subscription. `/cart` and `/checkout` handle multiple products with one re-fetched post and one queued operation per line; `/orders` reads purchases, sales and active subscriptions from public history and queues cancellations for wallet review |
+| `/pay`, `/cart`, `/checkout`, `/orders`, `/seller` | Review a Hive Open Market product, derive the seller, amount and purchase memo from chain data, and queue a direct Hive transfer or subscription. `/cart` and `/checkout` handle multiple products with one re-fetched post and one queued operation per line; `/orders` reads purchases, sales, failed renewals and active subscriptions from public history, with receipts, CSV export, calendar reminders and cancellations; `/seller` lists the signed-in account's products and recent sales. |
+| `/review` | Queue an opt-in purchase-bound review for a product the signed-in account bought. Reviews are normal Hive replies with a `banksia_review` metadata block; the blog host only reads them. |
 
 ### Governance, network and tools
 
@@ -591,6 +592,8 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — current open work and next priorities
 - [`docs/HIVE_OPEN_MARKET.md`](docs/HIVE_OPEN_MARKET.md) — HOM protocol reference, honest limitations, non-goal justifications and the shop roadmap
+- [`docs/workstreams/W202-shop-completion.md`](docs/workstreams/W202-shop-completion.md) — recurring-transfer correctness, discovery, seller tools and purchase-bound reviews
+- [`docs/schemas/`](docs/schemas/) — JSON Schemas and compatibility notes for HOM product/memo and Banksia shop extensions
 - [`docs/BOUNTIES.md`](docs/BOUNTIES.md) — feasibility and phased design for a demand-side bounty/paid-request board beside the shop
 - [`docs/workstreams/README.md`](docs/workstreams/README.md) — index of every implementation record
 - [`docs/promotion/vault-launch.md`](docs/promotion/vault-launch.md) — Banksia Vault announcement copy, FAQ, demo script, screenshots and launch checklist

@@ -4,6 +4,9 @@
       <p class="shop-kicker"><router-link to="/">← {{ blog.title }}</router-link></p>
       <h1 class="shop-title">{{ title }}</h1>
       <p v-if="description" class="shop-description">{{ description }}</p>
+      <p v-if="cartCount" class="shop-cart">
+        <a :href="cartUrl">View cart ({{ cartCount }})</a>
+      </p>
       <p class="shop-note">
         Products are ordinary Hive posts using the Hive Open Market metadata.
         Payment opens on banksia.io as a direct Hive transfer — Banksia takes no
@@ -61,7 +64,7 @@
           type="button"
           class="shop-chip"
           :aria-pressed="activeTag === ''"
-          @click="activeTag = ''"
+          @click="setTag('')"
         >
           All
         </button>
@@ -71,13 +74,20 @@
           type="button"
           class="shop-chip"
           :aria-pressed="activeTag === option.tag"
-          @click="activeTag = option.tag"
+          @click="setTag(option.tag)"
         >
-          #{{ option.tag }} <span class="shop-chip__count">{{ option.count }}</span>
+          #{{ option.tag }}
+          <span class="shop-chip__count">
+            {{ option.count }}{{ nextCursor ? ' loaded' : '' }}
+          </span>
         </button>
       </div>
 
       <p class="shop-results" role="status">{{ resultsLabel }}</p>
+      <p v-if="priceSortPartial" class="shop-results shop-results--note">
+        Price sorting loaded the first {{ products.length }} products. Refine the
+        search or tag filter, or load more, to sort the rest.
+      </p>
       <p v-if="priceSortMixed" class="shop-results shop-results--note">
         Price sorting groups HBD and HIVE separately. Currencies are not converted.
       </p>
@@ -161,7 +171,23 @@
                 {{ buyLabel(product) }}
               </a>
               <span v-else class="shop-item__unavailable">{{ product.statusLabel }}</span>
+              <button
+                v-if="isPurchasable(product) && !isMembership(product)"
+                type="button"
+                class="shop-item__cart"
+                @click="addToCart(product)"
+              >
+                Add to cart
+              </button>
               <router-link :to="productPath(product)" class="shop-item__read">View product</router-link>
+              <span
+                v-if="addedKey === productKey(product)"
+                class="shop-item__cart-note"
+                role="status"
+              >
+                Added.
+                <a :href="cartUrl">View cart</a>
+              </span>
             </div>
           </div>
         </article>
@@ -223,6 +249,16 @@
   margin: 0.65rem 0 0;
   color: var(--c-text-muted);
   line-height: 1.65;
+}
+
+.shop-cart {
+  margin: 0.65rem 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.shop-cart a {
+  color: var(--c-link);
 }
 
 .shop-note {
@@ -499,6 +535,37 @@
   filter: brightness(1.06);
 }
 
+.shop-item__cart {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-item__cart:hover {
+  border-color: var(--c-primary);
+  color: var(--c-link);
+}
+
+.shop-item__cart:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.shop-item__cart-note {
+  color: var(--c-positive);
+  font-size: var(--fs-xs);
+}
+
+.shop-item__cart-note a {
+  color: var(--c-link);
+}
+
 .shop-item__unavailable {
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
@@ -596,11 +663,21 @@ import { isPurchasable } from 'src/services/blogShop'
 import { listProducts } from 'src/services/hiveMarket'
 import { blogProductPath } from 'src/services/blogProductPath'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
+import { recurrenceLabel as recurrencePhrase } from 'src/services/shopFormat'
+import { serializeCheckoutItems } from 'src/services/shopCart'
 import { useBlogStore } from 'src/stores/blog'
+import { useCartStore } from 'src/stores/cart'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 
 const PAGE_SIZE = 24
 const MAX_JSON_LD_ITEMS = 50
+const MAX_FILTER_TAGS = 6
+const MAX_SHOP_AUTHORS = 20
+const SEARCH_DEBOUNCE_MS = 300
+const PRICE_SORT_MAX_PAGES = 10
+const PRICE_SORT_MAX_PRODUCTS = 240
+const CART_NOTICE_MS = 4000
+const SORT_VALUES = ['newest', 'price-asc', 'price-desc']
 
 function productTime (product) {
   const value = String((product && product.created) || '')
@@ -609,14 +686,23 @@ function productTime (product) {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
-function recurrenceLabel (product) {
-  const hours = Number(product && product.recurrenceHours) || 0
-  if (!hours) return ''
-  if (hours % 24 === 0) {
-    const days = hours / 24
-    return 'every ' + days + (days === 1 ? ' day' : ' days')
+function queryString (value) {
+  const item = Array.isArray(value) ? value[0] : value
+  return typeof item === 'string' ? item : ''
+}
+
+function normalizeTagValue (value) {
+  return queryString(value).trim().replace(/^#/, '').toLowerCase()
+}
+
+function queriesEqual (left, right) {
+  const a = left || {}
+  const b = right || {}
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  for (const key of keys) {
+    if (queryString(a[key]) !== queryString(b[key])) return false
   }
-  return 'every ' + hours + (hours === 1 ? ' hour' : ' hours')
+  return true
 }
 
 export default {
@@ -631,15 +717,33 @@ export default {
       loadingMore: false,
       loadMoreError: '',
       search: '',
+      appliedSearch: '',
       activeTag: '',
       sortPref: null,
       soldOutPref: null,
-      requestId: 0
+      requestId: 0,
+      searchTimer: null,
+      cartNoticeTimer: null,
+      addedKey: '',
+      applyingRoute: false,
+      writingQuery: false
     }
   },
   computed: {
     blog () {
       return useBlogStore()
+    },
+    cart () {
+      return useCartStore()
+    },
+    cartCount () {
+      return this.cart.count
+    },
+    // Blog hosts have their own route table and no apex cart route. Carry the
+    // local cart to the apex origin, exactly like the product page does.
+    cartUrl () {
+      const serialized = serializeCheckoutItems(this.cart.items)
+      return 'https://banksia.io/cart' + (serialized ? '?items=' + serialized : '')
     },
     shop () {
       return this.blog.shop
@@ -667,31 +771,69 @@ export default {
         return this.sortPref || this.shop.sort || 'newest'
       },
       set (value) {
-        this.sortPref = value
+        this.sortPref = SORT_VALUES.includes(value) ? value : 'newest'
       }
     },
     soldOutValue: {
       get () {
         if (this.soldOutPref !== null) return this.soldOutPref
-        return this.shop.showSoldOut !== false
+        // Buyable products come first by default. Only an explicit on-chain
+        // `showSoldOut: true` opts into inactive/out-of-stock rows.
+        return this.shop.showSoldOut === true
       },
       set (value) {
         this.soldOutPref = Boolean(value)
       }
+    },
+    shopTags () {
+      const tags = Array.isArray(this.shop.tags) && this.shop.tags.length
+        ? this.shop.tags
+        : (this.shop.tag ? [this.shop.tag] : [])
+      const seen = new Set()
+      const out = []
+      for (const value of tags) {
+        const tag = normalizeTagValue(value)
+        if (!tag || seen.has(tag)) continue
+        seen.add(tag)
+        out.push(tag)
+        if (out.length >= MAX_FILTER_TAGS) break
+      }
+      return out
+    },
+    sourceAuthors () {
+      const settingsAuthors = Array.isArray(this.blog.settings?.authors)
+        ? this.blog.settings.authors
+        : []
+      const seen = new Set()
+      const out = []
+      for (const value of [this.blog.accountName, ...settingsAuthors]) {
+        const author = String(value || '').trim().replace(/^@/, '').toLowerCase()
+        if (!author || seen.has(author)) continue
+        seen.add(author)
+        out.push(author)
+        if (out.length >= MAX_SHOP_AUTHORS) break
+      }
+      return out
     },
     featuredKeys () {
       const featured = Array.isArray(this.shop.featured) ? this.shop.featured : []
       return featured.map(key => String(key || '').toLowerCase())
     },
     loadKey () {
-      // Reload when the tenant, its settings, the sold-out filter or a
-      // settings failure changes. Sorting and search stay client-side.
+      // Reload when the tenant, its settings, the source or any server-side
+      // filter changes. Search is debounced into `appliedSearch`.
       return [
         this.settingsReady,
         this.enabled,
+        this.blog.accountName || '',
         this.shop.source || '',
+        this.shopTags.join(','),
         this.shop.tag || '',
+        this.sourceAuthors.join(','),
         this.featuredKeys.join(','),
+        this.appliedSearch,
+        this.activeTag,
+        this.sortValue,
         this.soldOutValue,
         this.blog.error || ''
       ].join('|')
@@ -710,9 +852,15 @@ export default {
         .map(([tag, count]) => ({ tag, count }))
     },
     filteredProducts () {
-      const query = this.search.trim().toLowerCase()
+      // The server already filtered the catalogue. Keep a defensive local pass
+      // so a featured product that does not match the active query is hidden.
+      const query = this.appliedSearch.trim().toLowerCase()
       let items = this.products
-      if (this.activeTag) {
+      // A source tag is already applied by the catalogue query. Do not require
+      // the product's metadata tags to repeat it; HOM products commonly use the
+      // parent tag alone.
+      const activeIsSourceTag = this.shop.source === 'tag' && this.shopTags.includes(this.activeTag)
+      if (this.activeTag && !activeIsSourceTag) {
         items = items.filter(product =>
           Array.isArray(product.tags) && product.tags.includes(this.activeTag)
         )
@@ -733,6 +881,9 @@ export default {
       if (!this.priceSortActive) return false
       const tickers = new Set(this.filteredProducts.map(product => product.ticker).filter(Boolean))
       return tickers.size > 1
+    },
+    priceSortPartial () {
+      return this.priceSortActive && Boolean(this.nextCursor)
     },
     sortedProducts () {
       const items = this.filteredProducts.slice()
@@ -765,33 +916,127 @@ export default {
       const total = this.products.length
       const shown = this.sortedProducts.length
       const noun = total === 1 ? 'product' : 'products'
+      // Loaded-only counts are never presented as full-catalogue totals.
+      if (this.nextCursor) {
+        if (shown === total) return total + ' ' + noun + ' loaded'
+        return shown + ' of ' + total + ' loaded ' + noun
+      }
       if (shown === total) return total + ' ' + noun
       return shown + ' of ' + total + ' ' + noun
     }
   },
   watch: {
-    loadKey: 'load'
+    '$route.query' () {
+      this.applyRoute()
+    },
+    loadKey: 'load',
+    search () {
+      this.onSearchInput()
+    },
+    activeTag () {
+      if (!this.applyingRoute) this.syncQuery()
+    },
+    sortValue () {
+      if (!this.applyingRoute) this.syncQuery()
+    },
+    soldOutValue () {
+      if (!this.applyingRoute) this.syncQuery()
+    }
   },
   created () {
+    this.applyRoute()
     this.load()
+  },
+  beforeUnmount () {
+    if (this.searchTimer) clearTimeout(this.searchTimer)
+    if (this.cartNoticeTimer) clearTimeout(this.cartNoticeTimer)
   },
   methods: {
     isPurchasable,
-    query (extra = {}) {
+    productKey (product) {
+      return String((product && product.author) || '').toLowerCase() + '/' +
+        String((product && product.permlink) || '')
+    },
+    marketQuery (options = {}) {
       const params = {
         limit: PAGE_SIZE,
         includeInactive: this.soldOutValue
       }
-      if (this.shop.source === 'tag' && this.shop.tag) params.tag = this.shop.tag
-      else params.author = this.blog.accountName
-      if (this.featuredKeys.length) params.featured = this.shop.featured
-      return { ...params, ...extra }
+      const source = this.shop.source
+      if (source === 'tag') {
+        // Keep the configured source tags and add the selected chip. The API
+        // treats multiple tags as an OR; the local defensive filter narrows the
+        // result to the active chip. Dropping the source tags here would let a
+        // chip escape the shop's configured catalogue.
+        const tags = this.shopTags.slice()
+        if (this.activeTag && !tags.includes(this.activeTag)) tags.push(this.activeTag)
+        if (tags.length) params.tags = tags
+        else if (this.blog.accountName) params.author = this.blog.accountName
+      } else if (source === 'authors') {
+        params.authors = this.sourceAuthors
+        if (this.activeTag) params.tags = [this.activeTag]
+      } else {
+        if (this.blog.accountName) params.author = this.blog.accountName
+        if (this.activeTag) params.tags = [this.activeTag]
+      }
+      if (this.appliedSearch) params.search = this.appliedSearch
+      // Featured products are curated for the default listing. A search or tag
+      // filter should not pull unrelated rows into the results.
+      if (this.featuredKeys.length && !this.activeTag && !this.appliedSearch) {
+        params.featured = this.shop.featured
+      }
+      return { ...params, ...options }
+    },
+    applyPage (page) {
+      this.products = page && Array.isArray(page.items) ? page.items.filter(Boolean) : []
+      this.nextCursor = page && page.nextCursor ? page.nextCursor : null
+    },
+    appendPage (page) {
+      const items = page && Array.isArray(page.items) ? page.items.filter(Boolean) : []
+      const known = new Set(this.products.map(product => this.productKey(product)))
+      for (const product of items) {
+        const key = this.productKey(product)
+        if (known.has(key)) continue
+        known.add(key)
+        this.products.push(product)
+      }
+      this.nextCursor = page && page.nextCursor ? page.nextCursor : null
+    },
+    async fillForPriceSort (requestId) {
+      // Price is chain-side only, so the API cannot sort by it. Walk a bounded
+      // number of extra pages before sorting and tell the reader when the
+      // catalogue is only partially loaded.
+      this.loadingMore = true
+      let pages = 1
+      try {
+        while (
+          requestId === this.requestId &&
+          this.nextCursor &&
+          pages < PRICE_SORT_MAX_PAGES &&
+          this.products.length < PRICE_SORT_MAX_PRODUCTS
+        ) {
+          const page = await listProducts(this.marketQuery({ cursor: this.nextCursor }))
+          if (requestId !== this.requestId) return
+          this.appendPage(page)
+          pages += 1
+          if (!page || !page.nextCursor) break
+        }
+      } catch (error) {
+        if (requestId === this.requestId) {
+          this.loadMoreError = error && error.message
+            ? error.message
+            : 'More products could not be loaded.'
+        }
+      } finally {
+        if (requestId === this.requestId) this.loadingMore = false
+      }
     },
     async load () {
       const requestId = ++this.requestId
       this.error = ''
       this.loadMoreError = ''
       this.loadingMore = false
+      this.addedKey = ''
       this.products = []
       this.nextCursor = null
 
@@ -823,14 +1068,14 @@ export default {
 
       this.loading = true
       try {
-        const page = await listProducts(this.query())
+        const page = await listProducts(this.marketQuery())
         if (requestId !== this.requestId) return
-        this.products = page && Array.isArray(page.items) ? page.items.filter(Boolean) : []
-        this.nextCursor = page && page.nextCursor ? page.nextCursor : null
-        if (this.activeTag && !this.tagOptions.some(option => option.tag === this.activeTag)) {
-          this.activeTag = ''
-        }
+        this.applyPage(page)
+        this.loading = false
         this.updateMeta()
+        if (this.priceSortActive && this.nextCursor) {
+          await this.fillForPriceSort(requestId)
+        }
       } catch (error) {
         if (requestId !== this.requestId) return
         this.error = error && error.message ? error.message : 'The shop could not be loaded.'
@@ -844,20 +1089,9 @@ export default {
       this.loadMoreError = ''
       const requestId = this.requestId
       try {
-        const page = await listProducts(this.query({ cursor: this.nextCursor }))
+        const page = await listProducts(this.marketQuery({ cursor: this.nextCursor }))
         if (requestId !== this.requestId) return
-        const items = page && Array.isArray(page.items) ? page.items.filter(Boolean) : []
-        const known = new Set(this.products.map(product => product.author + '/' + product.permlink))
-        this.products = [
-          ...this.products,
-          ...items.filter(product => {
-            const key = product.author + '/' + product.permlink
-            if (known.has(key)) return false
-            known.add(key)
-            return true
-          })
-        ]
-        this.nextCursor = page && page.nextCursor ? page.nextCursor : null
+        this.appendPage(page)
         this.updateMeta()
       } catch (error) {
         if (requestId !== this.requestId) return
@@ -872,9 +1106,96 @@ export default {
       if (!this.settingsReady) return this.blog.load()
       return this.load()
     },
+    setTag (value) {
+      // A chip click is a deliberate filter change: flush any pending search
+      // debounce so the reload uses the text currently in the box.
+      if (this.searchTimer) {
+        clearTimeout(this.searchTimer)
+        this.searchTimer = null
+      }
+      this.appliedSearch = this.search.trim()
+      const next = normalizeTagValue(value)
+      this.activeTag = this.activeTag === next ? '' : next
+    },
+    addToCart (product) {
+      if (!isPurchasable(product) || this.isMembership(product)) return
+      const added = this.cart.add({
+        author: product.author,
+        permlink: product.permlink,
+        quantity: 1
+      })
+      if (!added) return
+      this.addedKey = this.productKey(product)
+      if (this.cartNoticeTimer) clearTimeout(this.cartNoticeTimer)
+      this.cartNoticeTimer = setTimeout(() => {
+        this.cartNoticeTimer = null
+        if (this.addedKey === this.productKey(product)) this.addedKey = ''
+      }, CART_NOTICE_MS)
+    },
+    applyRoute () {
+      if (this.writingQuery) return
+      const query = this.$route.query || {}
+      const search = queryString(query.q)
+      const tag = normalizeTagValue(query.tag)
+      const rawSort = queryString(query.sort)
+      const sort = SORT_VALUES.includes(rawSort) ? rawSort : null
+      const rawSoldOut = queryString(query.soldout)
+      const soldOut = rawSoldOut === '1' || rawSoldOut === 'true'
+        ? true
+        : (rawSoldOut === '0' || rawSoldOut === 'false' ? false : null)
+      this.applyingRoute = true
+      this.search = search
+      this.appliedSearch = search.trim()
+      this.activeTag = tag
+      this.sortPref = sort
+      this.soldOutPref = soldOut
+      this.applyingRoute = false
+    },
+    syncQuery () {
+      if (!this.$router || this.applyingRoute || this.writingQuery) return
+      const query = { ...this.$route.query }
+      const set = (key, value) => {
+        if (!value) delete query[key]
+        else query[key] = value
+      }
+      set('q', this.search.trim())
+      set('tag', this.activeTag)
+      const defaultSort = this.shop.sort || 'newest'
+      set('sort', this.sortValue === defaultSort ? '' : this.sortValue)
+      const defaultSoldOut = this.shop.showSoldOut === true
+      if (this.soldOutValue === defaultSoldOut) delete query.soldout
+      else query.soldout = this.soldOutValue ? '1' : '0'
+      if (queriesEqual(this.$route.query, query)) return
+      this.writingQuery = true
+      const done = () => { this.writingQuery = false }
+      try {
+        const result = this.$router.replace({ query })
+        if (result && typeof result.then === 'function') result.then(done, done)
+        else done()
+      } catch {
+        done()
+      }
+    },
+    onSearchInput () {
+      if (this.applyingRoute) return
+      this.syncQuery()
+      if (this.searchTimer) clearTimeout(this.searchTimer)
+      this.searchTimer = setTimeout(() => {
+        this.searchTimer = null
+        this.appliedSearch = this.search.trim()
+      }, SEARCH_DEBOUNCE_MS)
+    },
     clearFilters () {
+      if (this.searchTimer) {
+        clearTimeout(this.searchTimer)
+        this.searchTimer = null
+      }
+      this.applyingRoute = true
       this.search = ''
+      this.appliedSearch = ''
       this.activeTag = ''
+      this.applyingRoute = false
+      this.syncQuery()
     },
     productPath (product) {
       return blogProductPath(product.permlink, product.author, this.blog.accountName)
@@ -895,11 +1216,13 @@ export default {
     buyUrl (product) {
       return this.isMembership(product) ? this.membershipUrl(product) : this.payUrl(product)
     },
-    recurrenceLabel,
+    recurrenceLabel (product) {
+      return recurrencePhrase(product && product.recurrenceHours)
+    },
     buyLabel (product) {
       if (this.isMembership(product)) return 'Subscribe (membership)'
       if (!product.subscription) return 'Buy on Banksia'
-      return 'Subscribe (' + recurrenceLabel(product) + ')'
+      return 'Subscribe (' + this.recurrenceLabel(product) + ')'
     },
     updateMeta () {
       if (typeof window === 'undefined') return

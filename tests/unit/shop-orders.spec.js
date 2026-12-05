@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_MEMO_QUANTITY,
   buildCancelOperation,
   collectOrders,
+  findCoveredProductPurchase,
   findProductPurchase,
   formatRecurrence,
+  orderAmountCoversProduct,
   orderFromHistoryRow,
   parseAmount,
   parseProductRef,
@@ -14,28 +17,35 @@ import {
 } from '../../src/services/shopOrders'
 
 const MEMO = '{"product":"alice/managed-hosting","quantity":1}'
+const ZERO_TXID = '0000000000000000000000000000000000000000'
 
 function historyRow ({
   index = 1,
   trxId = 'trx-1',
   timestamp = '2026-11-27T10:00:00',
   block = 100,
+  opInTrx = 0,
+  virtualOp = 0,
   op = 'transfer',
   from = 'buyer',
   to = 'alice',
   amount = '25.000 HBD',
   memo = MEMO,
   recurrence,
-  executions
+  executions,
+  remainingExecutions
 } = {}) {
   const body = { from, to, amount, memo }
   if (recurrence !== undefined) body.recurrence = recurrence
   if (executions !== undefined) body.executions = executions
+  if (remainingExecutions !== undefined) body.remaining_executions = remainingExecutions
   return [index, {
     op: [op, body],
     timestamp,
     trx_id: trxId,
-    block
+    block,
+    op_in_trx: opInTrx,
+    virtual_op: virtualOp
   }]
 }
 
@@ -74,8 +84,14 @@ describe('parsePurchaseMemo', () => {
     })
   })
 
-  it('rejects quantities outside the cart limit', () => {
-    expect(parsePurchaseMemo('{"product":"alice/managed-hosting","quantity":100}')).toBeNull()
+  it('accepts external quantities above the local cart cap up to a defensive ceiling', () => {
+    expect(MAX_MEMO_QUANTITY).toBe(1000000)
+    expect(parsePurchaseMemo('{"product":"alice/managed-hosting","quantity":100}')).toEqual({
+      product: { author: 'alice', permlink: 'managed-hosting' },
+      quantity: 100
+    })
+    expect(parsePurchaseMemo('{"product":"alice/managed-hosting","quantity":1000000}').quantity).toBe(1000000)
+    expect(parsePurchaseMemo('{"product":"alice/managed-hosting","quantity":1000001}')).toBeNull()
     expect(parsePurchaseMemo('{"product":"alice/managed-hosting","quantity":1000000000}')).toBeNull()
     expect(parsePurchaseMemo('{"product":"alice/managed-hosting","quantity":0}')).toBeNull()
   })
@@ -136,7 +152,7 @@ describe('product references and amounts', () => {
   })
 
   it('formats recurrences in hours and days', () => {
-    expect(formatRecurrence(730)).toBe('730 hours (30.4 days)')
+    expect(formatRecurrence(730)).toBe('30.4 days')
     expect(formatRecurrence(168)).toBe('7 days')
     expect(formatRecurrence(24)).toBe('1 day')
     expect(formatRecurrence(0)).toBe('')
@@ -160,6 +176,11 @@ describe('history classification', () => {
       txid: 'trx-1',
       recurring: false,
       recurrenceHours: 0,
+      remainingExecutions: null,
+      block: 100,
+      opInTrx: 0,
+      virtual: false,
+      virtualId: '100:0',
       vault: false
     })
   })
@@ -198,7 +219,7 @@ describe('history classification', () => {
     })
   })
 
-  it('recognises recurring transfers and copies the recurrence', () => {
+  it('treats a positive recurrent transfer as a plan, not a payment', () => {
     const order = orderFromHistoryRow(historyRow({
       op: 'recurrent_transfer',
       from: 'buyer',
@@ -206,7 +227,87 @@ describe('history classification', () => {
       recurrence: 730,
       executions: 11
     }), 'buyer')
-    expect(order).toMatchObject({ kind: 'purchase', recurring: true, recurrenceHours: 730 })
+    expect(order).toMatchObject({
+      kind: 'plan',
+      direction: 'out',
+      recurring: true,
+      recurrenceHours: 730,
+      txid: 'trx-1',
+      virtual: false
+    })
+  })
+
+  it('treats a fill_recurrent_transfer as a real recurring payment', () => {
+    const order = orderFromHistoryRow(historyRow({
+      index: 7,
+      trxId: ZERO_TXID,
+      block: 200,
+      opInTrx: 1,
+      virtualOp: 1,
+      op: 'fill_recurrent_transfer',
+      from: 'buyer',
+      to: 'alice',
+      amount: '25.000 HBD',
+      remainingExecutions: 9
+    }), 'buyer')
+    expect(order).toMatchObject({
+      id: '200:1',
+      kind: 'purchase',
+      direction: 'out',
+      recurring: true,
+      remainingExecutions: 9,
+      txid: '',
+      block: 200,
+      opInTrx: 1,
+      virtual: true,
+      virtualId: '200:1'
+    })
+    expect(order.recurrenceHours).toBe(0)
+  })
+
+  it('classifies an incoming fill_recurrent_transfer as a sale', () => {
+    const order = orderFromHistoryRow(historyRow({
+      trxId: ZERO_TXID,
+      block: 201,
+      opInTrx: 2,
+      op: 'fill_recurrent_transfer',
+      from: 'someone',
+      to: 'shop',
+      amount: '9.500 HIVE',
+      memo: '{"product":"shop/managed-hosting","quantity":1}',
+      remainingExecutions: 3
+    }), 'shop')
+    expect(order).toMatchObject({ kind: 'sale', direction: 'in', virtual: true, remainingExecutions: 3 })
+  })
+
+  it('treats a failed recurrent transfer as a failed renewal', () => {
+    const order = orderFromHistoryRow(historyRow({
+      trxId: ZERO_TXID,
+      block: 300,
+      opInTrx: 1,
+      op: 'failed_recurrent_transfer',
+      from: 'buyer',
+      to: 'alice',
+      amount: '25.000 HBD',
+      remainingExecutions: 4
+    }), 'buyer')
+    expect(order).toMatchObject({
+      id: '300:1',
+      kind: 'failed',
+      direction: 'out',
+      recurring: true,
+      remainingExecutions: 4,
+      txid: '',
+      virtual: true
+    })
+  })
+
+  it('keeps a zero-amount recurrent transfer as a cancellation, not a plan', () => {
+    expect(orderFromHistoryRow(historyRow({
+      op: 'recurrent_transfer',
+      amount: '0.000 HBD',
+      recurrence: 730
+    }), 'buyer')).toBeNull()
   })
 
   it('ignores non-product memos, unrelated accounts, zero amounts and malformed rows', () => {
@@ -256,8 +357,45 @@ describe('collectOrders', () => {
   })
 
   it('returns empty lists for missing or non-array input', () => {
-    expect(collectOrders(null, 'buyer')).toEqual({ purchases: [], sales: [] })
-    expect(collectOrders([], 'buyer')).toEqual({ purchases: [], sales: [] })
+    expect(collectOrders(null, 'buyer')).toEqual({ purchases: [], sales: [], failures: [] })
+    expect(collectOrders([], 'buyer')).toEqual({ purchases: [], sales: [], failures: [] })
+  })
+
+  it('keeps plans out of purchases and surfaces failed renewals', () => {
+    const rows = [
+      historyRow({ index: 1, trxId: 'plan', op: 'recurrent_transfer', recurrence: 730, executions: 12 }),
+      historyRow({ index: 2, trxId: 'buy', timestamp: '2026-11-27T10:00:00' }),
+      historyRow({
+        index: 3,
+        trxId: ZERO_TXID,
+        block: 400,
+        opInTrx: 1,
+        op: 'failed_recurrent_transfer',
+        timestamp: '2026-11-28T10:00:00',
+        remainingExecutions: 2
+      })
+    ]
+    const { purchases, sales, failures } = collectOrders(rows, 'buyer')
+    expect(purchases.map(order => order.id)).toEqual(['buy:2'])
+    expect(sales).toEqual([])
+    expect(failures.map(order => order.id)).toEqual(['400:1'])
+  })
+
+  it('dedupes virtual operations by block and op_in_trx', () => {
+    const fill = {
+      trxId: ZERO_TXID,
+      block: 500,
+      opInTrx: 3,
+      virtualOp: 1,
+      op: 'fill_recurrent_transfer',
+      remainingExecutions: 8
+    }
+    const rows = [
+      historyRow({ ...fill, index: 10 }),
+      historyRow({ ...fill, index: 11 })
+    ]
+    const { purchases } = collectOrders(rows, 'buyer')
+    expect(purchases.map(order => order.id)).toEqual(['500:3'])
   })
 
   it('finds a purchase only when the buyer paid for that product', () => {
@@ -270,6 +408,53 @@ describe('collectOrders', () => {
     expect(findProductPurchase(rows, 'buyer', { author: 'alice', permlink: 'another' })).toBeNull()
     expect(findProductPurchase(rows, 'someone', { author: 'alice', permlink: 'managed-hosting' })).toBeNull()
     expect(findProductPurchase(null, 'buyer', { author: 'alice', permlink: 'managed-hosting' })).toBeNull()
+  })
+
+  it('finds a covering purchase even after a later underpayment', () => {
+    const product = { author: 'alice', permlink: 'managed-hosting', price: 25, currency: 'HIVE:HBD' }
+    const rows = [
+      historyRow({ index: 1, trxId: 'valid', timestamp: '2026-11-26T10:00:00', from: 'buyer', to: 'alice', amount: '25.000 HBD' }),
+      historyRow({ index: 2, trxId: 'tiny', timestamp: '2026-11-27T10:00:00', from: 'buyer', to: 'alice', amount: '0.001 HBD' })
+    ]
+    expect(findProductPurchase(rows, 'buyer', product)).toMatchObject({ id: 'tiny:2' })
+    expect(findCoveredProductPurchase(rows, 'buyer', product)).toMatchObject({ id: 'valid:1' })
+  })
+
+  it('counts a fill renewal as a purchase but not a plan creation', () => {
+    const fill = historyRow({
+      trxId: ZERO_TXID,
+      block: 600,
+      opInTrx: 1,
+      op: 'fill_recurrent_transfer',
+      remainingExecutions: 5
+    })
+    const plan = historyRow({ trxId: 'plan', op: 'recurrent_transfer', recurrence: 730 })
+    const product = { author: 'Alice', permlink: 'managed-hosting' }
+    expect(findProductPurchase([fill], 'buyer', product)).toMatchObject({ id: '600:1', kind: 'purchase' })
+    expect(findProductPurchase([plan], 'buyer', product)).toBeNull()
+  })
+})
+
+describe('orderAmountCoversProduct', () => {
+  const product = { price: 25, ticker: 'HBD', currency: 'HIVE:HBD' }
+
+  it('accepts an exact payment and an overpayment in the same currency', () => {
+    expect(orderAmountCoversProduct({ amount: '25.000 HBD', quantity: 1 }, product)).toBe(true)
+    expect(orderAmountCoversProduct({ amount: '30.000 HBD', quantity: 1 }, product)).toBe(true)
+    expect(orderAmountCoversProduct({ amount: '50.000 HBD', quantity: 2 }, product)).toBe(true)
+    expect(orderAmountCoversProduct({ amount: '25.000 HIVE', quantity: 1 }, {
+      price: 25,
+      currency: 'HIVE:HIVE'
+    })).toBe(true)
+  })
+
+  it('rejects short payments, currency mismatches and unparseable sides', () => {
+    expect(orderAmountCoversProduct({ amount: '24.999 HBD', quantity: 1 }, product)).toBe(false)
+    expect(orderAmountCoversProduct({ amount: '25.000 HIVE', quantity: 1 }, product)).toBe(false)
+    expect(orderAmountCoversProduct({ amount: 'not an amount', quantity: 1 }, product)).toBe(false)
+    expect(orderAmountCoversProduct({ amount: '25.000 HBD', quantity: 1 }, { price: NaN })).toBe(false)
+    expect(orderAmountCoversProduct({ amount: '25.000 HBD', quantity: 1 }, null)).toBe(false)
+    expect(orderAmountCoversProduct(null, product)).toBe(false)
   })
 })
 

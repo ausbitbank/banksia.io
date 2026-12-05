@@ -676,21 +676,26 @@
                   dense
                   label="Product source"
                   :disable="!canEdit"
-                  hint="Your own products, or every product posted with one tag."
+                  hint="Your own products, your products plus contributors, or products posted with one or more tags."
                 />
               </div>
               <div v-if="form.shopSource === 'tag'" class="blog-settings__field">
                 <q-input
-                  v-model="form.shopTag"
+                  v-model="form.shopTagsText"
                   outlined
                   dense
-                  label="Hive tag"
-                  placeholder="hosting"
-                  maxlength="24"
+                  type="textarea"
+                  autogrow
+                  label="Hive tags"
+                  placeholder="hosting, linux"
                   :disable="!canEdit"
-                  hint="Lowercase letters, digits and hyphens. Empty falls back to your own products."
+                  hint="Comma or newline separated, up to 6 tags. Lowercase letters, digits and hyphens. Empty falls back to your own products."
                 />
               </div>
+              <p v-else-if="form.shopSource === 'authors'" class="blog-settings__hint">
+                Includes your products and the contributors listed under
+                <a href="#content">Content</a>.
+              </p>
               <div class="blog-settings__field">
                 <q-input
                   v-model="form.shopFeaturedText"
@@ -1475,7 +1480,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { BLOG_MAX_AUTHORS, BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED, BLOG_MAX_HIDDEN_POSTS, BLOG_MAX_HIDDEN_TAGS, BLOG_MAX_PINNED, BLOG_MAX_SHOP_FEATURED } from 'src/config/blog'
+import { BLOG_MAX_AUTHORS, BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED, BLOG_MAX_HIDDEN_POSTS, BLOG_MAX_HIDDEN_TAGS, BLOG_MAX_PINNED, BLOG_MAX_SHOP_FEATURED, BLOG_MAX_SHOP_TAGS } from 'src/config/blog'
 import { fetchAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
@@ -1560,6 +1565,19 @@ function parseHiddenTags (value) {
   return items
 }
 
+function parseShopTags (value) {
+  const seen = new Set()
+  const items = []
+  for (const raw of String(value || '').split(/[\n,]+/)) {
+    const tag = raw.trim().toLowerCase().replace(/^#+/, '')
+    if (!/^[a-z0-9][a-z0-9-]{0,23}$/.test(tag) || seen.has(tag)) continue
+    seen.add(tag)
+    items.push(tag)
+    if (items.length >= BLOG_MAX_SHOP_TAGS) break
+  }
+  return items
+}
+
 function parsePortfolioItems (value) {
   const seen = new Set()
   const items = []
@@ -1635,11 +1653,11 @@ export default {
         shopTitle: 'Shop',
         shopDescription: '',
         shopSource: 'account',
-        shopTag: '',
+        shopTagsText: '',
         shopFeaturedText: '',
         shopLayout: 'grid',
         shopSort: 'newest',
-        shopShowSoldOut: true,
+        shopShowSoldOut: false,
         vault: defaultVaultSettings(null),
         pinnedText: '',
         hiddenPostsText: '',
@@ -1777,7 +1795,8 @@ export default {
     shopSourceOptions () {
       return [
         { label: 'My products', value: 'account' },
-        { label: 'Products with a Hive tag', value: 'tag' }
+        { label: 'My products and co-authors', value: 'authors' },
+        { label: 'Products with Hive tags', value: 'tag' }
       ]
     },
     shopLayoutOptions () {
@@ -1967,11 +1986,16 @@ export default {
         shopTitle: settings.shop?.title || 'Shop',
         shopDescription: settings.shop?.description || '',
         shopSource: settings.shop?.source || 'account',
-        shopTag: settings.shop?.tag || '',
+        shopTagsText: (() => {
+          const tags = Array.isArray(settings.shop?.tags) && settings.shop.tags.length
+            ? settings.shop.tags
+            : (settings.shop?.tag ? [settings.shop.tag] : [])
+          return tags.join(', ')
+        })(),
         shopFeaturedText: (settings.shop?.featured || []).join('\n'),
         shopLayout: settings.shop?.layout || 'grid',
         shopSort: settings.shop?.sort || 'newest',
-        shopShowSoldOut: settings.shop?.showSoldOut !== false,
+        shopShowSoldOut: settings.shop?.showSoldOut === true,
         vault: settings.vault ? { ...settings.vault, bulletin: { ...settings.vault.bulletin } } : defaultVaultSettings(this.account),
         pinnedText: (settings.pinned || []).join(', '),
         hiddenPostsText: (settings.hiddenPosts || []).join('\n'),
@@ -2012,17 +2036,21 @@ export default {
           layout: this.form.portfolioLayout,
           items: parsePortfolioItems(this.form.portfolioItemsText)
         },
-        shop: {
-          enabled: this.form.shopEnabled,
-          title: this.form.shopTitle,
-          description: this.form.shopDescription,
-          source: this.form.shopSource,
-          tag: this.form.shopTag,
-          featured: parseFeaturedItems(this.form.shopFeaturedText),
-          layout: this.form.shopLayout,
-          showSoldOut: this.form.shopShowSoldOut,
-          sort: this.form.shopSort
-        },
+        shop: (() => {
+          const tags = parseShopTags(this.form.shopTagsText)
+          return {
+            enabled: this.form.shopEnabled,
+            title: this.form.shopTitle,
+            description: this.form.shopDescription,
+            source: this.form.shopSource,
+            tags,
+            tag: tags[0] || '',
+            featured: parseFeaturedItems(this.form.shopFeaturedText),
+            layout: this.form.shopLayout,
+            showSoldOut: this.form.shopShowSoldOut,
+            sort: this.form.shopSort
+          }
+        })(),
         pinned: parsePinnedItems(this.form.pinnedText),
         hiddenPosts: parseHiddenPosts(this.form.hiddenPostsText),
         hiddenTags: parseHiddenTags(this.form.hiddenTagsText),

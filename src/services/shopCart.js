@@ -4,7 +4,14 @@
 // memos are re-derived from the product posts fetched at checkout, so a crafted
 // `/checkout?items=...` link cannot change what is paid.
 
-import { BLOG_MAX_CART_ITEMS } from 'src/config/blog'
+import {
+  BLOG_MAX_CART_ITEMS,
+  SHOP_MAX_RECURRENCE_DURATION_HOURS,
+  SHOP_MAX_RECURRENCE_HOURS,
+  SHOP_MAX_SUBSCRIPTION_EXECUTIONS,
+  SHOP_MIN_RECURRENCE_HOURS,
+  SHOP_MIN_SUBSCRIPTION_EXECUTIONS
+} from 'src/config/blog'
 import { isValidHiveAccountName } from './blogHost'
 import {
   formatProductAmount,
@@ -15,37 +22,62 @@ import {
 } from './blogShop'
 import { buildEntitlementMemo } from './entitlements.js'
 import { isMembershipProduct } from './shopMembership'
+import {
+  CART_STORAGE_KEY,
+  MAX_CART_QUANTITY,
+  cartItemKey,
+  clampCartQuantity,
+  normalizeCartItem
+} from './shopItems'
 
-export const CART_STORAGE_KEY = 'banksia:shop-cart'
-export const MAX_CART_QUANTITY = 99
-export const MAX_SUBSCRIPTION_EXECUTIONS = 12
+export { CART_STORAGE_KEY, MAX_CART_QUANTITY, cartItemKey }
+// Kept as an alias so older imports keep working. The chain caps a recurrent
+// transfer's lifetime at 730 days, so this is an upper bound, never a default.
+export const MAX_SUBSCRIPTION_EXECUTIONS = SHOP_MAX_SUBSCRIPTION_EXECUTIONS
 
-const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/i
-
-export function cartItemKey (item) {
-  if (!item) return ''
-  return String(item.author || '').toLowerCase() + '/' + String(item.permlink || '')
+/**
+ * Largest execution count a recurrence can legally use, or 0 when the
+ * recurrence itself is invalid.
+ *
+ * Hive limits a recurrent transfer to 730 days of lifetime and 12 executions.
+ * The count is derived from the recurrence so a daily plan is not queued with
+ * a year's worth of payments (which the chain would reject).
+ */
+export function maxSubscriptionExecutions (recurrenceHours) {
+  const hours = Number(recurrenceHours)
+  if (!Number.isInteger(hours) || hours < SHOP_MIN_RECURRENCE_HOURS || hours > SHOP_MAX_RECURRENCE_HOURS) {
+    return 0
+  }
+  const max = Math.min(
+    SHOP_MAX_SUBSCRIPTION_EXECUTIONS,
+    Math.floor(SHOP_MAX_RECURRENCE_DURATION_HOURS / hours)
+  )
+  return max >= SHOP_MIN_SUBSCRIPTION_EXECUTIONS ? max : 0
 }
 
-function clampQuantity (value) {
+/** Every valid execution count for a recurrence, e.g. `[2, 3, ..., max]`. */
+export function subscriptionExecutionOptions (recurrenceHours) {
+  const max = maxSubscriptionExecutions(recurrenceHours)
+  if (!max) return []
+  const options = []
+  for (let count = SHOP_MIN_SUBSCRIPTION_EXECUTIONS; count <= max; count += 1) {
+    options.push(count)
+  }
+  return options
+}
+
+/**
+ * Clamp a requested execution count to the valid range for a recurrence.
+ *
+ * Returns 0 when no valid schedule exists. One execution is never returned:
+ * a "recurring" transfer with one execution is a one-time payment in disguise.
+ */
+export function clampExecutions (value, recurrenceHours) {
+  const max = maxSubscriptionExecutions(recurrenceHours)
+  if (!max) return 0
   const number = Math.floor(Number(value))
-  if (!Number.isFinite(number)) return 1
-  return Math.min(MAX_CART_QUANTITY, Math.max(1, number))
-}
-
-function clampExecutions (value) {
-  const number = Math.floor(Number(value))
-  if (!Number.isFinite(number)) return MAX_SUBSCRIPTION_EXECUTIONS
-  return Math.min(MAX_SUBSCRIPTION_EXECUTIONS, Math.max(1, number))
-}
-
-/** Validate one `{ author, permlink, quantity }` item, or return null. */
-function normalizeItem (value) {
-  if (!value || typeof value !== 'object') return null
-  const author = String(value.author || '').trim().toLowerCase()
-  const permlink = String(value.permlink || '').trim()
-  if (!isValidHiveAccountName(author) || !PERMLINK_RE.test(permlink)) return null
-  return { author, permlink, quantity: clampQuantity(value.quantity) }
+  if (!Number.isFinite(number)) return max
+  return Math.min(max, Math.max(SHOP_MIN_SUBSCRIPTION_EXECUTIONS, number))
 }
 
 function decode (value) {
@@ -65,7 +97,7 @@ function itemFromReference (reference) {
   const quantity = hasQuantity ? raw.slice(separator + 1) : 1
   const slash = path.indexOf('/')
   if (slash < 1) return null
-  return normalizeItem({
+  return normalizeCartItem({
     author: path.slice(0, slash),
     permlink: path.slice(slash + 1),
     quantity
@@ -104,7 +136,7 @@ export function parseCheckoutItems (query) {
   for (const reference of references) {
     const item = typeof reference === 'string'
       ? itemFromReference(decode(reference))
-      : normalizeItem(reference)
+      : normalizeCartItem(reference)
     if (!item) continue
     const key = cartItemKey(item)
     if (seen.has(key)) continue
@@ -121,7 +153,7 @@ export function serializeCheckoutItems (items) {
   const parts = []
   const seen = new Set()
   for (const value of items) {
-    const item = normalizeItem(value)
+    const item = normalizeCartItem(value)
     if (!item) continue
     const key = cartItemKey(item)
     if (seen.has(key)) continue
@@ -146,12 +178,24 @@ export function checkoutUrl (items) {
  */
 export function buildPaymentOperation (product, quantity = 1, username = '', { executions } = {}) {
   if (!product || !product.author || !product.permlink) return null
-  const subscription = Boolean(product.subscription && Number(product.recurrenceHours) > 0)
-  const amount = subscription ? 1 : clampQuantity(quantity)
+  const subscription = Boolean(product.subscription)
+  const recurrenceHours = Number(product.recurrenceHours)
+  const executionCount = subscription
+    ? clampExecutions(executions, recurrenceHours)
+    : 0
+  // A malformed recurrence, or one outside Hive's window, has no safe schedule.
+  // Never downgrade it to a one-time transfer: that would charge for a product
+  // HOM would not list.
+  if (subscription && !executionCount) return null
+
+  const amount = subscription ? 1 : clampCartQuantity(quantity)
   const totalLabel = productTotalLabel(product, amount)
   if (!totalLabel || !(Number.parseFloat(totalLabel) > 0)) return null
   const to = String(product.author).toLowerCase()
   const from = String(username || '')
+  // A transfer to yourself is invalid on chain. Never queue one from any shop
+  // surface, even if a product was published by the signed-in account.
+  if (from && from.trim().toLowerCase() === to) return null
   // An entitlement product needs the namespaced memo so the shared ledger can
   // verify the purchase. Account-scoped plans use the payer as the subject.
   const entitlementMemo = product.entitlement && product.entitlement.kind && from
@@ -170,8 +214,8 @@ export function buildPaymentOperation (product, quantity = 1, username = '', { e
       from,
       amount: totalLabel,
       memo,
-      recurrence: Number(product.recurrenceHours),
-      executions: clampExecutions(executions),
+      recurrence: recurrenceHours,
+      executions: executionCount,
       extensions: []
     }]
   }
@@ -199,18 +243,22 @@ function indexProducts (products) {
  * Build operations for every valid line, skipping missing or unpurchasable
  * products. Callers should use `validateCheckout` to explain the skips.
  */
-export function buildCheckoutOperations (products, items, username, { executions } = {}) {
+export function buildCheckoutOperations (products, items, username, { executions, executionsByKey } = {}) {
   const catalog = indexProducts(products)
   const lines = []
   for (const value of Array.isArray(items) ? items : []) {
-    const item = normalizeItem(value)
+    const item = normalizeCartItem(value)
     if (!item) continue
-    const product = catalog.get(cartItemKey(item))
+    const key = cartItemKey(item)
+    const product = catalog.get(key)
     if (!product || !isPurchasable(product)) continue
     // A Vault membership needs a reader key in the memo. Cart checkout cannot
     // supply one, so it must use the apex Subscribe flow instead.
     if (isMembershipProduct(product)) continue
-    const operation = buildPaymentOperation(product, item.quantity, username, { executions })
+    const requested = executionsByKey && executionsByKey[key] !== undefined
+      ? executionsByKey[key]
+      : executions
+    const operation = buildPaymentOperation(product, item.quantity, username, { executions: requested })
     if (!operation) continue
     lines.push({
       product,
@@ -229,12 +277,13 @@ export function buildCheckoutOperations (products, items, username, { executions
  * Returns every problem in `errors` and a `lines` entry for each payable item
  * with the exact memo and per-payment total the queue would use.
  */
-export function validateCheckout (products, items, username) {
+export function validateCheckout (products, items, username, { executionsByKey } = {}) {
   const list = Array.isArray(items) ? items : []
   const errors = []
   const invalid = []
   const lines = []
   const catalog = indexProducts(products)
+  const buyer = String(username || '').trim().toLowerCase()
 
   const reject = (key, reason) => {
     errors.push(reason)
@@ -252,7 +301,7 @@ export function validateCheckout (products, items, username) {
   }
 
   for (const value of list) {
-    const item = normalizeItem(value)
+    const item = normalizeCartItem(value)
     if (!item) {
       reject('', 'A cart item has an invalid Hive account or permlink.')
       continue
@@ -261,6 +310,10 @@ export function validateCheckout (products, items, username) {
     const product = catalog.get(key)
     if (!product) {
       reject(key, '@' + key + ' could not be loaded from Hive.')
+      continue
+    }
+    if (buyer && buyer === String(product.author || '').toLowerCase()) {
+      reject(key, 'You cannot buy your own product (@' + key + ').')
       continue
     }
     if (isMembershipProduct(product)) {
@@ -275,15 +328,24 @@ export function validateCheckout (products, items, username) {
       reject(key, '@' + key + ' is ' + String(product.statusLabel || 'unavailable').toLowerCase() + '.')
       continue
     }
+    const subscription = Boolean(product.subscription)
+    const recurrenceHours = subscription ? Number(product.recurrenceHours) || 0 : 0
+    if (subscription && !maxSubscriptionExecutions(recurrenceHours)) {
+      reject(key, '@' + key + ' does not have a valid recurring payment schedule.')
+      continue
+    }
     const rawQuantity = Number(value.quantity)
-    if (!product.subscription && (!Number.isInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > MAX_CART_QUANTITY)) {
+    if (!subscription && (!Number.isInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > MAX_CART_QUANTITY)) {
       reject(key, 'Quantity for @' + key + ' must be between 1 and ' + MAX_CART_QUANTITY + '.')
       continue
     }
-    const quantity = product.subscription ? 1 : clampQuantity(rawQuantity)
-    const totalLabel = productTotalLabel(product, quantity)
-    if (!totalLabel || !(Number.parseFloat(totalLabel) > 0)) {
-      reject(key, '@' + key + ' has a price that cannot be paid safely.')
+    const quantity = subscription ? 1 : clampCartQuantity(rawQuantity)
+    const requested = executionsByKey && executionsByKey[key] !== undefined
+      ? executionsByKey[key]
+      : undefined
+    const operation = buildPaymentOperation(product, quantity, username, { executions: requested })
+    if (!operation) {
+      reject(key, '@' + key + ' could not be paid safely.')
       continue
     }
     lines.push({
@@ -291,10 +353,12 @@ export function validateCheckout (products, items, username) {
       product,
       item: { author: item.author, permlink: item.permlink, quantity },
       quantity,
-      totalLabel,
-      memo: purchaseMemo(product.author, product.permlink, quantity),
-      subscription: Boolean(product.subscription),
-      recurrenceHours: Number(product.recurrenceHours) || 0
+      operation,
+      executions: subscription ? operation[1].executions : 1,
+      totalLabel: operation[1].amount,
+      memo: operation[1].memo,
+      subscription,
+      recurrenceHours
     })
   }
 
