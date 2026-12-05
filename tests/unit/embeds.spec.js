@@ -60,6 +60,7 @@ describe('media embed detection', () => {
     expect(detectEmbed('https://example.com/article')).toBeNull()
     expect(detectEmbed('javascript:alert(1)')).toBeNull()
     expect(detectEmbed('https://x.com/alice')).toBeNull()
+    expect(detectEmbed('https://evilsoundcloud.com/artist/track')).toBeNull()
     expect(embedProviderLabel('https://youtu.be/dQw4w9WgXcQ')).toBe('YouTube')
   })
 })

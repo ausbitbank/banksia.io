@@ -216,8 +216,12 @@ export function clearRenderedHighlights (root) {
 }
 
 export function findRenderedHighlight (root, id) {
-  if (!root || !id || typeof root.querySelector !== 'function') return null
-  return root.querySelector('mark.reader-highlight[data-highlight-id="' + String(id).replace(/"/g, '\\"') + '"]')
+  if (!root || !id || typeof root.querySelectorAll !== 'function') return null
+  const target = String(id)
+  for (const mark of root.querySelectorAll('mark.reader-highlight')) {
+    if (mark.getAttribute('data-highlight-id') === target) return mark
+  }
+  return null
 }
 
 /**
