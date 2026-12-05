@@ -9,6 +9,21 @@ function loadSmartlock () {
   return (smartlockPromise ||= import('components/smartlock/index.js').then(module => module.default))
 }
 
+let warnedLoadFailure = false
+function warnLoadFailure () {
+  if (warnedLoadFailure) return
+  warnedLoadFailure = true
+  Notify.create({
+    type: 'warning',
+    message: 'SmartLock auto-lock could not start.',
+    caption: 'Unlocked posting sessions may not lock automatically. Reload the page to try again.',
+    color: 'orange',
+    icon: 'lock',
+    position: 'top',
+    timeout: 8000
+  })
+}
+
 // SmartLock only keeps the posting key in memory. Lock it after a period of
 // browser inactivity so leaving a tab open does not leave the key available
 // indefinitely.
@@ -34,7 +49,7 @@ export default defineBoot(({ app }) => {
     // Only the account that is currently signing should have its idle clock
     // extended. Other accounts preserved by a switch must still expire.
     if (store.user.loginType !== 'smartlock' || !store.user.username) return
-    loadSmartlock().then(smartlock => smartlock.touchActivity(store.user.username)).catch(() => {})
+    loadSmartlock().then(smartlock => smartlock.touchActivity(store.user.username)).catch(() => warnLoadFailure())
   }
   const lockNow = async () => {
     try {
@@ -67,7 +82,7 @@ export default defineBoot(({ app }) => {
     document.addEventListener('visibilitychange', onVisibility)
     timer = setInterval(lockNow, 60 * 1000)
     app.config.globalProperties.$smartlockTimer = timer
-    loadSmartlock().catch(() => {})
+    loadSmartlock().catch(() => warnLoadFailure())
   }
 
   const stop = () => {
@@ -100,7 +115,7 @@ export default defineBoot(({ app }) => {
       if (token !== scheduleToken || started) return
       if (smartlock.hasUnlocked(timeoutMs())) start()
       else stop()
-    }).catch(() => {})
+    }).catch(() => warnLoadFailure())
   }
 
   watch(

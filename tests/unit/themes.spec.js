@@ -85,6 +85,26 @@ describe('built-in themes', () => {
     }
   })
 
+  it('keeps the soft status colours legible when used as text', () => {
+    for (const theme of THEMES) {
+      const tokens = tokensFor(theme)
+      for (const key of ['--c-positive-soft', '--c-negative-soft', '--c-warning-soft']) {
+        expect(contrast(tokens[key], tokens['--c-surface']), theme.id + ' ' + key)
+          .toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  it('keeps derived subtle and faint text at AA contrast against the surface', () => {
+    for (const theme of THEMES) {
+      const tokens = tokensFor(theme)
+      expect(contrast(tokens['--c-text-subtle'], tokens['--c-surface']), theme.id + ' subtle')
+        .toBeGreaterThanOrEqual(4.5)
+      expect(contrast(tokens['--c-text-faint'], tokens['--c-surface']), theme.id + ' faint')
+        .toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('applies a high-contrast override without mutating the theme', () => {
     const theme = getTheme('honeycomb')
     const normal = tokensFor(theme)

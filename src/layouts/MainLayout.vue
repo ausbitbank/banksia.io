@@ -3,7 +3,7 @@
   <q-layout view="hHh lpR fFf" :lang="lang">
     <q-header reveal elevated>
       <q-toolbar class="site-toolbar">
-        <q-btn class="site-toolbar__menu" flat dense round icon="menu" :aria-label="t('nav.menu')" :title="t('nav.menu')" @click="leftDrawerOpen = !leftDrawerOpen"/>
+        <q-btn ref="menuButton" class="site-toolbar__menu" flat dense round icon="menu" :aria-label="t('nav.menu')" :title="t('nav.menu')" @click="leftDrawerOpen = !leftDrawerOpen"/>
         <q-toolbar-title class="site-toolbar__brand">
           <router-link to="/" class="site-brand" :aria-label="t('nav.brandHome')">
             <img
@@ -52,8 +52,17 @@
         </div>
       </q-toolbar>
     </q-header>
-    <q-drawer v-model="leftDrawerOpen" side="left" overlay elevated class="site-drawer" :width="300">
-      <div class="site-nav__scroll">
+    <q-drawer
+      v-model="leftDrawerOpen"
+      side="left"
+      overlay
+      elevated
+      class="site-drawer"
+      :width="300"
+      @show="onDrawerShow"
+      @hide="onDrawerHide"
+    >
+      <div ref="drawerNav" class="site-nav__scroll">
         <q-list class="site-nav" role="navigation" :aria-label="t('nav.siteNavigation')" @click="leftDrawerOpen = false">
           <q-item-label header class="site-nav__brand">
             <a
@@ -548,12 +557,15 @@
   }
 
   .site-toolbar__actions {
-    gap: 0;
+    gap: 2px;
   }
 
-  .site-toolbar__icon {
-    min-width: 34px;
-    min-height: 34px;
+  /* Phones need thumb-sized targets: keep the desktop row compact but give
+     each toolbar control a >=40px hit area here. */
+  .site-toolbar__icon,
+  .site-toolbar__menu {
+    min-width: 40px;
+    min-height: 40px;
   }
 }
 
@@ -562,12 +574,11 @@
 import { defineAsyncComponent } from 'vue'
 import EssentialLink from 'components/EssentialLink.vue'
 import userLogin from 'components/userLogin.vue'
-import CommandPalette from 'components/CommandPalette.vue'
 import BackToTop from 'components/ui/BackToTop.vue'
 import BuildStamp from 'components/ui/BuildStamp.vue'
-import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
+import CommandPalette from 'components/CommandPalette.vue'
 import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
-import RecoveryModeBanner from 'components/ui/RecoveryModeBanner.vue'
+import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
 import { locale, t } from 'src/i18n'
@@ -578,6 +589,7 @@ const Settings = defineAsyncComponent(() => import('components/settings.vue'))
 const PerfPanel = defineAsyncComponent(() => import('components/ui/PerfPanel.vue'))
 const PostPeek = defineAsyncComponent(() => import('components/PostPeek.vue'))
 const AccountWelcome = defineAsyncComponent(() => import('components/onboarding/AccountWelcome.vue'))
+const RecoveryModeBanner = defineAsyncComponent(() => import('components/ui/RecoveryModeBanner.vue'))
 
 export default {
   name: 'MainLayout',
@@ -620,6 +632,8 @@ export default {
         return
       }
       this.leftDrawerOpen = false
+      // Keep the palette synchronous: it owns the input focus, and deferring
+      // the chunk would drop the first keys typed after Ctrl+K.
       this.$refs.commandPalette?.openPalette()
     },
     openCompose () {
@@ -636,7 +650,32 @@ export default {
     },
     openShortcuts () {
       this.leftDrawerOpen = false
+      // KeyboardShortcuts stays synchronous because it owns the global `?`
+      // listener; deferring the chunk would drop an early keypress.
       window.dispatchEvent(new CustomEvent('hive:open-shortcuts'))
+    },
+    focusFirstDrawerItem () {
+      const nav = this.$refs.drawerNav
+      if (!nav || typeof nav.querySelector !== 'function') return
+      const item = nav.querySelector('.q-item')
+      if (item && typeof item.focus === 'function') item.focus({ preventScroll: true })
+    },
+    onDrawerShow () {
+      this.$nextTick(this.focusFirstDrawerItem)
+    },
+    onDrawerHide () {
+      // Opening a link closes the drawer and the route change owns focus from
+      // there; never yank it back to the toolbar for that transition.
+      if (Date.now() - this.routeClosedAt < 700) return
+      this.$nextTick(() => {
+        const active = document.activeElement
+        // A dialog or page action that opened from the drawer keeps its own
+        // focus; only restore the button when focus was in (or left) the nav.
+        if (active && active !== document.body && !this.$refs.drawerNav?.contains(active)) return
+        const button = this.$refs.menuButton
+        const el = button?.$el || button
+        if (el && typeof el.focus === 'function') el.focus({ preventScroll: true })
+      })
     },
     isActiveLink (link) {
       if (!link.to) return false
@@ -682,6 +721,7 @@ export default {
   },
   watch: {
     $route: function () {
+      this.routeClosedAt = Date.now()
       this.leftDrawerOpen = false
     },
     loggedInUser (value) {
@@ -691,6 +731,7 @@ export default {
   data () {
     return {
       leftDrawerOpen: false,
+      routeClosedAt: 0,
       settingsOpen: false,
       searchSuggestions: null,
       exploreLinks: [

@@ -5,7 +5,7 @@
 // states or a missing focus ring. Built-in themes may pin derived values via
 // `overrides` to preserve a signature look.
 
-import { mix, readableOn, withAlpha } from './color'
+import { ensureContrast, mix, readableOn, withAlpha } from './color'
 
 const FONT_STACKS = {
   sans: 'Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -170,8 +170,10 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
     '--c-text-strong': dark ? '#ffffff' : '#08141b',
     '--c-text-soft': dark ? mix(text, bg, 0.16) : mix(text, bg, 0.03),
     '--c-text-muted': muted,
-    '--c-text-subtle': dark ? mix(muted, bg, 0.18) : mix(muted, bg, 0.03),
-    '--c-text-faint': dark ? mix(muted, bg, 0.34) : mix(muted, bg, 0.06),
+    // De-emphasised text is still text. Repair the derived shades against the
+    // main surface instead of letting a bright theme push them under AA.
+    '--c-text-subtle': ensureContrast(dark ? mix(muted, bg, 0.18) : mix(muted, bg, 0.03), surface, 4.5),
+    '--c-text-faint': ensureContrast(dark ? mix(muted, bg, 0.34) : mix(muted, bg, 0.06), surface, 4.5),
     '--c-text-inverse': readableOn(primary),
 
     '--c-link': primary,
@@ -187,9 +189,12 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
     '--c-negative': negative,
     '--c-warning': warning,
     '--c-info': info,
-    '--c-positive-soft': mix(positive, bg, 0.3),
-    '--c-negative-soft': mix(negative, bg, 0.3),
-    '--c-warning-soft': mix(warning, bg, 0.3),
+    // These are used as de-emphasised text in many components as well as a
+    // tint source. Repair them against the surface so light themes stay legible;
+    // the few solid-background uses use a low-alpha color-mix instead.
+    '--c-positive-soft': ensureContrast(mix(positive, bg, 0.3), surface, 4.5),
+    '--c-negative-soft': ensureContrast(mix(negative, bg, 0.3), surface, 4.5),
+    '--c-warning-soft': ensureContrast(mix(warning, bg, 0.3), surface, 4.5),
 
     '--c-border': border,
     '--c-border-subtle': withAlpha(border, 0.55),

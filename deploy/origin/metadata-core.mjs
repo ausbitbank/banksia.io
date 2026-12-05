@@ -9,8 +9,10 @@
 // no dependencies. `metadata-server.mjs` wraps it in a small Node HTTP server;
 // the unit tests call `handle` directly with a shell string.
 //
-// It fails open: any timeout, missing post or API error returns the untouched
-// origin shell so a crawler never gets a broken page.
+// It fails open: a missing post, timeout or API error returns a noindex shell
+// instead of a broken page or the homepage's self-canonical. That keeps
+// unknown `/@name` and post URLs out of the index without turning a transient
+// Hive outage into a 404 for a real page.
 
 import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js'
 import { readBlogSettings } from '../../src/services/blogSettings.js'
@@ -145,18 +147,38 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
     siteName,
     rss,
     noindex,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: title,
-      description,
-      image: [image],
-      datePublished: row.created || undefined,
-      dateModified: row.last_update || row.created || undefined,
-      author: { '@type': 'Person', name: '@' + author, url: 'https://banksia.io/@' + author },
-      url: canonicalUrl,
-      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl }
-    }
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: title,
+        description,
+        image: [image],
+        datePublished: row.created || undefined,
+        dateModified: row.last_update || row.created || undefined,
+        author: { '@type': 'Person', name: '@' + author, url: 'https://banksia.io/@' + author },
+        publisher: {
+          '@type': 'Organization',
+          name: siteName || 'Banksia',
+          url: siteName ? origin : APEX_ORIGIN
+        },
+        url: canonicalUrl,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+        isPartOf: {
+          '@type': 'Blog',
+          name: siteName || ('@' + author + ' on Hive'),
+          url: origin + '/'
+        }
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: origin + '/' },
+          { '@type': 'ListItem', position: 2, name: title, item: canonicalUrl }
+        ]
+      }
+    ]
   }
 }
 
@@ -430,7 +452,9 @@ async function blogMetadata (url, tenant) {
 async function blogPostRows (tenant, settings, limit = 20) {
   const accounts = [tenant.account, ...(Array.isArray(settings.authors) ? settings.authors : [])]
   const unique = [...new Set(accounts.filter(Boolean))]
-  const perAccount = Math.max(1, Math.min(20, Number(limit) || 20))
+  // The feed only needs the newest page, but a sitemap should describe the
+  // whole visible archive. Hive's bridge caps a page at 100 rows.
+  const perAccount = Math.max(1, Math.min(100, Number(limit) || 20))
   const requests = unique.map(name => rpc('bridge.get_account_posts', {
     sort: 'posts',
     account: name,
@@ -497,7 +521,10 @@ async function blogSitemap (url, tenant) {
   const account = await getAccount(tenant.account)
   const read = readBlogSettings(account || { name: tenant.account })
   if (!read.claimed) return new Response('Unclaimed blog', { status: 404 })
-  const posts = blogFeedPosts(await blogPostRows(tenant, read.settings, 20), 20, {
+  // Sitemaps describe the archive, not just the first feed page. The RSS feed
+  // and the SPA still use the 20-post view; this read is sitemap-only and is
+  // cached with the rest of the blog surfaces.
+  const posts = blogFeedPosts(await blogPostRows(tenant, read.settings, 100), 100, {
     owner: tenant.account,
     hiddenPosts: read.settings.hiddenPosts,
     hiddenTags: read.settings.hiddenTags
@@ -660,7 +687,7 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
     const meta = await blogMetadata(url, tenant)
     if (!meta) {
       if (tenant.custom) return customBlogShellResponse(shell, tenant, url)
-      return negativeShellResponse(cache, key, shell, 'blog-miss', request.method)
+      return negativeShellResponse(cache, key, shell, 'blog-miss', request.method, url)
     }
     if (tenant.custom) {
       meta.blogAccount = tenant.account
@@ -677,7 +704,7 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
     return response
   } catch {
     if (tenant.custom) return customBlogShellResponse(shell, tenant, url)
-    return negativeShellResponse(cache, key, shell, 'blog-error', request.method)
+    return negativeShellResponse(cache, key, shell, 'blog-error', request.method, url)
   }
 }
 
@@ -808,19 +835,59 @@ function htmlResponse (html, tag, { cacheable = false } = {}) {
   })
 }
 
+const NEGATIVE_META = {
+  notFound: {
+    title: 'Page not found — Banksia',
+    description: 'This page does not exist on banksia.io. Explore Hive blocks, accounts, posts, communities, governance and markets from the home page.'
+  },
+  error: {
+    title: 'Temporarily unavailable — Banksia',
+    description: 'Banksia could not reach the Hive API for this page. Try again in a moment, or explore blocks, accounts and posts from the home page.'
+  }
+}
+
+// Build a noindex shell for a miss or a failed lookup. The stock shell carries
+// the homepage's canonical and OG tags, which makes an unknown `/@name` look
+// like a duplicate of the front page to a crawler. `rewriteHead` removes the
+// canonical and JSON-LD for noindex pages and replaces the social tags.
+function negativeHead (shell, reason, url) {
+  const copy = NEGATIVE_META[reason] || NEGATIVE_META.notFound
+  const host = url && url.hostname ? url.hostname : 'banksia.io'
+  const origin = 'https://' + host
+  const path = url && url.pathname ? url.pathname : '/'
+  return rewriteHead(stripHomeSnapshot(shell), {
+    title: copy.title,
+    description: copy.description,
+    origin,
+    path,
+    siteName: 'Banksia',
+    image: APEX_ORIGIN + '/statics/og-banksia.png',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    type: 'website',
+    noindex: true
+  })
+}
+
 /**
  * A shell returned when metadata is absent or the lookup fails. On GET the
  * response is cacheable for a short window and stored in the in-process cache,
  * so repeated misses do not repeat the Hive RPC calls. HEAD is never cached and
  * keeps the fail-open `no-cache` shell.
+ *
+ * The response stays 200 so a transient Hive outage never 404s a real page,
+ * but it is marked `noindex` in both the HTML and the response header so a
+ * confirmed miss cannot be indexed or canonicalised to the homepage.
  */
-async function negativeShellResponse (cache, key, shell, tag, method) {
+async function negativeShellResponse (cache, key, shell, tag, method, url) {
   const cacheable = method === 'GET'
-  const response = tagged(new Response(shell, {
+  const response = tagged(new Response(negativeHead(shell, tag.endsWith('error') ? 'error' : 'notFound', url), {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': cacheable ? 'public, max-age=' + NEGATIVE_CACHE_SECONDS : 'no-cache'
+      'cache-control': cacheable ? 'public, max-age=' + NEGATIVE_CACHE_SECONDS : 'no-cache',
+      'x-robots-tag': 'noindex, follow'
     }
   }), tag)
   if (cacheable) await cacheSet(cache, key, response, NEGATIVE_CACHE_MS)
@@ -858,7 +925,7 @@ async function handleApex (request, { shell, cache } = {}) {
       ? await apexPostMetadata(post[1], post[2])
       : await accountMetadata(account[1])
     if (!meta) {
-      return negativeShellResponse(cache, key, shell, 'miss', request.method)
+      return negativeShellResponse(cache, key, shell, 'miss', request.method, url)
     }
     const response = htmlResponse(rewriteHead(shell, meta), 'hit', {
       cacheable: request.method === 'GET'
@@ -866,7 +933,7 @@ async function handleApex (request, { shell, cache } = {}) {
     if (request.method === 'GET') await cacheSet(cache, key, response)
     return response
   } catch {
-    return negativeShellResponse(cache, key, shell, 'error', request.method)
+    return negativeShellResponse(cache, key, shell, 'error', request.method, url)
   }
 }
 

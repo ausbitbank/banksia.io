@@ -58,8 +58,12 @@ describe('apex post metadata', () => {
       .toBe('https://alice.banksia.io/a-post')
 
     const jsonLd = JSON.parse(document.getElementById('page-json-ld').textContent)
-    expect(jsonLd.url).toBe('https://alice.banksia.io/a-post')
-    expect(jsonLd.mainEntityOfPage['@id']).toBe('https://alice.banksia.io/a-post')
+    const nodes = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+    const article = nodes.find(node => node['@type'] === 'Article')
+    expect(article.url).toBe('https://alice.banksia.io/a-post')
+    expect(article.mainEntityOfPage['@id']).toBe('https://alice.banksia.io/a-post')
+    // The post page also advertises a breadcrumb trail for richer results.
+    expect(nodes.some(node => node['@type'] === 'BreadcrumbList')).toBe(true)
   })
 
   it('keeps the apex URL canonical by default', () => {

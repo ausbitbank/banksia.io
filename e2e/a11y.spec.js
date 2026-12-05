@@ -6,6 +6,8 @@ const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explo
 const ROUTES = [
   '/',
   '/browse',
+  '/created',
+  '/trending',
   '/saved',
   '/blocks',
   '/witnesses',
@@ -59,6 +61,21 @@ for (const route of ROUTES) {
     }
   })
 }
+
+test('axe clean: home with reduced motion', async ({ page }) => {
+  test.setTimeout(120000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 25000 })
+    await expect(page.locator('h1'), 'reduced motion home has exactly one h1').toHaveCount(1)
+    await page.waitForTimeout(3500)
+    const violations = await runAxe(page)
+    expect(violations, 'reduced motion home at ' + viewport.width + 'px').toEqual([])
+  }
+})
 
 test('axe clean: settings popup', async ({ page }) => {
   test.setTimeout(120000)

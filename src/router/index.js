@@ -4,6 +4,7 @@ import routes from './routes'
 import blogRoutes from './blogRoutes'
 import { resolveAppBlogHost } from 'src/services/blogHost'
 import { trackRoute } from 'src/services/usageAnalytics'
+import { preferredScrollBehavior } from 'src/utils/scroll'
 
 export default defineRouter(function () {
   const createHistory = import.meta.env.QUASAR_VUE_ROUTER_MODE === 'hash'
@@ -19,7 +20,7 @@ export default defineRouter(function () {
 
   const router = createRouter({
     scrollBehavior (to, from, savedPosition) {
-      if (to.hash) return { el: to.hash, top: 84, behavior: 'smooth' }
+      if (to.hash) return { el: to.hash, top: 84, behavior: preferredScrollBehavior() }
       // A query-only change (for example opening the quick-look peek) must
       // leave the feed exactly where it was.
       if (to.path === from.path) return false

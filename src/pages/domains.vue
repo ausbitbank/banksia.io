@@ -431,6 +431,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchPostContent } from 'src/services/chainData'
 import { blogBaseUrl } from 'src/services/blogHost'
 import { readBlogSettings, updateBlog } from 'src/services/blogSettings'
+import { pollWhileVisible } from 'src/services/polling'
 import { useHiveStore } from 'src/stores/hive'
 import {
   CUSTOM_DOMAIN_API,
@@ -923,14 +924,15 @@ export default {
       this.stopClaimPoll()
       this.claimPolls = 0
       if (typeof window === 'undefined') return
-      this.claimTimer = setInterval(async () => {
+      this.claimTimer = pollWhileVisible(async () => {
         this.claimPolls += 1
         const done = await this.claimDomain({ silent: true })
         if (done || this.claimPolls >= 18) this.stopClaimPoll()
-      }, POLL_MS)
+      }, POLL_MS, { immediate: false })
+      this.claimTimer.start()
     },
     stopClaimPoll () {
-      if (this.claimTimer) clearInterval(this.claimTimer)
+      if (this.claimTimer) this.claimTimer.stop()
       this.claimTimer = null
     },
     async claimDomain ({ silent = false } = {}) {
@@ -1017,7 +1019,7 @@ export default {
       this.statusPolls = 0
       if (typeof window === 'undefined') return
       const baseline = String(untilPaidThrough || '')
-      this.statusTimer = setInterval(async () => {
+      this.statusTimer = pollWhileVisible(async () => {
         this.statusPolls += 1
         await this.refreshStatus({ silent: true })
         const claim = this.selectedClaim
@@ -1035,10 +1037,11 @@ export default {
           this.stopStatusPoll()
           if (baseline) this.notice = 'Renewal queued. The payment has not reached the control plane yet; refresh in a minute.'
         }
-      }, POLL_MS)
+      }, POLL_MS, { immediate: false })
+      this.statusTimer.start()
     },
     stopStatusPoll () {
-      if (this.statusTimer) clearInterval(this.statusTimer)
+      if (this.statusTimer) this.statusTimer.stop()
       this.statusTimer = null
     },
     async refreshStatus ({ silent = false } = {}) {
@@ -1089,7 +1092,7 @@ export default {
       this.stopReleasePoll()
       this.releasePolls = 0
       if (typeof window === 'undefined') return
-      this.releaseTimer = setInterval(async () => {
+      this.releaseTimer = pollWhileVisible(async () => {
         this.releasePolls += 1
         try {
           const result = await this.api('/verify', {
@@ -1107,10 +1110,11 @@ export default {
           }
         } catch {}
         if (this.releasePolls >= 60) this.stopReleasePoll()
-      }, POLL_MS)
+      }, POLL_MS, { immediate: false })
+      this.releaseTimer.start()
     },
     stopReleasePoll () {
-      if (this.releaseTimer) clearInterval(this.releaseTimer)
+      if (this.releaseTimer) this.releaseTimer.stop()
       this.releaseTimer = null
     },
     selectPlan (id) {

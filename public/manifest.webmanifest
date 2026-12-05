@@ -2,11 +2,15 @@
   "name": "Banksia — Hive explorer, wallet & creator toolkit",
   "short_name": "Banksia",
   "description": "A fast, local-first explorer, wallet and creator toolkit for the Hive blockchain: blocks, accounts, posts, communities, governance, markets, tokens and Lightning.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
+  "lang": "en",
+  "dir": "ltr",
   "display": "standalone",
   "background_color": "#0d1114",
   "theme_color": "#0d1114",
+  "categories": ["finance", "social", "productivity"],
   "icons": [
     {
       "src": "/statics/icons/banksia-icon-192x192.png",
@@ -25,6 +29,47 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Search Hive",
+      "short_name": "Search",
+      "description": "Accounts, posts, tags, blocks and transactions",
+      "url": "/search",
+      "icons": [
+        {
+          "src": "/statics/icons/banksia-favicon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "short_name": "Wallet",
+      "description": "Balances, transfers and token holdings",
+      "url": "/wallet",
+      "icons": [
+        {
+          "src": "/statics/icons/banksia-favicon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Write a post",
+      "short_name": "Write",
+      "description": "Open the local-first composer",
+      "url": "/compose",
+      "icons": [
+        {
+          "src": "/statics/icons/banksia-favicon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

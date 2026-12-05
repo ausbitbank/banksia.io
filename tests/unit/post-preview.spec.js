@@ -281,6 +281,57 @@ describe('post card vote indicator', () => {
   })
 })
 
+describe('post card image priority', () => {
+  beforeEach(() => setImageProxyMode('hive'))
+  afterEach(() => setImageProxyMode('hive'))
+
+  function mountCard (priority) {
+    setActivePinia(createPinia())
+    const store = useHiveStore()
+    const post = {
+      author: 'bob',
+      permlink: 'hello-world',
+      title: 'Hello',
+      json_metadata: { image: ['https://cdn.example/a.jpg'] }
+    }
+    return mount(PostPreview, {
+      props: { post, styleType: 'cards', priority },
+      global: {
+        plugins: [{ install (app) { app.config.globalProperties.$hiveStore = store } }],
+        stubs: {
+          'router-link': { template: '<a><slot /></a>' },
+          'q-avatar': true,
+          'q-img': {
+            inheritAttrs: false,
+            props: ['loading', 'fetchpriority', 'decoding'],
+            template: '<img :data-loading="loading" :data-fetchpriority="fetchpriority" :data-decoding="decoding">'
+          },
+          'q-icon': { template: '<i class="q-icon"><slot /></i>' },
+          'q-space': true,
+          'q-btn': {
+            props: ['icon'],
+            emits: ['click'],
+            template: '<button class="q-btn" :data-icon="icon" @click="$emit(\'click\', $event)"><slot /></button>'
+          }
+        }
+      }
+    })
+  }
+
+  it('loads the first feed card image eagerly at high priority', () => {
+    const image = mountCard(true).find('img')
+    expect(image.attributes('data-loading')).toBe('eager')
+    expect(image.attributes('data-fetchpriority')).toBe('high')
+    expect(image.attributes('data-decoding')).toBe('async')
+  })
+
+  it('keeps later card images lazy without a fetch priority hint', () => {
+    const image = mountCard(false).find('img')
+    expect(image.attributes('data-loading')).toBe('lazy')
+    expect(image.attributes('data-fetchpriority')).toBeUndefined()
+  })
+})
+
 describe('prefetchRoute', () => {
   it('loads each matched route loader once', async () => {
     resetPrefetchCache()

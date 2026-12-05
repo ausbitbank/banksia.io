@@ -15,7 +15,9 @@ describe('DataNotice', () => {
     const button = wrapper.find('button')
     expect(button.exists()).toBe(true)
     expect(button.text()).toContain('Retry')
-    expect(button.classes()).toContain('text-light-blue-3')
-    expect(button.classes()).not.toContain('text-primary')
+    // The action uses the semantic link token via its own class instead of a
+    // fixed Quasar palette colour that fails in the light themes.
+    expect(button.classes()).toContain('data-notice__action')
+    expect(button.classes()).not.toContain('text-light-blue-3')
   })
 })

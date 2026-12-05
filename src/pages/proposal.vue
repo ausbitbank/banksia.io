@@ -366,7 +366,7 @@
 
 <script>
 import render from 'components/render.vue'
-import { setPageMeta } from 'src/utils/pageMeta'
+import { setPageMeta, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
 import moment from 'src/utils/time'
 import {
   findProposal,
@@ -614,11 +614,38 @@ export default {
     setLoadedMeta () {
       if (!this.proposal) return
       const status = this.statusBadge?.label || ''
+      const proposalUrl = BASE_URL + '/proposals/' + this.proposal.id
+      const description = this.proposal.subject + ' — ' + this.formatHbd(this.dailyPay) + ' HBD daily, ' +
+        this.formatHp(this.voteHp) + ' HP support, ' + status + '. Decentralized Hive Fund proposal on banksia.io.'
       setPageMeta({
         title: this.proposal.subject + ' — Hive proposal #' + this.proposal.id,
-        description: this.proposal.subject + ' — ' + this.formatHbd(this.dailyPay) + ' HBD daily, ' +
-          this.formatHp(this.voteHp) + ' HP support, ' + status + '. Decentralized Hive Fund proposal on banksia.io.',
-        url: '/proposals/' + this.proposal.id
+        description,
+        url: proposalUrl,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'MonetaryGrant',
+            name: this.proposal.subject,
+            identifier: String(this.proposal.id),
+            url: proposalUrl,
+            description,
+            funder: {
+              '@type': 'Organization',
+              name: 'Decentralized Hive Fund',
+              url: BASE_URL + '/proposals'
+            },
+            amount: {
+              '@type': 'MonetaryAmount',
+              currency: 'HBD',
+              value: this.dailyPay
+            }
+          },
+          buildBreadcrumbList([
+            { name: 'Home', url: BASE_URL + '/' },
+            { name: 'Proposals', url: BASE_URL + '/proposals' },
+            { name: 'Proposal #' + this.proposal.id, url: proposalUrl }
+          ])
+        ]
       })
     },
     setNotFoundMeta () {

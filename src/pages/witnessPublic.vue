@@ -446,7 +446,7 @@
 <script>
 import HealthStatCard from 'components/health/HealthStatCard.vue'
 import { copyToClipboard } from 'quasar'
-import { setPageMeta } from 'src/utils/pageMeta'
+import { setPageMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import {
   fetchAccount,
   fetchMedianHistoryPrice,
@@ -678,11 +678,35 @@ export default {
           'running v' + (witness.running_version || '?'),
           'last feed ' + relativeTime(witness.last_hbd_exchange_update)
         ].join(' · ')
+        const profileUrl = BASE_URL + '/witness/' + this.username
         setPageMeta({
           title,
           description,
-          url: '/witness/' + this.username,
-          type: 'profile'
+          image: 'https://images.hive.blog/u/' + this.username + '/avatar',
+          imageAlt: 'Profile picture of @' + this.username,
+          url: profileUrl,
+          type: 'profile',
+          jsonLd: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'ProfilePage',
+              mainEntity: {
+                '@type': 'Person',
+                name: '@' + this.username,
+                alternateName: this.username,
+                identifier: this.username,
+                url: profileUrl,
+                description,
+                image: 'https://images.hive.blog/u/' + this.username + '/avatar'
+              },
+              publisher: { '@type': 'Organization', name: SITE_NAME, url: BASE_URL }
+            },
+            buildBreadcrumbList([
+              { name: 'Home', url: BASE_URL + '/' },
+              { name: 'Witnesses', url: BASE_URL + '/witnesses' },
+              { name: '@' + this.username, url: profileUrl }
+            ])
+          ]
         })
       } catch {
         if (token !== this.requestToken) return

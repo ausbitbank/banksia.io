@@ -109,6 +109,30 @@ self.addEventListener('fetch', event => {
   // would hide a deploy. The same applies to the generated changelog.
   if (url.pathname === '/version.json' || url.pathname === '/changelog.json') return
 
+  // Vite writes /assets/* (JS, CSS, and the hashed Material Icons font) with a
+  // content hash in the filename, so a URL's bytes never change between
+  // deploys. Treat those (and the stable font directory) as immutable:
+  // cache-first, network only on a miss, instead of revalidating on every visit.
+  const immutableAsset =
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/statics/fonts/') ||
+    url.pathname.endsWith('.woff2')
+
+  if (immutableAsset) {
+    event.respondWith((async () => {
+      const cached = await cachedResponse(request)
+      if (cached) return cached
+      try {
+        const response = await fetch(request)
+        if (response && response.ok) cachePut(request, response.clone())
+        return response
+      } catch {
+        return new Response('', { status: 504, statusText: 'Gateway Timeout' })
+      }
+    })())
+    return
+  }
+
   event.respondWith((async () => {
     const cached = await cachedResponse(request)
     const network = fetch(request)

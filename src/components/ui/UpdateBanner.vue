@@ -17,8 +17,8 @@
           unelevated
           dense
           no-caps
+          class="update-banner__reload"
           color="primary"
-          text-color="black"
           label="Reload now"
           :loading="notice.applying"
           @click="applyUpdateNow"
@@ -99,6 +99,10 @@ export default {
 .update-banner__text strong {
   color: var(--c-text);
   font-size: var(--fs-xs);
+}
+
+.update-banner__reload {
+  color: var(--c-on-primary);
 }
 
 .update-banner__actions {

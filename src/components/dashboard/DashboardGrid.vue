@@ -301,9 +301,6 @@ import DashboardWidgetViewport from 'components/dashboard/DashboardWidgetViewpor
 import WidgetMyWitness from 'components/dashboard/WidgetMyWitness.vue'
 import WidgetWitnessHealth from 'components/dashboard/WidgetWitnessHealth.vue'
 import WidgetNetworkStats from 'components/dashboard/WidgetNetworkStats.vue'
-import WidgetNotifications from 'components/dashboard/WidgetNotifications.vue'
-import WidgetOperations from 'components/dashboard/WidgetOperations.vue'
-import WidgetWallet from 'components/dashboard/WidgetWallet.vue'
 import HomeBlockCard from 'components/HomeBlockCard.vue'
 import HomeMarketCard from 'components/HomeMarketCard.vue'
 import HomeWitnessCard from 'components/HomeWitnessCard.vue'
@@ -313,6 +310,9 @@ import { defineAsyncComponent } from 'vue'
 // Widgets outside the built-in/default layout are split into their own chunks.
 // The default home therefore stays under the route budget and a custom
 // dashboard only downloads the cards it actually uses.
+const WidgetWallet = defineAsyncComponent(() => import('components/dashboard/WidgetWallet.vue'))
+const WidgetNotifications = defineAsyncComponent(() => import('components/dashboard/WidgetNotifications.vue'))
+const WidgetOperations = defineAsyncComponent(() => import('components/dashboard/WidgetOperations.vue'))
 const WidgetPulse = defineAsyncComponent(() => import('components/dashboard/WidgetPulse.vue'))
 const WidgetNeedsAttention = defineAsyncComponent(() => import('components/dashboard/WidgetNeedsAttention.vue'))
 const WidgetGettingStarted = defineAsyncComponent(() => import('components/dashboard/WidgetGettingStarted.vue'))

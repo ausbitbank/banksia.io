@@ -880,7 +880,7 @@ import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { makeBitMaskFilter, resolveOperationFilter } from 'src/services/hiveOperations'
 import rc from 'components/rc.vue'
 import withdrawRoutes from 'components/withdrawRoutes.vue'
-import { setPageMeta, stripHtml, BASE_URL } from 'src/utils/pageMeta'
+import { setPageMeta, stripHtml, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
 import { fetchAccount, fetchWitnessByAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { readBlogSettings } from 'src/services/blogSettings'
@@ -895,6 +895,7 @@ import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
 import { wrappedSeasonYear } from 'src/services/wrapped'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { scrollToElement } from 'src/utils/scroll'
 export default {
   name: 'accountPage',
   mixins: [moderation],
@@ -1264,21 +1265,29 @@ export default {
         title: displayName ? displayName + ' (@' + name + ') — Hive account' : '@' + name + ' — Hive account',
         description,
         image,
+        imageAlt: 'Profile picture of @' + name,
         url: '/@' + name,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'ProfilePage',
-          url: pageUrl,
-          mainEntity: {
-            '@type': 'Person',
-            identifier: '@' + name,
-            name: displayName || name,
-            alternateName: '@' + name,
-            description,
-            image,
-            url: pageUrl
-          }
-        }
+        type: 'profile',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'ProfilePage',
+            url: pageUrl,
+            mainEntity: {
+              '@type': 'Person',
+              identifier: '@' + name,
+              name: displayName || name,
+              alternateName: '@' + name,
+              description,
+              image,
+              url: pageUrl
+            }
+          },
+          buildBreadcrumbList([
+            { name: 'Home', url: BASE_URL + '/' },
+            { name: '@' + name, url: pageUrl }
+          ])
+        ]
       })
     },
     autoRefreshToggle () {
@@ -1477,41 +1486,52 @@ export default {
       return formatReputation(rep)
     },
     async loadAccount () {
+      const username = this.username
+      // The witness row does not depend on the account record, so start it in
+      // parallel instead of adding a second round trip after the account read.
+      const witnessPromise = fetchWitnessByAccount(username).catch(() => null)
       try {
-        const account = await fetchAccount(this.username)
+        const account = await fetchAccount(username)
+        if (username !== this.username) return
         if (!account || !account.name) {
           this.error = true
           this.errorKind = 'notFound'
-          this.errorMessage = 'Account @' + this.username + ' was not found.'
-          this.setNotFoundMeta('Account @' + this.username + ' was not found.')
+          this.errorMessage = 'Account @' + username + ' was not found.'
+          this.setNotFoundMeta('Account @' + username + ' was not found.')
           return
         }
         this.error = false
         this.errorMessage = ''
         this.$hiveStore.updateAccountData(account)
-        this.getWitness(this.username)
-        this.fetchProfileReputation()
+        witnessPromise.then((witness) => {
+          if (username === this.username) this.witness = witness
+        })
+        this.fetchProfileReputation(username)
       } catch {
+        if (username !== this.username) return
         this.error = true
         this.errorKind = 'load'
-        this.errorMessage = 'Could not load @' + this.username + '. Check your connection and try again.'
+        this.errorMessage = 'Could not load @' + username + '. Check your connection and try again.'
         this.setNotFoundMeta(this.errorMessage)
       }
     },
-    async fetchProfileReputation () {
+    async fetchProfileReputation (username = this.username) {
       try {
-        const profile = await this.$hive.api.callAsync('bridge.get_profile', { account: this.username })
+        const profile = await this.$hive.api.callAsync('bridge.get_profile', { account: username })
+        if (username !== this.username) return
         this.profileReputation = profile && profile.reputation !== undefined ? Number(profile.reputation) : null
       } catch {
-        this.profileReputation = null
+        if (username === this.username) this.profileReputation = null
       }
     },
     getWitness (username) {
       fetchWitnessByAccount(username)
         .then((response) => {
-          this.witness = response
+          if (username === this.username) this.witness = response
         })
-        .catch(() => console.log('Failed to load witness data'))
+        .catch(() => {
+          if (username === this.username) this.witness = null
+        })
     },
     getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     getGlobalProps () {
@@ -1558,7 +1578,7 @@ export default {
     scrollToMetadata (id) {
       if (typeof document === 'undefined') return
       setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        scrollToElement(document.getElementById(id), { block: 'start' })
       }, 100)
     },
     async init () {

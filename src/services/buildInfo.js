@@ -14,6 +14,18 @@ export const CHANGELOG_ENTRY_LIMIT = 18
 export const CHANGELOG_KIND_ORDER = Object.freeze(['new', 'fixed', 'faster'])
 export const BUILD_CHECK_INTERVAL_MS = 5 * 60 * 1000
 export const DEV_BUILD_COMMIT = 'dev'
+export const BUILD_FETCH_TIMEOUT_MS = 8000
+
+/** Both build reads are best-effort; a hung origin must not check forever. */
+async function fetchWithTimeout (url, options = {}) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), BUILD_FETCH_TIMEOUT_MS)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    clearTimeout(timeout)
+  }
+}
 
 function readBuildCommit () {
   return typeof __HIVE_BUILD_COMMIT__ === 'string' && __HIVE_BUILD_COMMIT__
@@ -110,7 +122,7 @@ export async function loadChangelog ({ force = false } = {}) {
     changelog.error = ''
 
     try {
-      const response = await fetch(CHANGELOG_URL, { cache: 'no-store' })
+      const response = await fetchWithTimeout(CHANGELOG_URL, { cache: 'no-store' })
       if (!response.ok) throw new Error('HTTP ' + response.status)
       const data = await response.json()
       if (!data || !Array.isArray(data.entries)) throw new Error('Invalid changelog metadata')
@@ -148,7 +160,7 @@ export async function loadDeployedBuild ({ force = false } = {}) {
     buildInfo.error = ''
 
     try {
-      const response = await fetch(BUILD_VERSION_URL, { cache: 'no-store' })
+      const response = await fetchWithTimeout(BUILD_VERSION_URL, { cache: 'no-store' })
       if (!response.ok) throw new Error('HTTP ' + response.status)
       const data = await response.json()
       if (!data || typeof data.id !== 'string' || !data.id) {

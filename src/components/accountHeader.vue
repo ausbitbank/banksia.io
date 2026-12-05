@@ -1,5 +1,5 @@
 <template>
-    <div class="col-12 text-center full-width account-header" :class="{ 'account-header--compact': compact }" :style='coverImageStyle' v-if="account !== undefined && globalProps !== undefined">
+    <div class="col-12 text-center full-width account-header" :class="{ 'account-header--compact': compact, 'account-header--has-cover': hasCover }" :style='coverImageStyle' v-if="account !== undefined && globalProps !== undefined">
         <q-card flat bordered class="account-header__balances text-center text-subtitle q-pa-md q-ma-md float-right" v-if="showBalances && account !== undefined">
             <div>{{ tidyNumber(vestToHive(parseInt(account.vesting_shares.split(' ')[0]))) }} HP</div>
             <div>{{ tidyNumber(account.balance.split(' ')[0]) }} HIVE</div>
@@ -54,19 +54,26 @@
   position: relative;
   padding: 1.25rem 0.75rem 0.75rem;
   border-bottom: 1px solid color-mix(in srgb, var(--c-text) 6%, transparent);
-  background-color: var(--c-bg-deep);
+  background-color: var(--c-surface-1);
   background-position: center, center;
   background-repeat: no-repeat;
   background-size: cover, cover;
+  color: var(--c-text);
+}
+.account-header--has-cover {
+  background-color: var(--c-bg-deep);
 }
 .account-header__name {
-  color: #fff;
+  color: var(--c-text);
   font-size: clamp(1.5rem, 3.2vw, 2.1rem);
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.01em;
-  text-shadow: 0 1px 10px color-mix(in srgb, var(--c-shadow) 55%, transparent);
   overflow-wrap: anywhere;
+}
+.account-header--has-cover .account-header__name {
+  color: #fff;
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--c-shadow) 55%, transparent);
 }
 .account-header__avatar {
   display: inline-block;
@@ -79,11 +86,14 @@
   box-shadow: 0 4px 18px color-mix(in srgb, var(--c-shadow) 40%, transparent);
 }
 .account-header__profile {
-  color: #fff;
+  color: var(--c-text-muted);
   max-width: 720px;
   margin: 0.5rem auto 0;
   padding: 0 0.25rem;
   line-height: 1.55;
+}
+.account-header--has-cover .account-header__profile {
+  color: #fff;
   text-shadow: 0 1px 8px color-mix(in srgb, var(--c-shadow) 55%, transparent);
 }
 .account-header__profile :deep(.q-icon) {
@@ -240,7 +250,6 @@
 }
 
 .account-header--compact .account-header__name {
-  color: #fff;
   font-size: var(--fs-lg);
 }
 
@@ -397,6 +406,10 @@ export default {
         .then(response => {
           this.relationship = response
         })
+        .catch(() => {
+          // A failed relationship read must not remove the follow controls.
+          if (!this.relationship) this.relationship = { follows: false, ignores: false }
+        })
     },
     getHiveAvatarUrl (user) { return hiveAvatarUrl(user, 'medium') },
     getFollowCount (who) {
@@ -486,6 +499,9 @@ export default {
       } else {
         return null
       }
+    },
+    hasCover: function () {
+      return Boolean(this.coverImageStyle)
     },
     postingJsonMeta: function () {
       if (this.account && this.account.posting_json_metadata) {

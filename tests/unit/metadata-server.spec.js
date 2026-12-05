@@ -113,6 +113,10 @@ describe('origin metadata service', () => {
     expect(calls.rpc).toBe(2)
     expect(html).toContain('A real post title')
     expect(html).toContain('<meta name="twitter:image" content="https://images.hive.blog/800x0/https://images.hive.blog/cover.png">')
+    expect(html).toContain('"publisher":{"@type":"Organization","name":"Banksia"')
+    expect(html).toContain('"isPartOf":{"@type":"Blog"')
+    expect(html).toContain('"@type":"BreadcrumbList"')
+    expect(html).toContain('"position":1,"name":"Home"')
   })
 
   it('canonicalises an apex post that the author’s claimed blog publishes', async () => {
@@ -262,6 +266,18 @@ describe('origin metadata service', () => {
     expect(response.headers.get('x-hive-meta')).toBe('blog-miss')
     expect(response.headers.get('cache-control')).toContain('public')
     expect(response.headers.get('cache-control')).toContain('max-age=30')
+  })
+
+  it('marks an unknown apex account noindex and drops the homepage canonical', async () => {
+    stubNullNetwork()
+    const response = await handle(apexAccountRequest(), { shell: ORIGIN_HTML, cache: createMemoryCache() })
+    const html = await response.text()
+
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, follow')
+    expect(html).toContain('<meta name="robots" content="noindex, follow">')
+    expect(html).not.toContain('rel="canonical"')
+    expect(html).not.toContain('hive.ausbit.dev/@alice/a-post')
+    expect(html).toContain('Page not found — Banksia')
   })
 
   it('negative-caches an unknown apex account', async () => {

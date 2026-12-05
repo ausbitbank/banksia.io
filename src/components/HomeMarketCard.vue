@@ -589,6 +589,19 @@ const MARKET_LINKS = {
   }
 }
 
+const MARKET_FETCH_TIMEOUT_MS = 8000
+
+/** The widget owns this fetch, so it also owns the timeout. */
+async function fetchMarketWithTimeout (url) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), MARKET_FETCH_TIMEOUT_MS)
+  try {
+    return await fetch(url, { signal: controller.signal })
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 export default {
   name: 'homeMarketCard',
   components: { Sparkline, DataNotice },
@@ -799,7 +812,7 @@ export default {
 
       try {
         const [response, forex] = await Promise.all([
-          fetch(buildMarketUrl(this.prefs())),
+          fetchMarketWithTimeout(buildMarketUrl(this.prefs())),
           this.isForex ? loadForexRate(this.activeCurrency) : Promise.resolve(null)
         ])
         if (!response.ok) throw new Error('HTTP ' + response.status)

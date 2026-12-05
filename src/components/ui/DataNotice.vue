@@ -13,7 +13,6 @@
       flat
       dense
       no-caps
-      color="light-blue-3"
       :label="actionLabel"
       :icon="actionIcon || undefined"
       class="data-notice__action"
@@ -68,28 +67,31 @@ export default {
   line-height: 1.4;
 }
 
+/* The `*-soft` tokens are background tints. Used as text on a tinted surface
+   they fall below AA in the light themes, so notices use the full semantic
+   colour and keep the soft value only for the wash behind it. */
 .data-notice--stale {
   background: color-mix(in srgb, var(--c-warning) 8%, transparent);
   border-color: color-mix(in srgb, var(--c-warning) 28%, transparent);
-  color: var(--c-warning-soft);
+  color: var(--c-warning);
 }
 
 .data-notice--offline {
   background: color-mix(in srgb, var(--c-text-subtle) 8%, transparent);
   border-color: color-mix(in srgb, var(--c-text-subtle) 28%, transparent);
-  color: var(--c-text-soft);
+  color: var(--c-text-muted);
 }
 
 .data-notice--error {
   background: color-mix(in srgb, var(--c-negative) 8%, transparent);
   border-color: color-mix(in srgb, var(--c-negative) 30%, transparent);
-  color: var(--c-negative-soft);
+  color: var(--c-negative);
 }
 
 .data-notice--info {
   background: color-mix(in srgb, var(--c-link) 7%, transparent);
   border-color: color-mix(in srgb, var(--c-link) 24%, transparent);
-  color: var(--c-link-soft);
+  color: var(--c-link);
 }
 
 .data-notice__text {
@@ -103,5 +105,7 @@ export default {
 
 .data-notice__action {
   margin-left: auto;
+  color: var(--c-link);
+  font-weight: 600;
 }
 </style>

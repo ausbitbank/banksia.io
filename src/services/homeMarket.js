@@ -34,13 +34,26 @@ export const HOME_MARKET_COIN_SUGGESTIONS = [
 
 export const HOME_MARKET_SEARCH_URL = 'https://api.coingecko.com/api/v3/search?query='
 
+const MARKET_FETCH_TIMEOUT_MS = 8000
+
+/** Fetch JSON with a hard timeout so a hung host can never pin the widget. */
+async function fetchJsonWithTimeout (url) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), MARKET_FETCH_TIMEOUT_MS)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) throw new Error('HTTP ' + response.status)
+    return await response.json()
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 /** Search CoinGecko's full coin catalogue. Returns normalised suggestions. */
 export async function searchCoins (query, { limit = 12 } = {}) {
   const text = String(query || '').trim()
   if (text.length < 2) return []
-  const response = await fetch(HOME_MARKET_SEARCH_URL + encodeURIComponent(text))
-  if (!response.ok) throw new Error('HTTP ' + response.status)
-  const data = await response.json()
+  const data = await fetchJsonWithTimeout(HOME_MARKET_SEARCH_URL + encodeURIComponent(text))
   const coins = Array.isArray(data?.coins) ? data.coins : []
   return coins
     .map(coin => ({
@@ -94,9 +107,8 @@ export async function loadForexRate (currency = 'aud', { now = Date.now(), ttlMs
   if (forexCache && forexCache.currency === currency && now - forexCache.at < ttlMs) {
     return forexCache.rate
   }
-  const response = await fetch(HOME_MARKET_FX_URL)
-  if (!response.ok) throw new Error('HTTP ' + response.status)
-  const rate = forexRateFromCoinGecko(await response.json(), currency)
+  const response = await fetchJsonWithTimeout(HOME_MARKET_FX_URL)
+  const rate = forexRateFromCoinGecko(response, currency)
   if (!rate) throw new Error('Missing forex rate for ' + currency)
   forexCache = { currency, rate, at: now }
   return rate

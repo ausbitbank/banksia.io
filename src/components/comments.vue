@@ -148,8 +148,9 @@
       </div>
     </template>
 
-    <q-dialog v-model="composerOpen">
+    <q-dialog v-model="composerOpen" aria-labelledby="comment-composer-title">
       <q-card class="comments__composer">
+        <h2 id="comment-composer-title" class="sr-only">Write a comment</h2>
         <comment-form
           heading="Write a comment"
           :context="'Commenting on @' + author"

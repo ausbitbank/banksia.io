@@ -111,6 +111,34 @@ describe('nginx metadata config', () => {
     for (const directive of CACHE_DIRECTIVES) expect(CONFIG.proxy).toContain(directive)
   })
 
+  it('canonicalises tagged post URLs to the untagged post path', () => {
+    expect(CONFIG.vhost).toContain('set $page_path "/@$acct/$permlink";')
+    expect(CONFIG.vhost).not.toContain('set $page_path "/$tag/@$acct/$permlink";')
+  })
+
+  it('noindexes thin account activity views without dropping security headers', () => {
+    const marker = 'posts|blog|feed|replies|comments|upvotes|downvotes|followers|following'
+    const markerAt = CONFIG.vhost.indexOf(marker)
+    expect(markerAt).toBeGreaterThan(-1)
+
+    const start = CONFIG.vhost.lastIndexOf('location ~', markerAt)
+    const end = CONFIG.vhost.indexOf('\n    }', markerAt)
+    const block = CONFIG.vhost.slice(start, end)
+
+    expect(block).toContain('add_header X-Robots-Tag "noindex, follow" always;')
+    expect(block).toContain('include snippets/banksia-security-headers.conf;')
+    // The include must come before the location-level add_header, otherwise
+    // nginx drops the inherited set and loses CSP/HSTS on these URLs.
+    expect(block.indexOf('include snippets/banksia-security-headers.conf;')).toBeLessThan(
+      block.indexOf('add_header X-Robots-Tag')
+    )
+
+    // Wallet/lightning/community views stay indexable.
+    expect(CONFIG.vhost).toContain(
+      'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<page>wallet|lightning|pos|communities|tip)$" {'
+    )
+  })
+
   it('proves the check fails when one location is dropped', () => {
     const mutated = { ...CONFIG, vhost: CONFIG.vhost.replace('location = /cart {', '') }
     expect(missingConfig(mutated)).toEqual(['location = /cart {'])

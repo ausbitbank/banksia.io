@@ -39,6 +39,7 @@ const SCHEMA_AVAILABILITY = {
 
 /** Discovery only. Money from this endpoint is unverified and never displayed. */
 const MARKET_API = 'https://market-api.hivehub.dev/products'
+const MARKET_API_TIMEOUT_MS = 6000
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -361,13 +362,20 @@ async function fetchMarketCandidates (offset, count) {
     '?select=author,permlink&order=created.desc' +
     '&limit=' + Math.max(1, Math.min(MAX_LIMIT, count)) +
     '&offset=' + Math.max(0, offset)
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timeout = controller ? setTimeout(() => controller.abort(), MARKET_API_TIMEOUT_MS) : null
   try {
-    const response = await fetch(url, { headers: { accept: 'application/json' } })
+    const response = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: controller ? controller.signal : undefined
+    })
     if (!response || !response.ok) return null
     const rows = await response.json()
     return Array.isArray(rows) ? rows : null
   } catch {
     return null
+  } finally {
+    if (timeout) clearTimeout(timeout)
   }
 }
 

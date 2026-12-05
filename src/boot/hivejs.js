@@ -5,6 +5,7 @@ import { probeHiveEngineNode } from 'src/services/hiveEngine'
 import { probeMagiNode } from 'src/services/magi'
 import { pickFastestHealthy } from 'src/services/network'
 import { loadNodePrefs } from 'src/services/nodeHistory'
+import { scheduleBackgroundProbe } from 'src/services/backgroundProbe'
 import { useHiveStore } from 'src/stores/hive'
 
 export default defineBoot(({ app }) => {
@@ -76,11 +77,9 @@ export default defineBoot(({ app }) => {
       })
   }
   if (typeof window === 'undefined') return
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(probeAndSwitch, { timeout: 2500 })
-  } else {
-    window.setTimeout(probeAndSwitch, 0)
-  }
+  // Wait for an idle slot, wait out a hidden tab, and skip the optimisation
+  // entirely on Save-Data or a 2G-class connection.
+  scheduleBackgroundProbe(probeAndSwitch, { timeout: 4000 })
 })
 
 export { hive }

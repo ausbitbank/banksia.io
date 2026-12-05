@@ -3,8 +3,9 @@
     <h1 class="sr-only">{{ token }} on Hive-Engine — price, order book and trades</h1>
     <div class="fit row wrap justify-center items-start content-start">
       <account-header :globalProps="globalProps" :account="account" :showBalances="false" headingTag="div" v-if="globalProps !== null && account !== null"/>
-      <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center bg-red" v-if="error">
-        <div><q-icon name="warning" /> Token {{ token }} doesn't exist</div>
+      <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center bg-red" v-if="error || !token">
+        <div v-if="token"><q-icon name="warning" /> Token {{ token }} doesn't exist</div>
+        <div v-else><q-icon name="warning" /> No token was specified.</div>
       </q-card>
       <q-card dense flat bordered class="q-ma-sm q-pa-md text-center" style="width: 100%; max-width: 500px" v-else-if="loading">
         <q-spinner-dots size="28px" color="primary" aria-label="Loading token" />
@@ -277,7 +278,7 @@ export default {
   data () {
     return {
       username: this.$route.params.username || this.$hiveStore.user.username,
-      token: this.$route.params.token.toUpperCase(),
+      token: String(this.$route.params.token || '').trim().toUpperCase(),
       ti: null,
       mi: null,
       bi: null,
@@ -524,6 +525,12 @@ export default {
     tidyNumber (x) { if (x) { var parts = x.toString().split('.'); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return parts.join('.') } else { return null } },
     init () {
       if (!this.username && this.loggedInUser) { this.username = this.loggedInUser }
+      if (!this.token) {
+        this.loading = false
+        this.error = true
+        this.loadError = ''
+        return
+      }
       this.getHiveEngineMarketInfo()
       this.getHiveEngineTokenInfo()
       this.getHiveEngineBalanceInfo()

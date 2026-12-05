@@ -96,10 +96,11 @@
     <q-card-section v-else class="home-panel__body home-post-list">
       <div v-if="view === 'cards'" class="home-post-cards">
         <post-preview
-          v-for="post in visiblePosts"
+          v-for="(post, index) in visiblePosts"
           :key="post.post_id || (post.author + '/' + post.permlink)"
           :post="post"
           style-type="cards"
+          :priority="index === 0"
         />
       </div>
       <template v-else>

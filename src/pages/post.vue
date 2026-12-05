@@ -461,20 +461,20 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="showShareDialog">
+    <q-dialog v-model="showShareDialog" aria-labelledby="post-share-title">
       <q-card class="post-share-card">
         <q-card-section>
-          <div class="post-share-card__title">Share this post</div>
+          <h2 id="post-share-title" class="post-share-card__title">Share this post</h2>
           <shareButtons v-if="post" :title="shareTitle" :url="shareUrl" />
         </q-card-section>
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="deleteOpen">
+    <q-dialog v-model="deleteOpen" aria-labelledby="post-delete-title">
       <q-card class="post-delete-card">
         <q-card-section>
           <div class="home-eyebrow">Delete</div>
-          <h2 class="home-panel__title">Delete this post?</h2>
+          <h2 id="post-delete-title" class="home-panel__title">Delete this post?</h2>
           <p class="post-delete-card__text">
             This queues a <code>delete_comment</code> operation for
             @{{ author }}/{{ permlink }}. Deletion is permanent on chain, and the
@@ -1409,7 +1409,8 @@
 }
 
 .post-share-card__title {
-  margin-bottom: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: inherit;
   font-weight: 600;
 }
 
@@ -1588,7 +1589,8 @@ import reblog from 'components/reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
 import { AI_TOOL_LABELS, readCrossPostMetadata } from 'src/services/publish'
 import { fetchAccount, fetchAccountPosts, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
-import { setPageMeta, stripHtml as stripHtmlForMeta, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
+import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
+import { scrollToElement } from 'src/utils/scroll'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
@@ -1953,8 +1955,7 @@ export default {
     },
     jumpToHeading (id) {
       if (!id) return
-      const target = document.getElementById(id)
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      scrollToElement(id, { block: 'start' })
       this.$router.replace({ hash: '#' + id }).catch(() => {})
     },
     postBodyRoot () {
@@ -2029,7 +2030,7 @@ export default {
       const root = this.postBodyRoot()
       const mark = findRenderedHighlight(root, id)
       if (!mark) return
-      mark.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      scrollToElement(mark, { block: 'center', focus: false })
       mark.classList.add('reader-highlight--active')
       setTimeout(() => mark.classList.remove('reader-highlight--active'), 1600)
     },
@@ -2109,7 +2110,15 @@ export default {
       const description = metaDescription || body || ('Read @' + author + "'s post on the Hive blockchain — blocks, accounts, posts and tools at banksia.io.")
       const image = Array.isArray(metadata.image) ? metadata.image[0] : metadata.image
       const pageUrl = canonical || (BASE_URL + '/@' + author + '/' + permlink)
-      const jsonLd = post
+      const section = Array.isArray(metadata.tags)
+        ? metadata.tags.find(tag => typeof tag === 'string' && tag.trim() && !/^hive-\d+$/i.test(tag))
+        : ''
+      const breadcrumbs = buildBreadcrumbList([
+        { name: 'Home', url: BASE_URL + '/' },
+        { name: '@' + author, url: BASE_URL + '/@' + author },
+        { name: (title || permlink).slice(0, 90), url: pageUrl }
+      ])
+      const articleJsonLd = post
         ? {
             '@context': 'https://schema.org',
             '@type': 'Article',
@@ -2138,9 +2147,14 @@ export default {
         title: pageTitle,
         description,
         image: typeof image === 'string' ? image : undefined,
+        imageAlt: title || pageTitle,
         url: pageUrl,
         type: 'article',
-        jsonLd
+        publishedTime: post && post.created ? post.created : undefined,
+        modifiedTime: post ? (post.last_update || post.created || undefined) : undefined,
+        authorUrl: BASE_URL + '/@' + author,
+        section: section || undefined,
+        jsonLd: articleJsonLd ? [articleJsonLd, breadcrumbs] : breadcrumbs
       })
     },
     resetVault () {
@@ -2424,7 +2438,7 @@ export default {
         this.$router.replace({ hash: '#comments' }).catch(() => {})
       }
       this.$nextTick(() => {
-        document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        scrollToElement('comments', { block: 'start' })
       })
     },
     refreshPost () {

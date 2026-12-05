@@ -95,11 +95,12 @@
       </div>
       <div v-else class="browse-grid" :class="'browse-grid--' + styleType">
         <post-preview
-          v-for="post in filteredPosts"
+          v-for="(post, index) in filteredPosts"
           :key="postKey(post)"
           :post="post"
           :style-type="styleType"
           :moderation-surface="moderationSurface"
+          :priority="index === 0"
         />
       </div>
 

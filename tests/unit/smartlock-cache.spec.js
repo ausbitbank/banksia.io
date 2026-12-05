@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { purgeLegacyUnlockedKeyCache } from '../../src/components/smartlock/store'
+import { purgeLegacyUnlockedKeyCache, allUsers, remove } from '../../src/components/smartlock/store'
 
 const LEGACY_DIRECT_KEY = 'ausbitdev_peaklock_cache_v2_alice'
 const LEGACY_LSCACHE_KEY = 'lscache-ausbitdev_peaklock_cache_v2_bob'
@@ -70,6 +70,25 @@ describe('purgeLegacyUnlockedKeyCache', () => {
     })
 
     expect(purgeLegacyUnlockedKeyCache()).toBe(0)
+    expect(warn).toHaveBeenCalled()
+  })
+})
+
+describe('smartlock storage failures', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('does not throw and reports a failed write when storage is blocked', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => { throw new Error('read denied') }),
+      setItem: vi.fn(() => { throw new Error('write denied') })
+    })
+
+    expect(allUsers()).toEqual([])
+    expect(remove('alice')).toBe(false)
     expect(warn).toHaveBeenCalled()
   })
 })

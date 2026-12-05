@@ -10,6 +10,8 @@
   font-family: 'Material Icons';
   font-style: normal;
   font-weight: 400;
+  /* Icon fonts use ligatures: `swap` would paint the literal names ("search",
+     "arrow_forward") before the font arrives. Keep the short block period. */
   font-display: block;
   src: url('../assets/material-icons-subset.woff2') format('woff2');
 }

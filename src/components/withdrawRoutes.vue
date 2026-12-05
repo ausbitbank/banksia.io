@@ -1,31 +1,42 @@
 <template>
   <div class="withdraw-routes">
-    <ul v-if="routes && routes.length" class="withdraw-list" aria-label="Withdraw routes">
-      <li v-for="route in routes" :key="route.to_account + route.percent" class="withdraw-row">
-        <router-link :to="'/@' + route.to_account" class="withdraw-row__account">@{{ route.to_account }}</router-link>
-        <span class="withdraw-row__percent">{{ route.percent / 100 }}%</span>
-        <span class="withdraw-row__mode" :class="route.auto_vest ? 'is-staked' : 'is-liquid'">
-          {{ route.auto_vest ? 'Staked' : 'Liquid' }}
-        </span>
-        <q-btn
-          v-if="loggedInUser === username"
-          flat
-          dense
-          round
-          size="sm"
-          icon="close"
-          color="red-4"
-          class="withdraw-row__remove"
-          :aria-label="'Remove withdraw route to ' + route.to_account"
-          :title="'Remove route to @' + route.to_account"
-          @click="setWithdrawRoute(username, route.to_account, 0, false)"
-        />
-      </li>
-    </ul>
-    <p v-else class="withdraw-empty">
-      <q-icon name="alt_route" size="15px" aria-hidden="true" />
-      <span>No withdraw routes set. Rewards stay in this account.</span>
-    </p>
+    <div v-if="loading" class="withdraw-status" role="status" aria-live="polite">
+      <q-spinner size="14px" color="primary" aria-hidden="true" />
+      <span>Loading withdraw routes…</span>
+    </div>
+    <div v-else-if="error" class="withdraw-error" role="alert">
+      <q-icon name="error_outline" size="15px" aria-hidden="true" />
+      <span>{{ error }}</span>
+      <q-btn flat dense no-caps label="Retry" color="primary" class="withdraw-error__retry" @click="getWithdrawRoutes()" />
+    </div>
+    <template v-else>
+      <ul v-if="routes && routes.length" class="withdraw-list" aria-label="Withdraw routes">
+        <li v-for="route in routes" :key="route.to_account + route.percent" class="withdraw-row">
+          <router-link :to="'/@' + route.to_account" class="withdraw-row__account">@{{ route.to_account }}</router-link>
+          <span class="withdraw-row__percent">{{ route.percent / 100 }}%</span>
+          <span class="withdraw-row__mode" :class="route.auto_vest ? 'is-staked' : 'is-liquid'">
+            {{ route.auto_vest ? 'Staked' : 'Liquid' }}
+          </span>
+          <q-btn
+            v-if="loggedInUser === username"
+            flat
+            dense
+            round
+            size="sm"
+            icon="close"
+            color="red-4"
+            class="withdraw-row__remove"
+            :aria-label="'Remove withdraw route to ' + route.to_account"
+            :title="'Remove route to @' + route.to_account"
+            @click="setWithdrawRoute(username, route.to_account, 0, false)"
+          />
+        </li>
+      </ul>
+      <p v-else class="withdraw-empty">
+        <q-icon name="alt_route" size="15px" aria-hidden="true" />
+        <span>No withdraw routes set. Rewards stay in this account.</span>
+      </p>
+    </template>
 
     <div v-if="loggedInUser === username" class="withdraw-actions">
       <q-btn flat dense no-caps icon="add" color="primary" class="withdraw-actions__btn" title="Add withdraw route">
@@ -64,6 +75,8 @@ export default {
   data () {
     return {
       routes: null,
+      loading: true,
+      error: '',
       newRoute: { from_account: this.username, to_account: '', percent: 100, auto_vest: false }
     }
   },
@@ -74,9 +87,19 @@ export default {
     }
   },
   methods: {
-    getWithdrawRoutes () {
-      this.$hive.api.getWithdrawRoutesAsync(this.username, 1)
-        .then(res => { this.routes = res })
+    async getWithdrawRoutes () {
+      this.loading = true
+      this.error = ''
+      try {
+        const res = await this.$hive.api.getWithdrawRoutesAsync(this.username, 1)
+        // A successful read with no rows is genuinely empty; anything else
+        // would hide a failed read behind the empty-state message.
+        this.routes = Array.isArray(res) ? res : []
+      } catch (error) {
+        this.error = (error && error.message) || 'Withdraw routes could not be loaded.'
+      } finally {
+        this.loading = false
+      }
     },
     setWithdrawRoute (fromAccount, toAccount, percent, autoVest) {
       this.$hiveStore.addToQueue([this.username, 'active', ['set_withdraw_vesting_route', { from_account: fromAccount, to_account: toAccount, percent: percent, auto_vest: autoVest }]])
@@ -173,6 +196,30 @@ export default {
 
 .withdraw-empty .q-icon {
   color: var(--c-text-faint);
+}
+
+.withdraw-status,
+.withdraw-error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.withdraw-status {
+  color: var(--c-text-subtle);
+}
+
+.withdraw-error {
+  color: var(--c-negative);
+}
+
+.withdraw-error__retry {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
 }
 
 .withdraw-actions {
