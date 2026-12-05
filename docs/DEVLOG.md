@@ -739,6 +739,20 @@ BANKSIA_ENV_FILE=/path/to/posting.env \
   --insert "This is part one of two. [Part two covers recovery, listening, markets and the witness console](https://banksia.io/@banksia-io/2026-12-05-part-two)."
 ```
 
+To replace one unique phrase instead of inserting, use
+`--replace-old "<old>" --replace-new "<new>"`:
+
+```sh
+BANKSIA_ENV_FILE=/path/to/posting.env \
+  node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05-part-two \
+  --replace-old "get-hive.blog" --replace-new 'get-hive.b\*\*g'
+```
+
+Censor a phishing domain with a real character break, not `[.]` or another
+bracket form: the phishing matcher normalises bracketed dots before scanning, so
+`get-hive[.]blog` still matches. `get-hive.b\*\*g` renders as `get-hive.b**g`
+but no longer matches the blocked domain.
+
 The live header image and any other manual on-chain edit survive because the
 script starts from the live body. Do **not** use the local draft as the edit
 body: it does not contain manual on-chain edits such as a hand-picked header
