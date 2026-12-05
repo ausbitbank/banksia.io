@@ -41,6 +41,11 @@ export const BLOG_MAX_CART_ITEMS = 20
 // listed and then refused at payment time.
 export const SHOP_MIN_RECURRENCE_HOURS = 24
 export const SHOP_MAX_RECURRENCE_HOURS = 8760
+// Hive caps a recurrent transfer's total lifetime at 730 days. Execution count
+// must be derived from the recurrence, not assumed to be the maximum.
+export const SHOP_MAX_RECURRENCE_DURATION_HOURS = 730 * 24
+export const SHOP_MIN_SUBSCRIPTION_EXECUTIONS = 2
+export const SHOP_MAX_SUBSCRIPTION_EXECUTIONS = 12
 export const SHOP_MAX_PRODUCT_PRICE = 1e12
 
 // Vault (members-only content) bounds and defaults.

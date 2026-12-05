@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   formatProductAmount,
   listProducts,
+  marketDiscoveryUrl,
   normalizeProduct,
   productJsonLd,
   productTotalLabel,
@@ -90,6 +91,13 @@ describe('normalizeProduct', () => {
       statusLabel: 'Available',
       tags: ['hosting', 'linux']
     })
+  })
+
+  it('normalises product metadata tags with trim and lowercase', () => {
+    const product = normalizeProduct(productPost({
+      meta: { tags: [' Hosting ', 'LINUX', '#Hosting', '', '  '] }
+    }))
+    expect(product.tags).toEqual(['hosting', 'linux'])
   })
 
   it('parses subscriptions and keeps recurrence hours', () => {
@@ -270,7 +278,7 @@ describe('listProducts', () => {
     expect(fetchPostContent).not.toHaveBeenCalled()
   })
 
-  it('reads tag listings from the ranked chain feed', async () => {
+  it('falls back to the ranked chain feed for a single tag when the API is down', async () => {
     fetchRankedPosts.mockResolvedValue([productPost({ author: 'dave', permlink: 'tagged' })])
 
     const result = await listProducts({ tag: 'hive-open-market', limit: 5 })
@@ -280,7 +288,143 @@ describe('listProducts', () => {
       sort: 'created',
       tag: 'hive-open-market'
     }))
-    expect(fetch).not.toHaveBeenCalled()
+    expect(String(fetch.mock.calls[0][0])).toContain('tags=cs.%5B%22hive-open-market%22%5D')
+  })
+
+  it('falls back to chain and filters locally when search API is unavailable', async () => {
+    fetchAccountPosts.mockResolvedValue([
+      productPost({ author: 'alice', permlink: 'hosting', title: 'Managed Hive hosting' }),
+      productPost({ author: 'alice', permlink: 'consulting', title: 'Consulting call' })
+    ])
+
+    const result = await listProducts({ author: 'alice', search: 'consulting' })
+
+    expect(result.items.map(product => product.permlink)).toEqual(['consulting'])
+    expect(fetchAccountPosts).toHaveBeenCalled()
+  })
+
+  it('filters an account fallback by tag when the API is unavailable', async () => {
+    fetchAccountPosts.mockResolvedValue([
+      productPost({ author: 'alice', permlink: 'hosting', meta: { tags: ['hosting'] } }),
+      productPost({ author: 'alice', permlink: 'consulting', meta: { tags: ['consulting'] } })
+    ])
+
+    const result = await listProducts({ author: 'alice', tags: ['hosting'] })
+
+    expect(result.items.map(product => product.permlink)).toEqual(['hosting'])
+    expect(fetchAccountPosts).toHaveBeenCalled()
+  })
+
+  it('builds single-author, single-tag and search PostgREST filters', async () => {
+    const single = marketDiscoveryUrl({
+      authors: ['Alice'],
+      tags: ['Hosting'],
+      offset: 0,
+      count: 20
+    })
+    expect(single).toContain('https://market-api.hivehub.dev/products?')
+    expect(single).toContain('select=author,permlink')
+    expect(single).toContain('order=created.desc')
+    expect(single).toContain('author=eq.alice')
+    expect(single).toContain('tags=cs.%5B%22hosting%22%5D')
+
+    fetch.mockResolvedValue({ ok: true, json: async () => [] })
+    await listProducts({ search: 'hive, (hosting)*' })
+    const decoded = decodeURIComponent(String(fetch.mock.calls[0][0]))
+    expect(decoded).toContain('post_title.ilike.*hive hosting*')
+    expect(decoded).toContain('post_body.ilike.*hive hosting*')
+    expect(decoded).not.toContain('hosting)')
+  })
+
+  it('uses OR containment for multiple tags and an IN filter for multiple authors', async () => {
+    fetch.mockResolvedValue({ ok: true, json: async () => [] })
+
+    await listProducts({
+      authors: ['Alice', 'bob'],
+      tags: ['Hosting', 'Linux']
+    })
+
+    const url = String(fetch.mock.calls[0][0])
+    const decoded = decodeURIComponent(url)
+    expect(decoded).toContain('author=in.(alice,bob)')
+    expect(decoded).toContain('or=(tags.cs.["hosting"],tags.cs.["linux"])')
+  })
+
+  it('uses the market API for single-author discovery and still reads money from chain', async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      json: async () => [{
+        author: 'carol',
+        permlink: 'discovered',
+        price: 999999,
+        currency: 'HIVE:HBD'
+      }]
+    })
+    fetchPostContent.mockResolvedValue(productPost({
+      author: 'carol',
+      permlink: 'discovered',
+      meta: { price: 0.001 }
+    }))
+
+    const result = await listProducts({ author: 'alice', limit: 1 })
+
+    expect(String(fetch.mock.calls[0][0])).toContain('author=eq.alice')
+    expect(fetchAccountPosts).not.toHaveBeenCalled()
+    expect(result.items[0]).toMatchObject({
+      author: 'carol',
+      permlink: 'discovered',
+      price: 0.001,
+      priceLabel: '0.001 HBD'
+    })
+  })
+
+  it('does not restart a page-one chain feed when a later API page fails', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [
+        { author: 'carol', permlink: 'one' },
+        { author: 'carol', permlink: 'two' }
+      ]
+    })
+    fetchPostContent.mockImplementation(async (author, permlink) => (
+      permlink === 'one' ? productPost({ author: 'carol', permlink: 'one' }) : null
+    ))
+
+    const first = await listProducts({ limit: 1 })
+    expect(first.items.map(product => product.permlink)).toEqual(['one'])
+    expect(first.nextCursor).toEqual(expect.any(String))
+
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    fetchRankedPosts.mockClear()
+    fetchAccountPosts.mockClear()
+
+    const second = await listProducts({ limit: 1, cursor: first.nextCursor })
+    expect(second).toEqual({ items: [], nextCursor: null })
+    expect(fetchRankedPosts).not.toHaveBeenCalled()
+    expect(fetchAccountPosts).not.toHaveBeenCalled()
+  })
+
+  it('does not restart a filtered feed when a later API page fails', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [
+        { author: 'alice', permlink: 'one' },
+        { author: 'alice', permlink: 'two' }
+      ]
+    })
+    fetchPostContent.mockImplementation(async (author, permlink) => (
+      permlink === 'one' ? productPost({ author: 'alice', permlink: 'one' }) : null
+    ))
+
+    const first = await listProducts({ author: 'alice', limit: 1 })
+    expect(first.nextCursor).toEqual(expect.any(String))
+
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    fetchAccountPosts.mockClear()
+
+    const second = await listProducts({ author: 'alice', limit: 1, cursor: first.nextCursor })
+    expect(second).toEqual({ items: [], nextCursor: null })
+    expect(fetchAccountPosts).not.toHaveBeenCalled()
   })
 
   it('falls back to the global chain feed when the market API is down', async () => {

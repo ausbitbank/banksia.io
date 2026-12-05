@@ -7,82 +7,25 @@
 
 import { defineStore } from 'pinia'
 import { BLOG_MAX_CART_ITEMS } from 'src/config/blog'
-import { isValidHiveAccountName } from 'src/services/blogHost'
+import {
+  CART_STORAGE_KEY,
+  MAX_CART_QUANTITY,
+  cartItemKey,
+  clampCartQuantity,
+  normalizeCartItem,
+  persistCartItems,
+  readCartItems
+} from 'src/services/shopItems.js'
 
-export const CART_STORAGE_KEY = 'banksia:shop-cart'
-export const MAX_CART_QUANTITY = 99
-
-const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/i
-
-export function cartItemKey (item) {
-  if (!item) return ''
-  return String(item.author || '').toLowerCase() + '/' + String(item.permlink || '')
-}
-
-export function clampCartQuantity (value) {
-  const number = Math.floor(Number(value))
-  if (!Number.isFinite(number)) return 1
-  return Math.min(MAX_CART_QUANTITY, Math.max(1, number))
-}
-
-function normalizeItem (value) {
-  if (!value || typeof value !== 'object') return null
-  const author = String(value.author || '').trim().toLowerCase()
-  const permlink = String(value.permlink || '').trim()
-  if (!isValidHiveAccountName(author) || !PERMLINK_RE.test(permlink)) return null
-  return { author, permlink, quantity: clampCartQuantity(value.quantity) }
-}
-
-function defaultStorage () {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null
-  } catch {
-    return null
-  }
-}
-
-/**
- * Read the cart from storage. Tolerates `[]`, `{ items: [] }`, malformed JSON,
- * duplicate keys and out-of-range quantities, capping at the shop maximum.
- */
-export function readCartItems (storage) {
-  const store = storage || defaultStorage()
-  if (!store) return []
-  try {
-    const raw = JSON.parse(store.getItem(CART_STORAGE_KEY) || 'null')
-    const list = Array.isArray(raw)
-      ? raw
-      : (raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : [])
-    const items = []
-    const seen = new Set()
-    for (const value of list) {
-      const item = normalizeItem(value)
-      if (!item) continue
-      const key = cartItemKey(item)
-      if (seen.has(key)) continue
-      seen.add(key)
-      items.push(item)
-      if (items.length >= BLOG_MAX_CART_ITEMS) break
-    }
-    return items
-  } catch {
-    // Corrupt or unavailable storage must not stop the page rendering.
-    return []
-  }
-}
-
-export function persistCartItems (items, storage) {
-  const store = storage || defaultStorage()
-  if (!store) return
-  try {
-    if (!Array.isArray(items) || items.length === 0) {
-      store.removeItem(CART_STORAGE_KEY)
-      return
-    }
-    store.setItem(CART_STORAGE_KEY, JSON.stringify({ items }))
-  } catch {
-    // Ignore quota and private-mode failures; the in-memory cart still works.
-  }
+// Re-export the shared cart-line helpers so every existing import keeps
+// working and the store stays the public entry point for the cart shape.
+export {
+  CART_STORAGE_KEY,
+  MAX_CART_QUANTITY,
+  cartItemKey,
+  clampCartQuantity,
+  persistCartItems,
+  readCartItems
 }
 
 export const useCartStore = defineStore('shopCart', {
@@ -105,7 +48,7 @@ export const useCartStore = defineStore('shopCart', {
      * invalid or the 20-line cap is reached.
      */
     add (value) {
-      const item = normalizeItem(value)
+      const item = normalizeCartItem(value)
       if (!item) return false
       const key = cartItemKey(item)
       const existing = this.items.find(entry => cartItemKey(entry) === key)
@@ -118,6 +61,36 @@ export const useCartStore = defineStore('shopCart', {
       this.items.push(item)
       persistCartItems(this.items)
       return true
+    },
+    /**
+     * Merge a list of cart references, for the blog-host `?items=` handoff.
+     *
+     * New lines are appended; an existing line keeps whichever quantity is
+     * larger, so replaying the same handoff is idempotent. The 20-line cap is
+     * respected and storage is written once.
+     */
+    merge (values) {
+      const list = Array.isArray(values) ? values : []
+      let changed = false
+      for (const value of list) {
+        const item = normalizeCartItem(value)
+        if (!item) continue
+        const key = cartItemKey(item)
+        const existing = this.items.find(entry => cartItemKey(entry) === key)
+        if (existing) {
+          const quantity = Math.max(existing.quantity, item.quantity)
+          if (quantity !== existing.quantity) {
+            existing.quantity = quantity
+            changed = true
+          }
+          continue
+        }
+        if (this.items.length >= BLOG_MAX_CART_ITEMS) continue
+        this.items.push(item)
+        changed = true
+      }
+      if (changed) persistCartItems(this.items)
+      return changed
     },
     remove (key) {
       const wanted = String(key || '')

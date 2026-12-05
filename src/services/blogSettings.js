@@ -19,6 +19,7 @@ import {
   BLOG_MAX_NAV,
   BLOG_MAX_PINNED,
   BLOG_MAX_SHOP_FEATURED,
+  BLOG_MAX_SHOP_TAGS,
   BLOG_SCHEMA_VERSION
 } from '../config/blog'
 import { isEncodedBlogCss, isValidEncodedBlogCss } from './blogCss'
@@ -43,7 +44,7 @@ const COMMUNITY_RE = /^hive-\d{1,10}$/
 const NAV_HREF_RE = /^(?:\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\]+)$/i
 const SHOP_TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/
 const HIDDEN_TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/
-const SHOP_SOURCES = ['account', 'tag']
+const SHOP_SOURCES = ['account', 'authors', 'tag']
 const SHOP_LAYOUTS = ['grid', 'list']
 const SHOP_SORTS = ['newest', 'price-asc', 'price-desc']
 
@@ -392,10 +393,11 @@ function defaultShopSettings () {
     title: 'Shop',
     description: '',
     source: 'account',
+    tags: [],
     tag: '',
     featured: [],
     layout: 'grid',
-    showSoldOut: true,
+    showSoldOut: false,
     sort: 'newest'
   }
 }
@@ -434,7 +436,7 @@ function normalizeShop (value, errors, warnings) {
     return defaultShopSettings()
   }
   for (const key of Object.keys(input)) {
-    if (!['enabled', 'title', 'description', 'source', 'tag', 'featured', 'layout', 'showSoldOut', 'sort'].includes(key)) {
+    if (!['enabled', 'title', 'description', 'source', 'tags', 'tag', 'featured', 'layout', 'showSoldOut', 'sort'].includes(key)) {
       warnings.push('shop.' + key + ' is not a recognised field')
     }
   }
@@ -449,26 +451,60 @@ function normalizeShop (value, errors, warnings) {
     ? ''
     : readableText(input.description, { max: 240 }, 'shop.description', errors)
   const source = enumValue(input.source, SHOP_SOURCES, 'shop.source', errors, 'account')
-  let tag = ''
+
+  // Read the legacy single tag as the first item, then the `tags` array. The
+  // first tag is still written back to `tag` so older clients keep working.
+  let legacyTag = ''
   if (input.tag !== undefined && input.tag !== null && input.tag !== '') {
     if (typeof input.tag !== 'string') {
       errors.push('shop.tag must be a string')
     } else {
-      tag = input.tag.trim().toLowerCase().replace(/^#+/, '')
-      if (!SHOP_TAG_RE.test(tag)) errors.push('shop.tag must be a Hive tag such as hosting')
+      legacyTag = input.tag.trim().toLowerCase().replace(/^#+/, '')
+      if (!SHOP_TAG_RE.test(legacyTag)) {
+        errors.push('shop.tag must be a Hive tag such as hosting')
+        legacyTag = ''
+      }
     }
   }
-  if (source === 'tag' && !tag) {
-    warnings.push('shop.source is "tag" but shop.tag is empty; the storefront will fall back to your account.')
+  const tagList = []
+  if (input.tags !== undefined && input.tags !== null) {
+    if (!Array.isArray(input.tags)) {
+      errors.push('shop.tags must be an array')
+    } else {
+      if (input.tags.length > BLOG_MAX_SHOP_TAGS) {
+        errors.push('shop.tags supports at most ' + BLOG_MAX_SHOP_TAGS + ' tags')
+      }
+      for (const item of input.tags.slice(0, BLOG_MAX_SHOP_TAGS)) {
+        if (typeof item !== 'string') {
+          errors.push('shop.tags contains an invalid tag')
+          continue
+        }
+        const tag = item.trim().toLowerCase().replace(/^#+/, '')
+        if (!tag) continue
+        if (!SHOP_TAG_RE.test(tag)) {
+          errors.push('shop.tags contains an invalid tag')
+          continue
+        }
+        if (!tagList.includes(tag)) tagList.push(tag)
+      }
+    }
+  }
+  const tags = (legacyTag ? [legacyTag, ...tagList.filter(tag => tag !== legacyTag)] : tagList)
+    .slice(0, BLOG_MAX_SHOP_TAGS)
+  const tag = tags[0] || ''
+  if (source === 'tag' && !tags.length) {
+    warnings.push('shop.source is "tag" but shop.tags is empty; the storefront will fall back to your account.')
   }
   const featured = normalizeShopFeatured(input.featured, errors)
   const layout = enumValue(input.layout, SHOP_LAYOUTS, 'shop.layout', errors, 'grid')
-  const showSoldOut = input.showSoldOut !== false
+  // Buyable products come first by default now; an explicit `true` still asks
+  // the storefront to include inactive/out-of-stock rows.
+  const showSoldOut = input.showSoldOut === true
   if (input.showSoldOut !== undefined && typeof input.showSoldOut !== 'boolean') {
     errors.push('shop.showSoldOut must be a boolean')
   }
   const sort = enumValue(input.sort, SHOP_SORTS, 'shop.sort', errors, 'newest')
-  return { enabled, title, description, source, tag, featured, layout, showSoldOut, sort }
+  return { enabled, title, description, source, tags, tag, featured, layout, showSoldOut, sort }
 }
 
 /**

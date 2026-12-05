@@ -513,6 +513,7 @@ export const COMMANDS = [
   // Wallet
   { label: 'Wallet', category: 'Wallet', featured: true, description: 'Open your wallet or look up any account', icon: 'account_balance_wallet', path: '/wallet', keywords: 'wallet balances transfers funds money' },
   { label: 'Orders', category: 'Wallet', description: 'Purchases, sales and subscriptions', icon: 'history', path: '/orders', keywords: 'orders purchases sales receipts memberships' },
+  { label: 'Seller dashboard', category: 'Wallet', description: 'Manage products and review recent sales', icon: 'storefront', path: '/seller', keywords: 'seller products sales shop dashboard manage listings' },
   { label: 'Cart', category: 'Wallet', description: 'Items waiting to be paid for', icon: 'shopping_cart', path: '/cart', keywords: 'cart basket checkout shopping' },
   { label: 'Checkout', category: 'Wallet', description: 'Review and pay for your cart', icon: 'point_of_sale', path: '/checkout', keywords: 'checkout pay cart basket' },
   { label: 'Subscriptions', category: 'Wallet', description: 'Blog memberships and recurring HBD payments', icon: 'autorenew', path: '/subscriptions', keywords: 'subscriptions memberships recurring vault hbd' },

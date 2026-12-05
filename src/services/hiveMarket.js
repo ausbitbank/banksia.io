@@ -39,7 +39,10 @@ const SCHEMA_AVAILABILITY = {
 
 /** Discovery only. Money from this endpoint is unverified and never displayed. */
 const MARKET_API = 'https://market-api.hivehub.dev/products'
-const MARKET_API_TIMEOUT_MS = 6000
+// Keep this short. The Playwright e2e mocks only intercept Hive chain calls, so
+// an external market-api request can otherwise hang the shop page. A timeout
+// falls back to the chain feed for single-author/single-tag/global listings.
+const MARKET_API_TIMEOUT_MS = 2000
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -47,6 +50,12 @@ const CHAIN_PAGE_SIZE = 20
 const MAX_CHAIN_PAGES = 10
 const FEATURED_LIMIT = 20
 const CURSOR_PREFIX = 'hm1.'
+// Discovery filters are bounded so a settings blob or a crafted URL cannot ask
+// the market API for an unbounded OR expression.
+const MAX_AUTHOR_FILTERS = 20
+const MAX_TAG_FILTERS = 6
+const MAX_SEARCH_LENGTH = 80
+const MARKET_READ_CONCURRENCY = 8
 
 function clampLimit (value) {
   const count = Math.trunc(Number(value))
@@ -62,6 +71,45 @@ function normalizeTag (value) {
   return String(value || '').trim().replace(/^#/, '').toLowerCase()
 }
 
+/** Normalise an `author`/`authors` or `tag`/`tags` input into a bounded list. */
+function uniqueList (values, normalize, cap) {
+  const out = []
+  const seen = new Set()
+  const list = Array.isArray(values) ? values : [values]
+  for (const value of list) {
+    const normalized = normalize(value)
+    if (!normalized || seen.has(normalized)) continue
+    seen.add(normalized)
+    out.push(normalized)
+    if (out.length >= cap) break
+  }
+  return out
+}
+
+/** Author names safe to place inside a PostgREST filter. */
+function marketAuthor (value) {
+  return normalizeAuthor(value).replace(/[^a-z0-9.-]/g, '')
+}
+
+/** Hive tags safe to place inside a JSON containment filter. */
+function marketTag (value) {
+  const tag = normalizeTag(value).replace(/[^a-z0-9-]/g, '')
+  return /^[a-z0-9][a-z0-9-]{0,23}$/.test(tag) ? tag : ''
+}
+
+/**
+ * PostgREST uses commas and parentheses as syntax separators and `*` as the
+ * `ilike` wildcard. Remove anything that could change the query tree, then cap
+ * the term so a huge paste cannot become an enormous URL.
+ */
+function sanitizeSearch (value) {
+  return String(value || '')
+    .replace(/[(),*%\\"']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SEARCH_LENGTH)
+}
+
 /** Dedupe key: Hive account names are case-insensitive; permlinks are matched
  * case-insensitively too so the same product cannot appear twice. */
 function productKey (product) {
@@ -71,6 +119,13 @@ function productKey (product) {
 function productAllowed (product, includeInactive) {
   if (!product) return false
   return includeInactive ? true : product.status === 1
+}
+
+/** Degraded local search used only when the discovery API is unavailable. */
+function productMatchesSearch (product, term) {
+  if (!term) return true
+  const tags = Array.isArray(product.tags) ? product.tags : []
+  return [product.title, product.body, ...tags].join(' ').toLowerCase().includes(term.toLowerCase())
 }
 
 /** Cursors are opaque to callers. The encoding is an implementation detail. */
@@ -142,7 +197,12 @@ export function normalizeProduct (post) {
   )) return null
   const subscription = wantsSubscription
   const tags = Array.isArray(meta.tags)
-    ? meta.tags.filter(tag => typeof tag === 'string' && tag.trim()).slice(0, 6)
+    ? [...new Set(
+        meta.tags
+          .filter(tag => typeof tag === 'string' && tag.trim())
+          .map(tag => tag.trim().replace(/^#+/, '').toLowerCase())
+          .filter(Boolean)
+      )].slice(0, 6)
     : []
   const images = productImages(post)
   const entitlementProduct = parseEntitlementProduct(post)
@@ -352,16 +412,73 @@ async function collectChain ({ author, tag, start, need, includeInactive, seen }
 }
 
 /**
- * Ask the market API for discovery candidates only. The response is filtered
- * to author/permlink and any failure returns null so callers can fail open to
- * chain reads. The API `price` is milli-ticker and must not be trusted.
+ * Build a PostgREST discovery URL. Only `author,permlink` is selected: money,
+ * status and titles must always come from the chain post, never from the API.
+ *
+ * Verified filter shapes:
+ * - `author=eq.<name>`
+ * - `author=in.(a,b)`
+ * - `tags=cs.%5B%22hosting%22%5D` (JSON containment, single tag)
+ * - `or=(tags.cs.%5B%22a%22%5D,tags.cs.%5B%22b%22%5D)` (multiple tags)
+ * - `or=(post_title.ilike.*term*,post_body.ilike.*term*)` (search)
  */
-async function fetchMarketCandidates (offset, count) {
+export function marketDiscoveryUrl ({
+  authors = [],
+  tags = [],
+  search = '',
+  offset = 0,
+  count = CHAIN_PAGE_SIZE
+} = {}) {
+  const authorNames = uniqueList(authors, marketAuthor, MAX_AUTHOR_FILTERS)
+  const tagNames = uniqueList(tags, marketTag, MAX_TAG_FILTERS)
+  const term = sanitizeSearch(search)
+  const parts = [
+    'select=author,permlink',
+    'order=created.desc',
+    'limit=' + Math.max(1, Math.min(MAX_LIMIT, Math.trunc(count) || CHAIN_PAGE_SIZE)),
+    'offset=' + Math.max(0, Math.trunc(offset) || 0)
+  ]
+
+  if (authorNames.length === 1) {
+    parts.push('author=eq.' + encodeURIComponent(authorNames[0]))
+  } else if (authorNames.length > 1) {
+    parts.push('author=in.(' + authorNames.map(encodeURIComponent).join(',') + ')')
+  }
+
+  // A single tag is a plain containment filter. Multiple tags and search are
+  // OR groups; when both exist they are ANDed so tag and search both apply.
+  const groups = []
+  if (tagNames.length === 1) {
+    parts.push('tags=cs.' + encodeURIComponent(JSON.stringify([tagNames[0]])))
+  } else if (tagNames.length > 1) {
+    groups.push(tagNames.map(tag => 'tags.cs.' + encodeURIComponent(JSON.stringify([tag]))))
+  }
+  if (term) {
+    const pattern = encodeURIComponent('*' + term + '*')
+    groups.push([
+      'post_title.ilike.' + pattern,
+      'post_body.ilike.' + pattern
+    ])
+  }
+  if (groups.length === 1) {
+    parts.push('or=(' + groups[0].join(',') + ')')
+  } else if (groups.length > 1) {
+    parts.push('and=(' + groups.map(group =>
+      group.length === 1 ? group[0] : 'or(' + group.join(',') + ')'
+    ).join(',') + ')')
+  }
+
+  return MARKET_API + '?' + parts.join('&')
+}
+
+/**
+ * Ask the market API for discovery candidates only. Any failure (including the
+ * short timeout that keeps e2e from hanging on an unmocked external host)
+ * returns null so callers can fail open to chain reads.
+ */
+async function fetchMarketCandidates ({ authors, tags, search, offset, count }) {
   if (typeof fetch !== 'function') return null
-  const url = MARKET_API +
-    '?select=author,permlink&order=created.desc' +
-    '&limit=' + Math.max(1, Math.min(MAX_LIMIT, count)) +
-    '&offset=' + Math.max(0, offset)
+  const url = marketDiscoveryUrl({ authors, tags, search, offset, count })
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
   const timeout = controller ? setTimeout(() => controller.abort(), MARKET_API_TIMEOUT_MS) : null
   try {
@@ -379,17 +496,32 @@ async function fetchMarketCandidates (offset, count) {
   }
 }
 
+/** Run async work with a bounded number of concurrent chain reads. */
+async function mapWithConcurrency (items, limit, mapper) {
+  const results = new Array(items.length)
+  let nextIndex = 0
+  const workers = Math.min(Math.max(1, limit), items.length)
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (true) {
+      const index = nextIndex++
+      if (index >= items.length) return
+      results[index] = await mapper(items[index], index)
+    }
+  }))
+  return results
+}
+
 /** One API-discovery batch, resolving each candidate against its chain post. */
-async function collectMarketApi ({ offset, need, includeInactive, seen }) {
+async function collectMarketApi ({ authors, tags, search, offset, need, includeInactive, seen }) {
   const batchSize = Math.min(MAX_LIMIT, Math.max(CHAIN_PAGE_SIZE, need * 2))
-  const rows = await fetchMarketCandidates(offset, batchSize)
+  const rows = await fetchMarketCandidates({ authors, tags, search, offset, count: batchSize })
   if (rows === null) return null
   if (rows.length === 0) return { items: [], nextCursor: null }
 
-  const posts = await Promise.all(rows.map(row => {
+  const posts = await mapWithConcurrency(rows, MARKET_READ_CONCURRENCY, row => {
     if (!row || !row.author || !row.permlink) return null
     return fetchPostContent(row.author, row.permlink).catch(() => null)
-  }))
+  })
 
   const items = []
   let consumed = 0
@@ -413,8 +545,10 @@ async function collectMarketApi ({ offset, need, includeInactive, seen }) {
 /**
  * List products for a shop page.
  *
- * - `author` pages an account's posts; `tag` pages the tag feed; neither pages
- *   the global market (API discovery, with a global created-feed fallback).
+ * - `author`/`authors` filter by one or more sellers; `tag`/`tags` filter by
+ *   one or more Hive tags; `search` matches title/body. Any filter uses the
+ *   market API for discovery first and falls back to a chain feed only when the
+ *   filter can be represented by that feed (single author/tag/global).
  * - `cursor` is opaque and must be passed back unchanged; `nextCursor` is null
  *   once the listing is exhausted.
  * - `featured` (`author/permlink` entries) is resolved from chain and
@@ -423,15 +557,27 @@ async function collectMarketApi ({ offset, need, includeInactive, seen }) {
  */
 export async function listProducts ({
   author = '',
+  authors = [],
   tag = '',
+  tags = [],
+  search = '',
   limit = DEFAULT_LIMIT,
   cursor = null,
   includeInactive = false,
   featured = []
 } = {}) {
   const size = clampLimit(limit)
-  const firstName = normalizeAuthor(author)
-  const firstTag = normalizeTag(tag)
+  const authorList = uniqueList(
+    [author, ...(Array.isArray(authors) ? authors : [])],
+    normalizeAuthor,
+    MAX_AUTHOR_FILTERS
+  )
+  const tagList = uniqueList(
+    [tag, ...(Array.isArray(tags) ? tags : [])],
+    normalizeTag,
+    MAX_TAG_FILTERS
+  )
+  const searchTerm = sanitizeSearch(search)
   const firstPage = !cursor
   const seen = new Set()
   const items = []
@@ -452,37 +598,78 @@ export async function listProducts ({
   if (!firstPage && !decoded) return { items: [], nextCursor: null }
 
   let page
-  if (firstName || firstTag) {
-    page = await collectChain({
-      author: firstName,
-      tag: firstTag,
+  // Degraded filters used only when the discovery API is unavailable. The
+  // server path does this filtering in PostgREST; the chain fallback applies
+  // it over the fetched page so an author+tag click still narrows the list.
+  const filterFallbackItems = (items) => {
+    let filtered = items
+    if (authorList.length && tagList.length === 1) {
+      filtered = filtered.filter(product =>
+        Array.isArray(product.tags) && product.tags.includes(tagList[0])
+      )
+    }
+    if (searchTerm) {
+      filtered = filtered.filter(product => productMatchesSearch(product, searchTerm))
+    }
+    return filtered
+  }
+
+  if (!firstPage && decoded && decoded.a && decoded.p && !Number.isFinite(Number(decoded.o))) {
+    // Continue a chain-feed page that began because the API was unavailable.
+    const fallback = await collectChain({
+      author: authorList.length === 1 ? authorList[0] : '',
+      tag: authorList.length === 0 && tagList.length === 1 ? tagList[0] : '',
       start: decoded,
       need,
       includeInactive,
       seen
     })
-  } else if (decoded && decoded.a && decoded.p) {
-    // Continue a global chain-feed page that began after an API failure.
-    page = await collectChain({
-      start: decoded,
-      need,
-      includeInactive,
-      seen
-    })
+    page = {
+      items: filterFallbackItems(fallback.items),
+      nextCursor: fallback.nextCursor
+    }
   } else {
+    const offset = decoded && Number.isFinite(Number(decoded.o))
+      ? Math.max(0, Number(decoded.o))
+      : 0
     page = await collectMarketApi({
-      offset: decoded && Number.isFinite(Number(decoded.o)) ? Math.max(0, Number(decoded.o)) : 0,
+      authors: authorList,
+      tags: tagList,
+      search: searchTerm,
+      offset,
       need,
       includeInactive,
       seen
     })
-    if (!page) {
-      page = await collectChain({
+    // Only a fresh, single-author/single-tag/global listing can be
+    // reconstructed from a chain feed. Restarting a later API page at the
+    // newest chain post would serve page 1 twice, so those requests end
+    // cleanly instead.
+    const canFallback = offset === 0 &&
+      authorList.length <= 1 &&
+      tagList.length <= 1 &&
+      !(decoded && decoded.a && decoded.p)
+    const chainFallback = async () => {
+      const fallback = await collectChain({
+        author: authorList[0] || '',
+        tag: authorList.length === 0 ? (tagList[0] || '') : '',
         start: null,
         need,
         includeInactive,
         seen
       })
+      return {
+        items: filterFallbackItems(fallback.items),
+        nextCursor: fallback.nextCursor
+      }
+    }
+    if (!page) {
+      page = canFallback ? await chainFallback() : { items: [], nextCursor: null }
+    } else if (canFallback && !page.nextCursor && page.items.length === 0) {
+      // An empty filtered API page can mean the index has not seen a product
+      // yet. Fail open to the chain feed on the first page so a freshly posted
+      // product still appears; later pages keep the API's own exhaustion signal.
+      page = await chainFallback()
     }
   }
 

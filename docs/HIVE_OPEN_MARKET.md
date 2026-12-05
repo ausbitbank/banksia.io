@@ -3,9 +3,10 @@
 Protocol reference, current implementation, honest limitations and the plan to
 become a competitive shop surface.
 
-Last verified: 2026-12-01
-Implementation: W88 (`docs/workstreams/W88-shop-refinements.md`) and W140
-(`docs/workstreams/W140-shop-polish.md`)
+Last verified: 2026-12-05
+Implementation: W88 (`docs/workstreams/W88-shop-refinements.md`), W140
+(`docs/workstreams/W140-shop-polish.md`) and W202
+(`docs/workstreams/W202-shop-completion.md`)
 
 This document is deliberately split into **verified protocol facts**,
 **what Banksia does today**, **what is still weak**, and **future plans**. Do
@@ -19,17 +20,25 @@ what it is: a direct Hive transfer with no escrow or buyer protection.
 ### What works today
 
 - A product is an ordinary Hive post with Hive Open Market (HOM) metadata.
-- Banksia can discover, filter, search, sort and paginate products.
+- Banksia can discover, filter, search and sort products across the catalogue;
+  the market API supplies candidates, but every price/status read comes from
+  chain. Account, co-author, multi-tag and search filters are supported, and the
+  filter state lives in the URL.
 - Product detail pages show the full description, gallery, price, status,
   seller, subscription cadence and Product/Offer JSON-LD.
-- Owners can publish and edit products from the normal composer.
+- Owners can publish and edit products from the normal composer and manage
+  listings from `/seller`.
 - Buyers can add multiple products to a local cart, review every line at
   checkout, and queue one exact Hive operation per line for wallet approval.
-- `/orders` reads purchases, sales and active subscriptions from public account
-  history and can queue a subscription cancellation.
+- `/orders` reads purchases, sales, failed renewals and active subscriptions
+  from public account history, with receipts, CSV export, calendar reminders and
+  subscription cancellation.
 - Product pages render the description through the normal sanitised post
   renderer and, for a signed-in buyer, show a “You bought this” badge derived
   from recent public transfer history rather than cross-origin local storage.
+- Purchase-bound reviews are an opt-in Banksia extension: a normal Hive reply
+  carries a `banksia_review` block with the purchase transaction. The blog host
+  reads reviews; `/review` on the apex queues the posting-key comment.
 - The blog host remains read-only: no keys, no broadcasting, no custom
   JavaScript.
 
@@ -37,10 +46,12 @@ what it is: a direct Hive transfer with no escrow or buyer protection.
 
 - **No escrow or buyer protection.** A payment is a direct transfer. If the
   seller does not deliver, Banksia cannot reverse it.
-- **No reviews or ratings.** Buyers can inspect a seller's public history, but
-  there is no purchase-bound review surface.
+- **Reviews are opt-in and client-verified.** A review is a normal Hive reply
+  with a purchase transaction reference. A client can only verify the purchases
+  it can read; the protocol is not HOM core.
 - **No shipping calculation or fulfilment workflow.** Digital products work;
   physical products still require the buyer and seller to agree off-platform.
+  Optional shipping metadata is documented but not calculated at checkout.
 - **No fiat/card checkout.** Buyers need HBD or HIVE (or an external on-ramp).
 - **No combined payment memo.** HOM is per product. A cart queues one operation
   per item, which is honest but not as tidy as a single order total.
@@ -50,7 +61,8 @@ what it is: a direct Hive transfer with no escrow or buyer protection.
   product can leave a stale row. Banksia re-reads chain data before display and
   checkout, but a fully independent index is still future work.
 - **No versioned HOM RFC.** The de facto spec is a launch post plus the
-  reference backend. That is a governance risk for every client.
+  reference backend. Banksia publishes schemas under `docs/schemas/`, but the
+  canonical HOM spec still needs governance.
 
 ### The strategic bet
 
@@ -232,13 +244,15 @@ Banksia queues cancellations; it never broadcasts them.
 
 | Surface | Behaviour |
 | --- | --- |
-| `username.banksia.io/shop` | Catalog with search, tag chips, sort, sold-out toggle and load-more. Source is the owner's account or a Hive tag; featured products first. A price sort groups HBD and HIVE separately because there is no conversion. |
-| `username.banksia.io/shop/<permlink>` | Owner product detail, including a sanitised markdown description and a chain-backed purchase badge for the signed-in buyer. |
+| `username.banksia.io/shop` | Catalogue with catalogue-wide search, tag chips, sort, sold-out toggle, load-more and quick add-to-cart. Source is the owner, the owner plus configured co-authors, or one or more Hive tags; featured products first on the default listing. A price sort groups HBD and HIVE separately because there is no conversion. |
+| `username.banksia.io/shop/<permlink>` | Owner product detail, including a sanitised markdown description, chain-backed purchase badge and read-only purchase-bound reviews. |
 | `username.banksia.io/shop/@author/<permlink>` | Third-party product detail. |
 | `/compose` | Product mode: price, currency, subscription + recurrence, status, tags, image, preview and validation. |
-| `/cart` | Local cart, grouped by seller, quantity rules, per-ticker subtotals. |
-| `/checkout?items=...` | Re-fetches every product, shows exact memos/operations and queues one operation per line. |
-| `/orders` | Purchases, sales and active subscriptions from public history; cancellation queued for review. |
+| `/cart` | Local cart, grouped by seller, quantity rules, per-ticker payable subtotals, handoff merge and stale-line recovery. |
+| `/checkout?items=...` | Re-fetches every product, shows exact memos/operations, derives per-recurrence execution counts and queues one operation per line. Queueing clears the handoff so a reload cannot duplicate it. |
+| `/orders` | Purchases, sales, failed renewals and active subscriptions from public history; receipts, CSV export, calendar reminders and cancellation queued for review. |
+| `/seller` | Signed-in seller dashboard: own products with edit/view links, recent sales and per-ticker totals. |
+| `/review?product=...` | Apex review form. Verifies a matching purchase, then queues a posting-key reply with a `banksia_review` metadata block. |
 | `/pay?product=...` | Legacy single-product handoff, kept working. |
 
 ### 3.2 Data flow
@@ -246,7 +260,7 @@ Banksia queues cancellations; it never broadcasts them.
 ```text
 blog shop / product page
         │
-        ├─ market-api discovery (optional)
+        ├─ market-api discovery (author/tag/search candidates)
         │        └─ author/permlink only; price ignored
         │
         └─ Hive chain post (authoritative)
@@ -258,7 +272,7 @@ buyer clicks Buy / Add to cart
         ├─ blog host: local cart + link carrying items
         └─ apex /cart or /checkout
                  ├─ re-fetch every product post
-                 ├─ validate status, currency, quantity
+                 ├─ validate status, currency, quantity, schedule
                  ├─ show exact memo + amount
                  └─ $hiveStore.addToQueue(active operation)
                           └─ wallet review, no auto-broadcast
@@ -286,15 +300,18 @@ No Vault crypto, key or grant code is duplicated in the shop.
 
 W92 adds a public seller card to every product page: Hive account age,
 reputation, post count, a profile link and a “seller edited this product” note
-when the chain `last_update` differs from `created`. The card says explicitly
-that these are public account signals, not a buyer-protection rating. A failed
-account read hides the card instead of blocking the product.
+when the chain `last_update` differs from `created`. W202 adds the same
+age/reputation context at checkout, a `/seller` dashboard with recent sales, and
+purchase-linked reviews. The copy says explicitly that these are public account
+signals, not a buyer-protection rating. A failed account read hides the card
+instead of blocking the product.
 
 ### 3.5 Authority and privacy
 
 - Blog settings are posting-key `account_update2` metadata.
 - Purchases, subscriptions and cancellations are active-key operations queued
-  on `banksia.io`.
+  on `banksia.io`. Reviews are posting-key comment operations queued on the
+  apex `/review` page.
 - The blog host never holds keys and never broadcasts.
 - The cart is localStorage. Orders and the product-page purchase badge are
   re-read from public history. There is no Banksia order database and no
@@ -312,19 +329,19 @@ account read hides the card instead of blocking the product.
 | --- | --- | --- | --- |
 | No escrow | Buyer pays first; no automatic refund | Prominent warning; seller history visible; exact memo review | Buyer must trust the seller |
 | No buyer protection | Fraud is not reversible by Banksia | No custody, no promises | Chargeback-like protection does not exist on-chain |
-| No reviews/ratings | Buyers cannot see purchase-bound feedback | Public account history, posts, reputation | Sybil/off-platform reputation |
-| No shipping calculation | Physical goods need manual agreement | Product description can explain shipping | Surprise costs, disputes |
+| Reviews are not HOM core | Buyers see an extension that other clients may ignore | Opt-in `banksia_review` replies; `/review` verifies a matching purchase and the product page shows a verified badge when the client can read the buyer's history | Reviews are client-verified and not a protocol requirement |
+| No shipping calculation | Physical goods need manual agreement | Product description can explain shipping; optional `banksia.shop` metadata schema | Banksia does not calculate shipping at checkout |
 | No fiat/card checkout | Requires HBD/HIVE or an external on-ramp | HBD is a stablecoin; low fees | Onboarding friction |
-| No combined payment | One operation per cart line | Checkout shows every exact operation | More wallet prompts |
-| Public chain data | Purchases and memos are public | No extra PII is written | Privacy loss is inherent |
-| Centralized index | market-api outage/stale rows | Chain re-fetch at display/checkout | Discovery can be incomplete |
-| No versioned HOM RFC | Semantics can drift | Defensive parsing; unknown keys warn | Cross-client incompatibility |
+| No combined payment | One operation per cart line | Checkout shows every exact operation and clears queued lines | More wallet prompts |
+| Public chain data | Purchases and memos are public | No extra PII is written; reviews warn against private data | Privacy loss is inherent |
+| Centralized index | market-api outage/stale rows | Chain re-fetch at display/checkout; chain fallback for single-source listings | Discovery can be incomplete |
+| No versioned HOM RFC | Semantics can drift | Defensive parsing; unknown keys warn; Banksia schemas in `docs/schemas/` | Cross-client incompatibility |
 | Three-decimal money | Cannot express <0.001 HBD | Exact 3-decimal formatting | Micro-payments below the unit |
-| No auto-renewal reminders | Subscription may run longer than intended | `/orders` shows remaining executions; cancel queued | Buyer must act |
+| No auto-renewal reminders | Subscription may run longer than intended | `/orders` shows remaining executions, next payment and a calendar reminder; cancel queued | Buyer must act |
 | Vault memo mismatch | A plain transfer cannot unlock members-only content | Shop routes memberships to `/subscribe`; cart/pay guards refuse them | Other clients must implement the same check |
 | Order history bound | Older orders not walked | 3,000 recent rows | Long-tail history |
 | Badge history bound | A very old purchase may not show “You bought this” | Most recent 200 rows on the product page; `/orders` walks more | Badge is a convenience, not a receipt |
-| Blog read-only | No one-click buy on the blog host | Apex checkout link with cart items | Extra navigation step |
+| Blog read-only | No one-click buy on the blog host | Apex checkout and review links with cart items | Extra navigation step |
 
 ### 4.1 Threat model and defences
 
@@ -333,11 +350,11 @@ account read hides the card instead of blocking the product.
 | Fake seller / impersonation | Buyer pays an account that is not the real seller | Exact seller shown; account history link; no URL-supplied seller | Trust panel, verified social links, reputation signals |
 | Bait-and-switch edit | Product changes after the buyer saw it | Checkout re-reads the post; exact memo shown | Show `last_update`; reviews bound to the purchase transaction |
 | Stale index row | A deleted product still appears in a catalog | Chain re-fetch before payment | Multi-indexer + provenance labels |
-| Fake reviews | Sybil accounts praise a seller | No reviews today | Require `purchase_tx` from the buyer; one review per purchase |
-| Phishing memo | A crafted link asks for a different memo/amount | Amount/seller/memo derived from chain, not URL | Keep the exact-operation preview in every surface |
-| Address leak | Shipping address written to public metadata | No address field exists | Encrypted memo fulfilment; never public metadata |
-| Price unit confusion | 0.001 HBD displayed as 1 HBD | API price ignored; chain price used | Compatibility tests and fixtures |
-| Subscription overrun | Recurring payments continue longer than intended | Remaining executions and cancel action | Local reminders, clearer pre-purchase cadence |
+| Fake reviews | Sybil accounts praise a seller | `/review` requires a matching purchase and one review per transaction; the product page verifies the reviewer's public history when it can | Cross-client review indexes and moderation |
+| Phishing memo | A crafted link asks for a different memo/amount | Amount/seller/memo derived from chain, not URL; checkout shows the exact queued operation | Keep the exact-operation preview in every surface |
+| Address leak | Shipping address written to public metadata | No address field exists; review copy warns against private data | Encrypted memo fulfilment; never public metadata |
+| Price unit confusion | 0.001 HBD displayed as 1 HBD | API price ignored; chain price used; recurring schedules derived from recurrence | Compatibility tests and fixtures |
+| Subscription overrun | Recurring payments continue longer than intended | Remaining executions, next payment, calendar reminder and cancel action; schedules capped at 730 days | Local notifications and clearer pre-purchase cadence |
 | Index poisoning | Spam products flood discovery | Status/tag filters, client moderation | Seller allowlists and opt-in directories |
 | Wallet fatigue | Many prompts cause careless approval | One operation per line, exact preview | Batch signing in one transaction |
 | Membership paid without access | A generic memo pays the creator but cannot be granted | Shop membership routing and checkout guards (W91) | Keep the guard in every new payment surface |
@@ -431,33 +448,21 @@ the read-only blog, user-held keys and chain-first money.
 
 ### 6.1 Phase A — Make the current model trustworthy (next)
 
-**A1. Seller trust panel — shipped in W92**
+**A1. Seller trust panel — shipped in W92, extended in W202**
 
-The product page now shows account age, reputation, post count, a profile link
-and an edit note. Checkout-level aggregation and completed-sale counts remain
-future work. The original target was:
+The product page shows account age, reputation, post count, a profile link and
+an edit note. Checkout now shows the same account age/reputation context, and
+`/seller` shows recent sales totals. Completed-sale counts remain future work.
 
-Show, on the product page and checkout:
+**A2. Purchase receipts and export — shipped in W202**
 
-- account age, Hive reputation and posting history;
-- number of completed HOM purchases/sales from public history;
-- products currently active vs inactive;
-- a link to the seller's apex profile and blog.
+`/orders` generates a local HTML receipt from the transfer transaction and
+product post, and exports purchases/sales as CSV. No server is involved.
 
-All signals are computed from public chain data. No score is hidden; show the
-inputs.
+**A3. Subscription reminders — shipped in W202**
 
-**A2. Purchase receipts and export**
-
-Generate a local receipt from the transfer transaction and product post:
-product, quantity, amount, memo, timestamp, transaction ID, seller. Offer JSON
-and CSV export. This helps buyers and small sellers without a server.
-
-**A3. Subscription reminders**
-
-Add an opt-in local reminder when a subscription is close to its next
-execution. The reminder links to `/orders` and the cancellation flow. A browser
-notification is local-only; no push server.
+`/orders` offers an opt-in `.ics` reminder for a subscription's next execution.
+The file is generated locally and links back to the cancellation flow.
 
 **A4. Batch signing**
 
@@ -471,10 +476,10 @@ a combined-payment memo.
 Use keyset pagination or a public HiveSQL/HAFSQL read path to walk older orders
 without a Banksia database. Keep the current history path as fallback.
 
-**A6. Edit visibility**
+**A6. Edit visibility — shipped in W202**
 
-Show `last_update` from the chain post and a "seller edited this product" note.
-The API lacks an edit timestamp, so read it from chain.
+Product pages read `last_update` from the chain post and show a "seller edited
+this product" note. The API lacks an edit timestamp, so this comes from chain.
 
 **Success metrics:** fewer abandoned checkouts, more products with a completed
 sale, fewer support questions about "did my payment go through", no increase in
@@ -482,34 +487,41 @@ key-handling surface.
 
 ### 6.2 Phase B — Reviews and fulfilment extensions
 
-**B1. Purchase-bound reviews (`custom_json`)**
+**B1. Purchase-bound reviews — shipped in W202 as a Banksia extension**
 
-Design a small, versioned extension:
+A review is a normal Hive reply to the product post. The reply metadata adds:
 
 ```json
 {
-  "id": "banksia.shop.review",
-  "json": "{\"protocol\":\"banksia.shop.review\",\"version\":1,\"product\":\"author/permlink\",\"purchase_tx\":\"…\",\"rating\":1,\"body\":\"…\",\"created\":\"…\"}"
+  "banksia_review": {
+    "v": 1,
+    "protocol": "banksia.shop.review",
+    "product": "author/permlink",
+    "purchase_tx": "…",
+    "rating": 1,
+    "created": "2026-12-05T00:00:00.000Z"
+  }
 }
 ```
 
-(The second layer is the normal Hive `custom_json` envelope: a short `id` plus
-a JSON string. The example shows both for clarity.)
+Using a reply instead of `custom_json` gives every client a discoverable thread
+without a Banksia index. `purchase_tx` is a transfer id, or `<block>:<op_in_trx>`
+for a recurring fill virtual operation.
 
 Verification:
 
-- the buyer must be the `from` account on the referenced transfer;
-- the transfer memo must match the product and quantity;
+- the reviewer must be the `from` account on the referenced payment;
+- the payment memo must name the same product;
 - one review per purchase transaction;
-- clients re-check the chain before displaying.
+- the client re-checks the reviewer's recent public history before showing
+  “Verified purchase”. When it cannot, it shows “Purchase link” instead.
 
-Aggregation is client-side. No global ban list. Moderation uses the existing
-Banksia moderation policy and local overrides.
+The blog host only reads reviews. `/review` on the apex verifies the buyer,
+then queues a posting-key comment. Aggregation is client-side; there is no
+global ban list. Open questions remain: edit/delete semantics, seller replies,
+moderation and how to treat refunds/chargebacks (which do not exist on-chain).
 
-Open questions: edit/delete semantics, seller replies, rating scale, how to
-treat refunds/chargebacks (which do not exist on-chain).
-
-**B2. Fulfilment and shipping**
+**B2. Fulfilment and shipping — schema only in W202**
 
 Use optional metadata namespaced under `banksia` so HOM clients ignore it:
 
@@ -528,7 +540,10 @@ Use optional metadata namespaced under `banksia` so HOM clients ignore it:
 }
 ```
 
-At checkout, the buyer chooses a region and the shipping amount is added to the
+The schema is documented in
+[`docs/schemas/banksia-shop-shipping.schema.json`](schemas/banksia-shop-shipping.schema.json).
+Banksia does **not** calculate shipping or add it to checkout yet. A future
+checkout would let the buyer choose a region and add the shipping amount to the
 line total. The memo stays HOM-compatible and can carry the choice in `custom`:
 
 ```json
@@ -658,7 +673,7 @@ one:
 | --- | --- | --- | --- |
 | Pay with card | Yes | No | Fiat estimate + regulated on-ramp links |
 | Buyer protection | Platform policy | None (explicit) | Optional native Hive escrow |
-| Reviews | Platform-owned | None | Purchase-bound on-chain reviews |
+| Reviews | Platform-owned | Opt-in purchase-bound replies | Client-verified on-chain reviews |
 | Shipping | Calculated | Manual | Namespaced shipping extension + memo custom |
 | Product discovery | Platform search | market-api + chain fallback | Multi-indexer, provenance |
 | Fees | Platform take rate | Hive resource credits, no platform cut | Same |
@@ -693,17 +708,24 @@ for a card-first global marketplace, and the UI should not pretend otherwise.
 | 2026-11-27 | HBD stays `priceCurrency: "HBD"` | schema.org allows tickers; do not fake ISO/USD |
 | 2026-11-27 | No server-side order DB | Public history + local cache is enough for now |
 | 2026-11-27 | Escrow/reviews/shipping are extensions, not HOM core | Keep compatibility with other clients |
+| 2026-12-05 | Derive executions from recurrence; enforce ≥2 payments and ≤730 days | Hive rejects one-payment and overlong recurrent transfers |
+| 2026-12-05 | Treat `recurrent_transfer` as a plan, not a payment | Renewals appear as `fill_recurrent_transfer` virtual operations |
+| 2026-12-05 | Read external memo quantities above 99 | Banksia's cart cap is not a HOM protocol ceiling |
+| 2026-12-05 | Require a payment to cover price/currency for “You bought this” | A tiny memo-matching transfer must not spoof a purchase |
+| 2026-12-05 | Clear queued cart/query after queueing | Prevent a reload from queueing duplicate payments |
+| 2026-12-05 | Reviews are replies with a `banksia_review` block | Discoverable without a Banksia index; other clients can ignore it |
+| 2026-12-05 | Sold-out products are hidden by default | Buyers expect a shop to lead with buyable products |
 
 ---
 
 ## 9. Open questions
 
-1. Should Banksia publish a formal HOM JSON Schema and ask the HOM maintainers
-   to adopt it?
+1. Should Banksia ask the HOM maintainers to adopt the schemas in
+   `docs/schemas/` as a versioned reference?
 2. Which escrow agent model is viable: a Banksia-operated agent (custodial
    reputation risk), community arbiters, or seller-chosen agents?
-3. How should reviews handle refunds, disputes and edited reviews without a
-   server?
+3. How should reviews handle refunds, disputes, edits and seller replies without
+   a server?
 4. Can wallets reliably sign encrypted memos for fulfilment details?
 5. Is a second indexer worth the operational cost, or is chain-first fallback
    enough?
@@ -722,6 +744,8 @@ for a card-first global marketplace, and the UI should not pretend otherwise.
   <https://market-api.hivehub.dev/> (OpenAPI at `/`)
 - Hive recurrent transfer:
   <https://developers.hive.io/apidefinitions/#broadcast_ops_recurrent_transfer>
+- Hive recurrent-transfer lifetime rules:
+  <https://hivedocs.info/howto/core/development/2023/01/09/recurrent-transfer-documentation.html>
 - Hive escrow operations:
   <https://developers.hive.io/apidefinitions/#broadcast_ops_escrow_transfer>
 - schema.org Offer:
@@ -733,3 +757,7 @@ for a card-first global marketplace, and the UI should not pretend otherwise.
 - Banksia W87/W88 records:
   [`W87`](workstreams/W87-blog-portfolio-shop.md),
   [`W88`](workstreams/W88-shop-refinements.md)
+- Banksia W202 completion record:
+  [`W202`](workstreams/W202-shop-completion.md)
+- Banksia shop schemas:
+  [`docs/schemas/`](schemas/)

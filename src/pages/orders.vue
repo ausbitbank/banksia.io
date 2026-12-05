@@ -12,6 +12,9 @@
           {{ historyWindowLabel }} history rows, so very old orders may not
           appear here.
         </p>
+        <div class="orders-head__actions">
+          <q-btn outline no-caps color="primary" icon="storefront" label="Seller dashboard" to="/seller" />
+        </div>
       </header>
 
       <div v-if="!signedIn" class="orders-state">
@@ -65,6 +68,44 @@
             :disable="loading"
             @click="load({ force: true })"
           />
+        </div>
+
+        <div v-if="!loading && !error" class="orders-summary" role="group" aria-label="Order summary">
+          <div class="orders-summary__stat">
+            <span class="orders-summary__label">Purchases</span>
+            <strong class="orders-summary__value">{{ summary.purchaseCount }}</strong>
+            <span class="orders-summary__totals">{{ totalsLabel(summary.purchaseTotals) }}</span>
+          </div>
+          <div class="orders-summary__stat">
+            <span class="orders-summary__label">Sales</span>
+            <strong class="orders-summary__value">{{ summary.saleCount }}</strong>
+            <span class="orders-summary__totals">{{ totalsLabel(summary.salesTotals) }}</span>
+          </div>
+          <div v-if="summary.failureCount" class="orders-summary__stat orders-summary__stat--warning">
+            <span class="orders-summary__label">Failed renewals</span>
+            <strong class="orders-summary__value">{{ summary.failureCount }}</strong>
+            <span class="orders-summary__totals">Not counted as purchases</span>
+          </div>
+          <div class="orders-summary__actions">
+            <q-btn
+              flat
+              dense
+              no-caps
+              icon="download"
+              label="Purchases CSV"
+              :disable="!purchases.length"
+              @click="downloadCsv('purchases')"
+            />
+            <q-btn
+              flat
+              dense
+              no-caps
+              icon="download"
+              label="Sales CSV"
+              :disable="!sales.length"
+              @click="downloadCsv('sales')"
+            />
+          </div>
         </div>
 
         <div role="status" v-if="loading" class="orders-list" aria-busy="true" aria-label="Loading orders">
@@ -122,12 +163,22 @@
                     </template>
                     <span aria-hidden="true">·</span>
                     <span>Quantity {{ order.quantity }}</span>
-                    <template v-if="order.txid">
+                    <template v-if="transactionLink(order)">
                       <span aria-hidden="true">·</span>
-                      <router-link :to="'/tx/' + order.txid">View transaction</router-link>
+                      <router-link :to="transactionLink(order)">{{ transactionLabel(order) }}</router-link>
                     </template>
                   </p>
                   <p v-if="productTitle(order) !== productRef(order)" class="orders-item__ref">{{ productRef(order) }}</p>
+                  <div class="orders-item__actions">
+                    <q-btn
+                      flat
+                      dense
+                      no-caps
+                      icon="receipt_long"
+                      label="Receipt"
+                      @click="downloadReceipt(order, 'purchase')"
+                    />
+                  </div>
                 </div>
                 <div class="orders-item__amount">
                   <strong>{{ order.amount }}</strong>
@@ -176,12 +227,22 @@
                     </template>
                     <span aria-hidden="true">·</span>
                     <span>Quantity {{ order.quantity }}</span>
-                    <template v-if="order.txid">
+                    <template v-if="transactionLink(order)">
                       <span aria-hidden="true">·</span>
-                      <router-link :to="'/tx/' + order.txid">View transaction</router-link>
+                      <router-link :to="transactionLink(order)">{{ transactionLabel(order) }}</router-link>
                     </template>
                   </p>
                   <p v-if="productTitle(order) !== productRef(order)" class="orders-item__ref">{{ productRef(order) }}</p>
+                  <div class="orders-item__actions">
+                    <q-btn
+                      flat
+                      dense
+                      no-caps
+                      icon="receipt_long"
+                      label="Receipt"
+                      @click="downloadReceipt(order, 'sale')"
+                    />
+                  </div>
                 </div>
                 <div class="orders-item__amount">
                   <strong>{{ order.amount }}</strong>
@@ -198,6 +259,52 @@
             tabindex="0"
             class="orders-panel"
           >
+            <q-banner v-if="failures.length" rounded class="orders-banner orders-banner--warning" role="status">
+              <template #avatar><q-icon name="warning" /></template>
+              <div class="orders-banner__body">
+                <span>
+                  {{ failures.length === 1 ? '1 recurring payment failed.' : failures.length + ' recurring payments failed.' }}
+                  Failed renewals are shown below and are not counted as purchases.
+                </span>
+              </div>
+            </q-banner>
+
+            <details v-if="failures.length" class="orders-failures">
+              <summary>Show failed renewals</summary>
+              <ul class="orders-list">
+                <li v-for="order in failures" :key="order.id" class="orders-item">
+                  <div class="orders-item__main">
+                    <h2 class="orders-item__title">
+                      <a :href="productUrl(order)" target="_blank" rel="noopener noreferrer">{{ productTitle(order) }}</a>
+                    </h2>
+                    <p class="orders-item__meta">
+                      <span>
+                        Payment to
+                        <a :href="accountUrl(order.counterparty)" target="_blank" rel="noopener noreferrer">@{{ order.counterparty }}</a>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <time v-if="order.timestamp" :datetime="order.timestamp">{{ formatDate(order.timestamp) }}</time>
+                      <span aria-hidden="true">·</span>
+                      <span>Failed renewal</span>
+                      <template v-if="transactionLink(order)">
+                        <span aria-hidden="true">·</span>
+                        <router-link :to="transactionLink(order)">{{ transactionLabel(order) }}</router-link>
+                      </template>
+                    </p>
+                    <p v-if="productTitle(order) !== productRef(order)" class="orders-item__ref">{{ productRef(order) }}</p>
+                  </div>
+                  <div class="orders-item__amount">
+                    <strong>{{ order.amount }}</strong>
+                  </div>
+                </li>
+              </ul>
+            </details>
+
+            <q-banner v-if="reminderNotice" rounded class="orders-banner orders-banner--ok" role="status">
+              <template #avatar><q-icon name="event_available" /></template>
+              {{ reminderNotice }}
+            </q-banner>
+
             <q-banner v-if="queuedNotice" rounded class="orders-banner orders-banner--ok" role="status">
               <template #avatar><q-icon name="check_circle" /></template>
               <div class="orders-banner__body">
@@ -274,6 +381,17 @@
                     </div>
                   </dl>
 
+                  <div v-if="subscription.nextExecution" class="orders-item__actions">
+                    <q-btn
+                      flat
+                      dense
+                      no-caps
+                      icon="event"
+                      label="Calendar reminder"
+                      @click="downloadReminder(subscription)"
+                    />
+                  </div>
+
                   <div class="orders-cancel">
                     <q-btn
                       v-if="subscription.vault"
@@ -348,6 +466,62 @@
   color: var(--c-text-muted);
   font-size: var(--fs-sm);
   line-height: 1.65;
+}
+
+.orders-head__actions {
+  margin-top: 0.85rem;
+}
+
+.orders-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.6rem;
+  margin: 0.85rem 0 0;
+}
+
+.orders-summary__stat {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 8.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.orders-summary__stat--warning {
+  border-color: var(--c-warning);
+}
+
+.orders-summary__label {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.orders-summary__value {
+  color: var(--c-text);
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.orders-summary__totals {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.orders-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
 }
 
 .orders-state {
@@ -492,6 +666,34 @@
   overflow-wrap: anywhere;
 }
 
+.orders-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+}
+
+.orders-failures {
+  margin: 0.9rem 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.orders-failures summary {
+  color: var(--c-text-muted);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+}
+
+.orders-failures summary:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .orders-item__amount {
   flex: none;
   text-align: right;
@@ -568,6 +770,10 @@
   border-color: var(--c-positive);
 }
 
+.orders-banner--warning {
+  border-color: var(--c-warning);
+}
+
 .orders-banner__body {
   display: flex;
   align-items: center;
@@ -599,6 +805,10 @@
   .orders-refresh {
     margin-left: 0;
   }
+
+  .orders-summary__actions {
+    margin-left: 0;
+  }
 }
 </style>
 
@@ -607,11 +817,13 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { BLOG_APEX_URL } from 'src/config/blog'
-import { fetchAccountHistory, fetchPostContent } from 'src/services/chainData'
+import { fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
+import { loadAccountOrders, summarizeOrders } from 'src/services/shopHistory'
+import { buildShopReceiptHtml, ordersExportFileName, ordersToCsv, shopReceiptFileName } from 'src/services/shopReceipts'
+import { buildShopRenewalReminder, shopReminderFileName } from 'src/services/shopReminders'
 import {
   buildCancelOperation,
-  collectOrders,
   formatOrderDate,
   formatRecurrence,
   productKey,
@@ -623,6 +835,18 @@ const HISTORY_LIMIT = 1000
 const HISTORY_PAGES = 3
 const TITLE_LOOKUPS = 40
 const TITLE_CONCURRENCY = 4
+
+function downloadFile (filename, text, type) {
+  const blob = new Blob([text], { type })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 export default {
   name: 'OrdersPage',
@@ -636,10 +860,12 @@ export default {
       subscriptionsError: '',
       purchases: [],
       sales: [],
+      failures: [],
       subscriptions: [],
       productInfo: {},
       queuedSubscriptions: {},
       queuedNotice: '',
+      reminderNotice: '',
       cancelError: ''
     }
   },
@@ -653,6 +879,13 @@ export default {
     historyWindowLabel () {
       const rows = HISTORY_LIMIT * HISTORY_PAGES
       return rows.toLocaleString('en-US')
+    },
+    summary () {
+      return summarizeOrders({
+        purchases: this.purchases,
+        sales: this.sales,
+        failures: this.failures
+      })
     }
   },
   watch: {
@@ -684,17 +917,22 @@ export default {
       this.error = ''
       this.subscriptionsError = ''
       this.queuedNotice = ''
+      this.reminderNotice = ''
       this.cancelError = ''
 
       const [history, subscriptions] = await Promise.allSettled([
-        this.fetchHistory(force),
+        loadAccountOrders(this.username, {
+          pages: HISTORY_PAGES,
+          limit: HISTORY_LIMIT,
+          force
+        }),
         this.fetchSubscriptions()
       ])
 
       if (history.status === 'fulfilled') {
-        const collected = collectOrders(history.value, this.username)
-        this.purchases = collected.purchases
-        this.sales = collected.sales
+        this.purchases = history.value.purchases
+        this.sales = history.value.sales
+        this.failures = history.value.failures
       } else {
         this.error = this.errorMessage(history.reason)
       }
@@ -710,34 +948,6 @@ export default {
       this.refreshing = false
       this.loadedOnce = true
       this.resolveTitles()
-    },
-    async fetchHistory (force) {
-      const rows = []
-      const seen = new Set()
-      let from = -1
-      for (let page = 0; page < HISTORY_PAGES; page += 1) {
-        const batch = await fetchAccountHistory(this.username, {
-          from,
-          limit: HISTORY_LIMIT,
-          force
-        })
-        if (!Array.isArray(batch) || batch.length === 0) break
-
-        let added = 0
-        for (const row of batch) {
-          const index = Array.isArray(row) ? row[0] : null
-          if (index === null || index === undefined || seen.has(index)) continue
-          seen.add(index)
-          rows.push(row)
-          added += 1
-        }
-
-        if (batch.length < HISTORY_LIMIT || added === 0) break
-        const oldest = Number(Array.isArray(batch[0]) ? batch[0][0] : NaN)
-        if (!Number.isInteger(oldest) || oldest <= 0) break
-        from = oldest - 1
-      }
-      return rows
     },
     async fetchSubscriptions () {
       const api = this.$hive && this.$hive.api
@@ -761,10 +971,12 @@ export default {
       this.subscriptionsError = ''
       this.purchases = []
       this.sales = []
+      this.failures = []
       this.subscriptions = []
       this.productInfo = {}
       this.queuedSubscriptions = {}
       this.queuedNotice = ''
+      this.reminderNotice = ''
       this.cancelError = ''
       this.tab = 'purchases'
     },
@@ -777,6 +989,7 @@ export default {
       }
       for (const order of this.purchases) add(order)
       for (const order of this.sales) add(order)
+      for (const order of this.failures) add(order)
       for (const subscription of this.subscriptions) add(subscription.product)
       return [...refs.values()]
     },
@@ -824,6 +1037,72 @@ export default {
     },
     accountUrl (name) {
       return BLOG_APEX_URL + '/@' + String(name || '').toLowerCase()
+    },
+    totalsLabel (totals) {
+      if (!Array.isArray(totals) || !totals.length) return 'No totals yet'
+      // Currencies are never summed together; show each ticker separately.
+      return totals.map(total => total.label).join(' · ')
+    },
+    transactionLink (order) {
+      if (!order) return ''
+      if (order.txid) return '/tx/' + order.txid
+      if (order.block) return '/b/' + order.block
+      return ''
+    },
+    transactionLabel (order) {
+      return order && order.txid ? 'View transaction' : 'View block'
+    },
+    downloadCsv (kind) {
+      const list = kind === 'sales' ? this.sales : this.purchases
+      if (!list.length) return
+      const recordKind = kind === 'sales' ? 'sale' : 'purchase'
+      const csv = ordersToCsv(list.map(order => ({
+        ...order,
+        kind: recordKind,
+        title: this.productTitle(order),
+        productRef: this.productRef(order)
+      })))
+      downloadFile(
+        ordersExportFileName(this.username, kind),
+        csv,
+        'text/csv;charset=utf-8'
+      )
+    },
+    downloadReceipt (order, kind) {
+      if (!order) return
+      const html = buildShopReceiptHtml({
+        account: this.username,
+        counterparty: order.counterparty,
+        kind,
+        amount: order.amount,
+        timestamp: order.timestamp,
+        txid: order.txid,
+        block: order.block,
+        product: this.productTitle(order),
+        productRef: this.productRef(order),
+        quantity: order.quantity,
+        memo: order.memo
+      })
+      downloadFile(shopReceiptFileName(order), html, 'text/html;charset=utf-8')
+    },
+    downloadReminder (subscription) {
+      if (!subscription || !subscription.nextExecution) return
+      const text = buildShopRenewalReminder({
+        account: this.username,
+        seller: subscription.to,
+        amount: subscription.amount,
+        nextPayment: subscription.nextExecution,
+        product: this.productRef(subscription.product),
+        url: 'https://banksia.io/orders'
+      })
+      if (!text) {
+        this.reminderNotice = ''
+        this.cancelError = 'No usable next payment date is available for this subscription.'
+        return
+      }
+      downloadFile(shopReminderFileName(subscription.to), text, 'text/calendar;charset=utf-8')
+      this.cancelError = ''
+      this.reminderNotice = 'Calendar reminder downloaded for @' + subscription.to + '.'
     },
     formatDate (value) {
       return formatOrderDate(value)

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://banksia.io/schemas/hom-product.schema.json",
+  "title": "Hive Open Market product metadata",
+  "description": "The Hive Open Market keys stored in a post's json_metadata. The post title and body remain the product name and description; this object only describes money and availability.",
+  "type": "object",
+  "required": ["content_type", "version", "currency", "price", "status"],
+  "additionalProperties": true,
+  "properties": {
+    "content_type": { "const": "product" },
+    "version": { "type": "number" },
+    "currency": {
+      "type": "string",
+      "enum": ["HIVE:HBD", "HIVE:HIVE"]
+    },
+    "price": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Whole currency units with at most three decimals. The market API's milli-unit price must never be written here."
+    },
+    "status": {
+      "type": "integer",
+      "enum": [1, 2, 3],
+      "description": "1 = available, 2 = inactive, 3 = out of stock"
+    },
+    "subscription": {
+      "type": ["boolean", "integer"],
+      "enum": [true, false, 0, 1],
+      "default": false
+    },
+    "subscription_recurrence": {
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 8760,
+      "description": "Whole hours between recurring payments. Required when subscription is on; omit on one-time products."
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "image": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string", "pattern": "^https://" }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "subscription": { "enum": [true, 1] } },
+        "required": ["subscription"]
+      },
+      "then": { "required": ["subscription_recurrence"] }
+    }
+  ]
+}
