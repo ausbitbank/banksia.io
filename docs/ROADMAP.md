@@ -539,7 +539,13 @@ principles that constrain it. Delivered work and its verification records live i
   needing review first and exports the payment ledger as CSV. It adds no signing,
   key, bundle or billing authority. See
   [`docs/workstreams/W199-relay-operator-console.md`](workstreams/W199-relay-operator-console.md).
-  The next free implementation workstream number is **W201**. **W90** remains
+- W201 moves SmartLock to a WebCrypto PBKDF2-SHA256 (600,000 iterations) +
+  AES-256-GCM envelope with role-bound authenticated data. Legacy SJCL AES-CCM
+  records still decrypt and are upgraded per role after a successful unlock, so
+  the first unlock pays the old cost once and later unlocks use native crypto.
+  See
+  [`docs/workstreams/W201-smartlock-webcrypto.md`](workstreams/W201-smartlock-webcrypto.md).
+  The next free implementation workstream number is **W202**. **W90** remains
   the separate self-hosted relay implementation; its client-side companion is
   documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
