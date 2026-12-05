@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   formatMagiTokenAmount,
   magiAccountName,
+  magiActivityRows,
   magiAmount,
   magiBalances,
   magiLedgerRows,
   magiTokenPrices,
-  magiTokenRows
+  magiTokenRows,
+  magiTransactionRows
 } from '../../src/services/magi'
 
 describe('magi', () => {
@@ -52,6 +54,114 @@ describe('magi', () => {
     ])
     expect(rows[0]).toMatchObject({ label: 'Magi withdraw', direction: 'out', amountLabel: '58.493 HIVE' })
     expect(rows[1]).toMatchObject({ label: 'Magi deposit', direction: 'in', amountLabel: '30.064 HIVE' })
+  })
+
+  it('turns a contract call without a ledger row into activity', () => {
+    const rows = magiTransactionRows([{
+      id: 'tx-call',
+      type: 'hive',
+      status: 'CONFIRMED',
+      anchr_height: 109826450,
+      anchr_ts: '2026-09-11T17:12:33',
+      op_types: ['call'],
+      error: '',
+      ops: [{
+        type: 'call',
+        index: 0,
+        data: { action: 'claimTradeFees', contract_id: 'vsc1BisggC1NtviuYN1mSR372HGSU6hUfdZARt' }
+      }],
+      ledger: [],
+      ledger_actions: [],
+      output: [{ id: 'bafyreidwb42g6uhegejhmepujwhiwqsj5selwm2z7jsnko7zkrhnmjw26y' }]
+    }])
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      kind: 'transaction',
+      type: 'call',
+      direction: 'call',
+      label: 'Magi contract call',
+      txId: 'tx-call',
+      contractId: 'vsc1BisggC1NtviuYN1mSR372HGSU6hUfdZARt',
+      block: 109826450
+    })
+    expect(rows[0].summary).toContain('claimTradeFees')
+    expect(rows[0].amountLabel).toContain('bafyrei')
+  })
+
+  it('merges transfers and calls without showing a transaction twice', () => {
+    const rows = magiActivityRows({
+      ledger: [
+        {
+          id: 'tx-a#out',
+          amount: -25000,
+          block_height: 109826460,
+          timestamp: '2026-09-11T17:12:33',
+          type: 'transfer',
+          asset: 'hbd',
+          tx_id: ''
+        },
+        {
+          id: 'tx-c',
+          amount: 30064,
+          block_height: 107092753,
+          timestamp: '2026-06-08T12:34:12',
+          type: 'deposit',
+          asset: 'hive',
+          tx_id: 'tx-c'
+        }
+      ],
+      transactions: [
+        {
+          id: 'tx-a',
+          op_types: ['call'],
+          anchr_height: 109826450,
+          anchr_ts: '2026-09-11T17:12:33',
+          ops: [{ data: { action: 'claimTradeFees', contract_id: 'vsc1contract' } }],
+          ledger: [{ amount: -25000, asset: 'hbd' }],
+          output: []
+        },
+        {
+          id: 'tx-b',
+          op_types: ['call'],
+          anchr_height: 108000000,
+          anchr_ts: '2026-07-01T00:00:00',
+          ops: [{ data: { action: 'register', contract_id: 'vsc1contract' } }],
+          ledger: [],
+          output: [{ id: 'bafy-output' }]
+        },
+        {
+          id: 'tx-c',
+          op_types: ['deposit'],
+          anchr_height: 107092753,
+          anchr_ts: '2026-06-08T12:34:12',
+          ops: [],
+          ledger: [{ amount: 30064, asset: 'hive' }],
+          output: []
+        }
+      ],
+      limit: 10
+    })
+
+    expect(rows.map(row => row.txId)).toEqual(['tx-a', 'tx-b', 'tx-c'])
+    expect(rows[0]).toMatchObject({ kind: 'ledger', label: 'Magi contract call' })
+    expect(rows[0].summary).toContain('claimTradeFees')
+    expect(rows[1]).toMatchObject({ kind: 'transaction', label: 'Magi contract call' })
+    expect(rows[2]).toMatchObject({ kind: 'ledger', label: 'Magi deposit' })
+  })
+
+  it('limits merged activity to the requested size', () => {
+    const rows = magiActivityRows({
+      ledger: [
+        { id: 'a', amount: 1000, block_height: 3, timestamp: '2026-09-03T00:00:00', type: 'deposit', asset: 'hive' },
+        { id: 'b', amount: 1000, block_height: 2, timestamp: '2026-09-02T00:00:00', type: 'deposit', asset: 'hive' },
+        { id: 'c', amount: 1000, block_height: 1, timestamp: '2026-09-01T00:00:00', type: 'deposit', asset: 'hive' }
+      ],
+      limit: 2
+    })
+
+    expect(rows).toHaveLength(2)
+    expect(rows.map(row => row.txId)).toEqual(['a', 'b'])
   })
 
   it('formats token integers exactly without losing large values', () => {
