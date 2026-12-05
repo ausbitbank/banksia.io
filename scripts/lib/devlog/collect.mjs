@@ -95,6 +95,7 @@ export const SURFACE_TAGS = {
   blog: 'blog',
   shop: 'shop',
   vault: 'vault',
+  'relay-operator': 'vault',
   domains: 'domains',
   wallet: 'wallet',
   connections: 'social',
