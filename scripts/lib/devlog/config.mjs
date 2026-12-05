@@ -71,8 +71,8 @@ export const SURFACES = [
     label: 'Posts, comments and quick look',
     patterns: ['src/pages/post.vue', 'src/components/post', 'src/components/comment', 'src/components/Comment', 'src/components/render', 'src/components/PostPeek.vue', 'src/services/postPeek.js', 'src/services/feedState.js'],
     routes: ['/{{post}}', '/created?peek=@worldmappin/travel-digest-3105'],
-    docs: ['W80', 'W27', 'W30', 'W44', 'W45'],
-    shots: ['post-reading', 'quick-look']
+    docs: ['W80', 'W27', 'W30', 'W44', 'W45', 'W129', 'W130', 'W187', 'W188'],
+    shots: ['post-reading', 'quick-look', 'reader-listen']
   },
   {
     key: 'compose',
@@ -190,9 +190,9 @@ export const SURFACES = [
     key: 'witnesses',
     label: 'Witnesses and governance',
     patterns: ['src/pages/witness', 'src/components/witness', 'src/services/witness', 'src/services/governance.js'],
-    routes: ['/witnesses', '/witness'],
-    docs: ['W17', 'W25', 'W34'],
-    shots: ['witnesses', 'witness-analytics']
+    routes: ['/witnesses', '/witness', '/witness/{{account}}'],
+    docs: ['W17', 'W25', 'W34', 'W182'],
+    shots: ['witnesses', 'witness-analytics', 'witness-public']
   },
   {
     key: 'proposals',
@@ -431,6 +431,18 @@ export const SHOT_RECIPES = {
     alt: 'A post page with the article, author card, post details and tip panel',
     caption: 'The post page keeps the article first and the author, tip and activity details in the sidebar.'
   },
+  'reader-listen': {
+    route: '/{{post}}',
+    waitMs: 22000,
+    viewport: { width: 1440, height: 1300 },
+    actions: [
+      { clickRole: 'button', name: 'Reading settings and listen', index: 0 },
+      { waitMs: 1500 }
+    ],
+    element: '.reader-menu',
+    alt: 'The reader menu with Listen, Follow along, text size and local voice choices',
+    caption: 'Listen uses the system voice or a downloaded local voice; Follow along highlights the spoken word.'
+  },
   composer: {
     route: '/compose',
     waitMs: 5000,
@@ -527,6 +539,14 @@ export const SHOT_RECIPES = {
     element: 'section.gov-analytics',
     alt: 'Witness concentration, feed freshness, version drift and missed-block analytics',
     caption: 'The analytics answer who controls the chain, which feeds are stale and where missed blocks cluster.'
+  },
+  'witness-public': {
+    route: '/witness/{{account}}',
+    waitMs: 16000,
+    viewport: { width: 1440, height: 1400 },
+    crop: '1280x1200+80+50',
+    alt: 'The public witness page with rank, approval, feed, missed blocks and signing key',
+    caption: 'The public witness page is read-only; the owner console at /witness controls alerts and signing.'
   },
   proposals: {
     route: '/proposals',

@@ -52,6 +52,13 @@ const POSTS = [
     file: 'docs/blog/2026-12-05.md',
     tags: ['hive-139531', 'banksia', 'devlog', 'writing', 'vault'],
     users: ['hiveuprss']
+  },
+  {
+    slug: '2026-12-05-part-two',
+    permlink: '2026-12-05-part-two',
+    file: 'docs/blog/2026-12-05-part-two.md',
+    tags: ['hive-139531', 'banksia', 'devlog', 'recovery', 'markets'],
+    users: ['hiveuprss', 'hiveb3']
   }
 ]
 
