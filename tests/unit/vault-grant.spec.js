@@ -228,6 +228,20 @@ describe('bulletin parsing', () => {
     expect(parsed.claims).toEqual([])
   })
 
+  it('parses and validates named tier keyrings', () => {
+    const bulletin = bulletinFixture()
+    bulletin.tierKeyrings = { patron: { iv: 'patron-iv', ct: 'patron-ct' } }
+    expect(parseBulletin(bulletin).tierKeyrings.patron).toEqual({ iv: 'patron-iv', ct: 'patron-ct' })
+    expect(parseBulletin({
+      ...bulletin,
+      tierKeyrings: { member: { iv: 'x', ct: 'y' } }
+    })).toBeNull()
+    expect(parseBulletin({
+      ...bulletin,
+      tierKeyrings: { patron: { iv: 'missing-ct' } }
+    })).toBeNull()
+  })
+
   it('keeps a parsed bulletin signature-verifiable', async () => {
     const signed = await signGrant(bulletinFixture(), fakeSigner())
     const parsed = parseBulletin(JSON.stringify({ banksia_vault_bulletin: signed }))

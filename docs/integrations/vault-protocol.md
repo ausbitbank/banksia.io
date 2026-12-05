@@ -1077,13 +1077,19 @@ the private key at unwrap time.
 plaintext = UTF8(canonicalJson(keyring))
 encoded   = gzip(plaintext) when strictly smaller, else plaintext
 AAD       = UTF8("banksia.vault.keyring.v1|" || blog || "|" || period)
+            // named tier:
+            UTF8("banksia.vault.keyring.v1|" || blog || "|" || period || "|" || tier)
 iv        = random 12 bytes
 blob      = AES-256-GCM(K_ring, iv, AAD, encoded)
 sealed    = { alg: "A256GCM", comp?: "gzip", iv, ct }
 ```
 
 The keyring is `{ "<kid>": "<base64url 32-byte key>" }`. It is sealed once per
-bulletin. The plaintext must decode to a JSON object. When `comp` is `"gzip"`,
+bulletin. The plaintext must decode to a JSON object. `member` keeps the
+two-field AAD; a named tier appends its id so a sealed tier keyring cannot be
+moved under another tier or under the member slot. A bulletin with
+`tierKeyrings` MUST use the matching tier keyring; if the map is present but the
+entry's tier is missing, the reader fails closed. When `comp` is `"gzip"`,
 the decrypted blob is gzip and MUST be decompressed with a bounded output before
 JSON parsing. `comp` is only written when gzip is strictly smaller.
 
@@ -1860,6 +1866,22 @@ then issue entries for those device keys.
         "comp": { "const": "gzip" },
         "iv": { "type": "string" },
         "ct": { "type": "string" }
+      }
+    },
+    "tierKeyrings": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z][a-z0-9_-]{0,31}$": {
+          "type": "object", "additionalProperties": false,
+          "required": ["iv", "ct"],
+          "properties": {
+            "alg": { "const": "A256GCM" },
+            "comp": { "const": "gzip" },
+            "iv": { "type": "string" },
+            "ct": { "type": "string" }
+          }
+        }
       }
     },
     "entries": {

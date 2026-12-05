@@ -59,6 +59,7 @@ describe('creator vault creation', () => {
     expect(base64UrlDecode(vault.keyring['2026-11'])).toHaveLength(32)
     expect(base64UrlDecode(vault.ringKey)).toHaveLength(32)
     expect(vault.keyring['2026-11']).not.toBe(vault.ringKey)
+    expect(vault.tierKeys).toEqual({})
   })
 
   it('derives the kid from the supplied date', async () => {
@@ -231,6 +232,33 @@ describe('period rotation', () => {
     expect(rotated.kid).toBe('2026-12')
     expect(rotated.keyring['2026-11']).toBe(vault.keyring['2026-11'])
     expect(rotated.keyring['2026-12']).toBeDefined()
+  })
+
+  it('rotates every named tier with its own content key and ring key', async () => {
+    const vault = await vaultFixture()
+    const patron = await vaultFixture()
+    vault.tierKeys = {
+      patron: {
+        kid: patron.kid,
+        keyring: patron.keyring,
+        ringKey: patron.ringKey,
+        ringKid: patron.ringKid,
+        ringId: patron.ringId
+      }
+    }
+    const rotated = rotatePeriod(vault, { kid: '2026-12' })
+
+    expect(rotated.tierKeys.patron.kid).toBe('2026-12')
+    expect(rotated.tierKeys.patron.keyring['2026-11']).toBe(patron.keyring['2026-11'])
+    expect(rotated.tierKeys.patron.keyring['2026-12']).toBeDefined()
+    expect(rotated.tierKeys.patron.ringKey).not.toBe(patron.ringKey)
+    expect(rotated.keyring['2026-12']).not.toBe(rotated.tierKeys.patron.keyring['2026-12'])
+  })
+
+  it('rejects an invalid tier id before rotating', async () => {
+    const vault = await vaultFixture()
+    vault.tierKeys = { Patron: { ...vault, tierKeys: undefined } }
+    expect(() => rotatePeriod(vault, { kid: '2026-12' })).toThrow(/tier id/)
   })
 
   it('refuses to overwrite an existing period key', async () => {

@@ -274,6 +274,19 @@ function normalizeKeyring (keyring) {
   return { ...keyring }
 }
 
+function normalizeTierKeyrings (tierKeyrings) {
+  if (tierKeyrings === undefined || tierKeyrings === null) return undefined
+  if (!isPlainObject(tierKeyrings)) return null
+  const out = {}
+  for (const [tier, sealed] of Object.entries(tierKeyrings)) {
+    if (tier === 'member' || !/^[a-z][a-z0-9_-]{0,31}$/.test(tier)) return null
+    const keyring = normalizeKeyring(sealed)
+    if (!keyring) return null
+    out[tier] = keyring
+  }
+  return out
+}
+
 function normalizeEntry (entry) {
   if (!isPlainObject(entry)) return null
   if (typeof entry.rkt !== 'string' || !entry.rkt) return null
@@ -314,6 +327,8 @@ export function parseBulletin (jsonMetadata) {
 
     const keyring = normalizeKeyring(raw.keyring)
     if (!keyring) return null
+    const tierKeyrings = normalizeTierKeyrings(raw.tierKeyrings)
+    if (raw.tierKeyrings !== undefined && tierKeyrings === null) return null
     if (raw.ringId !== undefined && (typeof raw.ringId !== 'string' || !raw.ringId)) return null
     if (raw.shardAlg !== undefined && raw.shardAlg !== 1 && raw.shardAlg !== 2) return null
 
@@ -334,6 +349,7 @@ export function parseBulletin (jsonMetadata) {
         period: raw.period,
         seq,
         keyring,
+        ...(tierKeyrings ? { tierKeyrings } : {}),
         shardCount,
         shards: raw.shards.map(descriptor => [...descriptor])
       }
@@ -359,6 +375,7 @@ export function parseBulletin (jsonMetadata) {
       period: raw.period,
       seq,
       keyring,
+      ...(tierKeyrings ? { tierKeyrings } : {}),
       entries
     }
     if (raw.parts !== undefined) normalized.parts = parts

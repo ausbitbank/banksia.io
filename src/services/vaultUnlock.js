@@ -65,6 +65,11 @@ function normalizeBlog (value) {
   return HIVE_ACCOUNT_RE.test(blog) ? blog : ''
 }
 
+function normalizeTier (value) {
+  const tier = String(value === undefined || value === null ? '' : value).trim()
+  return tier || 'member'
+}
+
 function cacheKey (blog) {
   return normalizeBlog(blog) || String(blog || '')
 }
@@ -497,10 +502,30 @@ export async function unlockWithGrant ({
   if (!privateKey) return fail('wrong-key')
 
   try {
-    const tier = entry.tier || metadata.tier || 'member'
+    const entryTier = normalizeTier(entry.tier)
+    const metadataTier = normalizeTier(metadata.tier)
+    // A grant is only valid for the tier it was wrapped for. This is the
+    // fail-closed check that prevents a member grant from opening a higher
+    // tier even if a bulletin were malformed or maliciously reordered.
+    if (entryTier !== metadataTier) return fail('wrong-tier')
+
+    const tier = entryTier
+    const hasTierKeyrings = isPlainObject(bulletin.tierKeyrings)
+    let sealed = tier === 'member' ? bulletin.keyring : null
+    if (!sealed && hasTierKeyrings) sealed = bulletin.tierKeyrings[tier] || null
+    // Legacy single-tier vaults predate tierKeyrings. They wrapped a non-member
+    // grant around the top-level keyring; keep those readable, but only when
+    // the bulletin has no tier keyring map at all.
+    if (!sealed && !hasTierKeyrings) sealed = bulletin.keyring
+    if (!sealed) return fail('wrong-tier')
+
     const header = buildGrantHeader(entry, { blog: blogName, period, tier })
     const ringKey = await unwrapRingKey(entry, privateKey, header, publicKey || null)
-    const keyring = await openKeyring(bulletin.keyring, ringKey, { blog: blogName, period })
+    const keyring = await openKeyring(sealed, ringKey, {
+      blog: blogName,
+      period,
+      ...(tier === 'member' || !hasTierKeyrings ? {} : { tier })
+    })
     const contentKey = keyring[metadata.kid]
     if (typeof contentKey !== 'string' || !contentKey) return fail('wrong-key')
 

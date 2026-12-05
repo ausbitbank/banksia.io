@@ -436,6 +436,18 @@ export function subscriberRows (history, plan, { now = Date.now(), seenTxIds = n
  * HKDF info and the AES-GCM AAD, so it cannot be moved to another blog, period,
  * tier or expiry. The caller splits large lists across parts.
  */
+function normalizeTier (value, fallback = 'member') {
+  const tier = typeof value === 'string' ? value.trim() : ''
+  return tier || fallback
+}
+
+function ringKeyForTier (ringKeys, tier) {
+  if (typeof ringKeys === 'string') return ringKeys
+  if (isPlainObject(ringKeys) && typeof ringKeys[tier] === 'string') return ringKeys[tier]
+  if (tier === 'member' && isPlainObject(ringKeys) && typeof ringKeys.member === 'string') return ringKeys.member
+  return ''
+}
+
 export async function buildBulletinEntries ({
   blog,
   period,
@@ -451,13 +463,17 @@ export async function buildBulletinEntries ({
   if (typeof period !== 'string' || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(period)) {
     throw codedError('BULLETIN_BAD_PERIOD', 'The period must be YYYY-MM with a real month.')
   }
-  if (typeof ringKey !== 'string' || !ringKey) throw codedError('BULLETIN_BAD_RING_KEY', 'The ring key is missing.')
+  if (typeof ringKey !== 'string' && !isPlainObject(ringKey)) {
+    throw codedError('BULLETIN_BAD_RING_KEY', 'The ring key is missing.')
+  }
   const list = Array.isArray(readers) ? readers : []
 
+  // Key by tier + thumbprint: the same reader key may legitimately hold a
+  // member grant and a higher-tier grant in the same bulletin.
   const existingByRkt = new Map()
   for (const entry of Array.isArray(existingEntries) ? existingEntries : []) {
     if (isPlainObject(entry) && typeof entry.rkt === 'string' && entry.rkt) {
-      existingByRkt.set(entry.rkt, entry)
+      existingByRkt.set(normalizeTier(entry.tier) + ':' + entry.rkt, entry)
     }
   }
   const seen = new Set()
@@ -465,7 +481,12 @@ export async function buildBulletinEntries ({
   for (const reader of list) {
     if (!isPlainObject(reader)) continue
     const readerKey = typeof reader.readerKey === 'string' ? reader.readerKey.trim() : ''
-    if (!P256_RE.test(readerKey) || seen.has(readerKey)) continue
+    const readerTier = normalizeTier(reader.tier || tier)
+    if (!P256_RE.test(readerKey) || seen.has(readerTier + ':' + readerKey)) continue
+    const tierRingKey = ringKeyForTier(ringKey, readerTier)
+    if (!tierRingKey) {
+      throw codedError('BULLETIN_BAD_RING_KEY', 'No ring key is available for tier ' + readerTier + '.')
+    }
     const expiresInput = reader.expires || reader.expiry
     const expiresDate = new Date(expiresInput)
     if (typeof expiresInput !== 'string' || !Number.isFinite(expiresDate.getTime())) {
@@ -475,9 +496,9 @@ export async function buildBulletinEntries ({
     // the grant header from `expires`, so the writer and reader strings must be
     // identical, not merely the same instant.
     const expires = expiresDate.toISOString()
-    seen.add(readerKey)
+    seen.add(readerTier + ':' + readerKey)
     const rkt = await readerKeyThumbprint(readerKey)
-    const existing = existingByRkt.get(rkt)
+    const existing = existingByRkt.get(readerTier + ':' + rkt)
     if (existing && Number.isFinite(Date.parse(existing.expires)) &&
       Date.parse(existing.expires) === Date.parse(expiresInput) &&
       typeof existing.epk === 'string' && typeof existing.iv === 'string' && typeof existing.ct === 'string') {
@@ -491,12 +512,12 @@ export async function buildBulletinEntries ({
         expires: existing.expires
       }
       if (!compact) reused.alg = existing.alg || VAULT_WRAP_ALG
-      if (!compact || tier !== 'member') reused.tier = existing.tier || tier
+      if (!compact || readerTier !== 'member') reused.tier = existing.tier || readerTier
       entries.push(reused)
       continue
     }
-    const header = buildGrantHeader({ rkt, tier, expires }, { blog: owner, period, tier })
-    const wrapped = await wrapRingKey(ringKey, readerKey, header)
+    const header = buildGrantHeader({ rkt, tier: readerTier, expires }, { blog: owner, period, tier: readerTier })
+    const wrapped = await wrapRingKey(tierRingKey, readerKey, header)
     const entry = {
       rkt,
       epk: wrapped.epk,
@@ -507,10 +528,28 @@ export async function buildBulletinEntries ({
     // Compact entries omit fields whose v1 defaults are unambiguous. Readers
     // already default `alg` to the wrap construction and `tier` to `member`.
     if (!compact) entry.alg = VAULT_WRAP_ALG
-    if (!compact || tier !== 'member') entry.tier = tier
+    if (!compact || readerTier !== 'member') entry.tier = readerTier
     entries.push(entry)
   }
   return entries
+}
+
+async function sealTierKeyrings (tierKeyrings, { blog, period, compact = false } = {}) {
+  if (!isPlainObject(tierKeyrings)) return null
+  const out = {}
+  for (const [tier, set] of Object.entries(tierKeyrings)) {
+    if (tier === 'member' || !/^[a-z][a-z0-9_-]{0,31}$/.test(tier)) {
+      throw codedError('BULLETIN_BAD_TIER_KEYRING', 'A tier keyring has an invalid tier id.')
+    }
+    if (!isPlainObject(set) || !isPlainObject(set.keyring) || typeof set.ringKey !== 'string' || !set.ringKey) {
+      throw codedError('BULLETIN_BAD_TIER_KEYRING', 'A tier keyring is missing its keyring or ring key.')
+    }
+    const sealedFull = await sealKeyring(set.keyring, set.ringKey, { blog, period, tier })
+    out[tier] = compact
+      ? { ...(sealedFull.comp ? { comp: sealedFull.comp } : {}), iv: sealedFull.iv, ct: sealedFull.ct }
+      : sealedFull
+  }
+  return Object.keys(out).length ? out : null
 }
 
 /**
@@ -523,6 +562,7 @@ export async function buildVaultBulletin ({
   seq,
   keyring,
   ringKey,
+  tierKeyrings = null,
   entries,
   signer,
   issued,
@@ -539,6 +579,7 @@ export async function buildVaultBulletin ({
   if (!isValidHiveAccountName(signingAccount)) throw codedError('BULLETIN_BAD_SIGNER', 'The bulletin signer is invalid.')
 
   const sealed = await sealKeyring(keyring, ringKey, { blog: owner, period })
+  const sealedTiers = await sealTierKeyrings(tierKeyrings, { blog: owner, period })
   const bulletin = {
     v: 1,
     blog: owner,
@@ -546,6 +587,7 @@ export async function buildVaultBulletin ({
     seq: Number(seq),
     issued: issued || new Date().toISOString(),
     keyring: sealed,
+    ...(sealedTiers ? { tierKeyrings: sealedTiers } : {}),
     entries: Array.isArray(entries) ? entries : [],
     claims: [],
     signer: signingAccount,
@@ -568,6 +610,7 @@ export async function buildVaultBulletinBundle ({
   seq,
   keyring,
   ringKey,
+  tierKeyrings = null,
   entries,
   signer,
   issued,
@@ -591,6 +634,7 @@ export async function buildVaultBulletinBundle ({
   const sealed = compact
     ? { ...(sealedFull.comp ? { comp: sealedFull.comp } : {}), iv: sealedFull.iv, ct: sealedFull.ct }
     : sealedFull
+  const sealedTiers = await sealTierKeyrings(tierKeyrings, { blog: owner, period, compact })
   const body = compact
     ? {
         v: 1,
@@ -599,6 +643,7 @@ export async function buildVaultBulletinBundle ({
         seq: Number(seq),
         issued: issued || new Date().toISOString(),
         keyring: sealed,
+        ...(sealedTiers ? { tierKeyrings: sealedTiers } : {}),
         signer: signingAccount,
         ...(ringId ? { ringId: String(ringId) } : {}),
         ...(delegation ? { delegation } : {})
@@ -610,6 +655,7 @@ export async function buildVaultBulletinBundle ({
         seq: Number(seq),
         issued: issued || new Date().toISOString(),
         keyring: sealed,
+        ...(sealedTiers ? { tierKeyrings: sealedTiers } : {}),
         claims: [],
         signer: signingAccount,
         ...(ringId ? { ringId: String(ringId) } : {}),
@@ -683,6 +729,7 @@ export async function buildVaultShardedBulletin ({
   seq,
   keyring,
   ringKey,
+  tierKeyrings = null,
   shardCount,
   shards,
   signer,
@@ -727,6 +774,7 @@ export async function buildVaultShardedBulletin ({
   const sealed = compact
     ? { ...(sealedFull.comp ? { comp: sealedFull.comp } : {}), iv: sealedFull.iv, ct: sealedFull.ct }
     : sealedFull
+  const sealedTiers = await sealTierKeyrings(tierKeyrings, { blog: owner, period, compact })
   const body = {
     v: BULLETIN_V2_VERSION,
     blog: owner,
@@ -734,6 +782,7 @@ export async function buildVaultShardedBulletin ({
     seq: Number(seq),
     issued: issued || new Date().toISOString(),
     keyring: sealed,
+    ...(sealedTiers ? { tierKeyrings: sealedTiers } : {}),
     shardCount: count,
     shards: descriptors,
     ...(alg === BULLETIN_SHARD_ALG_WIDE ? { shardAlg: BULLETIN_SHARD_ALG_WIDE } : {}),
