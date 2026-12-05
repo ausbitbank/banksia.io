@@ -721,6 +721,18 @@
               hint="Shown as the byline while @account remains the on-chain author."
             />
 
+            <q-select
+              v-model="draft.language"
+              :options="languageOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              label="Post language"
+              aria-label="Post language"
+              hint="Stored in json_metadata.language for readers, screen readers and search engines. Auto uses your tags and the text."
+            />
+
             <q-expansion-item
               icon="smart_toy"
               label="AI usage disclosure"
@@ -3972,6 +3984,8 @@ import {
   unlockCreatorVault
 } from 'src/services/vaultSession'
 import { readVaultSettings } from 'src/services/vaultSettings'
+import { SUPPORTED_LOCALES } from 'src/i18n'
+import { normalizeLanguageTag } from 'src/utils/contentLanguage'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 
@@ -4785,6 +4799,19 @@ export default {
         }
       }
       return [...tags.values()]
+    },
+    languageOptions () {
+      const options = [
+        { label: 'Auto — detect from tags and text', value: '' },
+        ...SUPPORTED_LOCALES.map(locale => ({ label: locale.label, value: locale.htmlLang.toLowerCase() }))
+      ]
+      // Preserve a tag an earlier client wrote even when it is not one of the
+      // interface locales, so opening the editor does not silently drop it.
+      const current = normalizeLanguageTag(this.draft?.language)
+      if (current && !options.some(option => option.value === current)) {
+        options.push({ label: current.toUpperCase(), value: current })
+      }
+      return options
     },
     allCommunityOptions () {
       return buildCommunityPickerOptions({
@@ -6722,6 +6749,7 @@ export default {
         owner: this.loggedInUser || null,
         description: '',
         coverImage: '',
+        language: '',
         aiTools: defaultAiTools(),
         countdown: '',
         portfolio: false,
@@ -6781,6 +6809,7 @@ export default {
           body: post.body || '',
           description: metadata.description || '',
           coverImage: typeof metadataImage === 'string' ? metadataImage : '',
+          language: metadata.language || '',
           community: post.parent_permlink || post.category || '',
           tags: tags.filter(tag => tag !== post.parent_permlink && tag !== COLLECTION_TAG),
           crossPost: readCrossPostMetadata(metadata),

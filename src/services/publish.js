@@ -28,6 +28,7 @@ import {
   hasAiTools
 } from './drafts'
 import { byteLength } from '../utils/markdownEditor'
+import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { collectImageUrls, deriveDescription, extractBodyImages, extractMentionedUsers, normalizeImageUrl } from '../utils/media'
 import { coverIssueDetail } from './imageHealth'
 import { PRODUCT_CONTENT_TYPE, PRODUCT_METADATA_KEYS, buildProductMetadata } from './productDraft'
@@ -218,6 +219,9 @@ export function buildPostMetadata (draft, { vaultMetadata } = {}) {
     tags: resolvedTags(source)
   }
 
+  const language = normalizeLanguageTag(source.language)
+  if (language) metadata.language = language
+
   const images = []
   const cover = normalizeCoverImage(source.coverImage)
   if (cover) images.push(cover)
@@ -354,6 +358,12 @@ export function buildPostOperation ({ username, draft, permlink, now = new Date(
   const wasProduct = String(previousMetadata && previousMetadata.content_type || '').toLowerCase() === PRODUCT_CONTENT_TYPE
   if (wasProduct && !(draft && draft.product && draft.product.enabled)) {
     for (const key of PRODUCT_METADATA_KEYS) delete previous[key]
+  }
+  // The composer owns the language of top-level posts. Choosing Auto clears a
+  // language written earlier; comments keep whatever another client stored.
+  if (!isComment && draft && Object.prototype.hasOwnProperty.call(draft, 'language') &&
+    !normalizeLanguageTag(draft.language)) {
+    delete previous.language
   }
   const next = isComment ? null : buildPostMetadata(draft, { vaultMetadata })
   // Keep an existing cover when the draft has no images of its own, unless the

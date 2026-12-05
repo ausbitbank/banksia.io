@@ -424,6 +424,18 @@ body {
   line-height: 1.7;
 }
 
+/* User content can be right-to-left. Code and inline code always stay
+   left-to-right so operators and identifiers are not reordered. */
+.postbody pre,
+.postbody code {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+.postbody pre {
+  text-align: left;
+}
+
 /* render-helper sometimes decorates mentions with an author avatar image.
    The renderer removes it, and this is a belt-and-braces fallback. */
 .postbody .er-author-link-image {

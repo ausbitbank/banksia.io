@@ -5,7 +5,7 @@
         <router-link to="/">← {{ blogTitle }}</router-link>
       </p>
 
-      <h1 class="blog-post__title">{{ title }}</h1>
+      <h1 class="blog-post__title" :lang="contentLanguage || null" dir="auto">{{ title }}</h1>
 
       <div class="blog-post__byline">
         <img :src="authorAvatar" alt="" class="blog-post__avatar" width="40" height="40" />
@@ -33,7 +33,7 @@
       />
     </header>
 
-    <div class="postbody blog-post__body">
+    <div class="postbody blog-post__body" :lang="contentLanguage || null" :dir="contentDirection">
       <render :input="displayBody" prioritize resize-direct-images />
       <VaultLockedSection
         v-if="vaultMetadata"
@@ -369,7 +369,6 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { useBlogStore } from 'src/stores/blog'
 import { useHiveStore } from 'src/stores/hive'
-import { postMetadata } from 'src/services/posts'
 import {
   blogPostExcerpt,
   blogPostHasBodyImage,
@@ -384,6 +383,7 @@ import {
 } from 'src/services/blogPosts'
 import Render from 'components/render.vue'
 import BlogImage from 'components/blog/BlogImage.vue'
+import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 
 export default {
   name: 'BlogPost',
@@ -476,6 +476,12 @@ export default {
     displayBody () {
       if (this.vaultMetadata) return this.publicBody
       return this.post ? this.post.body : ''
+    },
+    contentLanguage () {
+      return resolveContentLanguage(this.post)
+    },
+    contentDirection () {
+      return this.contentLanguage ? languageDirection(this.contentLanguage) : 'auto'
     },
     vaultState () {
       if (!this.vaultMetadata || !this.post) return { status: 'locked', message: '' }
@@ -828,14 +834,14 @@ export default {
             }
           }
         : {}
-      const language = postMetadata(this.post).language
+      const language = resolveContentLanguage(this.post)
       setPageMeta({
         title: this.title + ' — ' + this.blogTitle,
         description,
         image: this.cover || this.blog.ogImage || this.authorAvatar,
         url: path,
         type: 'article',
-        language: typeof language === 'string' ? language : 'en',
+        language: language || null,
         baseUrl: origin,
         siteName: this.blogTitle,
         noindex: !this.blog.claimed,
@@ -844,7 +850,7 @@ export default {
           '@type': 'Article',
           headline: this.title,
           description,
-          inLanguage: typeof language === 'string' ? language : 'en',
+          inLanguage: language || undefined,
           ...paywallMarkup,
           image: [this.cover || this.blog.ogImage || this.authorAvatar],
           datePublished: this.post.created || undefined,
