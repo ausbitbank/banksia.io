@@ -95,7 +95,15 @@
             <q-icon name="hub" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
               <h3 class="settings-tile__title">Relay provider</h3>
-              <p class="settings-tile__copy">Run or point Banksia at a Vault relay.</p>
+              <p class="settings-tile__copy">Publish or update a managed relay listing.</p>
+            </div>
+            <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
+          </router-link>
+          <router-link class="settings-tile" to="/relays/operator">
+            <q-icon name="monitor_heart" size="22px" class="settings-tile__icon" aria-hidden="true" />
+            <div>
+              <h3 class="settings-tile__title">Relay operator console</h3>
+              <p class="settings-tile__copy">Health, capacity, served blogs and payments for a relay you run.</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>

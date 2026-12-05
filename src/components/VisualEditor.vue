@@ -35,6 +35,7 @@ import { imageFilesFromTransfer } from 'src/utils/media'
 import {
   RawHtml,
   RawHtmlInline,
+  Spacer,
   prepareHtmlForVisual,
   prepareMarkdownForVisual,
   restoreRawHtmlInDocumentHtml,
@@ -62,6 +63,7 @@ export default {
       editor: null,
       ready: false,
       error: '',
+      dirty: false,
       emitTimer: null,
       lastValue: this.modelValue,
       lastContentType: this.contentType,
@@ -115,7 +117,8 @@ export default {
           Placeholder.configure({ placeholder: 'Write the post. Markdown and raw HTML both stay intact.' }),
           Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
           RawHtml,
-          RawHtmlInline
+          RawHtmlInline,
+          Spacer
         ]
 
         this.editor = markRaw(new Editor({
@@ -169,6 +172,11 @@ export default {
           const json = restoreVisualRawsInJson(doc, prepared.raws)
           this.editor.commands.setContent(json, { emitUpdate: false })
         }
+        if (this.emitTimer) {
+          clearTimeout(this.emitTimer)
+          this.emitTimer = null
+        }
+        this.dirty = false
         this.lastValue = String(value || '')
         this.lastContentType = contentType
         this.error = ''
@@ -181,6 +189,7 @@ export default {
     },
     scheduleEmit () {
       if (!this.editor) return
+      this.dirty = true
       if (this.emitTimer) clearTimeout(this.emitTimer)
       this.emitTimer = setTimeout(() => {
         this.emitTimer = null
@@ -188,9 +197,10 @@ export default {
       }, EMIT_DELAY_MS)
     },
     emit () {
-      if (!this.editor) return
+      if (!this.editor || !this.dirty) return
       try {
         const value = this.contentType === 'html' ? this.getHtml() : this.getMarkdown()
+        this.dirty = false
         this.lastValue = value
         this.$emit('update:modelValue', value)
       } catch (error) {
@@ -588,6 +598,15 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.banksia-visual-spacer {
+  height: 1.4em;
+  border-top: 1px dashed transparent;
+}
+
+.banksia-visual-spacer:hover {
+  border-top-color: var(--c-border);
 }
 
 .banksia-visual__error {

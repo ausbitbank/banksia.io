@@ -9,6 +9,7 @@ import { TaskItem } from '@tiptap/extension-task-item'
 import {
   RawHtml,
   RawHtmlInline,
+  Spacer,
   prepareHtmlForVisual,
   prepareMarkdownForVisual,
   restoreRawHtmlInDocumentHtml,
@@ -23,7 +24,8 @@ function extensions () {
     TaskList,
     TaskItem,
     RawHtml,
-    RawHtmlInline
+    RawHtmlInline,
+    Spacer
   ]
 }
 
@@ -102,6 +104,31 @@ describe('visual Markdown bridge', () => {
     const { markdown, doc } = roundTripMarkdown(source)
     expect(markdown).toBe('<u>under</u>')
     expect(JSON.stringify(doc)).toContain('"underline"')
+  })
+
+  it('does not grow raw HTML or blank lines across repeated round-trips', () => {
+    let markdown = '<center>![a](https://example.com/a.png)</center>\n\nText\n'
+    for (let i = 0; i < 6; i += 1) markdown = roundTripMarkdown(markdown).markdown
+    expect(markdown).toBe('<center>![a](https://example.com/a.png)</center>\n\nText')
+
+    let blank = '# Title\n\n\n\nParagraph one.\n\n\n\n\nParagraph two.\n'
+    const first = roundTripMarkdown(blank).markdown
+    for (let i = 0; i < 6; i += 1) blank = roundTripMarkdown(blank).markdown
+    expect(blank).toBe(first)
+    expect(blank).not.toContain('&nbsp;')
+  })
+
+  it('stores raw HTML without the trailing blank lines marked appends', () => {
+    const { doc } = roundTripMarkdown('<center>hello</center>\n\n\nText')
+    expect(doc.content[0].attrs.html).toBe('<center>hello</center>')
+  })
+
+  it('preserves deliberate &nbsp; spacer lines as spacers', () => {
+    const source = 'A paragraph.\n\n&nbsp;\n\nAnother paragraph.'
+    const { markdown, doc } = roundTripMarkdown(source)
+    expect(markdown).toContain('&nbsp;')
+    expect(doc.content.some(node => node.type === 'spacer')).toBe(true)
+    expect(markdown).not.toContain('&nbsp;&nbsp;')
   })
 })
 
