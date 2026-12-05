@@ -1391,7 +1391,7 @@ test('reader subscriptions show the plan, next payment and an open-transfer canc
   await page.goto('/subscriptions', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.subs-item-title')).toContainText(/membership/i)
   await expect(page.locator('.subs-pill')).toHaveText('Active')
-  await expect(page.locator('.subs-item')).toContainText(PRICE + ' every 730 hours')
+  await expect(page.locator('.subs-item')).toContainText(PRICE + ' every 30.4 days')
   await expect(page.locator('.subs-facts').first()).toContainText('Next payment')
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add reminder' })).toBeVisible()
