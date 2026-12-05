@@ -137,9 +137,35 @@ function buildMetadata (post) {
   return metadata
 }
 
+function isCommunityTag (tag) {
+  return /^hive-\d+$/.test(String(tag || ''))
+}
+
+/**
+ * The `follow`/`reblog` operation Hivemind reads to show a post on an account's
+ * blog. A root post in a community does not land on the author's blog by
+ * itself, so a community post gets this operation in the same transaction.
+ */
+function reblogOperation (permlink) {
+  return ['custom_json', {
+    required_auths: [],
+    required_posting_auths: [ACCOUNT],
+    id: 'follow',
+    json: JSON.stringify(['reblog', {
+      account: ACCOUNT,
+      author: ACCOUNT,
+      permlink
+    }])
+  }]
+}
+
+function shouldReblog (post) {
+  return !has('--no-reblog') && isCommunityTag(post.tags[0])
+}
+
 function buildOperations (post) {
   const metadata = buildMetadata(post)
-  return [
+  const operations = [
     ['comment', {
       parent_author: '',
       parent_permlink: post.tags[0],
@@ -159,6 +185,8 @@ function buildOperations (post) {
       extensions: []
     }]
   ]
+  if (shouldReblog(post)) operations.push(reblogOperation(post.permlink))
+  return operations
 }
 
 function validatePost (post) {
@@ -237,25 +265,100 @@ function printPost (post) {
   for (const image of post.images) console.log(`              ${image}`)
   console.log(`  metadata    ${JSON.stringify(metadata)}`)
   console.log(`  operations  ${operations.map(([name]) => name).join(', ')}`)
+  console.log(`  reblog      ${shouldReblog(post) ? 'same transaction (community post)' : 'no'}`)
 }
 
-async function broadcastPost (post, wif) {
-  const operations = buildOperations(post)
+async function broadcastOperations (operations, wif) {
   const tx = new Transaction()
   for (const [name, body] of operations) await tx.addOperation(name, body)
   tx.sign(PrivateKey.from(wif))
-  const result = await tx.broadcast()
-  return result
+  return tx.broadcast()
+}
+
+async function broadcastPost (post, wif) {
+  return broadcastOperations(buildOperations(post), wif)
+}
+
+async function waitForContent (permlink, timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const found = await existingPost(permlink)
+    if (found) return found
+    await sleep(2_000)
+  }
+  return null
+}
+
+async function getPostInfo (permlink) {
+  try {
+    return await rpc('bridge.get_post', { author: ACCOUNT, permlink })
+  } catch (error) {
+    if (/does not exist/i.test(error.message)) return null
+    throw error
+  }
+}
+
+async function isReblogged (permlink) {
+  const info = await getPostInfo(permlink)
+  return Boolean(info && Array.isArray(info.reblogged_by) && info.reblogged_by.includes(ACCOUNT))
+}
+
+function loadPostingKey () {
+  const wifFile = String(process.env.HIVE_POSTING_WIF_FILE || '').trim()
+  const wif = String(process.env.HIVE_POSTING_WIF || '').trim() ||
+    (wifFile ? readFileSync(resolve(wifFile), 'utf8').trim() : '')
+  assert(wif, 'Set HIVE_POSTING_WIF or HIVE_POSTING_WIF_FILE for --broadcast or --reblog; do not pass the key as a CLI argument')
+  return wif
+}
+
+function publishedDate (post) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(post.slug) ? post.slug : new Date().toISOString().slice(0, 10)
 }
 
 async function main () {
   const only = arg('--only')
   const broadcast = has('--broadcast')
+  const reblogOnly = has('--reblog')
   const replace = has('--replace')
   const selected = POSTS.filter(post => !only || post.permlink === only || post.slug === only)
   assert(selected.length, `No prepared post matches --only ${only}`)
 
   const posts = selected.map(readPost)
+
+  if (reblogOnly) {
+    console.log(`Reblog backfill for @${ACCOUNT}`)
+    console.log('Mode: REBLOG')
+    for (const post of posts) console.log(`  ${post.permlink} — ${post.title}`)
+
+    const wif = loadPostingKey()
+    const { publicKey } = await verifyPostingKey(wif)
+    console.log(`\nPosting key verified for @${ACCOUNT} (${publicKey})`)
+
+    for (const post of posts) {
+      const found = await existingPost(post.permlink)
+      assert(found, `@${ACCOUNT}/${post.permlink} does not exist; cannot reblog`)
+      if (await isReblogged(post.permlink)) {
+        console.log(`  ${post.permlink}: already reblogged, skipping`)
+        continue
+      }
+      process.stdout.write(`  reblogging ${post.permlink} … `)
+      const result = await broadcastOperations([reblogOperation(post.permlink)], wif)
+      console.log('ok')
+      console.log(`    tx ${result && (result.tx_id || result.txId) ? (result.tx_id || result.txId) : '(no tx id returned)'}`)
+      await sleep(2_000)
+      const info = await getPostInfo(post.permlink)
+      const by = info && info.reblogged_by
+      console.log(`    reblogged_by: ${Array.isArray(by) && by.length ? by.join(', ') : 'not indexed yet'}`)
+    }
+
+    console.log('\nRecord the published URLs:')
+    for (const post of posts) {
+      const type = post.slug.startsWith('tour-') ? 'tour' : 'devlog'
+      console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date ${publishedDate(post)} --title "${post.title}"`)
+    }
+    return
+  }
+
   for (const post of posts) validatePost(post)
 
   console.log(`Prepared posts for @${ACCOUNT}`)
@@ -288,15 +391,12 @@ async function main () {
     console.log('Record after publishing:')
     for (const post of posts) {
       const type = post.slug.startsWith('tour-') ? 'tour' : 'devlog'
-      console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date 2026-12-05 --title "${post.title}"`)
+      console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date ${publishedDate(post)} --title "${post.title}"`)
     }
     return
   }
 
-  const wifFile = String(process.env.HIVE_POSTING_WIF_FILE || '').trim()
-  const wif = String(process.env.HIVE_POSTING_WIF || '').trim() ||
-    (wifFile ? readFileSync(resolve(wifFile), 'utf8').trim() : '')
-  assert(wif, 'Set HIVE_POSTING_WIF or HIVE_POSTING_WIF_FILE for --broadcast; do not pass the key as a CLI argument')
+  const wif = loadPostingKey()
   const { publicKey } = await verifyPostingKey(wif)
   console.log(`\nPosting key verified for @${ACCOUNT} (${publicKey})`)
 
@@ -308,17 +408,20 @@ async function main () {
     const result = await broadcastPost(post, wif)
     console.log('ok')
     console.log(`    tx ${result && (result.tx_id || result.txId) ? (result.tx_id || result.txId) : '(no tx id returned)'}`)
-    await sleep(2_000)
-    const onChain = await existingPost(post.permlink)
-    assert(onChain, `@${ACCOUNT}/${post.permlink} was not found after broadcast`)
-    console.log(`    https://banksia.io/@${ACCOUNT}/${post.permlink}`)
-    console.log(`    on chain: "${onChain.title}" ${onChain.created}`)
+    const onChain = await waitForContent(post.permlink)
+    if (onChain) {
+      console.log(`    https://banksia.io/@${ACCOUNT}/${post.permlink}`)
+      console.log(`    on chain: "${onChain.title}" ${onChain.created}`)
+    } else {
+      console.log('    broadcast accepted; the API has not indexed the post yet')
+    }
+    if (shouldReblog(post)) console.log('    reblog included in the same transaction')
   }
 
   console.log('\nRecord the published URLs:')
   for (const post of posts) {
     const type = post.slug.startsWith('tour-') ? 'tour' : 'devlog'
-    console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date 2026-12-05 --title "${post.title}"`)
+    console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date ${publishedDate(post)} --title "${post.title}"`)
   }
 }
 

@@ -688,6 +688,17 @@ verifies the key is in the account's posting authority before broadcasting;
 waits out the 5-minute root-post interval; and prints the on-chain URL plus the
 exact `record` commands.
 
+A top-level post whose first tag is a community (`hive-<digits>`) also gets a
+same-transaction `follow`/`reblog` operation, so it appears on the author's blog
+as well as in the community. Use `--no-reblog` to opt out. If a post was
+published before this step, backfill it with `--reblog`; already-reblogged posts
+are skipped.
+
+```sh
+# backfill the community self-reblog for already-published posts
+BANKSIA_ENV_FILE=/path/to/posting.env node scripts/publish-devlog-posts.mjs --reblog
+```
+
 The key comes from `HIVE_POSTING_WIF`, or from a private file named by
 `HIVE_POSTING_WIF_FILE`. Prefer `BANKSIA_ENV_FILE` or `HIVE_POSTING_WIF_FILE`
 pointing at a `600`-mode file outside the repository: the shared repo mount may

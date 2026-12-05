@@ -1,5 +1,32 @@
 [
   {
+    "slug": "tour-composer-visual",
+    "title": "Write in Visual mode",
+    "url": "https://banksia.io/@banksia-io/tour-composer-visual",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "fec0c5f2"
+  },
+  {
+    "slug": "tour-relay-operator",
+    "title": "Your relay at a glance",
+    "url": "https://banksia.io/@banksia-io/tour-relay-operator",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "fec0c5f2"
+  },
+  {
+    "slug": "2026-12-05",
+    "title": "A visual composer, faster keys, and Vault tiers that hold",
+    "url": "https://banksia.io/@banksia-io/2026-12-05",
+    "type": "devlog",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "8cb292a"
+  },
+  {
     "slug": "2026-12-01",
     "title": "Your blog, your members, your shop",
     "url": "https://banksia.io/@banksia-io/2026-12-01",
