@@ -92,6 +92,12 @@ not answer the operator's.
   one tenant (`ausbit.vsc`), certificate present, bundle period `2026-11`, and
   one matched `0.001 HBD` payment correctly flagged short against the
   `5.000 HBD` listing.
+- Deployed on 2026-12-05 at `20261205T075257Z-402a8338f43a`. The deploy
+  verification passed, including the route check, and live
+  `https://banksia.io/relays/operator` returns **200** with a prerendered
+  `robots noindex, follow` head. The vhost backup is
+  `/etc/nginx/sites-available/banksia.io.bak-20261205-075205`; the SPA backup is
+  `hurgenburgen:~/banksia-backups/banksia.io-20261205T075233Z.tar.gz`.
 
 ## Follow-ups
 
