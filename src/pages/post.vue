@@ -159,6 +159,7 @@
                     class="post-action-btn"
                     :post-key="postKey"
                     :text="speechText"
+                    :language="contentLanguage"
                     @highlights-changed="rerenderHighlights"
                     @show-highlight="showPostHighlight"
                   />

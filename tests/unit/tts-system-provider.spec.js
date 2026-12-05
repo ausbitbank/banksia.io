@@ -75,6 +75,20 @@ describe('system speech provider', () => {
     await pending
   })
 
+  it('uses the content language when choosing a system voice', async () => {
+    voices = [voice('Default', 'en-US'), voice('Chinese', 'zh-CN')]
+    const provider = new SystemSpeechProvider()
+    await provider.init({ timeoutMs: 50 })
+    const pending = provider.speak({ text: '你好，世界。', language: 'zh-hans' })
+    await vi.advanceTimersByTimeAsync(70)
+    expect(spoken).toHaveLength(1)
+    expect(spoken[0].lang).toBe('zh-hans')
+    expect(spoken[0].voice.lang).toBe('zh-CN')
+    spoken[0].onstart()
+    spoken[0].onend()
+    await pending
+  })
+
   it('reports the current word with a global character offset', async () => {
     voices = [voice('Default')]
     const provider = new SystemSpeechProvider()
