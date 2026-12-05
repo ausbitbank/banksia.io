@@ -37,6 +37,67 @@ const LEDGER_QUERY = `query ($account: String!, $limit: Int) {
   }
 }`
 
+// Transfers only show money movement. A Magi account also calls contracts,
+// stakes, unstakes and withdraws, and those transactions have no ledger row.
+// `findTransaction` carries the operation type, contract action and outputs.
+const ACCOUNT_ACTIVITY_QUERY = `query ($account: String!, $limit: Int) {
+  getAccountBalance(account: $account) {
+    account
+    block_height
+    hive
+    hbd
+    hive_consensus
+    hbd_savings
+    consensus_unstaking
+    pending_hbd_unstaking
+  }
+  findLedgerTXs(filterOptions: { byToFrom: $account, limit: $limit }) {
+    id
+    amount
+    block_height
+    timestamp
+    from
+    owner
+    type
+    asset
+    tx_id
+  }
+  findTransaction(filterOptions: { byAccount: $account, limit: $limit }) {
+    id
+    type
+    status
+    anchr_height
+    anchr_ts
+    first_seen
+    op_types
+    error
+    ops {
+      type
+      index
+      data
+    }
+    ledger {
+      to
+      from
+      amount
+      asset
+      memo
+      type
+    }
+    ledger_actions {
+      type
+      asset
+      amount
+      to
+      memo
+      status
+    }
+    output {
+      id
+    }
+  }
+}`
+
 const NODE_QUERY = `query {
   localNodeInfo {
     version_id
@@ -227,8 +288,11 @@ export function magiLedgerRows (rows) {
     const asset = String(row.asset || '').toUpperCase()
     const type = String(row.type || 'ledger')
     const direction = amount < 0 ? 'out' : 'in'
+    const txId = String(row.tx_id || String(row.id || '').split('#')[0])
     return {
       id: row.id || row.tx_id || '',
+      kind: 'ledger',
+      filter: 'transfers',
       type,
       asset,
       amount,
@@ -236,13 +300,167 @@ export function magiLedgerRows (rows) {
       direction,
       timestamp: row.timestamp || '',
       blockHeight: Number(row.block_height) || 0,
+      block: Number(row.block_height) || null,
       from: row.from || '',
       owner: row.owner || '',
-      txId: row.tx_id || '',
+      txId,
       label: 'Magi ' + type,
       summary: (direction === 'out' ? 'Sent ' : 'Received ') + Math.abs(amount).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' ' + asset
     }
   })
+}
+
+const ACTIVITY_LABELS = {
+  call: 'Magi contract call',
+  deposit: 'Magi deposit',
+  withdraw: 'Magi withdraw',
+  transfer: 'Magi transfer',
+  stake: 'Magi stake',
+  unstake: 'Magi unstake',
+  consensus_stake: 'Magi consensus stake',
+  consensus_unstake: 'Magi consensus unstake',
+  savings_deposit: 'Magi savings deposit',
+  savings_withdraw: 'Magi savings withdraw'
+}
+
+function magiActivityLabel (type) {
+  const key = String(type || '').trim().toLowerCase()
+  if (!key) return 'Magi activity'
+  return ACTIVITY_LABELS[key] || 'Magi ' + key.replace(/[_-]+/g, ' ')
+}
+
+function magiShortId (id) {
+  const value = String(id || '')
+  return value.length > 18 ? value.slice(0, 10) + '…' + value.slice(-6) : value
+}
+
+function magiTimestampMs (value) {
+  const text = String(value || '').trim()
+  if (!text) return 0
+  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
+  return Number.isFinite(time) ? time : 0
+}
+
+/** Pick the money movement that best describes a transaction. */
+function magiLedgerEvent (events) {
+  const list = (Array.isArray(events) ? events : [])
+    .filter(event => event && Number.isFinite(Number(event.amount)))
+  if (!list.length) return null
+  // Contract calls usually debit the caller; prefer the largest debit so the
+  // direction matches the transfer view even when a call emits several legs.
+  const debits = list.filter(event => Number(event.amount) < 0)
+  const pool = debits.length ? debits : list
+  return pool.reduce((best, event) => (
+    Math.abs(Number(event.amount)) > Math.abs(Number(best.amount)) ? event : best
+  ))
+}
+
+/**
+ * Turn `findTransaction` records into activity rows. Calls carry no ledger
+ * movement, so they are the rows the transfer-only model was missing.
+ */
+export function magiTransactionRows (rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter(row => row && row.id)
+    .map(row => {
+      const ops = Array.isArray(row.ops) ? row.ops : []
+      const actions = ops
+        .map(op => String(op?.data?.action || '').trim())
+        .filter(Boolean)
+      const opTypes = (Array.isArray(row.op_types) ? row.op_types : [])
+        .map(type => String(type || '').trim())
+        .filter(Boolean)
+      const type = opTypes[0] || String(row.type || 'activity')
+      const opContract = ops
+        .map(op => String(op?.data?.contract_id || '').trim())
+        .find(Boolean)
+      const ledgerContract = (Array.isArray(row.ledger) ? row.ledger : [])
+        .map(event => String(event?.to || event?.from || ''))
+        .find(value => value.startsWith('contract:'))
+      const contractId = opContract || (ledgerContract ? ledgerContract.slice('contract:'.length) : '')
+      const outputId = String(row.output?.[0]?.id || '')
+      const event = magiLedgerEvent(row.ledger)
+      const rawAmount = event ? Number(event.amount) : 0
+      const amount = event ? magiAmount(event.amount) : 0
+      const asset = event ? String(event.asset || '').toUpperCase() : ''
+      // Pure calls have no amount; show the output CID instead of an empty
+      // amount column so the row still says what happened.
+      const amountLabel = event
+        ? Math.abs(amount).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' ' + asset
+        : magiShortId(outputId)
+      const direction = event ? (rawAmount < 0 ? 'out' : 'in') : 'call'
+      const timestamp = String(row.anchr_ts || row.first_seen || '')
+      const blockHeight = Number(row.anchr_height) || 0
+      const parts = []
+      if (event) parts.push((direction === 'out' ? 'Sent ' : 'Received ') + amountLabel)
+      if (actions.length) parts.push(actions.slice(0, 3).join(', '))
+      if (contractId) parts.push(magiShortId(contractId))
+      if (!parts.length && outputId) parts.push('Output ' + magiShortId(outputId))
+      if (row.error) parts.push(String(row.error))
+      return {
+        id: 'tx:' + row.id,
+        kind: 'transaction',
+        filter: type === 'call' ? 'custom' : 'transfers',
+        type,
+        asset,
+        amount,
+        amountLabel,
+        direction,
+        timestamp,
+        blockHeight,
+        block: blockHeight || null,
+        txId: String(row.id),
+        contractId,
+        outputId,
+        status: String(row.status || ''),
+        error: row.error || '',
+        label: magiActivityLabel(type),
+        summary: parts.join(' · ') || 'Magi activity'
+      }
+    })
+}
+
+/**
+ * Merge transfer rows with the transactions the transfer index does not cover.
+ * A transaction that already has a ledger row keeps that row (so money is not
+ * shown twice) but inherits the call label and action summary. A call with no
+ * transfer still appears as its own row.
+ */
+export function magiActivityRows ({ ledger = [], transactions = [], limit = 20 } = {}) {
+  const size = Math.max(1, Math.min(50, Number(limit) || 20))
+  const ledgerRows = magiLedgerRows(ledger)
+  const transactionRows = magiTransactionRows(transactions)
+  const byTxId = new Map(transactionRows.map(row => [row.txId, row]))
+  const covered = new Set()
+
+  const mergedLedger = ledgerRows.map(row => {
+    const txId = String(row.txId || row.id || '').split('#')[0].trim()
+    if (txId) covered.add(txId)
+    const related = txId ? byTxId.get(txId) : null
+    if (!related) return row
+    const call = related.type === 'call'
+    return {
+      ...row,
+      label: call ? related.label : row.label,
+      type: call ? related.type : row.type,
+      filter: call ? related.filter : row.filter,
+      contractId: related.contractId || row.contractId,
+      outputId: related.outputId || row.outputId,
+      status: related.status || row.status,
+      error: related.error || row.error,
+      summary: related.summary && related.summary !== 'Magi activity' ? related.summary : row.summary
+    }
+  })
+
+  const extra = transactionRows.filter(row => !covered.has(row.txId))
+  return mergedLedger
+    .concat(extra)
+    .sort((a, b) => (
+      magiTimestampMs(b.timestamp) - magiTimestampMs(a.timestamp) ||
+      (Number(b.blockHeight) || 0) - (Number(a.blockHeight) || 0) ||
+      String(b.id).localeCompare(String(a.id))
+    ))
+    .slice(0, size)
 }
 
 /**
@@ -475,7 +693,9 @@ export async function probeMagiNode (url, timeoutMs = MAGI_PROBE_TIMEOUT_MS) {
 }
 
 /**
- * Fetch one account's Magi balances and recent ledger transactions.
+ * Fetch one account's Magi balances and recent activity.
+ * Activity merges ledger transfers with `findTransaction` rows so contract
+ * calls and other non-transfer operations are not dropped.
  * Returns `{ balances, transactions, endpoint }` or null when no node answers.
  */
 export async function fetchMagiAccount (name, { limit = 20, force = false } = {}) {
@@ -483,11 +703,26 @@ export async function fetchMagiAccount (name, { limit = 20, force = false } = {}
   if (!account) return null
   const size = Math.max(1, Math.min(50, Number(limit) || 20))
   return loadCached('magi:account:' + account + ':' + size, async () => {
-    const { data, endpoint } = await queryMagi(LEDGER_QUERY, { account, limit: size })
+    // Read a little deeper than the visible window so merging calls with
+    // transfers still fills the requested number of rows.
+    const fetchSize = Math.min(50, size * 2)
+    let data
+    let endpoint
+    try {
+      ({ data, endpoint } = await queryMagi(ACCOUNT_ACTIVITY_QUERY, { account, limit: fetchSize }))
+    } catch {
+      // Older nodes can answer balances and transfers without findTransaction;
+      // keep the wallet usable instead of failing the whole read.
+      ({ data, endpoint } = await queryMagi(LEDGER_QUERY, { account, limit: fetchSize }))
+    }
     return {
       endpoint,
       balances: magiBalances(data.getAccountBalance),
-      transactions: magiLedgerRows(data.findLedgerTXs)
+      transactions: magiActivityRows({
+        ledger: data.findLedgerTXs,
+        transactions: data.findTransaction,
+        limit: size
+      })
     }
   }, { ttl: MAGI_TTL, force })
 }

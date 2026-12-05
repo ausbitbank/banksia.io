@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -554,7 +554,14 @@ principles that constrain it. Delivered work and its verification records live i
   `/seller`, receipts, CSV export, calendar reminders and opt-in purchase-bound
   reviews ship without a server-side order database. See
   [`docs/workstreams/W202-shop-completion.md`](workstreams/W202-shop-completion.md).
-  The next free implementation workstream number is **W203**. **W90** remains
+- W203 completes Magi account activity: the wallet and operations widget now
+  merge `findTransaction` contract calls, actions and output CIDs with ledger
+  transfers, so calls with no money movement no longer disappear. A call that
+  has a transfer keeps the ledger amount but inherits the call label and action
+  summary, and pure calls link to their anchored Hive block. Read-only, with a
+  ledger-only fallback for nodes without `findTransaction`. See
+  [`docs/workstreams/W203-magi-account-activity.md`](workstreams/W203-magi-account-activity.md).
+  The next free implementation workstream number is **W204**. **W90** remains
   the separate self-hosted relay implementation; its client-side companion is
   documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

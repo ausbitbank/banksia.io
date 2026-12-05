@@ -139,15 +139,20 @@
               :class="'wallet-magi-op--' + entry.direction"
             >
               <div class="wallet-magi-op__icon" aria-hidden="true">
-                <q-icon :name="entry.direction === 'out' ? 'north_east' : 'south_west'" />
+                <q-icon :name="activityIcon(entry)" />
               </div>
               <div class="wallet-magi-op__main">
                 <div class="wallet-magi-op__title">{{ entry.label }}</div>
                 <div class="wallet-magi-op__meta">
                   <time :datetime="entry.timestamp">{{ timeLabel(entry.timestamp) }}</time>
+                  <span v-if="entry.summary && (entry.type === 'call' || entry.kind === 'transaction')" class="wallet-magi-op__summary">{{ entry.summary }}</span>
                 </div>
               </div>
-              <div class="wallet-magi-op__amount" :class="entry.direction === 'out' ? 'is-out' : 'is-in'">
+              <div
+                v-if="entry.amountLabel"
+                class="wallet-magi-op__amount"
+                :class="'is-' + entry.direction"
+              >
                 {{ entry.amountLabel }}
               </div>
             </li>
@@ -451,6 +456,11 @@
   color: var(--c-negative);
 }
 
+.wallet-magi-op--call .wallet-magi-op__icon {
+  background: color-mix(in srgb, var(--c-link) 10%, transparent);
+  color: var(--c-link);
+}
+
 .wallet-magi-op__main {
   flex: 1;
   min-width: 0;
@@ -468,6 +478,13 @@
   font-size: var(--fs-2xs);
 }
 
+.wallet-magi-op__summary {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--c-text-faint);
+  overflow-wrap: anywhere;
+}
+
 .wallet-magi-op__amount {
   flex: none;
   font-size: var(--fs-sm);
@@ -482,6 +499,12 @@
 
 .wallet-magi-op__amount.is-out {
   color: var(--c-negative);
+}
+
+.wallet-magi-op__amount.is-call {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
 }
 
 @media (max-width: 599px) {
@@ -642,6 +665,11 @@ export default {
     amount,
     timeLabel (timestamp) {
       return timestamp ? moment.utc(timestamp).fromNow() : ''
+    },
+    activityIcon (entry) {
+      if (entry?.direction === 'out') return 'north_east'
+      if (entry?.direction === 'in') return 'south_west'
+      return 'bolt'
     },
     tokenExplorerUrl (contractId) {
       return 'https://vsc.techcoderx.com/token/' + encodeURIComponent(contractId)
