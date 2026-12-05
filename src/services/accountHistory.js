@@ -80,7 +80,10 @@ export async function collectAccountHistory ({
   const byIndex = new Map()
 
   while (usedPages < pageCount) {
-    const batch = await fetchPage(name, { from: cursor, limit: pageSize, force })
+    // Hive rejects a page whose `start` is below `limit - 1`, so a short
+    // remaining history must ask for only the rows it can reach.
+    const requestLimit = cursor >= 0 ? Math.max(1, Math.min(pageSize, cursor + 1)) : pageSize
+    const batch = await fetchPage(name, { from: cursor, limit: requestLimit, force })
     usedPages++
     if (!Array.isArray(batch) || batch.length === 0) {
       complete = true
@@ -100,7 +103,7 @@ export async function collectAccountHistory ({
       complete = true
       break
     }
-    if (batch.length < pageSize) {
+    if (batch.length < requestLimit) {
       complete = true
       break
     }

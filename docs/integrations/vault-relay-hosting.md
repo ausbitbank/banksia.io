@@ -224,6 +224,11 @@ public key.
   a daily user timer, with a rebuild + health check and rollback.
 - Capacity estimates use live `rc_api.get_rc_stats` comment costs and the
   five-day RC regeneration window, so HP requirements track chain conditions.
+- The app's read-only operator console (`/relays/operator`) joins the relay
+  status (health, capacity, tenant blogs, certificates, bundle periods, queued
+  grants) with matched provider HBD payments. It is a chain-data view, not a
+  control plane: the portal and worker remain authoritative for grace,
+  suspension and reinstatement.
 
 ### Phase 3 — multi-tenant operations
 

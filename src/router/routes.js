@@ -132,6 +132,7 @@ const routes = [
       { path: 'domains', name: 'custom-domains', component: () => import('pages/domains.vue') },
       { path: 'analytics', name: 'analytics', component: () => import('pages/analytics.vue') },
       { path: 'relays', name: 'relay-directory', component: () => import('pages/relays.vue') },
+      { path: 'relays/operator', name: 'relay-operator', component: () => import('pages/relayOperator.vue') },
       { path: 'relays/:author/:permlink', name: 'relay-provider', component: () => import('pages/relayProvider.vue') },
       { path: 'c', redirect: '/communities' },
       { path: 'c/:name/manage', name: 'community-manage', component: () => import('pages/communityManage.vue') },
