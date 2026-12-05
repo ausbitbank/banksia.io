@@ -13,8 +13,9 @@ node scripts/check-seo-surfaces.mjs --base=https://staging.example
 
 Exit 0 means: robots lists both sitemaps, both sitemaps are valid `<urlset>`s
 with `<loc>` entries, `/@ausbitbank/posts` sends `x-robots-tag: noindex, follow`,
-an unknown account serves noindex HTML without a homepage canonical, and a
-tagged post canonicalises to `/@author/permlink`.
+an unknown account serves noindex HTML without a homepage canonical, a tagged
+post canonicalises to `/@author/permlink`, `/b/1` and `/proposals/392` carry
+chain-verified canonical metadata, and an unknown token shell is noindexed.
 
 If it fails, stop and fix the deploy before touching Search Console or the cache.
 

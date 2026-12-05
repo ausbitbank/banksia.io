@@ -91,6 +91,36 @@ async function checkTaggedPostCanonical () {
   pass(tagged, 'canonicalises to ' + untagged)
 }
 
+async function checkBlockMetadata () {
+  const path = '/b/1'
+  const { response, text } = await get(path)
+  if (response.status !== 200) return fail(path, 'expected 200, got ' + response.status)
+  if (!/<title>[^<]*Hive block 1/i.test(text)) return fail(path, 'no chain-verified block title')
+  if (!/<link\b[^>]*rel=["']canonical["'][^>]*href=["'][^"']*\/b\/1["']/i.test(text)) {
+    return fail(path, 'canonical is not /b/1')
+  }
+  pass(path, 'chain-verified block metadata')
+}
+
+async function checkProposalMetadata () {
+  const path = '/proposals/392'
+  const { response, text } = await get(path)
+  if (response.status !== 200) return fail(path, 'expected 200, got ' + response.status)
+  if (!/<title>[^<]*Hive proposal/i.test(text)) return fail(path, 'no proposal title')
+  if (!/<link\b[^>]*rel=["']canonical["'][^>]*href=["'][^"']*\/proposals\/392["']/i.test(text)) {
+    return fail(path, 'canonical is not /proposals/392')
+  }
+  pass(path, 'chain-verified proposal metadata')
+}
+
+async function checkTokenNoindex () {
+  const path = '/token/NOTATOKEN'
+  const response = await fetch(BASE + path, { redirect: 'manual' })
+  const tag = response.headers.get('x-robots-tag') || ''
+  if (!/noindex/i.test(tag)) return fail(path + ' X-Robots-Tag', 'expected noindex, got "' + tag + '"')
+  pass(path + ' X-Robots-Tag', 'noindex, follow (synthetic token shell)')
+}
+
 async function main () {
   console.log('SEO surfaces: ' + BASE)
   await checkRobots()
@@ -99,6 +129,9 @@ async function main () {
   await checkAccountFeedNoindex()
   await checkUnknownAccount()
   await checkTaggedPostCanonical()
+  await checkBlockMetadata()
+  await checkProposalMetadata()
+  await checkTokenNoindex()
 
   for (const check of checks) {
     console.log((check.ok ? 'PASS' : 'FAIL') + '  ' + check.name + ' — ' + check.detail)
