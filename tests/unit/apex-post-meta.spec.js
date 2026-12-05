@@ -72,6 +72,36 @@ describe('apex post metadata', () => {
     expect(canonical()).toBe('https://banksia.io/@alice/a-post')
   })
 
+  it('uses the post language for Open Graph, hreflang and JSON-LD', () => {
+    const chinese = {
+      ...POST,
+      title: '中文标题',
+      body: '这是一篇用中文写的帖子，用来验证内容语言能够被正确识别。',
+      json_metadata: JSON.stringify({ tags: ['hive-123456', 'cn'] })
+    }
+    Post.methods.updatePageMeta.call(context(), chinese)
+
+    expect(document.head.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('zh_CN')
+    expect(document.head.querySelector('link[rel="alternate"][hreflang="zh-hans"]')).toBeTruthy()
+
+    const jsonLd = JSON.parse(document.getElementById('page-json-ld').textContent)
+    const nodes = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+    const article = nodes.find(node => node['@type'] === 'Article')
+    expect(article.inLanguage).toBe('zh-hans')
+  })
+
+  it('does not claim English when the post language is unknown', () => {
+    Post.methods.updatePageMeta.call(context(), POST)
+
+    expect(document.head.querySelector('meta[property="og:locale"]')).toBeNull()
+    expect(document.head.querySelector('link[rel="alternate"][hreflang]')).toBeNull()
+
+    const jsonLd = JSON.parse(document.getElementById('page-json-ld').textContent)
+    const nodes = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+    const article = nodes.find(node => node['@type'] === 'Article')
+    expect(article.inLanguage).toBeUndefined()
+  })
+
   it('upgrades to the blog canonical once the author’s claimed blog is known', async () => {
     const ctx = context()
     ctx.post = POST

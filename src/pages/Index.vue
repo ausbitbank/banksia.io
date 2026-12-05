@@ -270,7 +270,7 @@ import {
   updateWidgetSettings
 } from 'src/services/dashboardEditing'
 import { setPageMeta, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
-import { locale, t } from 'src/i18n'
+import { localeTag, t } from 'src/i18n'
 import { pruneSnapshots } from 'src/services/snapshots'
 
 export default {
@@ -293,7 +293,7 @@ export default {
   },
   computed: {
     lang () {
-      return locale.value
+      return localeTag()
     },
     widgets () {
       return this.$hiveStore.dashboard.widgets

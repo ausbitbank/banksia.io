@@ -7,6 +7,7 @@
 
 import { ref } from 'vue'
 import en from './messages/en'
+import { isRtlLanguage } from '../utils/contentLanguage'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English', htmlLang: 'en' },
@@ -80,15 +81,33 @@ const loading = new Map()
 const STORAGE_KEY = 'banksia_locale'
 
 /** Normalise a language tag to the closest supported locale. */
-export function resolveLocale (value) {
+function supportedLocale (value) {
   const tag = String(value || '').trim().toLowerCase().replace(/_/g, '-')
-  if (!tag) return 'en'
+  if (!tag) return ''
   if (UNSIMPLIFIED_CHINESE.has(tag) || tag.startsWith('zh-hant') || tag.startsWith('zh-tw') ||
     tag.startsWith('zh-hk') || tag.startsWith('zh-mo')) return 'en'
   const exact = LOCALE_ALIASES[tag]
   if (exact) return exact
   const base = tag.split('-')[0]
-  return LOCALE_ALIASES[base] || 'en'
+  return LOCALE_ALIASES[base] || ''
+}
+
+export function resolveLocale (value) {
+  return supportedLocale(value) || 'en'
+}
+
+/**
+ * Pick the first supported language from the browser's preference list.
+ * Unknown tags are skipped so `xx-YY, es-ES` still lands on Spanish; a
+ * deliberately unsupported variant such as zh-TW resolves to English.
+ */
+export function resolveBrowserLocale (languages) {
+  const list = Array.isArray(languages) ? languages : (languages ? [languages] : [])
+  for (const value of list) {
+    const resolved = supportedLocale(value)
+    if (resolved) return resolved
+  }
+  return 'en'
 }
 
 function detectLocale () {
@@ -98,8 +117,11 @@ function detectLocale () {
   } catch {
     // Storage may be unavailable; fall through to the browser language.
   }
-  const browser = typeof navigator !== 'undefined' ? navigator.language : 'en'
-  return resolveLocale(browser)
+  if (typeof navigator === 'undefined') return 'en'
+  const preferred = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : navigator.language
+  return resolveBrowserLocale(preferred)
 }
 
 export const locale = ref(detectLocale())
@@ -109,11 +131,16 @@ export function localeTag (value = locale.value) {
   return LOCALE_TAGS[resolveLocale(value)] || 'en'
 }
 
+/** Text direction for the active (or supplied) interface locale. */
+export function localeDirection (value = locale.value) {
+  return isRtlLanguage(localeTag(value)) ? 'rtl' : 'ltr'
+}
+
 /** Apply the active locale to the document for screen readers and hyphenation. */
 export function applyDocumentLang () {
   if (typeof document === 'undefined') return
   document.documentElement.lang = localeTag()
-  document.documentElement.dir = 'ltr'
+  document.documentElement.dir = localeDirection()
 }
 
 /** Load a locale dictionary on demand. Resolves to the locale that is ready. */

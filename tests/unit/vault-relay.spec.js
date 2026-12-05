@@ -19,7 +19,7 @@ import {
   shardCountForEntries
 } from '../../src/services/vaultBulletin'
 import { buildBulletinSigningPayload } from '../../src/services/vaultGrant'
-import { base64UrlEncode, randomBytes } from '../../src/services/vaultCrypto'
+import { base64UrlEncode, openKeyring, randomBytes } from '../../src/services/vaultCrypto'
 import { clearVaultBulletinCache, loadBulletinEntries, resolveBulletin, verifyBulletin } from '../../src/services/vaultUnlock'
 import { verifyVaultPayloadForAccount } from '../../src/services/vaultSigning'
 
@@ -284,6 +284,57 @@ describe('relay bundle', () => {
     expect(opened).not.toHaveProperty('ringId')
   })
 
+  it('round-trips named-tier key sets for delegated tier issuance', async () => {
+    const patron = {
+      kid: PERIOD,
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) },
+      ringKid: PERIOD,
+      ringKey: base64UrlEncode(randomBytes(32)),
+      ringId: 'patron-ring'
+    }
+    const bundle = await createRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) },
+      ringKid: PERIOD,
+      ringKey: base64UrlEncode(randomBytes(32)),
+      period: PERIOD,
+      tierKeys: { patron },
+      passphrase: 'a-long-bundle-passphrase',
+      iterations: 10000
+    })
+    const opened = await openRelayBundle({
+      bundle,
+      passphrase: 'a-long-bundle-passphrase',
+      blog: BLOG,
+      relayAccount: RELAY
+    })
+    expect(opened.tierKeys).toEqual({ patron })
+  })
+
+  it('rejects tier key sets that the relay would refuse or that shadow member', async () => {
+    const ringKey = base64UrlEncode(randomBytes(32))
+    const keyring = { [PERIOD]: base64UrlEncode(randomBytes(32)) }
+    const base = {
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring,
+      ringKid: PERIOD,
+      ringKey,
+      period: PERIOD,
+      passphrase: 'a-long-bundle-passphrase',
+      iterations: 10000
+    }
+    await expect(createRelayBundle({ ...base, tierKeys: { member: { kid: PERIOD, keyring, ringKid: PERIOD, ringKey } } }))
+      .rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
+    await expect(createRelayBundle({ ...base, tierKeys: { Patron: { kid: PERIOD, keyring, ringKid: PERIOD, ringKey } } }))
+      .rejects.toMatchObject({ code: 'VAULT_BAD_INPUT' })
+    await expect(createRelayBundle({
+      ...base,
+      tierKeys: { patron: { kid: PERIOD, keyring: { [PERIOD]: base64UrlEncode(randomBytes(16)) }, ringKid: PERIOD, ringKey } }
+    })).rejects.toMatchObject({ code: 'VAULT_BAD_KEY' })
+  })
+
   it('compresses a repetitive relay bundle and still opens it', async () => {
     const contentKey = base64UrlEncode(randomBytes(32))
     const keyring = {}
@@ -343,6 +394,58 @@ describe('delegated bulletin verification', () => {
       fetchAccount: async name => name === BLOG ? revoked : data.relayAccount,
       allowDelegation: true
     })).resolves.toMatchObject({ ok: false })
+  })
+
+  it('verifies a relay bulletin that carries named-tier keyrings', async () => {
+    const data = await fixture()
+    const certHash = await relayCertificateHash(data.cert)
+    const patronRingKey = base64UrlEncode(randomBytes(32))
+    const patronKeyring = { [PERIOD]: base64UrlEncode(randomBytes(32)) }
+    const bundle = await buildVaultBulletinBundle({
+      blog: BLOG,
+      period: PERIOD,
+      seq: 5,
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) },
+      ringKey: base64UrlEncode(randomBytes(32)),
+      tierKeyrings: { patron: { keyring: patronKeyring, ringKey: patronRingKey } },
+      entries: [{
+        rkt: 'a1b2c3d4e5f6a7b8',
+        epk: 'example',
+        iv: 'AAECAwQFBgcICQoL',
+        ct: 'example',
+        tier: 'patron',
+        expires: '2026-12-27T12:00:00.000Z'
+      }],
+      signer: RELAY,
+      issued: '2026-11-28T12:00:00Z',
+      delegation: {
+        certHash,
+        delegate_account: RELAY,
+        delegate: data.cert.delegate
+      },
+      signAdapter: { sign: payload => signWif(data.relayWif, payload) }
+    })
+
+    const verified = await verifyBulletin({
+      bulletin: bundle.bulletin,
+      fetchAccount: async name => name === BLOG ? data.creatorAccount : data.relayAccount,
+      allowDelegation: true
+    })
+    expect(verified.ok).toBe(true)
+    const sealed = bundle.bulletin.tierKeyrings.patron
+    expect(await openKeyring(sealed, patronRingKey, { blog: BLOG, period: PERIOD, tier: 'patron' }))
+      .toEqual(patronKeyring)
+    await expect(openKeyring(sealed, patronRingKey, { blog: BLOG, period: PERIOD })).rejects.toThrow()
+
+    const tampered = {
+      ...bundle.bulletin,
+      tierKeyrings: { supporter: sealed }
+    }
+    await expect(verifyBulletin({
+      bulletin: tampered,
+      fetchAccount: async name => name === BLOG ? data.creatorAccount : data.relayAccount,
+      allowDelegation: true
+    })).resolves.toMatchObject({ ok: false, reason: 'signature' })
   })
 
   it('falls back to relay replies when the creator pointer is stale', async () => {

@@ -289,7 +289,8 @@ export const useVaultStore = defineStore('vault', {
 
           const entry = await findGrantEntry({
             bulletin: mergedBulletin,
-            readerPublicKey: record.publicKeyB64
+            readerPublicKey: record.publicKeyB64,
+            tier: metadata && metadata.tier
           })
           if (!entry) {
             const code = device ? 'device-pending' : 'payment-pending'

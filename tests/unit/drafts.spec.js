@@ -88,6 +88,13 @@ describe('draft normalization', () => {
     expect(normalizeTags(Array.from({ length: 10 }, (_, index) => 'tag' + index))).toHaveLength(MAX_TAGS)
   })
 
+  it('normalises an optional post language', () => {
+    expect(createDraft({ language: 'ZH_Hans' }, 1000).language).toBe('zh-hans')
+    expect(createDraft({ language: 'pt-BR' }, 1000).language).toBe('pt-br')
+    expect(createDraft({ language: 'not a tag' }, 1000).language).toBe('')
+    expect(createDraft({}, 1000).language).toBe('')
+  })
+
   it('normalises media, AI, countdown and advanced presentation fields', () => {
     const draft = createDraft({
       description: '  A short   description ',

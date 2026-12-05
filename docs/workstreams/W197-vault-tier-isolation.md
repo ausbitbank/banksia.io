@@ -78,9 +78,10 @@ UI, trials, gifts, annual plans or encrypted media.
 - No tier-management UI or multiple membership products yet. `tierKeys` can be
   populated by the creator vault code and tests, but the dashboard still issues
   a single plan tier.
-- The relay bundle remains single-keyring (`keyring` + `ringKey`). A relay
-  tenant with named tiers is not supported yet; add tier keyrings to the relay
-  bundle schema before relying on delegated issuance for multi-tier vaults.
+- The relay bundle remains single-keyring (`keyring` + `ringKey`) in this
+  workstream. **Superseded by W198:** the bundle now accepts an optional
+  `tierKeys` map, the relay seals `tierKeyrings` and issues the product tier
+  with that tier's ring key. A missing tier fails closed.
 - Encrypted media, trials, gifts/claim codes, annual/lifetime plans and archive
   re-encryption remain separate W89 follow-ups.
 - Full axe coverage for every theme/variant remains deferred.

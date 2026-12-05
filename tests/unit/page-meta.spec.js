@@ -94,11 +94,22 @@ describe('setPageMeta', () => {
 
     expect(linkHref('link[rel="alternate"][hreflang="es-mx"]')).toBe(BASE_URL + '/@alice/a-post')
     expect(linkHref('link[rel="alternate"][hreflang="x-default"]')).toBe(BASE_URL + '/@alice/a-post')
-    expect(metaContent('meta[property="og:locale"]')).toBe('es_ES')
+    expect(metaContent('meta[property="og:locale"]')).toBe('es_MX')
 
     setPageMeta({ title: 'English page' })
     expect(linkHref('link[rel="alternate"][hreflang="es-mx"]')).toBeUndefined()
     expect(linkHref('link[rel="alternate"][hreflang="en"]')).toBe(BASE_URL + '/')
+  })
+
+  it('omits a content language, og:locale and hreflang when it is unknown', () => {
+    setPageMeta({ title: 'Post', url: '/@alice/a-post', language: 'zh-Hans' })
+    expect(linkHref('link[rel="alternate"][hreflang="zh-hans"]')).toBe(BASE_URL + '/@alice/a-post')
+    expect(metaContent('meta[property="og:locale"]')).toBe('zh_CN')
+
+    setPageMeta({ title: 'Post', url: '/@alice/a-post', language: null })
+
+    expect(metaContent('meta[property="og:locale"]')).toBeUndefined()
+    expect(document.head.querySelector('link[rel="alternate"][hreflang]')).toBeNull()
   })
 
   it('clears hreflang on a noindex page', () => {

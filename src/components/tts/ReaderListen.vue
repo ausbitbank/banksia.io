@@ -68,7 +68,8 @@ export default {
   components: { TtsEnginePicker },
   props: {
     text: { type: String, default: '' },
-    postKey: { type: String, default: '' }
+    postKey: { type: String, default: '' },
+    language: { type: String, default: '' }
   },
   data () {
     return { ttsController, ttsState, readerPrefs, ttsPlaybackState }
@@ -147,6 +148,7 @@ export default {
       resumeTtsFollow()
       try {
         const result = await ttsController.speak(this.text, {
+          language: this.language,
           onProgress: progress => {
             speechReader.show(progress.start, progress.end, {
               follow: this.readerPrefs.ttsFollow && !this.ttsPlaybackState.followPaused

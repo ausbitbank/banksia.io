@@ -163,7 +163,8 @@ localStorage envelope):
 }
 ```
 
-Plaintext: `{ keyring, ringKid, ringKey, period, createdAt }`. AAD:
+Plaintext: `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys? }`
+where `tierKeys[tier] = { kid, keyring, ringKid, ringKey, ringId? }`. AAD:
 `banksia.vault.relay@1|alice|alice-relay`.
 
 ## Relay algorithm

@@ -43,7 +43,16 @@ function vault (period = '2026-12') {
     ringKid: period,
     ringKey: base64UrlEncode(randomBytes(32)),
     ringId: base64UrlEncode(randomBytes(32)),
-    keyring: { [period]: base64UrlEncode(randomBytes(32)) }
+    keyring: { [period]: base64UrlEncode(randomBytes(32)) },
+    tierKeys: {
+      patron: {
+        kid: period,
+        ringKid: period,
+        ringKey: base64UrlEncode(randomBytes(32)),
+        ringId: base64UrlEncode(randomBytes(32)),
+        keyring: { [period]: base64UrlEncode(randomBytes(32)) }
+      }
+    }
   }
 }
 
@@ -248,6 +257,7 @@ describe('relay upload', () => {
     })
     expect(opened.period).toBe('2026-12')
     expect(Object.keys(opened.keyring)).toEqual(['2026-12'])
+    expect(Object.keys(opened.tierKeys || {})).toEqual(['patron'])
   })
 
   it('does not upload when the portal has no current payment', async () => {
