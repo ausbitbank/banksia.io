@@ -272,7 +272,8 @@ async function blockMetadata (blockNum) {
   // and signing witness. Reading the full block would move megabytes through
   // the 2.5s metadata timeout for no extra crawler value.
   const header = await rpc('condenser_api.get_block_header', [Number(blockNum)])
-  if (!header || !header.block_id) return null
+  // `get_block_header` returns timestamp/witness/previous but not block_id.
+  if (!header || !header.timestamp) return null
   const witness = stripMarkdown(header.witness, 60)
   const when = stripMarkdown(header.timestamp, 40)
   const title = 'Hive block ' + blockNum + (witness ? ' by @' + witness : '')

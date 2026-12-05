@@ -332,7 +332,7 @@ describe('origin metadata service', () => {
   it('rewrites a real block from its chain header', async () => {
     stubEntityNetwork({
       'condenser_api.get_block_header': {
-        block_id: '0123456789abcdef',
+        previous: '0123456789abcdef',
         timestamp: '2026-12-05T10:00:00',
         witness: 'blocktrades'
       }
