@@ -47,6 +47,19 @@ export function portfolioImages (post) {
   return images.slice(0, MAX_IMAGES)
 }
 
+/** True when the composer's "Show in portfolio" flag is set. */
+export function isPortfolioPost (post) {
+  if (!post) return false
+  return postMetadata(post).portfolio === true
+}
+
+/** Flagged posts from a blog feed, newest-first as supplied, capped. */
+export function flaggedPortfolioPosts (posts, limit = 12) {
+  return (Array.isArray(posts) ? posts : [])
+    .filter(isPortfolioPost)
+    .slice(0, Math.max(0, Number(limit) || 12))
+}
+
 export function portfolioPostTags (post, limit = 3) {
   const tags = postMetadata(post).tags
   if (!Array.isArray(tags)) return []

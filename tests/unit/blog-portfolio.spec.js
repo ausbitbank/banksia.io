@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { portfolioImages, portfolioPostTags } from '../../src/services/blogPortfolio'
+import { flaggedPortfolioPosts, isPortfolioPost, portfolioImages, portfolioPostTags } from '../../src/services/blogPortfolio'
 
 const POST = {
   author: 'alice',
@@ -36,5 +36,27 @@ describe('portfolio images', () => {
     expect(portfolioImages(null)).toEqual([])
     expect(portfolioImages({})).toEqual([])
     expect(portfolioPostTags(null)).toEqual([])
+  })
+})
+
+describe('composer portfolio flag', () => {
+  const flagged = {
+    ...POST,
+    permlink: 'flagged',
+    json_metadata: JSON.stringify({ portfolio: true })
+  }
+  const unflagged = { ...POST, permlink: 'plain', json_metadata: JSON.stringify({}) }
+
+  it('recognises the flag on object and string metadata', () => {
+    expect(isPortfolioPost(flagged)).toBe(true)
+    expect(isPortfolioPost({ ...flagged, json_metadata: { portfolio: true } })).toBe(true)
+    expect(isPortfolioPost(unflagged)).toBe(false)
+    expect(isPortfolioPost(null)).toBe(false)
+  })
+
+  it('returns only flagged posts, newest-first and capped', () => {
+    expect(flaggedPortfolioPosts([flagged, unflagged], 12).map(post => post.permlink)).toEqual(['flagged'])
+    expect(flaggedPortfolioPosts([flagged, { ...flagged, permlink: 'second' }], 1)).toHaveLength(1)
+    expect(flaggedPortfolioPosts(null)).toEqual([])
   })
 })

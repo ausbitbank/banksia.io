@@ -641,7 +641,7 @@
                   type="textarea"
                   autogrow
                   label="Portfolio post links"
-                  hint="Paste post links or permlinks, one per line, up to 12. Only posts with images appear."
+                  hint="Paste post links or permlinks, one per line, up to 12. Posts flagged “Show in portfolio” in the composer are added automatically. Only posts with images appear."
                   :disable="!canEdit"
                 />
               </div>

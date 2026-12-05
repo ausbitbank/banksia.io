@@ -321,7 +321,7 @@ import { fetchPostContent } from 'src/services/chainData'
 import { useBlogStore } from 'src/stores/blog'
 import { blogPostPathFor, blogPostTitle } from 'src/services/blogPosts'
 import { isBlogPostVisible } from 'src/services/blogVisibility'
-import { portfolioImages, portfolioPostTags } from 'src/services/blogPortfolio'
+import { flaggedPortfolioPosts, portfolioImages, portfolioPostTags } from 'src/services/blogPortfolio'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 
 export default {
@@ -373,33 +373,53 @@ export default {
       this.items = []
       try {
         if (!this.blog.settings) await this.blog.load()
+        else if (!this.blog.postsLoading && (!Array.isArray(this.blog.posts) || !this.blog.posts.length)) {
+          await this.blog.loadPosts()
+        }
         const items = []
+        const seen = new Set()
         const permlinks = Array.isArray(this.portfolio.items) ? this.portfolio.items.slice(0, 12) : []
         for (const permlink of permlinks) {
+          seen.add(String(permlink).toLowerCase())
           let post = null
           try {
             post = await fetchPostContent(this.blog.accountName, permlink)
           } catch {
             post = null
           }
-          if (!post || !isBlogPostVisible(post, this.blog.settings, this.blog.accountName)) continue
-          const images = portfolioImages(post)
-          if (!images.length) continue
-          items.push({
-            permlink,
-            post,
-            images,
-            title: blogPostTitle(post),
-            tags: portfolioPostTags(post, 3),
-            path: blogPostPathFor(post, this.blog.accountName)
-          })
+          const item = this.portfolioItem(post, permlink)
+          if (item) items.push(item)
         }
-        this.items = items
+        // The composer's "Show in portfolio" flag adds recent posts without
+        // requiring the owner to paste every link into blog settings. Explicit
+        // settings entries keep their order and priority.
+        for (const post of flaggedPortfolioPosts(this.blog.posts, 12)) {
+          if (items.length >= 12) break
+          const permlink = String(post.permlink || '').toLowerCase()
+          if (!permlink || seen.has(permlink)) continue
+          seen.add(permlink)
+          const item = this.portfolioItem(post, permlink)
+          if (item) items.push(item)
+        }
+        this.items = items.slice(0, 12)
         this.updateMeta()
       } catch (error) {
         this.error = error && error.message ? error.message : 'The portfolio could not be loaded.'
       } finally {
         this.loading = false
+      }
+    },
+    portfolioItem (post, permlink) {
+      if (!post || !isBlogPostVisible(post, this.blog.settings, this.blog.accountName)) return null
+      const images = portfolioImages(post)
+      if (!images.length) return null
+      return {
+        permlink,
+        post,
+        images,
+        title: blogPostTitle(post),
+        tags: portfolioPostTags(post, 3),
+        path: blogPostPathFor(post, this.blog.accountName)
       }
     },
     updateMeta () {
