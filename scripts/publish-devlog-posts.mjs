@@ -10,6 +10,8 @@
 //   HIVE_POSTING_WIF=... node scripts/publish-devlog-posts.mjs --broadcast
 //   node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05 \
 //     --insert-after "Last time: ..." --insert "This is part one of two. ..."
+//   node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05-part-two \
+//     --replace-old "get-hive.blog" --replace-new 'get-hive.b\*\*g'
 //
 // The script verifies the WIF is in @banksia-io's posting authority, refuses to
 // overwrite an existing permlink unless --replace is passed, HEAD-checks every
@@ -354,6 +356,8 @@ async function main () {
     const bodyFile = arg('--body')
     const insertAfter = arg('--insert-after')
     const insertText = arg('--insert')
+    const replaceOld = arg('--replace-old')
+    const replaceNew = arg('--replace-new')
     const dryRun = has('--dry-run')
     console.log(`Editing existing posts for @${ACCOUNT}`)
     console.log(`Mode: ${dryRun ? 'EDIT dry run' : 'EDIT'}`)
@@ -383,8 +387,15 @@ async function main () {
         assert(found.body.indexOf(anchor, index + anchor.length) === -1, 'Anchor is not unique in the live body')
         const insertAt = index + anchor.length
         body = found.body.slice(0, insertAt) + '\n\n' + insertText + found.body.slice(insertAt)
+      } else if (replaceOld && replaceNew) {
+        const oldText = String(replaceOld)
+        const newText = String(replaceNew)
+        const index = found.body.indexOf(oldText)
+        assert(index !== -1, `Text not found in the live body: ${oldText}`)
+        assert(found.body.indexOf(oldText, index + oldText.length) === -1, 'Text is not unique in the live body')
+        body = found.body.slice(0, index) + newText + found.body.slice(index + oldText.length)
       } else {
-        throw new Error('Edit mode needs --body <file> or --insert-after "<anchor>" --insert "<text>"')
+        throw new Error('Edit mode needs --body <file>, --insert-after "<anchor>" --insert "<text>", or --replace-old "<old>" --replace-new "<new>"')
       }
 
       // Never lose a live image (the Grok header image, screenshots, or any
@@ -407,7 +418,8 @@ async function main () {
 
       if (dryRun) {
         console.log(`  would edit ${post.permlink} (${bytes(body)} bytes; ${liveImages.length} live image(s) preserved)`)
-        if (insertText) console.log(`    insert: ${insertText}`)
+        if (replaceOld) console.log(`    replace: ${replaceOld} -> ${replaceNew}`)
+        else if (insertText) console.log(`    insert: ${insertText}`)
         continue
       }
 
@@ -417,12 +429,15 @@ async function main () {
       console.log(`    tx ${result && (result.tx_id || result.txId) ? (result.tx_id || result.txId) : '(no tx id returned)'}`)
       const updated = await waitForBody(post.permlink, item => {
         if (bodyFile) return item.body.trim() === body.trim()
+        if (replaceOld) return item.body.includes(replaceNew) && !item.body.includes(replaceOld) &&
+          liveImages.every(url => item.body.includes(url))
         return (!insertText || item.body.includes(insertText)) &&
           liveImages.every(url => item.body.includes(url))
       })
       if (updated) {
         console.log(`    live images preserved: ${liveImages.every(url => updated.body.includes(url)) ? 'yes' : 'NO'}`)
-        if (insertText) console.log(`    inserted text present: ${updated.body.includes(insertText) ? 'yes' : 'NO'}`)
+        if (replaceOld) console.log(`    replacement present: ${updated.body.includes(replaceNew) && !updated.body.includes(replaceOld) ? 'yes' : 'NO'}`)
+        else if (insertText) console.log(`    inserted text present: ${updated.body.includes(insertText) ? 'yes' : 'NO'}`)
         console.log(`    updated: ${updated.last_update || updated.created}`)
         console.log(`    https://banksia.io/@${ACCOUNT}/${post.permlink}`)
       } else {
