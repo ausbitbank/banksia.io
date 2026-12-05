@@ -529,7 +529,17 @@ principles that constrain it. Delivered work and its verification records live i
   replace the previous shared-ring-key behaviour; pre-tier bulletins remain
   readable through a narrow legacy fallback. No tier UI or pricing shipped. See
   [`docs/workstreams/W197-vault-tier-isolation.md`](workstreams/W197-vault-tier-isolation.md).
-  The next free implementation workstream number is **W198**. **W90** remains
+- W198 carries named tiers through the relay wire contract: the bundle may carry
+  `tierKeys`, the relay seals `tierKeyrings`, and delegated issuance uses the
+  product tier's key set or fails closed. See
+  [`docs/workstreams/W198-vault-relay-tier-bundle.md`](workstreams/W198-vault-relay-tier-bundle.md).
+- W199 adds a read-only relay operator console at `/relays/operator`. It joins
+  the relay account's public status (health, capacity, tenants, certificates and
+  bundle periods) with the provider's matched HBD payment history, sorts tenants
+  needing review first and exports the payment ledger as CSV. It adds no signing,
+  key, bundle or billing authority. See
+  [`docs/workstreams/W199-relay-operator-console.md`](workstreams/W199-relay-operator-console.md).
+  The next free implementation workstream number is **W200**. **W90** remains
   the separate self-hosted relay implementation; its client-side companion is
   documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

@@ -65,6 +65,13 @@
                 @click="publish"
               />
               <q-btn flat no-caps label="View relay directory" to="/relays" />
+              <q-btn
+                v-if="operatorPath"
+                flat
+                no-caps
+                label="Operator console"
+                :to="operatorPath"
+              />
               <a
                 class="relay-settings-link"
                 :href="selfHostUrl"
@@ -89,6 +96,9 @@
             <p v-if="productPath" class="relay-settings-note">
               Product preview path: <router-link :to="productPath">{{ productPath }}</router-link>
             </p>
+            <div v-if="operatorPath" class="relay-settings-actions">
+              <q-btn outline no-caps color="primary" label="Open operator console" :to="operatorPath" />
+            </div>
           </q-card-section>
         </q-card>
       </template>
@@ -283,6 +293,18 @@ export default {
     },
     canPublish () {
       return Boolean(this.loggedInUser && this.form.relayAccount.trim() && this.form.price.trim())
+    },
+    operatorPath () {
+      if (!this.loggedInUser) return ''
+      const relay = this.form.relayAccount.trim().replace(/^@/, '').toLowerCase()
+      const params = new URLSearchParams()
+      if (relay) params.set('relay', relay)
+      if (this.productPath) {
+        const parts = this.productPath.split('/').filter(Boolean)
+        if (parts.length === 3) params.set('provider', parts[1] + '/' + parts[2])
+      }
+      const query = params.toString()
+      return '/relays/operator' + (query ? '?' + query : '')
     }
   },
   created () {

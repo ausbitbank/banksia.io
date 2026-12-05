@@ -648,6 +648,71 @@ test.describe('action flows', () => {
     await expect(editor).toHaveValue(/- \[ \] todo/)
   })
 
+  test('compose visual mode is non-destructive when nothing is edited', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    const body = [
+      '# Large existing post',
+      '',
+      '',
+      'A paragraph with **bold** text and a [link](https://example.com).',
+      '',
+      '&nbsp;',
+      '',
+      '<center><img src="https://images.hive.blog/large-e2e.png" alt="large"></center>',
+      '',
+      '',
+      '',
+      ...Array.from({ length: 40 }, (_, index) => `Paragraph ${index} stays exactly as written.`),
+      '',
+      '```js',
+      'const untouched = true',
+      '```',
+      ''
+    ].join('\n')
+    await seedDrafts(page, [{
+      id: 'e2e-visual-nondestructive',
+      owner: 'ausbitbank',
+      title: 'Large existing post',
+      body,
+      tags: ['testing'],
+      community: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }])
+    await page.goto('/compose')
+    await waitForApp(page)
+    const editor = page.getByLabel('Post body in Markdown')
+    await expect(editor).toHaveValue(body)
+
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole('button', { name: 'Visual', exact: true }).click()
+      await expect(page.getByLabel('Post body visual editor')).toBeVisible()
+      await page.getByRole('button', { name: 'Write', exact: true }).click()
+      await expect(editor).toBeVisible()
+    }
+    await expect(editor).toHaveValue(body)
+
+    // One real edit must settle into a stable body; later mode switches must
+    // not keep adding blank lines or &nbsp; entities.
+    await page.getByRole('button', { name: 'Visual', exact: true }).click()
+    const visual = page.getByLabel('Post body visual editor')
+    await visual.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' edited once')
+    await page.getByRole('button', { name: 'Write', exact: true }).click()
+    const afterEdit = await editor.inputValue()
+    expect(afterEdit).toContain('edited once')
+
+    for (let i = 0; i < 3; i += 1) {
+      await page.getByRole('button', { name: 'Visual', exact: true }).click()
+      await expect(page.getByLabel('Post body visual editor')).toBeVisible()
+      await page.getByRole('button', { name: 'Write', exact: true }).click()
+      await expect(editor).toBeVisible()
+    }
+    await expect(editor).toHaveValue(afterEdit)
+  })
+
   test('compose saves and inserts a snippet', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)

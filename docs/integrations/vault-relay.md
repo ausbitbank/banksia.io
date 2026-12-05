@@ -164,6 +164,17 @@ monthly reminder to follow.
 - **Self-hosting.** The bundle download, passphrase and operator handoff stay
   under **Relay details**; they never block the managed path.
 
+## Operator console
+
+`/relays/operator` is a read-only view for the account that runs the relay or
+publishes its provider listing. It joins the relay account's on-chain
+`vault_relay` status (health, uptime, capacity, per-blog certificate, bundle
+period and queued grants) with the provider's matched HBD payment history. The
+payment match uses the same JSON memo product rule as the portal, scans a bounded
+400-day window, and never writes billing state. A tenant with no matched payment
+may be comped or paid by another account; the portal remains the authority for
+grace and suspension.
+
 ## Compatibility with the relay repository
 
 The app, this protocol companion and relay **main after v0.2.1**
