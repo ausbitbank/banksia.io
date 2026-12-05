@@ -90,12 +90,13 @@ export function escapeRegExp (value) {
 }
 
 /**
- * Playwright route pattern for one Hive origin. Building a RegExp from an
- * escaped origin keeps dots literal and avoids the unescaped-glob warning
- * CodeQL raises for `host + '/**'`.
+ * Playwright URL-predicate matcher for one Hive origin. Comparing URL.origin
+ * avoids building a regular expression from a host string (CodeQL treats an
+ * unescaped host as a risky regex) and does not rely on glob translation.
  */
-export function hiveRoutePattern (host) {
-  return new RegExp('^' + String(host).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/')
+export function hiveRouteMatcher (host) {
+  const origin = String(host).replace(/\/+$/, '')
+  return url => url.origin === origin
 }
 
 export const HIVE_API_HOSTS = [

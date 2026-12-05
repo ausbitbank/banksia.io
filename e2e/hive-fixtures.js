@@ -12,7 +12,7 @@
 // `route.fallback()`, so block, market, feed, community and post reads keep
 // their normal live behaviour in other tests.
 
-import { HIVE_API_HOSTS, hiveRoutePattern } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher } from './helpers'
 
 const STM_KEY = 'STM6fixtureKeyForDeterministicE2ETests000000000000000000000'
 const OTHER_KEY = 'STM6fixtureKeyForDeterministicE2ETests111111111111111111111'
@@ -129,7 +129,7 @@ const DEFAULT_PROPOSAL = {
  */
 export async function mockProposalReads (page, proposal = DEFAULT_PROPOSAL) {
   for (const host of HIVE_API_HOSTS) {
-    await page.route(hiveRoutePattern(host), async route => {
+    await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
       try { payload = route.request().postDataJSON() || {} } catch {}
       if (!String(payload.method || '').startsWith('database_api.')) return route.fallback()
