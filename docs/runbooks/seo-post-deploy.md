@@ -19,6 +19,18 @@ chain-verified canonical metadata, and an unknown token shell is noindexed.
 
 If it fails, stop and fix the deploy before touching Search Console or the cache.
 
+### Legacy host caveat
+
+`hive.ausbit.dev/` and non-`@` paths return the origin 301. Cloudflare currently
+issues a managed challenge for literal `@account` paths before the origin sees
+them, so legacy account/post URLs are not redirected for crawlers. Add a WAF
+exception or a Redirect Rule for `hive.ausbit.dev/@*` in the `ausbit.dev` zone
+(Rulesets/WAF edit permission required), then re-test with:
+
+```bash
+curl -sSI -A 'Googlebot/2.1' https://hive.ausbit.dev/@ausbitbank | grep -iE 'HTTP/|location'
+```
+
 ## 2. Cloudflare cache purge
 
 Cached copies can outlive the deploy. In the Cloudflare dashboard for the
