@@ -98,6 +98,7 @@ export async function getPendingGrantCount (account, { force = false, now = Date
     const merged = await loadBulletinEntries({ bulletin: resolved.bulletin, readerRkts: rkts })
     if (!merged) return lastKnown(name, now)
     const entries = Array.isArray(merged.entries) ? merged.entries : []
+    const wantedTier = String(plan.tier || 'member').trim() || 'member'
 
     let count = 0
     for (const row of rows) {
@@ -108,7 +109,8 @@ export async function getPendingGrantCount (account, { force = false, now = Date
       } catch {
         continue
       }
-      const entry = entries.find(item => item.rkt === rkt)
+      const entry = entries.find(item => item.rkt === rkt &&
+        (String(item.tier || '').trim() || 'member') === wantedTier)
       const expiry = entry ? Date.parse(entry.expires) : 0
       if (!entry || !Number.isFinite(expiry) || expiry <= now + PENDING_WINDOW_MS) count++
     }

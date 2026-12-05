@@ -785,8 +785,9 @@ container, AES-256-GCM/P-256/HKDF, 0% fee. Remaining work:
 - Encrypted media (encrypted blobs or signed URLs); v1 is text-only and media
   URLs leak.
 - Multi-tier UI and pricing, trials, gifts/claim codes, annual and lifetime
-  plans. W197 delivered the per-tier key isolation; the dashboard still issues
-  one plan tier, and the relay bundle remains single-keyring.
+  plans. W197 delivered the per-tier key isolation and W198 extended the relay
+  bundle with `tierKeys`; the dashboard still issues one plan tier, so a
+  multi-product relay remains a follow-up.
 - Bulletin splitting for large subscriber lists is implemented and verified by
   tests and the dashboard shard preview.
 - Multi-device access is implemented through account metadata device

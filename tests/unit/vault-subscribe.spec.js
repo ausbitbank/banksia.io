@@ -433,4 +433,28 @@ describe('subscribe grant polling', () => {
     await SubscribePage.methods.checkBulletin.call(ctx)
     expect(ctx.granted).toBe(true)
   })
+
+  it('uses the plan tier when the reader key holds member and higher-tier entries', async () => {
+    const bulletin = {
+      v: 1,
+      blog: 'alice',
+      period: '2026-11',
+      seq: 4,
+      signer: 'alice-relay',
+      delegation: { certHash: 'sha256:abc', delegate_account: 'alice-relay', delegate: 'STM' },
+      entries: [
+        { rkt: 'b94c6bc24925c11e', tier: 'member', expires: '2020-01-01T00:00:00Z' },
+        { rkt: 'b94c6bc24925c11e', tier: 'patron', expires }
+      ]
+    }
+    const ctx = pollContext(bulletin)
+    ctx.plan.tier = 'patron'
+    await SubscribePage.methods.checkBulletin.call(ctx)
+    expect(ctx.granted).toBe(true)
+
+    const memberCtx = pollContext(bulletin)
+    memberCtx.plan.tier = 'member'
+    await SubscribePage.methods.checkBulletin.call(memberCtx)
+    expect(memberCtx.granted).toBe(false)
+  })
 })

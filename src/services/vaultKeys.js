@@ -1,6 +1,7 @@
 // Banksia Vault — creator vault at rest and reader recovery (banksia.vault@1).
 //
-// The creator vault holds the keyring and the current ring key. It is only ever
+// The creator vault holds the member keyring and current ring key, plus an
+// optional named-tier key set (`tierKeys`). It is only ever
 // written to storage as a passphrase-encrypted envelope (PBKDF2-SHA256 with
 // 310,000 iterations, AES-256-GCM, account-bound AAD). No plaintext key material
 // is persisted, and nothing is logged.

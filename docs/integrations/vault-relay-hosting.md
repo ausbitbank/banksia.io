@@ -164,7 +164,9 @@ DELETE /v1/tenants/{tenant}
 The first version can accept the bundle passphrase over TLS, import it, and
 re-encrypt at rest with the control plane's key. A later version should remove
 the shared passphrase entirely by encrypting the bundle to the relay's published
-public key.
+public key. The control plane validates the same plaintext as the relay,
+including the optional `tierKeys` map, and must not accept a product tier the
+bundle cannot serve.
 
 ## Automation phases
 
