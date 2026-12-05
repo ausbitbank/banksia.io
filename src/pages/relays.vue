@@ -66,6 +66,7 @@
             </p>
           </div>
           <div class="relays-section-actions">
+            <q-btn v-if="loggedInUser" flat no-caps color="primary" label="Operator console" to="/relays/operator" />
             <q-btn v-if="loggedInUser" flat no-caps color="primary" label="Offer a relay service" to="/settings/relay-provider" />
             <q-btn flat no-caps color="primary" icon="refresh" label="Refresh" :loading="loading" @click="load(true)" />
           </div>

@@ -64,11 +64,27 @@ const RELAY_NODE_ACCOUNT = {
         tenants: 2,
         ok: true,
         capacity: { max_tenants: 20, hp: 400, max_rc: 640000000000 },
-        relays: []
+        relays: [
+          { blog: 'alice', ok: true, certificate: true, period: '2026-12', pending: 0, last_block: 1 },
+          { blog: 'bob', ok: true, certificate: true, period: '2026-12', pending: 0, last_block: 2 }
+        ]
       }
     }
   })
 }
+
+const RELAY_PAYMENT_HISTORY = [
+  [1, {
+    op: ['transfer', {
+      from: 'alice',
+      to: 'relayco',
+      amount: '5.000 HBD',
+      memo: JSON.stringify({ product: 'relayco/managed-relay', quantity: 1 })
+    }],
+    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    trx_id: 'b'.repeat(40)
+  }]
+]
 
 async function mockHive (page, { noTag = false } = {}) {
   await page.route(/^https:\/\/api\.hive\.blog(?:\/.*)?$/, async route => {
@@ -96,6 +112,10 @@ async function mockHive (page, { noTag = false } = {}) {
       switch (body.method) {
         case 'bridge.get_ranked_posts':
           return [PROVIDER_POST]
+        case 'bridge.get_account_posts':
+          return [PROVIDER_POST]
+        case 'condenser_api.get_account_history':
+          return RELAY_PAYMENT_HISTORY
         case 'condenser_api.get_content':
           return body.params?.[1] === PROVIDER_POST.permlink ? PROVIDER_POST : null
         case 'condenser_api.get_accounts': {
@@ -274,4 +294,22 @@ test('a relay operator can queue a provider listing from the app', async ({ page
     status: 1
   })
   await expect(page.locator('.relay-settings-status')).toContainText('Listing queued')
+})
+
+test('a relay operator sees health, tenants and payments in the console', async ({ page }) => {
+  loginAs(page, 'relayco', 'keychain')
+  await mockHive(page)
+  await page.goto('/relays/operator', { waitUntil: 'domcontentloaded' })
+
+  await expect(page.getByRole('heading', { name: 'Your relay at a glance' })).toBeVisible()
+  const kpis = page.locator('.relay-ops-kpi')
+  await expect(kpis.nth(1)).toContainText('2 / 20')
+  await expect(kpis.nth(2)).toContainText('5.000 HBD')
+  const tenants = page.locator('.relay-ops-card').filter({ hasText: 'Who you serve' })
+  await expect(tenants).toContainText('@alice')
+  await expect(tenants).toContainText('@bob')
+  await expect(tenants).toContainText('Paid')
+  await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible()
+
+  await axeAtBothWidths(page, 'relay operator')
 })

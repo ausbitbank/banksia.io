@@ -88,6 +88,10 @@ grep -Fq 'location = /wrapped' "$CONF" || {
   echo "error: $CONF is missing the /wrapped location" >&2
   exit 1
 }
+grep -Fq 'location = /relays/operator' "$CONF" || {
+  echo "error: $CONF is missing the /relays/operator location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 grep -Fq 'location ~ "^/witness/(?<witness>[a-z0-9.-]+)$"' "$CONF" || {
   echo "error: $CONF is missing the public witness profile location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
