@@ -66,6 +66,27 @@ rendered, so the compose route does not pay for them on a normal visit.
   cross-client metadata broadcast check remain issue #82 follow-ups. This
   workstream is the WYSIWYG gap only.
 
+## Round-trip hardening (follow-up)
+
+A live report showed that opening a large existing post, switching to Visual and
+back repeatedly, added blank lines and `&nbsp;` even without editing. Three
+fixes close that:
+
+- **No-op switches do not serialize.** The editor tracks a dirty flag; leaving
+  Visual mode only emits Markdown/HTML after a real edit. Merely viewing a post
+  leaves `draft.body` byte-identical.
+- **Raw HTML keeps no trailing blank lines.** Marked appends the blank lines
+  after a block HTML token to its text; the raw node now trims them, so repeated
+  parse/serialize cycles are stable.
+- **Deliberate `&nbsp;` lines survive.** Standalone `&nbsp;` spacer lines are
+  represented as an atomic spacer node and serialize back as `&nbsp;` instead of
+  being folded into extra blank lines or `&nbsp;` runs.
+
+Regression coverage: `visual-markdown.spec.js` repeated round-trips raw HTML,
+blank lines and spacer lines; `actions.spec.js` toggles Visual/Write four times
+without editing, then once with a real edit, and asserts the body is unchanged
+and stable.
+
 ## Security
 
 - Markdown is still the only canonical published body; Visual mode does not
