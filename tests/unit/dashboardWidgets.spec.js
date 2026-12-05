@@ -133,6 +133,19 @@ describe('network stats', () => {
     expect(stats.hbdSavingsApr).toBe(15)
   })
 
+  it('excludes the treasury and honours the haircut state', () => {
+    const stats = networkStats(GLOBAL_PROPS, {
+      medianHiveUsd: 0.5,
+      treasuryHbd: '4000000.000 HBD',
+      haircutActive: true
+    })
+
+    expect(stats.debtRatio).toBeCloseTo((6000000 / (6000000 + 250000000)) * 100, 6)
+    expect(stats.debtHbd).toBeCloseTo(6000000, 3)
+    expect(stats.debtStatus).toBe('critical')
+    expect(stats.haircutActive).toBe(true)
+  })
+
   it('handles incomplete properties', () => {
     const stats = networkStats(null)
     expect(stats.headBlock).toBe(0)

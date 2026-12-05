@@ -138,6 +138,7 @@ import HbdPegCard from 'components/market/HbdPegCard.vue'
 import SavingsAprCard from 'components/market/SavingsAprCard.vue'
 import HbdConversionCalculator from 'components/market/HbdConversionCalculator.vue'
 import { getHivePrices } from 'src/services/prices'
+import { fetchFeedHistory } from 'src/services/chainData'
 import {
   hbdPeg,
   marketStats,
@@ -164,6 +165,7 @@ export default {
       interval: resolveChartInterval(this.$route.query.interval),
       ticker: {},
       median: null,
+      feed: null,
       prices: null,
       loading: true,
       refreshing: false,
@@ -192,6 +194,13 @@ export default {
       const quote = parseFloat(this.median?.quote)
       return Number.isFinite(base) && Number.isFinite(quote) && quote > 0 ? base / quote : null
     },
+    witnessMedianPrice () {
+      const price = this.feed?.market_median_history
+      if (!price) return this.medianPrice
+      const base = parseFloat(price.base)
+      const quote = parseFloat(price.quote)
+      return Number.isFinite(base) && Number.isFinite(quote) && quote > 0 ? base / quote : this.medianPrice
+    },
     hiveUsd () {
       const value = Number(this.prices?.hive?.usd)
       return Number.isFinite(value) && value > 0 ? value : null
@@ -205,7 +214,7 @@ export default {
         hbdUsd: this.hbdUsd,
         hiveUsd: this.hiveUsd,
         internalHivePrice: this.internalPrice,
-        medianHivePrice: this.medianPrice
+        medianHivePrice: this.witnessMedianPrice
       })
     },
     hbdApr () {
@@ -249,7 +258,8 @@ export default {
       const results = await Promise.allSettled([
         this.$hive.api.getTickerAsync(),
         this.$hive.api.getCurrentMedianHistoryPriceAsync(),
-        getHivePrices()
+        getHivePrices(),
+        fetchFeedHistory()
       ])
 
       let failed = false
@@ -259,6 +269,7 @@ export default {
       else failed = true
       if (results[2].status === 'fulfilled') this.prices = results[2].value
       else failed = true
+      if (results[3].status === 'fulfilled') this.feed = results[3].value || null
 
       if (this.$hiveStore.globalProps?.empty) {
         await this.$hiveStore.getGlobalProps()

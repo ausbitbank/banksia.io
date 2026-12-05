@@ -92,6 +92,33 @@ describe('getHivePrices', () => {
     expect(prices.hive.usd).toBeCloseTo(0.25, 10)
   })
 
+  it('reports the quote source so callers can reject the $1 HBD fallback', async () => {
+    globalThis.fetch.mockRejectedValue(new Error('network down'))
+    getCurrentMedianHistoryPriceAsync.mockResolvedValue({
+      base: '0.5 HBD',
+      quote: '1.000 HIVE'
+    })
+
+    const { getHivePricesSnapshot } = await import('../../src/services/prices')
+    const snapshot = await getHivePricesSnapshot()
+
+    expect(snapshot.source).toBe('hive-median')
+    expect(snapshot.value.hive_dollar.usd).toBe(1)
+  })
+
+  it('reports CoinGecko as the source when the external quote succeeds', async () => {
+    globalThis.fetch.mockResolvedValue(coinGeckoResponse({
+      hive: { usd: 0.42, btc: null, usd_24h_change: null },
+      hive_dollar: { usd: 0.73, btc: null, usd_24h_change: null }
+    }))
+
+    const { getHivePricesSnapshot } = await import('../../src/services/prices')
+    const snapshot = await getHivePricesSnapshot()
+
+    expect(snapshot.source).toBe('coingecko')
+    expect(snapshot.value.hive_dollar.usd).toBe(0.73)
+  })
+
   it('returns the cached value for calls within the TTL', async () => {
     const coinGeckoData = {
       hive: { usd: 0.42, btc: null, usd_24h_change: null },

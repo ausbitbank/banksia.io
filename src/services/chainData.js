@@ -10,6 +10,7 @@ import {
   apiGetFollowCount,
   apiGetFollowers,
   apiGetFollowing,
+  apiGetFeedHistory,
   apiGetGlobalProps,
   apiGetMedianHistoryPrice,
   apiGetOpenOrders,
@@ -272,6 +273,19 @@ export function fetchMedianHistoryPrice ({ force = false } = {}) {
   return loadCached('medianHistory', () => apiGetMedianHistoryPrice(), {
     ttl: CACHE_TTL.median,
     force
+  })
+}
+
+/**
+ * The full feed history includes both the witness median (`market_median_history`)
+ * and the chain's effective, haircut-corrected median (`current_median_history`).
+ * The debt ratio must use the uncorrected value to detect an active haircut.
+ */
+export function fetchFeedHistory ({ force = false, onStale = null } = {}) {
+  return loadCached('feedHistory', () => apiGetFeedHistory(), {
+    ttl: CACHE_TTL.median,
+    force,
+    onStale
   })
 }
 
@@ -736,7 +750,7 @@ export function invalidateTickerCache () {
 }
 
 export function invalidateMedianCache () {
-  return invalidateCache('medianHistory')
+  return invalidateCache('medianHistory') + invalidateCache('feedHistory')
 }
 
 export function invalidateOpenOrderCache (account = null) {

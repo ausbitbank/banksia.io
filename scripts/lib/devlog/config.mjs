@@ -71,16 +71,16 @@ export const SURFACES = [
     label: 'Posts, comments and quick look',
     patterns: ['src/pages/post.vue', 'src/components/post', 'src/components/comment', 'src/components/Comment', 'src/components/render', 'src/components/PostPeek.vue', 'src/services/postPeek.js', 'src/services/feedState.js'],
     routes: ['/{{post}}', '/created?peek=@worldmappin/travel-digest-3105'],
-    docs: ['W80', 'W27', 'W30', 'W44', 'W45'],
-    shots: ['post-reading', 'quick-look']
+    docs: ['W80', 'W27', 'W30', 'W44', 'W45', 'W129', 'W130', 'W187', 'W188'],
+    shots: ['post-reading', 'quick-look', 'reader-listen']
   },
   {
     key: 'compose',
     label: 'Composer and drafts',
     patterns: ['src/pages/compose.vue', 'src/components/Markdown', 'src/services/drafts.js', 'src/services/publish.js', 'src/services/productDraft.js'],
     routes: ['/compose'],
-    docs: ['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W59', 'W60', 'W61', 'W70', 'W113', 'W119', 'W26'],
-    shots: ['composer']
+    docs: ['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W59', 'W60', 'W61', 'W70', 'W113', 'W119', 'W26', 'W196'],
+    shots: ['composer', 'composer-visual']
   },
   {
     key: 'search',
@@ -143,8 +143,16 @@ export const SURFACES = [
     label: 'Banksia Vault',
     patterns: ['src/pages/subscribe.vue', 'src/pages/subscriptions.vue', 'src/pages/blogVault.vue', 'src/pages/relays.vue', 'src/pages/relayProvider.vue', 'src/pages/relayProviderSettings.vue', 'src/services/vault', 'src/services/relayCapacity.js'],
     routes: ['/subscribe', '/subscriptions', '/settings/blog/vault', '/relays'],
-    docs: ['W89', 'W91', 'W93', 'W94', 'W126', 'W130', 'W132', 'W133'],
+    docs: ['W89', 'W91', 'W93', 'W94', 'W126', 'W130', 'W132', 'W133', 'W197', 'W198', 'W200'],
     shots: ['vault-dashboard', 'vault-access', 'vault-paywall-card', 'vault-paywall-page', 'vault-subscriptions', 'relay-directory']
+  },
+  {
+    key: 'relay-operator',
+    label: 'Vault relay operator console',
+    patterns: ['src/pages/relayOperator.vue', 'src/services/relayOperator.js'],
+    routes: ['/relays/operator', '/relays/ausbitbank/relay-service'],
+    docs: ['W199', 'W130', 'W157'],
+    shots: ['relay-operator', 'relay-listing']
   },
   {
     key: 'domains',
@@ -182,9 +190,9 @@ export const SURFACES = [
     key: 'witnesses',
     label: 'Witnesses and governance',
     patterns: ['src/pages/witness', 'src/components/witness', 'src/services/witness', 'src/services/governance.js'],
-    routes: ['/witnesses', '/witness'],
-    docs: ['W17', 'W25', 'W34'],
-    shots: ['witnesses', 'witness-analytics']
+    routes: ['/witnesses', '/witness', '/witness/{{account}}'],
+    docs: ['W17', 'W25', 'W34', 'W182'],
+    shots: ['witnesses', 'witness-analytics', 'witness-public']
   },
   {
     key: 'proposals',
@@ -423,17 +431,44 @@ export const SHOT_RECIPES = {
     alt: 'A post page with the article, author card, post details and tip panel',
     caption: 'The post page keeps the article first and the author, tip and activity details in the sidebar.'
   },
+  'reader-listen': {
+    route: '/{{post}}',
+    waitMs: 22000,
+    viewport: { width: 1440, height: 1300 },
+    actions: [
+      { clickRole: 'button', name: 'Reading settings and listen', index: 0 },
+      { waitMs: 1500 }
+    ],
+    element: '.reader-menu',
+    alt: 'The reader menu with Listen, Follow along, text size and local voice choices',
+    caption: 'Listen uses the system voice or a downloaded local voice; Follow along highlights the spoken word.'
+  },
   composer: {
     route: '/compose',
     waitMs: 5000,
     actions: [
       { fill: 'input[placeholder="A clear, specific title"]', value: 'Three days of building on Hive' },
-      { type: 'textarea.compose-textarea', value: HOME_BODY, delay: 2 },
+      { fill: 'textarea.compose-textarea', value: HOME_BODY },
       { waitMs: 1800 }
     ],
     crop: '1280x1040+80+55',
     alt: 'The composer with live draft state, markdown tools and a publish checklist',
     caption: 'The composer autosaves locally, previews the rendered post and queues a normal posting-key comment.'
+  },
+  'composer-visual': {
+    route: '/compose',
+    waitMs: 5000,
+    viewport: { width: 1440, height: 1300 },
+    actions: [
+      { fill: 'input[placeholder="A clear, specific title"]', value: 'What changed on Banksia this week' },
+      { fill: 'textarea.compose-textarea', value: HOME_BODY },
+      { waitMs: 800 },
+      { clickRole: 'button', name: 'Visual', index: 0 },
+      { waitMs: 3500 }
+    ],
+    crop: '1280x1100+80+55',
+    alt: 'The composer in Visual mode with a rich text toolbar, a heading, a bullet list and a Markdown table shown as a table',
+    caption: 'Visual mode edits the same Markdown body through a rich text surface; Markdown stays canonical for publishing.'
   },
   search: {
     route: '/search?q={{search}}',
@@ -504,6 +539,14 @@ export const SHOT_RECIPES = {
     element: 'section.gov-analytics',
     alt: 'Witness concentration, feed freshness, version drift and missed-block analytics',
     caption: 'The analytics answer who controls the chain, which feeds are stale and where missed blocks cluster.'
+  },
+  'witness-public': {
+    route: '/witness/{{account}}',
+    waitMs: 16000,
+    viewport: { width: 1440, height: 1400 },
+    crop: '1280x1200+80+50',
+    alt: 'The public witness page with rank, approval, feed, missed blocks and signing key',
+    caption: 'The public witness page is read-only; the owner console at /witness controls alerts and signing.'
   },
   proposals: {
     route: '/proposals',
@@ -800,6 +843,25 @@ export const SHOT_RECIPES = {
     crop: '1280x1120+80+50',
     alt: 'The Vault relay directory with self-hosted and managed relay providers',
     caption: 'The relay directory separates self-hosted relays from managed hosting and explains the trade-off.'
+  },
+  'relay-operator': {
+    route: '/relays/operator?provider=ausbitbank/relay-service',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 18000,
+    viewport: { width: 1440, height: 1500 },
+    actions: [{ clickRole: 'button', name: 'Essential only', index: 0 }, { waitMs: 500 }],
+    crop: '1280x1400+80+50',
+    alt: 'The relay operator console with relay health, tenant capacity, HBD payments and a tenant table',
+    caption: "The console joins the relay's public status with the provider's Hive payment history; the portal remains the billing authority."
+  },
+  'relay-listing': {
+    route: '/relays/ausbitbank/relay-service',
+    waitMs: 14000,
+    viewport: { width: 1440, height: 1300 },
+    actions: [{ clickRole: 'button', name: 'Essential only', index: 0 }, { waitMs: 500 }],
+    crop: '1280x1100+80+50',
+    alt: 'The managed Vault relay listing with price, relay account and a connect action',
+    caption: 'Creators find the listing, pay the provider, then connect the relay account and send the encrypted bundle.'
   },
   'quick-look': {
     route: '/created?peek=@worldmappin/travel-digest-3105',

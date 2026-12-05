@@ -42,7 +42,7 @@
         <q-card-section class="dw-hbd__body">
           <div class="dw-hbd__peg">
             <div>
-              <span class="dw-hbd__label">HBD peg</span>
+              <span class="dw-hbd__label">HBD vs median</span>
               <span class="dw-hbd__peg-price">{{ summary.hbdLabel }}</span>
             </div>
             <span class="dw-hbd__peg-badge" :class="directionClass">{{ summary.premiumLabel }}</span>
@@ -57,10 +57,17 @@
               </dd>
             </div>
             <div>
-              <dt>Median HIVE</dt>
+              <dt>Witness median</dt>
               <dd>
                 {{ summary.medianLabel }}
-                <small class="dw-hbd__hint">3.5-day witness feed</small>
+                <small class="dw-hbd__hint">Uncorrected 3.5-day feed</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Redeems for</dt>
+              <dd>
+                {{ redemptionHiveLabel }} HIVE
+                <small class="dw-hbd__hint">{{ summary.condition.haircutActive ? 'Corrected median' : 'Witness median' }}</small>
               </dd>
             </div>
             <div>
@@ -74,7 +81,7 @@
               <dt>Debt ratio</dt>
               <dd>
                 {{ summary.debt.label }}
-                <small class="dw-hbd__status" :class="debtClass">{{ summary.debt.status.label }}</small>
+                <small class="dw-hbd__status" :class="debtClass">{{ summary.condition.state.label }}</small>
               </dd>
             </div>
             <div>
@@ -360,7 +367,7 @@
 
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
-import { fetchAccount, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccount, fetchFeedHistory, fetchGlobalProps } from 'src/services/chainData'
 import { formatAmount } from 'src/services/market'
 import { parseAsset } from 'src/services/network'
 import { hbdPegSummary } from 'src/services/hbdPeg'
@@ -375,7 +382,7 @@ export default {
   data () {
     return {
       ticker: null,
-      median: null,
+      feed: null,
       globalProps: null,
       fund: null,
       loading: true,
@@ -387,7 +394,7 @@ export default {
     summary () {
       return hbdPegSummary({
         ticker: this.ticker,
-        median: this.median,
+        feed: this.feed,
         globalProps: this.globalProps,
         amount: this.amount,
         treasuryHbd: parseAsset(this.fund?.hbd_balance)
@@ -411,6 +418,10 @@ export default {
         ? '—'
         : formatAmount(this.summary.projection.monthlyHbd, 2)
     },
+    redemptionHiveLabel () {
+      const rate = this.summary.condition.redemption.hivePerHbd
+      return rate === null ? '—' : formatAmount(rate, 2)
+    },
     directionClass () {
       switch (this.summary.premiumDirection) {
         case 'premium':
@@ -424,30 +435,42 @@ export default {
       }
     },
     debtClass () {
-      const key = this.summary.debt.status.key
-      if (key === 'ok') return 'is-good'
-      if (key === 'warning' || key === 'watch') return 'is-warn'
-      if (key === 'critical') return 'is-bad'
+      const key = this.summary.condition.state.key
+      if (key === 'normal') return 'is-good'
+      if (key === 'printing-halted' || key === 'printing-reduced') return 'is-warn'
+      if (key === 'haircut') return 'is-bad'
       return 'is-muted'
     },
     printHint () {
       if (this.summary.printRate === null) return 'Unavailable'
+      if (this.summary.printRate <= 0) return 'No new HBD printed'
       return this.summary.printRate >= 100 ? 'Full HBD rewards' : 'Reduced HBD rewards'
     },
     haircutWarning () {
-      const debt = this.summary.debt
-      return debt.ratio !== null && debt.ratio >= debt.softLimit
+      const key = this.summary.condition.state.key
+      return key === 'haircut' || key === 'printing-halted' || key === 'printing-reduced'
     },
     haircutLabel () {
-      const debt = this.summary.debt
-      if (debt.ratio === null) return 'Haircut distance is unavailable until median and supply data load.'
-      if (debt.ratio >= debt.hardLimit) {
-        return 'Above the ' + debt.hardLimit + '% hard limit — redemptions use the haircut formula.'
+      const condition = this.summary.condition
+      switch (condition.state.key) {
+        case 'haircut':
+          return 'Haircut active — 1 HBD redeems for ' +
+            (condition.redemption.hivePerHbd === null ? '—' : formatAmount(condition.redemption.hivePerHbd, 2)) +
+            ' HIVE, not $1.00.'
+        case 'printing-halted':
+          return 'HBD printing is halted at ' + this.summary.debt.label + '. The ' +
+            this.summary.debt.hardLimit + '% haircut cutoff is ' +
+            this.summary.debt.distanceToHard.toFixed(2) + ' pts away.'
+        case 'printing-reduced':
+          return 'HBD printing is reduced at ' + this.summary.printRateLabel + '. The ' +
+            this.summary.debt.hardLimit + '% haircut cutoff is ' +
+            this.summary.debt.distanceToHard.toFixed(2) + ' pts away.'
+        case 'normal':
+          return 'Haircut rule inactive — ' + this.summary.debt.distanceToHard.toFixed(2) +
+            ' pts below the ' + this.summary.debt.hardLimit + '% cutoff.'
+        default:
+          return 'Haircut status is unavailable until the witness median and debt data load.'
       }
-      const soft = debt.ratio >= debt.softLimit
-        ? (debt.ratio - debt.softLimit).toFixed(2) + ' pts above the ' + debt.softLimit + '% soft limit'
-        : debt.distanceToSoft.toFixed(2) + ' pts below the ' + debt.softLimit + '% soft limit'
-      return soft + ' · ' + debt.distanceToHard.toFixed(2) + ' pts below the ' + debt.hardLimit + '% hard limit.'
     }
   },
   created () {
@@ -460,17 +483,17 @@ export default {
       this.loadError = ''
       const results = await Promise.allSettled([
         this.$hive.api.getTickerAsync(),
-        this.$hive.api.getCurrentMedianHistoryPriceAsync(),
+        fetchFeedHistory(),
         fetchGlobalProps(),
         fetchAccount('hive.fund')
       ])
-      const [tickerResult, medianResult, propsResult, fundResult] = results
+      const [tickerResult, feedResult, propsResult, fundResult] = results
       let failed = false
 
       if (tickerResult.status === 'fulfilled') this.ticker = tickerResult.value || null
       else failed = true
 
-      if (medianResult.status === 'fulfilled') this.median = medianResult.value || null
+      if (feedResult.status === 'fulfilled') this.feed = feedResult.value || null
       else failed = true
 
       if (propsResult.status === 'fulfilled') this.globalProps = propsResult.value || null

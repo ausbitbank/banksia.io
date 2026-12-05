@@ -404,6 +404,10 @@ export function apiGetMedianHistoryPrice (options = {}) {
   return rpcRequest('condenser_api.get_current_median_history_price', [], options)
 }
 
+export function apiGetFeedHistory (options = {}) {
+  return rpcRequest('condenser_api.get_feed_history', [], options)
+}
+
 export function apiGetRewardFund (name = 'post', options = {}) {
   return rpcRequest('condenser_api.get_reward_fund', [name], options)
 }

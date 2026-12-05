@@ -7,6 +7,7 @@ import { check } from './lib/devlog/check.mjs'
 import { packageShots } from './lib/devlog/package.mjs'
 import { syncAssets } from './lib/devlog/assets.mjs'
 import { recordPublishedPost } from './lib/devlog/history.mjs'
+import { auditCoverage } from './lib/devlog/coverage.mjs'
 import { parseArgs, gitMaybe, formatBytes } from './lib/devlog/util.mjs'
 import { HIVE_MAX_BODY_BYTES, DESCRIPTION_MAX, WORK_DIR, IMAGE_BASE } from './lib/devlog/config.mjs'
 
@@ -20,6 +21,7 @@ Usage:
   node scripts/devlog.mjs sync     --slug <slug> [--dry-run] [--host <ssh-host>]
   node scripts/devlog.mjs draft    --slug <slug> [--type devlog|tour] [--sections blog,vault] [--max-sections 5] [--force] [--out <file>]
   node scripts/devlog.mjs check    <post.md> [--type devlog|tour] [--description "..."] [--strict]
+  node scripts/devlog.mjs coverage --slug <slug> [--context <context.json>] [--post <post.md>] [--skip <scopes>] [--strict]
   node scripts/devlog.mjs package  --slug <slug> [--amend] [--tag] [--tag-target <commit>] [--push]
   node scripts/devlog.mjs record   --slug <slug> --url <hive-post-url> [--type devlog|tour] [--account banksia-io]
   node scripts/devlog.mjs status
@@ -72,6 +74,7 @@ Examples:
   node scripts/devlog.mjs draft --slug tour-blog --type tour
   node scripts/devlog.mjs check docs/blog/2026-12-01.md
   node scripts/devlog.mjs check docs/blog/tour-blog.md --type tour --strict
+  node scripts/devlog.mjs coverage --slug 2026-12-01 --strict
   node scripts/devlog.mjs package --slug 2026-12-01 --amend
 
 Read docs/DEVLOG.md before writing. It contains the editorial checklist and the shot recipe schema.
@@ -127,6 +130,16 @@ async function main () {
   }
   if (command === 'check') {
     check({ ...args, file: args.file || args._[1] })
+    return
+  }
+  if (command === 'coverage') {
+    auditCoverage({
+      slug: args.slug || args._[1],
+      postPath: args.post,
+      contextPath: args.context,
+      strict: Boolean(args.strict),
+      skip: args.skip ? String(args.skip).split(',').map(scope => scope.trim()).filter(Boolean) : []
+    })
     return
   }
   if (command === 'package') {

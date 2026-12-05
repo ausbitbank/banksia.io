@@ -180,4 +180,90 @@ describe('hbdPegSummary', () => {
     expect(summary.projection.monthlyHbd).toBeNull()
     expect(summary.hasData).toBe(true)
   })
+
+  it('detects an active haircut even when the corrected median caps the ratio at 30%', () => {
+    // Live-chain-shaped values: the corrected chain median ($0.03336964) is the
+    // haircut cutoff, so the ratio recomputed from it is 29.99999%. The
+    // uncorrected witness median ($0.032) is what proves the haircut is active.
+    const summary = hbdPegSummary({
+      ticker: ticker('0.037'),
+      feed: {
+        market_median_history: { base: '0.032 HBD', quote: '1.000 HIVE' },
+        current_median_history: { base: '0.033369636 HBD', quote: '1.000 HIVE' }
+      },
+      globalProps: {
+        current_supply: '601898252.752 HIVE',
+        current_hbd_supply: '31848132.516 HBD',
+        hbd_interest_rate: 800,
+        hbd_print_rate: 0
+      },
+      treasuryHbd: '23240225.948 HBD',
+      externalHiveUsd: 0.02487823,
+      externalHbdUsd: 0.72898
+    })
+
+    expect(summary.debt.ratio).toBeCloseTo(30.8874, 3)
+    expect(summary.debt.chainRatio).toBeCloseTo(29.99999, 4)
+    expect(summary.condition.haircutActive).toBe(true)
+    expect(summary.condition.state.key).toBe('haircut')
+    expect(summary.condition.witnessMedian).toBeCloseTo(0.032, 6)
+    expect(summary.condition.cutoffPrice).toBeCloseTo(0.03336962, 6)
+    expect(summary.condition.debt.totalHbd).toBeCloseTo(31848132.516, 3)
+    expect(summary.condition.debt.debtHbd).toBeCloseTo(8607906.568, 3)
+    expect(summary.condition.redemption.hivePerHbd).toBeCloseTo(29.96738, 4)
+    expect(summary.condition.redemption.haircutPercent).toBeCloseTo(4.10, 1)
+    expect(summary.condition.redemption.valueUsd).toBeCloseTo(0.7456, 3)
+  })
+
+  it('reports halted printing without calling it a haircut above 20%', () => {
+    const summary = hbdPegSummary({
+      ticker: ticker('0.04'),
+      feed: {
+        market_median_history: { base: '0.040 HBD', quote: '1.000 HIVE' },
+        current_median_history: { base: '0.040 HBD', quote: '1.000 HIVE' }
+      },
+      globalProps: {
+        current_supply: '601898252.752 HIVE',
+        current_hbd_supply: '31848132.516 HBD',
+        hbd_interest_rate: 800,
+        hbd_print_rate: 0
+      },
+      treasuryHbd: '23240225.948 HBD'
+    })
+
+    expect(summary.debt.ratio).toBeGreaterThan(20)
+    expect(summary.debt.ratio).toBeLessThan(30)
+    expect(summary.condition.haircutActive).toBe(false)
+    expect(summary.condition.state.key).toBe('printing-halted')
+  })
+
+  it('never claims normal conditions when the feed is unavailable', () => {
+    const summary = hbdPegSummary({
+      ticker: ticker('0.4'),
+      median: MEDIAN,
+      globalProps: GLOBAL_PROPS
+    })
+
+    expect(summary.condition.state.key).toBe('unknown')
+    expect(summary.condition.haircutActive).toBe(false)
+  })
+
+  it('reports normal conditions below the soft limit', () => {
+    const summary = hbdPegSummary({
+      ticker: ticker('0.2'),
+      feed: {
+        market_median_history: { base: '0.160 HBD', quote: '1.000 HIVE' },
+        current_median_history: { base: '0.160 HBD', quote: '1.000 HIVE' }
+      },
+      globalProps: {
+        ...GLOBAL_PROPS,
+        current_hbd_supply: '2000000.000 HBD',
+        hbd_print_rate: 10000
+      }
+    })
+
+    expect(summary.debt.ratio).toBeLessThan(20)
+    expect(summary.condition.haircutActive).toBe(false)
+    expect(summary.condition.state.key).toBe('normal')
+  })
 })
