@@ -445,8 +445,11 @@ host or alias) and `REMOTE_DIR` in a gitignored `.env`; see
 [`deploy/nginx/banksia.io.conf`](deploy/nginx/banksia.io.conf); it owns the
 security headers, the no-trailing-slash redirect, real 404 statuses, the
 manifest content type and the SSI metadata shell for dynamic routes. The same
-vhost also lists `www.banksia.io` and the legacy `hive.ausbit.dev`, so old links
-keep working; canonical and Open Graph URLs always point at `banksia.io`.
+vhost also lists `www.banksia.io` and the legacy `hive.ausbit.dev`. www and the
+legacy hostname are compatibility-only; `www` 301s to the apex, and the legacy
+host's non-`@` paths also 301 while its literal `@` paths stay behind
+Cloudflare's managed challenge. Canonical and Open Graph URLs always point at
+`banksia.io`.
 Install the vhost, then run
 `certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev` once on the
 host so the certificate covers all three names.
@@ -475,7 +478,8 @@ The deploy script lints, builds, prerenders metadata-only crawler snapshots,
 creates a timestamped tarball backup, uploads the build to a staging directory and
 activates it with rsync. Before activation it runs
 [`scripts/check-nginx-host.sh`](scripts/check-nginx-host.sh), which aborts if the one
-shared vhost stops serving both `banksia.io` and `hive.ausbit.dev`, if the docroot
+shared vhost stops serving `banksia.io` or stops accepting the legacy
+`hive.ausbit.dev` name, if the docroot
 moves, if the `/about`, `/domains` or `/api/domains` locations are missing, if a
 second enabled vhost claims either host, or if a docroot directory named like a
 route (for example `join/`) would redirect `/join` to `/join/` and back. SPA
@@ -549,8 +553,10 @@ rebuilding a host from scratch.
    the `deploy/nginx/` conf.d and snippet files, issue the `*.banksia.io`
    wildcard certificate, and remove any legacy Worker routes. The origin vhost
    now handles account/post metadata, blog hosts, RSS, sitemap, robots and CSP.
-6. Confirm `https://banksia.io` and `https://hive.ausbit.dev` both return the app;
-   canonical, Open Graph and JSON-LD URLs should always be `banksia.io`.
+6. Confirm `https://banksia.io` returns the app. `https://www.banksia.io` must
+   301 to the apex, and `https://hive.ausbit.dev/` must either 301 or keep its
+   existing edge challenge; it is never advertised or canonical. Canonical,
+   Open Graph and JSON-LD URLs must always be `banksia.io`.
 
 The origin also trusts Cloudflare's `CF-Connecting-IP` header so access logs
 record real visitor IPs instead of edge IPs. The trusted ranges live in

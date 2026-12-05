@@ -8,8 +8,10 @@ principles that constrain it. Delivered work and its verification records live i
 
 ## Current snapshot
 
-- The 2026 revamp is deployed at <https://banksia.io>; the legacy
-  <https://hive.ausbit.dev> host serves the same build.
+- The 2026 revamp is deployed at <https://banksia.io>. The legacy
+  <https://hive.ausbit.dev> host is compatibility-only: non-`@` paths 301 to
+  the apex, literal `@` paths stay behind Cloudflare's managed challenge, and
+  every canonical/sitemap/robots entry is apex-only.
 - The latest shipped slice covers local-first moderation (W73–W78), the
   user-selectable image proxy (W79), post quick look and feed position
   restoration (W80), the Banksia rebrand and banksia.io cutover (W81), CSP

@@ -150,10 +150,10 @@ monitoring.
 - The remaining optional features (composer WYSIWYG/gallery, on-chain
   moderation lists, Vault tiers/encrypted media, shop escrow, blog side nav)
   are larger product workstreams and are not part of this pass.
-- Cloudflare's edge managed challenge intercepts literal `@` paths on
-  `hive.ausbit.dev` before the origin 301, so crawlers see a challenge for
-  legacy account/post URLs. The origin redirect is live for `/` and every
-  non-`@` path. Fixing the `@` paths needs a Cloudflare WAF/Redirect Rule
-  exception in the `ausbit.dev` zone; the available API token is read-only for
-  rulesets, so this remains an operator step.
+- The legacy `hive.ausbit.dev` host is compatibility-only. The origin 301s `/`
+  and every non-`@` path; Cloudflare keeps its managed challenge on literal
+  `@` paths, so legacy account/post URLs are neither advertised nor indexed.
+  This is intentional: all canonicals, sitemaps, robots, RSS and Open Graph
+  URLs point at `banksia.io`, and the legacy host should not accumulate SEO
+  signals. No action is required unless the host is retired.
 - No hardware-wallet, Lightning or account-creation live smokes were run.

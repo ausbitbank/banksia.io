@@ -25,7 +25,7 @@ No signing, payment, key-custody, authority or moderation behaviour changed.
 
 | Change | Files |
 | --- | --- |
-| Sitemap generated from the prerender route list at build time; 36 indexable routes; noindex/personal routes excluded. A fail-soft recent-posts sitemap (20 newest public articles) is generated separately and advertised in robots.txt. | `scripts/lib/sitemap.mjs`, `scripts/generate-sitemap.mjs`, `scripts/lib/post-sitemap.mjs`, `scripts/generate-post-sitemap.mjs`, `package.json`, `public/sitemap.xml`, `public/robots.txt` |
+| Sitemap generated from the prerender route list at build time; 35 indexable routes; noindex/personal routes excluded. A fail-soft recent-posts sitemap (20 newest public articles) is generated separately and advertised in robots.txt. | `scripts/lib/sitemap.mjs`, `scripts/generate-sitemap.mjs`, `scripts/lib/post-sitemap.mjs`, `scripts/generate-post-sitemap.mjs`, `package.json`, `public/sitemap.xml`, `public/robots.txt` |
 | `og:image:width/height/alt`, `og:locale`, `article:*` tags (set on articles, removed on navigation), `buildBreadcrumbList()` | `src/utils/pageMeta.js`, `index.html` |
 | `WebSite` + `SearchAction` + `Organization` JSON-LD on the home page | `src/pages/Index.vue` |
 | `Article` + `BreadcrumbList` on posts; `ProfilePage`/`Person` + breadcrumb on witness pages; `MonetaryGrant` + breadcrumb on proposals | `src/pages/post.vue`, `src/pages/witnessPublic.vue`, `src/pages/proposal.vue` |
