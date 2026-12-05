@@ -4,6 +4,7 @@ import {
   autoIssueStatus,
   deliveryStatusFor,
   formatWait,
+  memberAccessCounts,
   nextStepFor,
   pendingWaitSummary
 } from '../../src/services/vaultDashboard'
@@ -66,6 +67,27 @@ describe('pendingWaitSummary', () => {
     expect(summary.oldestMs).toBe(0)
     expect(summary.label).toBe('')
     expect(summary.stale).toBe(false)
+  })
+})
+
+describe('memberAccessCounts', () => {
+  it('separates locked-out members from valid grants that renew soon', () => {
+    const counts = memberAccessCounts([
+      { account: 'missing', pending: true, grantStatus: 'missing' },
+      { account: 'expired', pending: true, grantStatus: 'expired' },
+      { account: 'renewing', pending: true, grantStatus: 'valid' },
+      { account: 'fine', pending: false, grantStatus: 'valid' }
+    ])
+    expect(counts).toEqual({ waiting: 2, expiring: 1, due: 3 })
+  })
+
+  it('ignores blocked and no-longer-active members', () => {
+    const counts = memberAccessCounts([
+      { account: 'blocked', pending: true, grantStatus: 'missing', blocked: true, active: true },
+      { account: 'lapsed', pending: true, grantStatus: 'expired', active: false },
+      { account: 'active', pending: true, grantStatus: 'valid', active: true }
+    ])
+    expect(counts).toEqual({ waiting: 0, expiring: 1, due: 1 })
   })
 })
 

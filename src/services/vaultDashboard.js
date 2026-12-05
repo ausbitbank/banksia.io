@@ -67,6 +67,27 @@ export function pendingWaitSummary (rows, { now = Date.now() } = {}) {
   }
 }
 
+/**
+ * Split pending member rows into the two very different cases.
+ *
+ * `waiting` rows have no current grant (missing or expired): they really are
+ * locked out. `expiring` rows still have a valid grant that renews inside the
+ * pre-expiry window, so they are not waiting at the door even though an issue
+ * should refresh them. `due` is the union used to trigger auto-issue. Blocked
+ * and no-longer-active rows are ignored: they are not waiting at the door.
+ */
+export function memberAccessCounts (rows) {
+  const list = Array.isArray(rows) ? rows : []
+  let waiting = 0
+  let expiring = 0
+  for (const row of list) {
+    if (!row || !row.pending || row.blocked || row.active === false) continue
+    if (row.grantStatus === 'valid') expiring++
+    else waiting++
+  }
+  return { waiting, expiring, due: waiting + expiring }
+}
+
 function step (id, tone, title, detail, actionLabel = '', action = '') {
   return { id, tone, title, detail, actionLabel, action }
 }

@@ -83,8 +83,11 @@
                   {{ relayHealth.label }}
                 </span>
                 <span v-if="relayCertStatus.state === 'valid'" class="vault-chip vault-chip--positive">Certificate valid</span>
-                <span v-if="pendingCount" class="vault-chip vault-chip--warning">
-                  {{ pendingCount }} waiting
+                <span v-if="waitingCount" class="vault-chip vault-chip--warning">
+                  {{ waitingCount }} waiting
+                </span>
+                <span v-if="expiringCount" class="vault-chip">
+                  {{ expiringCount }} renewing soon
                 </span>
               </div>
             </q-card-section>
@@ -324,10 +327,10 @@
           </q-card>
         </section>
 
-        <q-banner v-if="pendingCount && nextStep.id !== 'pending'" rounded class="vault-banner vault-banner--pending">
+        <q-banner v-if="waitingCount && nextStep.id !== 'pending'" rounded class="vault-banner vault-banner--pending">
           <template #avatar><q-icon name="notifications_active" /></template>
-          <strong>{{ pendingCount }}</strong>
-          {{ pendingCount === 1 ? 'new member needs' : 'new members need' }} access.
+          <strong>{{ waitingCount }}</strong>
+          {{ waitingCount === 1 ? 'new member needs' : 'new members need' }} access.
           <span v-if="pendingWaitLabel" class="vault-banner__wait">The oldest has been waiting {{ pendingWaitLabel }}.</span>
           <q-btn
             flat
@@ -734,7 +737,8 @@
             <q-card-section>
               <dl class="vault-facts">
                 <div><dt>Active members</dt><dd>{{ summary.active }}</dd></div>
-                <div><dt>Waiting for access</dt><dd>{{ pendingCount }}</dd></div>
+                <div><dt>Waiting for access</dt><dd>{{ waitingCount }}</dd></div>
+                <div><dt>Renewing soon</dt><dd>{{ expiringCount }}</dd></div>
                 <div><dt>Last access update</dt><dd>{{ lastBulletinLabel }}</dd></div>
                 <div><dt>Handled by</dt><dd>{{ relayActive ? '@' + (relayAccount || 'relay') : 'You' }}</dd></div>
               </dl>
@@ -834,14 +838,14 @@
                 <span class="vault-muted vault-muted--small">{{ relayHealth.detail }}</span>
               </div>
               <q-banner
-                v-if="pendingCount && relayHealth && relayHealth.tone !== 'positive'"
+                v-if="waitingCount && relayHealth && relayHealth.tone !== 'positive'"
                 rounded
                 class="vault-banner vault-banner--warning"
                 role="alert"
               >
                 <template #avatar><q-icon name="warning" /></template>
-                <strong>{{ pendingCount }}</strong>
-                {{ pendingCount === 1 ? 'member is' : 'members are' }} waiting for access,
+                <strong>{{ waitingCount }}</strong>
+                {{ waitingCount === 1 ? 'member is' : 'members are' }} waiting for access,
                 and the relay is not reporting healthy ({{ relayHealth.label }}). Check the
                 relay before relying on automatic access.
               </q-banner>
@@ -2116,7 +2120,7 @@ import {
   writeAutoIssueBatch,
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
-import { autoIssueStatus, deliveryStatusFor, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
+import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
 import {
   VAULT_RELAY_DEFAULT_PORTAL,
   VAULT_RELAY_INTEGRATION_URL,
@@ -2419,8 +2423,23 @@ export default {
     nextMemberBatch () {
       return Math.min(100, this.hiddenMemberCount)
     },
+    memberAccess () {
+      return memberAccessCounts(this.rows)
+    },
+    /**
+     * Everyone who still needs an issue: locked-out members plus valid grants
+     * that renew inside the window. Auto-issue works on this union.
+     */
     pendingCount () {
-      return this.rows.filter(row => row.pending && !row.blocked).length
+      return this.memberAccess.due
+    },
+    /** Members with no current grant (missing or expired), truly locked out. */
+    waitingCount () {
+      return this.memberAccess.waiting
+    },
+    /** Members whose valid grant renews soon; they still have access today. */
+    expiringCount () {
+      return this.memberAccess.expiring
     },
     attentionPayments () {
       return [...this.invalidPayments, ...this.duplicatePayments]
@@ -2471,14 +2490,14 @@ export default {
       // A near-expiry renewal still has a current grant, so it is not a member
       // waiting at the door. Only rows with a missing or expired grant count as
       // a wait; those are the ones where the oldest payment is meaningful.
-      const waiting = this.rows.filter(row => row.pending && row.grantStatus !== 'valid')
+      const waiting = this.rows.filter(row => row.pending && row.grantStatus !== 'valid' && !row.blocked && row.active !== false)
       return pendingWaitSummary(waiting, { now: this.clockNow })
     },
     pendingWaitLabel () {
       return this.pendingWait.count ? this.pendingWait.label : ''
     },
     pendingStale () {
-      return Boolean(this.pendingCount && this.pendingWait.stale)
+      return Boolean(this.waitingCount && this.pendingWait.stale)
     },
     nextStep () {
       return nextStepFor({
@@ -2486,7 +2505,7 @@ export default {
         isOwner: this.isOwner,
         hasVault: Boolean(this.vault),
         hasPlan: Boolean(this.plan),
-        pendingCount: this.pendingCount,
+        pendingCount: this.waitingCount,
         subscriberCount: this.rows.length,
         oldestPendingMs: this.pendingWait.oldestMs,
         autoIssue: this.autoIssue,
@@ -3372,7 +3391,7 @@ export default {
       if (added) this.autoIssueTick()
     },
     async issuePending (options = {}) {
-      this.selected = this.rows.filter(row => row.pending && !row.blocked).map(row => row.readerKey)
+      this.selected = this.rows.filter(row => row.pending && row.active && !row.blocked).map(row => row.readerKey)
       return this.issueGrants(options)
     },
     runNextStep (action) {
