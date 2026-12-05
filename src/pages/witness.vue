@@ -489,44 +489,59 @@
                 <h2 id="witness-earnings-title" class="net-section__title">Earnings and runway</h2>
                 <span class="net-section__hint">Producer rewards, monthly projection and optional server cost</span>
               </div>
-              <q-btn flat dense no-caps color="primary" icon="download" label="Export CSV" @click="exportRewards" />
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="primary"
+                icon="download"
+                label="Export CSV"
+                :disable="rewardHistoryLoading"
+                @click="exportRewards"
+              />
             </div>
 
             <q-card flat bordered class="witness-edit__panel witness-earnings">
               <q-card-section>
-                <div class="witness-earnings__grid">
-                  <div>
-                    <span>Last 7 days</span>
-                    <strong>{{ formatHp(earningsSummary.hp) }}</strong>
-                    <small>{{ formatUsd(earningsSummary.usd) }} · {{ earningsSummary.count.toLocaleString('en-US') }} rewards</small>
-                  </div>
-                  <div>
-                    <span>Per day</span>
-                    <strong>{{ formatHp(earningsSummary.perDay.hp) }}</strong>
-                    <small>{{ formatUsd(earningsSummary.perDay.usd) }}</small>
-                  </div>
-                  <div>
-                    <span>30-day projection</span>
-                    <strong>{{ formatHp(earningsSummary.monthly.hp) }}</strong>
-                    <small>{{ formatUsd(earningsSummary.monthly.usd) }}</small>
-                  </div>
-                  <div>
-                    <span>Net after cost</span>
-                    <strong :class="netEarnings.profitable ? 'is-good' : 'is-warn'">{{ formatUsd(netEarnings.netUsd) }}</strong>
-                    <small v-if="netEarnings.runwayMonths !== null">{{ netEarnings.runwayMonths.toFixed(2) }} months of runway</small>
-                    <small v-else>{{ netEarnings.profitable ? 'Covered by rewards' : 'Set a monthly cost to see runway' }}</small>
-                  </div>
+                <div v-if="rewardHistoryLoading" class="witness-earnings__loading" role="status" aria-live="polite">
+                  <q-skeleton type="rect" height="64px" />
+                  <span>Reading producer rewards from account history…</span>
                 </div>
+                <template v-else>
+                  <div class="witness-earnings__grid">
+                    <div>
+                      <span>Last 7 days</span>
+                      <strong>{{ formatHp(earningsSummary.hp) }}</strong>
+                      <small>{{ formatUsd(earningsSummary.usd) }} · {{ earningsSummary.count.toLocaleString('en-US') }} rewards</small>
+                    </div>
+                    <div>
+                      <span>Per day</span>
+                      <strong>{{ formatHp(earningsSummary.perDay.hp) }}</strong>
+                      <small>{{ formatUsd(earningsSummary.perDay.usd) }}</small>
+                    </div>
+                    <div>
+                      <span>30-day projection</span>
+                      <strong>{{ formatHp(earningsSummary.monthly.hp) }}</strong>
+                      <small>{{ formatUsd(earningsSummary.monthly.usd) }}</small>
+                    </div>
+                    <div>
+                      <span>Net after cost</span>
+                      <strong :class="netEarnings.profitable ? 'is-good' : 'is-warn'">{{ formatUsd(netEarnings.netUsd) }}</strong>
+                      <small v-if="netEarnings.runwayMonths !== null">{{ netEarnings.runwayMonths.toFixed(2) }} months of runway</small>
+                      <small v-else>{{ netEarnings.profitable ? 'Covered by rewards' : 'Set a monthly cost to see runway' }}</small>
+                    </div>
+                  </div>
 
-                <div class="witness-earnings__chart" role="img" aria-label="Producer rewards per day over the loaded window">
-                  <span
-                    v-for="row in earningsSummary.daily"
-                    :key="row.date"
-                    class="witness-earnings__bar"
-                    :style="{ height: earningsBarHeight(row.hp) + '%' }"
-                    :title="row.date + ': ' + formatHp(row.hp)"
-                  ></span>
-                </div>
+                  <div class="witness-earnings__chart" role="img" aria-label="Producer rewards per day over the loaded window">
+                    <span
+                      v-for="row in earningsSummary.daily"
+                      :key="row.date"
+                      class="witness-earnings__bar"
+                      :style="{ height: earningsBarHeight(row.hp) + '%' }"
+                      :title="row.date + ': ' + formatHp(row.hp)"
+                    ></span>
+                  </div>
+                </template>
 
                 <div class="witness-earnings__cost">
                   <q-input
@@ -1941,6 +1956,18 @@
   font-size: var(--fs-2xs);
 }
 
+.witness-earnings__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: var(--space-3);
+}
+
+.witness-earnings__loading span {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
 .witness-earnings__chart {
   display: flex;
   align-items: flex-end;
@@ -2689,6 +2716,7 @@ export default {
       prices: null,
       rcStats: null,
       rewardHistory: null,
+      rewardHistoryLoading: false,
       preferences: { ...DEFAULT_WITNESS_PREFERENCES },
       monitorHistory: [],
       sinceLastVisit: { available: false },
@@ -2904,6 +2932,7 @@ export default {
       return earningsNet(this.earningsSummary, this.preferences.monthlyCostUsd)
     },
     rewardHistoryNote () {
+      if (this.rewardHistoryLoading) return 'Reading producer rewards from account history; totals update when it finishes.'
       if (!this.rewardHistory) return 'Account history is unavailable right now.'
       if (this.rewardHistory.truncated) return 'The history read hit its page limit, so the window is a sample.'
       if (this.rewardHistory.failed) return 'Part of the history read failed; the summary keeps the rows already read.'
@@ -3038,6 +3067,7 @@ export default {
       this.schedule = null
       this.account = null
       this.rewardHistory = null
+      this.rewardHistoryLoading = false
       this.rcStats = null
       this.form = formFromWitness(null)
       this.initialForm = formFromWitness(null)
@@ -3172,15 +3202,14 @@ export default {
           fetchAccount(requested),
           fetchRcStats(requested),
           fetchMedianHistoryPrice(),
-          getHivePrices(),
-          fetchAccountRewardHistory(requested, { windowDays: 7, maxPages: 10 })
+          getHivePrices()
         ])
 
         // A login switch while these reads were in flight must not put A's
         // witness (and signing key/URL) into B's editable form.
         if (token !== this.initToken || this.username !== requested) return
 
-        const [snapshotResult, witnessResult, scheduleResult, hardforkResult, accountResult, rcResult, medianResult, pricesResult, rewardsResult] = results
+        const [snapshotResult, witnessResult, scheduleResult, hardforkResult, accountResult, rcResult, medianResult, pricesResult] = results
 
         const witness = witnessResult.status === 'fulfilled' ? witnessResult.value : null
         const snapshot = snapshotResult.status === 'fulfilled' ? snapshotResult.value : null
@@ -3201,7 +3230,6 @@ export default {
         this.rcStats = rcResult.status === 'fulfilled' ? rcResult.value : null
         this.medianPrice = medianResult.status === 'fulfilled' ? medianResult.value : null
         this.prices = pricesResult.status === 'fulfilled' ? pricesResult.value : null
-        this.rewardHistory = rewardsResult.status === 'fulfilled' ? rewardsResult.value : null
         this.form = formFromWitness(witness)
         this.initialForm = cloneForm(this.form)
         this.attempted = false
@@ -3218,12 +3246,32 @@ export default {
         if (witness) {
           this.loadVoterCount()
           this.loadGovernance()
+          this.loadRewardHistory(requested)
         }
       } catch {
         if (token !== this.initToken || this.username !== requested) return
         this.$q.notify({ type: 'negative', message: 'Could not load witness data' })
       } finally {
         if (token === this.initToken) this.loading = false
+      }
+    },
+    async loadRewardHistory (requested = this.username) {
+      if (!requested) return
+      const token = this.initToken
+      this.rewardHistoryLoading = true
+      try {
+        // The 7-day producer-reward window can span ten 1,000-row history
+        // pages, which is far slower than the core status reads. Load it after
+        // the console renders instead of holding the whole page on it.
+        const history = await fetchAccountRewardHistory(requested, { windowDays: 7, maxPages: 10 })
+        if (token !== this.initToken || this.username !== requested) return
+        this.rewardHistory = history
+        this.updateMonitorSnapshot(this.sinceLastVisit.available)
+      } catch {
+        if (token !== this.initToken || this.username !== requested) return
+        this.rewardHistory = null
+      } finally {
+        if (token === this.initToken) this.rewardHistoryLoading = false
       }
     },
     updateMonitorSnapshot (recompute = true) {
