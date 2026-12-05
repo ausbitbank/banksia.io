@@ -1,5 +1,68 @@
 [
   {
+    "slug": "tour-composer-visual",
+    "title": "Write in Visual mode",
+    "url": "https://banksia.io/@banksia-io/tour-composer-visual",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "fec0c5f2"
+  },
+  {
+    "slug": "tour-relay-operator",
+    "title": "Your relay at a glance",
+    "url": "https://banksia.io/@banksia-io/tour-relay-operator",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "fec0c5f2"
+  },
+  {
+    "slug": "2026-12-05",
+    "title": "A visual composer, faster keys, and Vault tiers that hold",
+    "url": "https://banksia.io/@banksia-io/2026-12-05",
+    "type": "devlog",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "8cb292a"
+  },
+  {
+    "slug": "2026-12-05-part-two",
+    "title": "The rest of the burst: recovery, listening, markets and the witness console",
+    "url": "https://banksia.io/@banksia-io/2026-12-05-part-two",
+    "type": "devlog",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-05",
+    "commit": "1578c864"
+  },
+  {
+    "slug": "2026-12-01",
+    "title": "Your blog, your members, your shop",
+    "url": "https://banksia.io/@banksia-io/2026-12-01",
+    "type": "devlog",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-01",
+    "commit": "0fd9d727"
+  },
+  {
+    "slug": "tour-blog",
+    "title": "Your blog, on your domain",
+    "url": "https://banksia.io/@banksia-io/tour-blog",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-01",
+    "commit": "8cb292a7"
+  },
+  {
+    "slug": "tour-vault",
+    "title": "Members-only writing with Banksia Vault",
+    "url": "https://banksia.io/@banksia-io/tour-vault",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-01",
+    "commit": "8cb292a7"
+  },
+  {
     "slug": "2026-11-27-devlog",
     "title": "Rooted in Hive: meet Banksia",
     "url": "https://banksia.io/@banksia-io/rooted-in-hive-meet-banksia-20261126t235500z",

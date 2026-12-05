@@ -95,6 +95,7 @@ export const SURFACE_TAGS = {
   blog: 'blog',
   shop: 'shop',
   vault: 'vault',
+  'relay-operator': 'vault',
   domains: 'domains',
   wallet: 'wallet',
   connections: 'social',
@@ -875,6 +876,7 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, c
   lines.push('')
   lines.push('- Open with the user-visible change, not the implementation. Put the commit count in the intro, not the title.')
   lines.push('- Keep 3–5 main sections. The rest go in **Also shipped** as one-line items.')
+  lines.push(`- Run \`node scripts/devlog.mjs coverage --slug ${slug} --strict\` before writing; every \`feat\` scope must be in a section or **Also shipped**.`)
   lines.push('- Every main section gets 2–3 short paragraphs, a **Try it** route, then one short **Under the hood** line with at most two links.')
   lines.push('- A section that needs more than ~350 words, more than two screenshots, or a money/key/identity explanation is a feature tour. Split it out.')
   lines.push('- Keep the body under 65,535 bytes, but aim for 15–30 KB with images as URLs.')
@@ -882,13 +884,14 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, c
   lines.push('- Use the 120-character description from this brief.')
   lines.push('- Praise external issue reporters, PR authors, reviewers and commenters by handle.')
   lines.push('- Screenshots should show the feature, not the whole browser. Prefer a crop that removes global chrome.')
-  lines.push('- Do not commit the draft. Commit only the screenshots after proof-reading.')
+  lines.push('- Do not commit the draft. Screenshots must be synced; committing them is optional.')
   lines.push('')
   lines.push('## Next commands')
   lines.push('')
   lines.push('```sh')
   lines.push(`node scripts/devlog.mjs shots --plan ${WORK_DIR}/${slug}/shots.json`)
   lines.push(`node scripts/devlog.mjs draft --slug ${slug}`)
+  lines.push(`node scripts/devlog.mjs coverage --slug ${slug} --strict`)
   lines.push(`node scripts/devlog.mjs check ${BLOG_DIR}/${slug}.md`)
   lines.push('```')
   lines.push('')
