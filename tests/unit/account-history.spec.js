@@ -70,6 +70,25 @@ describe('collectAccountHistory', () => {
     expect(calls[0].from).toBe(500)
   })
 
+  it('asks for only the rows remaining when a short history would make start < limit - 1', async () => {
+    const first = Array.from({ length: 1000 }, (_, index) => row(500 + index))
+    const second = Array.from({ length: 500 }, (_, index) => row(index))
+    const calls = []
+    const result = await collectAccountHistory({
+      account: 'alice',
+      fetchPage: async (_account, options) => {
+        calls.push(options)
+        return options.from === -1 ? first : second
+      },
+      pages: 2,
+      limit: 1000,
+      since: 0
+    })
+    expect(calls[1]).toMatchObject({ from: 499, limit: 500 })
+    expect(result.rows).toHaveLength(1500)
+    expect(result.complete).toBe(true)
+  })
+
   it('allows deep pagination beyond the old fifty-page cap', async () => {
     let page = 0
     const result = await collectAccountHistory({
