@@ -28,6 +28,10 @@ not answer the operator's.
   - exports the matched payments as CSV;
   - links from the relay directory, relay provider settings and the settings
     index.
+- The vhost has an exact `/relays/operator` location and the route is in the
+  prerender list, so the SPA shell is served with a noindex head instead of
+  falling through the unknown-route 404. The pre-deploy host check now requires
+  that location.
 - `src/services/relayOperator.js` holds the pure parsing and summarising logic:
   payment memo matching, per-blog latest payment, paid-through/overdue/short
   states, period freshness, attention sorting and warnings.
@@ -58,6 +62,8 @@ not answer the operator's.
 - `src/router/routes.js` — `/relays/operator`.
 - `src/pages/relays.vue`, `src/pages/relayProviderSettings.vue`,
   `src/pages/settingsIndex.vue` — entry points.
+- `deploy/nginx/banksia.io.conf`, `scripts/lib/prerender-meta.mjs`,
+  `scripts/check-nginx-host.sh` — route shell, noindex prerender and host check.
 - `tests/unit/relay-operator.spec.js` — payment parsing, summary, tenant states,
   stale status, certificate/bundle/queued-grant warnings and period helpers.
 - `e2e/relays.spec.js` — operator console render, KPIs, tenant table, payment
