@@ -1,6 +1,10 @@
 <template>
   <a href="#main-content" class="skip-link">{{ t('common.skipToContent') }}</a>
-  <q-layout view="hHh lpR fFf" :lang="lang">
+  <!-- The document element already carries the interface locale (set by
+       applyDocumentLang). Do not tag this wrapper: it also contains
+       user-authored posts, and browsers would treat that content as the
+       interface language and skip translating it. -->
+  <q-layout view="hHh lpR fFf">
     <q-header reveal elevated>
       <q-toolbar class="site-toolbar">
         <q-btn ref="menuButton" class="site-toolbar__menu" flat dense round icon="menu" :aria-label="t('nav.menu')" :title="t('nav.menu')" @click="leftDrawerOpen = !leftDrawerOpen"/>
@@ -581,7 +585,7 @@ import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { useCartStore } from 'src/stores/cart'
-import { locale, t } from 'src/i18n'
+import { t } from 'src/i18n'
 
 const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
 const Queue = defineAsyncComponent(() => import('components/queue.vue'))
@@ -700,9 +704,6 @@ export default {
     }
   },
   computed: {
-    lang () {
-      return locale.value
-    },
     commandShortcutLabel () {
       return primaryShortcutLabel('K')
     },
