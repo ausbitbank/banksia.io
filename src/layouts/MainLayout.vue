@@ -895,12 +895,6 @@ export default {
       ],
       externalLinks: [
         {
-          title: 'Hive signup directory',
-          caption: 'signup.hive.io',
-          icon: 'person_add',
-          link: 'https://signup.hive.io/'
-        },
-        {
           title: 'Developer Docs',
           caption: 'developers.hive.io',
           icon: 'code',
@@ -955,18 +949,6 @@ export default {
           link: 'https://www.binance.com/en/register?ref=WOL9Y5F6'
         },
         {
-          title: 'Trade HIVE on SimpleSwap',
-          caption: 'SimpleSwap.io affiliate link',
-          icon: 'monetization_on',
-          link: 'https://simpleswap.io/?ref=95c23a08220b'
-        },
-        {
-          title: 'Trade HIVE on SwapZone',
-          caption: 'SwapZone.io affiliate link',
-          icon: 'monetization_on',
-          link: 'https://swapzone.io/?refId=HQhLzavlXg'
-        },
-        {
           title: 'Buy gift cards & pay bills with Bitrefill',
           caption: 'Bitrefill.com affiliate link',
           icon: 'monetization_on',
@@ -977,12 +959,6 @@ export default {
           caption: 'Privex.io affiliate link',
           icon: 'monetization_on',
           link: 'https://www.privex.io/?r=ausbitbank'
-        },
-        {
-          title: 'Project announcement post',
-          caption: 'ANN',
-          icon: 'help',
-          link: 'https://banksia.io/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
         }
       ]
     }
