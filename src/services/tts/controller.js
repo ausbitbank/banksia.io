@@ -626,7 +626,7 @@ export class TtsController {
     }
   }
 
-  async speak (text, { onStart = null, onProgress = null, signal = null } = {}) {
+  async speak (text, { language = '', onStart = null, onProgress = null, signal = null } = {}) {
     if (!text) return { started: false }
     if (this.state.status === 'speaking' || this.state.status === 'preparing') {
       this.stop()
@@ -681,6 +681,7 @@ export class TtsController {
       if (providerId === SYSTEM) {
         await provider.speak({
           text,
+          language,
           voice: this.state.voice,
           rate: this.state.rate,
           signal: internalSignal,
@@ -716,6 +717,7 @@ export class TtsController {
       }
       await provider.speak({
         text,
+        language,
         voice: this.state.voice,
         rate: this.state.rate,
         signal: internalSignal,
@@ -744,7 +746,7 @@ export class TtsController {
       this._player?.stop()
       this._player = null
       if (providerId !== SYSTEM && this._speechSupported()) {
-        const fallback = await this._speakWithSystem(text, { onStart, onProgress })
+        const fallback = await this._speakWithSystem(text, { language, onStart, onProgress })
         if (fallback.started) {
           this._setError(error)
           this._setState({ error: 'The selected engine failed, so the system voice read this post instead. ' + (error.message || '') })
@@ -762,7 +764,7 @@ export class TtsController {
     }
   }
 
-  async _speakWithSystem (text, { onStart = null, onProgress = null } = {}) {
+  async _speakWithSystem (text, { language = '', onStart = null, onProgress = null } = {}) {
     try {
       const module = await this._providerMeta(SYSTEM).load()
       const Provider = this._providerModuleClass(module)
@@ -773,6 +775,7 @@ export class TtsController {
       let started = false
       await provider.speak({
         text,
+        language,
         voice: '',
         rate: this.state.rate,
         onStart: () => {

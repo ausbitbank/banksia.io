@@ -5,6 +5,7 @@ import { createTtsState, TtsController } from '../../src/services/tts/controller
 const manifestId = 'pocket-18m:fast'
 
 function makeRegistry ({ localSpeak, systemSpeak } = {}) {
+  const systemCalls = []
   const localLoad = vi.fn(async () => ({
     default: class LocalProvider {
       constructor (options) {
@@ -37,6 +38,7 @@ function makeRegistry ({ localSpeak, systemSpeak } = {}) {
       async init () { return this.listVoices() }
       listVoices () { return [{ id: 'system-voice', label: 'System Voice', language: 'en' }] }
       async speak (options) {
+        systemCalls.push(options)
         if (systemSpeak) return systemSpeak(options)
         options.onStart?.()
       }
@@ -47,6 +49,7 @@ function makeRegistry ({ localSpeak, systemSpeak } = {}) {
   return {
     localLoad,
     systemLoad,
+    systemCalls,
     registry: [
       {
         id: 'system',
@@ -141,6 +144,13 @@ describe('TTS controller', () => {
     expect(result.needsDownload).toBe(true)
     expect(state.downloadPrompt).toMatchObject({ providerId: 'pocket-18m' })
     expect(registry.localLoad).not.toHaveBeenCalled()
+  })
+
+  it('passes the content language to the system provider', async () => {
+    const { controller, registry } = makeController()
+    await controller.speak('你好，世界。', { language: 'zh-hans' })
+
+    expect(registry.systemCalls[0]).toMatchObject({ language: 'zh-hans' })
   })
 
   it('moves from preparing to speaking to idle when audio starts and drains', async () => {
