@@ -13,6 +13,7 @@ export const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 export const PRODUCT_RE = /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/
 export const CONTAINER_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 export const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
+export const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 
 export function normalizeAccount (value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase()
@@ -281,6 +282,28 @@ function decodeKey (value) {
   return bytes
 }
 
+function validateTierKeys (tierKeys) {
+  if (tierKeys === undefined || tierKeys === null) return
+  if (!isPlainObject(tierKeys)) throw new Error('The bundle tierKeys must be an object.')
+  for (const [tier, set] of Object.entries(tierKeys)) {
+    if (tier === 'member' || !TIER_RE.test(tier)) {
+      throw new Error('The bundle tierKeys has an invalid tier id.')
+    }
+    if (!isPlainObject(set)) throw new Error('The bundle tier key set is invalid.')
+    if (!isPlainObject(set.keyring)) throw new Error('The bundle tier keyring is missing.')
+    for (const [kid, value] of Object.entries(set.keyring)) {
+      if (!PERIOD_RE.test(kid)) throw new Error('The bundle tier keyring has an invalid period.')
+      decodeKey(value)
+    }
+    if (!PERIOD_RE.test(String(set.kid || ''))) throw new Error('The bundle tier kid is invalid.')
+    if (!PERIOD_RE.test(String(set.ringKid || ''))) throw new Error('The bundle tier ringKid is invalid.')
+    decodeKey(set.ringKey)
+    if (set.ringId !== undefined && (typeof set.ringId !== 'string' || !set.ringId.trim())) {
+      throw new Error('The bundle tier ringId is invalid.')
+    }
+  }
+}
+
 /**
  * Decrypt and validate a relay bundle before it is accepted.
  *
@@ -351,9 +374,10 @@ export async function openRelayBundle (bundle, passphrase) {
     if (!Number.isFinite(Date.parse(String(payload.createdAt || '')))) {
       throw new Error('The bundle creation time is invalid.')
     }
+    validateTierKeys(payload.tierKeys)
     return payload
   } catch (error) {
-    if (/bundle|payload|keyring|ringKid|period|creation|KDF|IV|passphrase/i.test(String(error?.message || ''))) {
+    if (/bundle|payload|keyring|ringKid|period|creation|KDF|IV|passphrase|tier/i.test(String(error?.message || ''))) {
       throw error
     }
     throw new Error('The passphrase does not open this bundle.', { cause: error })

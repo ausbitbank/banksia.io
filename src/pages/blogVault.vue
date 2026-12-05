@@ -3184,6 +3184,7 @@ export default {
     },
     async enrichRows (rows, now) {
       const entries = this.bulletinEntries
+      const issueTier = String((this.plan && this.plan.tier) || 'member').trim() || 'member'
       return Promise.all(rows.map(async row => {
         const keys = Array.isArray(row.devices) && row.devices.length
           ? row.devices
@@ -3196,7 +3197,10 @@ export default {
           } catch {
             rkt = ''
           }
-          const entry = rkt ? entries.find(item => item.rkt === rkt) : null
+          const entry = rkt
+            ? entries.find(item => item.rkt === rkt &&
+                (String(item.tier || '').trim() || 'member') === issueTier)
+            : null
           const expires = entry ? entry.expires : ''
           const expiryMs = Date.parse(expires)
           let grantStatus = 'missing'
@@ -3803,8 +3807,10 @@ export default {
               if (!entry || typeof entry.rkt !== 'string' || !entry.rkt) return false
               if (blockedRkts.has(entry.rkt)) return false
               const expiry = Date.parse(entry.expires)
+              const entryTier = String(entry.tier || '').trim() || 'member'
               return Number.isFinite(expiry) && expiry > nowMs &&
-                !entries.some(item => item && item.rkt === entry.rkt)
+                !entries.some(item => item && item.rkt === entry.rkt &&
+                  (String(item.tier || '').trim() || 'member') === entryTier)
             })
           : []
         const entriesForIssue = carried.length ? [...entries, ...carried] : entries
@@ -4168,6 +4174,7 @@ export default {
         ringKey: this.vault.ringKey,
         period: this.vault.ringKid,
         ringId: await this.vaultRingId(),
+        tierKeys: this.vault.tierKeys,
         passphrase
       })
       return {

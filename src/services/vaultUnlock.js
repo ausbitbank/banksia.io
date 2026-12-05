@@ -366,8 +366,13 @@ export async function verifyBulletin ({
   return ok ? { ok: true, reason: '' } : { ok: false, reason: 'signature' }
 }
 
-/** The entry wrapped to this reader key, or null. */
-export async function findGrantEntry ({ bulletin, readerPublicKey } = {}) {
+/**
+ * The entry wrapped to this reader key for a tier, or null.
+ *
+ * A reader key may hold a member grant and a higher-tier grant in the same
+ * bulletin, so the tier is part of the lookup. Entries default to `member`.
+ */
+export async function findGrantEntry ({ bulletin, readerPublicKey, tier = 'member' } = {}) {
   if (!bulletin || !Array.isArray(bulletin.entries)) return null
   let rkt
   try {
@@ -375,10 +380,12 @@ export async function findGrantEntry ({ bulletin, readerPublicKey } = {}) {
   } catch {
     return null
   }
+  const wantedTier = normalizeTier(tier)
   return bulletin.entries.find(entry =>
     entry &&
     typeof entry.rkt === 'string' &&
-    entry.rkt.toLowerCase() === rkt
+    entry.rkt.toLowerCase() === rkt &&
+    normalizeTier(entry.tier) === wantedTier
   ) || null
 }
 

@@ -395,6 +395,21 @@ describe('unlockWithGrant', () => {
     expect(result.plaintext).toBe(fixture.plaintext)
   })
 
+  it('selects the grant entry by reader key and tier', async () => {
+    const fixture = await makeRoundTripFixture()
+    const parsed = parseBulletin({ banksia_vault_bulletin: fixture.bulletin })
+    const member = { ...parsed.entries[0], tier: 'member' }
+    const patron = { ...parsed.entries[0], tier: 'patron' }
+    const bulletin = { ...parsed, entries: [member, patron] }
+
+    expect(await findGrantEntry({ bulletin, readerPublicKey: fixture.reader.publicKeyB64, tier: 'member' }))
+      .toMatchObject({ tier: 'member' })
+    expect(await findGrantEntry({ bulletin, readerPublicKey: fixture.reader.publicKeyB64, tier: 'patron' }))
+      .toMatchObject({ tier: 'patron' })
+    expect(await findGrantEntry({ bulletin, readerPublicKey: fixture.reader.publicKeyB64, tier: 'supporter' }))
+      .toBeNull()
+  })
+
   it('fails for a different reader key', async () => {
     const fixture = await makeRoundTripFixture()
     const other = await generateReaderKeyPair({ extractable: true })

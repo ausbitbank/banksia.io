@@ -118,8 +118,8 @@ The audit looked at every Vault write path.
 | Device authorization | One `account_update2` per device | Posting key, no payment, bulk-readable by the creator. |
 | Bulletin (small) | One compact v1 `comment` up to 300 entries | Keeps small blogs to one comment. |
 | Bulletin (large) | One v2 manifest + one comment for each changed shard | Unchanged shards keep their revision, hash and permlink. |
-| Bulletin entry | Compact v1 object or v2 tuple | v2 uses `[rkt8, epk, iv, ct, expiresEpoch]`; default `alg`/`tier` are omitted. |
-| Manifest overhead | Keyring, shard descriptors `[index, rev, hash]` | Empty `claims`, `delegation: null` and `keyring.alg` are omitted. |
+| Bulletin entry | Compact v1 object or v2 tuple | v2 uses `[rkt8, epk, iv, ct, expiresEpoch]`, plus a sixth `tier` element for a non-`member` grant; default `alg`/`tier` are omitted. |
+| Manifest overhead | Member keyring, optional named-tier `tierKeyrings`, shard descriptors `[index, rev, hash]` | Empty `claims`, `delegation: null` and `keyring.alg` are omitted. Each named tier adds one sealed keyring. |
 | Blog vault pointer | One small `account_update2` when the pointer changes | Fine; only on issuance. |
 
 The structural cost is now bounded:

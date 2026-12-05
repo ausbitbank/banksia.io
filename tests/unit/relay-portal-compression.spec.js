@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRelayBundle } from '../../src/services/vaultRelay'
 import { base64UrlEncode, randomBytes } from '../../src/services/vaultCrypto'
+import { sealPassphraseEnvelope } from '../../src/services/vaultEnvelope'
 import { openRelayBundle, validateBundleEnvelope } from '../../deploy/relay-portal/lib.mjs'
 
 const BLOG = 'alice'
@@ -51,5 +52,58 @@ describe('managed relay portal bundle compression', () => {
     expect(validateBundleEnvelope({ ...bundle, comp: 'brotli' }, { blog: BLOG, relayAccount: RELAY }))
       .toMatch(/compression/)
     await expect(openRelayBundle({ ...bundle, comp: 'brotli' }, PASS)).rejects.toThrow(/compression/)
+  })
+
+  it('accepts tier keys and rejects a malformed tier set before the relay restarts', async () => {
+    const ringKey = base64UrlEncode(randomBytes(32))
+    const tierKeys = {
+      patron: {
+        kid: PERIOD,
+        ringKid: PERIOD,
+        ringKey: base64UrlEncode(randomBytes(32)),
+        ringId: 'patron-ring',
+        keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) }
+      }
+    }
+    const bundle = await createRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) },
+      ringKid: PERIOD,
+      ringKey,
+      period: PERIOD,
+      tierKeys,
+      passphrase: PASS,
+      iterations: 10000
+    })
+    const opened = await openRelayBundle(bundle, PASS)
+    expect(opened.tierKeys).toEqual(tierKeys)
+
+    const payload = {
+      keyring: { [PERIOD]: base64UrlEncode(randomBytes(32)) },
+      ringKid: PERIOD,
+      ringKey,
+      period: PERIOD,
+      createdAt: new Date().toISOString(),
+      tierKeys: { member: tierKeys.patron }
+    }
+    const sealed = await sealPassphraseEnvelope(
+      payload,
+      PASS,
+      `banksia.vault.relay@1|${BLOG}|${RELAY}`,
+      { iterations: 10000 }
+    )
+    const malformed = {
+      v: 1,
+      type: 'banksia.vault.relay@1',
+      blog: BLOG,
+      relay_account: RELAY,
+      alg: sealed.alg,
+      ...(sealed.comp ? { comp: sealed.comp } : {}),
+      kdf: sealed.kdf,
+      iv: sealed.iv,
+      ct: sealed.ct
+    }
+    await expect(openRelayBundle(malformed, PASS)).rejects.toThrow(/tier/i)
   })
 })

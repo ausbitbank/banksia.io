@@ -392,6 +392,7 @@ export async function syncRelayBundle ({
       ringKey: vault.ringKey,
       period,
       ringId,
+      tierKeys: vault.tierKeys,
       passphrase,
       now
     })
