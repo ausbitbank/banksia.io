@@ -200,9 +200,38 @@ describe('blog host metadata', () => {
     })
     const html = await (await metadata(blogRequest('/a-post'))).text()
 
+    expect(html).toContain('<html lang="es">')
+    expect(html).toContain('property="og:locale" content="es_ES"')
     expect(html).toContain('<link rel="alternate" hreflang="es" href="https://alice.banksia.io/a-post">')
     expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://alice.banksia.io/a-post">')
     expect(html).toContain('"inLanguage":"es"')
+  })
+
+  it('detects a post language from its Hive tag and writes it into the document', async () => {
+    stubNetwork({
+      post: {
+        ...POST,
+        json_metadata: JSON.stringify({
+          image: ['https://images.hive.blog/cover.png'],
+          tags: ['hive-123456', 'cn']
+        })
+      }
+    })
+    const html = await (await metadata(blogRequest('/a-post'))).text()
+
+    expect(html).toContain('<html lang="zh-hans">')
+    expect(html).toContain('property="og:locale" content="zh_CN"')
+    expect(html).toContain('<link rel="alternate" hreflang="zh-hans" href="https://alice.banksia.io/a-post">')
+    expect(html).toContain('"inLanguage":"zh-hans"')
+  })
+
+  it('does not inherit the shell locale for an article with unknown language', async () => {
+    stubNetwork()
+    const shell = ORIGIN_HTML.replace('</head>', '<meta property="og:locale" content="en_US"></head>')
+    const html = await (await metadata(blogRequest('/a-post'), shell)).text()
+
+    expect(html).not.toContain('property="og:locale"')
+    expect(html).not.toContain('hreflang=')
   })
 
   it('serves blog metadata when the client does not advertise HTML', async () => {

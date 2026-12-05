@@ -72,6 +72,9 @@ const RESERVED_LABELS = 'about abuse admin api app assets auth billing blog ' +
   'cart cdn checkout contact custom-domains dashboard demo dev docs domains download downloads edge feed files ftp ' +
   'git go help imap img images internal legal link links mail media metrics ' +
   'ns1 ns2 orders origin p pay payments pop portfolio privacy proxy redirect repo robots rss ' +
+  // Interface locale codes: reserve them now so a future locale subdomain or
+  // path prefix can never collide with an account blog.
+  'en es fr de pt ja ko zh ru uk tr id it nl pl vi ' +
   'security settings shop sitemap smtp staging static status subscribe subscriptions support terms test wallet www'
 
 export const RESERVED_BLOG_LABELS = Object.freeze(RESERVED_LABELS.split(' '))

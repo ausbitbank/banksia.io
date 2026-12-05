@@ -611,7 +611,7 @@ import {
   setRememberingAccounts
 } from 'src/services/savedLogins'
 import SmartLockDeviceCard from 'components/settings/SmartLockDeviceCard.vue'
-import { locale, setLocale, SUPPORTED_LOCALES, t } from 'src/i18n'
+import { locale, localeTag, setLocale, SUPPORTED_LOCALES, t } from 'src/i18n'
 
 function weightToPercent (weight) {
   const value = Number(weight)
@@ -649,7 +649,7 @@ export default {
   },
   computed: {
     lang () {
-      return locale.value
+      return localeTag()
     },
     currentLocale () {
       return locale.value

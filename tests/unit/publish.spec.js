@@ -147,6 +147,37 @@ describe('post construction', () => {
     expect(stored.original_author).toBe('bob')
   })
 
+  it('writes an explicit post language and clears it when Auto is selected', () => {
+    expect(buildPostMetadata({ ...draft, language: 'zh-Hans' }).language).toBe('zh-hans')
+    expect(buildPostMetadata({ ...draft, language: '' }).language).toBeUndefined()
+    expect(buildPostMetadata({ ...draft, language: 'not a tag' }).language).toBeUndefined()
+
+    const operation = buildPostOperation({
+      username: 'alice',
+      draft: { ...draft, language: '' },
+      permlink: 'existing',
+      parentPermlink: 'hive-174578',
+      commentOptions: false,
+      previousMetadata: { language: 'zh-hans', custom_key: 'keep me' }
+    })
+    const stored = JSON.parse(operation[1].json_metadata)
+    expect(stored.language).toBeUndefined()
+    expect(stored.custom_key).toBe('keep me')
+  })
+
+  it('keeps a comment language written by another client', () => {
+    const operation = buildPostOperation({
+      username: 'alice',
+      draft: { ...draft, language: '' },
+      parentAuthor: 'bob',
+      parentPermlink: 'reply-target',
+      previousMetadata: { language: 'fr', custom_key: 'keep me' }
+    })
+    const stored = JSON.parse(operation[1].json_metadata)
+    expect(stored.language).toBe('fr')
+    expect(stored.custom_key).toBe('keep me')
+  })
+
   it('reads legacy cross_post objects and ignores malformed flags', () => {
     expect(readCrossPostMetadata({ cross_post: { author: 'bob', permlink: 'old' } })).toEqual({ author: 'bob', permlink: 'old' })
     expect(readCrossPostMetadata({ cross_post: true, original_author: 'bob', original_permlink: 'x' })).toEqual({ author: 'bob', permlink: 'x' })

@@ -76,7 +76,7 @@
                   </template>
                 </div>
 
-                <h1 class="post-hero__title">{{ stripHtml(post.title) || ('Comment by @' + author) }}</h1>
+                <h1 class="post-hero__title" :lang="contentLanguage || null" dir="auto">{{ stripHtml(post.title) || ('Comment by @' + author) }}</h1>
 
                 <div class="post-reply-to" v-if="post.parent_author">
                   Reply to
@@ -173,7 +173,7 @@
                     Contents
                     <span class="post-toc__count">{{ headings.length }}</span>
                   </summary>
-                  <ol class="post-toc__list">
+                  <ol class="post-toc__list" dir="auto">
                     <li
                       v-for="item in headings"
                       :key="item.id"
@@ -186,7 +186,7 @@
                 </details>
               </nav>
 
-              <div class="post-body-section" :style="readerBodyStyle">
+              <div class="post-body-section" :style="readerBodyStyle" :lang="contentLanguage || null" :dir="contentDirection">
                 <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="onBodyRendered" />
                 <VaultLockedSection
                   v-if="vaultMetadata"
@@ -1597,6 +1597,7 @@ import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
 import { postPayoutValue } from 'src/services/posts'
 import { apexCanonicalUrl } from 'src/services/blogPostPolicy'
 import { vaultPublicBody, vaultSummary } from 'src/services/blogPosts'
+import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import moderation from 'src/mixins/moderation'
 
@@ -1863,6 +1864,12 @@ export default {
       if (this.vaultMetadata) return this.publicBody
       return (this.post && this.post.body) || ''
     },
+    contentLanguage () {
+      return resolveContentLanguage(this.post)
+    },
+    contentDirection () {
+      return this.contentLanguage ? languageDirection(this.contentLanguage) : 'auto'
+    },
     vaultState () {
       if (!this.vaultMetadata || !this.post) return { status: 'locked', message: '' }
       const state = this.vaultStoreRef
@@ -2110,7 +2117,9 @@ export default {
       const description = metaDescription || body || ('Read @' + author + "'s post on the Hive blockchain — blocks, accounts, posts and tools at banksia.io.")
       const image = Array.isArray(metadata.image) ? metadata.image[0] : metadata.image
       const pageUrl = canonical || (BASE_URL + '/@' + author + '/' + permlink)
-      const language = typeof metadata.language === 'string' ? metadata.language : 'en'
+      // Posts keep their author's language; never fall back to the interface
+      // language. Unknown stays unknown so the head does not claim English.
+      const language = post ? resolveContentLanguage(post) : ''
       const section = Array.isArray(metadata.tags)
         ? metadata.tags.find(tag => typeof tag === 'string' && tag.trim() && !/^hive-\d+$/i.test(tag))
         : ''
@@ -2125,7 +2134,7 @@ export default {
             '@type': 'Article',
             headline: title || pageTitle,
             description,
-            inLanguage: language,
+            inLanguage: language || undefined,
             ...(typeof image === 'string' && image ? { image: [image] } : {}),
             datePublished: post.created || undefined,
             dateModified: post.last_update || post.created || undefined,
@@ -2152,7 +2161,7 @@ export default {
         imageAlt: title || pageTitle,
         url: pageUrl,
         type: 'article',
-        language,
+        language: language || null,
         publishedTime: post && post.created ? post.created : undefined,
         modifiedTime: post ? (post.last_update || post.created || undefined) : undefined,
         authorUrl: BASE_URL + '/@' + author,
