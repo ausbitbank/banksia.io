@@ -163,34 +163,62 @@
             }"
           >
             <div v-if="mode !== 'preview'" class="compose-write">
-              <div v-if="isHtmlMode" class="compose-source-mode">
+              <div v-if="isHtmlMode && mode !== 'visual'" class="compose-source-mode">
                 <q-icon name="code" size="16px" aria-hidden="true" />
                 <span>HTML source. The Markdown toolbar is hidden; the preview renders the result.</span>
               </div>
-              <markdown-toolbar v-if="!isHtmlMode" @action="applyAction" @upload="openImageUpload()">
+              <div v-if="isHtmlMode && mode === 'visual'" class="compose-source-mode">
+                <q-icon name="code" size="16px" aria-hidden="true" />
+                <span>HTML source, edited visually. Switch back to Write to edit the raw source.</span>
+              </div>
+              <markdown-toolbar v-if="!isHtmlMode || mode === 'visual'" @action="applyAction" @upload="openImageUpload()">
                 <template #end>
-                  <dictation-button
-                    :disabled="isHtmlMode"
-                    @before-start="prepareDictationInsert"
-                  />
-                  <grammar-check
-                    :text="draft ? draft.body : ''"
-                    :disabled="isHtmlMode"
-                    @apply="applyGrammarFix"
-                    @select="selectGrammarRange"
-                    @lints="grammarLints = $event"
-                  />
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    size="sm"
-                    icon="toc"
-                    aria-label="Heading outline"
-                    :title="headings.length ? 'Jump to a heading' : 'No headings yet'"
-                    :disable="!headings.length"
-                    @click="openOutline"
-                  />
+                  <template v-if="mode !== 'visual'">
+                    <dictation-button
+                      :disabled="isHtmlMode"
+                      @before-start="prepareDictationInsert"
+                    />
+                    <grammar-check
+                      :text="draft ? draft.body : ''"
+                      :disabled="isHtmlMode"
+                      @apply="applyGrammarFix"
+                      @select="selectGrammarRange"
+                      @lints="grammarLints = $event"
+                    />
+                    <q-btn
+                      flat
+                      dense
+                      round
+                      size="sm"
+                      icon="toc"
+                      aria-label="Heading outline"
+                      :title="headings.length ? 'Jump to a heading' : 'No headings yet'"
+                      :disable="!headings.length"
+                      @click="openOutline"
+                    />
+                  </template>
+                  <template v-else>
+                    <q-btn
+                      flat
+                      dense
+                      round
+                      size="sm"
+                      icon="undo"
+                      aria-label="Undo"
+                      title="Undo"
+                      @click="visualEditorAction('undo')"
+                    />
+                    <q-btn
+                      flat
+                      dense
+                      round
+                      size="sm"
+                      icon="redo"
+                      aria-label="Redo"
+                      title="Redo"
+                      @click="visualEditorAction('redo')"
+                    />
+                  </template>
                   <q-btn
                     flat
                     dense
@@ -214,7 +242,17 @@
                   <span class="compose-toolbar__count" :title="guidance.words + ' words'">{{ guidance.words }} words</span>
                 </template>
               </markdown-toolbar>
-              <div class="compose-editor-wrap" @dragover.prevent="onEditorDragOver" @dragleave="onEditorDragLeave" @drop="onEditorDrop">
+              <visual-editor
+                v-if="mode === 'visual'"
+                ref="visualEditor"
+                :model-value="draft.body"
+                :content-type="isHtmlMode ? 'html' : 'markdown'"
+                :draft-key="draft.id"
+                @update:model-value="onVisualEditorUpdate"
+                @upload="openImageUpload('body', $event)"
+                @error="onVisualEditorError"
+              />
+              <div v-else class="compose-editor-wrap" @dragover.prevent="onEditorDragOver" @dragleave="onEditorDragLeave" @drop="onEditorDrop">
                 <div
                   v-if="!isHtmlMode && (grammarSegments.length || dictationGhost)"
                   ref="grammarLayer"
@@ -260,7 +298,7 @@
               </div>
             </div>
 
-            <div v-if="mode !== 'write'" class="compose-preview">
+            <div v-if="mode === 'split' || mode === 'preview'" class="compose-preview">
               <div v-if="!autoUpdatePreview" class="compose-preview__notice">
                 <span>{{ previewIsStale ? 'Preview is out of date.' : 'Preview updates when you refresh.' }}</span>
                 <q-btn flat dense no-caps icon="refresh" label="Refresh preview" @click="refreshPreview" />
@@ -4013,6 +4051,7 @@ export default {
   components: {
     render: defineAsyncComponent(() => import('components/render.vue')),
     MarkdownToolbar: defineAsyncComponent(() => import('components/MarkdownToolbar.vue')),
+    VisualEditor: defineAsyncComponent(() => import('components/VisualEditor.vue')),
     DictationButton: defineAsyncComponent(() => import('components/dictation/DictationButton.vue')),
     DictationPanel: defineAsyncComponent(() => import('components/dictation/DictationPanel.vue')),
     GrammarCheck: defineAsyncComponent(() => import('components/grammar/GrammarCheck.vue')),
@@ -4165,6 +4204,7 @@ export default {
       ],
       modeOptions: [
         { label: 'Write', value: 'write', icon: 'edit' },
+        { label: 'Visual', value: 'visual', icon: 'edit_note' },
         { label: 'Split', value: 'split', icon: 'vertical_split' },
         { label: 'Preview', value: 'preview', icon: 'visibility' }
       ],
@@ -4882,9 +4922,10 @@ export default {
       if (this.communityStats[tag] || this.$hiveStore.communityInfo[tag]) return
       this.$hiveStore.getCommunityInfo(tag)
     },
-    mode (value) {
+    mode (value, previous) {
+      if (previous === 'visual' && this.$refs.visualEditor) this.$refs.visualEditor.flush()
       this.closeGrammarFix()
-      if (value !== 'write' && this.autoUpdatePreview) this.refreshPreview()
+      if (value !== 'write' && value !== 'visual' && this.autoUpdatePreview) this.refreshPreview()
     },
     autoUpdatePreview (value) {
       LocalStorage.set('composeAutoPreview', value === true)
@@ -4908,8 +4949,17 @@ export default {
     topDownPreview (value) {
       LocalStorage.set('composeTopDownPreview', value === true)
     },
-    sourceMode (value) {
+    sourceMode (value, previous) {
       this.closeGrammarFix()
+      if (this.mode === 'visual' && this.draft && this.$refs.visualEditor && value !== previous) {
+        const converted = previous === 'html'
+          ? this.$refs.visualEditor.getMarkdown()
+          : this.$refs.visualEditor.getHtml()
+        if (typeof converted === 'string') {
+          this.draft.body = converted
+          this.$refs.visualEditor.setSource(converted, value)
+        }
+      }
       LocalStorage.set('composeSourceMode', value === 'html' ? 'html' : 'markdown')
     },
     centerImages (value) {
@@ -5565,6 +5615,10 @@ export default {
     },
     insertEmoji (char) {
       if (!this.draft || !char) return
+      if (this.mode === 'visual' && this.visualEditorAction('insertText', char)) {
+        this.emojiOpen = false
+        return
+      }
       const body = this.draft.body
       const selection = this.savedSelection || { start: body.length, end: body.length }
       const start = Math.max(0, Math.min(selection.start, body.length))
@@ -5766,6 +5820,7 @@ export default {
     },
     insertTextAtSelection (text) {
       if (!this.draft || !text) return
+      if (this.mode === 'visual' && this.visualEditorAction('insertMarkdown', text)) return
       const element = this.$refs.body
       const start = element ? element.selectionStart : this.draft.body.length
       const end = element ? element.selectionEnd : this.draft.body.length
@@ -6556,6 +6611,7 @@ export default {
     },
     insertUploadedImages (images) {
       if (!images.length || !this.draft) return
+      if (this.mode === 'visual' && this.visualEditorAction('insertImages', images)) return
       const block = images
         .map(image => {
           const markdown = markdownImage({ alt: image.alt, url: image.url })
@@ -7140,8 +7196,35 @@ export default {
         if (document.activeElement === element) element.setSelectionRange(next.start, next.end)
       })
     },
+    onVisualEditorUpdate (value) {
+      if (!this.draft || typeof value !== 'string') return
+      this.draft.body = value
+    },
+    onVisualEditorError (error) {
+      console.error('Visual editor error', error)
+      this.$q.notify({
+        type: 'negative',
+        message: 'The visual editor had a problem',
+        caption: 'Your text is still in the draft. Switch to Write or HTML and keep editing.'
+      })
+    },
+    visualEditorAction (method, ...args) {
+      const editor = this.$refs.visualEditor
+      if (editor && editor.ready !== false && typeof editor[method] === 'function') {
+        editor[method](...args)
+        return true
+      }
+      return false
+    },
     applyAction (action) {
       if (!this.draft) return
+      if (this.mode === 'visual') {
+        if (!this.visualEditorAction('applyAction', action)) {
+          this.mode = 'write'
+          this.$q.notify({ type: 'warning', message: 'The visual editor is still loading. Try again in Write mode.' })
+        }
+        return
+      }
       if (this.mode === 'preview') this.mode = 'write'
       const textarea = this.$refs.body
       const start = textarea ? textarea.selectionStart : this.draft.body.length

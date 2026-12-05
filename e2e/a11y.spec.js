@@ -167,6 +167,25 @@ test('axe clean: HiveAuth login dialog', async ({ page }) => {
   }
 })
 
+test('axe clean: compose visual editor', async ({ page }) => {
+  test.setTimeout(180000)
+  await loginAs(page)
+  await page.goto('/compose')
+  await waitForApp(page)
+  await page.getByRole('button', { name: 'Visual', exact: true }).click()
+  const visual = page.getByLabel('Post body visual editor')
+  await expect(visual).toBeVisible()
+
+  for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.waitForTimeout(300)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow, viewport.width + 'px overflow').toBe(0)
+    const violations = await runAxe(page)
+    expect(violations, viewport.width + 'px axe').toEqual([])
+  }
+})
+
 test('axe clean: compose unsaved-changes and rename dialogs', async ({ page }) => {
   test.setTimeout(180000)
   await loginAs(page)

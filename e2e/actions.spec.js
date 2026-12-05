@@ -517,6 +517,137 @@ test.describe('action flows', () => {
     await expect(page.getByLabel('Post body in Markdown')).toHaveCount(0)
   })
 
+  test('compose visual mode round-trips Markdown and raw HTML', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    const body = '# Visual title\n\nHello **world**\n\n<center><img src="https://images.hive.blog/visual-e2e.png" alt="visual"></center>'
+    await seedDrafts(page, [{
+      id: 'e2e-visual-editor',
+      owner: 'ausbitbank',
+      title: 'Visual editor',
+      body,
+      tags: ['testing'],
+      community: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }])
+    await page.goto('/compose')
+    await waitForApp(page)
+    await expect(page.getByLabel('Post title')).toHaveValue('Visual editor')
+
+    await page.getByRole('button', { name: 'Visual', exact: true }).click()
+    const visual = page.getByLabel('Post body visual editor')
+    await expect(visual).toBeVisible()
+    await expect(visual).toContainText('Hello')
+    await expect(visual).toContainText('world')
+    await expect(page.locator('.banksia-visual-raw').first()).toContainText('center')
+
+    await visual.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' visual tail')
+    await page.getByRole('button', { name: 'Write', exact: true }).click()
+
+    const editor = page.getByLabel('Post body in Markdown')
+    await expect(editor).toHaveValue(/visual tail/)
+    await expect(editor).toHaveValue(/\*\*world\*\*/)
+    await expect(editor).toHaveValue(/<center>/)
+    await expect(editor).toHaveValue(/visual-e2e\.png/)
+  })
+
+  test('compose visual mode edits HTML source without losing raw markup', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    const body = '<h1>HTML title</h1><p>Hello <strong>world</strong></p><center><img src="https://images.hive.blog/html-e2e.png" alt="html"></center>'
+    await page.addInitScript(() => localStorage.setItem('composeSourceMode', 'html'))
+    await seedDrafts(page, [{
+      id: 'e2e-visual-html',
+      owner: 'ausbitbank',
+      title: 'HTML visual editor',
+      body,
+      tags: ['testing'],
+      community: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }])
+    await page.goto('/compose')
+    await waitForApp(page)
+    await expect(page.getByLabel('Post body in HTML')).toHaveValue(/<center>/)
+
+    await page.getByRole('button', { name: 'Visual', exact: true }).click()
+    const visual = page.getByLabel('Post body visual editor')
+    await expect(visual).toBeVisible()
+    await expect(visual).toContainText('Hello')
+    await expect(page.locator('.banksia-visual-raw').first()).toContainText('center')
+
+    await visual.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' html tail')
+    await page.getByRole('button', { name: 'Write', exact: true }).click()
+
+    const source = page.getByLabel('Post body in HTML')
+    await expect(source).toHaveValue(/html tail/)
+    await expect(source).toHaveValue(/<h1>/)
+    await expect(source).toHaveValue(/<strong>/)
+    await expect(source).toHaveValue(/<center>/)
+  })
+
+  test('compose visual mode converts the source when switching Markdown to HTML', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    const body = '# Source switch\n\nHello **world**'
+    await seedDrafts(page, [{
+      id: 'e2e-visual-source-switch',
+      owner: 'ausbitbank',
+      title: 'Source switch',
+      body,
+      tags: ['testing'],
+      community: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }])
+    await page.goto('/compose')
+    await waitForApp(page)
+    await page.getByRole('button', { name: 'Visual', exact: true }).click()
+    await expect(page.getByLabel('Post body visual editor')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Editor settings' }).dispatchEvent('click')
+    await page.getByRole('button', { name: 'HTML source' }).click()
+    await page.getByRole('button', { name: 'Close editor settings' }).click()
+    await expect(page.getByLabel('Post body visual editor')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Write', exact: true }).click()
+    const source = page.getByLabel('Post body in HTML')
+    await expect(source).toHaveValue(/<h1>/)
+    await expect(source).toHaveValue(/<strong>/)
+  })
+
+  test('compose visual mode inserts a table and a task list', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    await page.goto('/compose')
+    await waitForApp(page)
+    await page.getByRole('button', { name: 'Visual', exact: true }).click()
+    const visual = page.getByLabel('Post body visual editor')
+    await expect(visual).toBeVisible()
+
+    await page.getByRole('button', { name: 'Insert table' }).click()
+    await page.getByLabel('Table columns').fill('2')
+    await page.getByLabel('Table rows').fill('2')
+    await page.locator('.md-toolbar__dialog').getByRole('button', { name: 'Insert table' }).click()
+    await expect(visual.locator('table')).toBeVisible()
+
+    await visual.click()
+    await page.keyboard.press('Control+End')
+    await page.getByRole('button', { name: 'Task list' }).click()
+    await page.waitForTimeout(150)
+    await page.keyboard.type('todo')
+    await page.getByRole('button', { name: 'Write', exact: true }).click()
+
+    const editor = page.getByLabel('Post body in Markdown')
+    await expect(editor).toHaveValue(/\|/)
+    await expect(editor).toHaveValue(/- \[ \] todo/)
+  })
+
   test('compose saves and inserts a snippet', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
