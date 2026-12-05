@@ -865,10 +865,14 @@ paywall/self-signed path.
 The encrypted period bundle and the managed portal contract are specified in
 [`vault-relay.md`](vault-relay.md). Both the website and the relay validate the
 bundle plaintext (`period`/`ringKid` as `YYYY-MM`, 32-byte content/ring keys,
-optional non-empty `ringId`) before sealing or importing it. The relay repository
-recommends a 90-day certificate; the dashboard issues 365 days by default
-because the certificate is revocable in one click and renewal is automatic.
-Either window verifies.
+optional non-empty `ringId`, and an optional `tierKeys` map whose named tiers
+match the creator vault's `tierKeys`) before sealing or importing it. A relay
+seals the member keyring as `keyring` and every named tier as `tierKeyrings`,
+using the same tier AAD as §9.3, then issues grants for its configured product
+tier. A missing tier key set fails closed. The relay repository recommends a
+90-day certificate; the dashboard issues 365 days by default because the
+certificate is revocable in one click and renewal is automatic. Either window
+verifies.
 
 ### 7.7 Membership product post — HOM + Banksia extension
 

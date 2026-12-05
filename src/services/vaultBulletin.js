@@ -973,9 +973,10 @@ export function readerRegistryOperation ({ account, registry } = {}) {
  * True when a subscriber needs a new wrapped entry: no entry for their reader
  * key, or the existing entry expires within a day.
  */
-export async function pendingGrants ({ bulletin, subscriber, now = Date.now() } = {}) {
+export async function pendingGrants ({ bulletin, subscriber, tier = 'member', now = Date.now() } = {}) {
   const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const entries = isPlainObject(bulletin) && Array.isArray(bulletin.entries) ? bulletin.entries : []
+  const wantedTier = String(tier || 'member').trim() || 'member'
   let rkt = isPlainObject(subscriber) && typeof subscriber.rkt === 'string' ? subscriber.rkt : ''
   if (!rkt && isPlainObject(subscriber) && typeof subscriber.readerKey === 'string' && subscriber.readerKey) {
     try {
@@ -985,7 +986,8 @@ export async function pendingGrants ({ bulletin, subscriber, now = Date.now() } 
     }
   }
   if (!rkt) return true
-  const entry = entries.find(item => isPlainObject(item) && item.rkt === rkt)
+  const entry = entries.find(item => isPlainObject(item) && item.rkt === rkt &&
+    (String(item.tier || '').trim() || 'member') === wantedTier)
   if (!entry) return true
   const expires = timestampMs(entry.expires)
   return !expires || expires <= nowMs + PENDING_WINDOW_MS

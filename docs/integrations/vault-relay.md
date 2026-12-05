@@ -74,6 +74,11 @@ under the creator's container, and adds:
 }
 ```
 
+A relay that issues for a named tier also writes `tierKeyrings`, identical to a
+creator-authored bulletin, and tags its entries with the product tier. Readers
+use the unchanged tier rule: `entry.tier === metadata.tier`, and the matching
+sealed keyring must open with the unwrapped ring key.
+
 Readers must fetch the current certificate, verify the creator posting
 signature, blog, scope, relay account/key and time window, require `certHash` to
 match, then verify the bulletin with exactly `delegate`. The relay cannot update
@@ -102,15 +107,32 @@ opts in:
 - show certificate state, expiry, relay account/key and latest delegated
   bulletin;
 - export the encrypted `banksia.vault.relay@1` bundle with
-  `{ keyring, ringKid, ringKey, period, createdAt }`, PBKDF2-SHA256 310k +
-  AES-256-GCM, AAD `banksia.vault.relay@1|<blog>|<relay_account>`. The envelope
-  and sealed keyring may carry `comp: "gzip"` when gzip makes them smaller; the
-  relay applies the same bounded decompression rule as the website;
+  `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys? }`,
+  PBKDF2-SHA256 310k + AES-256-GCM, AAD
+  `banksia.vault.relay@1|<blog>|<relay_account>`. The envelope and sealed
+  keyring may carry `comp: "gzip"` when gzip makes them smaller; the relay
+  applies the same bounded decompression rule as the website. `tierKeys` is
+  the creator vault's raw named-tier map (`{ kid, keyring, ringKid, ringKey,
+  ringId? }` per tier); `member` stays in the top-level fields;
 - revoke by rewriting `blog.vault` without `relay`.
 
 The app never includes the passphrase in the bundle or stores it. A managed
 portal keeps it with the tenant secret so the relay can restart; that hand-off is
 the trust boundary described in the hosting notes.
+
+`tierKeys` is additive and only present when the creator vault has named tiers.
+A relay that supports it seals the member keyring as the bulletin `keyring` and
+each named tier as `tierKeyrings[tier]` with AAD
+`banksia.vault.keyring.v1|<blog>|<period>|<tier>`, then wraps the configured
+product tier's readers with that tier's ring key. If the product tier is absent
+from the bundle, the relay fails closed instead of wrapping the member key.
+Because a bundle carries every exported tier, treat a relay as trusted for those
+tiers' content; export only the tiers the relay is meant to serve. An older
+relay ignores `tierKeys`, so named-tier delegated issuance requires a relay that
+understands the field. A relay still publishes entries for only its configured
+product tier. Do not enable one relay on a multi-product blog until that relay
+can watch every product: its newer bulletin would omit the other tiers'
+entries.
 
 ## Creator automation
 
@@ -144,13 +166,14 @@ monthly reminder to follow.
 
 ## Compatibility with the relay repository
 
-The app, this protocol companion and relay **v0.2.x**
+The app, this protocol companion and relay **main after v0.2.1**
 (<https://github.com/ausbitbank/banksia-vault-relay>) are checked against each
 other on these points.
 
 | Contract | App | Relay |
 | --- | --- | --- |
-| Bundle plaintext | `{ keyring, ringKid, ringKey, period, createdAt, ringId? }`; all periods `YYYY-MM`, keys 32-byte base64url | `src/bundle.ts#validateBundlePlaintext` requires the same |
+| Bundle plaintext | `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys? }`; all periods `YYYY-MM`, keys 32-byte base64url; `tierKeys[tier] = { kid, keyring, ringKid, ringKey, ringId? }` | `src/bundle.ts#validateBundlePlaintext` requires the same; `member` is rejected inside `tierKeys` |
+| Named-tier relay | Passes `vault.tierKeys`; bulletin `tierKeyrings[tier]` with AAD `banksia.vault.keyring.v1\|blog\|period\|tier` | Seals every bundle tier, wraps the product tier with its ring key, and fails closed when missing. Relay v0.2.x before this addition ignores `tierKeys`, so it stays member-only. |
 | Bundle envelope | `banksia.vault.relay@1`, PBKDF2-SHA256 310k, AES-GCM, AAD `banksia.vault.relay@1\|blog\|relay`; optional `comp: "gzip"` | Same `PassphraseEnvelope`; bounded 1 MiB decompression |
 | Portal claim | `POST /api/claim { blog }`; `200 { ok, token }`, `404` no payment, `409` Vault/capacity | `deploy/relay-portal/server.mjs` |
 | Portal upload | `POST /api/upload { token, bundle, passphrase }`; one use; `409` when used | Same server; worker stores the encrypted bundle and passphrase in a 0600 tenant secret, then reloads the relay |
