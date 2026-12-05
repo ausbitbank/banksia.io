@@ -515,8 +515,23 @@ principles that constrain it. Delivered work and its verification records live i
   voice sounded worse. Supertonic cache entries and preferences are purged on
   boot. See
   [`docs/workstreams/W192-pocket-multilingual.md`](workstreams/W192-pocket-multilingual.md).
-- The next free workstream number is **W195**. **W90** remains the separate
-  self-hosted relay implementation; its client-side companion is documented in
+- W195 is a decision brief for the remaining optional feature workstreams
+  (composer, moderation, Vault tiers/media, shop escrow, blog navigation and
+  i18n routing); it changes no runtime behaviour. See
+  [`docs/workstreams/W195-optional-features-exploration.md`](workstreams/W195-optional-features-exploration.md).
+- W196 adds the composer's Visual mode: a lazy Tiptap editor with Markdown as
+  the canonical body, tables, task lists, code languages, undo/redo and
+  byte-preserving raw HTML/embed round-trips. It adds no new authority and the
+  compose route remains inside its performance budget. See
+  [`docs/workstreams/W196-composer-visual-editor.md`](workstreams/W196-composer-visual-editor.md).
+- W197 makes a named Vault tier a real key boundary. Per-tier creator key sets,
+  tier-bound sealed keyrings, per-reader tier entries and a fail-closed reader
+  replace the previous shared-ring-key behaviour; pre-tier bulletins remain
+  readable through a narrow legacy fallback. No tier UI or pricing shipped. See
+  [`docs/workstreams/W197-vault-tier-isolation.md`](workstreams/W197-vault-tier-isolation.md).
+  The next free implementation workstream number is **W198**. **W90** remains
+  the separate self-hosted relay implementation; its client-side companion is
+  documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships
   under W89.
 
@@ -580,9 +595,9 @@ Record: [`docs/workstreams/W72-hiveauth-resume.md`](workstreams/W72-hiveauth-res
 
 The main composer workflow is shipped: drafts and history, autosave control,
 leave guard, rename, media upload and embeds, snippets, templates, reminders,
-community picker, checklist and publishing review. Remaining items:
+community picker, checklist and publishing review. W196 delivered the Visual
+WYSIWYG mode with Markdown/Visual/HTML parity. Remaining items:
 
-- The optional visual WYSIWYG editor with Markdown/Visual/HTML parity.
 - Gallery/grid media insertion and richer media types (3Speak upload, GIF
   picker).
 - Post analytics.
@@ -759,7 +774,9 @@ container, AES-256-GCM/P-256/HKDF, 0% fee. Remaining work:
   [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md).
 - Encrypted media (encrypted blobs or signed URLs); v1 is text-only and media
   URLs leak.
-- Multi-tier, trials, gifts/claim codes, annual and lifetime plans.
+- Multi-tier UI and pricing, trials, gifts/claim codes, annual and lifetime
+  plans. W197 delivered the per-tier key isolation; the dashboard still issues
+  one plan tier, and the relay bundle remains single-keyring.
 - Bulletin splitting for large subscriber lists is implemented and verified by
   tests and the dashboard shard preview.
 - Multi-device access is implemented through account metadata device

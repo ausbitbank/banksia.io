@@ -40,7 +40,8 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free workstream number is **W192**. **W90** remains the separate
+The next free implementation workstream number is **W198**; **W195** is the
+optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -255,3 +256,8 @@ service.
 | [W190-supertonic-acceleration](W190-supertonic-acceleration.md) | Remove Supertonic Fast and add WebGPU/thread-aware acceleration (superseded by W192) |
 | [W191-download-hardening](W191-download-hardening.md) | Phased download status, small-file buffering and per-file stall timeouts |
 | [W192-pocket-multilingual](W192-pocket-multilingual.md) | Replace Supertonic and WebGPU with six-language Pocket TTS 100M; keep English on 18M |
+| [W193-ux-seo-perf-reliability-sweep](W193-ux-seo-perf-reliability-sweep.md) | Sitemap, richer metadata, noindex miss shells, LCP/service-worker work, honest failure states and a11y fixes |
+| [W194-technical-hardening-and-polish](W194-technical-hardening-and-polish.md) | Deterministic E2E fixtures, compose weight, chain-verified entity metadata, legacy-host 301, content-language hreflang and SEO checks |
+| [W195-optional-features-exploration](W195-optional-features-exploration.md) | Decision brief for composer, moderation, Vault, shop escrow, blog nav and i18n routing |
+| [W196-composer-visual-editor](W196-composer-visual-editor.md) | Lazy full WYSIWYG mode with Markdown/Visual/HTML parity, tables, task lists and raw-HTML preservation |
+| [W197-vault-tier-isolation](W197-vault-tier-isolation.md) | Per-tier creator keys, tier-bound bulletin keyrings and fail-closed reader selection |
