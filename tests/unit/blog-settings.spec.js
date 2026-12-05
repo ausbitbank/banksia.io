@@ -53,10 +53,11 @@ describe('blog settings defaults', () => {
         title: 'Shop',
         description: '',
         source: 'account',
+        tags: [],
         tag: '',
         featured: [],
         layout: 'grid',
-        showSoldOut: true,
+        showSoldOut: false,
         sort: 'newest'
       }
     })
@@ -382,6 +383,7 @@ describe('normalizeBlogSettings', () => {
         title: 'Shop',
         description: 'Buy directly from Hive.',
         source: 'tag',
+        tags: ['#Linux', 'hosting', ' Hosting '],
         tag: 'Hosting',
         featured: ['alice/managed-hosting', 'Alice/managed-hosting', 'bob/art'],
         layout: 'list',
@@ -401,12 +403,70 @@ describe('normalizeBlogSettings', () => {
       title: 'Shop',
       description: 'Buy directly from Hive.',
       source: 'tag',
+      tags: ['hosting', 'linux'],
       tag: 'hosting',
       featured: ['alice/managed-hosting', 'bob/art'],
       layout: 'list',
       showSoldOut: false,
       sort: 'price-asc'
     })
+  })
+
+  it('reads a legacy single tag as a one-item tags array and writes it back', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      shop: { source: 'tag', tag: '#Hosting' }
+    })
+    expect(result.ok).toBe(true)
+    expect(result.settings.shop.tags).toEqual(['hosting'])
+    expect(result.settings.shop.tag).toBe('hosting')
+  })
+
+  it('caps shop tags and warns about the new tags field', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      shop: {
+        tags: Array.from({ length: 8 }, (_, index) => 'tag-' + index),
+        futureTags: true
+      }
+    })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join(' ')).toContain('shop.tags supports at most 6 tags')
+    expect(result.warnings.join(' ')).toContain('shop.futureTags is not a recognised field')
+    expect(result.settings.shop.tags).toHaveLength(6)
+  })
+
+  it('defaults showSoldOut off but honours an explicit true', () => {
+    const off = normalizeBlogSettings({ version: 1, claimed: true, title: 'x', shop: { enabled: true } })
+    expect(off.settings.shop.showSoldOut).toBe(false)
+    const on = normalizeBlogSettings({ version: 1, claimed: true, title: 'x', shop: { showSoldOut: true } })
+    expect(on.settings.shop.showSoldOut).toBe(true)
+  })
+
+  it('warns when the tag source has no tags', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      shop: { source: 'tag', tags: [] }
+    })
+    expect(result.ok).toBe(true)
+    expect(result.warnings.join(' ')).toContain('shop.tags is empty')
+  })
+
+  it('accepts the authors shop source', () => {
+    const result = normalizeBlogSettings({
+      version: 1,
+      claimed: true,
+      title: 'x',
+      shop: { source: 'authors' }
+    })
+    expect(result.ok).toBe(true)
+    expect(result.settings.shop.source).toBe('authors')
   })
 
   it('rejects invalid shop enums, tags and product references', () => {

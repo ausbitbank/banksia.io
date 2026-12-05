@@ -103,9 +103,9 @@
                   <span aria-hidden="true">·</span>
                   <span>{{ line.product.priceLabel }} each</span>
                 </p>
-                <p v-if="line.product && line.product.subscription" class="cart-line__meta">
-                  Renews every {{ line.product.recurrenceHours }} hours. Subscriptions
-                  are limited to one per line; the renewal count is chosen at checkout.
+                <p v-if="line.product && line.product.subscription && renewalLabel(line)" class="cart-line__meta">
+                  Renews {{ renewalLabel(line) }}. Subscriptions are limited to one
+                  per line; the renewal count is chosen at checkout.
                 </p>
                 <p v-if="line.error" class="cart-line__error" role="alert">{{ line.error }}</p>
                 <p v-if="line.product && isMembership(line.product)" class="cart-line__hint">
@@ -177,6 +177,11 @@
             <p v-if="!totals.length" class="cart-muted">No prices available.</p>
             <p v-if="totals.length > 1" class="cart-muted">
               Totals are shown per currency and are not converted.
+            </p>
+            <p v-if="excludedCount" class="cart-muted cart-excluded" role="status">
+              {{ excludedCount }} {{ excludedCount === 1 ? 'line is' : 'lines are' }}
+              not included in the totals: the product is unavailable, out of stock,
+              inactive or a Banksia Vault membership.
             </p>
           </div>
 
@@ -506,7 +511,13 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
 import { blogBaseUrl } from 'src/services/blogHost'
-import { parseProductMetadata, productTotalLabel } from 'src/services/blogShop'
+import {
+  isPurchasable,
+  isSupportedProduct,
+  parseProductMetadata,
+  productTotalLabel
+} from 'src/services/blogShop'
+import { recurrenceLabel } from 'src/services/shopFormat'
 import { checkoutUrl, parseCheckoutItems, totalsByTicker } from 'src/services/shopCart'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
 import { MAX_CART_QUANTITY, useCartStore } from 'src/stores/cart'
@@ -555,7 +566,18 @@ export default {
       return groups
     },
     totals () {
-      return totalsByTicker(this.lines.filter(line => line.product))
+      return totalsByTicker(this.payableLines)
+    },
+    payableLines () {
+      return this.lines.filter(line =>
+        line.product &&
+        isPurchasable(line.product) &&
+        isSupportedProduct(line.product) &&
+        !isMembershipProduct(line.product)
+      )
+    },
+    excludedCount () {
+      return this.lines.length - this.payableLines.length
     },
     productErrorsVisible () {
       return this.lines.some(line => line.error)
@@ -578,14 +600,18 @@ export default {
   methods: {
     /**
      * A product page on a blog host carries the local cart in `?items=` because
-     * localStorage is origin-scoped. Merge it without duplicating lines or
-     * increasing a quantity the buyer already chose.
+     * localStorage is origin-scoped. Merge it with `Math.max` so a handoff never
+     * lowers a quantity the buyer already chose and replaying the same link is
+     * idempotent. Then drop the query so a refresh or back navigation cannot
+     * re-import the same handoff.
      */
     mergeRouteItems () {
+      const hasQuery = Object.prototype.hasOwnProperty.call(this.$route.query, 'items')
       const items = parseCheckoutItems(this.$route.query.items)
-      for (const item of items) {
-        const key = item.author + '/' + item.permlink
-        if (!this.cart.has(key)) this.cart.add(item)
+      if (items.length) this.cart.merge(items)
+      if (hasQuery) {
+        const navigation = this.$router.replace({ path: '/cart' })
+        if (navigation && typeof navigation.catch === 'function') navigation.catch(() => {})
       }
     },
     async load () {
@@ -646,6 +672,9 @@ export default {
     },
     lineTotal (line) {
       return line.product ? productTotalLabel(line.product, line.quantity) : ''
+    },
+    renewalLabel (line) {
+      return line.product ? recurrenceLabel(line.product.recurrenceHours) : ''
     },
     productPath (line) {
       if (!line.product) return ''

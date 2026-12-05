@@ -545,7 +545,16 @@ principles that constrain it. Delivered work and its verification records live i
   the first unlock pays the old cost once and later unlocks use native crypto.
   See
   [`docs/workstreams/W201-smartlock-webcrypto.md`](workstreams/W201-smartlock-webcrypto.md).
-  The next free implementation workstream number is **W202**. **W90** remains
+- W202 completes the Hive Open Market shop loop: recurring transfers now derive
+  executions from their recurrence and enforce Hive's 2-payment/730-day limits;
+  `fill_recurrent_transfer` and failed renewals are modelled as payments;
+  checkout shows the exact entitlement memo and clears queued handoffs; cart
+  totals only include payable lines; catalogue search/tag/co-author filters use
+  the market API and URL state; sold-out products are hidden by default; and
+  `/seller`, receipts, CSV export, calendar reminders and opt-in purchase-bound
+  reviews ship without a server-side order database. See
+  [`docs/workstreams/W202-shop-completion.md`](workstreams/W202-shop-completion.md).
+  The next free implementation workstream number is **W203**. **W90** remains
   the separate self-hosted relay implementation; its client-side companion is
   documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

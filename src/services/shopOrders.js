@@ -1,21 +1,35 @@
 // Read-only order and subscription helpers for the Hive Open Market.
 //
-// A purchase is a `transfer` or `recurrent_transfer` whose memo is JSON:
+// A purchase is a `transfer` (one-time) or `fill_recurrent_transfer` (a single
+// renewal of a subscription) whose memo is JSON:
 //
 //   {"product":"author/permlink","quantity":N}
 //
-// The memo may also carry an optional `custom` key; it is ignored. Everything
-// here is pure and works on rows returned by `condenser_api.get_account_history`
-// and `condenser_api.find_recurrent_transfers`. Amounts are chain strings and
-// are never recomputed from URL or client state.
+// A positive-amount `recurrent_transfer` is the *plan* that creates a
+// subscription, not a payment; a `failed_recurrent_transfer` is a renewal that
+// failed. The memo may also carry an optional `custom` key; it is ignored.
+// Everything here is pure and works on rows returned by
+// `condenser_api.get_account_history` and `condenser_api.find_recurrent_transfers`.
+// Amounts are chain strings and are never recomputed from URL or client state.
 
 import { isValidHiveAccountName } from './blogHost.js'
+import { formatRecurrence } from './shopFormat.js'
+
+export { formatRecurrence }
 
 const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/i
 const AMOUNT_RE = /^(\d+(?:\.\d+)?)\s+(HIVE|HBD)$/i
-const TRANSFER_OPS = new Set(['transfer', 'recurrent_transfer'])
+const TRANSFER_OPS = new Set([
+  'transfer',
+  'recurrent_transfer',
+  'fill_recurrent_transfer',
+  'failed_recurrent_transfer'
+])
 const ZERO_AMOUNT = '0.000'
 const ZERO_TXID_RE = /^0+$/
+// A memo is external input: it may describe a quantity that never passed
+// through Banksia's 99-per-line cart. Cap it defensively instead of trusting it.
+export const MAX_MEMO_QUANTITY = 1000000
 
 /**
  * Detect the Banksia Vault extension in a HOM memo without importing the Vault
@@ -88,8 +102,9 @@ export function parseAmount (value) {
  * Parse a Hive Open Market purchase memo.
  *
  * Rejects invalid JSON, non-object roots, unsafe account/permlink pairs and
- * quantities that are not positive whole numbers. Unknown keys (including
- * `custom`) are ignored.
+ * quantities that are not positive whole numbers. Quantities above the local
+ * cart cap are accepted (another client may have sold more in one memo) up to
+ * a defensive ceiling. Unknown keys (including `custom`) are ignored.
  *
  * @returns {{ product: { author: string, permlink: string }, quantity: number } | null}
  */
@@ -105,8 +120,16 @@ export function parsePurchaseMemo (memo) {
   const product = parseProductRef(parsed.product)
   if (!product) return null
   const quantity = parsed.quantity
-  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity < 1 || quantity > 99) return null
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) ||
+    quantity < 1 || quantity > MAX_MEMO_QUANTITY) return null
   return { product, quantity: Math.floor(quantity) }
+}
+
+/** Coerce a chain field to a non-negative integer, or null when unusable. */
+function nonNegativeInteger (value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return null
+  return Math.max(0, Math.trunc(number))
 }
 
 function timestampMs (value) {
@@ -139,18 +162,6 @@ export function formatOrderDate (value, { locale = 'en' } = {}) {
   }
 }
 
-/** Human recurrence label, e.g. `730 hours (30.4 days)` or `7 days`. */
-export function formatRecurrence (hours) {
-  const value = Number(hours)
-  if (!Number.isFinite(value) || value <= 0) return ''
-  const days = value / 24
-  if (Math.abs(days - Math.round(days)) < 1e-9) {
-    const whole = Math.round(days)
-    return whole + (whole === 1 ? ' day' : ' days')
-  }
-  return value + ' hours (' + days.toFixed(1) + ' days)'
-}
-
 function rowIndex (row) {
   const index = Number(Array.isArray(row) ? row[0] : NaN)
   return Number.isInteger(index) ? index : null
@@ -159,9 +170,11 @@ function rowIndex (row) {
 /**
  * Turn one `get_account_history` row into an order, or return null.
  *
- * Outgoing product payments are purchases; incoming product payments are
- * sales. The memo must parse as a Hive Open Market purchase memo and the amount
- * must be a positive HIVE/HBD amount.
+ * `transfer` and `fill_recurrent_transfer` are payments (purchases when
+ * outgoing, sales when incoming). A positive-amount `recurrent_transfer` is a
+ * plan creation, and `failed_recurrent_transfer` is a failed renewal. Virtual
+ * operations carry an all-zero `trx_id`, so they get a stable id derived from
+ * the block and `op_in_trx` instead, and never a receipt txid.
  */
 export function orderFromHistoryRow (row, account) {
   if (!Array.isArray(row) || row.length < 2) return null
@@ -180,15 +193,12 @@ export function orderFromHistoryRow (row, account) {
   const to = normalizeAccount(body.to)
   if (!from || !to) return null
 
-  let kind
   let direction
   let counterparty
   if (from === accountName) {
-    kind = 'purchase'
     direction = 'out'
     counterparty = to
   } else if (to === accountName) {
-    kind = 'sale'
     direction = 'in'
     counterparty = from
   } else {
@@ -202,19 +212,35 @@ export function orderFromHistoryRow (row, account) {
   const parsedMemo = parsePurchaseMemo(body.memo)
   if (!parsedMemo) return null
   // The recipient is the seller: a memo naming a different author must not
-  // create a purchase/sale row in this account's history.
+  // create an order row in this account's history.
   if (parsedMemo.product.author !== to) return null
 
-  const recurring = opName === 'recurrent_transfer'
+  const recurring = opName !== 'transfer'
   const recurrence = Number(body.recurrence)
   const recurrenceHours = recurring && Number.isFinite(recurrence) && recurrence > 0
     ? recurrence
     : 0
+
   const trxId = record.trx_id ? String(record.trx_id) : ''
-  const txid = trxId && !ZERO_TXID_RE.test(trxId) ? trxId : ''
-  const id = trxId
-    ? trxId + ':' + index
-    : String(record.block || '') + ':' + index
+  const zeroTrx = trxId !== '' && ZERO_TXID_RE.test(trxId)
+  const virtual = opName === 'fill_recurrent_transfer' ||
+    opName === 'failed_recurrent_transfer' ||
+    Number(record.virtual_op) === 1 ||
+    zeroTrx
+  const txid = trxId && !zeroTrx ? trxId : ''
+
+  const block = Number(record.block)
+  const hasBlock = Number.isFinite(block) && block > 0
+  const opInTrx = nonNegativeInteger(record.op_in_trx) || 0
+  const virtualId = hasBlock ? String(block) + ':' + opInTrx : ''
+  const id = virtual
+    ? (virtualId || String(record.block || '') + ':' + index)
+    : (txid ? txid + ':' + index : String(record.block || '') + ':' + index)
+
+  let kind
+  if (opName === 'recurrent_transfer') kind = 'plan'
+  else if (opName === 'failed_recurrent_transfer') kind = 'failed'
+  else kind = direction === 'out' ? 'purchase' : 'sale'
 
   return {
     id,
@@ -231,19 +257,26 @@ export function orderFromHistoryRow (row, account) {
     txid,
     recurring,
     recurrenceHours,
+    remainingExecutions: nonNegativeInteger(body.remaining_executions),
+    block: hasBlock ? block : null,
+    opInTrx,
+    virtual,
+    virtualId,
     vault: isVaultMemo(body.memo)
   }
 }
 
 /**
- * Split products from an account's history into purchases and sales.
- * Rows are deduplicated by `trx_id:index` and returned newest first.
+ * Split products from an account's history into purchases, sales and failed
+ * renewals. Rows are deduplicated by their stable id and returned newest first.
+ * Plan-creation rows are intentionally excluded: a plan is not a payment.
  *
- * @returns {{ purchases: object[], sales: object[] }}
+ * @returns {{ purchases: object[], sales: object[], failures: object[] }}
  */
 export function collectOrders (rows, account) {
   const purchases = []
   const sales = []
+  const failures = []
   const seen = new Set()
   for (const row of Array.isArray(rows) ? rows : []) {
     const order = orderFromHistoryRow(row, account)
@@ -251,11 +284,15 @@ export function collectOrders (rows, account) {
     if (seen.has(order.id)) continue
     seen.add(order.id)
     if (order.kind === 'purchase') purchases.push(order)
-    else sales.push(order)
+    else if (order.kind === 'sale') sales.push(order)
+    else if (order.kind === 'failed') failures.push(order)
+    // `plan` rows are deliberately ignored here; the subscriptions helpers
+    // surface active plans from `find_recurrent_transfers` instead.
   }
   return {
     purchases: purchases.sort(newestFirst),
-    sales: sales.sort(newestFirst)
+    sales: sales.sort(newestFirst),
+    failures: failures.sort(newestFirst)
   }
 }
 
@@ -271,6 +308,51 @@ export function findProductPurchase (rows, account, product) {
   if (!target) return null
   const { purchases } = collectOrders(rows, account)
   return purchases.find(order => productKey(order) === target) || null
+}
+
+/** Resolve the HIVE/HBD ticker a product is priced in, or ''. */
+function productTicker (product) {
+  const ticker = String(product && product.ticker || '').trim().toUpperCase()
+  if (ticker) return ticker
+  const currency = String(product && product.currency || '').trim().toUpperCase()
+  const parts = currency.split(':')
+  return (parts.length > 1 ? parts[parts.length - 1] : currency).trim()
+}
+
+/**
+ * Whether an order paid at least the product's price for its quantity.
+ *
+ * Used to verify a "You bought this" badge. Returns false when the order or
+ * product amount cannot be parsed, when the currencies differ, or when the
+ * payment is short. Overpayment is accepted because a buyer may tip.
+ */
+export function orderAmountCoversProduct (order, product) {
+  if (!order || !product) return false
+  const amount = parseAmount(order.amount)
+  if (!amount) return false
+  const price = Number(product.price)
+  if (!Number.isFinite(price) || price <= 0) return false
+  const ticker = productTicker(product)
+  if (!ticker || amount.currency !== ticker) return false
+  const quantity = Number(order.quantity)
+  if (!Number.isFinite(quantity) || quantity < 1) return false
+  const expected = price * quantity
+  if (!Number.isFinite(expected)) return false
+  return Number(amount.value) + 1e-9 >= expected
+}
+
+/**
+ * Most recent purchase that actually covers the product's current price and
+ * currency. Prefer this for badges and review eligibility: a later underpaid
+ * transfer must not hide an earlier valid purchase.
+ */
+export function findCoveredProductPurchase (rows, account, product) {
+  const target = productKey(product)
+  if (!target) return null
+  const { purchases } = collectOrders(rows, account)
+  return purchases.find(order =>
+    productKey(order) === target && orderAmountCoversProduct(order, product)
+  ) || null
 }
 
 /**

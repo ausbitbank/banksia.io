@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free implementation workstream number is **W202**; **W195** is the
+The next free implementation workstream number is **W203**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -265,3 +265,4 @@ service.
 | [W199-relay-operator-console](W199-relay-operator-console.md) | Read-only relay health, tenant, bundle and payment console for operators |
 | [W200-vault-waiting-vs-renewal](W200-vault-waiting-vs-renewal.md) | Separate locked-out members from valid grants renewing soon on the Vault dashboard |
 | [W201-smartlock-webcrypto](W201-smartlock-webcrypto.md) | WebCrypto PBKDF2/AES-GCM SmartLock envelope with legacy SJCL upgrade |
+| [W202-shop-completion](W202-shop-completion.md) | Recurring-transfer correctness, catalogue discovery, seller tools, receipts and purchase-bound reviews |

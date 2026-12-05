@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://banksia.io/schemas/hom-purchase-memo.schema.json",
+  "title": "Hive Open Market purchase memo",
+  "description": "JSON memo attached to a Hive transfer or recurrent_transfer used to buy a HOM product.",
+  "type": "object",
+  "required": ["product", "quantity"],
+  "additionalProperties": true,
+  "properties": {
+    "product": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.-]{2,15}/[a-z0-9][a-z0-9._-]{0,255}$"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Positive whole number. HOM does not define Banksia's 99-item cart cap as a protocol ceiling."
+    },
+    "custom": {
+      "type": "object",
+      "description": "Optional HOM extension point. Banksia ignores unknown custom keys when reading orders."
+    }
+  }
+}

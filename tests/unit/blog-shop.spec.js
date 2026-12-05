@@ -77,6 +77,13 @@ describe('Hive Open Market products', () => {
       .toBe('{"product":"alice/managed-hosting","quantity":2}')
   })
 
+  it('normalises product tags for catalogue filters', () => {
+    const product = parseProductMetadata(productPost({
+      tags: [' Hosting ', 'LINUX', '#Hosting']
+    }))
+    expect(product.tags).toEqual(['hosting', 'linux'])
+  })
+
   it('keeps the body and image gallery in the product contract', () => {
     const product = parseProductMetadata(productPost({
       image: ['https://images.hive.blog/hosting.png', 'https://images.hive.blog/rack.png', 'http://insecure.example/x.png']

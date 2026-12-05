@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://banksia.io/schemas/banksia-shop-shipping.schema.json",
+  "title": "Banksia optional fulfilment metadata",
+  "description": "Optional, namespaced product metadata under json_metadata.banksia.shop. Other HOM clients ignore it. It never contains an address or private buyer data.",
+  "type": "object",
+  "required": ["fulfilment"],
+  "additionalProperties": false,
+  "properties": {
+    "fulfilment": { "type": "string", "enum": ["digital", "physical"] },
+    "shipping": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "regions": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+        },
+        "flat": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{3} (HBD|HIVE)$"
+          }
+        },
+        "free_over": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d{3} (HBD|HIVE)$"
+        }
+      }
+    }
+  }
+}

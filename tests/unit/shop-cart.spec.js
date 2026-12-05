@@ -3,11 +3,15 @@ import { createPinia, setActivePinia } from 'pinia'
 import { parseProductMetadata } from '../../src/services/blogShop'
 import { parseEntitlementMemo } from '../../src/services/entitlements.js'
 import {
+  MAX_SUBSCRIPTION_EXECUTIONS,
   buildCheckoutOperations,
   buildPaymentOperation,
   checkoutUrl,
+  clampExecutions,
+  maxSubscriptionExecutions,
   parseCheckoutItems,
   serializeCheckoutItems,
+  subscriptionExecutionOptions,
   totalsByTicker,
   validateCheckout
 } from '../../src/services/shopCart'
@@ -148,11 +152,48 @@ describe('payment operations', () => {
     ])
   })
 
-  it('defaults and clamps subscription executions to 1..12', () => {
+  it('defaults and clamps subscription executions to the valid schedule', () => {
     const hosting = product({ subscription: 1, subscription_recurrence: 730 })
+    expect(MAX_SUBSCRIPTION_EXECUTIONS).toBe(12)
     expect(buildPaymentOperation(hosting, 1, 'buyer')[1].executions).toBe(12)
-    expect(buildPaymentOperation(hosting, 1, 'buyer', { executions: 0 })[1].executions).toBe(1)
+    expect(buildPaymentOperation(hosting, 1, 'buyer', { executions: 0 })[1].executions).toBe(2)
+    expect(buildPaymentOperation(hosting, 1, 'buyer', { executions: 1 })[1].executions).toBe(2)
     expect(buildPaymentOperation(hosting, 1, 'buyer', { executions: 99 })[1].executions).toBe(12)
+  })
+
+  it('derives the maximum execution count from the recurrence', () => {
+    // A daily plan cannot be queued for a year: 730 days / 24 hours = 730,
+    // capped at Hive's 12-execution limit.
+    expect(maxSubscriptionExecutions(24)).toBe(12)
+    expect(subscriptionExecutionOptions(24)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    // A yearly plan can only renew twice inside the 730-day lifetime.
+    expect(maxSubscriptionExecutions(8760)).toBe(2)
+    expect(subscriptionExecutionOptions(8760)).toEqual([2])
+    expect(clampExecutions(12, 8760)).toBe(2)
+    expect(clampExecutions(0, 730)).toBe(2)
+    expect(clampExecutions(undefined, 730)).toBe(12)
+    // Invalid recurrences have no valid schedule.
+    expect(maxSubscriptionExecutions(0)).toBe(0)
+    expect(maxSubscriptionExecutions(12)).toBe(0)
+    expect(maxSubscriptionExecutions(9000)).toBe(0)
+    expect(maxSubscriptionExecutions(24.5)).toBe(0)
+    expect(subscriptionExecutionOptions(12)).toEqual([])
+    expect(clampExecutions(5, 12)).toBe(0)
+  })
+
+  it('refuses subscriptions whose recurrence has no valid schedule', () => {
+    const hosting = product({ subscription: 1, subscription_recurrence: 730 })
+    expect(buildPaymentOperation({ ...hosting, recurrenceHours: 12 }, 1, 'buyer')).toBeNull()
+    expect(buildPaymentOperation({ ...hosting, recurrenceHours: 9000 }, 1, 'buyer')).toBeNull()
+  })
+
+  it('refuses a self-purchase for one-time and recurring products', () => {
+    const hosting = product()
+    const recurring = product({ subscription: 1, subscription_recurrence: 730 })
+    expect(buildPaymentOperation(hosting, 1, 'alice')).toBeNull()
+    expect(buildPaymentOperation(hosting, 1, 'Alice')).toBeNull()
+    expect(buildPaymentOperation(recurring, 1, 'alice')).toBeNull()
+    expect(buildPaymentOperation(recurring, 1, 'buyer')).not.toBeNull()
   })
 
   it('returns null without a product', () => {
@@ -235,6 +276,94 @@ describe('checkout validation', () => {
     expect(lines.map(line => line.operation[0])).toEqual(['transfer', 'transfer'])
     expect(lines.map(line => line.totalLabel)).toEqual(['50.000 HBD', '14.000 HIVE'])
     expect(lines[1].item.quantity).toBe(4)
+  })
+
+  it('exposes the real operation and schedule fields for a subscription line', () => {
+    const weekly = product({ subscription: 1, subscription_recurrence: 168 }, { permlink: 'weekly' })
+    const result = validateCheckout([weekly], [
+      { author: 'alice', permlink: 'weekly', quantity: 5 }
+    ], 'buyer')
+    expect(result.ok).toBe(true)
+    expect(result.lines[0]).toMatchObject({
+      key: 'alice/weekly',
+      quantity: 1,
+      executions: 12,
+      subscription: true,
+      recurrenceHours: 168,
+      totalLabel: '25.000 HBD',
+      memo: '{"product":"alice/weekly","quantity":1}'
+    })
+    expect(result.lines[0].operation).toEqual([
+      'recurrent_transfer',
+      {
+        to: 'alice',
+        from: 'buyer',
+        amount: '25.000 HBD',
+        memo: '{"product":"alice/weekly","quantity":1}',
+        recurrence: 168,
+        executions: 12,
+        extensions: []
+      }
+    ])
+  })
+
+  it('honours a chosen execution count from executionsByKey', () => {
+    const weekly = product({ subscription: 1, subscription_recurrence: 168 }, { permlink: 'weekly' })
+    const result = validateCheckout([weekly], [
+      { author: 'alice', permlink: 'weekly', quantity: 1 }
+    ], 'buyer', { executionsByKey: { 'alice/weekly': 3 } })
+    expect(result.ok).toBe(true)
+    expect(result.lines[0].executions).toBe(3)
+    expect(result.lines[0].operation[1].executions).toBe(3)
+  })
+
+  it('uses the namespaced entitlement memo on checkout lines', () => {
+    const analytics = product({
+      price: 5,
+      banksia_entitlement: { v: 1, kind: 'analytics', one_time: true, period_hours: 730 }
+    }, { permlink: 'analytics' })
+    const result = validateCheckout([analytics], [
+      { author: 'alice', permlink: 'analytics', quantity: 1 }
+    ], 'buyer')
+    expect(result.ok).toBe(true)
+    expect(result.lines[0].memo).toBe(buildPaymentOperation(analytics, 1, 'buyer')[1].memo)
+    expect(result.lines[0].memo).not.toBe('{"product":"alice/analytics","quantity":1}')
+    expect(parseEntitlementMemo(result.lines[0].memo)).toMatchObject({
+      product: 'alice/analytics',
+      kind: 'analytics',
+      subject: 'buyer'
+    })
+  })
+
+  it('rejects buying your own product', () => {
+    const result = validateCheckout([hosting], [
+      { author: 'alice', permlink: 'managed-hosting', quantity: 1 }
+    ], 'Alice')
+    expect(result.ok).toBe(false)
+    expect(result.lines).toEqual([])
+    expect(result.errors.join(' ')).toContain('You cannot buy your own product')
+  })
+
+  it('rejects a subscription whose recurrence has no valid schedule', () => {
+    const broken = { ...hosting, subscription: true, recurrenceHours: 12 }
+    const result = validateCheckout([broken], [
+      { author: 'alice', permlink: 'managed-hosting', quantity: 1 }
+    ], 'buyer')
+    expect(result.ok).toBe(false)
+    expect(result.lines).toEqual([])
+    expect(result.errors.join(' ')).toContain('does not have a valid recurring payment schedule')
+  })
+
+  it('uses valid execution defaults in buildCheckoutOperations and skips invalid lines', () => {
+    const yearly = product({ subscription: 1, subscription_recurrence: 8760 }, { permlink: 'yearly' })
+    const broken = { ...yearly, permlink: 'broken', recurrenceHours: 12 }
+    const lines = buildCheckoutOperations([yearly, broken], [
+      { author: 'alice', permlink: 'yearly', quantity: 2 },
+      { author: 'alice', permlink: 'broken', quantity: 1 }
+    ], 'buyer')
+    expect(lines).toHaveLength(1)
+    expect(lines[0].operation[1].executions).toBe(2)
+    expect(lines[0].item.quantity).toBe(1)
   })
 })
 

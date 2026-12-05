@@ -48,8 +48,8 @@
             </p>
             <p class="pay-price">{{ product.priceLabel }}</p>
             <p class="pay-status" :class="'pay-status--' + product.status">{{ product.statusLabel }}</p>
-            <p v-if="product.subscription" class="pay-muted">
-              Recurring every {{ product.recurrenceHours }} hours; this queues 12 payments.
+            <p v-if="product.subscription && executions" class="pay-muted">
+              Recurring every {{ recurrenceLabel }}; this queues {{ executions }} payments.
             </p>
           </div>
         </q-card-section>
@@ -329,7 +329,8 @@ import {
   isSupportedProduct,
   parseProductMetadata
 } from 'src/services/blogShop'
-import { buildPaymentOperation } from 'src/services/shopCart'
+import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shopCart'
+import { formatRecurrence } from 'src/services/shopFormat'
 import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
 
 export default {
@@ -354,9 +355,17 @@ export default {
     memo () {
       return this.operation ? this.operation[1].memo : ''
     },
+    executions () {
+      if (!this.product) return 0
+      if (!this.product.subscription) return 1
+      return maxSubscriptionExecutions(this.product.recurrenceHours)
+    },
+    recurrenceLabel () {
+      return formatRecurrence(this.product && this.product.recurrenceHours)
+    },
     operation () {
       if (!this.product || this.membership) return null
-      return buildPaymentOperation(this.product, this.quantity, this.loggedInUser, { executions: 12 })
+      return buildPaymentOperation(this.product, this.quantity, this.loggedInUser, { executions: this.executions })
     },
     membership () {
       return membershipFromProduct(this.product)
@@ -369,6 +378,7 @@ export default {
         !this.membership &&
         this.loggedInUser &&
         this.product &&
+        this.operation &&
         isPurchasable(this.product) &&
         Number(this.quantity) >= 1 &&
         Number(this.quantity) <= 99
@@ -379,6 +389,8 @@ export default {
       if (this.membership) return 'This is a Banksia Vault membership. Use the membership page to subscribe with your reader key.'
       if (!isSupportedProduct(this.product)) return 'This product uses a currency Banksia does not support yet.'
       if (this.product.status !== 1) return 'This product is ' + this.product.statusLabel.toLowerCase() + '.'
+      if (this.loggedInUser && this.loggedInUser.toLowerCase() === this.product.author) return 'You cannot buy your own product.'
+      if (this.product.subscription && !this.executions) return 'This subscription does not have a valid recurring payment schedule, so it cannot be purchased.'
       if (Number(this.quantity) < 1 || Number(this.quantity) > 99) return 'Quantity must be between 1 and 99.'
       return ''
     },
@@ -435,7 +447,7 @@ export default {
     pay () {
       if (!this.canPurchase || this.membership) return
       const user = this.loggedInUser
-      const operation = buildPaymentOperation(this.product, this.quantity, user, { executions: 12 })
+      const operation = buildPaymentOperation(this.product, this.quantity, user, { executions: this.executions })
       if (!operation) return
       this.$hiveStore.addToQueue([user, 'active', operation])
       this.queued = true

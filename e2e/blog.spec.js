@@ -895,3 +895,25 @@ test('pay page reviews a product and queues a direct transfer', async ({ page })
     }]
   ])
 })
+
+test('seller dashboard lists products and edit links', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page, { account: ACCOUNT, posts: PRODUCTS })
+  await page.goto('/seller', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.seller-title')).toHaveText('Seller dashboard')
+  await expect(page.locator('.seller-product')).toHaveCount(2)
+  await expect(page.locator('.seller-product').first()).toContainText('Managed Hive hosting')
+  await expect(page.getByRole('link', { name: 'Edit' }).first())
+    .toHaveAttribute('href', '/compose?edit=alice/managed-hosting')
+  await axeAtBothWidths(page, 'seller dashboard')
+})
+
+test('review page explains a missing purchase', async ({ page }) => {
+  await loginAs(page, 'alice')
+  await mockHive(page, { account: ACCOUNT, posts: PRODUCTS, history: [] })
+  await page.goto('/review?product=alice%2Fmanaged-hosting', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.review-title')).toHaveText('Write a review')
+  await expect(page.locator('.review-products, .review-card').first()).toContainText('Managed Hive hosting')
+  await expect(page.getByText('No matching purchase found', { exact: false })).toBeVisible()
+  await axeAtBothWidths(page, 'shop review')
+})
