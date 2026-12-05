@@ -598,13 +598,19 @@ function keyringContextAad (context) {
   const blog = String(context.blog || '')
   const period = String(context.period || '')
   if (!blog || !period) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The keyring context needs blog and period.')
+  const tier = context.tier === undefined || context.tier === null ? '' : String(context.tier).trim()
+  // `member` keeps the v1 AAD so existing bulletins stay readable. A named
+  // tier binds its sealed keyring to that tier, so moving a patron blob under
+  // the member keyring (or vice versa) fails the tag check.
+  if (tier && tier !== 'member') return utf8(`${KEYRING_AAD_PREFIX}|${blog}|${period}|${tier}`)
   return utf8(`${KEYRING_AAD_PREFIX}|${blog}|${period}`)
 }
 
 /**
  * Seal the keyring (`{ kid: rawKeyB64 }`) with the period ring key.
  *
- * AAD is `banksia.vault.keyring.v1|blog|period`.
+ * AAD is `banksia.vault.keyring.v1|blog|period` for the member keyring and
+ * `banksia.vault.keyring.v1|blog|period|tier` for a named tier.
  */
 export async function sealKeyring (keyring, ringKeyB64, context) {
   let keyringObject = keyring

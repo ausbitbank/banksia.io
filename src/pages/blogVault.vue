@@ -3684,6 +3684,9 @@ export default {
         seq,
         keyring: this.vault.keyring,
         ringKey: this.vault.ringKey,
+        tierKeyrings: this.vault.tierKeys && Object.keys(this.vault.tierKeys).length
+          ? this.vault.tierKeys
+          : null,
         shardCount,
         shards: plan.descriptors,
         shardAlg: plan.shardAlg,
@@ -3755,13 +3758,20 @@ export default {
           currentIsV2 ||
           (!useShards && this.currentBulletin && this.currentBulletin.period === this.period)
         )
+        const issueTier = this.plan.tier || 'member'
+        const tierKeySet = issueTier !== 'member' && this.vault.tierKeys
+          ? this.vault.tierKeys[issueTier]
+          : null
+        const tierKeyrings = this.vault.tierKeys && Object.keys(this.vault.tierKeys).length
+          ? this.vault.tierKeys
+          : null
         const entries = await buildBulletinEntries({
           blog: this.accountName,
           period: this.period,
-          ringKey: this.vault.ringKey,
+          ringKey: tierKeySet ? tierKeySet.ringKey : this.vault.ringKey,
           readers,
           now: Date.now(),
-          tier: this.plan.tier || 'member',
+          tier: issueTier,
           compact: true,
           // Reuse wrapped keys only for the same ring key. A v1 -> v2 migration
           // re-wraps once so every tuple has the canonical expiry string.
@@ -3824,6 +3834,7 @@ export default {
             seq,
             keyring: this.vault.keyring,
             ringKey: this.vault.ringKey,
+            tierKeyrings,
             entries: entriesForIssue,
             signer: this.accountName,
             issued: new Date().toISOString(),

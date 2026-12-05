@@ -476,4 +476,18 @@ describe('vault keyring sealing', () => {
     await expect(openKeyring(sealed, ringKey, { ...context, period: '2026-12' }))
       .rejects.toMatchObject({ code: 'VAULT_TAG' })
   })
+
+  it('binds a named tier keyring to that tier and keeps member legacy-compatible', async () => {
+    const keyring = keyringFixture()
+    const ringKey = randomKey()
+    const patron = await sealKeyring(keyring, ringKey, { ...context, tier: 'patron' })
+    const member = await sealKeyring(keyring, ringKey, { ...context, tier: 'member' })
+
+    expect(await openKeyring(patron, ringKey, { ...context, tier: 'patron' })).toEqual(keyring)
+    expect(await openKeyring(member, ringKey, context)).toEqual(keyring)
+    await expect(openKeyring(patron, ringKey, context))
+      .rejects.toMatchObject({ code: 'VAULT_TAG' })
+    await expect(openKeyring(patron, ringKey, { ...context, tier: 'vip' }))
+      .rejects.toMatchObject({ code: 'VAULT_TAG' })
+  })
 })

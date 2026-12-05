@@ -148,6 +148,7 @@ plaintext, Hive key or platform balance.
 | Content key `K_kid` | AES-256-GCM, 32 bytes | One `YYYY-MM` period | Inside the passphrase-encrypted creator vault; after sealing, only inside the reader's decrypted keyring | Encrypt post payloads |
 | Keyring | JSON `{kid: K_kid}` | Grows with the archive | Creator vault; sealed once per bulletin with `K_ring` | Let a member read current and past posts |
 | Ring key `K_ring` | AES-256-GCM, 32 bytes | One period; rotated manually in the beta | Creator vault; wrapped per reader | Seal the keyring blob |
+| Tier key set `tierKeys[tier]` | `{K_kid, K_ring, keyring, ringKid, ringId}` | One period per named tier | Creator vault only; sealed into `tierKeyrings[tier]` for the bulletin | Isolate a named tier's content from lower tiers. `member` stays in the top-level fields for compatibility. |
 | Reader key | P-256 ECDH | Per device/origin | Reader browser (IndexedDB `CryptoKey`, memory fallback); public half on chain in the payment memo | Receive a wrapped `K_ring` |
 | Vault passphrase | User secret | Long-lived | Creator's password manager / memory | Encrypt the creator vault at rest |
 | Grant signing key | Hive posting key (secp256k1) | Account lifetime | Existing Keychain/HiveAuth/SmartLock signer | Authenticate bulletins |
@@ -164,6 +165,16 @@ Rules:
   authenticate anything on chain. A reader may pay from any Hive account.
 - Every period has a fresh `K_kid` and `K_ring`. Older keyring entries are kept
   so the archive remains readable.
+- A named tier's sealed keyring uses AAD
+  `banksia.vault.keyring.v1|blog|period|tier`; the member keyring keeps the
+  older two-field AAD. Moving a tier blob into another tier or the member slot
+  fails the AES-GCM tag check.
+- A reader requires the grant entry tier and the post metadata tier to match.
+  If a bulletin carries `tierKeyrings`, a missing tier keyring fails closed with
+  `wrong-tier`. A legacy bulletin without `tierKeyrings` may still open a
+  non-member grant with the top-level keyring, preserving pre-tier vaults.
+- Tier labels are not a security boundary until the creator vault actually has
+  `tierKeys` for those tiers. Single-tier vaults remain member-only.
 
 ### Storage and plaintext rules
 

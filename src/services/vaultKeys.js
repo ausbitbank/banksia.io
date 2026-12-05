@@ -80,24 +80,46 @@ function isRawKey (value) {
   }
 }
 
+const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
+
+function assertKeyring (keyring, label) {
+  if (!isPlainObject(keyring)) throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} keyring must be an object.`)
+  for (const [kid, key] of Object.entries(keyring)) {
+    if (!PERIOD_RE.test(kid) || !isRawKey(key)) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', `The ${label} keyring contains an invalid entry.`)
+    }
+  }
+}
+
+function assertKeySet (set, label) {
+  if (!isPlainObject(set)) throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} must be an object.`)
+  if (typeof set.kid !== 'string' || !PERIOD_RE.test(set.kid)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} kid must be YYYY-MM.`)
+  }
+  if (typeof set.ringKid !== 'string' || !PERIOD_RE.test(set.ringKid)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} ringKid must be YYYY-MM.`)
+  }
+  if (!isRawKey(set.ringKey)) throw new VaultCryptoError('VAULT_BAD_KEY', `The ${label} ring key must be a 32-byte base64url string.`)
+  if (set.ringId !== undefined && (typeof set.ringId !== 'string' || !set.ringId)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} ring id must be a non-empty string.`)
+  }
+  assertKeyring(set.keyring, label)
+}
+
 function assertVaultShape (vault) {
   if (!isPlainObject(vault)) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault must be an object.')
   if (vault.v !== 1) throw new VaultCryptoError('VAULT_BAD_INPUT', 'Unsupported vault version.')
   normalizeAccount(vault.account)
-  if (typeof vault.kid !== 'string' || !PERIOD_RE.test(vault.kid)) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault kid must be YYYY-MM.')
-  }
-  if (typeof vault.ringKid !== 'string' || !PERIOD_RE.test(vault.ringKid)) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault ringKid must be YYYY-MM.')
-  }
-  if (!isRawKey(vault.ringKey)) throw new VaultCryptoError('VAULT_BAD_KEY', 'The vault ring key must be a 32-byte base64url string.')
-  if (vault.ringId !== undefined && (typeof vault.ringId !== 'string' || !vault.ringId)) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault ring id must be a non-empty string.')
-  }
-  if (!isPlainObject(vault.keyring)) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault keyring must be an object.')
-  for (const [kid, key] of Object.entries(vault.keyring)) {
-    if (!PERIOD_RE.test(kid) || !isRawKey(key)) {
-      throw new VaultCryptoError('VAULT_BAD_KEY', 'The vault keyring contains an invalid entry.')
+  assertKeySet(vault, 'vault')
+  if (vault.tierKeys !== undefined && vault.tierKeys !== null) {
+    if (!isPlainObject(vault.tierKeys)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The vault tierKeys must be an object.')
+    }
+    for (const [tier, set] of Object.entries(vault.tierKeys)) {
+      if (tier === 'member' || !TIER_RE.test(tier)) {
+        throw new VaultCryptoError('VAULT_BAD_INPUT', 'A vault tier id is invalid.')
+      }
+      assertKeySet(set, 'tier ' + tier)
     }
   }
   return vault
@@ -152,7 +174,8 @@ export async function createCreatorVault ({ account, passphrase, now = new Date(
     keyring: { [kid]: contentKey },
     ringKey: randomKey(),
     ringKid: kid,
-    ringId: randomKey()
+    ringId: randomKey(),
+    tierKeys: {}
   }
 }
 
@@ -332,22 +355,31 @@ export function rotatePeriod (vault, { kid, now, force = false } = {}) {
   if (typeof nextKid !== 'string' || !PERIOD_RE.test(nextKid)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The new kid must be YYYY-MM.')
   }
-  if (!force && vault.keyring && typeof vault.keyring[nextKid] === 'string') {
-    throw new VaultCryptoError(
-      'VAULT_BAD_INPUT',
-      'The ' + nextKid + ' key already exists. Rotate to a later period instead of overwriting it.'
-    )
+  const rotateSet = (set, label) => {
+    if (!force && set.keyring && typeof set.keyring[nextKid] === 'string') {
+      throw new VaultCryptoError(
+        'VAULT_BAD_INPUT',
+        'The ' + nextKid + ' key already exists' + (label ? ' for ' + label : '') +
+          '. Rotate to a later period instead of overwriting it.'
+      )
+    }
+    const contentKey = randomKey()
+    return {
+      ...set,
+      kid: nextKid,
+      keyring: { ...set.keyring, [nextKid]: contentKey },
+      ringKey: randomKey(),
+      ringKid: nextKid,
+      ringId: randomKey()
+    }
   }
 
-  const contentKey = randomKey()
-  return {
-    ...vault,
-    kid: nextKid,
-    keyring: { ...vault.keyring, [nextKid]: contentKey },
-    ringKey: randomKey(),
-    ringKid: nextKid,
-    ringId: randomKey()
-  }
+  const nextVault = rotateSet(vault, '')
+  if (!isPlainObject(vault.tierKeys)) return nextVault
+  nextVault.tierKeys = Object.fromEntries(
+    Object.entries(vault.tierKeys).map(([tier, set]) => [tier, rotateSet(set, 'tier ' + tier)])
+  )
+  return nextVault
 }
 
 /**

@@ -264,6 +264,87 @@ describe('vault bulletin construction', () => {
     expect(splitEntries).toHaveLength(1)
   })
 
+  it('wraps each reader with its own tier ring key and seals tier keyrings', async () => {
+    const memberReader = await generateReaderKeyPair()
+    const patronReader = await generateReaderKeyPair()
+    const memberRing = await randomKey()
+    const patronRing = await randomKey()
+    const memberKeyring = { [PERIOD]: await randomKey() }
+    const patronKeyring = { [PERIOD]: await randomKey() }
+    const expires = '2026-12-21T00:00:00Z'
+
+    const entries = await buildBulletinEntries({
+      blog: BLOG,
+      period: PERIOD,
+      ringKey: { member: memberRing, patron: patronRing },
+      readers: [
+        { readerKey: memberReader.publicKeyB64, expires, tier: 'member' },
+        { readerKey: patronReader.publicKeyB64, expires, tier: 'patron' }
+      ]
+    })
+    expect(entries).toHaveLength(2)
+    const patronEntry = entries.find(entry => entry.tier === 'patron')
+    expect(patronEntry).toBeTruthy()
+
+    const patronHeader = buildGrantHeader(patronEntry, { blog: BLOG, period: PERIOD, tier: 'patron' })
+    expect(await unwrapRingKey(patronEntry, patronReader, patronHeader)).toBe(patronRing)
+    await expect(unwrapRingKey(patronEntry, patronReader, {
+      ...patronHeader,
+      tier: 'member'
+    })).rejects.toMatchObject({ code: 'VAULT_TAG' })
+
+    const bundle = await buildVaultBulletinBundle({
+      blog: BLOG,
+      period: PERIOD,
+      seq: 1,
+      keyring: memberKeyring,
+      ringKey: memberRing,
+      tierKeyrings: { patron: { keyring: patronKeyring, ringKey: patronRing } },
+      entries,
+      signer: BLOG,
+      issued: '2026-11-27T12:00:00Z',
+      compact: true,
+      signAdapter: { sign: async text => 'sig:' + text }
+    })
+    expect(bundle.bulletin.tierKeyrings.patron).toMatchObject({ iv: expect.any(String), ct: expect.any(String) })
+    const signedPayload = await buildBulletinSigningPayload(bundle.bulletin)
+    expect(signedPayload).toContain('tierKeyrings')
+    expect(await verifyGrant(bundle.bulletin, {
+      verify: async (text, sig) => text === signedPayload && sig === bundle.bulletin.sig
+    })).toBe(true)
+    const parsed = parseBulletin(bundle.bulletin)
+    expect(parsed.tierKeyrings.patron).toMatchObject({ iv: expect.any(String), ct: expect.any(String) })
+    expect(await openKeyring(parsed.tierKeyrings.patron, patronRing, {
+      blog: BLOG,
+      period: PERIOD,
+      tier: 'patron'
+    })).toEqual(patronKeyring)
+    await expect(openKeyring(parsed.tierKeyrings.patron, patronRing, {
+      blog: BLOG,
+      period: PERIOD
+    })).rejects.toMatchObject({ code: 'VAULT_TAG' })
+  })
+
+  it('includes tier keyrings in a sharded manifest', async () => {
+    const ringKey = await randomKey()
+    const patronRing = await randomKey()
+    const bulletin = await buildVaultShardedBulletin({
+      blog: BLOG,
+      period: PERIOD,
+      seq: 1,
+      keyring: { [PERIOD]: await randomKey() },
+      ringKey,
+      tierKeyrings: { patron: { keyring: { [PERIOD]: await randomKey() }, ringKey: patronRing } },
+      shardCount: 8,
+      shards: [[0, 1, 'A'.repeat(43)]],
+      signer: BLOG,
+      issued: '2026-11-27T12:00:00Z',
+      signAdapter: { sign: async text => 'sig:' + text }
+    })
+    expect(bulletin.tierKeyrings.patron).toMatchObject({ iv: expect.any(String), ct: expect.any(String) })
+    expect(parseBulletin(bulletin).tierKeyrings.patron).toBeTruthy()
+  })
+
   it('writes compact entries and a compact bulletin that readers still open', async () => {
     const reader = await generateReaderKeyPair()
     const ringKey = await randomKey()

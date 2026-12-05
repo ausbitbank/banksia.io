@@ -221,6 +221,96 @@ describe('vault integration — entitlement end to end', () => {
     expect(result).toMatchObject({ ok: true, plaintext: PREMIUM, period: PERIOD })
   })
 
+  it('opens only the tier named by both the grant and the post metadata', async () => {
+    const reader = await readerKey()
+    const memberContent = randomKey()
+    const patronContent = randomKey()
+    const memberRing = randomKey()
+    const patronRing = randomKey()
+    const expires = '2026-12-20T00:00:00.000Z'
+
+    const memberSealed = await sealKeyring({ [KID]: memberContent }, memberRing, {
+      blog: BLOG,
+      period: PERIOD
+    })
+    const patronSealed = await sealKeyring({ [KID]: patronContent }, patronRing, {
+      blog: BLOG,
+      period: PERIOD,
+      tier: 'patron'
+    })
+    const header = buildGrantHeader(
+      { rkt: reader.rkt, tier: 'patron', expires },
+      { blog: BLOG, period: PERIOD, tier: 'patron' }
+    )
+    const wrapped = await wrapRingKey(patronRing, reader.readerKey, header)
+    const bulletin = parseBulletin({
+      banksia_vault_bulletin: {
+        v: 1,
+        blog: BLOG,
+        period: PERIOD,
+        seq: 1,
+        issued: '2026-11-20T10:00:00.000Z',
+        keyring: memberSealed,
+        tierKeyrings: { patron: patronSealed },
+        entries: [{ rkt: reader.rkt, ...wrapped, tier: 'patron', expires }],
+        claims: [],
+        signer: BLOG,
+        delegation: null
+      }
+    })
+    const encrypted = await encryptPayload(PREMIUM, patronContent, {
+      blog: BLOG,
+      permlink: 'members-post',
+      kid: KID,
+      mode: 'section'
+    })
+    const metadata = buildVaultMetadata({
+      mode: 'section',
+      kid: KID,
+      iv: encrypted.iv,
+      ct: encrypted.ct,
+      hash: encrypted.hash,
+      bytes: encrypted.bytes,
+      tier: 'patron',
+      price: SETTINGS.price,
+      product: PRODUCT,
+      container: SETTINGS.container
+    })
+
+    const result = await unlockWithGrant({
+      bulletin,
+      entry: bulletin.entries[0],
+      readerKey: { privateKey: reader.pair.privateKey, publicKeyB64: reader.readerKey },
+      metadata,
+      blog: BLOG,
+      permlink: 'members-post',
+      now: NOW
+    })
+    expect(result).toMatchObject({ ok: true, plaintext: PREMIUM, reader: { tier: 'patron' } })
+
+    const lowerTier = await unlockWithGrant({
+      bulletin,
+      entry: bulletin.entries[0],
+      readerKey: { privateKey: reader.pair.privateKey, publicKeyB64: reader.readerKey },
+      metadata: { ...metadata, tier: 'member' },
+      blog: BLOG,
+      permlink: 'members-post',
+      now: NOW
+    })
+    expect(lowerTier).toMatchObject({ ok: false, code: 'wrong-tier' })
+
+    const relabelledEntry = await unlockWithGrant({
+      bulletin,
+      entry: { ...bulletin.entries[0], tier: 'member' },
+      readerKey: { privateKey: reader.pair.privateKey, publicKeyB64: reader.readerKey },
+      metadata,
+      blog: BLOG,
+      permlink: 'members-post',
+      now: NOW
+    })
+    expect(relabelledEntry).toMatchObject({ ok: false, code: 'wrong-tier' })
+  })
+
   it('rejects a wrong amount or a wrong recipient before any grant', async () => {
     const fixture = await fullEntitlement()
     const wrongAmount = paymentRow({ reader: fixture.reader.readerKey, amount: '6.000 HBD' })
