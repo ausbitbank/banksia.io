@@ -2110,6 +2110,7 @@ export default {
       const description = metaDescription || body || ('Read @' + author + "'s post on the Hive blockchain — blocks, accounts, posts and tools at banksia.io.")
       const image = Array.isArray(metadata.image) ? metadata.image[0] : metadata.image
       const pageUrl = canonical || (BASE_URL + '/@' + author + '/' + permlink)
+      const language = typeof metadata.language === 'string' ? metadata.language : 'en'
       const section = Array.isArray(metadata.tags)
         ? metadata.tags.find(tag => typeof tag === 'string' && tag.trim() && !/^hive-\d+$/i.test(tag))
         : ''
@@ -2124,6 +2125,7 @@ export default {
             '@type': 'Article',
             headline: title || pageTitle,
             description,
+            inLanguage: language,
             ...(typeof image === 'string' && image ? { image: [image] } : {}),
             datePublished: post.created || undefined,
             dateModified: post.last_update || post.created || undefined,
@@ -2150,6 +2152,7 @@ export default {
         imageAlt: title || pageTitle,
         url: pageUrl,
         type: 'article',
+        language,
         publishedTime: post && post.created ? post.created : undefined,
         modifiedTime: post ? (post.last_update || post.created || undefined) : undefined,
         authorUrl: BASE_URL + '/@' + author,

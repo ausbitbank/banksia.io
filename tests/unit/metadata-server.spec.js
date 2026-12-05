@@ -99,6 +99,22 @@ function apexAccountRequest (account = 'nobody') {
   })
 }
 
+function apexRequest (pathname) {
+  return new Request('https://banksia.io' + pathname, {
+    headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' }
+  })
+}
+
+function stubEntityNetwork (results) {
+  vi.stubGlobal('fetch', vi.fn(async (input, init = {}) => {
+    const body = JSON.parse(init.body)
+    return new Response(JSON.stringify({ result: results[body.method] ?? null }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    })
+  }))
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -311,5 +327,92 @@ describe('origin metadata service', () => {
     await get.text()
     expect(get.headers.get('x-hive-meta')).toBe('blog-miss')
     expect(calls.rpc).toBe(12)
+  })
+
+  it('rewrites a real block from its chain header', async () => {
+    stubEntityNetwork({
+      'condenser_api.get_block_header': {
+        block_id: '0123456789abcdef',
+        timestamp: '2026-12-05T10:00:00',
+        witness: 'blocktrades'
+      }
+    })
+    const response = await handle(apexRequest('/b/98765432'), { shell: ORIGIN_HTML })
+    const html = await response.text()
+
+    expect(response.headers.get('x-hive-meta')).toBe('hit')
+    expect(html).toContain('<title>Hive block 98765432 by @blocktrades</title>')
+    expect(html).toContain('produced at 2026-12-05T10:00:00')
+    expect(html).toContain('<link rel="canonical" href="https://banksia.io/b/98765432">')
+    expect(html).toContain('"@type":"WebPage"')
+    expect(html).toContain('"@type":"BreadcrumbList"')
+  })
+
+  it('rewrites a real transaction with its block and operation count', async () => {
+    const txid = 'ab'.repeat(32)
+    stubEntityNetwork({
+      'condenser_api.get_transaction': {
+        transaction_id: txid,
+        block_num: 98765432,
+        transaction: { operations: [['vote', {}], ['comment', {}]] }
+      }
+    })
+    const response = await handle(apexRequest('/tx/' + txid), { shell: ORIGIN_HTML })
+    const html = await response.text()
+
+    expect(response.headers.get('x-hive-meta')).toBe('hit')
+    expect(html).toContain('<title>Hive transaction abababababababab…</title>')
+    expect(html).toContain('in block 98765432 with 2 operations')
+    expect(html).toContain('<link rel="canonical" href="https://banksia.io/tx/' + txid + '">')
+  })
+
+  it('rewrites a real proposal with its subject and status', async () => {
+    stubEntityNetwork({
+      'database_api.find_proposals': {
+        proposals: [{
+          id: 42,
+          subject: 'Fund a public Hive API',
+          creator: 'alice',
+          status: 'active',
+          daily_pay: '100.000 HBD'
+        }]
+      }
+    })
+    const response = await handle(apexRequest('/proposals/42'), { shell: ORIGIN_HTML })
+    const html = await response.text()
+
+    expect(response.headers.get('x-hive-meta')).toBe('hit')
+    expect(html).toContain('<title>Fund a public Hive API — Hive proposal</title>')
+    expect(html).toContain('by @alice, status: active, daily pay 100.000 HBD')
+    expect(html).toContain('<link rel="canonical" href="https://banksia.io/proposals/42">')
+  })
+
+  it('marks missing blocks, transactions and proposals noindex', async () => {
+    const paths = ['/b/999999999', '/tx/' + 'a'.repeat(64), '/proposals/999999']
+    for (const path of paths) {
+      stubNullNetwork()
+      const response = await handle(apexRequest(path), { shell: ORIGIN_HTML, cache: createMemoryCache() })
+      const html = await response.text()
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('x-hive-meta')).toBe('miss')
+      expect(response.headers.get('x-robots-tag')).toBe('noindex, follow')
+      expect(html).toContain('<meta name="robots" content="noindex, follow">')
+      expect(html).not.toContain('rel="canonical"')
+      expect(html).toContain('Page not found — Banksia')
+    }
+  })
+
+  it('fails open to the noindex shell when the RPC is unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new Error('rpc down')
+    }))
+    const response = await handle(apexRequest('/b/98765432'), { shell: ORIGIN_HTML })
+    const html = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, follow')
+    expect(html).toContain('Page not found — Banksia')
+    expect(html).not.toContain('Hive block 98765432')
   })
 })

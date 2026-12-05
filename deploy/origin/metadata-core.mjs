@@ -37,6 +37,9 @@ const NEGATIVE_CACHE_SECONDS = NEGATIVE_CACHE_MS / 1000
 
 const POST_PATH = /^\/@([a-z0-9.-]+)\/([a-z0-9][a-z0-9._-]*)\/?$/i
 const ACCOUNT_PATH = /^\/@([a-z0-9.-]+)\/?$/i
+const BLOCK_PATH = /^\/b\/([0-9]+)\/?$/
+const TX_PATH = /^\/tx\/([0-9a-f]+)\/?$/i
+const PROPOSAL_PATH = /^\/proposals\/([0-9]+)\/?$/
 const RESERVED_SUBPATH = /^\/@[a-z0-9.-]+\/(?:wallet|lightning|delegations|transfers|followers|following|posts|blog|feed|replies|comments|communities|pos|upvotes|downvotes|tip)(?:\/|$)/i
 
 
@@ -69,6 +72,11 @@ async function rpc (method, params) {
     }
   }
   return null
+}
+
+function postLanguage (metadata) {
+  const value = typeof metadata?.language === 'string' ? metadata.language.trim().toLowerCase() : ''
+  return /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/.test(value) ? value : ''
 }
 
 function stripMarkdown (value, length = 160) {
@@ -132,6 +140,7 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
   // (an apex post published by a claimed blog). Otherwise the page is its own
   // canonical at `origin + path`.
   const canonicalUrl = canonical || origin + canonicalPath
+  const language = postLanguage(metadata)
   const suffix = siteName || ('@' + author + ' on Hive')
   return {
     title: title + ' — ' + suffix,
@@ -146,6 +155,7 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
     origin,
     siteName,
     rss,
+    language,
     noindex,
     jsonLd: [
       {
@@ -153,6 +163,7 @@ async function postMetadata (author, permlink, { origin = 'https://banksia.io', 
         '@type': 'Article',
         headline: title,
         description,
+        inLanguage: language || undefined,
         image: [image],
         datePublished: row.created || undefined,
         dateModified: row.last_update || row.created || undefined,
@@ -208,6 +219,101 @@ async function accountMetadata (name) {
       }
     }
   }
+}
+
+/**
+ * Chain pages: a block, transaction or proposal only gets indexable metadata
+ * when the chain confirms it exists. Missing ids and RPC failures fall through
+ * to the shared noindex shell, so an unknown URL is never advertised as a real
+ * page with a title synthesised from the URL.
+ */
+function entityJsonLd ({ type, name, description, url, origin }) {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': type,
+      name,
+      description,
+      url,
+      isPartOf: { '@type': 'WebSite', name: 'Banksia', url: APEX_ORIGIN + '/' }
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: origin + '/' },
+        { '@type': 'ListItem', position: 2, name, item: url }
+      ]
+    }
+  ]
+}
+
+function entityMetadata ({ path, title, description, jsonLdType = 'WebPage' }) {
+  const origin = APEX_ORIGIN
+  const canonical = origin + path
+  return {
+    title,
+    description,
+    image: APEX_ORIGIN + '/statics/og-banksia.png',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    type: 'website',
+    path,
+    canonical,
+    origin,
+    siteName: 'Banksia',
+    jsonLd: entityJsonLd({ type: jsonLdType, name: title, description, url: canonical, origin })
+  }
+}
+
+async function blockMetadata (blockNum) {
+  // The header is enough to prove the block exists and carries the timestamp
+  // and signing witness. Reading the full block would move megabytes through
+  // the 2.5s metadata timeout for no extra crawler value.
+  const header = await rpc('condenser_api.get_block_header', [Number(blockNum)])
+  if (!header || !header.block_id) return null
+  const witness = stripMarkdown(header.witness, 60)
+  const when = stripMarkdown(header.timestamp, 40)
+  const title = 'Hive block ' + blockNum + (witness ? ' by @' + witness : '')
+  const description = 'Hive block ' + blockNum +
+    (when ? ', produced at ' + when : '') +
+    (witness ? ' by witness @' + witness : '') +
+    '. Transactions, operations and raw block data on banksia.io.'
+  return entityMetadata({ path: '/b/' + blockNum, title, description })
+}
+
+async function transactionMetadata (txid) {
+  const tx = await rpc('condenser_api.get_transaction', [txid])
+  if (!tx || (!tx.transaction_id && !tx.block_num)) return null
+  const id = String(tx.transaction_id || txid).toLowerCase()
+  const short = id.length > 16 ? id.slice(0, 16) + '…' : id
+  const operations = Array.isArray(tx.transaction?.operations) ? tx.transaction.operations.length : 0
+  const title = 'Hive transaction ' + short
+  const description = 'Hive transaction ' + short +
+    (tx.block_num ? ' in block ' + tx.block_num : '') +
+    (operations ? ' with ' + operations + ' operation' + (operations === 1 ? '' : 's') : '') +
+    '. Operations and raw transaction data on banksia.io.'
+  return entityMetadata({ path: '/tx/' + txid.toLowerCase(), title, description })
+}
+
+async function proposalMetadata (proposalId) {
+  const result = await rpc('database_api.find_proposals', { proposal_ids: [Number(proposalId)] })
+  const proposal = result && Array.isArray(result.proposals) ? result.proposals[0] : null
+  if (!proposal) return null
+  const subject = stripMarkdown(proposal.subject, 110)
+  const creator = stripMarkdown(proposal.creator, 60)
+  const status = stripMarkdown(proposal.status, 30)
+  const dailyPay = stripMarkdown(proposal.daily_pay, 30)
+  const title = (subject || 'Hive proposal ' + proposalId) + ' — Hive proposal'
+  const facts = []
+  if (creator) facts.push('by @' + creator)
+  if (status) facts.push('status: ' + status)
+  if (dailyPay) facts.push('daily pay ' + dailyPay)
+  const description = 'Decentralized Hive Fund proposal ' + proposalId +
+    (facts.length ? ' ' + facts.join(', ') : '') +
+    '. Funding, votes and status on banksia.io.'
+  return entityMetadata({ path: '/proposals/' + proposalId, title, description })
 }
 
 function escapeHtml (value) {
@@ -751,6 +857,14 @@ export function rewriteHead (html, meta) {
   } else {
     next = next.replace(/<link\b[^>]*rel=["']?canonical["']?[^>]*>/i, () => '<link rel="canonical" href="' + escapeHtml(canonical) + '">')
   }
+  // One URL per language: advertise the content language and x-default, and
+  // never leave a previous route's hreflang behind.
+  next = next.replace(/<link\b[^>]*\bhreflang\s*=[^>]*>/gi, '')
+  if (!meta.noindex && meta.language) {
+    next = next.replace('</head>', () =>
+      '<link rel="alternate" hreflang="' + escapeHtml(meta.language) + '" href="' + escapeHtml(canonical) + '">\n' +
+      '  <link rel="alternate" hreflang="x-default" href="' + escapeHtml(canonical) + '">\n  </head>')
+  }
   next = next.replace(/<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>[\s\S]*?<\/script>/gi, '')
   if (meta.jsonLd) {
     next = next.replace('</head>', () => '<script type="application/ld+json">' + scriptJson(meta.jsonLd) + '</script>\n  </head>')
@@ -914,7 +1028,10 @@ async function handleApex (request, { shell, cache } = {}) {
 
   const post = RESERVED_SUBPATH.test(url.pathname) ? null : url.pathname.match(POST_PATH)
   const account = !post && url.pathname.match(ACCOUNT_PATH)
-  if (!post && !account) return null
+  const block = !post && !account && url.pathname.match(BLOCK_PATH)
+  const tx = !post && !account && !block && url.pathname.match(TX_PATH)
+  const proposal = !post && !account && !block && !tx && url.pathname.match(PROPOSAL_PATH)
+  if (!post && !account && !block && !tx && !proposal) return null
 
   const key = cacheKey(url)
   const hit = cacheGet(cache, key)
@@ -923,7 +1040,13 @@ async function handleApex (request, { shell, cache } = {}) {
   try {
     const meta = post
       ? await apexPostMetadata(post[1], post[2])
-      : await accountMetadata(account[1])
+      : account
+        ? await accountMetadata(account[1])
+        : block
+          ? await blockMetadata(block[1])
+          : tx
+            ? await transactionMetadata(tx[1])
+            : await proposalMetadata(proposal[1])
     if (!meta) {
       return negativeShellResponse(cache, key, shell, 'miss', request.method, url)
     }

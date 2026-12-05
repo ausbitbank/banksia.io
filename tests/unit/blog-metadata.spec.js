@@ -187,6 +187,24 @@ describe('blog host metadata', () => {
     expect(html).toContain('https://images.hive.blog/800x0/https://images.hive.blog/cover.png')
       })
 
+  it('advertises the post content language with hreflang', async () => {
+    stubNetwork({
+      post: {
+        ...POST,
+        json_metadata: JSON.stringify({
+          image: ['https://images.hive.blog/cover.png'],
+          tags: ['hive-123456', 'notes'],
+          language: 'es'
+        })
+      }
+    })
+    const html = await (await metadata(blogRequest('/a-post'))).text()
+
+    expect(html).toContain('<link rel="alternate" hreflang="es" href="https://alice.banksia.io/a-post">')
+    expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://alice.banksia.io/a-post">')
+    expect(html).toContain('"inLanguage":"es"')
+  })
+
   it('serves blog metadata when the client does not advertise HTML', async () => {
     stubNetwork()
     const response = await metadata(blogRequest('/', { userAgent: 'curl/8.0', accept: '*/*' }))
