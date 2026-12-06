@@ -15,9 +15,11 @@ trusted the memo author instead of the payment recipient.
 1. **Unclaimed posts are noindex.** `postMetadata()` accepts `noindex`, the blog
    post route passes `!claimed`, and the existing head rewriter removes the
    canonical and emits `robots: noindex, follow`.
-2. **Unclaimed blogs do not publish feeds or sitemaps.** `/rss.xml`, `/rss` and
-   `/sitemap.xml` return 404 for an unclaimed preview instead of advertising
-   article URLs.
+2. **Unclaimed blogs do not publish sitemaps.** `/sitemap.xml` returns 404 for
+   an unclaimed preview instead of advertising article URLs. The RSS feed stays
+   available (`/rss.xml`, `/rss`) because the preview pages are public and the
+   blog UI links to it; the response carries `x-robots-tag: noindex, follow` so
+   search engines are not offered the article URLs for indexing.
 3. **Contributor/product policy matches the SPA.** The Worker rejects comments,
    Vault containers, products, and posts whose author is neither the owner, a
    curated `settings.authors` entry, nor the configured community before it
@@ -63,7 +65,8 @@ trusted the memo author instead of the payment recipient.
 
 - No signing change.
 - Unclaimed previews and disallowed contributor URLs no longer expose an
-  indexable article canonical or feed entry.
+  indexable article canonical. Their feed is marked noindex and their sitemap
+  stays unavailable.
 - Vault container and product plumbing stays out of public feeds.
 - Shop order attribution now fails closed on a mismatched seller.
 
