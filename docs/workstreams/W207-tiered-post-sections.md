@@ -1,7 +1,7 @@
 # W207 — Tiered post sections
 
 Date: 2026-12-06
-Status: implemented in the working tree; verification pending deploy.
+Status: implemented, relay-compatible and deployed.
 Depends on: W197 (tier isolation), W198 (relay tier bundle), W206 (membership
 levels).
 
