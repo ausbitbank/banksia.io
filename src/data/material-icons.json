@@ -2414,6 +2414,7 @@
     "done",
     "done_all",
     "download",
+    "download_done",
     "downloading",
     "drafts",
     "drag_indicator",

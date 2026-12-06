@@ -9,7 +9,7 @@
           <template v-else>If this is your account, you can claim the address for free.</template>
         </p>
       </div>
-      <a class="blog-claim__button" :href="settingsUrl">
+      <a class="blog-claim__button" :href="claimUrl">
         {{ canEdit ? 'Claim this blog' : 'Is this your account?' }}
       </a>
     </section>
@@ -525,6 +525,10 @@ export default {
     },
     settingsUrl () {
       return this.blog.settingsUrl
+    },
+    claimUrl () {
+      const base = this.blog.apexUrl + '/claim'
+      return this.accountName ? base + '?account=' + this.accountName : base
     },
     canEdit () {
       return this.blog.canEdit

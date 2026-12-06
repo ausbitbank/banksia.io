@@ -262,6 +262,40 @@ test('/blogs landing is accessible', async ({ page }) => {
   await axeAtBothWidths(page, '/blogs')
 })
 
+test('/claim wizard previews an account and its theme', async ({ page }) => {
+  await mockHive(page)
+  await page.goto('/claim?account=alice', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Claim your blog in 60 seconds.')
+  await expect(page.locator('.claim-account')).toContainText('@alice')
+  await expect(page.getByRole('button', { name: 'Update my blog' })).toBeVisible()
+  await page.getByRole('button', { name: 'Update my blog' }).click()
+  await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible()
+  await expect(page.locator('.claim-theme')).toHaveCount(5)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { name: 'Update your blog' })).toBeVisible()
+})
+
+test('/showcase lists example blogs and a claim path', async ({ page }) => {
+  await page.goto('/showcase', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Real blogs.')
+  await expect(page.locator('.showcase-card')).toHaveCount(3)
+  await expect(page.getByRole('link', { name: 'Claim your blog' }).first())
+    .toHaveAttribute('href', '/claim')
+})
+
+test('/import turns a markdown export into a local draft', async ({ page }) => {
+  await page.goto('/import', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Move in without starting over.')
+  await page.locator('.import-file--posts input[type="file"]').setInputFiles({
+    name: 'hello.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# Hello\n\nA body from an old blog.')
+  })
+  await expect(page.locator('.import-result')).toContainText('1 new drafts')
+  await expect(page.locator('.import-result')).toContainText('Hello')
+  await expect(page.getByRole('link', { name: 'Open composer' })).toHaveAttribute('href', '/compose')
+})
+
 test('/subscribe without a blog explains how to find one', async ({ page }) => {
   await page.goto('/subscribe', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a blog to support')
@@ -403,7 +437,7 @@ test('an unclaimed blog preview points the owner to the claim page', async ({ pa
   await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-claim__title')).toHaveText('This blog is a preview')
   await expect(page.locator('.blog-claim').getByRole('link', { name: 'Is this your account?' }))
-    .toHaveAttribute('href', 'https://banksia.io/settings/blog?account=alice')
+    .toHaveAttribute('href', 'https://banksia.io/claim?account=alice')
   await expect(page.locator('.blog-claim__text')).toContainText('If this is your account, you can claim the address for free.')
 })
 
@@ -481,6 +515,65 @@ test('blog host renders a Buttondown signup when configured', async ({ page }) =
   await expect(page.locator('.blog-newsletter__button')).toHaveText('Subscribe')
 })
 
+test('blog host lists membership levels', async ({ page }) => {
+  const account = accountWithBlog({
+    vault: {
+      v: 1,
+      enabled: true,
+      product: 'alice/membership',
+      container: 'banksia-vault',
+      bulletin: { author: '', permlink: '' },
+      price: '5.000 HBD',
+      period: 'month',
+      recurrence: 730,
+      executions: 12,
+      tier: 'member',
+      archive: 'all',
+      watermark: true,
+      productTitle: 'The Orchid Letter',
+      productDescription: 'Weekly orchid field notes and the full archive.',
+      benefits: ['Weekly orchid notes', 'Full archive'],
+      plans: [
+        {
+          id: 'member',
+          enabled: true,
+          product: 'alice/membership',
+          container: 'banksia-vault',
+          title: 'Supporter',
+          description: 'Every post and the archive.',
+          price: '5.000 HBD',
+          recurrence: 730,
+          executions: 12,
+          benefits: ['Weekly orchid notes'],
+          archive: 'all'
+        },
+        {
+          id: 'patron',
+          enabled: true,
+          product: 'alice/membership-patron',
+          container: 'banksia-vault',
+          title: 'Patron',
+          description: 'Support the work and get a monthly note.',
+          price: '15.000 HBD',
+          recurrence: 730,
+          executions: 12,
+          benefits: ['Everything in Supporter', 'Monthly patron note'],
+          archive: 'all'
+        }
+      ]
+    }
+  })
+  await mockHive(page, { account })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-membership__plans')).toBeVisible()
+  await expect(page.locator('.blog-membership__plan')).toHaveCount(2)
+  await expect(page.locator('.blog-membership__plan').first()).toContainText('Supporter')
+  await expect(page.locator('.blog-membership__plan').first()).toContainText('5.000 HBD')
+  await expect(page.locator('.blog-membership__plan').nth(1)).toContainText('Patron')
+  await expect(page.locator('.blog-membership__plan').nth(1))
+    .toHaveAttribute('href', /subscribe\?blog=alice&product=alice%2Fmembership-patron/)
+})
+
 test('blog host hides configured posts and tags', async ({ page }) => {
   const posts = [
     {
@@ -555,7 +648,7 @@ test('blog host exposes page hooks for custom CSS', async ({ page }) => {
   await expect(page.locator('.blog-post__title')).toHaveText('A post')
   await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-page', 'post')
   await expect(page.locator('.blog-shell')).toHaveAttribute('data-blog-layout', 'grid')
-  await page.getByRole('button', { name: 'Share' }).click()
+  await page.locator('.blog-post__actions').getByRole('button', { name: 'Share' }).click()
   await expect(page.locator('.blog-post__share-status')).toContainText(/Link copied|https?:\/\//)
 })
 

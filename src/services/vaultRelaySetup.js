@@ -16,19 +16,26 @@ function shellQuote (value) {
 /**
  * Commands an operator runs after receiving a relay bundle.
  *
- * @param {{ blog?: string, product?: string, relayAccount?: string, bundleName?: string,
- *   container?: string }} input
+ * @param {{ blog?: string, product?: string, products?: string[], relayAccount?: string,
+ *   bundleName?: string, container?: string }} input
  * @returns {{ lines: string[], text: string, repoUrl: string }}
  */
 export function relayOperatorCommands ({
   blog = '',
   product = '',
+  products = [],
   relayAccount = '',
   bundleName = 'relay-bundle.json',
   container = ''
 } = {}) {
   const owner = String(blog || '').trim().toLowerCase()
-  const productRef = String(product || '').trim().toLowerCase()
+  const productRefs = [...new Set(
+    (Array.isArray(products) ? products : [])
+      .map(value => String(value || '').trim().toLowerCase())
+      .filter(Boolean)
+      .concat(String(product || '').trim().toLowerCase())
+      .filter(Boolean)
+  )]
   const relay = String(relayAccount || '').trim().toLowerCase()
   const bundle = String(bundleName || 'relay-bundle.json').trim() || 'relay-bundle.json'
   const containerName = String(container || '').trim().toLowerCase()
@@ -38,10 +45,10 @@ export function relayOperatorCommands ({
     'npm ci',
     'npm run build'
   ]
-  if (owner && productRef && relay) {
+  if (owner && productRefs.length && relay) {
     lines.push(
       'node dist/cli.js init --blog ' + shellQuote(owner) +
-      ' --product ' + shellQuote(productRef) +
+      productRefs.map(ref => ' --product ' + shellQuote(ref)).join('') +
       ' --relay-account ' + shellQuote(relay) +
       (containerName && containerName !== 'banksia-vault'
         ? ' --container ' + shellQuote(containerName)

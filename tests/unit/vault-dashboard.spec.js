@@ -5,6 +5,7 @@ import {
   deliveryStatusFor,
   formatWait,
   memberAccessCounts,
+  newMembersThisPeriod,
   nextStepFor,
   pendingWaitSummary
 } from '../../src/services/vaultDashboard'
@@ -27,6 +28,22 @@ describe('formatWait', () => {
     expect(formatWait(HOUR)).toBe('1 hour')
     expect(formatWait(3 * HOUR)).toBe('3 hours')
     expect(formatWait(50 * HOUR)).toBe('2 days')
+  })
+})
+
+describe('newMembersThisPeriod', () => {
+  it('counts only the first payment per account in the requested month', () => {
+    const payments = [
+      { from: 'alice', timestamp: '2026-11-02T10:00:00Z' },
+      { from: 'alice', timestamp: '2026-11-28T10:00:00Z' },
+      { from: 'bob', timestamp: '2026-10-31T10:00:00Z' },
+      { from: 'carol', timestamp: '2026-11-05T10:00:00Z' },
+      { from: 'dave', timestamp: 'not-a-date' }
+    ]
+    expect(newMembersThisPeriod(payments, '2026-11')).toBe(2)
+    expect(newMembersThisPeriod(payments, '2026-10')).toBe(1)
+    expect(newMembersThisPeriod(payments, '2026-12')).toBe(0)
+    expect(newMembersThisPeriod(payments, '')).toBe(0)
   })
 })
 

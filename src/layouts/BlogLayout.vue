@@ -69,6 +69,7 @@
               <option value="dark">Dark</option>
             </select>
           </label>
+          <button type="button" class="blog-action blog-action--button" @click="shareBlog">Share blog</button>
           <a v-if="canEdit" :href="settingsUrl" class="blog-action">Settings</a>
           <a :href="apexUrl" class="blog-action blog-action--quiet">Banksia</a>
         </div>
@@ -291,6 +292,15 @@ html[data-blog] body {
   color: var(--c-text-muted);
 }
 
+.blog-action--button {
+  padding: 0.2rem 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .blog-main {
   max-width: var(--blog-width, 1080px);
   margin: 0 auto;
@@ -477,6 +487,24 @@ export default {
   methods: {
     isExternal (href) {
       return /^https?:\/\//i.test(String(href || ''))
+    },
+    async shareBlog () {
+      const url = this.blog.baseUrl || (typeof window !== 'undefined' ? window.location.origin : '')
+      if (!url) return
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: this.title, url })
+          return
+        } catch (error) {
+          if (error && error.name === 'AbortError') return
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url)
+        this.$q.notify({ message: 'Blog link copied.', color: 'primary', icon: 'link', timeout: 2000 })
+      } catch {
+        this.$q.notify({ message: 'Copy this link: ' + url, color: 'primary', icon: 'link', timeout: 8000 })
+      }
     },
     applyCustomCss (value) {
       const requestId = ++this.cssRequestId
