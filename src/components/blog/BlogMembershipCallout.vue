@@ -21,14 +21,25 @@
       </ul>
 
       <div class="blog-membership__actions">
-        <a :href="subscribeUrl" class="blog-membership__button">Become a member</a>
+        <a :href="subscribeUrl" class="blog-membership__button">{{ plans.length > 1 ? 'Choose a level' : 'Become a member' }}</a>
         <router-link v-if="productPath" :to="productPath" class="blog-membership__link">
           See what’s included
         </router-link>
       </div>
     </div>
 
-    <div class="blog-membership__price-card">
+    <div v-if="plans.length > 1" class="blog-membership__plans">
+      <a
+        v-for="plan in plans"
+        :key="plan.id"
+        :href="planUrl(plan)"
+        class="blog-membership__plan"
+      >
+        <strong>{{ plan.title || plan.id }}</strong>
+        <span>{{ plan.price }} {{ cadenceFor(plan.recurrence) }}</span>
+      </a>
+    </div>
+    <div v-else class="blog-membership__price-card">
       <span class="blog-membership__price">{{ price }}</span>
       <span class="blog-membership__cadence">{{ cadence }}</span>
       <span class="blog-membership__note">Cancel anytime</span>
@@ -37,6 +48,9 @@
 </template>
 
 <script>
+import { BLOG_APEX_URL } from 'src/config/blog'
+import { vaultPlanList } from 'src/services/vaultSettings'
+
 const DEFAULT_BENEFITS = [
   'Every members-only post',
   'The full members-only archive',
@@ -84,6 +98,20 @@ export default {
       const listed = this.settings && Array.isArray(this.settings.benefits) ? this.settings.benefits : []
       const cleaned = listed.map(item => String(item || '').trim()).filter(Boolean).slice(0, 3)
       return cleaned.length ? cleaned : DEFAULT_BENEFITS
+    },
+    plans () {
+      return vaultPlanList(this.settings)
+        .filter(plan => plan.enabled !== false && plan.product)
+    }
+  },
+  methods: {
+    cadenceFor,
+    planUrl (plan) {
+      const product = plan && plan.product
+      const blog = String(this.blog || '').replace(/^@/, '')
+      if (!product || !blog) return this.subscribeUrl
+      return BLOG_APEX_URL + '/subscribe?blog=' + encodeURIComponent(blog) +
+        '&product=' + encodeURIComponent(product)
     }
   }
 }
@@ -180,6 +208,39 @@ export default {
 .blog-membership__link {
   color: var(--c-link);
   font-size: var(--fs-sm);
+}
+
+.blog-membership__plans {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 180px;
+}
+
+.blog-membership__plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: calc(var(--skin-radius-card, 12px) - 2px);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.blog-membership__plan:hover,
+.blog-membership__plan:focus-visible {
+  border-color: var(--c-primary);
+}
+
+.blog-membership__plan strong {
+  font-size: var(--fs-sm);
+}
+
+.blog-membership__plan span {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .blog-membership__price-card {

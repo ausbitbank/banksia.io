@@ -266,6 +266,13 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
+                <p class="vault-metric-label">New members this period</p>
+                <p class="vault-metric">{{ newMembers }}</p>
+                <p class="vault-muted vault-muted--small">First payment in {{ period }}</p>
+              </q-card-section>
+            </q-card>
+            <q-card flat bordered class="vault-card">
+              <q-card-section>
                 <p class="vault-metric-label">Renewals due in 7 days</p>
                 <p class="vault-metric">{{ summary.expiring }}</p>
               </q-card-section>
@@ -283,8 +290,11 @@
               </q-card-section>
             </q-card>
           </div>
-          <p v-if="!planError && plan" class="vault-muted">
-            Plan @{{ plan.author }} · {{ plan.priceLabel }} {{ recurrencePhrase }} · {{ plan.executions }} payments.
+          <p v-if="!planError && plans.length" class="vault-muted">
+            {{ plans.length }} membership level{{ plans.length === 1 ? '' : 's' }} ·
+            <span v-for="(item, index) in plans" :key="item.id || item.product">
+              {{ item.title || item.id }} {{ item.priceLabel }}{{ index < plans.length - 1 ? ' · ' : '' }}
+            </span>
           </p>
         </section>
 
@@ -2089,7 +2099,7 @@ import { csvCell } from 'src/utils/csv'
 import { fetchAccount, fetchAccountHistoryFiltered, fetchAccountPosts, fetchAccounts, fetchPostContent } from 'src/services/chainData'
 import { hive } from 'src/services/hive'
 import { readBlogSettings, updateBlog } from 'src/services/blogSettings'
-import { readVaultSettings, vaultIsConfigured } from 'src/services/vaultSettings'
+import { readVaultSettings, vaultIsConfigured, vaultPlanList } from 'src/services/vaultSettings'
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { planVaultCleanup } from 'src/services/vaultCleanup'
@@ -2120,7 +2130,7 @@ import {
   writeAutoIssueBatch,
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
-import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
+import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, newMembersThisPeriod, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
 import {
   VAULT_RELAY_DEFAULT_PORTAL,
   VAULT_RELAY_INTEGRATION_URL,
@@ -2204,6 +2214,7 @@ export default {
       loading: true,
       error: '',
       plan: null,
+      plans: [],
       planError: '',
       history: [],
       historyScanned: 0,
@@ -2446,6 +2457,9 @@ export default {
         .slice()
         .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     },
+    newMembers () {
+      return newMembersThisPeriod(this.payments, this.period)
+    },
     revenueSummary () {
       const valueOf = payment => {
         const label = String(payment && payment.amount || '')
@@ -2664,9 +2678,14 @@ export default {
       return VAULT_RELAY_INTEGRATION_URL
     },
     relayOperatorText () {
+      const plans = this.vaultSettings ? vaultPlanList(this.vaultSettings) : []
+      const products = plans
+        .filter(plan => plan.enabled !== false && plan.product)
+        .map(plan => plan.product)
       return relayOperatorCommands({
         blog: this.accountName,
         product: this.vaultSettings && this.vaultSettings.product,
+        products,
         relayAccount: (this.relaySettings && this.relaySettings.delegate_account) || this.relayAccount,
         bundleName: this.relayBundleName || 'relay-bundle.json',
         container: this.vaultSettings && this.vaultSettings.container
@@ -2865,34 +2884,63 @@ export default {
     },
     async loadPlan () {
       this.plan = null
+      this.plans = []
       this.planError = ''
-      const ref = parseProductRef(this.vaultSettings.product)
-      if (!ref) {
+      const configured = vaultPlanList(this.vaultSettings)
+        .filter(plan => plan.enabled !== false && plan.product)
+      if (!configured.length && this.vaultSettings.product) {
+        configured.push({ id: 'member', product: this.vaultSettings.product })
+      }
+      if (!configured.length) {
         this.planError = 'The Vault product pointer is missing or invalid.'
         return
       }
-      try {
-        const post = await fetchPostContent(ref.author, ref.permlink)
-        const product = parseVaultProduct(post)
-        if (!product || product.status !== 1 || product.author !== this.accountName) {
-          this.planError = 'The product post is missing, inactive or does not belong to this blog.'
-          return
+      const loaded = []
+      let lastError = ''
+      for (const plan of configured) {
+        const ref = parseProductRef(plan.product)
+        if (!ref) {
+          lastError = 'A Vault product pointer is missing or invalid.'
+          continue
         }
-        const derived = deriveVaultPlan(post, {
-          fallback: {
-            executions: this.vaultSettings.executions,
-            container: this.vaultSettings.container,
-            archive: this.vaultSettings.archive
+        try {
+          const post = await fetchPostContent(ref.author, ref.permlink)
+          const product = parseVaultProduct(post)
+          if (!product || product.status !== 1 || product.author !== this.accountName) {
+            lastError = 'A membership product is missing, inactive or does not belong to this blog.'
+            continue
           }
-        })
-        if (!derived || derived.author !== this.accountName) {
-          this.planError = 'The product post is missing, inactive or does not belong to this blog.'
-          return
+          const derived = deriveVaultPlan(post, {
+            fallback: {
+              executions: plan.executions,
+              container: plan.container,
+              archive: plan.archive
+            }
+          })
+          if (!derived || derived.author !== this.accountName) {
+            lastError = 'A membership product is missing, inactive or does not belong to this blog.'
+            continue
+          }
+          loaded.push({
+            ...derived,
+            id: plan.id || derived.plan || 'member',
+            title: plan.title || derived.title,
+            product: derived.author + '/' + derived.permlink,
+            container: plan.container || derived.container,
+            archive: plan.archive || derived.archive,
+            tier: derived.tier || plan.id || 'member',
+            inherits: Array.isArray(derived.inherits) ? derived.inherits : []
+          })
+        } catch {
+          lastError = 'A membership product could not be loaded.'
         }
-        this.plan = { ...derived, product: derived.author + '/' + derived.permlink }
-      } catch {
-        this.planError = 'The product post could not be loaded.'
       }
+      if (!loaded.length) {
+        this.planError = lastError || 'The product post could not be loaded.'
+        return
+      }
+      this.plans = loaded
+      this.plan = loaded[0]
     },
     async loadBulletins () {
       this.bulletinError = ''
@@ -2983,7 +3031,7 @@ export default {
       return history
     },
     async loadSubscribers () {
-      if (!this.plan) {
+      if (!this.plan || !this.plans.length) {
         this.rows = []
         this.summary = { active: 0, expiring: 0, expired: 0, mrr: 0, currency: 'HBD' }
         return
@@ -3016,19 +3064,41 @@ export default {
       const now = Date.now()
       const knownTxids = new Set((this.payments || []).map(payment => payment.txid).filter(Boolean))
       const blocked = this.blockedAccounts()
-      const rows = subscriberRows(history, this.plan, { now }).map(row => ({
+      const plans = this.plans.length ? this.plans : [this.plan]
+      const rowMap = new Map()
+      for (const plan of plans) {
+        for (const row of subscriberRows(history, plan, { now })) {
+          const key = (row.readerKey ? 'key:' + row.readerKey : 'account:' + normalizeAccount(row.account)) + ':' + (row.sub || '')
+          const existing = rowMap.get(key)
+          if (!existing || Date.parse(row.lastPayment) > Date.parse(existing.lastPayment)) {
+            rowMap.set(key, { ...row, planId: plan.id || plan.plan, planTitle: plan.title })
+          }
+        }
+      }
+      const rows = [...rowMap.values()].map(row => ({
         ...row,
         blocked: blocked.has(normalizeAccount(row.account))
       }))
       const prepared = withDevices ? await this.attachDeviceKeys(rows) : this.reuseDevices(rows)
       this.rows = await this.enrichRows(prepared, now)
       this.summary = summarizeSubscribers(this.rows, { now })
-      const payments = collectVaultPayments(history, this.plan, { now })
-      this.payments = payments.payments
-      this.invalidPayments = payments.invalid
-      this.duplicatePayments = payments.duplicates
+      const paymentMap = new Map()
+      const invalid = []
+      const duplicate = []
+      for (const plan of plans) {
+        const payments = collectVaultPayments(history, plan, { now })
+        for (const payment of payments.payments) {
+          const key = payment.txid || [payment.from, payment.timestamp, payment.amount, plan.id].join(':')
+          if (!paymentMap.has(key)) paymentMap.set(key, { ...payment, planId: plan.id || plan.plan, planTitle: plan.title })
+        }
+        invalid.push(...payments.invalid)
+        duplicate.push(...payments.duplicates)
+      }
+      this.payments = [...paymentMap.values()]
+      this.invalidPayments = invalid
+      this.duplicatePayments = duplicate
       if (!initial) {
-        for (const payment of payments.payments.filter(item => item.txid && !knownTxids.has(item.txid)).slice(0, 5)) {
+        for (const payment of this.payments.filter(item => item.txid && !knownTxids.has(item.txid)).slice(0, 5)) {
           this.recordActivity({
             id: 'pay:' + payment.txid,
             type: 'payment',
@@ -3203,8 +3273,13 @@ export default {
     },
     async enrichRows (rows, now) {
       const entries = this.bulletinEntries
-      const issueTier = String((this.plan && this.plan.tier) || 'member').trim() || 'member'
+      const plansById = new Map((this.plans || []).map(plan => [String(plan.id || plan.plan || 'member'), plan]))
       return Promise.all(rows.map(async row => {
+        const plan = plansById.get(String(row.planId || '')) || this.plan
+        const tiers = new Set([
+          String((plan && (plan.tier || plan.plan)) || 'member').trim() || 'member',
+          ...((plan && Array.isArray(plan.inherits)) ? plan.inherits : [])
+        ])
         const keys = Array.isArray(row.devices) && row.devices.length
           ? row.devices
           : [row.readerKey].filter(Boolean)
@@ -3218,7 +3293,7 @@ export default {
           }
           const entry = rkt
             ? entries.find(item => item.rkt === rkt &&
-                (String(item.tier || '').trim() || 'member') === issueTier)
+                tiers.has(String(item.tier || '').trim() || 'member'))
             : null
           const expires = entry ? entry.expires : ''
           const expiryMs = Date.parse(expires)
@@ -3744,62 +3819,82 @@ export default {
         ? this.rows.filter(row => selected.has(row.readerKey) && !excluded.has(normalizeAccount(row.account)))
         : []
       // A bulletin is cumulative: readers look up this period's newest manifest.
-      // Always include every active subscriber key, plus any explicitly selected
-      // rows, so issuing for a new device cannot drop an existing member.
-      const targetsByAccount = new Map()
-      for (const row of this.rows.filter(row => row.active && !excluded.has(normalizeAccount(row.account)))) {
-        const account = normalizeAccount(row.account)
-        if (!targetsByAccount.has(account)) targetsByAccount.set(account, row)
-      }
-      for (const row of chosen) targetsByAccount.set(normalizeAccount(row.account), row)
-      const targets = [...targetsByAccount.values()]
+      // Include every active subscriber row (some accounts hold more than one
+      // level), plus explicitly selected rows, so issuing for a new device
+      // cannot drop an existing member or a higher tier they paid for.
+      const targets = [
+        ...this.rows.filter(row => row.active && !excluded.has(normalizeAccount(row.account))),
+        ...chosen
+      ]
       if (!targets.length) {
         this.actionError = 'No active subscribers or selected readers to grant.'
         return false
       }
-      const readers = []
-      const seenReaders = new Set()
+      const plansById = new Map((this.plans || []).map(plan => [String(plan.id || plan.plan || 'member'), plan]))
+      const defaultPlan = this.plan || (this.plans && this.plans[0]) || null
+      const readersByTier = new Map()
+      const addTierReader = (tier, readerKey, expires) => {
+        const name = String(tier || 'member').trim() || 'member'
+        if (!readersByTier.has(name)) readersByTier.set(name, [])
+        const list = readersByTier.get(name)
+        if (!list.some(item => item.readerKey === readerKey)) list.push({ readerKey, expires })
+      }
       for (const row of targets) {
+        const plan = plansById.get(String(row.planId || defaultPlan && (defaultPlan.id || defaultPlan.plan) || 'member')) || defaultPlan
+        const tier = plan ? (plan.tier || plan.plan || 'member') : 'member'
+        const tiers = [tier, ...((plan && Array.isArray(plan.inherits)) ? plan.inherits : [])]
         const devices = Array.isArray(row.devices) && row.devices.length
           ? row.devices
           : [{ readerKey: row.readerKey }]
         for (const device of devices) {
           const readerKey = typeof device === 'string' ? device : device.readerKey
-          if (!readerKey || seenReaders.has(readerKey)) continue
-          seenReaders.add(readerKey)
-          readers.push({ readerKey, expires: row.expires })
+          if (!readerKey) continue
+          for (const name of new Set(tiers)) addTierReader(name, readerKey, row.expires)
         }
       }
+      const readerCount = [...readersByTier.values()].reduce((total, list) => total + list.length, 0)
 
       this.busy = 'issue'
       try {
         const currentIsV2 = Boolean(this.currentBulletin && this.currentBulletin.v === 2)
-        const useShards = currentIsV2 || readers.length > BULLETIN_MAX_ENTRIES
+        const useShards = currentIsV2 || readerCount > BULLETIN_MAX_ENTRIES
         const ringId = await this.vaultRingId()
         const sameRing = Boolean(this.currentBulletinRingId) && this.currentBulletinRingId === ringId
         const canReuseEntries = sameRing && (
           currentIsV2 ||
           (!useShards && this.currentBulletin && this.currentBulletin.period === this.period)
         )
-        const issueTier = this.plan.tier || 'member'
-        const tierKeySet = issueTier !== 'member' && this.vault.tierKeys
-          ? this.vault.tierKeys[issueTier]
-          : null
         const tierKeyrings = this.vault.tierKeys && Object.keys(this.vault.tierKeys).length
           ? this.vault.tierKeys
           : null
-        const entries = await buildBulletinEntries({
-          blog: this.accountName,
-          period: this.period,
-          ringKey: tierKeySet ? tierKeySet.ringKey : this.vault.ringKey,
-          readers,
-          now: Date.now(),
-          tier: issueTier,
-          compact: true,
-          // Reuse wrapped keys only for the same ring key. A v1 -> v2 migration
-          // re-wraps once so every tuple has the canonical expiry string.
-          existingEntries: canReuseEntries ? this.bulletinEntries : []
-        })
+        const entries = []
+        const seenEntries = new Set()
+        for (const [tier, readers] of readersByTier) {
+          const keySet = tier === 'member'
+            ? this.vault
+            : (this.vault.tierKeys && this.vault.tierKeys[tier])
+          if (!keySet || !keySet.ringKey) {
+            throw new Error('The unlocked vault has no ' + tier + ' key set. Create level keys in Vault settings before issuing this tier.')
+          }
+          const tierEntries = await buildBulletinEntries({
+            blog: this.accountName,
+            period: this.period,
+            ringKey: keySet.ringKey,
+            readers,
+            now: Date.now(),
+            tier,
+            compact: true,
+            // Reuse wrapped keys only for the same ring key. A v1 -> v2 migration
+            // re-wraps once so every tuple has the canonical expiry string.
+            existingEntries: canReuseEntries ? this.bulletinEntries : []
+          })
+          for (const entry of tierEntries) {
+            const key = (String(entry.tier || 'member').trim() || 'member') + ':' + entry.rkt
+            if (seenEntries.has(key)) continue
+            seenEntries.add(key)
+            entries.push(entry)
+          }
+        }
         // A payment scan can be truncated on a busy account. The current
         // bulletin is cumulative and still represents valid grants, so carry
         // forward every unexpired entry the new scan did not see rather than

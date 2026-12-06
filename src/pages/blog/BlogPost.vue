@@ -1,5 +1,9 @@
 <template>
   <article v-if="post" class="blog-post" :class="'blog-post--' + blog.width">
+    <div class="blog-progress" aria-hidden="true">
+      <span :style="{ width: progress + '%' }"></span>
+    </div>
+
     <header class="blog-post__head">
       <p class="blog-post__kicker">
         <router-link to="/">← {{ blogTitle }}</router-link>
@@ -35,12 +39,30 @@
 
     <div class="postbody blog-post__body" :lang="contentLanguage || null" :dir="contentDirection">
       <render :input="displayBody" prioritize resize-direct-images />
+      <VaultTieredSections
+        v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
+        :metadata="vaultMetadata"
+        :sections="vaultSections"
+        :state="vaultState"
+        :plan="vaultPlan"
+        :plans="vaultPlans"
+        :blog="blogAccountName"
+        :reader-account="readerAccount"
+        :apex-url="vaultApexUrl"
+        :owner="isPostOwner"
+        :permlink="post ? post.permlink : ''"
+        @subscribe="onVaultSubscribe"
+        @use-device="onVaultUseDevice"
+        @restore="onVaultRestore"
+        @retry="onVaultRetry"
+      />
       <VaultLockedSection
-        v-if="vaultMetadata"
+        v-else-if="vaultMetadata"
         :metadata="vaultMetadata"
         :plaintext="vaultPlaintext"
         :state="vaultState"
         :plan="vaultPlan"
+        :plans="vaultPlans"
         :blog="blogAccountName"
         :reader-account="readerAccount"
         :apex-url="vaultApexUrl"
@@ -97,6 +119,26 @@
 .blog-post--narrow { max-width: 680px; }
 .blog-post--comfortable { max-width: 780px; }
 .blog-post--wide { max-width: 920px; }
+
+.blog-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: 3px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.blog-progress span {
+  display: block;
+  height: 100%;
+  background: var(--c-primary);
+  transition: width 80ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-progress span { transition: none; }
+}
 
 .blog-post__head {
   margin-bottom: 1.75rem;
@@ -240,6 +282,30 @@
   border-radius: 10px;
 }
 
+.blog-post__body :deep(sup) {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.blog-post__body :deep(.footnotes) {
+  margin-top: 2.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-border);
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.blog-post__body :deep(.footnotes ol) {
+  padding-left: 1.2rem;
+}
+
+.blog-post__body :deep(mark) {
+  padding: 0 0.15em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c-warning) 28%, transparent);
+  color: inherit;
+}
+
 .blog-post__foot {
   margin-top: 2.5rem;
   padding-top: 1.25rem;
@@ -361,6 +427,34 @@
     font-size: var(--fs-base);
   }
 }
+
+@media print {
+  .blog-progress,
+  .blog-post__actions,
+  .blog-post__foot,
+  .blog-post__cover {
+    display: none !important;
+  }
+
+  .blog-post {
+    max-width: none;
+    margin: 0;
+  }
+
+  .blog-post__body {
+    font-size: 11pt;
+    line-height: 1.6;
+  }
+
+  .blog-post__body :deep(a) {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .blog-post__body :deep(pre) {
+    white-space: pre-wrap;
+  }
+}
 </style>
 
 <script>
@@ -390,7 +484,8 @@ export default {
   components: {
     Render,
     BlogImage,
-    VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue'))
+    VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue')),
+    VaultTieredSections: defineAsyncComponent(() => import('components/blog/VaultTieredSections.vue'))
   },
   data () {
     return {
@@ -400,6 +495,7 @@ export default {
       requestId: 0,
       vaultMetadata: null,
       vaultPlan: null,
+      vaultPlans: [],
       vaultPlanError: '',
       vaultSettings: null,
       publicBody: '',
@@ -407,7 +503,9 @@ export default {
       vaultStoreRef: null,
       vaultApexRequired: false,
       shareMessage: '',
-      shareTimer: null
+      shareTimer: null,
+      progress: 0,
+      progressHandler: null
     }
   },
   computed: {
@@ -490,11 +588,15 @@ export default {
         : this.vaultStateData
       // A member can still read when the product post is temporarily
       // unavailable; only the subscribe action needs the plan.
-      if (state && state.status === 'unlocked' && state.plaintext) return state
+      if (state && state.status === 'unlocked' &&
+        (state.plaintext || (Array.isArray(state.sections) && state.sections.length))) return state
       if (this.vaultPlanError) {
         return { status: 'error', code: 'no-plan', message: this.vaultPlanError }
       }
       return state || { status: 'locked', message: '' }
+    },
+    vaultSections () {
+      return Array.isArray(this.vaultState.sections) ? this.vaultState.sections : []
     },
     vaultPlaintext () {
       return this.vaultState.plaintext || ''
@@ -521,13 +623,31 @@ export default {
   created () {
     this.load()
   },
+  mounted () {
+    if (typeof window === 'undefined') return
+    this.progressHandler = () => this.updateProgress()
+    window.addEventListener('scroll', this.progressHandler, { passive: true })
+    window.addEventListener('resize', this.progressHandler, { passive: true })
+    this.updateProgress()
+  },
   beforeUnmount () {
     this.clearShareMessage()
+    if (this.progressHandler && typeof window !== 'undefined') {
+      window.removeEventListener('scroll', this.progressHandler)
+      window.removeEventListener('resize', this.progressHandler)
+      this.progressHandler = null
+    }
     if (this.post && this.vaultStoreRef) {
       this.vaultStoreRef.lockPost(this.blogAccountName, this.post.permlink)
     }
   },
   methods: {
+    updateProgress () {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return
+      const root = document.documentElement
+      const max = root.scrollHeight - window.innerHeight
+      this.progress = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0
+    },
     clearShareMessage () {
       if (this.shareTimer) {
         clearTimeout(this.shareTimer)
@@ -595,6 +715,7 @@ export default {
     resetVault () {
       this.vaultMetadata = null
       this.vaultPlan = null
+      this.vaultPlans = []
       this.vaultPlanError = ''
       this.vaultSettings = null
       this.publicBody = ''
@@ -610,7 +731,7 @@ export default {
       const [
         { parseVaultMetadata, splitVaultBody },
         { fetchPostContent },
-        { readVaultSettings },
+        { readVaultSettings, vaultPlanList },
         { deriveVaultPlan },
         { requiresApex, mayAutoUnlock },
         { useVaultStore }
@@ -639,6 +760,7 @@ export default {
 
       const settings = readVaultSettings(this.blog.account).settings
       this.vaultSettings = settings
+      this.vaultPlans = vaultPlanList(settings)
       const ref = metadata.product || settings.product
       if (!ref || typeof ref !== 'string' || !ref.includes('/')) {
         this.vaultPlanError = 'The membership plan could not be loaded.'
@@ -726,11 +848,12 @@ export default {
         readerAccount: this.readerAccount
       }
     },
-    onVaultSubscribe () {
-      if (!this.vaultPlan) return
-      const product = this.vaultPlan.product ||
-        (this.vaultPlan.author && this.vaultPlan.permlink
-          ? this.vaultPlan.author + '/' + this.vaultPlan.permlink
+    onVaultSubscribe (selectedPlan) {
+      const plan = selectedPlan && typeof selectedPlan === 'object' ? selectedPlan : this.vaultPlan
+      if (!plan) return
+      const product = plan.product ||
+        (plan.author && plan.permlink
+          ? plan.author + '/' + plan.permlink
           : '')
       if (!product) return
       this.$router.push({

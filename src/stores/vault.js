@@ -14,6 +14,7 @@ import {
   loadBulletinEntries,
   loadVaultParts,
   resolveBulletin,
+  unlockSectionsWithGrants,
   unlockWithGrant,
   vaultStatusMessage,
   verifyBulletin
@@ -287,6 +288,80 @@ export const useVaultStore = defineStore('vault', {
             return { ok: false, ...state }
           }
 
+          const sectionTiers = Array.isArray(metadata && metadata.sections)
+            ? [...new Set(metadata.sections.map(section => String(section && section.tier || 'member').trim() || 'member'))]
+            : []
+          if (sectionTiers.length) {
+            const entriesByTier = new Map()
+            for (const tier of sectionTiers) {
+              entriesByTier.set(tier, await findGrantEntry({
+                bulletin: mergedBulletin,
+                readerPublicKey: record.publicKeyB64,
+                tier
+              }))
+            }
+            const available = [...entriesByTier.entries()].filter(([, entry]) => Boolean(entry))
+            if (!available.length) {
+              const code = device ? 'device-pending' : 'payment-pending'
+              const state = this.setPostState(key, {
+                status: code,
+                code,
+                message: vaultStatusMessage(code),
+                bulletinAt: Date.now()
+              })
+              if (poll) this.startPoll({ blog: name, author, permlink, metadata, settings, readerAccount, device, timeoutMs, intervalMs })
+              return { ok: false, ...state }
+            }
+            this.setPostState(key, { status: 'unlocking', code: '', message: 'Unlocking…' })
+            const result = await unlockSectionsWithGrants({
+              bulletin: mergedBulletin,
+              entriesByTier: new Map(available),
+              readerKey: {
+                privateKey: record.privateKey,
+                publicKeyB64: record.publicKeyB64
+              },
+              metadata,
+              blog: name,
+              permlink,
+              loadSectionParts: section => loadVaultParts({ blog: name, metadata: section }),
+              now: Date.now()
+            })
+            if (!result.ok) {
+              const status = result.code === 'expired' ? 'expired' : 'error'
+              return {
+                ok: false,
+                ...this.setPostState(key, {
+                  status,
+                  code: result.code,
+                  message: result.message || vaultStatusMessage(result.code),
+                  error: result.code,
+                  bulletinAt: Date.now()
+                })
+              }
+            }
+            const account = String(readerAccount || '').trim().replace(/^@/, '')
+            const lockedTiers = [...new Set(result.sections.filter(section => section.locked).map(section => section.tier))]
+            const state = this.setPostState(key, {
+              status: 'unlocked',
+              plaintext: (result.sections.find(section => !section.locked) || {}).plaintext || '',
+              sections: result.sections,
+              lockedTiers,
+              period: result.period,
+              reader: {
+                ...result.reader,
+                account,
+                label: account ? 'Licensed to @' + account + ' · ' + result.period : ''
+              },
+              expires: result.expires,
+              code: '',
+              message: lockedTiers.length ? 'Some sections need a higher membership level.' : vaultStatusMessage('unlocked'),
+              error: '',
+              bulletinAt: Date.now()
+            })
+            stopPoll(key)
+            return { ok: true, ...state }
+          }
+
           const entry = await findGrantEntry({
             bulletin: mergedBulletin,
             readerPublicKey: record.publicKeyB64,
@@ -435,7 +510,8 @@ export const useVaultStore = defineStore('vault', {
       const state = this.setPostState(key, {
         status: 'unlocked',
         plaintext: result.plaintext,
-        period: metadata.kid || '',
+        sections: Array.isArray(result.sections) ? result.sections : null,
+        period: metadata.kid || (result.sections && result.sections[0] && result.sections[0].kid) || '',
         expires: '',
         reader: { account: name, label: 'Owner preview' },
         code: '',

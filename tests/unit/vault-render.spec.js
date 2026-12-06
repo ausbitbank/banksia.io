@@ -10,6 +10,7 @@ import {
   mayAutoUnlock,
   requiresApex,
   resolveBulletin,
+  unlockSectionsWithGrants,
   unlockWithGrant,
   verifyBulletin,
   vaultStatusMessage
@@ -40,6 +41,7 @@ import {
 import { isBlogPost, isVaultHiddenPost } from '../../src/services/blogPosts'
 import { useVaultStore } from '../../src/stores/vault'
 import VaultLockedSection from '../../src/components/blog/VaultLockedSection.vue'
+import VaultTieredSections from '../../src/components/blog/VaultTieredSections.vue'
 import VaultPaywall from '../../src/components/blog/VaultPaywall.vue'
 import {
   BULLETIN_SHARD_ALG_WIDE,
@@ -351,6 +353,82 @@ describe('unlockWithGrant', () => {
     expect(result.ok).toBe(true)
     expect(result.plaintext).toBe(fixture.plaintext)
     expect(result.period).toBe(PERIOD)
+  })
+
+  it('unlocks only the sections whose tier the reader holds', async () => {
+    const reader = await generateReaderKeyPair({ extractable: true })
+    const rkt = await readerKeyThumbprint(reader.publicKeyB64)
+    const memberKey = randomKey()
+    const patronKey = randomKey()
+    const memberRing = randomKey()
+    const patronRing = randomKey()
+    const kid = PERIOD
+    const blog = BLOG
+    const permlink = 'tiered'
+    const expires = '2026-12-27T12:00:00Z'
+
+    const memberKeyring = await sealKeyring({ [kid]: memberKey }, memberRing, { blog, period: PERIOD })
+    const patronKeyring = await sealKeyring({ [kid]: patronKey }, patronRing, { blog, period: PERIOD, tier: 'patron' })
+    const memberHeader = buildGrantHeader({ rkt, tier: 'member', expires }, { blog, period: PERIOD, tier: 'member' })
+    const patronHeader = buildGrantHeader({ rkt, tier: 'patron', expires }, { blog, period: PERIOD, tier: 'patron' })
+    const memberEntry = { ...await wrapRingKey(memberRing, reader.publicKeyB64, memberHeader), rkt, tier: 'member', expires }
+    const patronEntry = { ...await wrapRingKey(patronRing, reader.publicKeyB64, patronHeader), rkt, tier: 'patron', expires }
+    const bulletin = {
+      v: 1,
+      blog,
+      period: PERIOD,
+      seq: 1,
+      issued: '2026-11-27T12:00:00Z',
+      keyring: memberKeyring,
+      tierKeyrings: { patron: patronKeyring },
+      entries: [memberEntry, patronEntry],
+      claims: [],
+      signer: blog,
+      delegation: null
+    }
+    const member = await encryptPayload('Member text', memberKey, {
+      blog, permlink, kid, mode: 'section', tier: 'member', section: 'main'
+    })
+    const patron = await encryptPayload('Patron text', patronKey, {
+      blog, permlink, kid, mode: 'section', tier: 'patron', section: 'patrons'
+    })
+    const metadata = {
+      v: 2,
+      mode: 'section',
+      alg: 'A256GCM',
+      sections: [
+        { id: 'main', tier: 'member', kid, ...member },
+        { id: 'patrons', tier: 'patron', kid, ...patron }
+      ]
+    }
+
+    const both = await unlockSectionsWithGrants({
+      bulletin,
+      entriesByTier: new Map([['member', memberEntry], ['patron', patronEntry]]),
+      readerKey: { privateKey: reader.privateKey, publicKeyB64: reader.publicKeyB64 },
+      metadata,
+      blog,
+      permlink,
+      now: NOW
+    })
+    expect(both.ok).toBe(true)
+    expect(both.sections.map(section => [section.id, section.locked, section.plaintext])).toEqual([
+      ['main', false, 'Member text'],
+      ['patrons', false, 'Patron text']
+    ])
+
+    const memberOnly = await unlockSectionsWithGrants({
+      bulletin,
+      entriesByTier: new Map([['member', memberEntry]]),
+      readerKey: { privateKey: reader.privateKey, publicKeyB64: reader.publicKeyB64 },
+      metadata,
+      blog,
+      permlink,
+      now: NOW
+    })
+    expect(memberOnly.ok).toBe(true)
+    expect(memberOnly.sections[0]).toMatchObject({ id: 'main', locked: false, plaintext: 'Member text' })
+    expect(memberOnly.sections[1]).toMatchObject({ id: 'patrons', locked: true, plaintext: '' })
   })
 
   it('decrypts companion-comment parts in order', async () => {
@@ -702,6 +780,37 @@ describe('VaultLockedSection', () => {
     expect(wrapper.text()).toContain('Cancel anytime')
     expect(wrapper.text()).toContain('Powered by Hive')
     expect(wrapper.text()).not.toContain('TOP SECRET PREMIUM TEXT')
+  })
+
+  it('renders unlocked sections and a locked higher-tier card', () => {
+    const wrapper = mount(VaultTieredSections, {
+      props: {
+        metadata: { v: 2, mode: 'section', sections: [] },
+        sections: [
+          { id: 'main', tier: 'member', title: 'Members', locked: false, plaintext: 'Members can read this' },
+          { id: 'patrons', tier: 'patron', title: 'Patrons', locked: true, plaintext: '' }
+        ],
+        state: { status: 'unlocked', sections: [], reader: { label: '' } },
+        plans: [
+          { id: 'member', title: 'Supporter', product: 'alice/membership' },
+          { id: 'patron', title: 'Patron', product: 'alice/membership-patron' }
+        ],
+        blog: 'alice',
+        permlink: 'members-post'
+      },
+      global: {
+        stubs: {
+          Render: { props: ['input'], template: '<div class="render-stub">{{ input }}</div>' },
+          RouterLink: { template: '<a><slot /></a>' }
+        }
+      }
+    })
+
+    expect(wrapper.text()).toContain('Members can read this')
+    expect(wrapper.text()).not.toContain('Patrons section')
+    expect(wrapper.find('.banksia-tier-locked').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Patron section')
+    expect(wrapper.text()).toContain('Unlock with Patron')
   })
 
   it('renders an owner preview prompt instead of a membership paywall', () => {

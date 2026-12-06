@@ -22,7 +22,7 @@ import {
   parseVaultMetadata
 } from '../../src/services/vaultPayload'
 import { decryptPayload, sha256Hex } from '../../src/services/vaultCrypto'
-import { createCreatorVault } from '../../src/services/vaultKeys'
+import { createCreatorVault, ensureTierKeys } from '../../src/services/vaultKeys'
 import { creatorContentKey, currentVaultKid } from '../../src/services/vaultSession'
 import {
   buildPostMetadata,
@@ -83,17 +83,17 @@ function incompressibleText (length) {
 
 describe('normalizeVaultDraft', () => {
   it('defaults to off and section mode', () => {
-    expect(normalizeVaultDraft()).toEqual({ enabled: false, mode: 'section' })
-    expect(normalizeVaultDraft(null)).toEqual({ enabled: false, mode: 'section' })
+    expect(normalizeVaultDraft()).toEqual({ enabled: false, mode: 'section', sections: [] })
+    expect(normalizeVaultDraft(null)).toEqual({ enabled: false, mode: 'section', sections: [] })
     expect(normalizeVaultDraft({ enabled: 'true', mode: 'poster' }))
-      .toEqual({ enabled: false, mode: 'section' })
+      .toEqual({ enabled: false, mode: 'section', sections: [] })
   })
 
   it('keeps a valid enabled whole-post setting', () => {
     expect(normalizeVaultDraft({ enabled: true, mode: 'post' }))
-      .toEqual({ enabled: true, mode: 'post' })
+      .toEqual({ enabled: true, mode: 'post', sections: [] })
     expect(normalizeVaultDraft({ enabled: true, mode: 'section', kid: '2026-11' }))
-      .toEqual({ enabled: true, mode: 'section' })
+      .toEqual({ enabled: true, mode: 'section', sections: [] })
   })
 })
 
@@ -284,6 +284,39 @@ describe('prepareVaultPublish', () => {
       expect(meta).not.toHaveProperty(field)
     }
     expect(JSON.stringify(prepared.vaultMetadata)).not.toContain(key)
+  })
+
+  it('encrypts extra tier sections with that tier key and inherits the default section', async () => {
+    const vault = ensureTierKeys(await makeVault(), ['patron'], { now: NOW })
+    const kid = currentVaultKid(NOW)
+    const draft = sectionDraft('Member text')
+    draft.vault.sections = [
+      { id: 'patrons', tier: 'patron', title: 'Patrons', body: 'Patron-only text.' }
+    ]
+
+    const prepared = await prepareVaultPublish({
+      account: ACCOUNT,
+      permlink: PERMLINK,
+      draft,
+      vault,
+      settings: SETTINGS,
+      now: NOW
+    })
+
+    expect(prepared.transport).toBe('sections')
+    const meta = parseVaultMetadata(prepared.vaultMetadata)
+    expect(meta.v).toBe(2)
+    expect(meta.sections.map(section => [section.id, section.tier])).toEqual([
+      ['main', 'member'],
+      ['patrons', 'patron']
+    ])
+    expect(prepared.sections.map(section => section.id)).toEqual(['main', 'patrons'])
+    expect(await decryptPayload(meta.sections[0], creatorContentKey(vault, kid), {
+      ...headerFor(kid), tier: 'member', section: 'main'
+    })).toBe('Member text')
+    expect(await decryptPayload(meta.sections[1], vault.tierKeys.patron.keyring[vault.tierKeys.patron.kid], {
+      ...headerFor(vault.tierKeys.patron.kid), tier: 'patron', section: 'patrons'
+    })).toBe('Patron-only text.')
   })
 
   it('supports whole-post mode with only the title public', async () => {

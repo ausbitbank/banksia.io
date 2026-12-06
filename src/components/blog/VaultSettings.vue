@@ -5,9 +5,9 @@
         <div>
           <h2 class="blog-settings__section-title">Membership (Banksia Vault)</h2>
           <p class="blog-settings__hint">
-            Sell members-only sections or whole posts for HBD. Content is encrypted
-            in your browser; Banksia never holds your keys or plaintext. Payments go
-            directly to @{{ accountName }} — there is no platform fee.
+            Run a Patreon-style membership with members-only posts, paid directly
+            to @{{ accountName }} in HBD. Content is encrypted in your browser;
+            Banksia never holds your keys or plaintext. There is no platform fee.
           </p>
         </div>
         <q-badge :color="configured ? 'positive' : 'grey-7'" class="vault-settings__badge">
@@ -31,7 +31,7 @@
         <div>
           <p class="vault-status__title">Memberships are live</p>
           <p class="vault-status__copy">
-            {{ modelValue.price }} {{ cadenceLabel }} · readers pay you directly.
+            {{ allPlans.length > 1 ? allPlans.length + ' tiers · ' : '' }}{{ modelValue.price }} {{ cadenceLabel }} · readers pay you directly.
           </p>
         </div>
         <div class="vault-status__actions">
@@ -40,14 +40,50 @@
         </div>
       </div>
 
+      <section v-if="!configured" class="vault-step vault-start" aria-labelledby="vault-start-title">
+        <h3 id="vault-start-title" class="vault-settings__subtitle">
+          <span class="vault-step__number" aria-hidden="true">★</span>
+          Start with a template
+        </h3>
+        <p class="blog-settings__hint">
+          Pick a familiar setup and edit anything later. Prices are in HBD, the
+          Hive dollar — roughly one US dollar. Most creators start with one or two
+          tiers.
+        </p>
+        <div class="vault-template-grid">
+          <button
+            v-for="template in templates"
+            :key="template.id"
+            type="button"
+            class="vault-template"
+            :class="{ 'is-recommended': template.id === 'two-tier' }"
+            :disabled="!canEdit || Boolean(busy)"
+            @click="applyTemplate(template.id)"
+          >
+            <span v-if="template.id === 'two-tier'" class="vault-template__badge">Most popular</span>
+            <span class="vault-template__label">{{ template.label }}</span>
+            <span class="vault-template__tagline">{{ template.tagline }}</span>
+            <span class="vault-template__copy">{{ template.description }}</span>
+            <span class="vault-template__prices">
+              <span v-for="plan in template.plans" :key="plan.id">
+                {{ plan.title }} · {{ plan.price }} /mo
+              </span>
+            </span>
+          </button>
+        </div>
+        <p v-if="templateNotice" class="blog-settings__hint vault-template__notice" role="status">
+          {{ templateNotice }}
+        </p>
+      </section>
+
       <section class="vault-step" aria-labelledby="vault-offer-title">
         <h3 id="vault-offer-title" class="vault-settings__subtitle">
           <span class="vault-step__number" aria-hidden="true">1</span>
-          Your offer
+          Your membership
         </h3>
         <p class="blog-settings__hint">
-          This is what readers see on your membership page and at the end of a
-          members-only post. You can change it later.
+          This is the page fans see when they join. Keep it short and specific:
+          what they get, how often you post, and why supporting you matters.
         </p>
 
         <div class="vault-settings__grid">
@@ -55,10 +91,11 @@
             v-model="priceInput"
             outlined
             dense
-            label="Price"
+            label="Monthly price"
             suffix="HBD"
             :disable="!canEdit || Boolean(busy)"
             :rules="[priceRule]"
+            hint="HBD is the Hive dollar. 5.000 HBD ≈ $5."
             @blur="commitPrice"
             @keyup.enter="commitPrice"
           />
@@ -73,7 +110,7 @@
             maxlength="80"
             counter
             :disable="!canEdit || Boolean(busy)"
-            hint="Shown as the title of your membership page."
+            hint="Also used as the name of your first tier. Examples: Membership, The Backstage Pass, Field Notes Club."
             @update:model-value="patch({ productTitle: $event })"
           />
           <q-input
@@ -82,11 +119,11 @@
             autogrow
             outlined
             dense
-            label="What members get"
+            label="What fans get"
             maxlength="600"
             counter
             :disable="!canEdit || Boolean(busy)"
-            hint="A short, friendly description of the content people are paying for."
+            hint="One or two friendly sentences. Say what is inside, not how the encryption works."
             @update:model-value="patch({ productDescription: $event })"
           />
           <q-input
@@ -97,15 +134,159 @@
             dense
             label="Benefits (one per line, up to 6)"
             :disable="!canEdit || Boolean(busy)"
-            hint="Short bullets shown on the paywall, product page and subscribe page."
+            hint="Keep each line short. Example: Weekly members-only posts · Full archive · Cancel anytime."
             @blur="commitBenefits"
           />
         </div>
       </section>
 
+      <section class="vault-step" aria-labelledby="vault-levels-title">
+        <h3 id="vault-levels-title" class="vault-settings__subtitle">
+          <span class="vault-step__number" aria-hidden="true">2</span>
+          Tiers
+        </h3>
+        <p class="blog-settings__hint">
+          One tier is enough to launch. Add another if you want superfans to get
+          extra post sections or benefits. Higher tiers include everything below
+          them.
+        </p>
+        <p class="blog-settings__hint vault-example">
+          <strong>Example ladder:</strong> Base tier 5 HBD · Superfan 15 HBD · VIP 30 HBD.
+          Patreon-style monthly billing is the default.
+        </p>
+        <details v-if="additionalPlans.length" class="vault-level__keys">
+          <summary>Extra tier keys</summary>
+          <p class="blog-settings__hint">
+            Extra tiers need their own content keys. Banksia creates them when you
+            turn on memberships with your passphrase. If you add a tier later, set
+            them up here, then republish that tier's membership page.
+          </p>
+          <q-btn
+            outline
+            no-caps
+            color="primary"
+            icon="key"
+            label="Set up extra tiers"
+            :loading="busy === 'tierkeys'"
+            :disable="!canEdit || Boolean(busy) || !accountName"
+            @click="createLevelKeys"
+          />
+          <p v-if="tierKeyNotice" class="blog-settings__hint" role="status">{{ tierKeyNotice }}</p>
+          <p v-if="tierKeyError" class="vault-settings__error" role="alert">{{ tierKeyError }}</p>
+        </details>
+
+        <div v-for="(plan, index) in additionalPlans" :key="plan.id" class="vault-level">
+          <div class="vault-level__head">
+            <div>
+              <strong>{{ plan.title || plan.id }}</strong>
+              <span>{{ plan.price }} {{ planCadenceLabel(plan) }}</span>
+            </div>
+            <q-btn flat dense no-caps color="primary" label="Remove tier" @click="removePlan(index + 1)" />
+          </div>
+          <div class="vault-settings__grid vault-settings__grid--copy">
+            <q-input
+              :model-value="plan.title"
+              outlined
+              dense
+              label="Tier name"
+              maxlength="80"
+              :disable="!canEdit || Boolean(busy)"
+              @blur="patchPlan(index + 1, { title: $event.target.value })"
+            />
+            <q-input
+              :model-value="plan.price"
+              outlined
+              dense
+              label="Price"
+              suffix="HBD"
+              :disable="!canEdit || Boolean(busy)"
+              @blur="commitPlanPrice(index + 1, $event.target.value)"
+            />
+          </div>
+          <q-input
+            :model-value="planBenefitsText(plan)"
+            type="textarea"
+            autogrow
+            outlined
+            dense
+            label="What this tier adds (one per line)"
+            hint="Start with 'Everything in [lower tier]', then add the extras."
+            :disable="!canEdit || Boolean(busy)"
+            @blur="commitPlanBenefits(index + 1, $event)"
+          />
+          <details class="vault-level__advanced">
+            <summary>Advanced tier options</summary>
+            <div class="vault-settings__grid">
+              <q-input
+                :model-value="plan.id"
+                outlined
+                dense
+                label="Tier id"
+                hint="Used in the membership link. Lowercase, no spaces."
+                :disable="!canEdit || Boolean(busy) || Boolean(plan.product)"
+                @blur="renamePlan(index + 1, $event.target.value)"
+              />
+              <q-select
+                :model-value="plan.recurrence"
+                :options="planCadenceOptions"
+                outlined
+                dense
+                emit-value
+                map-options
+                label="Billing cadence"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { recurrence: $event, executions: (planCadenceOptions.find(option => option.value === $event) || {}).executions || plan.executions })"
+              />
+              <q-input
+                :model-value="plan.executions"
+                type="number"
+                outlined
+                dense
+                label="Payments per approval"
+                min="2"
+                max="120"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { executions: Number($event) || plan.executions })"
+              />
+              <q-select
+                :model-value="plan.archive"
+                :options="archiveOptions"
+                outlined
+                dense
+                emit-value
+                map-options
+                label="Archive access"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { archive: $event })"
+              />
+              <q-toggle
+                :model-value="plan.enabled !== false"
+                label="Offer this tier"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { enabled: $event })"
+              />
+            </div>
+          </details>
+        </div>
+
+        <q-btn
+          v-if="canAddPlan"
+          outline
+          no-caps
+          color="primary"
+          icon="add"
+          label="Add another tier"
+          :disable="!canEdit || Boolean(busy)"
+          @click="addPlan"
+        />
+        <p v-else class="blog-settings__hint">
+          {{ maxPlans }} tiers is the current maximum.
+        </p>
+      </section>
+
       <section v-if="!vaultStored && !configured" class="vault-step" aria-labelledby="vault-passphrase-title">
         <h3 id="vault-passphrase-title" class="vault-settings__subtitle">
-          <span class="vault-step__number" aria-hidden="true">2</span>
+          <span class="vault-step__number" aria-hidden="true">3</span>
           Protect your content
         </h3>
         <p class="blog-settings__hint">
@@ -173,10 +354,18 @@
           <q-btn flat no-caps color="primary" label="Preview membership page" :to="productPath" />
         </template>
       </div>
+      <div v-if="!configured" class="vault-next">
+        <strong>What happens next</strong>
+        <ol>
+          <li>Approve the membership page and access setup in your signing queue.</li>
+          <li>Share your membership link with fans.</li>
+          <li>Write a members-only post or add a tier section.</li>
+        </ol>
+      </div>
       <p class="blog-settings__hint">
         <template v-if="!configured">
-          This creates the passphrase-protected vault, publishes your membership
-          page, and saves the setting. Approve the prompts in your signing queue.
+          Your vault is created on this device. Banksia never receives your
+          passphrase or private keys.
         </template>
         <template v-else>
           Price changes apply to new subscriptions. Existing recurring payments keep
@@ -445,6 +634,171 @@
   margin-top: 1.4rem;
 }
 
+.vault-level {
+  margin-top: 0.9rem;
+  padding: 0.9rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
+}
+
+.vault-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.vault-template {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 9.5rem;
+  padding: 0.9rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.vault-template:hover:not(:disabled),
+.vault-template:focus-visible {
+  border-color: var(--c-primary);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--c-primary) 12%, transparent);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.vault-template.is-recommended {
+  border-color: color-mix(in srgb, var(--c-primary) 64%, var(--c-border));
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--c-primary) 10%, transparent), transparent 62%),
+    var(--c-surface);
+}
+
+.vault-template__badge {
+  align-self: flex-start;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vault-template__label {
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+
+.vault-template__tagline {
+  color: var(--c-primary);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.vault-template__copy {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.vault-template__prices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--c-border-subtle);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.vault-template__notice {
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid var(--c-primary);
+  background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+}
+
+.vault-next {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm);
+}
+
+.vault-next strong {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.vault-next ol {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--c-text-muted);
+}
+
+.vault-next li + li {
+  margin-top: 0.2rem;
+}
+
+.vault-level__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.vault-level__head strong {
+  font-size: var(--fs-sm);
+}
+
+.vault-level__head span {
+  margin-left: 0.55rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.vault-level__keys {
+  margin-top: 0.75rem;
+}
+
+.vault-example {
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid color-mix(in srgb, var(--c-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--c-primary) 6%, transparent);
+}
+
+.vault-level__keys summary,
+.vault-level__advanced summary {
+  cursor: pointer;
+  color: var(--c-link);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.vault-level__keys[open] summary,
+.vault-level__advanced[open] summary {
+  margin-bottom: 0.6rem;
+}
+
+.vault-level__advanced {
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
 .vault-settings__subtitle {
   display: flex;
   align-items: center;
@@ -535,12 +889,14 @@
 </style>
 
 <script>
-import { BLOG_MAX_BYTES, VAULT_MAX_BYTES } from 'src/config/blog'
+import { BLOG_MAX_BYTES, VAULT_MAX_BYTES, VAULT_MAX_PLANS } from 'src/config/blog'
 import { openLogin } from 'src/utils/openLogin'
 import {
   defaultVaultSettings,
   formatVaultPrice,
-  normalizeVaultSettings
+  normalizeVaultSettings,
+  vaultPlanList,
+  vaultPlanPermlink
 } from 'src/services/vaultSettings'
 import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import {
@@ -549,13 +905,18 @@ import {
   loadCreatorVault,
   hasCreatorVault,
   exportCreatorVault,
-  importCreatorVault
+  importCreatorVault,
+  ensureTierKeys
 } from 'src/services/vaultKeys'
+import {
+  getCreatorVault,
+  setCreatorVaultSession
+} from 'src/services/vaultSession'
 import {
   buildVaultContainerOperation,
   buildVaultProductOperation
 } from 'src/services/vaultProduct'
-import { setCreatorVaultSession } from 'src/services/vaultSession'
+import { applyVaultTemplate, vaultTemplates } from 'src/services/vaultTemplates'
 
 export default {
   name: 'VaultSettings',
@@ -575,9 +936,18 @@ export default {
       busy: '',
       message: '',
       error: '',
+      tierKeyNotice: '',
+      tierKeyError: '',
+      templateNotice: '',
       archiveOptions: [
         { label: 'Full archive', value: 'all' },
         { label: 'Current period only', value: 'current' }
+      ],
+      maxPlans: VAULT_MAX_PLANS,
+      planCadenceOptions: [
+        { label: 'Monthly', value: 730, executions: 12 },
+        { label: 'Annual', value: 8760, executions: 2 },
+        { label: 'Weekly', value: 168, executions: 12 }
       ]
     }
   },
@@ -615,6 +985,18 @@ export default {
     },
     productButtonLabel () {
       return this.modelValue.product ? 'Update membership product' : 'Publish membership product'
+    },
+    allPlans () {
+      return vaultPlanList(this.modelValue)
+    },
+    additionalPlans () {
+      return this.allPlans.slice(1)
+    },
+    canAddPlan () {
+      return this.additionalPlans.length < VAULT_MAX_PLANS - 1
+    },
+    templates () {
+      return vaultTemplates()
     }
   },
   watch: {
@@ -635,7 +1017,7 @@ export default {
       openLogin()
     },
     patch (changes) {
-      const next = normalizeVaultSettings({ ...this.modelValue, ...changes }, { account: this.account })
+      const next = normalizeVaultSettings(this.syncedPlans({ ...this.modelValue, ...changes }), { account: this.account })
       this.$emit('update:modelValue', next.settings)
       if (!next.ok) this.error = next.errors[0] || 'The Vault settings are not valid.'
       else this.error = ''
@@ -663,14 +1045,256 @@ export default {
     commitBenefits () {
       this.patch({ benefits: this.benefitsFromText() })
     },
-    offerSettings () {
+    applyTemplate (id) {
+      if (!this.canEdit || this.busy) return
+      const next = applyVaultTemplate(this.modelValue, id)
+      if (!next) return
+      const normalized = normalizeVaultSettings(next, { account: this.account })
+      if (!normalized.ok) {
+        this.error = normalized.errors[0] || 'That template could not be applied.'
+        return
+      }
+      this.$emit('update:modelValue', normalized.settings)
+      this.priceInput = normalized.settings.price
+      this.benefitsText = Array.isArray(normalized.settings.benefits)
+        ? normalized.settings.benefits.join('\n')
+        : ''
+      this.error = ''
+      const plans = vaultPlanList(normalized.settings)
+      this.templateNotice = plans.length > 1
+        ? 'Template ready with ' + plans.length + ' tiers. Enter your vault passphrase below; turning on memberships also creates the extra tier keys.'
+        : 'Simple membership loaded. Edit the name, price or benefits if you like, then turn on memberships.'
+    },
+    syncedPlans (settings) {
+      if (!Array.isArray(settings.plans) || !settings.plans.length) return settings
+      const plans = vaultPlanList(settings)
+      const first = {
+        ...plans[0],
+        product: settings.product || plans[0].product || '',
+        container: settings.container || plans[0].container,
+        title: settings.productTitle,
+        description: settings.productDescription,
+        price: settings.price,
+        recurrence: settings.recurrence,
+        executions: settings.executions,
+        benefits: settings.benefits,
+        archive: settings.archive
+      }
+      return { ...settings, plans: [first, ...plans.slice(1)] }
+    },
+    currentSettings () {
       const price = formatVaultPrice(this.priceInput) || this.modelValue.price
-      if (!formatVaultPrice(price)) throw new Error('Enter a price like 5.000 HBD.')
-      return normalizeVaultSettings({
+      return normalizeVaultSettings(this.syncedPlans({
         ...this.modelValue,
         price,
         benefits: this.benefitsFromText()
-      }, { account: this.account }).settings
+      }), { account: this.account }).settings
+    },
+    plansWithDefault (settings) {
+      const plans = vaultPlanList(settings)
+      const first = {
+        ...plans[0],
+        product: settings.product || plans[0].product || '',
+        container: settings.container || plans[0].container,
+        title: settings.productTitle,
+        description: settings.productDescription,
+        price: settings.price,
+        recurrence: settings.recurrence,
+        executions: settings.executions,
+        benefits: settings.benefits,
+        archive: settings.archive,
+        enabled: true
+      }
+      return [first, ...plans.slice(1)]
+    },
+    patchPlan (index, changes) {
+      const plans = this.plansWithDefault(this.currentSettings())
+      if (!plans[index]) return
+      plans[index] = { ...plans[index], ...changes }
+      this.patch({ plans })
+    },
+    addPlan () {
+      if (!this.canAddPlan) return
+      const plans = this.plansWithDefault(this.currentSettings())
+      const used = new Set(plans.map(plan => plan.id))
+      const id = ['superfan', 'vip', 'friend', 'founder'].find(value => !used.has(value)) || 'level' + (plans.length + 1)
+      const example = vaultTemplates()
+        .flatMap(template => template.plans)
+        .find(plan => plan.id === id)
+      const base = plans[0]
+      plans.push({
+        ...base,
+        id,
+        title: example ? example.title : id.charAt(0).toUpperCase() + id.slice(1),
+        description: '',
+        price: example ? example.price : base.price,
+        benefits: example ? [...example.benefits] : [],
+        product: '',
+        container: base.container || 'banksia-vault',
+        enabled: true
+      })
+      this.patch({ plans })
+    },
+    removePlan (index) {
+      const plans = this.plansWithDefault(this.currentSettings())
+      if (index <= 0 || !plans[index]) return
+      plans.splice(index, 1)
+      this.patch({ plans })
+    },
+    renamePlan (index, value) {
+      const plans = this.plansWithDefault(this.currentSettings())
+      const plan = plans[index]
+      if (!plan) return
+      if (plan.product) {
+        this.error = 'A published level keeps its id. Remove it and add a new level to change the address.'
+        return
+      }
+      const id = String(value || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
+      if (!/^[a-z][a-z0-9_-]{0,31}$/.test(id)) {
+        this.error = 'Use a level id such as patron or founder.'
+        return
+      }
+      if (plans.some((entry, entryIndex) => entryIndex !== index && entry.id === id)) {
+        this.error = 'That level id is already used.'
+        return
+      }
+      this.patchPlan(index, { id })
+    },
+    commitPlanPrice (index, value) {
+      const price = formatVaultPrice(value)
+      if (!price) {
+        this.error = 'Use a price like 15.000 HBD'
+        return
+      }
+      this.patchPlan(index, { price })
+    },
+    commitPlanBenefits (index, event) {
+      const value = event && event.target ? event.target.value : ''
+      const benefits = String(value || '').split('\n').map(item => item.trim().slice(0, 80)).filter(Boolean).slice(0, 6)
+      this.patchPlan(index, { benefits })
+    },
+    planBenefitsText (plan) {
+      return Array.isArray(plan && plan.benefits) ? plan.benefits.join('\n') : ''
+    },
+    planCadenceLabel (plan) {
+      return vaultRecurrencePhrase(plan && plan.recurrence)
+    },
+    buildPlanSettings (plan, settings) {
+      return {
+        ...settings,
+        product: plan.product || this.accountName + '/' + vaultPlanPermlink(plan),
+        container: plan.container,
+        price: plan.price,
+        recurrence: plan.recurrence,
+        executions: plan.executions,
+        tier: plan.id || 'member',
+        archive: plan.archive,
+        productTitle: plan.title,
+        productDescription: plan.description,
+        benefits: plan.benefits
+      }
+    },
+    queuePlanProducts (settings, { containers = true } = {}) {
+      const plans = this.plansWithDefault(settings)
+      const published = []
+      let containerQueued = false
+      for (const plan of plans) {
+        if (plan.enabled === false) {
+          published.push(plan)
+          continue
+        }
+        const permlink = vaultPlanPermlink(plan)
+        const planSettings = this.buildPlanSettings(plan, settings)
+        const inherits = plans
+          .slice(0, plans.indexOf(plan))
+          .map(item => item.id)
+          .filter(id => id && id !== plan.id)
+        const product = buildVaultProductOperation({
+          account: this.accountName,
+          settings: planSettings,
+          permlink,
+          plan: plan.id,
+          inherits
+        })
+        if (!product) throw new Error('The ' + (plan.title || plan.id) + ' membership product could not be built.')
+        this.$emit('queue', product)
+        if (containers && !containerQueued) {
+          // All support levels share one keyring and one bulletin container.
+          // Create that container once, under the first enabled level product.
+          const container = buildVaultContainerOperation({
+            account: this.accountName,
+            container: plan.container,
+            parentAuthor: this.accountName,
+            parentPermlink: permlink
+          })
+          if (!container) throw new Error('The access container could not be built.')
+          this.$emit('queue', container)
+          containerQueued = true
+        }
+        published.push({ ...plan, product: this.accountName + '/' + permlink })
+      }
+      return published
+    },
+    applyPublishedPlans (published) {
+      const first = published[0]
+      this.patch({
+        enabled: true,
+        plans: published,
+        product: first.product,
+        container: first.container,
+        price: first.price,
+        recurrence: first.recurrence,
+        executions: first.executions,
+        productTitle: first.title,
+        productDescription: first.description,
+        benefits: first.benefits,
+        archive: first.archive
+      })
+    },
+    offerSettings () {
+      const price = formatVaultPrice(this.priceInput) || this.modelValue.price
+      if (!formatVaultPrice(price)) throw new Error('Enter a price like 5.000 HBD.')
+      return normalizeVaultSettings(this.syncedPlans({
+        ...this.modelValue,
+        price,
+        benefits: this.benefitsFromText()
+      }), { account: this.account }).settings
+    },
+    async createLevelKeys () {
+      this.tierKeyError = ''
+      this.tierKeyNotice = ''
+      if (!this.accountName) return
+      const plans = this.plansWithDefault(this.currentSettings())
+      const tiers = plans
+        .map(plan => String(plan.id || '').trim().toLowerCase())
+        .filter(id => id && id !== 'member')
+      if (!tiers.length) {
+        this.tierKeyNotice = 'Only the default member level exists, so there are no extra level keys to create.'
+        return
+      }
+      this.busy = 'tierkeys'
+      try {
+        let vault = getCreatorVault(this.accountName)
+        const passphrase = String(this.passphrase || '')
+        if (!vault) {
+          if (!passphrase) throw new Error('Enter your vault passphrase first, then create the level keys.')
+          vault = await loadCreatorVault(this.accountName, passphrase)
+        }
+        if (!vault) throw new Error('No Vault is stored on this device for @' + this.accountName + '.')
+        if (!passphrase) throw new Error('Enter your vault passphrase to save new level keys.')
+        const next = ensureTierKeys(vault, tiers)
+        await saveCreatorVault(this.accountName, next, passphrase)
+        setCreatorVaultSession(this.accountName, next)
+        this.vaultStored = true
+        const created = tiers.filter(tier => !(vault.tierKeys && vault.tierKeys[tier]))
+        this.tierKeyNotice = created.length
+          ? 'Created keys for: ' + created.join(', ') + '. Re-export the relay bundle and republish those level products.'
+          : 'Every level already has a key set.'
+      } catch (err) {
+        this.tierKeyError = err && err.message ? err.message : 'The level keys could not be created.'
+      } finally {
+        this.busy = ''
+      }
     },
     async ensureVaultForEnable () {
       if (this.vaultStored) return
@@ -693,30 +1317,21 @@ export default {
       try {
         await this.ensureVaultForEnable()
         const settings = this.offerSettings()
-        const product = buildVaultProductOperation({
-          account: this.accountName,
-          settings,
-          permlink: 'membership'
-        })
-        const container = buildVaultContainerOperation({
-          account: this.accountName,
-          container: settings.container,
-          parentAuthor: this.accountName,
-          parentPermlink: 'membership'
-        })
-        if (!product) throw new Error('The membership page could not be built.')
-        if (!container) throw new Error('The access container could not be built.')
-        this.$emit('queue', product)
-        this.$emit('queue', container)
-        this.patch({
-          enabled: true,
-          product: this.accountName + '/membership',
-          price: settings.price,
-          productTitle: settings.productTitle,
-          productDescription: settings.productDescription,
-          benefits: settings.benefits
-        })
-        this.message = 'Membership created. Approve the membership page, access setup and settings in your signing queue.'
+        const plans = this.plansWithDefault(settings)
+        const extraTiers = plans
+          .map(plan => String(plan.id || '').trim().toLowerCase())
+          .filter(id => id && id !== 'member')
+        if (extraTiers.length) {
+          if (!String(this.passphrase || '')) {
+            throw new Error('Enter your vault passphrase so Banksia can set up keys for your extra tiers.')
+          }
+          await this.createLevelKeys()
+          if (this.tierKeyError) throw new Error(this.tierKeyError)
+          this.busy = 'enable'
+        }
+        const published = this.queuePlanProducts(settings)
+        this.applyPublishedPlans(published)
+        this.message = 'Membership created. Approve the membership pages, access setup and settings in your signing queue.'
         await this.$nextTick()
         this.$emit('save')
       } catch (err) {
@@ -731,8 +1346,19 @@ export default {
       if (!this.canEdit || this.busy) return
       this.busy = 'offer'
       try {
+        const extraTiers = this.plansWithDefault(this.currentSettings())
+          .map(plan => String(plan.id || '').trim().toLowerCase())
+          .filter(id => id && id !== 'member')
+        if (extraTiers.length && String(this.passphrase || '')) {
+          await this.createLevelKeys()
+          if (this.tierKeyError) throw new Error(this.tierKeyError)
+          this.busy = 'offer'
+        }
         this.publishProduct()
         if (this.error) return
+        if (extraTiers.length && !String(this.passphrase || '')) {
+          this.message += ' If you added a new tier, open “Extra tier keys” to set it up before publishing patron-only sections.'
+        }
         await this.$nextTick()
         this.$emit('save')
       } finally {
@@ -822,23 +1448,10 @@ export default {
       this.busy = 'product'
       try {
         const settings = this.offerSettings()
-        const operation = buildVaultProductOperation({
-          account: this.accountName,
-          settings,
-          permlink: 'membership'
-        })
-        if (!operation) throw new Error('Set a valid price before publishing the product.')
-        this.$emit('queue', operation)
-        this.patch({
-          enabled: true,
-          product: this.accountName + '/membership',
-          price: settings.price,
-          productTitle: settings.productTitle,
-          productDescription: settings.productDescription,
-          benefits: settings.benefits
-        })
-        this.message = (this.modelValue.product ? 'Membership update' : 'Membership page') +
-          ' queued. Approve it in your signing queue.'
+        const published = this.queuePlanProducts(settings)
+        this.applyPublishedPlans(published)
+        this.message = (this.modelValue.product ? 'Membership update' : 'Membership pages') +
+          ' queued. Approve them in your signing queue.'
       } catch (err) {
         this.error = err?.message || 'The membership product could not be built.'
       } finally {
@@ -851,30 +1464,9 @@ export default {
       this.busy = 'product'
       try {
         const settings = this.offerSettings()
-        const product = buildVaultProductOperation({
-          account: this.accountName,
-          settings,
-          permlink: 'membership'
-        })
-        if (!product) throw new Error('Set a valid price before publishing the product.')
-        const container = buildVaultContainerOperation({
-          account: this.accountName,
-          container: settings.container,
-          parentAuthor: this.accountName,
-          parentPermlink: 'membership'
-        })
-        if (!container) throw new Error('The container permlink is not valid.')
-        this.$emit('queue', product)
-        this.$emit('queue', container)
-        this.patch({
-          enabled: true,
-          product: this.accountName + '/membership',
-          price: settings.price,
-          productTitle: settings.productTitle,
-          productDescription: settings.productDescription,
-          benefits: settings.benefits
-        })
-        this.message = 'Product and access container queued. Approve both, then save the Vault settings.'
+        const published = this.queuePlanProducts(settings)
+        this.applyPublishedPlans(published)
+        this.message = 'Products and access containers queued. Approve them, then save the Vault settings.'
       } catch (err) {
         this.error = err?.message || 'The Vault setup could not be prepared.'
       } finally {

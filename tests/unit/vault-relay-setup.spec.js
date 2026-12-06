@@ -22,6 +22,18 @@ describe('relay operator handoff', () => {
     expect(result.text).toContain('node dist/cli.js run')
   })
 
+  it('passes every membership level product to init', () => {
+    const result = relayOperatorCommands({
+      blog: 'alice',
+      product: 'alice/membership',
+      products: ['alice/membership', 'alice/membership-patron'],
+      relayAccount: 'alice-relay'
+    })
+    expect(result.text).toContain(
+      '--product alice/membership --product alice/membership-patron --relay-account alice-relay'
+    )
+  })
+
   it('passes a custom hidden container to init and leaves the default implicit', () => {
     const custom = relayOperatorCommands({
       blog: 'alice',

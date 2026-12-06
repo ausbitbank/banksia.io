@@ -68,6 +68,31 @@ export function pendingWaitSummary (rows, { now = Date.now() } = {}) {
 }
 
 /**
+ * Count first-time payers in a `YYYY-MM` period.
+ *
+ * Only the first payment per account counts, so a renewal is not reported as a
+ * new member. The dashboard labels this "new members this period"; it is a
+ * useful studio number, not a promise about churn.
+ */
+export function newMembersThisPeriod (payments, period) {
+  const wanted = String(period || '').trim()
+  if (!wanted) return 0
+  const first = new Map()
+  for (const payment of Array.isArray(payments) ? payments : []) {
+    const account = String(payment && payment.from || '').trim().replace(/^@/, '').toLowerCase()
+    const time = Date.parse(String(payment && payment.timestamp || ''))
+    if (!account || !Number.isFinite(time)) continue
+    const existing = first.get(account)
+    if (!existing || time < existing.time) first.set(account, { time })
+  }
+  let count = 0
+  for (const entry of first.values()) {
+    if (new Date(entry.time).toISOString().slice(0, 7) === wanted) count++
+  }
+  return count
+}
+
+/**
  * Split pending member rows into the two very different cases.
  *
  * `waiting` rows have no current grant (missing or expired): they really are
