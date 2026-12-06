@@ -157,15 +157,22 @@ source-relative import.
 | `CUSTOM_DOMAIN_HISTORY_ACTIVE_LIMIT` | `100` | Rows per page on later scans. |
 | `CUSTOM_DOMAIN_CONFIRMATIONS` | `1` | Block depth required before a payment applies. |
 | `CUSTOM_DOMAIN_TICK_INTERVAL_MS` | `60000` | Seller-history poll interval; a payment applies within one tick. |
+| `CUSTOM_DOMAIN_DOCKER_NETWORK` | `banksia-services` | Docker network shared with the entitlement service (deploy script). |
 | `CUSTOM_DOMAIN_GRACE_HOURS` | `24` | Normal service after the due time. |
 | `CUSTOM_DOMAIN_CUTOFF_DAYS` | `7` | Suspended after this many days. |
 | `CUSTOM_DOMAIN_RETAIN_DAYS` | `30` | Keep the suspended page/certificate alive. |
 | `CUSTOM_DOMAIN_ENTITLEMENTS_MODE` | `off` | `off`, `shadow` or `authoritative`. |
-| `CUSTOM_DOMAIN_ENTITLEMENTS_URL` | `http://127.0.0.1:8786` | Entitlement control plane. |
+| `CUSTOM_DOMAIN_ENTITLEMENTS_URL` | `http://127.0.0.1:8786` | Entitlement control plane. The deploy script defaults to `http://banksia-entitlements:8786` on the shared network. |
 | `CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN` | empty | Required for `authoritative` gate writes. |
 | `CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS` | `3000` | Status read timeout. |
 | `CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS` | `600000` | Skip claims touched inside this window. |
 | `HIVE_RPC_URLS` | built-in list | Comma-separated Hive RPC endpoints. |
+
+The deploy script attaches the container to `CUSTOM_DOMAIN_DOCKER_NETWORK` and
+fails if the attachment is missing. It also preserves
+`CUSTOM_DOMAIN_ENTITLEMENTS_*` values already present in the host env when they
+are not set in the deploy shell, so a redeploy cannot silently disable shadow
+mode or drop the admin token.
 
 If you override `CUSTOM_DOMAIN_GRACE_HOURS`, `CUSTOM_DOMAIN_CUTOFF_DAYS` or
 `CUSTOM_DOMAIN_RETAIN_DAYS`, set the same values on the metadata container
