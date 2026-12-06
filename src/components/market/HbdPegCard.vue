@@ -34,7 +34,7 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>External quote, internal market and median feed</span>
+      <span>External quote, internal market and uncorrected witness median</span>
       <router-link to="/hbd">HBD monitor</router-link>
     </q-card-section>
   </q-card>
@@ -67,7 +67,7 @@ export default {
       return [
         pegRow('external', 'External HBD price', this.peg?.external),
         pegRow('internal', 'Internal market implies', this.peg?.internal),
-        pegRow('median', 'Median feed implies', this.peg?.median)
+        pegRow('median', 'Witness median implies', this.peg?.median)
       ]
     }
   }

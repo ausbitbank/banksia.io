@@ -32,7 +32,17 @@ async function fromHiveMedian () {
 }
 
 export async function getHivePrices ({ maxAge = CACHE_TTL } = {}) {
-  if (cache && Date.now() - cache.at < maxAge) return cache.value
+  const snapshot = await getHivePricesSnapshot({ maxAge })
+  return snapshot.value
+}
+
+/**
+ * The same read as `getHivePrices` plus the source. Callers that need to know
+ * whether a quote is genuinely external (CoinGecko) or the median fallback use
+ * this; `getHivePrices` keeps returning the plain value for existing callers.
+ */
+export async function getHivePricesSnapshot ({ maxAge = CACHE_TTL } = {}) {
+  if (cache && Date.now() - cache.at < maxAge) return cache
   // Dashboard widgets mount together and each asks for prices. Share one
   // request instead of hitting CoinGecko (and its per-IP rate limit) N times.
   if (!inflight) {
@@ -47,7 +57,7 @@ export async function getHivePrices ({ maxAge = CACHE_TTL } = {}) {
         source = 'hive-median'
       }
       cache = { at: Date.now(), value, source }
-      return value
+      return cache
     })().finally(() => { inflight = null })
   }
   return inflight

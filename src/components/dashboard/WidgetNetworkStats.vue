@@ -57,7 +57,7 @@
         <div class="dw-network__stat">
           <span class="dw-network__label">HBD debt ratio</span>
           <span class="dw-network__value">{{ stats.debtLabel }}</span>
-          <span class="dw-network__hint">soft 20% · hard 30%</span>
+          <span class="dw-network__hint">{{ stats.haircutActive ? 'Haircut active' : 'soft 20% · hard 30%' }}</span>
         </div>
       </div>
 
@@ -120,8 +120,9 @@ a.dw-network__value:hover {
 </style>
 
 <script>
-import { fetchGlobalProps, fetchMedianHistoryPrice } from 'src/services/chainData'
+import { fetchAccount, fetchFeedHistory, fetchGlobalProps, fetchMedianHistoryPrice } from 'src/services/chainData'
 import { formatCount, medianPrice } from 'src/services/network'
+import { hbdCondition } from 'src/services/hbdPeg'
 import { networkStats } from 'src/services/dashboardWidgets'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
@@ -160,10 +161,23 @@ export default {
     applySnapshot (snapshot) {
       const section = snapshot?.network
       if (!section?.props) return false
-      this.stats = networkStats(section.props, { medianHiveUsd: medianPrice(section.median).hiveUsd })
+      this.stats = this.buildStats({
+        props: section.props,
+        feed: section.feed || null,
+        median: section.median || null,
+        treasuryHbd: section.treasuryHbd || 0
+      })
       this.updatedAt = Number(snapshot.generatedAt) || 0
       this.loading = false
       return true
+    },
+    buildStats ({ props, feed, median, treasuryHbd }) {
+      const condition = hbdCondition({ feed, median, globalProps: props, treasuryHbd })
+      return networkStats(props, {
+        medianHiveUsd: condition.witnessMedian || medianPrice(median).hiveUsd,
+        treasuryHbd,
+        haircutActive: condition.haircutActive
+      })
     },
     formatCount,
     refresh () {
@@ -173,14 +187,17 @@ export default {
       this.loading = !this.stats
       this.loadError = ''
       try {
-        const [props, median] = await Promise.all([
+        const [props, feed, median, fund] = await Promise.all([
           fetchGlobalProps({ force }),
-          fetchMedianHistoryPrice().catch(() => null)
+          fetchFeedHistory({ force }).catch(() => null),
+          fetchMedianHistoryPrice().catch(() => null),
+          fetchAccount('hive.fund', { force }).catch(() => null)
         ])
         if (!props || props.empty) throw new Error('Global properties unavailable')
-        this.stats = networkStats(props, { medianHiveUsd: medianPrice(median).hiveUsd })
+        const treasuryHbd = fund?.hbd_balance || 0
+        this.stats = this.buildStats({ props, feed, median, treasuryHbd })
         this.updatedAt = Date.now()
-        saveSnapshot(SNAPSHOT_KEY, { props, median, savedAt: Date.now() })
+        saveSnapshot(SNAPSHOT_KEY, { props, feed, median, treasuryHbd, savedAt: Date.now() })
       } catch (error) {
         console.error('Failed to load network stats', error)
         if (this.stats) {
@@ -196,7 +213,12 @@ export default {
       const snapshot = loadSnapshot(SNAPSHOT_KEY)
       const data = snapshot?.data
       if (!data?.props) return false
-      this.stats = networkStats(data.props, { medianHiveUsd: medianPrice(data.median).hiveUsd })
+      this.stats = this.buildStats({
+        props: data.props,
+        feed: data.feed || null,
+        median: data.median || null,
+        treasuryHbd: data.treasuryHbd || 0
+      })
       this.updatedAt = snapshot.savedAt
       this.loadError = 'Showing saved network stats.'
       return true

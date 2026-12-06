@@ -94,7 +94,7 @@
             />
             <health-stat-card
               label="HIVE median price"
-              :value="median.label"
+              :value="witnessMedian.label"
               icon="price_change"
               :status-label="priceStatus.label"
               :status-color="priceStatus.color"
@@ -580,7 +580,6 @@ import { BRIDGE_STATES, bridgeFeePolicy, probeBridge } from 'src/services/v4vapp
 import {
   chainVersions,
   formatCount,
-  hbdDebtRatio,
   medianPrice,
   overallStatus,
   overallStatusColor,
@@ -590,6 +589,7 @@ import {
   resourcePool,
   versionStatus
 } from 'src/services/network'
+import { hbdCondition } from 'src/services/hbdPeg'
 import {
   SCHEDULED_WITNESSES,
   aggregateWitnessHealth,
@@ -666,11 +666,14 @@ export default {
     median () {
       return medianPrice(this.medianHistory)
     },
+    witnessMedian () {
+      const price = this.feedHistory?.market_median_history
+      if (!price) return this.median
+      return medianPrice({ current_median_history: price })
+    },
     medianHint () {
-      const rate = this.medianHistory?.base && this.medianHistory?.quote
-        ? this.medianHistory.base + ' per ' + this.medianHistory.quote
-        : 'Median price feed unavailable'
-      return rate + ' · HBD peg uses this 3.5-day median'
+      if (!this.witnessMedian.hiveUsd) return 'Witness median unavailable'
+      return '$' + this.witnessMedian.hiveUsd.toFixed(4) + ' witness median · chain median ' + this.median.label
     },
     medianRange () {
       const history = this.feedHistory
@@ -679,20 +682,34 @@ export default {
       const max = medianPrice({ current_median_history: history.current_max_history }).hiveUsd
       return '$' + min.toFixed(4) + '–$' + max.toFixed(4)
     },
-    debt () {
-      return hbdDebtRatio({
-        hbdSupply: this.globalProps?.current_hbd_supply,
-        hiveSupply: this.globalProps?.current_supply,
-        hiveUsd: this.median.hiveUsd,
+    condition () {
+      return hbdCondition({
+        feed: this.feedHistory,
+        median: this.medianHistory,
+        globalProps: this.globalProps,
         treasuryHbd: this.daoAccount?.hbd_balance
       })
     },
+    debt () {
+      const debt = this.condition.debt
+      return {
+        hbd: debt.debtHbd,
+        hiveAsHbd: debt.hiveAsHbdAtWitness,
+        ratio: debt.marketRatio,
+        status: this.condition.haircutActive
+          ? { key: 'critical', label: 'Haircut active', color: 'negative' }
+          : debt.marketStatus,
+        hardLimit: debt.hardLimit,
+        softLimit: debt.softLimit
+      }
+    },
     debtHint () {
       return 'Treasury-excluded HBD ' + formatCount(this.debt.hbd, 0) + ' against ' +
-        formatCount(this.debt.hiveAsHbd, 0) + ' HBD of HIVE value · 20% soft / 30% hard limit'
+        formatCount(this.debt.hiveAsHbd, 0) + ' HBD of HIVE value at the witness median · 20% soft / 30% hard limit'
     },
     priceStatus () {
-      if (!this.median.hiveUsd) return { label: 'Unavailable', color: 'grey' }
+      if (!this.witnessMedian.hiveUsd) return { label: 'Unavailable', color: 'grey' }
+      if (this.condition.haircutActive) return { label: 'Haircut active', color: 'negative' }
       return this.debt.ratio !== null && this.debt.ratio >= 20
         ? { label: 'Debt pressure', color: 'orange' }
         : { label: 'Peg feed live', color: 'green' }

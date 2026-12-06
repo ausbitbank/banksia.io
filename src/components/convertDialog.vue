@@ -15,6 +15,14 @@
           a 5% blockchain fee applies, and the remaining HIVE returns to your wallet when
           the conversion completes.
         </span>
+        <span v-else-if="haircutActive">
+          The HBD haircut is active. The chain uses a corrected median, so this conversion
+          returns less than $1 of HIVE for each HBD.
+        </span>
+        <span v-else-if="condition.state.key === 'unknown'">
+          HBD conversions settle over 3 days at the chain median. The haircut status could
+          not be checked, so the final HIVE amount may be below $1 per HBD.
+        </span>
         <span v-else>
           HBD conversions settle over 3 days. You receive $1 worth of HIVE for each
           converted HBD at the market price when the conversion completes.
@@ -32,7 +40,10 @@
         </div>
         <div class="wa-summary-row">
           <span>{{ isHive ? 'Blockchain fee' : 'Conversion rate' }}</span>
-          <strong>{{ isHive ? '5% of converted HIVE' : '$1 of HIVE per HBD' }}</strong>
+          <strong v-if="isHive">5% of converted HIVE</strong>
+          <strong v-else-if="haircutActive">{{ conversionRateLabel }}</strong>
+          <strong v-else-if="condition.state.key === 'unknown'">Set at settlement</strong>
+          <strong v-else>$1 of HIVE per HBD</strong>
         </div>
       </div>
 
@@ -117,6 +128,9 @@
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, nextRequestId } from 'src/services/signingInputs'
 import { tidyNumber } from 'src/services/wallet'
+import { fetchAccount, fetchFeedHistory, fetchGlobalProps } from 'src/services/chainData'
+import { hbdCondition } from 'src/services/hbdPeg'
+import { formatAmount } from 'src/services/market'
 
 export default {
   name: 'convertDialog',
@@ -128,7 +142,9 @@ export default {
       err: false,
       log: '',
       sent: false,
-      to: this.username
+      to: this.username,
+      feed: null,
+      treasuryHbd: 0
     }
   },
   props: {
@@ -185,9 +201,37 @@ export default {
     },
     account () { return this.$hiveStore.accounts[this.username] },
     loggedInUser () { return this.$hiveStore.user.username },
-    globalProps () { return this.$hiveStore.globalProps }
+    globalProps () { return this.$hiveStore.globalProps },
+    condition () {
+      return hbdCondition({
+        feed: this.feed,
+        globalProps: this.globalProps,
+        treasuryHbd: this.treasuryHbd
+      })
+    },
+    haircutActive () {
+      return !this.isHive && this.condition.haircutActive
+    },
+    conversionRateLabel () {
+      const rate = this.condition.redemption.hivePerHbd
+      return rate === null ? '—' : formatAmount(rate, 2) + ' HIVE per HBD'
+    }
   },
   methods: {
+    async loadHaircut () {
+      try {
+        const [feed, fund, props] = await Promise.all([
+          fetchFeedHistory(),
+          fetchAccount('hive.fund').catch(() => null),
+          fetchGlobalProps().catch(() => null)
+        ])
+        this.feed = feed || null
+        this.treasuryHbd = fund?.hbd_balance || 0
+        if (props && !props.empty) this.$hiveStore.updateGlobalProps(props)
+      } catch {
+        this.feed = null
+      }
+    },
     doTheThing () {
       if (this.isHive) {
         this.convertHiveToHbd()
@@ -217,6 +261,7 @@ export default {
   mounted () {
     if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
     if (this.$hiveStore.accounts[this.username] === undefined) this.$hiveStore.getAccount(this.username)
+    this.loadHaircut()
   }
 }
 </script>

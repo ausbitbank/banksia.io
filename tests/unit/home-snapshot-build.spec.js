@@ -99,6 +99,25 @@ describe('home snapshot shaping', () => {
     expect(snapshot.feeds['global:trending'].posts[0].permlink).toBe('hello')
   })
 
+  it('keeps the HBD feed prices and treasury balance without the full history', () => {
+    const snapshot = buildHomeSnapshot({
+      generatedAt: 123,
+      props: { head_block_number: 1 },
+      feed: {
+        market_median_history: { base: '0.032 HBD', quote: '1.000 HIVE' },
+        current_median_history: { base: '0.033 HBD', quote: '1.000 HIVE' },
+        current_min_history: { base: '0.025 HBD', quote: '1.000 HIVE' },
+        current_max_history: { base: '0.035 HBD', quote: '1.000 HIVE' },
+        price_history: [{ base: '0.032 HBD', quote: '1.000 HIVE' }]
+      },
+      treasuryHbd: '23240225.948 HBD'
+    })
+
+    expect(snapshot.network.feed.market_median_history.base).toBe('0.032 HBD')
+    expect(snapshot.network.feed.price_history).toBeUndefined()
+    expect(snapshot.network.treasuryHbd).toBe('23240225.948 HBD')
+  })
+
   it('injects and strips the snapshot without breaking the shell', () => {
     const snapshot = buildHomeSnapshot({ generatedAt: 123, props: { head_block_number: 1 } })
     const html = '<html><head></head><body><div id="q-app"></div><script>app()</script></body></html>'

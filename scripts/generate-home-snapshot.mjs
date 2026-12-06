@@ -118,10 +118,12 @@ async function fetchFeeds () {
 }
 
 async function main () {
-  const [props, witnesses, median, hardforkVersion, market, feeds] = await Promise.all([
+  const [props, witnesses, median, feed, fund, hardforkVersion, market, feeds] = await Promise.all([
     rpc('condenser_api.get_dynamic_global_properties'),
     rpc('condenser_api.get_witnesses_by_vote', ['', WITNESS_LIMIT]),
     rpc('condenser_api.get_current_median_history_price'),
+    rpc('condenser_api.get_feed_history'),
+    rpc('condenser_api.get_accounts', [['hive.fund']]),
     rpc('condenser_api.get_hardfork_version'),
     fetchMarket(),
     fetchFeeds()
@@ -146,6 +148,8 @@ async function main () {
     props,
     witnesses: Array.isArray(witnesses) ? witnesses : [],
     median,
+    feed: feed || null,
+    treasuryHbd: Array.isArray(fund) ? fund[0]?.hbd_balance || null : null,
     hardforkVersion: hardforkVersion || '',
     block: trimmedBlock,
     marketCoins: market.coins,

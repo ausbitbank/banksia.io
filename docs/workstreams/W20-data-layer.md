@@ -101,12 +101,21 @@ Added under `src/components/ui/`:
 Rebuilt as a stablecoin monitor using `PageHeader`, `StatCard`, `EmptyState` and
 `Skeleton`:
 
-- Debt ratio with treasury-excluded supply, status and hard-limit progress.
-- Median price, savings APR, internal HIVE/HBD implication, HBD supply and print
-  rate.
-- Redemption/haircut conditions with the threshold formula and facts.
-- HBD savings projections and wallet link.
-- Get HBD routes, internal market, external venues and the stabilizer link.
+- A state banner driven by the uncorrected witness median: normal, printing
+  halted, printing reduced, haircut active or status unavailable. It never
+  claims normal conditions when the feed or debt data is missing.
+- Debt gauge with the 20% soft limit and 30% haircut cutoff, plus the market
+  ratio (witness median) and the chain-capped ratio.
+- Redemption value in HIVE, valued in USD at the external HIVE quote when
+  CoinGecko is available.
+- Witness median, haircut cutoff, chain-corrected median, correction, total and
+  debt-bearing HBD, treasury exclusion, internal market price and internal HBD
+  value.
+- Print rate, savings APR and HBD supply cards. HBD supply is separated from the
+  debt-bearing supply so the treasury exclusion is explicit.
+- Savings projections in HBD plus their market value during a haircut.
+- Get-HBD routes use haircut-aware copy (rewards are paid in HIVE while printing
+  is halted; conversions return less than $1 of HIVE).
 - Stale/error warning retains the last values and offers a retry.
 
 ### `/hbdstabilizer`

@@ -33,6 +33,23 @@ export function trimWitness (witness) {
   }
 }
 
+/** Keep only the feed prices the HBD condition needs, not the whole history. */
+export function trimFeedHistory (feed) {
+  if (!feed || typeof feed !== 'object') return null
+  const price = value => value && typeof value === 'object'
+    ? { base: value.base, quote: value.quote }
+    : null
+  const market = price(feed.market_median_history)
+  const current = price(feed.current_median_history)
+  if (!market || !current) return null
+  return {
+    market_median_history: market,
+    current_median_history: current,
+    current_min_history: price(feed.current_min_history),
+    current_max_history: price(feed.current_max_history)
+  }
+}
+
 export function trimGlobalProps (props) {
   if (!props || typeof props !== 'object') return null
   const keys = [
@@ -127,6 +144,8 @@ export function buildHomeSnapshot ({
   props,
   witnesses = [],
   median = null,
+  feed = null,
+  treasuryHbd = null,
   hardforkVersion = '',
   block = null,
   marketCoins = [],
@@ -154,7 +173,9 @@ export function buildHomeSnapshot ({
   if (snapshot.globalProps) {
     snapshot.network = {
       props: snapshot.globalProps,
-      median: median || null
+      median: median || null,
+      feed: trimFeedHistory(feed),
+      treasuryHbd: treasuryHbd || null
     }
   }
   for (const [key, posts] of Object.entries(feeds)) {
