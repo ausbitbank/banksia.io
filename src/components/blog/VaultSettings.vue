@@ -5,9 +5,9 @@
         <div>
           <h2 class="blog-settings__section-title">Membership (Banksia Vault)</h2>
           <p class="blog-settings__hint">
-            Sell members-only sections or whole posts for HBD. Content is encrypted
-            in your browser; Banksia never holds your keys or plaintext. Payments go
-            directly to @{{ accountName }} — there is no platform fee.
+            Run a Patreon-style membership with members-only posts, paid directly
+            to @{{ accountName }} in HBD. Content is encrypted in your browser;
+            Banksia never holds your keys or plaintext. There is no platform fee.
           </p>
         </div>
         <q-badge :color="configured ? 'positive' : 'grey-7'" class="vault-settings__badge">
@@ -31,7 +31,7 @@
         <div>
           <p class="vault-status__title">Memberships are live</p>
           <p class="vault-status__copy">
-            {{ modelValue.price }} {{ cadenceLabel }} · readers pay you directly.
+            {{ allPlans.length > 1 ? allPlans.length + ' tiers · ' : '' }}{{ modelValue.price }} {{ cadenceLabel }} · readers pay you directly.
           </p>
         </div>
         <div class="vault-status__actions">
@@ -40,14 +40,50 @@
         </div>
       </div>
 
+      <section v-if="!configured" class="vault-step vault-start" aria-labelledby="vault-start-title">
+        <h3 id="vault-start-title" class="vault-settings__subtitle">
+          <span class="vault-step__number" aria-hidden="true">★</span>
+          Start with a template
+        </h3>
+        <p class="blog-settings__hint">
+          Pick a familiar setup and edit anything later. Prices are in HBD, the
+          Hive dollar — roughly one US dollar. Most creators start with one or two
+          tiers.
+        </p>
+        <div class="vault-template-grid">
+          <button
+            v-for="template in templates"
+            :key="template.id"
+            type="button"
+            class="vault-template"
+            :class="{ 'is-recommended': template.id === 'two-tier' }"
+            :disabled="!canEdit || Boolean(busy)"
+            @click="applyTemplate(template.id)"
+          >
+            <span v-if="template.id === 'two-tier'" class="vault-template__badge">Most popular</span>
+            <span class="vault-template__label">{{ template.label }}</span>
+            <span class="vault-template__tagline">{{ template.tagline }}</span>
+            <span class="vault-template__copy">{{ template.description }}</span>
+            <span class="vault-template__prices">
+              <span v-for="plan in template.plans" :key="plan.id">
+                {{ plan.title }} · {{ plan.price }}
+              </span>
+            </span>
+          </button>
+        </div>
+        <p v-if="templateNotice" class="blog-settings__hint vault-template__notice" role="status">
+          {{ templateNotice }}
+        </p>
+      </section>
+
       <section class="vault-step" aria-labelledby="vault-offer-title">
         <h3 id="vault-offer-title" class="vault-settings__subtitle">
           <span class="vault-step__number" aria-hidden="true">1</span>
-          Your offer
+          Your membership
         </h3>
         <p class="blog-settings__hint">
-          This is what readers see on your membership page and at the end of a
-          members-only post. You can change it later.
+          This is the page fans see when they join. Keep it short and specific:
+          what they get, how often you post, and why supporting you matters.
         </p>
 
         <div class="vault-settings__grid">
@@ -55,10 +91,11 @@
             v-model="priceInput"
             outlined
             dense
-            label="Price"
+            label="Monthly price"
             suffix="HBD"
             :disable="!canEdit || Boolean(busy)"
             :rules="[priceRule]"
+            hint="HBD is the Hive dollar. 5.000 HBD ≈ $5."
             @blur="commitPrice"
             @keyup.enter="commitPrice"
           />
@@ -73,7 +110,7 @@
             maxlength="80"
             counter
             :disable="!canEdit || Boolean(busy)"
-            hint="Shown as the title of your membership page."
+            hint="Also used as the name of your first tier. Examples: Membership, The Backstage Pass, Field Notes Club."
             @update:model-value="patch({ productTitle: $event })"
           />
           <q-input
@@ -82,11 +119,11 @@
             autogrow
             outlined
             dense
-            label="What members get"
+            label="What fans get"
             maxlength="600"
             counter
             :disable="!canEdit || Boolean(busy)"
-            hint="A short, friendly description of the content people are paying for."
+            hint="One or two friendly sentences. Say what is inside, not how the encryption works."
             @update:model-value="patch({ productDescription: $event })"
           />
           <q-input
@@ -97,7 +134,7 @@
             dense
             label="Benefits (one per line, up to 6)"
             :disable="!canEdit || Boolean(busy)"
-            hint="Short bullets shown on the paywall, product page and subscribe page."
+            hint="Keep each line short. Example: Weekly members-only posts · Full archive · Cancel anytime."
             @blur="commitBenefits"
           />
         </div>
@@ -106,28 +143,37 @@
       <section class="vault-step" aria-labelledby="vault-levels-title">
         <h3 id="vault-levels-title" class="vault-settings__subtitle">
           <span class="vault-step__number" aria-hidden="true">2</span>
-          Membership levels
+          Tiers
         </h3>
         <p class="blog-settings__hint">
-          Every level unlocks the same members-only posts and shares one access
-          container, so adding a level never splits your audience. Higher levels
-          can also unlock extra encrypted post sections. Create a key set for a
-          new level before publishing patron-only content.
+          One tier is enough to launch. Add another if you want superfans to get
+          extra post sections or benefits. Higher tiers include everything below
+          them.
         </p>
-        <div class="vault-level__keys">
+        <p class="blog-settings__hint vault-example">
+          <strong>Example ladder:</strong> Base tier 5 HBD · Superfan 15 HBD · VIP 30 HBD.
+          Patreon-style monthly billing is the default.
+        </p>
+        <details v-if="additionalPlans.length" class="vault-level__keys">
+          <summary>Extra tier keys</summary>
+          <p class="blog-settings__hint">
+            Extra tiers need their own content keys. Banksia creates them when you
+            turn on memberships with your passphrase. If you add a tier later, set
+            them up here, then republish that tier's membership page.
+          </p>
           <q-btn
             outline
             no-caps
             color="primary"
             icon="key"
-            label="Create missing level keys"
+            label="Set up extra tiers"
             :loading="busy === 'tierkeys'"
             :disable="!canEdit || Boolean(busy) || !accountName"
             @click="createLevelKeys"
           />
           <p v-if="tierKeyNotice" class="blog-settings__hint" role="status">{{ tierKeyNotice }}</p>
           <p v-if="tierKeyError" class="vault-settings__error" role="alert">{{ tierKeyError }}</p>
-        </div>
+        </details>
 
         <div v-for="(plan, index) in additionalPlans" :key="plan.id" class="vault-level">
           <div class="vault-level__head">
@@ -135,26 +181,17 @@
               <strong>{{ plan.title || plan.id }}</strong>
               <span>{{ plan.price }} {{ planCadenceLabel(plan) }}</span>
             </div>
-            <q-btn flat dense no-caps color="primary" label="Remove" @click="removePlan(index + 1)" />
+            <q-btn flat dense no-caps color="primary" label="Remove tier" @click="removePlan(index + 1)" />
           </div>
-          <div class="vault-settings__grid">
+          <div class="vault-settings__grid vault-settings__grid--copy">
             <q-input
               :model-value="plan.title"
               outlined
               dense
-              label="Level name"
+              label="Tier name"
               maxlength="80"
               :disable="!canEdit || Boolean(busy)"
               @blur="patchPlan(index + 1, { title: $event.target.value })"
-            />
-            <q-input
-              :model-value="plan.id"
-              outlined
-              dense
-              label="Level id"
-              hint="Used in the product address. Locked after publishing."
-              :disable="!canEdit || Boolean(busy) || Boolean(plan.product)"
-              @blur="renamePlan(index + 1, $event.target.value)"
             />
             <q-input
               :model-value="plan.price"
@@ -165,45 +202,6 @@
               :disable="!canEdit || Boolean(busy)"
               @blur="commitPlanPrice(index + 1, $event.target.value)"
             />
-            <q-select
-              :model-value="plan.recurrence"
-              :options="planCadenceOptions"
-              outlined
-              dense
-              emit-value
-              map-options
-              label="Cadence"
-              :disable="!canEdit || Boolean(busy)"
-              @update:model-value="patchPlan(index + 1, { recurrence: $event, executions: (planCadenceOptions.find(option => option.value === $event) || {}).executions || plan.executions })"
-            />
-            <q-input
-              :model-value="plan.executions"
-              type="number"
-              outlined
-              dense
-              label="Payments"
-              min="2"
-              max="120"
-              :disable="!canEdit || Boolean(busy)"
-              @update:model-value="patchPlan(index + 1, { executions: Number($event) || plan.executions })"
-            />
-            <q-select
-              :model-value="plan.archive"
-              :options="archiveOptions"
-              outlined
-              dense
-              emit-value
-              map-options
-              label="Archive access"
-              :disable="!canEdit || Boolean(busy)"
-              @update:model-value="patchPlan(index + 1, { archive: $event })"
-            />
-            <q-toggle
-              :model-value="plan.enabled !== false"
-              label="Offer this level"
-              :disable="!canEdit || Boolean(busy)"
-              @update:model-value="patchPlan(index + 1, { enabled: $event })"
-            />
           </div>
           <q-input
             :model-value="planBenefitsText(plan)"
@@ -211,10 +209,64 @@
             autogrow
             outlined
             dense
-            label="What this level adds (one per line)"
+            label="What this tier adds (one per line)"
+            hint="Start with 'Everything in [lower tier]', then add the extras."
             :disable="!canEdit || Boolean(busy)"
             @blur="commitPlanBenefits(index + 1, $event)"
           />
+          <details class="vault-level__advanced">
+            <summary>Advanced tier options</summary>
+            <div class="vault-settings__grid">
+              <q-input
+                :model-value="plan.id"
+                outlined
+                dense
+                label="Tier id"
+                hint="Used in the membership link. Lowercase, no spaces."
+                :disable="!canEdit || Boolean(busy) || Boolean(plan.product)"
+                @blur="renamePlan(index + 1, $event.target.value)"
+              />
+              <q-select
+                :model-value="plan.recurrence"
+                :options="planCadenceOptions"
+                outlined
+                dense
+                emit-value
+                map-options
+                label="Billing cadence"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { recurrence: $event, executions: (planCadenceOptions.find(option => option.value === $event) || {}).executions || plan.executions })"
+              />
+              <q-input
+                :model-value="plan.executions"
+                type="number"
+                outlined
+                dense
+                label="Payments per approval"
+                min="2"
+                max="120"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { executions: Number($event) || plan.executions })"
+              />
+              <q-select
+                :model-value="plan.archive"
+                :options="archiveOptions"
+                outlined
+                dense
+                emit-value
+                map-options
+                label="Archive access"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { archive: $event })"
+              />
+              <q-toggle
+                :model-value="plan.enabled !== false"
+                label="Offer this tier"
+                :disable="!canEdit || Boolean(busy)"
+                @update:model-value="patchPlan(index + 1, { enabled: $event })"
+              />
+            </div>
+          </details>
         </div>
 
         <q-btn
@@ -223,12 +275,12 @@
           no-caps
           color="primary"
           icon="add"
-          label="Add a level"
+          label="Add another tier"
           :disable="!canEdit || Boolean(busy)"
           @click="addPlan"
         />
         <p v-else class="blog-settings__hint">
-          {{ maxPlans }} levels is the current maximum.
+          {{ maxPlans }} tiers is the current maximum.
         </p>
       </section>
 
@@ -302,10 +354,18 @@
           <q-btn flat no-caps color="primary" label="Preview membership page" :to="productPath" />
         </template>
       </div>
+      <div v-if="!configured" class="vault-next">
+        <strong>What happens next</strong>
+        <ol>
+          <li>Approve the membership page and access setup in your signing queue.</li>
+          <li>Share your membership link with fans.</li>
+          <li>Write a members-only post or add a tier section.</li>
+        </ol>
+      </div>
       <p class="blog-settings__hint">
         <template v-if="!configured">
-          This creates the passphrase-protected vault, publishes your membership
-          page, and saves the setting. Approve the prompts in your signing queue.
+          Your vault is created on this device. Banksia never receives your
+          passphrase or private keys.
         </template>
         <template v-else>
           Price changes apply to new subscriptions. Existing recurring payments keep
@@ -582,6 +642,116 @@
   background: var(--c-surface-2);
 }
 
+.vault-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.vault-template {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 9.5rem;
+  padding: 0.9rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.vault-template:hover:not(:disabled),
+.vault-template:focus-visible {
+  border-color: var(--c-primary);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--c-primary) 12%, transparent);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.vault-template.is-recommended {
+  border-color: color-mix(in srgb, var(--c-primary) 64%, var(--c-border));
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--c-primary) 10%, transparent), transparent 62%),
+    var(--c-surface);
+}
+
+.vault-template__badge {
+  align-self: flex-start;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vault-template__label {
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+
+.vault-template__tagline {
+  color: var(--c-primary);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.vault-template__copy {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.vault-template__prices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--c-border-subtle);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.vault-template__notice {
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid var(--c-primary);
+  background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+}
+
+.vault-next {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm);
+}
+
+.vault-next strong {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.vault-next ol {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--c-text-muted);
+}
+
+.vault-next li + li {
+  margin-top: 0.2rem;
+}
+
 .vault-level__head {
   display: flex;
   align-items: center;
@@ -601,11 +771,32 @@
 }
 
 .vault-level__keys {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
   margin-top: 0.75rem;
+}
+
+.vault-example {
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid color-mix(in srgb, var(--c-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--c-primary) 6%, transparent);
+}
+
+.vault-level__keys summary,
+.vault-level__advanced summary {
+  cursor: pointer;
+  color: var(--c-link);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.vault-level__keys[open] summary,
+.vault-level__advanced[open] summary {
+  margin-bottom: 0.6rem;
+}
+
+.vault-level__advanced {
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--c-border-subtle);
 }
 
 .vault-settings__subtitle {
@@ -725,6 +916,7 @@ import {
   buildVaultContainerOperation,
   buildVaultProductOperation
 } from 'src/services/vaultProduct'
+import { applyVaultTemplate, vaultTemplates } from 'src/services/vaultTemplates'
 
 export default {
   name: 'VaultSettings',
@@ -746,6 +938,7 @@ export default {
       error: '',
       tierKeyNotice: '',
       tierKeyError: '',
+      templateNotice: '',
       archiveOptions: [
         { label: 'Full archive', value: 'all' },
         { label: 'Current period only', value: 'current' }
@@ -801,6 +994,9 @@ export default {
     },
     canAddPlan () {
       return this.additionalPlans.length < VAULT_MAX_PLANS - 1
+    },
+    templates () {
+      return vaultTemplates()
     }
   },
   watch: {
@@ -848,6 +1044,26 @@ export default {
     },
     commitBenefits () {
       this.patch({ benefits: this.benefitsFromText() })
+    },
+    applyTemplate (id) {
+      if (!this.canEdit || this.busy) return
+      const next = applyVaultTemplate(this.modelValue, id)
+      if (!next) return
+      const normalized = normalizeVaultSettings(next, { account: this.account })
+      if (!normalized.ok) {
+        this.error = normalized.errors[0] || 'That template could not be applied.'
+        return
+      }
+      this.$emit('update:modelValue', normalized.settings)
+      this.priceInput = normalized.settings.price
+      this.benefitsText = Array.isArray(normalized.settings.benefits)
+        ? normalized.settings.benefits.join('\n')
+        : ''
+      this.error = ''
+      const plans = vaultPlanList(normalized.settings)
+      this.templateNotice = plans.length > 1
+        ? 'Template ready with ' + plans.length + ' tiers. Enter your vault passphrase below; turning on memberships also creates the extra tier keys.'
+        : 'Simple membership loaded. Edit the name, price or benefits if you like, then turn on memberships.'
     },
     syncedPlans (settings) {
       if (!Array.isArray(settings.plans) || !settings.plans.length) return settings
@@ -901,14 +1117,18 @@ export default {
       if (!this.canAddPlan) return
       const plans = this.plansWithDefault(this.currentSettings())
       const used = new Set(plans.map(plan => plan.id))
-      const id = ['patron', 'supporter', 'friend', 'founder'].find(value => !used.has(value)) || 'level' + (plans.length + 1)
+      const id = ['superfan', 'vip', 'friend', 'founder'].find(value => !used.has(value)) || 'level' + (plans.length + 1)
+      const example = vaultTemplates()
+        .flatMap(template => template.plans)
+        .find(plan => plan.id === id)
       const base = plans[0]
       plans.push({
         ...base,
         id,
-        title: id.charAt(0).toUpperCase() + id.slice(1),
+        title: example ? example.title : id.charAt(0).toUpperCase() + id.slice(1),
         description: '',
-        benefits: [],
+        price: example ? example.price : base.price,
+        benefits: example ? [...example.benefits] : [],
         product: '',
         container: base.container || 'banksia-vault',
         enabled: true
@@ -1097,6 +1317,18 @@ export default {
       try {
         await this.ensureVaultForEnable()
         const settings = this.offerSettings()
+        const plans = this.plansWithDefault(settings)
+        const extraTiers = plans
+          .map(plan => String(plan.id || '').trim().toLowerCase())
+          .filter(id => id && id !== 'member')
+        if (extraTiers.length) {
+          if (!String(this.passphrase || '')) {
+            throw new Error('Enter your vault passphrase so Banksia can set up keys for your extra tiers.')
+          }
+          await this.createLevelKeys()
+          if (this.tierKeyError) throw new Error(this.tierKeyError)
+          this.busy = 'enable'
+        }
         const published = this.queuePlanProducts(settings)
         this.applyPublishedPlans(published)
         this.message = 'Membership created. Approve the membership pages, access setup and settings in your signing queue.'
@@ -1114,8 +1346,19 @@ export default {
       if (!this.canEdit || this.busy) return
       this.busy = 'offer'
       try {
+        const extraTiers = this.plansWithDefault(this.currentSettings())
+          .map(plan => String(plan.id || '').trim().toLowerCase())
+          .filter(id => id && id !== 'member')
+        if (extraTiers.length && String(this.passphrase || '')) {
+          await this.createLevelKeys()
+          if (this.tierKeyError) throw new Error(this.tierKeyError)
+          this.busy = 'offer'
+        }
         this.publishProduct()
         if (this.error) return
+        if (extraTiers.length && !String(this.passphrase || '')) {
+          this.message += ' If you added a new tier, open “Extra tier keys” to set it up before publishing patron-only sections.'
+        }
         await this.$nextTick()
         this.$emit('save')
       } finally {

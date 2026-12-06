@@ -104,6 +104,6 @@ one `ct` or `parts` payload. Tiered posts use:
 
 ## Verification
 
-- App: `bun run test:fast` — 3,830 passed; `bun run build` succeeded.
+- App: `bun run test:fast` — 3,836 passed; `bun run build` succeeded.
 - App: `bun run test:e2e -- e2e/blog.spec.js` — 44 passed.
 - Relay: `npm test` — 121 passed; `npm run build` succeeded.
