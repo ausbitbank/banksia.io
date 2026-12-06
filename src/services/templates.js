@@ -34,6 +34,7 @@ function contentFromDraft (draft, now = Date.now()) {
     beneficiaries: source.beneficiaries,
     rewards: source.rewards,
     aiTools: source.aiTools,
+    aiDisclosure: source.aiDisclosure,
     countdown: source.countdown,
     portfolio: source.portfolio,
     collection: source.collection,

@@ -279,6 +279,26 @@ describe('post card vote indicator', () => {
     expect(wrapper.text()).toContain('Collection')
     expect(wrapper.text()).toContain('Portfolio')
   })
+
+  it('shows a human declaration without an AI badge', () => {
+    const wrapper = mountCard(0, {
+      json_metadata: { ai_authorship: 'human' }
+    })
+    expect(wrapper.find('.post-card__badge--human').exists()).toBe(true)
+    expect(wrapper.find('.post-card__badge--human').attributes('title')).toContain('no AI')
+    expect(wrapper.find('.post-card__badge--ai').exists()).toBe(false)
+  })
+
+  it('shows AI usage when metadata carries both declarations', () => {
+    const wrapper = mountCard(0, {
+      json_metadata: {
+        ai_authorship: 'human',
+        ai_tools: { research: true }
+      }
+    })
+    expect(wrapper.find('.post-card__badge--ai').exists()).toBe(true)
+    expect(wrapper.find('.post-card__badge--human').exists()).toBe(false)
+  })
 })
 
 describe('post card image priority', () => {

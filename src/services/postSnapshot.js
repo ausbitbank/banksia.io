@@ -31,7 +31,7 @@ export function trimJsonMetadata (value) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return {}
 
   const trimmed = {}
-  for (const key of ['image', 'thumbnails', 'tags', 'app', 'ai_tools', 'portfolio', 'collection', 'countdown', 'video', 'cross_post']) {
+  for (const key of ['image', 'thumbnails', 'tags', 'app', 'ai_tools', 'ai_authorship', 'portfolio', 'collection', 'countdown', 'video', 'cross_post']) {
     if (metadata[key] !== undefined && metadata[key] !== null) trimmed[key] = metadata[key]
   }
   if (Array.isArray(trimmed.tags)) {
