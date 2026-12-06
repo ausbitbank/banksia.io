@@ -136,6 +136,9 @@
                   @open="openPost(item)"
                   @voted="onVoted"
                   @reblog="onReblogged"
+                  @mute-author="onMuteAuthor"
+                  @mute-app="onMuteApp"
+                  @hide="onHide"
                 />
               </li>
             </ol>
@@ -200,6 +203,18 @@ import {
 } from 'src/services/shortForm'
 import { activeFeedFilterCount, applyFeedFilters, defaultFeedFilters } from 'src/services/feedFilters'
 import { normalizeIgnoredTag } from 'src/services/tagFilters'
+import { appInfo, hideReason, shortFormPostKey } from 'src/services/shortFormRank'
+import {
+  hidePost,
+  loadShortFormPrefs,
+  markSeen,
+  muteApp,
+  muteAuthor,
+  saveShortFormPrefs,
+  unhidePost,
+  unmuteApp,
+  unmuteAuthor
+} from 'src/services/shortFormPrefs'
 import DataNotice from 'components/ui/DataNotice.vue'
 import FeedFilters from 'components/feed/FeedFilters.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
@@ -232,7 +247,8 @@ export default {
       error: null,
       body: '',
       savedSelection: null,
-      filter: defaultFeedFilters()
+      filter: defaultFeedFilters(),
+      prefs: null
     }
   },
   computed: {
@@ -277,7 +293,14 @@ export default {
       handler () {
         this.reload()
       }
+    },
+    loggedInUser () {
+      this.loadPrefs()
+      this.reload()
     }
+  },
+  created () {
+    this.loadPrefs()
   },
   mounted () {
     this.updateMeta()
@@ -303,10 +326,10 @@ export default {
       this.items = []
       try {
         const page = await this.fetchPage(null)
-        this.items = page.items
+        this.items = this.filterItems(page.items)
         this.cursor = page.cursor
         this.done = page.done
-        this.container = this.items.find(item => item._container)?._container || null
+        this.container = page.items.find(item => item._container)?._container || null
       } catch (error) {
         this.error = error?.message || 'Unexpected error'
       } finally {
@@ -319,7 +342,7 @@ export default {
       try {
         const page = await this.fetchPage(this.cursor)
         const seen = new Set(this.items.map(item => item.author + '/' + item.permlink))
-        const fresh = page.items.filter(item => !seen.has(item.author + '/' + item.permlink))
+        const fresh = this.filterItems(page.items).filter(item => !seen.has(item.author + '/' + item.permlink))
         this.items = this.items.concat(fresh)
         this.cursor = page.cursor
         this.done = page.done || fresh.length === 0
@@ -337,7 +360,58 @@ export default {
         cursor
       })
     },
+    loadPrefs () {
+      this.prefs = loadShortFormPrefs(this.loggedInUser || '')
+    },
+    savePrefs () {
+      this.prefs = saveShortFormPrefs(this.prefs, this.loggedInUser || '')
+    },
+    /** Explicit mutes, hidden posts and hide-seen apply to format pages too. */
+    filterItems (items) {
+      const prefs = this.prefs || loadShortFormPrefs(this.loggedInUser || '')
+      return items.filter(item => !hideReason(item, { mode: 'format', prefs }))
+    },
+    notifyUndo (message, undo) {
+      this.$q.notify({
+        type: 'positive',
+        message,
+        actions: [{ label: 'Undo', color: 'white', handler: undo }]
+      })
+    },
+    onMuteAuthor (author) {
+      this.prefs = muteAuthor(this.prefs, author)
+      this.savePrefs()
+      this.items = this.items.filter(item => String(item.author).toLowerCase() !== String(author).toLowerCase())
+      this.notifyUndo('Muted @' + author, () => {
+        this.prefs = unmuteAuthor(this.prefs, author)
+        this.savePrefs()
+        this.reload()
+      })
+    },
+    onMuteApp (appId) {
+      this.prefs = muteApp(this.prefs, appId)
+      this.savePrefs()
+      this.items = this.items.filter(item => appInfo(item).id !== appId)
+      this.notifyUndo('Muted ' + appId, () => {
+        this.prefs = unmuteApp(this.prefs, appId)
+        this.savePrefs()
+        this.reload()
+      })
+    },
+    onHide (post) {
+      const key = shortFormPostKey(post)
+      this.prefs = hidePost(this.prefs, post)
+      this.savePrefs()
+      this.items = this.items.filter(item => shortFormPostKey(item) !== key)
+      this.notifyUndo('Post hidden', () => {
+        this.prefs = unhidePost(this.prefs, post)
+        this.savePrefs()
+        this.reload()
+      })
+    },
     openPost (item) {
+      this.prefs = markSeen(this.prefs, item)
+      this.savePrefs()
       this.$router.push({ name: 'short-form-post', params: { formatId: this.formatId, author: item.author, permlink: item.permlink } })
     },
     /**

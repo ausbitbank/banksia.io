@@ -1,48 +1,47 @@
 <template>
   <q-page class="sfo">
     <div class="sfo-wrap">
-      <header class="sfo-head">
-        <div class="home-eyebrow">
-          <q-icon name="bolt" size="14px" aria-hidden="true" />
-          Hive microblogs
-        </div>
-        <h1 class="page-title">Short posts</h1>
-        <p class="sfo-head__subtitle">
-          Five microblog formats live on Hive, each with its own front end and storage. Pick one to read the
-          latest, or see what people you follow are sharing.
-        </p>
-      </header>
+      <short-form-feed />
 
-      <nav class="sfo-formats" aria-label="Microblog formats">
-        <router-link
-          v-for="profile in formats"
-          :key="profile.id"
-          :to="{ name: 'short-form', params: { formatId: profile.id } }"
-          class="sfo-card home-card"
-          :style="{ '--card-accent': profile.color }"
-        >
-          <span class="sfo-card__head">
-            <q-icon :name="profile.icon" size="22px" aria-hidden="true" />
-            <span class="sfo-card__labels">
-              <span class="sfo-card__title">{{ profile.label }}</span>
-              <span class="sfo-card__app">{{ profile.app }}</span>
+      <section class="sfo-browse" aria-labelledby="sfo-browse-title">
+        <div class="sfo-browse__head">
+          <div>
+            <div class="home-eyebrow">By app</div>
+            <h2 id="sfo-browse-title" class="sfo-browse__title">Browse a single format</h2>
+          </div>
+        </div>
+
+        <nav class="sfo-formats" aria-label="Microblog formats">
+          <router-link
+            v-for="profile in formats"
+            :key="profile.id"
+            :to="{ name: 'short-form', params: { formatId: profile.id } }"
+            class="sfo-card home-card"
+            :style="{ '--card-accent': profile.color }"
+          >
+            <span class="sfo-card__head">
+              <q-icon :name="profile.icon" size="22px" aria-hidden="true" />
+              <span class="sfo-card__labels">
+                <span class="sfo-card__title">{{ profile.label }}</span>
+                <span class="sfo-card__app">{{ profile.app }}</span>
+              </span>
+              <q-icon name="arrow_forward" size="16px" class="sfo-card__arrow" aria-hidden="true" />
             </span>
-            <q-icon name="arrow_forward" size="16px" class="sfo-card__arrow" aria-hidden="true" />
-          </span>
-          <span class="sfo-card__desc">{{ profile.description }}</span>
-          <span class="sfo-card__preview" aria-hidden="true">
-            <img
-              v-if="previewImage(profile.id)"
-              :src="previewImage(profile.id)"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-            />
-            <span v-else class="sfo-card__placeholder">{{ profile.mode === 'container' ? 'comments on container posts' : 'top-level posts in #' + profile.tag }}</span>
-          </span>
-        </router-link>
-      </nav>
+            <span class="sfo-card__desc">{{ profile.description }}</span>
+            <span class="sfo-card__preview" aria-hidden="true">
+              <img
+                v-if="previewImage(profile.id)"
+                :src="previewImage(profile.id)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+              />
+              <span v-else class="sfo-card__placeholder">{{ profile.mode === 'container' ? 'comments on container posts' : 'top-level posts in #' + profile.tag }}</span>
+            </span>
+          </router-link>
+        </nav>
+      </section>
     </div>
   </q-page>
 </template>
@@ -50,10 +49,11 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchShortFormFeed, shortFormatList, shortMedia } from 'src/services/shortForm'
+import ShortFormFeed from 'components/shortForm/ShortFormFeed.vue'
 
 export default {
   name: 'ShortFormIndex',
-  components: {},
+  components: { ShortFormFeed },
   data () {
     return {
       formats: shortFormatList(),
@@ -111,11 +111,30 @@ export default {
   font-size: var(--fs-sm);
 }
 
+.sfo-browse {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sfo-browse__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sfo-browse__title {
+  margin: 0.15rem 0 0;
+  color: var(--c-text);
+  font-size: 1.15rem;
+}
+
 .sfo-formats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .sfo-card {

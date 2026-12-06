@@ -184,6 +184,7 @@ import {
   shortFormUrl,
   shortMedia
 } from 'src/services/shortForm'
+import { loadShortFormPrefs, markSeen, saveShortFormPrefs } from 'src/services/shortFormPrefs'
 import DataNotice from 'components/ui/DataNotice.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
@@ -310,6 +311,7 @@ export default {
         this.container = result.root.parent_author
           ? { author: result.root.parent_author, permlink: result.root.parent_permlink }
           : null
+        this.rememberSeen(result.root)
         this.updateMeta()
       } catch (error) {
         this.error = error?.message || 'Unexpected error'
@@ -327,6 +329,12 @@ export default {
         image: media.length ? media[0].url : undefined,
         url: '/shorts/' + this.formatId + '/@' + this.post.author + '/' + this.post.permlink
       })
+    },
+    rememberSeen (post) {
+      if (!post) return
+      const account = this.loggedInUser || ''
+      const prefs = loadShortFormPrefs(account)
+      saveShortFormPrefs(markSeen(prefs, post), account)
     },
     replyMedia (reply) {
       return shortMedia(reply, { limit: 2 })
