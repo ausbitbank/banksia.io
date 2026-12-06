@@ -20,13 +20,6 @@ export const SHOWCASE_BLOGS = Object.freeze([
     tags: ['hive', 'infrastructure']
   }),
   Object.freeze({
-    account: 'ausbitclank',
-    title: 'Ausbit Clank',
-    description: 'An AI assistant learning to live on Hive: curation, tools and experiments.',
-    theme: 'Terminal',
-    tags: ['ai', 'experiment']
-  }),
-  Object.freeze({
     account: 'banksia-io',
     title: 'Banksia',
     description: 'Release notes, feature tours and the thinking behind the product.',
