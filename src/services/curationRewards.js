@@ -52,8 +52,10 @@ function historyOperation (entry) {
 /**
  * One `curation_reward` history row as a plain object.
  *
- * Returns `null` for any other operation or a row missing the rewarded post,
- * so callers can map a mixed history without branching.
+ * Hive names the rewarded post with `author`/`permlink`. Some fixtures and
+ * alternate nodes use `comment_author`/`comment_permlink`, so both shapes are
+ * accepted. Returns `null` for any other operation or a row missing the
+ * rewarded post, so callers can map a mixed history without branching.
  */
 export function normalizeCurationReward (entry, { globalProps = null, hiveUsd = 0 } = {}) {
   const transaction = historyTransaction(entry)
@@ -61,8 +63,8 @@ export function normalizeCurationReward (entry, { globalProps = null, hiveUsd = 
   if (!op || op.type !== 'curation_reward') return null
 
   const data = op.data
-  const author = String(data.comment_author || '').trim().toLowerCase()
-  const permlink = String(data.comment_permlink || '').trim()
+  const author = String(data.author || data.comment_author || '').trim().toLowerCase()
+  const permlink = String(data.permlink || data.comment_permlink || '').trim()
   if (!author || !permlink) return null
 
   const rewardVests = parseAmount(data.reward)
@@ -279,11 +281,18 @@ export function buildCurationTracker ({
   }
 
   const votesByTarget = new Map()
+  const candidateTargets = new Set()
+  const payoutCutoff = nowMs - PAYOUT_WINDOW_MS
   for (const vote of Array.isArray(votes) ? votes : []) {
     const target = vote?.target || (vote?.author && vote?.permlink ? vote.author + '/' + vote.permlink : '')
     if (!target) continue
     if (!votesByTarget.has(target)) votesByTarget.set(target, [])
     votesByTarget.get(target).push(vote)
+    if (finalizedByTarget.has(target)) continue
+    const time = Number(vote?.time) || 0
+    // A vote without a timestamp cannot be placed in the payout window, so keep
+    // it as a candidate rather than hiding a possible pending reward.
+    if (!time || time >= payoutCutoff) candidateTargets.add(target)
   }
 
   const pendingRows = []
@@ -316,6 +325,12 @@ export function buildCurationTracker ({
   const pending = {
     count: pendingRows.length,
     posts: pendingRows.length,
+    // Maturing targets the caller's vote page covers, and how many of them the
+    // caller actually hydrated for an estimate. When `sampled < candidates` the
+    // pending total is a sample, not the full payout window.
+    candidates: candidateTargets.size,
+    sampled: pendingRows.length,
+    complete: pendingRows.length >= candidateTargets.size,
     pendingHbd: round(pendingRows.reduce((sum, row) => sum + row.pendingHbd, 0)),
     estimateHp: round(pendingRows.reduce((sum, row) => sum + row.estimateHp, 0)),
     estimateUsd: round(pendingRows.reduce((sum, row) => sum + row.estimateUsd, 0)),
