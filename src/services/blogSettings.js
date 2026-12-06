@@ -31,8 +31,8 @@ import {
   parseAccountMetadata
 } from './accountMetadata'
 import { isHostname, isValidHiveAccountName, normalizeHostname } from './blogHost'
-import { defaultVaultSettings, normalizeVaultSettings } from './vaultSettings'
 import { defaultNewsletterSettings, normalizeNewsletterSettings } from './newsletter'
+import { defaultVaultSettings, normalizeVaultSettings } from './vaultSettings'
 
 export { THEME_NAMESPACE as BLOG_NAMESPACE }
 

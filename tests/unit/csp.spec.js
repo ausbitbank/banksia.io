@@ -51,6 +51,20 @@ describe('CSP and inline-script discipline', () => {
 
   it.each([
     'deploy/nginx/banksia.io.conf',
+    'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
+    'deploy/nginx/snippets/banksia-security-headers.conf',
+    'docs/SECURITY.md'
+  ])('allows external HTTPS newsletter form actions in %s', (file) => {
+    const text = read(file)
+    const csp = text.match(/Content-Security-Policy "([^"]+)"/)?.[1] || ''
+
+    // Blog signups post straight to Buttondown or a custom HTTPS provider.
+    // `form-action 'self'` silently blocks the submit before it leaves the page.
+    expect(csp).toMatch(/form-action\s+'self'\s+https:/)
+  })
+
+  it.each([
+    'deploy/nginx/banksia.io.conf',
     'docs/SECURITY.md'
   ])('blocks inline event handlers in %s', (file) => {
     const text = read(file)

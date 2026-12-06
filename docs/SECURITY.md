@@ -17,7 +17,7 @@ lines intact. `always` makes sure the headers are also sent on error responses.
 ```nginx
 # Deny framing in both the legacy and CSP forms.
 add_header X-Frame-Options "DENY" always;
-add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' https: blob:; connect-src 'self' https: wss: https://cloudflareinsights.com https://*.tradingview.com; manifest-src 'self'; worker-src 'self' blob:; frame-src https://youtube.com https://www.youtube.com https://www.youtube-nocookie.com https://youtu.be https://player.vimeo.com https://vimeo.com https://3speak.tv https://www.3speak.tv https://play.3speak.tv https://odysee.com https://rumble.com https://www.bitchute.com https://d.tube https://ipfs.io https://gateway.ipfs.io https://open.spotify.com https://w.soundcloud.com https://platform.twitter.com https://player.twitch.tv https://s.tradingview.com https://www.tradingview.com; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests; report-uri /csp-report; report-to csp-endpoint" always;
+add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' https: blob:; connect-src 'self' https: wss: https://cloudflareinsights.com https://*.tradingview.com; manifest-src 'self'; worker-src 'self' blob:; frame-src https://youtube.com https://www.youtube.com https://www.youtube-nocookie.com https://youtu.be https://player.vimeo.com https://vimeo.com https://3speak.tv https://www.3speak.tv https://play.3speak.tv https://odysee.com https://rumble.com https://www.bitchute.com https://d.tube https://ipfs.io https://gateway.ipfs.io https://open.spotify.com https://w.soundcloud.com https://platform.twitter.com https://player.twitch.tv https://s.tradingview.com https://www.tradingview.com; frame-ancestors 'none'; form-action 'self' https:; upgrade-insecure-requests; report-uri /csp-report; report-to csp-endpoint" always;
 add_header Report-To '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://banksia.io/csp-report"}]}' always;
 add_header Reporting-Endpoints 'csp-endpoint="https://banksia.io/csp-report"' always;
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
@@ -49,6 +49,11 @@ Notes:
   token icons, IPFS gateways, ...).
 - `connect-src https:` covers the Hive API nodes, Hive-Engine RPC fallbacks and
   price APIs. Narrow it to the specific hosts if they are stable.
+- `form-action 'self' https:` lets a blog's newsletter signup post directly to
+  its provider (Buttondown or a custom HTTPS form action). The form posts the
+  reader's email to the provider the blog owner configured; no Banksia endpoint
+  receives it. Without the `https:` source the browser blocks the submission
+  before it leaves the page, which looks like an unresponsive Subscribe button.
 - `frame-src` mirrors the embed allowlist in `src/components/render.vue` and
   `src/utils/embedHosts.js`.
 - The origin currently sends HSTS with `preload`. Only keep it once every
