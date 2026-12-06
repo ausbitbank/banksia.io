@@ -15,6 +15,9 @@ import {
   normalizeVaultSettings,
   readVaultSettings,
   vaultIsConfigured,
+  vaultPlanList,
+  vaultPlanPermlink,
+  vaultPlanProductRef,
   vaultPriceValue,
   vaultProductRef
 } from '../../src/services/vaultSettings'
@@ -217,13 +220,13 @@ describe('normalizeVaultSettings', () => {
   })
 
   it('rejects a vault blob over the byte budget', () => {
-    expect(VAULT_MAX_BYTES).toBe(1200)
+    expect(VAULT_MAX_BYTES).toBe(4000)
     const result = normalizeVaultSettings({
       enabled: false,
       padding: 'x'.repeat(VAULT_MAX_BYTES)
     }, { now: NOW })
     expect(result.ok).toBe(false)
-    expect(result.errors.join(' ')).toContain('vault must be 1200 bytes or fewer')
+    expect(result.errors.join(' ')).toContain('vault must be 4000 bytes or fewer')
   })
 
   it('keeps a valid maximum-size object under the cap', () => {
@@ -239,6 +242,99 @@ describe('normalizeVaultSettings', () => {
     }, { now: NOW })
     expect(result.ok).toBe(true)
     expect(JSON.stringify(result.settings).length).toBeLessThanOrEqual(VAULT_MAX_BYTES)
+  })
+
+  it('normalises membership levels and mirrors the first level into legacy fields', () => {
+    const result = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [
+        {
+          id: 'member',
+          title: 'Supporter',
+          description: 'Every post and the archive.',
+          price: '5.000 HBD',
+          recurrence: 730,
+          executions: 12,
+          archive: 'all',
+          benefits: ['Every members-only post']
+        },
+        {
+          id: 'patron',
+          title: 'Patron',
+          description: 'Support the work and get a monthly note.',
+          price: '15.000 HBD',
+          recurrence: 730,
+          executions: 12,
+          archive: 'all',
+          benefits: ['Everything in Supporter', 'Monthly patron note']
+        }
+      ]
+    }, { now: NOW })
+    expect(result.ok).toBe(true)
+    expect(result.settings.plans).toHaveLength(2)
+    expect(result.settings.productTitle).toBe('Supporter')
+    expect(result.settings.price).toBe('5.000 HBD')
+    expect(result.settings.plans[1]).toMatchObject({
+      id: 'patron',
+      title: 'Patron',
+      price: '15.000 HBD',
+      container: 'banksia-vault'
+    })
+    expect(result.settings.plans[0].container).toBe('banksia-vault')
+  })
+
+  it('migrates legacy per-level containers onto the shared vault container', () => {
+    const result = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [
+        { id: 'member', container: 'banksia-vault' },
+        { id: 'patron', container: 'banksia-vault-patron' }
+      ]
+    }, { now: NOW })
+    expect(result.ok).toBe(true)
+    expect(result.settings.plans.map(plan => plan.container)).toEqual(['banksia-vault', 'banksia-vault'])
+  })
+
+  it('rejects a level that tries to split the shared container', () => {
+    const result = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [
+        { id: 'member', container: 'banksia-vault' },
+        { id: 'patron', container: 'patron-only' }
+      ]
+    }, { now: NOW })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join(' ')).toContain('must share the vault container')
+  })
+
+  it('rejects duplicate or too many levels', () => {
+    const duplicate = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [{ id: 'member' }, { id: 'member' }]
+    }, { now: NOW })
+    expect(duplicate.ok).toBe(false)
+    expect(duplicate.errors.join(' ')).toContain('must be unique')
+
+    const tooMany = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [{ id: 'one' }, { id: 'two' }, { id: 'three' }, { id: 'four' }]
+    }, { now: NOW })
+    expect(tooMany.ok).toBe(false)
+    expect(tooMany.errors.join(' ')).toContain('at most 3 levels')
+  })
+
+  it('returns a legacy vault as one default level', () => {
+    const plans = vaultPlanList(VALID_VAULT)
+    expect(plans).toHaveLength(1)
+    expect(plans[0]).toMatchObject({
+      id: 'member',
+      product: 'alice/membership',
+      title: 'Notes from the garden',
+      price: '5.000 HBD'
+    })
+    expect(vaultPlanPermlink(plans[0])).toBe('membership')
+    expect(vaultPlanPermlink({ id: 'patron' })).toBe('membership-patron')
+    expect(vaultPlanProductRef({ product: 'alice/membership-patron' })).toBe('alice/membership-patron')
   })
 
   it('builds a patch containing only known fields', () => {

@@ -42,9 +42,10 @@
 
         <p class="blogs-example">
           Not sure yet?
-          <a href="https://banksia-demo.banksia.io" target="_blank" rel="noopener noreferrer">See a live blog</a>
+          <a href="https://banksia-demo.banksia.io" target="_blank" rel="noopener noreferrer">See a live blog</a>,
+          <router-link to="/showcase">browse the showcase</router-link>
           or
-          <router-link to="/settings/blog">open the claim page</router-link>.
+          <router-link to="/claim">open the claim page</router-link>.
           New to Hive? <router-link to="/join">Create a free account</router-link>.
         </p>
         <p class="blogs-example blogs-example--read">
@@ -171,7 +172,7 @@
             <router-link to="/domains">Connect a domain</router-link>.
           </p>
         </div>
-        <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/settings/blog" />
+        <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/claim" />
       </section>
 
       <section class="blogs-section">
@@ -640,7 +641,7 @@ export default {
     },
     claim () {
       if (!this.validate()) return
-      this.$router.push({ path: '/settings/blog', query: { account: this.username } })
+      this.$router.push({ path: '/claim', query: { account: this.username } })
     }
   }
 }

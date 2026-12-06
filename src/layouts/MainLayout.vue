@@ -212,6 +212,8 @@
           <router-link to="/created">{{ t('nav.footer.browse') }}</router-link>
           <router-link to="/communities">{{ t('nav.footer.communities') }}</router-link>
           <router-link to="/blogs">{{ t('nav.footer.blogs') }}</router-link>
+          <router-link to="/showcase">Showcase</router-link>
+          <router-link to="/import">Import</router-link>
           <router-link to="/blocks">{{ t('nav.footer.blocks') }}</router-link>
           <router-link to="/proposals">{{ t('nav.footer.proposals') }}</router-link>
           <router-link to="/nodes">{{ t('nav.footer.nodes') }}</router-link>

@@ -23,6 +23,7 @@
         "buffer": "^6.0.3",
         "dayjs": "^1.11.23",
         "dompurify": "^3.5.0",
+        "fflate": "0.8.3",
         "harper.js": "3.2.0",
         "hive-tx": "^7.4.2",
         "linkify-it": "^6.1.0",

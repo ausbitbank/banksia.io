@@ -47,6 +47,18 @@
       </ul>
     </div>
 
+    <div v-if="planOptions.length > 1" class="banksia-locked__plans" role="group" aria-label="Membership levels">
+      <a
+        v-for="option in planOptions"
+        :key="option.id || option.product"
+        :href="planUrl(option)"
+        class="banksia-locked__plan"
+      >
+        <strong>{{ option.title || option.id }}</strong>
+        <span>{{ option.priceLabel }} {{ cadenceFor(option.recurrence) }}</span>
+      </a>
+    </div>
+
     <p v-if="message && !endedNote" class="banksia-locked__status" role="status" aria-live="polite">{{ message }}</p>
 
     <div class="banksia-locked__actions">
@@ -62,7 +74,7 @@
           type="button"
           class="banksia-locked__button banksia-locked__button--primary"
           :disabled="busy || !plan"
-          @click="$emit('subscribe')"
+          @click="$emit('subscribe', plan)"
         >
           {{ primaryLabel }}
         </button>
@@ -120,6 +132,8 @@
 </template>
 
 <script>
+import { BLOG_APEX_URL } from 'src/config/blog'
+
 const DAY_MS = 24 * 60 * 60 * 1000
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -180,6 +194,7 @@ export default {
   name: 'VaultPaywall',
   props: {
     plan: { type: Object, default: null },
+    plans: { type: Array, default: () => [] },
     blog: { type: String, default: '' },
     metadata: { type: Object, default: null },
     status: { type: String, default: 'locked' },
@@ -271,6 +286,31 @@ export default {
         return 'Join for ' + this.priceLabel + ' ' + this.cadenceLabel
       }
       return 'Join membership'
+    },
+    planOptions () {
+      const source = Array.isArray(this.plans) && this.plans.length
+        ? this.plans
+        : (this.plan ? [this.plan] : [])
+      return source
+        .filter(option => option && option.enabled !== false && (option.product || option.priceLabel || option.price))
+        .map(option => ({
+          ...option,
+          title: option.title || option.id || 'Membership',
+          priceLabel: option.priceLabel || option.price || '',
+          recurrence: Number(option.recurrence) || 730
+        }))
+    }
+  },
+  methods: {
+    cadenceFor (hours) {
+      return recurrencePhrase(hours)
+    },
+    planUrl (option) {
+      const product = option && (option.product ||
+        (option.author && option.permlink ? option.author + '/' + option.permlink : ''))
+      if (!product) return this.apexUrl || '#'
+      return BLOG_APEX_URL + '/subscribe?blog=' + encodeURIComponent(this.blog) +
+        '&product=' + encodeURIComponent(product)
     }
   }
 }
@@ -369,6 +409,40 @@ export default {
   border: 1px solid var(--c-border);
   border-radius: calc(var(--skin-radius-card, 12px) - 4px);
   background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+}
+
+.banksia-locked__plans {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+}
+
+.banksia-locked__plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--c-border);
+  border-radius: calc(var(--skin-radius-card, 12px) - 4px);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.banksia-locked__plan:hover,
+.banksia-locked__plan:focus-visible {
+  border-color: var(--c-primary);
+}
+
+.banksia-locked__plan strong {
+  font-size: var(--fs-sm);
+}
+
+.banksia-locked__plan span {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
 }
 
 .banksia-locked__checking {
