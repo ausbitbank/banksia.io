@@ -22,6 +22,7 @@ export const VAULT_WRAP_ALG = 'P256-HKDF-SHA256-A256GCM'
 export const VAULT_WRAP_INFO_PREFIX = 'banksia.vault.wrap.v1'
 
 export const CONTENT_AAD_PREFIX = 'banksia.vault.content.v1'
+export const CONTENT_SECTION_AAD_PREFIX = 'banksia.vault.content.v2'
 export const KEYRING_AAD_PREFIX = 'banksia.vault.keyring.v1'
 export const BULLETIN_SIG_PREFIX = 'banksia.vault.bulletin.v1'
 export const BULLETIN_SIG_PREFIX_V2 = 'banksia.vault.bulletin.v2'
@@ -667,6 +668,15 @@ export async function openKeyring (sealed, ringKeyB64, context) {
 function contentHeaderAad (header) {
   assertHeaderObject(header)
   for (const field of ['blog', 'permlink', 'kid', 'mode']) requireHeaderString(header, field)
+  const tier = header.tier === undefined || header.tier === null ? '' : String(header.tier).trim()
+  const section = header.section === undefined || header.section === null ? '' : String(header.section).trim()
+  if (section) {
+    if (!tier) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The section header needs a tier.')
+    // v2 section AAD binds the ciphertext to one post, tier and section. Moving
+    // a section under another tier or slot therefore fails the GCM tag check.
+    return utf8(`${CONTENT_SECTION_AAD_PREFIX}|${header.blog}|${header.permlink}|${header.kid}|${header.mode}|${tier}|${section}`)
+  }
+  if (tier) throw new VaultCryptoError('VAULT_BAD_INPUT', 'The tier header is only valid with a section.')
   return utf8(`${CONTENT_AAD_PREFIX}|${header.blog}|${header.permlink}|${header.kid}|${header.mode}`)
 }
 

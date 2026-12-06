@@ -36,12 +36,16 @@ export const MAX_PARTS = 32
 
 const MODES = new Set(['section', 'post'])
 const KID_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
+const SECTION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
+const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 const PAYWALL_TITLE_MAX = 80
 const PAYWALL_BODY_MAX = 240
 const PAYWALL_BENEFITS_MAX = 6
 const PAYWALL_BENEFIT_MAX = 80
 const HASH_HEX_RE = /^sha256:[0-9a-f]{64}$/
 const BASE64URL_RE = /^[A-Za-z0-9_-]+$/
+export const MAX_SECTIONS = 12
+export const MAX_SECTION_TITLE = 80
 
 function isPlainObject (value) {
   if (!value || typeof value !== 'object') return false
@@ -179,11 +183,96 @@ function isPositiveInteger (value) {
 }
 
 /**
+ * Normalize one v2 encrypted section. Returns null when any field is invalid.
+ *
+ * A section is either inline (`iv` + `ct`) or carried by companion comments
+ * (`parts`). The tier and id are part of the content AAD, so they are required
+ * for every section.
+ */
+function normalizeSectionRecord (value) {
+  if (!isPlainObject(value)) return null
+  const id = asString(value.id).trim()
+  const tier = asString(value.tier).trim()
+  const kid = asString(value.kid).trim()
+  if (!SECTION_ID_RE.test(id) || !TIER_RE.test(tier) || !KID_RE.test(kid)) return null
+  const hasCt = typeof value.ct === 'string' && value.ct.length > 0
+  const hasParts = Array.isArray(value.parts) && value.parts.length > 0
+  if (hasCt === hasParts) return null
+  if (hasParts && (!value.parts.every(part => typeof part === 'string' && part.length > 0) ||
+    value.parts.length > MAX_PARTS)) return null
+  if (hasCt) {
+    if (typeof value.iv !== 'string' || !value.iv) return null
+    try {
+      if (base64UrlDecode(value.iv).length !== 12) return null
+    } catch {
+      return null
+    }
+  }
+  const hasComp = value.comp !== undefined && value.comp !== null
+  if (hasComp && value.comp !== COMPRESSION_GZIP) return null
+  if (hasComp !== (value.cbytes !== undefined && value.cbytes !== null)) return null
+  if (hasComp && (!hasCt || !isPositiveInteger(value.cbytes))) return null
+  if (!isHashRef(value.hash) || !isPositiveInteger(value.bytes)) return null
+
+  const section = { id, tier, kid }
+  if (hasCt) {
+    if (hasComp) {
+      section.comp = COMPRESSION_GZIP
+      section.cbytes = value.cbytes
+    }
+    section.iv = value.iv
+    section.ct = value.ct
+  } else {
+    section.parts = [...value.parts]
+  }
+  section.hash = value.hash
+  section.bytes = value.bytes
+  if (typeof value.title === 'string' && value.title.trim()) {
+    section.title = value.title.trim().slice(0, MAX_SECTION_TITLE)
+  }
+  return section
+}
+
+function normalizeSections (value, { build = false } = {}) {
+  if (!Array.isArray(value) || value.length === 0) {
+    if (build) throw new Error('sections must be a non-empty array')
+    return null
+  }
+  if (value.length > MAX_SECTIONS) {
+    if (build) throw new Error(`sections must contain at most ${MAX_SECTIONS} entries`)
+    return null
+  }
+  const out = []
+  const ids = new Set()
+  for (const item of value) {
+    const section = normalizeSectionRecord(item)
+    if (!section || ids.has(section.id)) {
+      if (build) throw new Error('each section needs a unique id, a valid tier, kid, hash and bytes')
+      return null
+    }
+    ids.add(section.id)
+    out.push(section)
+  }
+  return out
+}
+
+function copyVaultHints (target, source) {
+  for (const field of ['price', 'product', 'container']) {
+    if (typeof source[field] === 'string' && source[field]) target[field] = source[field]
+  }
+  const paywall = normalizePaywall(source.paywall)
+  if (paywall) target.paywall = paywall
+  return target
+}
+
+/**
  * Build `json_metadata.banksia_vault` for a premium post.
  *
- * Exactly one of `ct` (inline ciphertext, requires `iv`) or `parts` (companion
- * comment payloads) must be present. `bytes` is the plaintext byte length and
- * `hash` is `sha256:<hex>`. Throws `Error` on invalid input.
+ * Version 1 carries one encrypted payload (`ct` or `parts`). Version 2 carries
+ * an ordered `sections` array; each section is encrypted for its own tier and
+ * can be inline or split across companion comments.
+ *
+ * Throws `Error` on invalid input.
  */
 export function buildVaultMetadata ({
   mode,
@@ -199,9 +288,19 @@ export function buildVaultMetadata ({
   product,
   container,
   paywall,
-  parts
+  parts,
+  sections
 } = {}) {
   if (!MODES.has(mode)) throw new Error('mode must be "section" or "post"')
+
+  if (sections !== undefined && sections !== null) {
+    if (typeof ct === 'string' || (Array.isArray(parts) && parts.length)) {
+      throw new Error('sections cannot be combined with top-level ct or parts')
+    }
+    const normalized = normalizeSections(sections, { build: true })
+    return copyVaultHints({ v: 2, mode, alg: VAULT_ALG, sections: normalized }, { price, product, container, paywall })
+  }
+
   if (typeof kid !== 'string' || !KID_RE.test(kid.trim())) throw new Error('kid must be YYYY-MM')
   if (typeof hash !== 'string' || !isHashRef(hash)) throw new Error('hash must be sha256:<hex> or a base64url SHA-256')
   if (!isPositiveInteger(bytes)) throw new Error('bytes must be a non-negative integer')
@@ -278,6 +377,13 @@ function extractMetadata (value) {
 export function parseVaultMetadata (value) {
   const meta = extractMetadata(value)
   if (!meta) return null
+  if (meta.v === 2) {
+    if (!MODES.has(meta.mode)) return null
+    if (meta.alg !== VAULT_ALG) return null
+    const sections = normalizeSections(meta.sections)
+    if (!sections) return null
+    return copyVaultHints({ v: 2, mode: meta.mode, alg: VAULT_ALG, sections }, meta)
+  }
   if (meta.v !== 1) return null
   if (!MODES.has(meta.mode)) return null
   if (meta.alg !== VAULT_ALG) return null
@@ -328,6 +434,41 @@ export function parseVaultMetadata (value) {
   return normalized
 }
 
+function validateVaultHints (value, errors) {
+  if (value.price !== undefined && value.price !== null &&
+    (typeof value.price !== 'string' || value.price.length > 32)) {
+    errors.push('price must be a short string')
+  }
+  if (value.product !== undefined && value.product !== null &&
+    (typeof value.product !== 'string' || !value.product.includes('/'))) {
+    errors.push('product must be "author/permlink"')
+  }
+  if (value.container !== undefined && value.container !== null &&
+    (typeof value.container !== 'string' || !value.container)) {
+    errors.push('container must be a non-empty permlink')
+  }
+  if (value.paywall !== undefined && value.paywall !== null) {
+    if (!isPlainObject(value.paywall)) {
+      errors.push('paywall must be an object')
+    } else {
+      if (asString(value.paywall.title).length > PAYWALL_TITLE_MAX) {
+        errors.push(`paywall.title must be at most ${PAYWALL_TITLE_MAX} characters`)
+      }
+      if (asString(value.paywall.body).length > PAYWALL_BODY_MAX) {
+        errors.push(`paywall.body must be at most ${PAYWALL_BODY_MAX} characters`)
+      }
+      if (Array.isArray(value.paywall.benefits)) {
+        if (value.paywall.benefits.length > PAYWALL_BENEFITS_MAX) {
+          errors.push(`paywall.benefits must have at most ${PAYWALL_BENEFITS_MAX} items`)
+        }
+        if (value.paywall.benefits.some(item => asString(item).length > PAYWALL_BENEFIT_MAX)) {
+          errors.push(`each paywall benefit must be at most ${PAYWALL_BENEFIT_MAX} characters`)
+        }
+      }
+    }
+  }
+}
+
 /**
  * Validate vault metadata and return readable errors.
  *
@@ -339,7 +480,30 @@ export function validateVaultMetadata (meta) {
   const value = extractMetadata(meta)
   if (!value) return { ok: false, errors: ['banksia_vault must be an object or JSON object'] }
 
-  if (value.v !== 1) errors.push('v must be 1')
+  if (value.v === 2) {
+    if (!MODES.has(value.mode)) errors.push('mode must be "section" or "post"')
+    if (value.alg !== VAULT_ALG) errors.push(`alg must be "${VAULT_ALG}"`)
+    if (!Array.isArray(value.sections) || !value.sections.length) {
+      errors.push('sections must be a non-empty array')
+    } else if (value.sections.length > MAX_SECTIONS) {
+      errors.push(`sections must contain at most ${MAX_SECTIONS} entries`)
+    } else {
+      const ids = new Set()
+      value.sections.forEach((section, index) => {
+        const normalized = normalizeSectionRecord(section)
+        if (!normalized) {
+          errors.push(`sections[${index}] is invalid`)
+          return
+        }
+        if (ids.has(normalized.id)) errors.push(`sections[${index}].id must be unique`)
+        ids.add(normalized.id)
+      })
+    }
+    validateVaultHints(value, errors)
+    return { ok: errors.length === 0, errors }
+  }
+
+  if (value.v !== 1) errors.push('v must be 1 or 2')
   if (!MODES.has(value.mode)) errors.push('mode must be "section" or "post"')
   if (value.alg !== VAULT_ALG) errors.push(`alg must be "${VAULT_ALG}"`)
   if (typeof value.kid !== 'string' || !value.kid.trim()) errors.push('kid is required')
@@ -374,27 +538,7 @@ export function validateVaultMetadata (meta) {
   if (!isHashRef(value.hash)) errors.push('hash must be sha256:<hex> or a base64url SHA-256')
   if (!isPositiveInteger(value.bytes)) errors.push('bytes must be a non-negative integer')
   if (typeof value.tier !== 'string' || !value.tier) errors.push('tier must be a non-empty string')
-
-  if (value.paywall !== undefined && value.paywall !== null) {
-    if (!isPlainObject(value.paywall)) {
-      errors.push('paywall must be an object')
-    } else {
-      if (asString(value.paywall.title).length > PAYWALL_TITLE_MAX) {
-        errors.push(`paywall.title must be at most ${PAYWALL_TITLE_MAX} characters`)
-      }
-      if (asString(value.paywall.body).length > PAYWALL_BODY_MAX) {
-        errors.push(`paywall.body must be at most ${PAYWALL_BODY_MAX} characters`)
-      }
-      if (Array.isArray(value.paywall.benefits)) {
-        if (value.paywall.benefits.length > PAYWALL_BENEFITS_MAX) {
-          errors.push(`paywall.benefits must have at most ${PAYWALL_BENEFITS_MAX} items`)
-        }
-        if (value.paywall.benefits.some(item => asString(item).length > PAYWALL_BENEFIT_MAX)) {
-          errors.push(`each paywall benefit must be at most ${PAYWALL_BENEFIT_MAX} characters`)
-        }
-      }
-    }
-  }
+  validateVaultHints(value, errors)
 
   return { ok: errors.length === 0, errors }
 }

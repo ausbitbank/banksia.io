@@ -30,16 +30,21 @@ Files:
 
 ### Settings editor
 
-- The Vault settings card has a **Membership levels** section.
-- The existing offer fields remain the default level.
-- Up to two additional levels can be added, each with a name, id, price,
-  cadence, payment count, archive access, benefits and an on/off toggle.
-- Saving publishes one HOM product per enabled level and one shared access
-  container. The default level keeps the `membership` permlink; others use
+- New creators start with three example templates: **Simple**, **Two tiers**
+  (Membership + Superfan) and **Three tiers** (+ VIP). Each applies a name,
+  description, benefits and monthly prices without publishing anything.
+- The existing offer fields remain the default tier. The primary flow hides
+  ids, payment counts and renewal hours under advanced options.
+- Copy is aimed at Patreon-style creators: short benefits, HBD ≈ USD examples,
+  and a plain-language explanation of what happens when memberships go live.
+- Up to two additional tiers can be added, each with a name, price, benefits
+  and an on/off toggle. New tiers start from example names and prices.
+- Saving publishes one HOM product per enabled tier and one shared access
+  container. The default tier keeps the `membership` permlink; others use
   `membership-<id>`.
-- Every level shares the default level's container. A level cannot point at a
-  separate container, because readers resolve one bulletin and one keyring.
-- A published level keeps its id so its product address cannot silently change.
+- Extra tier keys are created from the vault passphrase during the first
+  multi-tier launch, or from **Extra tier keys** after adding a tier later.
+- A published tier keeps its id so its product address cannot silently change.
 
 File:
 
@@ -115,11 +120,10 @@ File:
 
 ## Limits and follow-ups
 
-- Levels are **support levels**, not content tiers. A `patron` post cannot be
-  locked to patron-only readers yet.
-- Additional levels share the default `member` grant tier and the default access
-  container. The relay must support multiple products before a second level is
-  enabled.
+- W206 shipped these as support levels. **W207** adds optional per-tier post
+  sections and inherited tier grants, so a level can now act as a content tier.
+- All levels still share one access container. The relay supports multiple
+  products with different tiers after the W207 relay change.
 - The dashboard aggregates levels but does not yet show a per-level breakdown.
 - A published level id is immutable; changing it requires a new level.
 - A live two-level setup should be smoke-tested with two product posts before

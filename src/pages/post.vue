@@ -189,12 +189,29 @@
 
               <div class="post-body-section" :style="readerBodyStyle" :lang="contentLanguage || null" :dir="contentDirection">
                 <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="onBodyRendered" />
+                <VaultTieredSections
+                  v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
+                  :metadata="vaultMetadata"
+                  :sections="vaultSections"
+                  :state="vaultState"
+                  :plan="vaultPlan"
+                  :plans="vaultPlans"
+                  :blog="blogAccountName"
+                  :reader-account="readerAccount"
+                  :owner="isPostOwner"
+                  :permlink="post ? post.permlink : ''"
+                  @subscribe="onVaultSubscribe"
+                  @use-device="onVaultUseDevice"
+                  @restore="onVaultRestore"
+                  @retry="onVaultRetry"
+                />
                 <VaultLockedSection
-                  v-if="vaultMetadata"
+                  v-else-if="vaultMetadata"
                   :metadata="vaultMetadata"
                   :plaintext="vaultPlaintext"
                   :state="vaultState"
                   :plan="vaultPlan"
+                  :plans="vaultPlans"
                   :blog="blogAccountName"
                   :reader-account="readerAccount"
                   :owner="isPostOwner"
@@ -1622,7 +1639,8 @@ export default {
     reblog,
     votesDialog,
     ProfileSkin,
-    VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue'))
+    VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue')),
+    VaultTieredSections: defineAsyncComponent(() => import('components/blog/VaultTieredSections.vue'))
   },
   data () {
     return {
@@ -1648,6 +1666,7 @@ export default {
       highlightSelection: null,
       vaultMetadata: null,
       vaultPlan: null,
+      vaultPlans: [],
       vaultPlanError: '',
       vaultSettings: null,
       publicBody: '',
@@ -1877,11 +1896,15 @@ export default {
       const state = this.vaultStoreRef
         ? this.vaultStoreRef.postState(this.blogAccountName, this.post.permlink)
         : this.vaultStateData
-      if (state && state.status === 'unlocked' && state.plaintext) return state
+      if (state && state.status === 'unlocked' &&
+        (state.plaintext || (Array.isArray(state.sections) && state.sections.length))) return state
       if (this.vaultPlanError) {
         return { status: 'error', code: 'no-plan', message: this.vaultPlanError }
       }
       return state || { status: 'locked', message: '' }
+    },
+    vaultSections () {
+      return Array.isArray(this.vaultState.sections) ? this.vaultState.sections : []
     },
     vaultPlaintext () {
       return this.vaultState.plaintext || ''
@@ -2175,6 +2198,7 @@ export default {
       this.vaultRequestId += 1
       this.vaultMetadata = null
       this.vaultPlan = null
+      this.vaultPlans = []
       this.vaultPlanError = ''
       this.vaultSettings = null
       this.publicBody = ''
@@ -2186,7 +2210,7 @@ export default {
       const requestId = ++this.vaultRequestId
       const [
         { parseVaultMetadata, splitVaultBody },
-        { readVaultSettings },
+        { readVaultSettings, vaultPlanList },
         { deriveVaultPlan },
         { requiresApex, mayAutoUnlock },
         { useVaultStore }
@@ -2218,6 +2242,7 @@ export default {
       if (requestId !== this.vaultRequestId) return
       const settings = readVaultSettings(account).settings
       this.vaultSettings = settings
+      this.vaultPlans = vaultPlanList(settings)
       const ref = metadata.product || settings.product
       if (!ref || typeof ref !== 'string' || !ref.includes('/')) {
         this.vaultPlanError = 'The membership plan could not be loaded.'

@@ -33,9 +33,10 @@ node dist/cli.js init --blog alice \
   --bundle ./banksia-relay-alice-2026-11.json --allow-stale-bundle
 ```
 
-All level products must declare the same container and the same `member` tier.
-The relay verifies each payment against the product named in its memo and
-publishes one shared bulletin.
+All level products must declare the same container. Each product declares its
+own `tier` and may inherit lower tiers. The relay verifies each payment against
+the product named in its memo, then issues an entry for the purchased tier and
+every inherited tier in one shared bulletin.
 
 The portal URL is required by the relay's `run` command; replace the example
 with the operator's public origin. A custom hidden vault container must be

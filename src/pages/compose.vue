@@ -406,57 +406,65 @@
         <section v-if="!isEditingComment" class="compose-panel home-card home-panel" aria-labelledby="compose-vault-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Membership</div>
-              <h2 id="compose-vault-title" class="home-panel__title">Members only</h2>
+              <div class="home-eyebrow">Paid posts</div>
+              <h2 id="compose-vault-title" class="home-panel__title">Members-only content</h2>
             </div>
             <q-toggle
               :model-value="vaultEnabled"
               color="primary"
-              :aria-label="vaultEnabled ? 'Disable members-only content' : 'Enable members-only content'"
+              :aria-label="vaultEnabled ? 'Disable members-only content' : 'Add a members-only part'"
               @update:model-value="setVaultEnabled"
             />
           </div>
           <div class="home-panel__body">
-            <p v-if="!loggedInUser" class="compose-hint">Log in to configure members-only publishing.</p>
-            <p v-else-if="!vaultAccountReady" class="compose-hint" role="status">Loading your blog settings…</p>
-            <p v-else-if="!vaultConfigured" class="compose-hint">
-              Vault is not configured for this blog.
-              <router-link to="/settings/blog">Set up Vault in blog settings</router-link>.
-              <span v-if="vaultSettingsInfo.error"> {{ vaultSettingsInfo.error }}</span>
-            </p>
+            <p v-if="!loggedInUser" class="compose-hint">Log in to add a members-only part.</p>
+            <p v-else-if="!vaultAccountReady" class="compose-hint" role="status">Loading your membership settings…</p>
+            <div v-else-if="!vaultConfigured" class="compose-vault__setup">
+              <p class="compose-hint">You have not set up memberships for this blog yet.</p>
+              <q-btn outline no-caps color="primary" icon="settings" label="Set up memberships" to="/settings/blog" />
+              <span v-if="vaultSettingsInfo.error" class="compose-hint"> {{ vaultSettingsInfo.error }}</span>
+            </div>
             <template v-else>
-              <div class="compose-vault__mode">
-                <q-select
-                  :model-value="vaultMode"
-                  :options="vaultModeOptions"
-                  label="Locked content"
-                  dense
-                  outlined
-                  emit-value
-                  map-options
-                  :disable="!vaultEnabled"
-                  @update:model-value="setVaultMode"
-                />
+              <p class="compose-vault__lead">
+                Write a public intro, then add the part only paying members can read.
+              </p>
+
+              <div v-if="vaultEnabled" class="compose-vault__split" aria-hidden="true">
+                <div class="compose-vault__split-part">
+                  <span class="compose-vault__split-label">Free preview</span>
+                  <span class="compose-vault__split-count">{{ vaultPublicWordCount }} words</span>
+                </div>
+                <div class="compose-vault__split-part compose-vault__split-part--paid">
+                  <span class="compose-vault__split-label">Paid part</span>
+                  <span class="compose-vault__split-count">{{ vaultPremiumWordCount }} words</span>
+                </div>
+              </div>
+
+              <p v-if="vaultEnabled && vaultLockHint" class="compose-hint" role="status">{{ vaultLockHint }}</p>
+              <p v-else-if="!vaultEnabled" class="compose-hint">
+                Turn this on to add a paid part. The free preview stays public.
+              </p>
+
+              <div v-if="vaultEnabled" class="compose-vault__lock-actions">
                 <q-btn
                   outline
                   no-caps
                   color="primary"
                   icon="lock"
-                  label="Lock from here"
-                  :disable="!vaultEnabled"
+                  :label="vaultMode === 'post' ? 'Add a free preview' : 'Start paid part here'"
                   @click="insertVaultLock"
                 />
+                <span class="compose-hint">
+                  {{ vaultMode === 'post'
+                    ? 'This switches to a free preview plus paid part at the cursor.'
+                    : 'Move the lock line to change where the free preview ends.' }}
+                </span>
               </div>
-              <p v-if="vaultEnabled && vaultMode === 'section' && !vaultHasMarker" class="compose-hint">
-                Put the cursor where the free teaser ends, then choose Lock from here.
-              </p>
-              <p v-else-if="!vaultEnabled" class="compose-hint">
-                Turn on Members only to encrypt part or all of this post.
-              </p>
+
               <template v-if="vaultEnabled">
                 <div class="compose-vault__status" role="status" aria-live="polite">
                   <q-icon :name="vaultUnlocked ? 'lock_open' : 'lock'" size="16px" aria-hidden="true" />
-                  <span>{{ vaultUnlocked ? 'Vault unlocked for ' + vaultKid : 'Vault locked — unlock to encrypt this post.' }}</span>
+                  <span>{{ vaultUnlocked ? 'Ready to encrypt paid content.' : 'Enter your content passphrase to publish the paid part.' }}</span>
                 </div>
                 <p v-if="vaultEditPrefillHint" class="compose-hint" role="status">{{ vaultEditPrefillHint }}</p>
                 <div v-if="!vaultUnlocked" class="compose-vault__unlock">
@@ -464,39 +472,117 @@
                     v-model="vaultPassphrase"
                     ref="vaultPassphraseInput"
                     type="password"
-                    label="Vault passphrase"
+                    label="Content passphrase"
                     dense
                     outlined
                     autocomplete="current-password"
+                    hint="Only needed once per session on this device."
                     @keyup.enter="unlockVaultFromComposer"
                   />
                   <q-btn
                     unelevated
                     no-caps
                     color="primary"
-                    label="Unlock vault"
+                    label="Unlock"
                     :loading="vaultUnlocking"
                     @click="unlockVaultFromComposer"
                   />
                 </div>
-                <div class="compose-vault__size" :class="'is-' + vaultSize.tone">
-                  <q-icon :name="vaultSize.tone === 'ok' ? 'straighten' : 'warning'" size="15px" aria-hidden="true" />
-                  <span>{{ vaultSize.message }}</span>
-                </div>
-                <p v-if="vaultMediaWarning" class="compose-vault__warning" role="status">
-                  Images in members-only text keep public URLs. Use text only, or host the image where a public link is acceptable.
+                <p v-if="vaultSizeHint" class="compose-vault__size" :class="'is-' + vaultSize.tone">
+                  <q-icon :name="vaultSize.tone === 'ok' ? 'check_circle' : 'warning'" size="15px" aria-hidden="true" />
+                  <span>{{ vaultSizeHint }}</span>
                 </p>
+                <p v-if="vaultMediaWarning" class="compose-vault__warning" role="status">
+                  Images in paid text keep public URLs. Use text only, or host the image where a public link is acceptable.
+                </p>
+
+                <details v-if="vaultCanAddTierSection" class="compose-vault__sections">
+                  <summary>Add a bonus section for a higher tier</summary>
+                  <p class="compose-hint">
+                    Optional extras for Superfans or VIPs. Higher tiers still see the main paid part.
+                  </p>
+                  <div v-for="(section, index) in vaultSectionDrafts" :key="section.id" class="compose-vault__section">
+                    <div class="compose-vault__section-head">
+                      <q-select
+                        :model-value="section.tier"
+                        :options="vaultBonusTierOptions"
+                        label="Who sees this?"
+                        dense
+                        outlined
+                        emit-value
+                        map-options
+                        :disable="!vaultEnabled"
+                        @update:model-value="patchVaultSection(index, { tier: $event })"
+                      />
+                      <q-btn flat dense round icon="close" aria-label="Remove bonus section" @click="removeVaultSection(index)" />
+                    </div>
+                    <q-input
+                      :model-value="section.title"
+                      label="Heading (optional)"
+                      placeholder="e.g. For Superfans: the full shoot diary"
+                      dense
+                      outlined
+                      maxlength="80"
+                      :disable="!vaultEnabled"
+                      @blur="patchVaultSection(index, { title: $event.target.value })"
+                    />
+                    <q-input
+                      :model-value="section.body"
+                      :label="'Bonus for ' + vaultTierLabel(section.tier)"
+                      :placeholder="'What extra do ' + vaultTierLabel(section.tier) + 's get here?'"
+                      type="textarea"
+                      autogrow
+                      outlined
+                      :disable="!vaultEnabled"
+                      @blur="patchVaultSection(index, { body: $event.target.value })"
+                    />
+                  </div>
+                  <q-btn
+                    outline
+                    no-caps
+                    color="primary"
+                    icon="add"
+                    label="Add bonus section"
+                    :disable="!vaultEnabled"
+                    @click="addVaultTierSection"
+                  />
+                </details>
+                <p v-else class="compose-hint">
+                  Want a Superfan bonus section?
+                  <router-link to="/settings/blog">Add a higher tier in blog settings</router-link>.
+                </p>
+
                 <q-btn
                   class="compose-vault__preview-btn"
                   outline
                   no-caps
                   color="primary"
                   icon="visibility"
-                  label="Preview as reader"
-                  :disable="!vaultSplit.premiumBody.trim()"
+                  label="Preview what members see"
+                  :disable="!vaultHasPremiumContent"
                   @click="previewVaultContent"
                 />
               </template>
+
+              <details class="compose-vault__advanced">
+                <summary>Advanced post options</summary>
+                <q-select
+                  :model-value="vaultMode"
+                  :options="vaultModeOptions"
+                  label="Post format"
+                  dense
+                  outlined
+                  emit-value
+                  map-options
+                  :disable="!vaultEnabled"
+                  @update:model-value="setVaultMode"
+                />
+                <p class="compose-hint">
+                  Free preview + paid part keeps everything above the lock line public.
+                  Whole post paid encrypts the whole body.
+                </p>
+                <p class="compose-hint">Encrypted size: {{ vaultSize.message }}</p>
+              </details>
             </template>
           </div>
         </section>
@@ -1801,24 +1887,21 @@
       <q-card class="compose-review compose-vault-preview">
         <q-card-section class="compose-media-dialog__head">
           <div>
-            <div class="home-eyebrow">Membership</div>
-            <h2 class="home-panel__title">Preview as reader</h2>
+            <div class="home-eyebrow">Paid post</div>
+            <h2 class="home-panel__title">What members will see</h2>
           </div>
           <q-btn flat dense round icon="close" aria-label="Close members-only preview" title="Close" @click="vaultPreviewOpen = false" />
         </q-card-section>
         <q-separator />
         <q-card-section class="compose-review__body">
           <p class="compose-hint">
-            Decrypted locally with your unlocked vault. Nothing has been published.
+            This preview is generated locally with your unlocked content key.
+            Nothing has been published.
           </p>
           <div v-if="vaultPreviewBody.trim()" class="postbody compose-vault-preview__body">
             <render :input="vaultPreviewBody" />
           </div>
-          <p v-else class="compose-hint">No members-only text to preview yet.</p>
-          <p v-if="vaultPreviewInfo" class="compose-hint">
-            {{ vaultPreviewInfo.transport === 'comment' ? 'Will travel as companion comments' : 'Fits inside the post' }}
-            · {{ vaultPreviewInfo.plaintextBytes }} bytes
-          </p>
+          <p v-else class="compose-hint">No paid text to preview yet.</p>
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat no-caps label="Close" @click="vaultPreviewOpen = false" />
@@ -2460,6 +2543,64 @@
   width: 100%;
 }
 
+.compose-vault__lead {
+  margin: 0 0 0.6rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.compose-vault__setup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.compose-vault__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.2rem;
+}
+
+.compose-vault__split-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+}
+
+.compose-vault__split-part--paid {
+  border-color: color-mix(in srgb, var(--c-primary) 34%, var(--c-border));
+  background: color-mix(in srgb, var(--c-primary) 7%, var(--c-surface-2));
+}
+
+.compose-vault__split-label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.compose-vault__split-count {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.compose-vault__lock-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
 .compose-vault__status {
   display: flex;
   align-items: center;
@@ -2512,6 +2653,66 @@
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
   line-height: 1.45;
+}
+
+.compose-vault__sections {
+  margin-top: 0.8rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.compose-vault__sections summary,
+.compose-vault__advanced summary {
+  cursor: pointer;
+  color: var(--c-link);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.compose-vault__sections[open] summary,
+.compose-vault__advanced[open] summary {
+  margin-bottom: 0.55rem;
+}
+
+.compose-vault__advanced {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.compose-vault__advanced .q-select {
+  max-width: 22rem;
+}
+
+.compose-vault__sections-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.compose-vault__section {
+  margin-top: 0.7rem;
+  padding: 0.7rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+}
+
+.compose-vault__section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.compose-vault__section-head .q-select {
+  flex: 1;
+}
+
+.compose-vault__section .q-field + .q-field {
+  margin-top: 0.5rem;
 }
 
 .compose-vault__preview-btn {
@@ -3983,7 +4184,7 @@ import {
   setCreatorVaultSession,
   unlockCreatorVault
 } from 'src/services/vaultSession'
-import { readVaultSettings } from 'src/services/vaultSettings'
+import { readVaultSettings, vaultPlanList } from 'src/services/vaultSettings'
 import { SUPPORTED_LOCALES } from 'src/i18n'
 import { normalizeLanguageTag } from 'src/utils/contentLanguage'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -4179,8 +4380,8 @@ export default {
       centerImages: LocalStorage.getItem('composeCenterImages') === true,
       reviewOpen: false,
       vaultModeOptions: [
-        { label: 'Locked section', value: 'section' },
-        { label: 'Whole post', value: 'post' }
+        { label: 'Free preview + paid part', value: 'section' },
+        { label: 'Whole post paid', value: 'post' }
       ],
       vaultPassphrase: '',
       vaultUnlocking: false,
@@ -4378,6 +4579,53 @@ export default {
       if (!this.draft) return { publicBody: '', premiumBody: '', hasMarker: false }
       return vaultDraftSplit({ body: this.draft.body, mode: this.vaultDraft.mode })
     },
+    vaultSectionDrafts () {
+      return this.vaultDraft.sections
+    },
+    vaultTierOptions () {
+      const settings = this.vaultSettingsInfo && this.vaultSettingsInfo.settings
+      if (!settings) return [{ label: 'Member', value: 'member' }]
+      const plans = vaultPlanList(settings)
+        .filter(plan => plan.enabled !== false && plan.id)
+        .map(plan => ({ label: plan.title || plan.id, value: plan.id }))
+      return plans.length ? plans : [{ label: 'Member', value: 'member' }]
+    },
+    vaultHasPremiumContent () {
+      return Boolean(this.vaultSplit.premiumBody.trim() ||
+        this.vaultSectionDrafts.some(section => section.body.trim()))
+    },
+    vaultBonusTierOptions () {
+      return this.vaultTierOptions.filter(option => option.value !== 'member')
+    },
+    vaultCanAddTierSection () {
+      return this.vaultBonusTierOptions.length > 0
+    },
+    vaultPublicWordCount () {
+      return this.wordCount(this.vaultSplit.publicBody)
+    },
+    vaultPremiumWordCount () {
+      const main = this.wordCount(this.vaultSplit.premiumBody)
+      const extras = this.vaultSectionDrafts.reduce((total, section) => total + this.wordCount(section.body), 0)
+      return main + extras
+    },
+    vaultLockHint () {
+      if (!this.vaultEnabled || this.vaultMode === 'post') return ''
+      if (!this.vaultHasMarker) {
+        return 'Click “Start paid part here” where the free preview should end, then write the paid part below it.'
+      }
+      if (!this.vaultHasPremiumContent) {
+        return 'Now write the paid part below the lock line. Everything above it stays public.'
+      }
+      return ''
+    },
+    vaultSizeHint () {
+      if (!this.vaultHasPremiumContent) return ''
+      if (this.vaultSize && this.vaultSize.tone === 'error') return this.vaultSize.message
+      if (this.vaultSize && this.vaultSize.tone === 'warn') {
+        return 'This is a long paid part. Banksia will split it into extra comments automatically.'
+      }
+      return 'Ready to encrypt this paid part.'
+    },
     vaultHasMarker () {
       return Boolean(this.draft) && hasVaultMarker(this.draft.body)
     },
@@ -4535,32 +4783,32 @@ export default {
         if (!this.vaultConfigured) {
           items.push({
             id: 'vaultConfig',
-            label: 'Members only',
+            label: 'Paid post',
             status: 'error',
-            detail: 'Vault is not configured for this blog. Set it up in Settings → Blog.'
+            detail: 'Set up memberships for this blog in Settings → Blog.'
           })
-        } else if (!this.vaultSplit.premiumBody.trim()) {
+        } else if (!this.vaultHasPremiumContent) {
           items.push({
             id: 'vaultPremium',
-            label: 'Members only',
+            label: 'Paid post',
             status: 'error',
-            detail: 'Add members-only content after the lock marker.'
+            detail: 'Add the paid part below the lock line, or add a bonus section.'
           })
         } else if (this.vaultSize.tone === 'error') {
           items.push({
             id: 'vaultSize',
-            label: 'Members only',
+            label: 'Paid post',
             status: 'error',
             detail: this.vaultSize.message
           })
         } else {
           items.push({
             id: 'vault',
-            label: 'Members only',
+            label: 'Paid post',
             status: this.vaultSize.tone === 'warn' || !this.vaultUnlocked ? 'warn' : 'ok',
-            detail: (this.vaultDraft.mode === 'post' ? 'Whole post · ' : 'Locked section · ') +
-              this.vaultSize.message +
-              (this.vaultUnlocked ? '' : ' Unlock the vault before queueing.')
+            detail: (this.vaultDraft.mode === 'post' ? 'Whole post paid · ' : 'Free preview + paid part · ') +
+              (this.vaultSize.tone === 'warn' ? 'Split into extra comments automatically.' : 'Ready to encrypt.') +
+              (this.vaultUnlocked ? '' : ' Enter your content passphrase before queueing.')
           })
         }
 
@@ -4656,9 +4904,11 @@ export default {
         })
       }
       if (this.vaultDraft.enabled) {
+        const bonus = this.vaultSectionDrafts.length
         rows.push({
-          label: 'Membership',
-          value: this.vaultDraft.mode === 'post' ? 'Members only · whole post' : 'Members only · locked section'
+          label: 'Paid post',
+          value: (this.vaultDraft.mode === 'post' ? 'Whole post paid' : 'Free preview + paid part') +
+            (bonus ? ' · ' + bonus + ' bonus section' + (bonus === 1 ? '' : 's') : '')
         })
       }
       if (draft.authorDisplay) rows.push({ label: 'Display author', value: draft.authorDisplay })
@@ -5397,18 +5647,70 @@ export default {
       if (!this.vaultSplit.premiumBody.trim()) {
         this.draft.body = joinVaultEditBody(this.draft.body, plaintext)
       }
+      const extraSections = Array.isArray(result.sections)
+        ? result.sections
+            .filter(section => section.id !== 'main')
+            .map(section => ({
+              id: section.id,
+              tier: section.tier || 'member',
+              title: section.title || '',
+              body: section.plaintext || ''
+            }))
+        : []
+      if (extraSections.length && !this.vaultSectionDrafts.some(section => section.body.trim())) {
+        this.draft.vault = { ...this.vaultDraft, sections: extraSections }
+      }
       this.vaultEditPrefillKey = key
       this.vaultEditPrefillState = 'loaded'
       this.vaultEditPrefillCode = ''
     },
     setVaultEnabled (value) {
-      this.vaultEnabled = value === true
+      const enabled = value === true
+      this.vaultEnabled = enabled
+      if (!enabled || !this.draft) return
+      if (this.vaultMode === 'section' && !this.vaultHasMarker) this.insertVaultLock()
     },
     setVaultMode (value) {
-      this.vaultMode = value
+      const mode = value === 'post' ? 'post' : 'section'
+      this.vaultMode = mode
+      if (!this.draft) return
+      if (mode === 'post') {
+        if (this.vaultHasMarker) this.draft.body = removeVaultMarker(this.draft.body)
+        return
+      }
+      if (!this.vaultHasMarker) this.insertVaultLock()
+    },
+    vaultTierLabel (tier) {
+      const match = this.vaultTierOptions.find(option => option.value === tier)
+      return (match && match.label) || (tier === 'member' ? 'members' : tier)
+    },
+    addVaultTierSection () {
+      if (!this.draft) return
+      const sections = [...this.vaultSectionDrafts]
+      const used = new Set(sections.map(section => section.id))
+      let index = sections.length + 1
+      let id = 's' + index
+      while (used.has(id)) id = 's' + (++index)
+      const preferred = this.vaultBonusTierOptions[0] || this.vaultTierOptions[0]
+      const tier = preferred ? preferred.value : 'member'
+      sections.push({ id, tier, title: 'For ' + this.vaultTierLabel(tier), body: '' })
+      this.draft.vault = { ...this.vaultDraft, sections }
+    },
+    patchVaultSection (index, changes) {
+      if (!this.draft) return
+      const sections = this.vaultSectionDrafts.map(section => ({ ...section }))
+      if (!sections[index]) return
+      sections[index] = { ...sections[index], ...changes }
+      this.draft.vault = { ...this.vaultDraft, sections }
+    },
+    removeVaultSection (index) {
+      if (!this.draft) return
+      const sections = this.vaultSectionDrafts.filter((section, position) => position !== index)
+      this.draft.vault = { ...this.vaultDraft, sections }
     },
     insertVaultLock () {
       if (!this.draft) return
+      if (this.vaultMode !== 'section') this.vaultMode = 'section'
       const textarea = this.$refs.body
       const start = textarea && Number.isInteger(textarea.selectionStart)
         ? textarea.selectionStart
@@ -5445,7 +5747,12 @@ export default {
           vault,
           settings: info.settings
         })
-        this.vaultPreviewBody = prepared.premiumBody
+        this.vaultPreviewBody = [
+          prepared.premiumBody,
+          ...(prepared.sections || [])
+            .filter(section => section.id !== 'main' && section.plaintext)
+            .map(section => (section.title ? '## ' + section.title + '\n\n' : '') + section.plaintext)
+        ].filter(Boolean).join('\n\n')
         this.vaultPreviewInfo = {
           transport: prepared.transport,
           plaintextBytes: prepared.plaintextBytes,

@@ -588,6 +588,141 @@ export async function unlockWithGrant ({
 }
 
 /**
+ * Decrypt the accessible sections of a v2 post.
+ *
+ * `entriesByTier` maps a tier id to the reader's grant entry. A reader holding
+ * a higher-tier purchase should receive lower-tier entries from the issuer, so
+ * the caller passes every tier it found. Sections without an entry are returned
+ * locked instead of failing the whole post.
+ *
+ * `loadSectionParts` is called only for accessible sections that use companion
+ * comments, so a reader never downloads ciphertext they cannot open.
+ */
+export async function unlockSectionsWithGrants ({
+  bulletin,
+  entriesByTier,
+  readerKey,
+  metadata,
+  blog,
+  permlink,
+  loadSectionParts = null,
+  now = Date.now()
+} = {}) {
+  if (!isPlainObject(bulletin)) return fail('bulletin')
+  if (!isPlainObject(metadata) || !Array.isArray(metadata.sections) || !metadata.sections.length) {
+    return fail('unsupported')
+  }
+  const blogName = normalizeBlog(blog) || normalizeBlog(bulletin.blog)
+  if (!blogName || normalizeBlog(bulletin.blog) !== blogName) return fail('bulletin')
+  if (typeof permlink !== 'string' || !permlink) return fail('bulletin')
+  const period = String(bulletin.period || '')
+  if (!PERIOD_RE.test(period)) return fail('bulletin')
+
+  const privateKey = readerKey && (readerKey.privateKey || readerKey)
+  const publicKey = readerKey && (readerKey.publicKeyB64 || readerKey.publicKey)
+  if (!privateKey) return fail('wrong-key')
+  const entries = entriesByTier instanceof Map ? entriesByTier : new Map(Object.entries(entriesByTier || {}))
+  if (!entries.size) return fail('no-entry')
+
+  const hasTierKeyrings = isPlainObject(bulletin.tierKeyrings)
+  const keyrings = new Map()
+  const sections = []
+  let unlocked = 0
+  let expires = ''
+
+  for (const section of metadata.sections) {
+    const id = String(section && section.id || '').trim()
+    const tier = normalizeTier(section && section.tier)
+    const title = typeof section.title === 'string' ? section.title : ''
+    const entry = entries.get(tier)
+    if (!entry) {
+      sections.push({ id, tier, title, locked: true, plaintext: '' })
+      continue
+    }
+    if (!isGrantValid({ ...entry, blog: blogName, period }, { blog: blogName, period, rkt: entry.rkt, now })) {
+      sections.push({ id, tier, title, locked: true, plaintext: '', reason: 'expired' })
+      continue
+    }
+
+    try {
+      let keyring = keyrings.get(tier)
+      if (!keyring) {
+        let sealed = tier === 'member' ? bulletin.keyring : null
+        if (!sealed && hasTierKeyrings) sealed = bulletin.tierKeyrings[tier] || null
+        if (!sealed && !hasTierKeyrings) sealed = bulletin.keyring
+        if (!sealed) {
+          sections.push({ id, tier, title, locked: true, plaintext: '', reason: 'wrong-tier' })
+          continue
+        }
+        const header = buildGrantHeader(entry, { blog: blogName, period, tier })
+        const ringKey = await unwrapRingKey(entry, privateKey, header, publicKey || null)
+        keyring = await openKeyring(sealed, ringKey, {
+          blog: blogName,
+          period,
+          ...(tier === 'member' || !hasTierKeyrings ? {} : { tier })
+        })
+        keyrings.set(tier, keyring)
+      }
+      const kid = String(section.kid || '').trim()
+      const contentKey = keyring[kid]
+      if (typeof contentKey !== 'string' || !contentKey) {
+        sections.push({ id, tier, title, locked: true, plaintext: '', reason: 'wrong-key' })
+        continue
+      }
+      const sectionHeader = {
+        blog: blogName,
+        permlink,
+        kid,
+        mode: metadata.mode,
+        tier,
+        section: id
+      }
+      let plaintext
+      if (Array.isArray(section.parts) && section.parts.length) {
+        if (typeof loadSectionParts !== 'function') return fail('unsupported')
+        const parts = await loadSectionParts(section)
+        if (!Array.isArray(parts) || parts.length !== section.parts.length) {
+          sections.push({ id, tier, title, locked: true, plaintext: '', reason: 'tampered' })
+          continue
+        }
+        plaintext = await decryptVaultParts(parts, contentKey, sectionHeader)
+        if (Number.isInteger(section.bytes) &&
+          new TextEncoder().encode(plaintext).length !== section.bytes) {
+          sections.push({ id, tier, title, locked: true, plaintext: '', reason: 'tampered' })
+          continue
+        }
+        if (typeof section.hash === 'string' && /^sha256:[0-9a-f]{64}$/.test(section.hash)) {
+          if (await sha256Hex(plaintext) !== section.hash.slice('sha256:'.length)) {
+            sections.push({ id, tier, title, locked: true, plaintext: '', reason: 'tampered' })
+            continue
+          }
+        }
+      } else {
+        plaintext = await decryptPayload(section, contentKey, sectionHeader)
+      }
+      sections.push({ id, tier, title, locked: false, plaintext })
+      unlocked += 1
+      if (!expires || Date.parse(entry.expires) < Date.parse(expires)) expires = entry.expires
+    } catch (error) {
+      const code = errorCode(error)
+      sections.push({ id, tier, title, locked: true, plaintext: '', reason: code })
+    }
+  }
+
+  if (!unlocked) {
+    const reason = sections.find(section => section.reason)?.reason
+    return fail(reason === 'expired' ? 'expired' : (reason || 'no-entry'))
+  }
+  return {
+    ok: true,
+    sections,
+    period,
+    expires,
+    reader: { rkt: [...entries.values()][0]?.rkt || '', tier: sections.find(s => !s.locked)?.tier || 'member' }
+  }
+}
+
+/**
  * Fetch and verify a multi-part bulletin's parts and merge their entries.
  *
  * The signed manifest carries `parts: [{permlink, hash, entries}]`. Each part is
