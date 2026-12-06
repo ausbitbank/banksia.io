@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'bekijk looks van de Hive',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'sats naar Hive en terug',
+  'nav.links.swap.title': 'Ruilen',
+  'nav.links.swap.caption': 'cross-chain swaps',
   'nav.links.hbd.title': 'HBD-monitor',
   'nav.links.hbd.caption': 'stabiliteit en rente',
   'nav.links.market.title': 'Interne markt',

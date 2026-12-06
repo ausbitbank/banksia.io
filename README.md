@@ -125,6 +125,7 @@ searches live in your browser.
 | `/@:username/tip` | Hive and Lightning tip page with Lightning address, QR code and receive dialog |
 | `/market` | Hive internal market: order book, trades, open orders, balances, fees and limit orders |
 | `/markets` | External charts, HBD peg/premium, savings APR, HIVE/HBD conversion calculator and a live sats quote |
+| `/swap` | Cross-chain swap estimates for HIVE → BTC, ETH, USDT, SOL, LTC, DOGE and XMR, with partner quotes, fee/custody disclosure and referral links; HBD routes through the internal market. No custody or keys. |
 | `/hbd`, `/hbdstabilizer` | HBD debt ratio, haircut conditions and the HBD Stabilizer monitor |
 | `/lightning`, `/@:account/lightning` | Lightning addresses, receive invoices, payment links and Hive/HBD → Lightning payments bridged by v4v.app; the wallet adds the opt-in keepsats panel and zap buttons appear on posts |
 | `/pay`, `/cart`, `/checkout`, `/orders`, `/seller` | Review a Hive Open Market product, derive the seller, amount and purchase memo from chain data, and queue a direct Hive transfer or subscription. `/cart` and `/checkout` handle multiple products with one re-fetched post and one queued operation per line; `/orders` reads purchases, sales, failed renewals and active subscriptions from public history, with receipts, CSV export, calendar reminders and cancellations; `/seller` lists the signed-in account's products and recent sales. |
@@ -164,9 +165,10 @@ searches live in your browser.
   open the focused post.
 - `?` opens the keyboard shortcut list. The same list is in the site drawer
   under **Keyboard shortcuts**.
-- `g` then `h/e/t/b/o/w/p/m/n/s/c/l/a/r/j` jumps to Home, Explore posts,
+- `g` then `h/e/t/b/o/w/p/m/n/s/c/l/x/a/r/j` jumps to Home, Explore posts,
   Trending, Blocks, Communities, Witnesses, Proposals, Markets, API nodes,
-  Network health, Compose, Lightning, Accounts, Account recovery or Join Hive.
+  Network health, Compose, Lightning, Cross-chain swap, Accounts, Account
+  recovery or Join Hive.
 - After an in-app navigation, keyboard focus moves to the new page region and
   screen readers hear the new page heading.
 - In the composer, `Ctrl/⌘ S` saves, `Ctrl/⌘ Enter` queues the post, and
@@ -374,6 +376,7 @@ REMOTE=staging ./scripts/deploy.sh
 | `bun scripts/publish-custom-domain-product.mjs` | Print or broadcast the `@banksia-io` custom-domain HOM product (verify WIF first) |
 | `./scripts/deploy-custom-domains.sh` | Build/deploy the custom-domain entitlement control plane |
 | `bun run v4vapp:contract` | Run the read-only v4v.app bridge contract check |
+| `bun run swap:contract` | Run the read-only cross-chain swap partner contract check |
 | `bun run icons:subset` | Regenerate the subsetted Material Icons font |
 | `bun run devlog` | Collect, screenshot, draft and validate a devlog or feature tour |
 
@@ -593,6 +596,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — current open work and next priorities
 - [`docs/HIVE_OPEN_MARKET.md`](docs/HIVE_OPEN_MARKET.md) — HOM protocol reference, honest limitations, non-goal justifications and the shop roadmap
 - [`docs/workstreams/W202-shop-completion.md`](docs/workstreams/W202-shop-completion.md) — recurring-transfer correctness, discovery, seller tools and purchase-bound reviews
+- [`docs/workstreams/W204-cross-chain-swap-quotes.md`](docs/workstreams/W204-cross-chain-swap-quotes.md) — public cross-chain swap quotes, partner links and the nightly contract check
 - [`docs/schemas/`](docs/schemas/) — JSON Schemas and compatibility notes for HOM product/memo and Banksia shop extensions
 - [`docs/BOUNTIES.md`](docs/BOUNTIES.md) — feasibility and phased design for a demand-side bounty/paid-request board beside the shop
 - [`docs/workstreams/README.md`](docs/workstreams/README.md) — index of every implementation record
@@ -610,6 +614,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/promotion/relay-provider-listing.md`](docs/promotion/relay-provider-listing.md) — publish a managed relay listing on Hive Open Market
 - [`deploy/relay-portal/README.md`](deploy/relay-portal/README.md) — tokenised upload portal, worker, nginx and systemd setup for a managed relay
 - [`docs/integrations/v4vapp-lightning.md`](docs/integrations/v4vapp-lightning.md) — Lightning bridge research and integration contract
+- [`docs/integrations/cross-chain-swaps.md`](docs/integrations/cross-chain-swaps.md) — cross-chain swap partner study, revenue models and the phased integration plan
 - [`deploy/origin/`](deploy/origin/) — metadata service, container image and origin deployment
 - [`deploy/cloudflare/`](deploy/cloudflare/) — edge WAF and traffic-rule plans
 - [`docs/DEVLOG.md`](docs/DEVLOG.md) — devlog and feature-tour pipeline, editorial rules and screenshot recipes

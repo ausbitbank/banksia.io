@@ -17,6 +17,7 @@ const EXPECTED = {
   '/hbd': ['daily', '0.7'],
   '/market': ['hourly', '0.7'],
   '/markets': ['hourly', '0.7'],
+  '/swap': ['weekly', '0.6'],
   '/blogs': ['daily', '0.7'],
   '/wallet': ['weekly', '0.7'],
   '/wrapped': ['weekly', '0.7'],

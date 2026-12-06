@@ -561,7 +561,16 @@ principles that constrain it. Delivered work and its verification records live i
   summary, and pure calls link to their anchored Hive block. Read-only, with a
   ledger-only fallback for nodes without `findTransaction`. See
   [`docs/workstreams/W203-magi-account-activity.md`](workstreams/W203-magi-account-activity.md).
-  The next free implementation workstream number is **W204**. **W90** remains
+- W204 adds the cross-chain swap quote surface (Phase 1–2 of
+  [`docs/integrations/cross-chain-swaps.md`](integrations/cross-chain-swaps.md)):
+  a public `/swap` page that estimates HIVE → BTC/ETH/USDT/SOL/LTC/DOGE/XMR,
+  links to ChangeNOW, SimpleSwap and Changelly with configurable referral ids,
+  and falls back to a labelled estimate when no partner API key is present.
+  A nightly, read-only contract check asserts partner CORS, the estimate auth
+  gate, the HIVE sell asset and the public pair pages. No custody, no signing
+  and no on-chain fee; HBD routes through the internal market. See
+  [`docs/workstreams/W204-cross-chain-swap-quotes.md`](workstreams/W204-cross-chain-swap-quotes.md).
+  The next free implementation workstream number is **W205**. **W90** remains
   the separate self-hosted relay implementation; its client-side companion is
   documented in
   [`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships

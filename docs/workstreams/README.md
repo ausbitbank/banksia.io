@@ -267,3 +267,4 @@ service.
 | [W201-smartlock-webcrypto](W201-smartlock-webcrypto.md) | WebCrypto PBKDF2/AES-GCM SmartLock envelope with legacy SJCL upgrade |
 | [W202-shop-completion](W202-shop-completion.md) | Recurring-transfer correctness, catalogue discovery, seller tools, receipts and purchase-bound reviews |
 | [W203-magi-account-activity](W203-magi-account-activity.md) | Merge Magi contract calls with transfers in the wallet and operations feed |
+| [W204-cross-chain-swap-quotes](W204-cross-chain-swap-quotes.md) | Public `/swap` quotes with partner links, estimate fallback and a nightly contract check |

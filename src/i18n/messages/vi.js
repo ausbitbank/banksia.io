@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'xem các phong cách từ Hive',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'sats sang Hive và ngược lại',
+  'nav.links.swap.title': 'Hoán đổi',
+  'nav.links.swap.caption': 'hoán đổi chuỗi chéo',
   'nav.links.hbd.title': 'Theo dõi HBD',
   'nav.links.hbd.caption': 'ổn định và lãi suất',
   'nav.links.market.title': 'Thị trường nội bộ',

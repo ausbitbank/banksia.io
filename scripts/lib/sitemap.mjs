@@ -42,6 +42,7 @@ const ROUTE_CONFIG = {
   '/hbd': { changefreq: 'daily', priority: 0.7 },
   '/market': { changefreq: 'hourly', priority: 0.7 },
   '/markets': { changefreq: 'hourly', priority: 0.7 },
+  '/swap': { changefreq: 'weekly', priority: 0.6 },
   '/blogs': { changefreq: 'daily', priority: 0.7 },
   '/wallet': { changefreq: 'weekly', priority: 0.7 },
   '/wrapped': { changefreq: 'weekly', priority: 0.7 },

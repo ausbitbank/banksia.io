@@ -1,0 +1,44 @@
+name: swap partner contract
+
+# Read-only alarm for the cross-chain swap partners behind /swap. It asserts the
+# CORS contract for https://banksia.io, the estimate endpoint auth gate, the
+# HIVE sell asset, the public pair page and (when keys are configured) a live
+# HIVE→BTC estimate. It never creates an order and never moves funds.
+#
+# Keep this out of the PR gate: a third-party outage must not block a merge.
+# A red scheduled run means a partner changed its CORS, key requirement or
+# currency list; see docs/integrations/cross-chain-swaps.md.
+#
+# To run the live-quote half, add repository secrets and map them below.
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swap-contract
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Swap partners
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Check the swap partner contract
+        env:
+          SWAP_CHANGENOW_KEY: ${{ secrets.SWAP_CHANGENOW_KEY }}
+          SWAP_SIMPLESWAP_KEY: ${{ secrets.SWAP_SIMPLESWAP_KEY }}
+        run: node scripts/swap-contract-check.mjs

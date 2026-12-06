@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'Hive’dan yayınlanan görünümlere göz at',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'sats ile Hive arasında gidiş dönüş',
+  'nav.links.swap.title': 'Takas',
+  'nav.links.swap.caption': 'zincirler arası takas',
   'nav.links.hbd.title': 'HBD izleyici',
   'nav.links.hbd.caption': 'istikrar ve faiz',
   'nav.links.market.title': 'İç piyasa',

@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'Hiveから公開された見た目を見る',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'satsとHiveの相互変換',
+  'nav.links.swap.title': 'スワップ',
+  'nav.links.swap.caption': 'クロスチェーン交換',
   'nav.links.hbd.title': 'HBDモニター',
   'nav.links.hbd.caption': '安定性と利息',
   'nav.links.market.title': '内部マーケット',

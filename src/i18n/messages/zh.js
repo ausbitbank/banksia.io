@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': '浏览来自 Hive 的外观',
   'nav.links.lightning.title': '闪电网络',
   'nav.links.lightning.caption': 'sats 与 Hive 互转',
+  'nav.links.swap.title': '兑换',
+  'nav.links.swap.caption': '跨链兑换',
   'nav.links.hbd.title': 'HBD 监控',
   'nav.links.hbd.caption': '稳定性与利息',
   'nav.links.market.title': '内部市场',
