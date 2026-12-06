@@ -3,6 +3,7 @@ import { shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { useHiveStore } from '../../src/stores/hive'
+import { PROFILE_METADATA_VERSION } from '../../src/services/accountMetadata'
 import PropsEditor from '../../src/components/propsEditor.vue'
 
 function mountEditor ({ json = '', type = 'postingMeta', account = {} } = {}) {
@@ -71,10 +72,21 @@ describe('props editor', () => {
     expect(keyType).toBe('posting')
     expect(operation[0]).toBe('account_update2')
     expect(operation[1].json_metadata).toBe('')
-    expect(JSON.parse(operation[1].posting_json_metadata).profile.cover_image)
-      .toBe('https://images.hive.blog/cover.png')
+    const queued = JSON.parse(operation[1].posting_json_metadata)
+    expect(queued.profile.cover_image).toBe('https://images.hive.blog/cover.png')
+    expect(queued.profile.version).toBe(PROFILE_METADATA_VERSION)
     expect(wrapper.vm.edited).toBe(true)
     expect(wrapper.vm.dirty).toBe(false)
+  })
+
+  it('adds the profile version when saving manually edited profile metadata', () => {
+    const { store, wrapper } = mountEditor({
+      json: JSON.stringify({ profile: { name: 'Banksia' } })
+    })
+    wrapper.vm.submitChanges()
+
+    expect(JSON.parse(store.queue[0][2][1].posting_json_metadata).profile.version)
+      .toBe(PROFILE_METADATA_VERSION)
   })
 
   it('removes an image URL and keeps the rest of the profile', () => {

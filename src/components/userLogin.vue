@@ -2,7 +2,7 @@
   <span>
   <q-btn flat dense round no-caps :aria-label="loggedInUser ? 'Account menu for ' + loggedInUser : 'Sign in'" :title="loggedInUser ? 'Account menu for ' + loggedInUser : 'Sign in'" class="account-trigger">
     <q-avatar class="account-trigger__avatar">
-      <q-img :src="userAvatar" :alt="loggedInUser ? 'Avatar of @' + loggedInUser : 'Sign in'" v-if="loggedInUser !== '' && loggedInUser !== null" />
+      <profile-avatar :account="account" :username="loggedInUser" size="medium" :alt="loggedInUser ? 'Avatar of @' + loggedInUser : 'Sign in'" v-if="loggedInUser !== '' && loggedInUser !== null" />
       <q-icon name="login" color="primary" title="Sign in" v-else />
       <q-badge v-if="recoveryRequestActive" color="orange" floating label="!" aria-label="Recovery request active" />
     </q-avatar>
@@ -14,7 +14,7 @@
       <template v-if="loggedInUser && !addingAccount">
         <div class="account-menu__head">
           <q-avatar size="44px" class="account-menu__avatar">
-            <q-img :src="userAvatar" :alt="'Avatar of @' + loggedInUser" />
+            <profile-avatar :account="account" :username="loggedInUser" size="medium" :alt="'Avatar of @' + loggedInUser" />
           </q-avatar>
           <div class="account-menu__ident">
             <router-link :to="getAccountLink(loggedInUser)" class="account-menu__name" @click="closeMenu">@{{ loggedInUser }}</router-link>
@@ -803,8 +803,8 @@ import {
   savedAccountsFor
 } from 'src/services/savedLogins'
 import { estimateVoteValueUsd, formatRecharge, formatVoteValue, vpRechargeSeconds } from 'src/services/voteValue'
-import { hiveAvatarUrl } from 'src/utils/avatar'
 import { accountRouteTarget } from 'src/utils/accountRoute'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { isValidAccountName } from 'src/services/hiveNames'
 
 // SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
@@ -832,7 +832,7 @@ function loadVaultPending () {
 export default {
   name: 'userLogin',
   props: [],
-  components: { settings, AccountLoginForm, SavedAccountList },
+  components: { ProfileAvatar, settings, AccountLoginForm, SavedAccountList },
   data () {
     return {
       username: '',
@@ -910,16 +910,6 @@ export default {
     hiddenAccountCount () {
       if (!this.loggedInUser) return 0
       return Math.max(0, this.otherAccounts.length - this.visibleAccounts.length)
-    },
-    userAvatar: function () {
-      // The 64px `small` variant can stay pinned to an old placeholder on the
-      // image CDN while the 128px `medium` variant is current. Account pages
-      // use medium, so the menu must too or it shows a stale silhouette.
-      if (this.loggedInUser !== '') {
-        return hiveAvatarUrl(this.loggedInUser, 'medium')
-      } else {
-        return hiveAvatarUrl('null', 'medium')
-      }
     },
     votePower: function () {
       if (this.account !== undefined) {

@@ -17,6 +17,7 @@ import {
   removeThemeMetadata,
   themeFromPostingMetadata
 } from '../../src/themes/account'
+import { PROFILE_METADATA_VERSION } from '../../src/services/accountMetadata'
 
 function profileTheme (overrides = {}) {
   const base = getTheme('neon-tide')
@@ -413,6 +414,14 @@ describe('account theme metadata', () => {
     expect(operation[1].active).toBeUndefined()
     expect(operation[1].posting).toBeUndefined()
     expect(operation[1].memo_key).toBeUndefined()
+  })
+
+  it('adds the profile version when publishing metadata with profile fields', () => {
+    const operation = buildThemeOperation({ name: 'alice' }, '{"profile":{"name":"Alice"}}')
+    expect(JSON.parse(operation[1].posting_json_metadata).profile).toEqual({
+      name: 'Alice',
+      version: PROFILE_METADATA_VERSION
+    })
   })
 
   it('returns a safe empty result for a missing account', () => {
