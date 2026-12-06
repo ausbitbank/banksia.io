@@ -92,7 +92,7 @@ function firstImage (post) {
 
 function coverFromAccount (account) {
   if (!account) return ''
-  let meta = {}
+  let meta
   try {
     meta = JSON.parse(account.posting_json_metadata || '{}')
   } catch {
