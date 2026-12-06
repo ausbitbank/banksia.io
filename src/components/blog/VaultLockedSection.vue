@@ -40,6 +40,7 @@
   <VaultPaywall
     v-else
     :plan="plan"
+    :plans="plans"
     :blog="blog"
     :metadata="metadata"
     :status="state.status"
@@ -47,7 +48,7 @@
     :expires="state.expires"
     :reader-account="readerAccount"
     :apex-url="apexUrl"
-    @subscribe="$emit('subscribe')"
+    @subscribe="$emit('subscribe', $event)"
     @use-device="$emit('use-device')"
     @restore="$emit('restore')"
     @retry="$emit('retry')"
@@ -70,6 +71,7 @@ export default {
       default: () => ({ status: 'locked', message: '' })
     },
     plan: { type: Object, default: null },
+    plans: { type: Array, default: () => [] },
     blog: { type: String, default: '' },
     readerAccount: { type: String, default: '' },
     apexUrl: { type: String, default: '' },

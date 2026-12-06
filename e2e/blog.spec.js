@@ -278,7 +278,7 @@ test('/claim wizard previews an account and its theme', async ({ page }) => {
 test('/showcase lists example blogs and a claim path', async ({ page }) => {
   await page.goto('/showcase', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Real blogs.')
-  await expect(page.locator('.showcase-card')).toHaveCount(4)
+  await expect(page.locator('.showcase-card')).toHaveCount(3)
   await expect(page.getByRole('link', { name: 'Claim your blog' }).first())
     .toHaveAttribute('href', '/claim')
 })
@@ -513,6 +513,65 @@ test('blog host renders a Buttondown signup when configured', async ({ page }) =
   )
   await expect(page.locator('.blog-newsletter__input')).toHaveAttribute('name', 'email')
   await expect(page.locator('.blog-newsletter__button')).toHaveText('Subscribe')
+})
+
+test('blog host lists membership levels', async ({ page }) => {
+  const account = accountWithBlog({
+    vault: {
+      v: 1,
+      enabled: true,
+      product: 'alice/membership',
+      container: 'banksia-vault',
+      bulletin: { author: '', permlink: '' },
+      price: '5.000 HBD',
+      period: 'month',
+      recurrence: 730,
+      executions: 12,
+      tier: 'member',
+      archive: 'all',
+      watermark: true,
+      productTitle: 'The Orchid Letter',
+      productDescription: 'Weekly orchid field notes and the full archive.',
+      benefits: ['Weekly orchid notes', 'Full archive'],
+      plans: [
+        {
+          id: 'member',
+          enabled: true,
+          product: 'alice/membership',
+          container: 'banksia-vault',
+          title: 'Supporter',
+          description: 'Every post and the archive.',
+          price: '5.000 HBD',
+          recurrence: 730,
+          executions: 12,
+          benefits: ['Weekly orchid notes'],
+          archive: 'all'
+        },
+        {
+          id: 'patron',
+          enabled: true,
+          product: 'alice/membership-patron',
+          container: 'banksia-vault-patron',
+          title: 'Patron',
+          description: 'Support the work and get a monthly note.',
+          price: '15.000 HBD',
+          recurrence: 730,
+          executions: 12,
+          benefits: ['Everything in Supporter', 'Monthly patron note'],
+          archive: 'all'
+        }
+      ]
+    }
+  })
+  await mockHive(page, { account })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-membership__plans')).toBeVisible()
+  await expect(page.locator('.blog-membership__plan')).toHaveCount(2)
+  await expect(page.locator('.blog-membership__plan').first()).toContainText('Supporter')
+  await expect(page.locator('.blog-membership__plan').first()).toContainText('5.000 HBD')
+  await expect(page.locator('.blog-membership__plan').nth(1)).toContainText('Patron')
+  await expect(page.locator('.blog-membership__plan').nth(1))
+    .toHaveAttribute('href', /subscribe\?blog=alice&product=alice%2Fmembership-patron/)
 })
 
 test('blog host hides configured posts and tags', async ({ page }) => {

@@ -12,6 +12,12 @@ principles that constrain it. Delivered work and its verification records live i
   <https://hive.ausbit.dev> host is compatibility-only: non-`@` paths 301 to
   the apex, literal `@` paths stay behind Cloudflare's managed challenge, and
   every canonical/sitemap/robots entry is apex-only.
+- W206 adds optional **membership levels** to Vault: up to three support levels
+  with their own price, cadence and benefits, one HOM product per level, a
+  reader-facing level chooser, and dashboard aggregation across levels. All
+  levels share the `member` content tier; per-tier content keys remain a
+  separate project. See
+  [`docs/workstreams/W206-membership-levels.md`](workstreams/W206-membership-levels.md).
 - W205 adds the creator path: a three-step claim wizard at `/claim` with a live
   theme preview, a curated `/showcase`, an `/import` surface that turns
   Substack/Medium HTML, WordPress XML, Markdown or a Banksia draft export into

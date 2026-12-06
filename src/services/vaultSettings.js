@@ -16,8 +16,11 @@ import {
   VAULT_DEFAULT_EXECUTIONS,
   VAULT_DEFAULT_PERIOD,
   VAULT_DEFAULT_PRICE,
+  VAULT_DEFAULT_PRODUCT_PERMLINK,
   VAULT_DEFAULT_RECURRENCE,
   VAULT_MAX_BYTES,
+  VAULT_MAX_PLAN_DESCRIPTION,
+  VAULT_MAX_PLANS,
   VAULT_SCHEMA_VERSION
 } from '../config/blog'
 import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../config/brand'
@@ -32,7 +35,7 @@ const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 const VAULT_KEYS = [
   'v', 'enabled', 'product', 'container', 'bulletin', 'relay', 'price', 'period',
   'recurrence', 'executions', 'tier', 'archive', 'watermark',
-  'productTitle', 'productDescription', 'benefits', 'revoked', 'updatedAt'
+  'productTitle', 'productDescription', 'benefits', 'revoked', 'plans', 'updatedAt'
 ]
 const BULLETIN_KEYS = ['author', 'permlink']
 const RELAY_KEYS = [
@@ -164,27 +167,27 @@ function productCopy (value, path, max, errors, { multiline = false } = {}) {
   return text
 }
 
-function normalizeBenefits (value, errors) {
+function normalizeBenefits (value, errors, path = 'vault.benefits') {
   if (value === undefined || value === null) return []
   if (!Array.isArray(value)) {
-    errors.push('vault.benefits must be an array of short strings')
+    errors.push(path + ' must be an array of short strings')
     return []
   }
-  if (value.length > 6) errors.push('vault.benefits supports at most 6 items')
+  if (value.length > 6) errors.push(path + ' supports at most 6 items')
   const out = []
   for (const item of value.slice(0, 6)) {
     if (typeof item !== 'string') {
-      errors.push('vault.benefits must contain only strings')
+      errors.push(path + ' must contain only strings')
       continue
     }
     const text = item.trim()
     if (!text) continue
     if (text.length > 80) {
-      errors.push('vault.benefits items must be 80 characters or fewer')
+      errors.push(path + ' items must be 80 characters or fewer')
       continue
     }
     if (/[<>]/.test(text) || CONTROL_RE.test(text) || BIDI_RE.test(text)) {
-      errors.push('vault.benefits items must be plain text')
+      errors.push(path + ' items must be plain text')
       continue
     }
     if (!out.includes(text)) out.push(text)
@@ -218,6 +221,137 @@ function normalizeRevoked (value, errors) {
       continue
     }
     if (!out.includes(name)) out.push(name)
+  }
+  return out
+}
+
+function normalizePlanProduct (value, path, errors) {
+  if (value === undefined || value === null || value === '') return ''
+  if (typeof value !== 'string') {
+    errors.push(path + ' must be "author/permlink" or empty')
+    return ''
+  }
+  const ref = parseProductRef(value)
+  if (!ref) {
+    errors.push(path + ' must be "author/permlink" with a valid Hive account and permlink')
+    return ''
+  }
+  return ref.author + '/' + ref.permlink
+}
+
+function normalizePlanContainer (value, id, path, errors) {
+  const fallback = id === 'member' ? VAULT_DEFAULT_CONTAINER : VAULT_DEFAULT_CONTAINER + '-' + id
+  if (value === undefined || value === null || value === '') return fallback
+  if (typeof value !== 'string') {
+    errors.push(path + ' must be a permlink')
+    return fallback
+  }
+  const slug = value.trim().toLowerCase()
+  if (!PERMLINK_RE.test(slug)) {
+    errors.push(path + ' must be a permlink such as ' + fallback)
+    return fallback
+  }
+  return slug
+}
+
+function normalizePlanPrice (value, path, errors, fallback) {
+  if (value === undefined || value === null || value === '') return fallback
+  if (typeof value !== 'string') {
+    errors.push(path + ' must be a string such as "5.000 HBD"')
+    return fallback
+  }
+  const text = value.trim()
+  if (!PRICE_RE.test(text)) {
+    errors.push(path + ' must look like "5.000 HBD"')
+    return fallback
+  }
+  const amount = vaultPriceValue(text)
+  if (amount === null || amount <= 0 || amount > 100000) {
+    errors.push(path + ' must be greater than 0 and at most 100000 HBD')
+    return fallback
+  }
+  return formatVaultPrice(amount)
+}
+
+/**
+ * Normalize optional membership levels.
+ *
+ * The first level is the default plan and is mirrored into the legacy
+ * top-level vault fields. Additional levels are support levels: every level
+ * unlocks the same members-only posts, and the higher price buys the benefits
+ * the creator lists. Content-tier encryption is a separate protocol feature.
+ */
+function normalizePlans (value, fallback, errors) {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) {
+    errors.push('vault.plans must be an array')
+    return []
+  }
+  if (value.length > VAULT_MAX_PLANS) {
+    errors.push('vault.plans supports at most ' + VAULT_MAX_PLANS + ' levels')
+  }
+  const out = []
+  const ids = new Set()
+  for (let index = 0; index < Math.min(value.length, VAULT_MAX_PLANS); index++) {
+    const item = value[index]
+    const path = 'vault.plans[' + index + ']'
+    if (!isPlainObject(item)) {
+      errors.push(path + ' must be an object')
+      continue
+    }
+    for (const key of Object.keys(item)) {
+      if (!['id', 'enabled', 'product', 'container', 'title', 'description', 'price', 'recurrence', 'executions', 'benefits', 'archive'].includes(key)) {
+        errors.push(path + '.' + key + ' is not a recognised field')
+      }
+    }
+    let id = typeof item.id === 'string' ? item.id.trim().toLowerCase() : ''
+    if (!id) id = out.length === 0 ? 'member' : ''
+    if (!TIER_RE.test(id)) {
+      errors.push(path + '.id must be a plan id such as member or patron')
+      continue
+    }
+    if (ids.has(id)) {
+      errors.push(path + '.id must be unique')
+      continue
+    }
+    ids.add(id)
+    const product = normalizePlanProduct(item.product, path + '.product', errors)
+    const container = normalizePlanContainer(item.container, id, path + '.container', errors)
+    const price = normalizePlanPrice(item.price, path + '.price', errors, fallback.price)
+    const recurrence = integerField(item.recurrence, path + '.recurrence', {
+      min: 24, max: 8760, fallback: fallback.recurrence
+    }, errors)
+    const executions = integerField(item.executions, path + '.executions', {
+      min: 2, max: 120, fallback: fallback.executions
+    }, errors)
+    const archive = item.archive === undefined || item.archive === null
+      ? fallback.archive
+      : VAULT_ALLOWED_ARCHIVE.includes(item.archive)
+        ? item.archive
+        : (errors.push(path + '.archive must be one of: ' + VAULT_ALLOWED_ARCHIVE.join(', ')), fallback.archive)
+    const title = productCopy(item.title, path + '.title', 80, errors) ||
+      (id === 'member' ? fallback.productTitle : id)
+    const description = productCopy(
+      item.description,
+      path + '.description',
+      VAULT_MAX_PLAN_DESCRIPTION,
+      errors,
+      { multiline: true }
+    ) || (id === 'member' ? fallback.productDescription : '')
+    const benefits = normalizeBenefits(item.benefits, errors, path + '.benefits')
+    out.push({
+      id,
+      enabled: item.enabled !== false,
+      product,
+      container,
+      title,
+      description,
+      price,
+      recurrence,
+      executions,
+      benefits: benefits.length ? benefits : (id === 'member' ? fallback.benefits : []),
+      archive
+    })
   }
   return out
 }
@@ -491,6 +625,27 @@ export function normalizeVaultSettings (input, options = {}) {
   const productDescription = productCopy(input.productDescription, 'vault.productDescription', 600, errors, { multiline: true })
   const benefits = normalizeBenefits(input.benefits, errors)
   const revoked = normalizeRevoked(input.revoked, errors)
+  const plans = normalizePlans(input.plans, {
+    product,
+    container,
+    price,
+    recurrence,
+    executions,
+    archive,
+    productTitle,
+    productDescription,
+    benefits
+  }, errors)
+  const defaultPlan = plans[0] || null
+  const finalProduct = defaultPlan ? defaultPlan.product || product : product
+  const finalContainer = defaultPlan ? defaultPlan.container || container : container
+  const finalPrice = defaultPlan ? defaultPlan.price : price
+  const finalRecurrence = defaultPlan ? defaultPlan.recurrence : recurrence
+  const finalExecutions = defaultPlan ? defaultPlan.executions : executions
+  const finalArchive = defaultPlan ? defaultPlan.archive : archive
+  const finalProductTitle = defaultPlan ? defaultPlan.title : productTitle
+  const finalProductDescription = defaultPlan ? defaultPlan.description : productDescription
+  const finalBenefits = defaultPlan ? defaultPlan.benefits : benefits
 
   const watermark = input.watermark !== false
   if (input.watermark !== undefined && typeof input.watermark !== 'boolean') {
@@ -511,31 +666,32 @@ export function normalizeVaultSettings (input, options = {}) {
     }
   }
 
-  if (enabled && !product) {
+  if (enabled && !finalProduct) {
     errors.push('vault.product is required when vault.enabled is true')
   }
-  if (enabled && !container) {
+  if (enabled && !finalContainer) {
     errors.push('vault.container is required when vault.enabled is true')
   }
 
   const settings = {
     v: VAULT_SCHEMA_VERSION,
     enabled,
-    product,
-    container,
+    product: finalProduct,
+    container: finalContainer,
     bulletin,
     ...(relay ? { relay } : {}),
-    price,
+    price: finalPrice,
     period,
-    recurrence,
-    executions,
+    recurrence: finalRecurrence,
+    executions: finalExecutions,
     tier,
-    archive,
+    archive: finalArchive,
     watermark,
-    productTitle,
-    productDescription,
-    benefits,
+    productTitle: finalProductTitle,
+    productDescription: finalProductDescription,
+    benefits: finalBenefits,
     ...(revoked.length ? { revoked } : {}),
+    ...(plans.length ? { plans } : {}),
     updatedAt
   }
 
@@ -622,5 +778,45 @@ export function vaultIsConfigured (settings) {
 /** Canonical `author/permlink` product reference, or ''. */
 export function vaultProductRef (settings) {
   const ref = parseProductRef(settings && settings.product)
+  return ref ? ref.author + '/' + ref.permlink : ''
+}
+
+/**
+ * The membership levels for a vault.
+ *
+ * A legacy single-plan vault is returned as one `member` level so every caller
+ * can render the same list. Extra levels are support levels; they all unlock
+ * the same members-only posts.
+ */
+export function vaultPlanList (settings) {
+  const source = isPlainObject(settings) ? settings : {}
+  if (Array.isArray(source.plans) && source.plans.length) {
+    return source.plans.map(plan => ({ ...plan }))
+  }
+  return [{
+    id: 'member',
+    enabled: source.enabled !== false,
+    product: vaultProductRef(source),
+    container: typeof source.container === 'string' && source.container ? source.container : VAULT_DEFAULT_CONTAINER,
+    title: typeof source.productTitle === 'string' ? source.productTitle : '',
+    description: typeof source.productDescription === 'string' ? source.productDescription : '',
+    price: formatVaultPrice(source.price) || VAULT_DEFAULT_PRICE,
+    recurrence: Number(source.recurrence) || VAULT_DEFAULT_RECURRENCE,
+    executions: Number(source.executions) || VAULT_DEFAULT_EXECUTIONS,
+    benefits: Array.isArray(source.benefits) ? [...source.benefits] : [],
+    archive: source.archive === 'current' ? 'current' : 'all'
+  }]
+}
+
+/** Product permlink for a level; the default level keeps `membership`. */
+export function vaultPlanPermlink (plan) {
+  const id = String(plan && plan.id || '').trim().toLowerCase()
+  if (id === 'member' || !id) return VAULT_DEFAULT_PRODUCT_PERMLINK
+  return VAULT_DEFAULT_PRODUCT_PERMLINK + '-' + id
+}
+
+/** Product reference for a level, or '' when it has not been published yet. */
+export function vaultPlanProductRef (plan) {
+  const ref = parseProductRef(plan && plan.product)
   return ref ? ref.author + '/' + ref.permlink : ''
 }

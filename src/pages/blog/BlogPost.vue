@@ -45,6 +45,7 @@
         :plaintext="vaultPlaintext"
         :state="vaultState"
         :plan="vaultPlan"
+        :plans="vaultPlans"
         :blog="blogAccountName"
         :reader-account="readerAccount"
         :apex-url="vaultApexUrl"
@@ -476,6 +477,7 @@ export default {
       requestId: 0,
       vaultMetadata: null,
       vaultPlan: null,
+      vaultPlans: [],
       vaultPlanError: '',
       vaultSettings: null,
       publicBody: '',
@@ -691,6 +693,7 @@ export default {
     resetVault () {
       this.vaultMetadata = null
       this.vaultPlan = null
+      this.vaultPlans = []
       this.vaultPlanError = ''
       this.vaultSettings = null
       this.publicBody = ''
@@ -706,7 +709,7 @@ export default {
       const [
         { parseVaultMetadata, splitVaultBody },
         { fetchPostContent },
-        { readVaultSettings },
+        { readVaultSettings, vaultPlanList },
         { deriveVaultPlan },
         { requiresApex, mayAutoUnlock },
         { useVaultStore }
@@ -735,6 +738,7 @@ export default {
 
       const settings = readVaultSettings(this.blog.account).settings
       this.vaultSettings = settings
+      this.vaultPlans = vaultPlanList(settings)
       const ref = metadata.product || settings.product
       if (!ref || typeof ref !== 'string' || !ref.includes('/')) {
         this.vaultPlanError = 'The membership plan could not be loaded.'
@@ -822,11 +826,12 @@ export default {
         readerAccount: this.readerAccount
       }
     },
-    onVaultSubscribe () {
-      if (!this.vaultPlan) return
-      const product = this.vaultPlan.product ||
-        (this.vaultPlan.author && this.vaultPlan.permlink
-          ? this.vaultPlan.author + '/' + this.vaultPlan.permlink
+    onVaultSubscribe (selectedPlan) {
+      const plan = selectedPlan && typeof selectedPlan === 'object' ? selectedPlan : this.vaultPlan
+      if (!plan) return
+      const product = plan.product ||
+        (plan.author && plan.permlink
+          ? plan.author + '/' + plan.permlink
           : '')
       if (!product) return
       this.$router.push({
