@@ -2678,9 +2678,14 @@ export default {
       return VAULT_RELAY_INTEGRATION_URL
     },
     relayOperatorText () {
+      const plans = this.vaultSettings ? vaultPlanList(this.vaultSettings) : []
+      const products = plans
+        .filter(plan => plan.enabled !== false && plan.product)
+        .map(plan => plan.product)
       return relayOperatorCommands({
         blog: this.accountName,
         product: this.vaultSettings && this.vaultSettings.product,
+        products,
         relayAccount: (this.relaySettings && this.relaySettings.delegate_account) || this.relayAccount,
         bundleName: this.relayBundleName || 'relay-bundle.json',
         container: this.vaultSettings && this.vaultSettings.container

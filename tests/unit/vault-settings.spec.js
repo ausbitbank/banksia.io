@@ -278,8 +278,33 @@ describe('normalizeVaultSettings', () => {
       id: 'patron',
       title: 'Patron',
       price: '15.000 HBD',
-      container: 'banksia-vault-patron'
+      container: 'banksia-vault'
     })
+    expect(result.settings.plans[0].container).toBe('banksia-vault')
+  })
+
+  it('migrates legacy per-level containers onto the shared vault container', () => {
+    const result = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [
+        { id: 'member', container: 'banksia-vault' },
+        { id: 'patron', container: 'banksia-vault-patron' }
+      ]
+    }, { now: NOW })
+    expect(result.ok).toBe(true)
+    expect(result.settings.plans.map(plan => plan.container)).toEqual(['banksia-vault', 'banksia-vault'])
+  })
+
+  it('rejects a level that tries to split the shared container', () => {
+    const result = normalizeVaultSettings({
+      ...VALID_VAULT,
+      plans: [
+        { id: 'member', container: 'banksia-vault' },
+        { id: 'patron', container: 'patron-only' }
+      ]
+    }, { now: NOW })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join(' ')).toContain('must share the vault container')
   })
 
   it('rejects duplicate or too many levels', () => {

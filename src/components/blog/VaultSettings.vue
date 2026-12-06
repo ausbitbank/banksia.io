@@ -109,8 +109,10 @@
           Membership levels
         </h3>
         <p class="blog-settings__hint">
-          Every level unlocks the same members-only posts. Add a higher level when
-          you want to offer extra support or benefits without changing the paywall.
+          Every level unlocks the same members-only posts and shares one access
+          container, so adding a level never splits your audience. Add a higher
+          level when you want to offer extra support or benefits without changing
+          the paywall.
         </p>
 
         <div v-for="(plan, index) in additionalPlans" :key="plan.id" class="vault-level">
@@ -880,7 +882,7 @@ export default {
         description: '',
         benefits: [],
         product: '',
-        container: id === 'member' ? 'banksia-vault' : 'banksia-vault-' + id,
+        container: base.container || 'banksia-vault',
         enabled: true
       })
       this.patch({ plans })
@@ -908,7 +910,7 @@ export default {
         this.error = 'That level id is already used.'
         return
       }
-      this.patchPlan(index, { id, container: 'banksia-vault-' + id })
+      this.patchPlan(index, { id })
     },
     commitPlanPrice (index, value) {
       const price = formatVaultPrice(value)
@@ -947,6 +949,7 @@ export default {
     queuePlanProducts (settings, { containers = true } = {}) {
       const plans = this.plansWithDefault(settings)
       const published = []
+      let containerQueued = false
       for (const plan of plans) {
         if (plan.enabled === false) {
           published.push(plan)
@@ -962,15 +965,18 @@ export default {
         })
         if (!product) throw new Error('The ' + (plan.title || plan.id) + ' membership product could not be built.')
         this.$emit('queue', product)
-        if (containers) {
+        if (containers && !containerQueued) {
+          // All support levels share one keyring and one bulletin container.
+          // Create that container once, under the first enabled level product.
           const container = buildVaultContainerOperation({
             account: this.accountName,
             container: plan.container,
             parentAuthor: this.accountName,
             parentPermlink: permlink
           })
-          if (!container) throw new Error('The ' + (plan.title || plan.id) + ' access container could not be built.')
+          if (!container) throw new Error('The access container could not be built.')
           this.$emit('queue', container)
+          containerQueued = true
         }
         published.push({ ...plan, product: this.accountName + '/' + permlink })
       }

@@ -239,8 +239,8 @@ function normalizePlanProduct (value, path, errors) {
   return ref.author + '/' + ref.permlink
 }
 
-function normalizePlanContainer (value, id, path, errors) {
-  const fallback = id === 'member' ? VAULT_DEFAULT_CONTAINER : VAULT_DEFAULT_CONTAINER + '-' + id
+function normalizePlanContainer (value, id, sharedContainer, path, errors, { first = false } = {}) {
+  const fallback = sharedContainer || VAULT_DEFAULT_CONTAINER
   if (value === undefined || value === null || value === '') return fallback
   if (typeof value !== 'string') {
     errors.push(path + ' must be a permlink')
@@ -251,7 +251,14 @@ function normalizePlanContainer (value, id, path, errors) {
     errors.push(path + ' must be a permlink such as ' + fallback)
     return fallback
   }
-  return slug
+  if (first) return slug
+  // Every support level shares one content keyring and one bulletin container.
+  // Older builds defaulted extras to banksia-vault-<id>; migrate that value
+  // silently so saved settings keep working, but reject a deliberate split.
+  const legacy = id && id !== 'member' ? VAULT_DEFAULT_CONTAINER + '-' + id : ''
+  if (slug === fallback || (legacy && slug === legacy)) return fallback
+  errors.push(path + ' must share the vault container ' + fallback)
+  return fallback
 }
 
 function normalizePlanPrice (value, path, errors, fallback) {
@@ -316,7 +323,15 @@ function normalizePlans (value, fallback, errors) {
     }
     ids.add(id)
     const product = normalizePlanProduct(item.product, path + '.product', errors)
-    const container = normalizePlanContainer(item.container, id, path + '.container', errors)
+    const sharedContainer = out.length ? out[0].container : fallback.container
+    const container = normalizePlanContainer(
+      item.container,
+      id,
+      sharedContainer,
+      path + '.container',
+      errors,
+      { first: out.length === 0 }
+    )
     const price = normalizePlanPrice(item.price, path + '.price', errors, fallback.price)
     const recurrence = integerField(item.recurrence, path + '.recurrence', {
       min: 24, max: 8760, fallback: fallback.recurrence

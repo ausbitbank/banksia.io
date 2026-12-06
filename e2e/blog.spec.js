@@ -551,7 +551,7 @@ test('blog host lists membership levels', async ({ page }) => {
           id: 'patron',
           enabled: true,
           product: 'alice/membership-patron',
-          container: 'banksia-vault-patron',
+          container: 'banksia-vault',
           title: 'Patron',
           description: 'Support the work and get a monthly note.',
           price: '15.000 HBD',

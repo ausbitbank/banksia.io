@@ -34,14 +34,29 @@ Files:
 - The existing offer fields remain the default level.
 - Up to two additional levels can be added, each with a name, id, price,
   cadence, payment count, archive access, benefits and an on/off toggle.
-- Saving publishes one HOM product and one access container per enabled level.
-  The default level keeps the `membership` permlink; others use
+- Saving publishes one HOM product per enabled level and one shared access
+  container. The default level keeps the `membership` permlink; others use
   `membership-<id>`.
+- Every level shares the default level's container. A level cannot point at a
+  separate container, because readers resolve one bulletin and one keyring.
 - A published level keeps its id so its product address cannot silently change.
 
 File:
 
 - `src/components/blog/VaultSettings.vue`
+
+### Relay compatibility
+
+- The relay accepts every enabled level product through repeated
+  `--product <author/permlink>` flags (or `products: [...]` in its config).
+- The operator handoff in the Vault dashboard now includes all level products.
+- The relay verifies payments against the product named in the memo and still
+  publishes one bulletin into the shared container with the `member` tier.
+- Relay versions before multi-product support must be upgraded before a creator
+  enables a second level; otherwise only the default product is watched.
+- A level published by an older app build may still declare
+  `banksia-vault-<id>`. Re-save/re-publish the levels after upgrading so every
+  product declares the shared container.
 
 ### Reader surfaces
 
@@ -91,11 +106,12 @@ File:
 
 ## Verification
 
-- `bunx vitest run tests/unit/vault-settings.spec.js tests/unit/vault-product.spec.js tests/unit/vault-payments.spec.js tests/unit/vault-dashboard.spec.js` — 108 tests pass.
-- `bun run test:fast` — 3,822 passed, 52 slow skipped.
+- `bunx vitest run tests/unit/vault-settings.spec.js tests/unit/vault-product.spec.js tests/unit/vault-payments.spec.js tests/unit/vault-dashboard.spec.js` — 110 tests pass.
+- `bun run test:fast` — 3,825 passed, 52 slow skipped.
 - `bun run test:e2e -- e2e/blog.spec.js` — 44 passed, including a two-level
   membership callout and the updated showcase.
 - `bun run build` — succeeded.
+- Relay: `npm test` — 109 passed; `npm run build` — succeeded.
 
 ## Limits and follow-ups
 
