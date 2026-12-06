@@ -54,7 +54,7 @@
           </div>
           <div class="hbd-state__actions">
             <q-btn no-caps unelevated color="primary" icon="local_fire_department" label="HBD stabilizer" to="/hbdstabilizer" />
-            <q-btn flat no-caps color="primary" label="How it works" @click="scrollToConditions" />
+            <q-btn flat no-caps class="hbd-state__secondary" label="How it works" @click="scrollToConditions" />
           </div>
         </section>
 
@@ -929,7 +929,7 @@ export default {
 }
 
 .hbd-state__fact {
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
   font-size: var(--fs-2xs);
 }
 
@@ -943,6 +943,13 @@ export default {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.35rem;
+}
+
+/* The tinted banner lifts the surface above the tone --c-primary was checked
+   against, so a flat primary label falls under AA here. The soft accent is the
+   token the theme derives to stay legible on tinted backgrounds. */
+.hbd-state__secondary {
+  color: var(--c-primary-soft);
 }
 
 .ui-stat-grid {
