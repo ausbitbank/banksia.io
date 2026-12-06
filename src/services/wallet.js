@@ -43,7 +43,7 @@ const CATEGORY_TYPES = {
   ],
   market: ['fill_order', 'limit_order_create', 'limit_order_cancel'],
   conversions: ['convert', 'collateralized_convert', 'fill_convert_request', 'fill_collateralized_convert_request'],
-  rewards: ['claim_reward_balance', 'liquidity_reward'],
+  rewards: ['claim_reward_balance', 'liquidity_reward', 'curation_reward', 'author_reward', 'comment_benefactor_reward'],
   interest: ['interest']
 }
 
@@ -66,6 +66,9 @@ const TRANSFER_ICONS = {
   fill_order: 'swap_horizontal_circle',
   claim_reward_balance: 'stars',
   liquidity_reward: 'water_drop',
+  curation_reward: 'volunteer_activism',
+  author_reward: 'edit_note',
+  comment_benefactor_reward: 'handshake',
   interest: 'trending_up'
 }
 
@@ -264,6 +267,9 @@ export function walletTransactionDirection (entry, username) {
     case 'interest':
     case 'claim_reward_balance':
     case 'liquidity_reward':
+    case 'curation_reward':
+    case 'author_reward':
+    case 'comment_benefactor_reward':
     case 'fill_convert_request':
     case 'fill_collateralized_convert_request':
       return 'in'
@@ -508,6 +514,44 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       view.parts = [part(data.payout, '+')]
       view.tone = 'in'
       break
+    case 'curation_reward': {
+      view.label = 'Curation reward'
+      view.counterparty = data.comment_author || null
+      view.parts = [part(hiveText(data.reward, toHive).replace('HIVE', 'HP'), '+')]
+      view.memo = data.comment_author && data.comment_permlink
+        ? 'For ' + data.comment_author + '/' + data.comment_permlink
+        : ''
+      view.tone = 'in'
+      break
+    }
+    case 'author_reward': {
+      view.label = 'Author reward'
+      view.counterparty = data.author || null
+      view.parts = []
+      if (data.hive_payout && data.hive_payout !== '0.000 HIVE') view.parts.push(part(data.hive_payout, '+'))
+      if (data.hbd_payout && data.hbd_payout !== '0.000 HBD') view.parts.push(part(data.hbd_payout, '+'))
+      if (data.vesting_payout && data.vesting_payout !== '0.000000 VESTS') {
+        view.parts.push(part(hiveText(data.vesting_payout, toHive).replace('HIVE', 'HP'), '+'))
+      }
+      view.memo = data.permlink ? 'For ' + (data.author || username) + '/' + data.permlink : ''
+      view.tone = 'in'
+      break
+    }
+    case 'comment_benefactor_reward': {
+      view.label = 'Benefactor reward'
+      view.counterparty = data.comment_author || null
+      view.parts = []
+      if (data.hive_payout && data.hive_payout !== '0.000 HIVE') view.parts.push(part(data.hive_payout, '+'))
+      if (data.hbd_payout && data.hbd_payout !== '0.000 HBD') view.parts.push(part(data.hbd_payout, '+'))
+      if (data.vesting_payout && data.vesting_payout !== '0.000000 VESTS') {
+        view.parts.push(part(hiveText(data.vesting_payout, toHive).replace('HIVE', 'HP'), '+'))
+      }
+      view.memo = data.comment_author && data.comment_permlink
+        ? 'For ' + data.comment_author + '/' + data.comment_permlink
+        : ''
+      view.tone = 'in'
+      break
+    }
     default:
       view.label = type.replace(/_/g, ' ')
       view.tone = 'neutral'

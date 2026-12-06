@@ -105,6 +105,9 @@ describe('wallet helpers', () => {
     expect(walletTransactionCategory(entry('fill_order', {}))).toBe('market')
     expect(walletTransactionCategory(entry('convert', {}))).toBe('conversions')
     expect(walletTransactionCategory(entry('claim_reward_balance', {}))).toBe('rewards')
+    expect(walletTransactionCategory(entry('curation_reward', {}))).toBe('rewards')
+    expect(walletTransactionCategory(entry('author_reward', {}))).toBe('rewards')
+    expect(walletTransactionCategory(entry('comment_benefactor_reward', {}))).toBe('rewards')
     expect(walletTransactionCategory(entry('interest', {}))).toBe('interest')
     expect(walletTransactionCategory(entry('custom_json', {}))).toBe('other')
 
@@ -113,7 +116,58 @@ describe('wallet helpers', () => {
     expect(walletTransactionDirection(entry('transfer_to_vesting', { from: 'alice', to: 'alice' }), 'alice')).toBe('in')
     expect(walletTransactionDirection(entry('withdraw_vesting', {}), 'alice')).toBe('out')
     expect(walletTransactionDirection(entry('fill_vesting_withdraw', {}), 'alice')).toBe('in')
+    expect(walletTransactionDirection(entry('curation_reward', {}), 'alice')).toBe('in')
+    expect(walletTransactionDirection(entry('author_reward', {}), 'alice')).toBe('in')
+    expect(walletTransactionDirection(entry('comment_benefactor_reward', {}), 'alice')).toBe('in')
     expect(walletTransactionDirection(entry('convert', {}), 'alice')).toBe('neutral')
+  })
+
+  it('labels curation, author and benefactor rewards in HP', () => {
+    const toHive = vests => vestToHive(vests, globalProps)
+
+    const curation = entry('curation_reward', {
+      curator: 'alice',
+      reward: '1000000.000000 VESTS',
+      comment_author: 'bob',
+      comment_permlink: 'post-1'
+    })
+    const curationView = walletOperationView(curation, { username: 'alice', toHive })
+    expect(curationView).toMatchObject({
+      label: 'Curation reward',
+      icon: 'volunteer_activism',
+      tone: 'in',
+      counterparty: 'bob'
+    })
+    expect(curationView.parts[0]).toMatchObject({ text: '500.000 HP', sign: '+' })
+    expect(curationView.memo).toBe('For bob/post-1')
+
+    const author = entry('author_reward', {
+      author: 'alice',
+      permlink: 'post-2',
+      hive_payout: '0.000 HIVE',
+      hbd_payout: '1.500 HBD',
+      vesting_payout: '2000000.000000 VESTS'
+    })
+    const authorView = walletOperationView(author, { username: 'alice', toHive })
+    expect(authorView).toMatchObject({ label: 'Author reward', icon: 'edit_note', tone: 'in' })
+    expect(authorView.parts).toEqual([
+      { text: '1.500 HBD', sign: '+' },
+      { text: '1,000.000 HP', sign: '+' }
+    ])
+
+    const benefactor = entry('comment_benefactor_reward', {
+      comment_author: 'carol',
+      comment_permlink: 'post-3',
+      hive_payout: '0.250 HIVE',
+      hbd_payout: '0.000 HBD',
+      vesting_payout: '1000000.000000 VESTS'
+    })
+    const benefactorView = walletOperationView(benefactor, { username: 'alice', toHive })
+    expect(benefactorView).toMatchObject({ label: 'Benefactor reward', icon: 'handshake', tone: 'in', counterparty: 'carol' })
+    expect(benefactorView.parts).toEqual([
+      { text: '0.250 HIVE', sign: '+' },
+      { text: '500.000 HP', sign: '+' }
+    ])
   })
 
   it('labels keepsats custom_json as Lightning activity', () => {

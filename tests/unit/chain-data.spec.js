@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeBitMaskFilter, operations } from '../../src/services/hiveOperations'
 
 const {
   apiGetAccounts,
@@ -269,6 +270,31 @@ describe('reward history window', () => {
     )
     expect(apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(
       2, 'alice', 4999, 1000, expect.any(String), expect.any(String), { signal: null }
+    )
+  })
+
+  it('fetches curation history with a curation-only bitmask', async () => {
+    const curation = [5000, {
+      op: ['curation_reward', {
+        curator: 'alice',
+        reward: '1000000.000000 VESTS',
+        comment_author: 'bob',
+        comment_permlink: 'post-1'
+      }],
+      timestamp: new Date(NOW - 60 * 60 * 1000).toISOString().replace('T', ' ').replace('Z', '')
+    }]
+    apiGetAccountHistoryFiltered.mockResolvedValueOnce([curation])
+    const data = await chainData()
+
+    const result = await data.fetchAccountCurationRewards('alice', {
+      windowDays: 30,
+      now: NOW
+    })
+
+    const [low, high] = makeBitMaskFilter([operations.curation_reward])
+    expect(result.rows).toHaveLength(1)
+    expect(apiGetAccountHistoryFiltered).toHaveBeenCalledWith(
+      'alice', -1, 1000, low, high, { signal: null }
     )
   })
 
