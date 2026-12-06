@@ -7,7 +7,7 @@
     <div v-if="rebloggers.length" class="post-card__reblog">
       <q-icon name="repeat" size="16px" aria-hidden="true" />
       <q-avatar size="18px">
-        <q-img :src="avatarUrl(rebloggers[0])" :alt="'Avatar of @' + rebloggers[0]" />
+        <profile-avatar :account="rebloggerAccount" :username="rebloggers[0]" :alt="'Avatar of @' + rebloggers[0]" />
       </q-avatar>
       <span>
         Reblogged by
@@ -67,7 +67,7 @@
       <div class="post-card__meta">
         <router-link :to="linkAccount(post.author)" class="post-card__author">
           <q-avatar size="22px">
-            <q-img :src="avatarUrl(post.author)" :alt="'Avatar of @' + post.author" />
+            <profile-avatar :account="authorAccount" :username="post.author" :alt="'Avatar of @' + post.author" />
           </q-avatar>
           <span class="post-card__author-name">@{{ post.author }}</span>
         </router-link>
@@ -668,8 +668,8 @@ import {
   postVotes
 } from 'src/services/posts'
 import { defineAsyncComponent } from 'vue'
-import { hiveAvatarUrl } from 'src/utils/avatar'
 import moderation from 'src/mixins/moderation'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { localVoteFor, openPostPeek } from 'src/services/postPeek'
 import { vaultSummary } from 'src/utils/vaultSummary'
 import BookmarkButton from 'components/BookmarkButton.vue'
@@ -677,6 +677,7 @@ import BookmarkButton from 'components/BookmarkButton.vue'
 export default {
   name: 'postPreview',
   components: {
+    ProfileAvatar,
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
     BookmarkButton
   },
@@ -820,6 +821,13 @@ export default {
     rebloggers () {
       return postRebloggers(this.post)
     },
+    rebloggerAccount () {
+      const name = this.rebloggers[0]
+      return name ? (this.$hiveStore?.accounts?.[name] || null) : null
+    },
+    authorAccount () {
+      return this.$hiveStore?.accounts?.[this.post.author] || null
+    },
     postLink () {
       return '/@' + this.post.author + '/' + this.post.permlink
     },
@@ -864,9 +872,6 @@ export default {
   methods: {
     openQuickLook () {
       openPostPeek(this.post)
-    },
-    avatarUrl (user) {
-      return hiveAvatarUrl(user)
     },
     linkAccount (user) {
       return '/@' + user

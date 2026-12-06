@@ -12,6 +12,7 @@
 // do not carry two copies of the same skin.
 
 import { safeJsonParse } from '../utils/safeHtml'
+import { normalizePostingMetadata } from '../services/accountMetadata'
 import { THEME_NAMESPACE, LEGACY_THEME_NAMESPACE } from '../config/brand'
 import { validateTheme, THEME_SCHEMA } from './schema'
 
@@ -121,7 +122,7 @@ export function buildThemeOperation (account, mergedPostingMetadata) {
   return ['account_update2', {
     account: account.name,
     json_metadata: '',
-    posting_json_metadata: mergedPostingMetadata,
+    posting_json_metadata: normalizePostingMetadata(mergedPostingMetadata),
     extensions: []
   }]
 }

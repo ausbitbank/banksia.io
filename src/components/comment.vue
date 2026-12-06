@@ -7,7 +7,7 @@
     <header class="comment__header">
       <router-link :to="linkAccount(comment.author)" class="comment__avatar" :aria-label="'View @' + comment.author + ' profile'">
         <q-avatar size="26px">
-          <q-img :src="getHiveAvatarUrl(comment.author)" :alt="'Avatar of @' + comment.author" />
+          <profile-avatar :account="authorAccount" :username="comment.author" :alt="'Avatar of @' + comment.author" />
         </q-avatar>
       </router-link>
       <router-link :to="linkAccount(comment.author)" class="comment__author">@{{ comment.author }}</router-link>
@@ -79,15 +79,16 @@ import render from 'components/render.vue'
 import moment from 'src/utils/time'
 import { formatReputation } from 'src/services/comments'
 import { CONTENT_LAYER } from 'src/services/moderationContent'
-import { hiveAvatarUrl } from 'src/utils/avatar'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 import moderation from 'src/mixins/moderation'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 
 export default {
   name: 'comment',
   emits: ['posted', 'toggle-collapse'],
   mixins: [moderation],
   components: {
+    ProfileAvatar,
     render,
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
     postFooter: defineAsyncComponent(() => import('components/postFooter.vue'))
@@ -100,6 +101,9 @@ export default {
     hiddenReplies: { type: Number, default: 0 }
   },
   computed: {
+    authorAccount () {
+      return this.$hiveStore?.accounts?.[this.comment.author] || null
+    },
     contentLanguage () {
       return resolveContentLanguage(this.comment)
     },
@@ -136,7 +140,6 @@ export default {
   methods: {
     linkAccount (author) { return '/@' + author },
     linkPost (author, permlink) { return '/@' + author + '/' + permlink },
-    getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     timeDelta (timestamp) {
       const now = moment.utc()
       const stamp = moment.utc(timestamp)
