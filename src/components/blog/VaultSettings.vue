@@ -66,7 +66,7 @@
             <span class="vault-template__copy">{{ template.description }}</span>
             <span class="vault-template__prices">
               <span v-for="plan in template.plans" :key="plan.id">
-                {{ plan.title }} · {{ plan.price }}
+                {{ plan.title }} · {{ plan.price }} /mo
               </span>
             </span>
           </button>

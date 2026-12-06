@@ -26,7 +26,7 @@ const TEMPLATES = {
   'two-tier': {
     id: 'two-tier',
     label: 'Two tiers',
-    tagline: 'Supporter + Superfan',
+    tagline: 'Membership + Superfan',
     description: 'A familiar Patreon-style setup: one entry tier and one higher tier with extra sections.',
     price: '5.000 HBD',
     title: 'Membership',
@@ -53,7 +53,7 @@ const TEMPLATES = {
   'three-tier': {
     id: 'three-tier',
     label: 'Three tiers',
-    tagline: 'Supporter + Superfan + VIP',
+    tagline: 'Membership + Superfan + VIP',
     description: 'For creators with a clear ladder: entry, extra sections and a small VIP group.',
     price: '5.000 HBD',
     title: 'Membership',
