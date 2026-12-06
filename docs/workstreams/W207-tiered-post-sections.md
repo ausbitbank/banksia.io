@@ -69,6 +69,22 @@ one `ct` or `parts` payload. Tiered posts use:
 - Publishing encrypts each non-empty section with that tier's current content
   key. Missing tier keys stop the publish with a settings link/instruction.
 
+## Creator composer
+
+- Turning on the paid-post toggle inserts the lock line at the cursor/end, so
+  the writer can keep typing the paid part immediately.
+- A two-part meter shows **Free preview** and **Paid part** word counts.
+- The primary panel says “Write a public intro, then add the part only paying
+  members can read.” Protocol terms and the vault kid stay out of the main flow.
+- “Start paid part here” moves the lock line. Whole-post paid mode lives under
+  **Advanced post options**.
+- Higher-tier extras are collapsed behind **Add a bonus section for a higher
+  tier**, with friendly tier labels and example placeholders.
+- The preview is labelled **What members will see** and says nothing has been
+  published.
+- The publish checklist uses “Paid post” and reports ready/split/unlock states
+  without byte counts in the main flow.
+
 ## Readers
 
 - The vault store resolves a grant entry for every tier named in the post.
@@ -106,4 +122,5 @@ one `ct` or `parts` payload. Tiered posts use:
 
 - App: `bun run test:fast` — 3,836 passed; `bun run build` succeeded.
 - App: `bun run test:e2e -- e2e/blog.spec.js` — 44 passed.
+- App: focused composer E2E — paid part auto-lock + bonus tier section passed.
 - Relay: `npm test` — 121 passed; `npm run build` succeeded.

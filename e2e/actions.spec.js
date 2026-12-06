@@ -191,6 +191,67 @@ test.describe('action flows', () => {
     }).toBe(true)
   })
 
+  test('compose adds a paid part and a bonus tier section', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    const vault = {
+      v: 1,
+      enabled: true,
+      product: 'ausbitbank/membership',
+      container: 'banksia-vault',
+      bulletin: { author: '', permlink: '' },
+      price: '5.000 HBD',
+      period: 'month',
+      recurrence: 730,
+      executions: 12,
+      tier: 'member',
+      archive: 'all',
+      watermark: true,
+      productTitle: 'Membership',
+      productDescription: 'Every members-only post and the archive.',
+      benefits: ['Every members-only post', 'Full archive'],
+      plans: [
+        {
+          id: 'member', enabled: true, product: 'ausbitbank/membership', container: 'banksia-vault',
+          title: 'Membership', description: 'Every members-only post.', price: '5.000 HBD',
+          recurrence: 730, executions: 12, benefits: [], archive: 'all'
+        },
+        {
+          id: 'superfan', enabled: true, product: 'ausbitbank/membership-superfan', container: 'banksia-vault',
+          title: 'Superfan', description: '', price: '15.000 HBD',
+          recurrence: 730, executions: 12, benefits: ['Superfan-only sections'], archive: 'all'
+        }
+      ],
+      updatedAt: '2026-12-06T12:00:00.000Z'
+    }
+    const metadata = {
+      profile: { name: 'AusBitBank' },
+      version: 2,
+      'banksia.io': {
+        blog: { version: 1, claimed: true, title: 'AusBitBank', vault }
+      }
+    }
+    await mockHiveAccountReads(page, {
+      account: { posting_json_metadata: JSON.stringify(metadata) }
+    })
+
+    await page.goto('/compose')
+    await waitForApp(page)
+    await page.getByLabel('Post body in Markdown').fill('A public intro for everyone.')
+    await page.getByLabel('Add a members-only part').click()
+
+    const body = page.getByLabel('Post body in Markdown')
+    await expect(body).toHaveValue(/<!--banksia:vault-->/)
+    await body.fill('A public intro for everyone.\n\n<!--banksia:vault-->\n\nThe paid part.')
+    await expect(page.getByText('Now write the paid part below the lock line.')).toHaveCount(0)
+    await expect(page.getByText('Ready to encrypt this paid part.')).toBeVisible()
+
+    await page.getByText('Add a bonus section for a higher tier').click()
+    await page.getByRole('button', { name: 'Add bonus section' }).click()
+    await expect(page.getByLabel('Bonus for Superfan')).toBeVisible()
+    await expect(page.getByText('Who sees this?')).toBeVisible()
+  })
+
   test('compose queues a top-level posting comment', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
