@@ -5,7 +5,7 @@
       <li v-for="name in names" :key="name" class="skin-circle__item">
         <router-link :to="'/@' + name" class="skin-circle__link" :aria-label="'@' + name + ' — Hive Circle'">
           <q-avatar size="42px" class="skin-circle__avatar">
-            <q-img :src="avatarFor(name)" alt="" loading="lazy" />
+            <profile-avatar :account="accountFor(name)" :username="name" alt="" loading="lazy" />
           </q-avatar>
           <span class="skin-circle__name">{{ displayName(name) }}</span>
         </router-link>
@@ -61,7 +61,7 @@
 
 <script>
 import { safeJsonParse } from 'src/utils/safeHtml'
-import { hiveAvatarUrl } from 'src/utils/avatar'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 
 function profileFor (account) {
   if (!account) return {}
@@ -71,6 +71,7 @@ function profileFor (account) {
 
 export default {
   name: 'HiveCircle',
+  components: { ProfileAvatar },
   props: {
     names: { type: Array, default: () => [] },
     accounts: { type: Array, default: () => [] }
@@ -85,10 +86,8 @@ export default {
     }
   },
   methods: {
-    avatarFor (name) {
-      const account = this.byName.get(String(name).toLowerCase())
-      const profile = profileFor(account)
-      return profile.profile_image || hiveAvatarUrl(name, 'small')
+    accountFor (name) {
+      return this.byName.get(String(name).toLowerCase()) || null
     },
     displayName (name) {
       const account = this.byName.get(String(name).toLowerCase())

@@ -3,7 +3,7 @@
     <template v-if="!compact">
       <q-chip v-if="post.stats && post.stats.is_pinned" dense class="post-footer__chip post-footer__chip--pinned" icon="push_pin">Pinned</q-chip>
       <router-link :to="linkAccount(post.author)" class="post-footer__author" :title="'@' + post.author">
-        <q-avatar size="22px" class="post-footer__avatar"><q-img :src="getHiveAvatarUrl(post.author)" :alt="'Avatar of @' + post.author" /></q-avatar>
+        <q-avatar size="22px" class="post-footer__avatar"><profile-avatar :account="authorAccount" :username="post.author" :alt="'Avatar of @' + post.author" /></q-avatar>
         <span class="post-footer__author-name">@{{ post.author }}</span>
       </router-link>
       <router-link :to="linkCommunity(post.community)" v-if="post.community_title" class="post-footer__community" :title="post.community_title">
@@ -169,6 +169,7 @@ import moment from 'src/utils/time'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { isCommunityName } from 'src/services/communityIdentity'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 export default {
   name: 'postFooter',
   props: {
@@ -189,6 +190,7 @@ export default {
     }
   },
   components: {
+    ProfileAvatar,
     reblog: defineAsyncComponent(() => import('components/reblog.vue')),
     vote: defineAsyncComponent(() => import('components/vote.vue')),
     postDialog: defineAsyncComponent(() => import('components/postDialog.vue')),
@@ -196,6 +198,9 @@ export default {
     votesDialog: defineAsyncComponent(() => import('components/votesDialog.vue'))
   },
   computed: {
+    authorAccount () {
+      return this.$hiveStore?.accounts?.[this.post.author] || null
+    },
     loggedInUser: {
       get () { return this.$hiveStore.user.username }
     },
