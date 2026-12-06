@@ -268,5 +268,6 @@ service.
 | [W202-shop-completion](W202-shop-completion.md) | Recurring-transfer correctness, catalogue discovery, seller tools, receipts and purchase-bound reviews |
 | [W203-magi-account-activity](W203-magi-account-activity.md) | Merge Magi contract calls with transfers in the wallet and operations feed |
 | [W204-cross-chain-swap-quotes](W204-cross-chain-swap-quotes.md) | Public `/swap` quotes with partner links, estimate fallback and a nightly contract check |
+| [W205-first-paint-reader-pass](W205-first-paint-reader-pass.md) | Consent prompt off the LCP path, a Reader preset, post-row image states and skip-link contrast |
 | [W205-creator-claim-showcase](W205-creator-claim-showcase.md) | Claim wizard, public showcase, blog share action, reading progress/print styles and newsletter/studio cards |
 | [W206-membership-levels](W206-membership-levels.md) | Optional membership levels, paywall chooser, multi-level dashboard aggregation and studio status |
