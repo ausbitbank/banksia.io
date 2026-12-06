@@ -25,6 +25,7 @@ cd "$ROOT"
 require_remote >/dev/null
 
 REMOTE_DIR="${REMOTE_DIR:-banksia-custom-domains}"
+NETWORK="${CUSTOM_DOMAIN_DOCKER_NETWORK:-banksia-services}"
 PORT="${CUSTOM_DOMAIN_PORT:-8784}"
 ASK_PORT="${CUSTOM_DOMAIN_ASK_PORT:-8785}"
 STAGE="$(mktemp -d)"
@@ -36,6 +37,25 @@ fi
 if [ -z "${CUSTOM_DOMAIN_INGRESS_IPV4:-}" ] && [ -z "${CUSTOM_DOMAIN_INGRESS_IPV6:-}" ]; then
   echo "warning: no CUSTOM_DOMAIN_INGRESS_IPV4/IPV6 set; apex verification will rely on CNAME only" >&2
 fi
+
+# The entitlement shadow/authoritative settings may be maintained directly on
+# the host instead of the local deploy shell. Seed any unset values from the
+# live env before this run replaces it, so a redeploy cannot silently drop back
+# to entitlementsMode=off or lose the admin token.
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  key="${line%%=*}"
+  value="${line#*=}"
+  case "$key" in
+    CUSTOM_DOMAIN_ENTITLEMENTS_MODE|\
+    CUSTOM_DOMAIN_ENTITLEMENTS_URL|\
+    CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN|\
+    CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS|\
+    CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS)
+      [ -n "${!key+x}" ] || printf -v "$key" '%s' "$value"
+      ;;
+  esac
+done < <(ssh "$REMOTE" "grep -E '^CUSTOM_DOMAIN_ENTITLEMENTS_[A-Z_]+=' ~/'$REMOTE_DIR'/custom-domains.env 2>/dev/null || true")
 
 echo "==> Bundling custom-domain control plane"
 bun build deploy/custom-domains/server.mjs \
@@ -68,9 +88,14 @@ CUSTOM_DOMAIN_MAX_HOSTS_PER_ACCOUNT=${CUSTOM_DOMAIN_MAX_HOSTS_PER_ACCOUNT:-10}
 CUSTOM_DOMAIN_HISTORY_PAGES=${CUSTOM_DOMAIN_HISTORY_PAGES:-3}
 CUSTOM_DOMAIN_DNS_INTERVAL_MS=${CUSTOM_DOMAIN_DNS_INTERVAL_MS:-1800000}
 CUSTOM_DOMAIN_ONCHAIN_INTERVAL_MS=${CUSTOM_DOMAIN_ONCHAIN_INTERVAL_MS:-21600000}
-CUSTOM_DOMAIN_TICK_INTERVAL_MS=${CUSTOM_DOMAIN_TICK_INTERVAL_MS:-300000}
+CUSTOM_DOMAIN_TICK_INTERVAL_MS=${CUSTOM_DOMAIN_TICK_INTERVAL_MS:-60000}
 CUSTOM_DOMAIN_POLLER=${CUSTOM_DOMAIN_POLLER:-1}
 CUSTOM_DOMAIN_ADMIN_TOKEN=${CUSTOM_DOMAIN_ADMIN_TOKEN:-}
+CUSTOM_DOMAIN_ENTITLEMENTS_MODE=${CUSTOM_DOMAIN_ENTITLEMENTS_MODE:-off}
+CUSTOM_DOMAIN_ENTITLEMENTS_URL=${CUSTOM_DOMAIN_ENTITLEMENTS_URL:-http://banksia-entitlements:8786}
+CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN=${CUSTOM_DOMAIN_ENTITLEMENTS_TOKEN:-}
+CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS=${CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS:-3000}
+CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS=${CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS:-600000}
 HIVE_RPC_URLS=${HIVE_RPC_URLS:-}
 EOF
 chmod 600 "$STAGE/custom-domains.env"
@@ -82,10 +107,12 @@ ssh "$REMOTE" "chmod 600 ~/'$REMOTE_DIR'/custom-domains.env"
 
 echo "==> Building and restarting container"
 ssh "$REMOTE" "set -e
+  docker network inspect '$NETWORK' >/dev/null 2>&1 || docker network create '$NETWORK' >/dev/null
   docker build -q -t banksia-custom-domains:local ~/'$REMOTE_DIR' >/dev/null
   docker rm -f banksia-custom-domains >/dev/null 2>&1 || true
   docker run -d \
     --name banksia-custom-domains \
+    --network '$NETWORK' \
     --restart unless-stopped \
     --read-only \
     --tmpfs /tmp:size=16m \
@@ -116,6 +143,12 @@ done
 if [ "$healthy" -ne 1 ]; then
   echo "error: custom-domain control plane did not become healthy" >&2
   ssh "$REMOTE" "docker logs --tail 60 banksia-custom-domains" >&2 || true
+  exit 1
+fi
+
+echo "==> Checking container network"
+if ! ssh "$REMOTE" "docker inspect -f '{{range \$k, \$v := .NetworkSettings.Networks}}{{\$k}} {{end}}' banksia-custom-domains" | tr ' ' '\n' | grep -qx "$NETWORK"; then
+  echo "error: banksia-custom-domains is not attached to the $NETWORK network" >&2
   exit 1
 fi
 
