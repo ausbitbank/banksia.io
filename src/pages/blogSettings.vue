@@ -96,6 +96,44 @@
             </q-card-section>
           </q-card>
 
+          <q-card flat bordered class="blog-settings__card blog-settings__studio">
+            <q-card-section>
+              <div class="blog-settings__section-head">
+                <div>
+                  <h2 class="blog-settings__section-title">Your studio</h2>
+                  <p class="blog-settings__hint">The three things that make a blog useful: members, a domain and a way to see what is working.</p>
+                </div>
+              </div>
+              <div class="blog-settings__studio-grid">
+                <router-link class="blog-settings__studio-card" :to="'/settings/blog/vault?account=' + accountName">
+                  <q-icon name="group" size="22px" aria-hidden="true" />
+                  <strong>Memberships</strong>
+                  <span>Subscribers, renewals and access updates.</span>
+                </router-link>
+                <router-link class="blog-settings__studio-card" :to="'/analytics?account=' + accountName">
+                  <q-icon name="insights" size="22px" aria-hidden="true" />
+                  <strong>Analytics</strong>
+                  <span>What people read, and where they come from.</span>
+                </router-link>
+                <router-link class="blog-settings__studio-card" :to="'/domains?account=' + accountName">
+                  <q-icon name="language" size="22px" aria-hidden="true" />
+                  <strong>Custom domain</strong>
+                  <span>Serve this blog on a hostname you own.</span>
+                </router-link>
+                <router-link class="blog-settings__studio-card" to="/import">
+                  <q-icon name="upload" size="22px" aria-hidden="true" />
+                  <strong>Import</strong>
+                  <span>Bring your posts and clean your email list.</span>
+                </router-link>
+                <router-link class="blog-settings__studio-card" to="/showcase">
+                  <q-icon name="auto_awesome" size="22px" aria-hidden="true" />
+                  <strong>Showcase</strong>
+                  <span>See what other Banksia blogs look like.</span>
+                </router-link>
+              </div>
+            </q-card-section>
+          </q-card>
+
           <q-banner v-if="reservedLabel" rounded class="blog-settings__banner blog-settings__banner--error">
             <template #avatar><q-icon name="warning" /></template>
             This account name is reserved for a Banksia page, so the free
@@ -853,6 +891,88 @@
             </q-card-section>
           </q-card>
 
+          <q-card flat bordered class="blog-settings__card">
+            <q-card-section>
+              <h2 class="blog-settings__section-title">Newsletter</h2>
+              <p class="blog-settings__hint">
+                Add an email signup to your blog. Banksia never holds the list:
+                the form posts directly to Buttondown or your own HTTPS form
+                action. You can also leave this off and readers can follow by
+                RSS.
+              </p>
+              <div class="blog-settings__toggles">
+                <q-toggle v-model="form.newsletter.enabled" label="Show an email signup on the blog" :disable="!canEdit" />
+              </div>
+              <div v-if="form.newsletter.enabled" class="blog-settings__grid">
+                <q-select
+                  v-model="form.newsletter.provider"
+                  outlined
+                  dense
+                  label="Provider"
+                  :options="newsletterProviders"
+                  emit-value
+                  map-options
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-if="form.newsletter.provider === 'buttondown'"
+                  v-model="form.newsletter.username"
+                  outlined
+                  dense
+                  label="Buttondown username"
+                  hint="The name in buttondown.com/username."
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-else
+                  v-model="form.newsletter.actionUrl"
+                  outlined
+                  dense
+                  label="Form action URL"
+                  hint="The https endpoint your provider gives you for an embedded form."
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-model="form.newsletter.heading"
+                  outlined
+                  dense
+                  label="Heading"
+                  maxlength="80"
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-model="form.newsletter.note"
+                  outlined
+                  dense
+                  label="Small note"
+                  maxlength="160"
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-model="form.newsletter.buttonLabel"
+                  outlined
+                  dense
+                  label="Button label"
+                  maxlength="24"
+                  :disable="!canEdit"
+                />
+              </div>
+              <div class="blog-settings__field">
+                <q-input
+                  :model-value="rssUrl"
+                  outlined
+                  dense
+                  readonly
+                  label="RSS feed"
+                />
+              </div>
+              <div class="blog-settings__row">
+                <q-btn flat no-caps color="primary" icon="content_copy" label="Copy feed" @click="copyRssUrl" />
+                <q-btn flat no-caps color="primary" icon="open_in_new" label="Preview feed" :href="rssUrl" target="_blank" rel="noopener noreferrer" />
+              </div>
+            </q-card-section>
+          </q-card>
+
           <vault-settings
             v-if="account"
             id="membership"
@@ -1058,6 +1178,52 @@
 .blog-settings__status-copy {
   flex: 1;
   min-width: 12rem;
+}
+
+.blog-settings__section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.blog-settings__studio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.blog-settings__studio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.8rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.blog-settings__studio-card:hover,
+.blog-settings__studio-card:focus-visible {
+  border-color: var(--c-primary);
+}
+
+.blog-settings__studio-card .q-icon {
+  color: var(--c-primary);
+}
+
+.blog-settings__studio-card strong {
+  font-size: var(--fs-sm);
+}
+
+.blog-settings__studio-card span {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
 }
 
 .blog-settings__avatar {
@@ -1486,6 +1652,7 @@ import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
 import { claimBlog, defaultBlogBlocks, parsePostReference, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
 import { defaultVaultSettings } from 'src/services/vaultSettings'
+import { NEWSLETTER_PROVIDERS, defaultNewsletterSettings } from 'src/services/newsletter'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
 import { auditBlogCssContrast } from 'src/services/blogCssContrast'
@@ -1612,6 +1779,7 @@ export default {
   data () {
     return {
       lookup: '',
+      newsletterProviders: NEWSLETTER_PROVIDERS,
       accountName: '',
       account: null,
       settings: null,
@@ -1659,6 +1827,7 @@ export default {
         shopSort: 'newest',
         shopShowSoldOut: false,
         vault: defaultVaultSettings(null),
+        newsletter: defaultNewsletterSettings(),
         pinnedText: '',
         hiddenPostsText: '',
         hiddenTagsText: '',
@@ -1699,6 +1868,9 @@ export default {
         return this.accountName ? 'https://banksia.io/@' + this.accountName : ''
       }
       return blogBaseUrl(this.accountName)
+    },
+    rssUrl () {
+      return this.publicUrl ? this.publicUrl + '/rss.xml' : ''
     },
     avatar () {
       if (!this.account) return ''
@@ -1921,6 +2093,21 @@ export default {
         })
       }
     },
+    async copyRssUrl () {
+      const url = this.rssUrl
+      if (!url) return
+      try {
+        await navigator.clipboard.writeText(url)
+        this.$q.notify({ message: 'RSS feed copied.', color: 'primary', icon: 'rss_feed', timeout: 2000 })
+      } catch {
+        this.$q.notify({
+          message: 'Copy this feed: ' + url,
+          color: 'primary',
+          icon: 'rss_feed',
+          timeout: 8000
+        })
+      }
+    },
     async load () {
       if (!this.accountName) return
       this.loading = true
@@ -1997,6 +2184,7 @@ export default {
         shopSort: settings.shop?.sort || 'newest',
         shopShowSoldOut: settings.shop?.showSoldOut === true,
         vault: settings.vault ? { ...settings.vault, bulletin: { ...settings.vault.bulletin } } : defaultVaultSettings(this.account),
+        newsletter: settings.newsletter ? { ...settings.newsletter } : defaultNewsletterSettings(),
         pinnedText: (settings.pinned || []).join(', '),
         hiddenPostsText: (settings.hiddenPosts || []).join('\n'),
         hiddenTagsText: (settings.hiddenTags || []).join(', '),
@@ -2060,7 +2248,8 @@ export default {
         showComments: this.form.showComments,
         ogImage: this.form.ogImage,
         customDomain: this.form.customDomain,
-        vault: this.form.vault
+        vault: this.form.vault,
+        newsletter: { ...this.form.newsletter }
       }
     },
     queueVaultOperation (operation) {

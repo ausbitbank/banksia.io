@@ -12,6 +12,14 @@ principles that constrain it. Delivered work and its verification records live i
   <https://hive.ausbit.dev> host is compatibility-only: non-`@` paths 301 to
   the apex, literal `@` paths stay behind Cloudflare's managed challenge, and
   every canonical/sitemap/robots entry is apex-only.
+- W205 adds the creator path: a three-step claim wizard at `/claim` with a live
+  theme preview, a curated `/showcase`, an `/import` surface that turns
+  Substack/Medium HTML, WordPress XML, Markdown or a Banksia draft export into
+  local drafts, a browser-only subscriber CSV cleaner, a real Buttondown/custom
+  newsletter signup, a blog-host share action, reading progress and print
+  styles, and newsletter/studio cards in blog settings. It reuses the existing
+  posting-key claim and adds no new authority or custody.
+  See [`docs/workstreams/W205-creator-claim-showcase.md`](workstreams/W205-creator-claim-showcase.md).
 - The latest shipped slice covers local-first moderation (W73–W78), the
   user-selectable image proxy (W79), post quick look and feed position
   restoration (W80), the Banksia rebrand and banksia.io cutover (W81), CSP
