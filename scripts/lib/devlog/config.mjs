@@ -14,6 +14,14 @@ export const SHOT_ROOT = 'docs/screenshots/devlog'
 export const BLOG_DIR = 'docs/blog'
 export const PUBLISHED_POSTS = 'docs/devlog-posts.json'
 
+// Every post in the build series is drafted and edited with AI help. Declare
+// that twice: `json_metadata.ai_tools` drives the in-app badge, and a visible
+// line in the body reaches readers on other Hive front ends.
+// Keys match src/services/drafts.js AI_TOOL_KEYS.
+export const AI_TOOL_KEYS = ['media_generation', 'translation', 'post_draft', 'writing_edit', 'research', 'other']
+export const AI_USAGE_TOOLS = ['post_draft', 'writing_edit', 'research']
+export const AI_USAGE_LINE = '**AI usage:** This post was drafted and edited with AI assistance, including research across the changelog and workstream docs. Screenshots are captures of the running app, not generated images.'
+
 export const DEFAULTS = {
   account: 'ausbitbank',
   post: '@worldmappin/travel-digest-3105',
