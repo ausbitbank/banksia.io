@@ -1,6 +1,6 @@
 # W206 — Membership levels, paywall chooser and studio metrics
 
-Status: **implemented in the working tree; not deployed or live-smoked.**
+Status: **implemented, relay-compatible and deployed.**
 
 This slice adds optional membership levels to Banksia Vault and finishes the
 creator-studio pass. It deliberately ships **support levels**, not content-tier
@@ -117,7 +117,9 @@ File:
 
 - Levels are **support levels**, not content tiers. A `patron` post cannot be
   locked to patron-only readers yet.
-- Additional levels share the default `member` grant tier.
+- Additional levels share the default `member` grant tier and the default access
+  container. The relay must support multiple products before a second level is
+  enabled.
 - The dashboard aggregates levels but does not yet show a per-level breakdown.
 - A published level id is immutable; changing it requires a new level.
 - A live two-level setup should be smoke-tested with two product posts before
