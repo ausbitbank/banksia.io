@@ -5680,9 +5680,6 @@ export default {
       }
       if (!this.vaultHasMarker) this.insertVaultLock()
     },
-    wordCount (value) {
-      return String(value || '').trim().split(/\s+/).filter(Boolean).length
-    },
     vaultTierLabel (tier) {
       const match = this.vaultTierOptions.find(option => option.value === tier)
       return (match && match.label) || (tier === 'member' ? 'members' : tier)
