@@ -599,8 +599,10 @@ async function blogRss (url, tenant) {
   ])
   const read = readBlogSettings(account || { name: tenant.account })
   const settings = read.settings
-  // Unclaimed blogs are noindex previews; do not advertise a feed.
-  if (!read.claimed) return new Response('Unclaimed blog', { status: 404 })
+  // A blog preview is public even before it is claimed, so its feed must work
+  // too; the UI and the HTML head advertise it either way. The preview itself
+  // is noindex, so the feed carries the same signal and the sitemap stays
+  // unavailable until the owner claims the blog.
   const profileMeta = blogProfileMeta(profile, tenant.account)
   const posts = await blogPostRows(tenant, settings)
   const xml = buildBlogRss({
@@ -621,7 +623,9 @@ async function blogRss (url, tenant) {
       // the XML view. application/xml is still a valid feed type for readers.
       'content-type': 'application/xml; charset=utf-8',
       'cache-control': 'public, max-age=' + CACHE_SECONDS,
-      'x-hive-meta': 'blog-rss'
+      'x-hive-meta': 'blog-rss',
+      // Match the unclaimed preview's noindex without breaking feed readers.
+      ...(read.claimed ? {} : { 'x-robots-tag': 'noindex, follow' })
     }
   })
 }

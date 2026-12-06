@@ -54,8 +54,9 @@ canonical and SPA all use it instead of a fourth copy of the filter.
 - **Sitemap**: a claimed blog configured with a community now includes that
   community's visible posts in both RSS and the sitemap, matching the archive.
   Enabled portfolio and shop pages are listed; disabled sections are not.
-  Unclaimed blogs still return 404 for the feed and sitemap, and hidden
-  posts/tags, Vault containers and products stay excluded.
+  Unclaimed blogs still return 404 for the sitemap; their feed is served with a
+  `noindex` header, and hidden posts/tags, Vault containers and products stay
+  excluded.
 - **Robots**: unchanged and verified — claimed blogs allow crawling and point at
   their sitemap; unclaimed previews disallow everything. Apex robots keeps the
   site sitemap.
