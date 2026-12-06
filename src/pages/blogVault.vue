@@ -266,6 +266,13 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
+                <p class="vault-metric-label">New members this period</p>
+                <p class="vault-metric">{{ newMembers }}</p>
+                <p class="vault-muted vault-muted--small">First payment in {{ period }}</p>
+              </q-card-section>
+            </q-card>
+            <q-card flat bordered class="vault-card">
+              <q-card-section>
                 <p class="vault-metric-label">Renewals due in 7 days</p>
                 <p class="vault-metric">{{ summary.expiring }}</p>
               </q-card-section>
@@ -2120,7 +2127,7 @@ import {
   writeAutoIssueBatch,
   writeAutoIssuePreference
 } from 'src/services/vaultAutoIssue'
-import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
+import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, newMembersThisPeriod, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
 import {
   VAULT_RELAY_DEFAULT_PORTAL,
   VAULT_RELAY_INTEGRATION_URL,
@@ -2445,6 +2452,9 @@ export default {
       return [...this.invalidPayments, ...this.duplicatePayments]
         .slice()
         .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    },
+    newMembers () {
+      return newMembersThisPeriod(this.payments, this.period)
     },
     revenueSummary () {
       const valueOf = payment => {

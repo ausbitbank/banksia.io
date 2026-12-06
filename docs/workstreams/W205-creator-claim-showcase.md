@@ -113,6 +113,20 @@ Files:
 - `src/pages/blogSettings.vue`
 - `src/layouts/BlogLayout.vue`
 
+### Studio pass
+
+- Blog settings' **Your studio** cards now show live state: membership price and
+  cadence, custom domain, and newsletter on/off.
+- The Vault dashboard adds **New members this period**, counting first-time
+  payers only so renewals do not inflate the number.
+
+Files:
+
+- `src/pages/blogSettings.vue`
+- `src/pages/blogVault.vue`
+- `src/services/vaultDashboard.js`
+- `tests/unit/vault-dashboard.spec.js`
+
 ### SEO and deployment surfaces
 
 - `/claim` and `/showcase` are added to the prerender route list, sitemap route
@@ -142,7 +156,7 @@ Local:
 - `bunx vitest run tests/unit/email-import.spec.js tests/unit/claim-wizard.spec.js` — 13 tests pass.
 - `bunx vitest run tests/unit/post-import.spec.js` — 12 tests pass, including a real ZIP round-trip.
 - `bunx vitest run tests/unit/claim-wizard.spec.js tests/unit/blog-settings.spec.js tests/unit/blog-host.spec.js` — 74 tests pass.
-- `bun run test:fast` — 3,818 passed, 52 slow skipped.
+- `bun run test:fast` — 3,807 passed, 52 slow skipped at the studio pass tree.
 - `bun run test:e2e -- e2e/blog.spec.js` — 43 passed, including `/claim`, `/showcase`, a real Markdown import into local drafts and a rendered Buttondown signup.
 - `bunx eslint` on every changed source/config file — clean.
 - `bun run build` — succeeded and generated the SPA, sitemap and feed.

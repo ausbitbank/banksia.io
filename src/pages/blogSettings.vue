@@ -109,6 +109,9 @@
                   <q-icon name="group" size="22px" aria-hidden="true" />
                   <strong>Memberships</strong>
                   <span>Subscribers, renewals and access updates.</span>
+                  <em class="blog-settings__studio-status">
+                    {{ form.vault.enabled ? form.vault.price + ' ' + vaultCadence : 'Not enabled' }}
+                  </em>
                 </router-link>
                 <router-link class="blog-settings__studio-card" :to="'/analytics?account=' + accountName">
                   <q-icon name="insights" size="22px" aria-hidden="true" />
@@ -119,7 +122,14 @@
                   <q-icon name="language" size="22px" aria-hidden="true" />
                   <strong>Custom domain</strong>
                   <span>Serve this blog on a hostname you own.</span>
+                  <em class="blog-settings__studio-status">{{ form.customDomain || 'Not set' }}</em>
                 </router-link>
+                <a class="blog-settings__studio-card" href="#newsletter">
+                  <q-icon name="mail" size="22px" aria-hidden="true" />
+                  <strong>Newsletter</strong>
+                  <span>Email signup through Buttondown or your form.</span>
+                  <em class="blog-settings__studio-status">{{ form.newsletter.enabled ? 'On' : 'Off' }}</em>
+                </a>
                 <router-link class="blog-settings__studio-card" to="/import">
                   <q-icon name="upload" size="22px" aria-hidden="true" />
                   <strong>Import</strong>
@@ -891,7 +901,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="newsletter" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Newsletter</h2>
               <p class="blog-settings__hint">
@@ -1224,6 +1234,14 @@
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
   line-height: 1.4;
+}
+
+.blog-settings__studio-status {
+  margin-top: 0.15rem;
+  color: var(--c-primary);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  font-weight: 600;
 }
 
 .blog-settings__avatar {
@@ -1653,6 +1671,7 @@ import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blo
 import { claimBlog, defaultBlogBlocks, parsePostReference, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
 import { defaultVaultSettings } from 'src/services/vaultSettings'
 import { NEWSLETTER_PROVIDERS, defaultNewsletterSettings } from 'src/services/newsletter'
+import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
 import { auditBlogCssContrast } from 'src/services/blogCssContrast'
@@ -1871,6 +1890,9 @@ export default {
     },
     rssUrl () {
       return this.publicUrl ? this.publicUrl + '/rss.xml' : ''
+    },
+    vaultCadence () {
+      return vaultRecurrencePhrase(this.form.vault && this.form.vault.recurrence)
     },
     avatar () {
       if (!this.account) return ''
