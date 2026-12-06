@@ -459,6 +459,28 @@ test('blog host honours layout, width, nav and reader mode', async ({ page }) =>
   await axeAtBothWidths(page, 'customised blog host')
 })
 
+test('blog host renders a Buttondown signup when configured', async ({ page }) => {
+  const account = accountWithBlog({
+    newsletter: {
+      enabled: true,
+      provider: 'buttondown',
+      username: 'alice',
+      heading: 'Get new posts by email',
+      note: 'No spam. Unsubscribe anytime.',
+      buttonLabel: 'Subscribe'
+    }
+  })
+  await mockHive(page, { account })
+  await page.goto('http://alice.localhost:4173/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-newsletter')).toBeVisible()
+  await expect(page.locator('.blog-newsletter form')).toHaveAttribute(
+    'action',
+    'https://buttondown.com/api/emails/embed-subscribe/alice'
+  )
+  await expect(page.locator('.blog-newsletter__input')).toHaveAttribute('name', 'email')
+  await expect(page.locator('.blog-newsletter__button')).toHaveText('Subscribe')
+})
+
 test('blog host hides configured posts and tags', async ({ page }) => {
   const posts = [
     {

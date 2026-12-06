@@ -93,6 +93,7 @@
 
     <footer class="blog-footer">
       <div class="blog-footer__inner">
+        <blog-newsletter v-if="blog.settings && blog.settings.newsletter" :settings="blog.settings.newsletter" />
         <p>
           <template v-if="blog.claimed">
             A Hive blog by <a :href="apexAccountUrl">@{{ accountName }}</a>.
@@ -397,10 +398,11 @@ import { BLOG_MAX_CSS_DECODED } from 'src/config/blog'
 import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
 import { sanitizeBlogCss } from 'src/services/blogSettings'
 import BlogImage from 'src/components/blog/BlogImage.vue'
+import BlogNewsletter from 'src/components/blog/BlogNewsletter.vue'
 
 export default {
   name: 'BlogLayout',
-  components: { BlogImage },
+  components: { BlogImage, BlogNewsletter },
   data () {
     return {
       customCssEl: null,

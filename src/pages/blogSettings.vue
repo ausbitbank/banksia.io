@@ -853,6 +853,75 @@
             </q-card-section>
           </q-card>
 
+          <q-card flat bordered class="blog-settings__card">
+            <q-card-section>
+              <h2 class="blog-settings__section-title">Newsletter</h2>
+              <p class="blog-settings__hint">
+                Add an email signup to your blog. Banksia never holds the list:
+                the form posts directly to Buttondown or your own HTTPS form
+                action. You can also leave this off and readers can follow by
+                RSS.
+              </p>
+              <div class="blog-settings__toggles">
+                <q-toggle v-model="form.newsletter.enabled" label="Show an email signup on the blog" :disable="!canEdit" />
+              </div>
+              <div v-if="form.newsletter.enabled" class="blog-settings__grid">
+                <q-select
+                  v-model="form.newsletter.provider"
+                  outlined
+                  dense
+                  label="Provider"
+                  :options="newsletterProviders"
+                  emit-value
+                  map-options
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-if="form.newsletter.provider === 'buttondown'"
+                  v-model="form.newsletter.username"
+                  outlined
+                  dense
+                  label="Buttondown username"
+                  hint="The name in buttondown.com/username."
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-else
+                  v-model="form.newsletter.actionUrl"
+                  outlined
+                  dense
+                  label="Form action URL"
+                  hint="The https endpoint your provider gives you for an embedded form."
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-model="form.newsletter.heading"
+                  outlined
+                  dense
+                  label="Heading"
+                  maxlength="80"
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-model="form.newsletter.note"
+                  outlined
+                  dense
+                  label="Small note"
+                  maxlength="160"
+                  :disable="!canEdit"
+                />
+                <q-input
+                  v-model="form.newsletter.buttonLabel"
+                  outlined
+                  dense
+                  label="Button label"
+                  maxlength="24"
+                  :disable="!canEdit"
+                />
+              </div>
+            </q-card-section>
+          </q-card>
+
           <vault-settings
             v-if="account"
             id="membership"
@@ -1486,6 +1555,7 @@ import { parseAccountMetadata } from 'src/services/accountMetadata'
 import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
 import { claimBlog, defaultBlogBlocks, parsePostReference, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blogSettings'
 import { defaultVaultSettings } from 'src/services/vaultSettings'
+import { NEWSLETTER_PROVIDERS, defaultNewsletterSettings } from 'src/services/newsletter'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
 import { auditBlogCssContrast } from 'src/services/blogCssContrast'
@@ -1612,6 +1682,7 @@ export default {
   data () {
     return {
       lookup: '',
+      newsletterProviders: NEWSLETTER_PROVIDERS,
       accountName: '',
       account: null,
       settings: null,
@@ -1659,6 +1730,7 @@ export default {
         shopSort: 'newest',
         shopShowSoldOut: false,
         vault: defaultVaultSettings(null),
+        newsletter: defaultNewsletterSettings(),
         pinnedText: '',
         hiddenPostsText: '',
         hiddenTagsText: '',
@@ -1997,6 +2069,7 @@ export default {
         shopSort: settings.shop?.sort || 'newest',
         shopShowSoldOut: settings.shop?.showSoldOut === true,
         vault: settings.vault ? { ...settings.vault, bulletin: { ...settings.vault.bulletin } } : defaultVaultSettings(this.account),
+        newsletter: settings.newsletter ? { ...settings.newsletter } : defaultNewsletterSettings(),
         pinnedText: (settings.pinned || []).join(', '),
         hiddenPostsText: (settings.hiddenPosts || []).join('\n'),
         hiddenTagsText: (settings.hiddenTags || []).join(', '),
@@ -2060,7 +2133,8 @@ export default {
         showComments: this.form.showComments,
         ogImage: this.form.ogImage,
         customDomain: this.form.customDomain,
-        vault: this.form.vault
+        vault: this.form.vault,
+        newsletter: this.form.newsletter
       }
     },
     queueVaultOperation (operation) {

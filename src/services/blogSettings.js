@@ -31,6 +31,7 @@ import {
   parseAccountMetadata
 } from './accountMetadata'
 import { isHostname, isValidHiveAccountName, normalizeHostname } from './blogHost'
+import { defaultNewsletterSettings, normalizeNewsletterSettings } from './newsletter'
 import { defaultVaultSettings, normalizeVaultSettings } from './vaultSettings'
 
 export { THEME_NAMESPACE as BLOG_NAMESPACE }
@@ -54,6 +55,7 @@ const BLOG_KEYS = [
   'nav', 'blocks', 'css', 'logo', 'heroImage', 'favicon',
   'portfolio', 'shop',
   'vault',
+  'newsletter',
   'pinned', 'hiddenPosts', 'hiddenTags', 'authors', 'community', 'showPayout', 'showComments',
   'directory', 'ogImage', 'customDomain', 'updatedAt'
 ]
@@ -563,6 +565,7 @@ export function defaultBlogSettings (account) {
     portfolio: { enabled: false, title: 'Portfolio', description: '', layout: 'grid', items: [] },
     shop: defaultShopSettings(),
     vault: defaultVaultSettings(account),
+    newsletter: defaultNewsletterSettings(),
     pinned: [],
     hiddenPosts: [],
     hiddenTags: [],
@@ -658,6 +661,11 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
   errors.push(...vaultResult.errors)
   warnings.push(...vaultResult.warnings)
   const vault = vaultResult.settings
+  const newsletterResult = normalizeNewsletterSettings(
+    input.newsletter === undefined ? defaultNewsletterSettings() : input.newsletter
+  )
+  errors.push(...newsletterResult.errors)
+  const newsletter = newsletterResult.settings
 
   const nav = normalizeNav(input.nav, errors, warnings)
   const pinned = normalizePermlinks(input.pinned, errors, { max: BLOG_MAX_PINNED, path: 'pinned' })
@@ -707,6 +715,7 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
     portfolio,
     shop,
     vault,
+    newsletter,
     pinned,
     hiddenPosts,
     hiddenTags,
