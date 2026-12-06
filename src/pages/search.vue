@@ -1048,6 +1048,13 @@
   .search-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* Results load after the filters aside is already in the document. On a
+     single column that growth pushes the aside down through the viewport.
+     Reserving the first screen keeps that move below the fold. */
+  .search-main {
+    min-height: 100dvh;
+  }
 }
 
 @media (max-width: 599px) {

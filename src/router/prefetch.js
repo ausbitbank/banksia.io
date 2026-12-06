@@ -45,6 +45,12 @@ export function resetPrefetchCache () {
 
 export function installRoutePrefetch (router, win = window) {
   if (!router || !win || typeof win.document === 'undefined') return () => {}
+  // Start the current route's chunk while boot is still running, so the
+  // download overlaps startup instead of waiting until the first navigation.
+  try {
+    const path = new URL(win.location.href).pathname
+    prefetchRoute(router, path)
+  } catch {}
   const document = win.document
   const pending = new WeakMap()
 

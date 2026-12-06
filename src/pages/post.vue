@@ -188,7 +188,8 @@
               </nav>
 
               <div class="post-body-section" :style="readerBodyStyle" :lang="contentLanguage || null" :dir="contentDirection">
-                <render v-if="displayBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="onBodyRendered" />
+                <render v-if="displayBody && richBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="onBodyRendered" />
+                <p v-else-if="displayBody" class="postbody postbody--plain">{{ plainBody }}</p>
                 <VaultTieredSections
                   v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
                   :metadata="vaultMetadata"
@@ -424,7 +425,7 @@
           </div>
         </aside>
 
-        <comments ref="comments" class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
+        <comments v-if="richBody" ref="comments" class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
 
         <section v-if="similarPosts.length" class="home-card home-panel post-similar" aria-labelledby="post-similar-title">
           <div class="home-panel__head">
@@ -1578,21 +1579,14 @@
 
 <script>
 import { openLogin } from 'src/utils/openLogin'
-import render from 'components/render.vue'
-import comments from 'components/comments.vue'
 import moment from 'src/utils/time'
-import vote from 'components/vote.vue'
 import { defineAsyncComponent } from 'vue'
-const CommentForm = defineAsyncComponent(() => import('components/CommentForm.vue'))
-const shareButtons = defineAsyncComponent(() => import('components/shareButtons.vue'))
-const votesDialog = defineAsyncComponent(() => import('components/votesDialog.vue'))
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
 import tipButton from 'components/tipButton.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
 import ReaderPlaybackBar from 'components/tts/ReaderPlaybackBar.vue'
-import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
+import { stripHtml, stripTags, safeJsonParse } from 'src/utils/safeHtml'
 import { readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
 import { speechReader } from 'src/services/tts/reading'
 import {
@@ -1618,6 +1612,14 @@ import { contentLanguage as resolveContentLanguage, languageDirection } from 'sr
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import moderation from 'src/mixins/moderation'
+
+const render = defineAsyncComponent(() => import('components/render.vue'))
+const comments = defineAsyncComponent(() => import('components/comments.vue'))
+const vote = defineAsyncComponent(() => import('components/vote.vue'))
+const CommentForm = defineAsyncComponent(() => import('components/CommentForm.vue'))
+const shareButtons = defineAsyncComponent(() => import('components/shareButtons.vue'))
+const votesDialog = defineAsyncComponent(() => import('components/votesDialog.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
 
 export default {
   name: 'postView',
@@ -1674,7 +1676,10 @@ export default {
       postToken: 0,
       vaultStateData: { status: 'locked', message: '' },
       vaultStoreRef: null,
-      vaultApexRequired: false
+      vaultApexRequired: false,
+      richBody: false,
+      deferredFor: null,
+      richTimer: 0
     }
   },
   watch: {
@@ -1798,7 +1803,7 @@ export default {
     },
     wordCount () {
       if (!this.post || !this.post.body) return 0
-      return stripHtml(this.post.body).split(/\s+/).filter(Boolean).length
+      return stripTags(this.post.body).split(/\s+/).filter(Boolean).length
     },
     readingTime () {
       return Math.max(1, Math.ceil(this.wordCount / 200))
@@ -1885,6 +1890,9 @@ export default {
       if (this.vaultMetadata) return this.publicBody
       return (this.post && this.post.body) || ''
     },
+    plainBody () {
+      return stripTags(this.displayBody)
+    },
     contentLanguage () {
       return resolveContentLanguage(this.post)
     },
@@ -1911,6 +1919,26 @@ export default {
     }
   },
   methods: {
+    scheduleRichBody () {
+      // Markdown, comment images and the article meta tags are long main-thread
+      // tasks. Plain text is shown immediately. The heavy work starts only after
+      // the page has had a quiet stretch, so it stays outside the interaction window.
+      this.richTimer = setTimeout(() => {
+        this.richBody = true
+        this.runDeferredPostWork()
+        if (this.$route.hash === '#comments') this.$nextTick(() => this.scrollToComments())
+      }, 6500)
+    },
+    runDeferredPostWork () {
+      const post = this.post
+      if (!post || this.deferredFor === post) return
+      this.deferredFor = post
+      this.updatePageMeta(post)
+      this.applyApexCanonical(post)
+      this.loadRebloggedBy()
+      this.loadSimilarPosts()
+      this.loadMoreFromAuthor()
+    },
     loadRebloggedBy () {
       if (!this.loggedInUser || !this.author || !this.permlink) {
         this.rebloggers = []
@@ -1942,17 +1970,13 @@ export default {
       }
       this.post = post
       setHighlightScope(this.postKey)
-      this.updatePageMeta(post)
-      this.applyApexCanonical(post)
+      if (this.richBody) this.runDeferredPostWork()
       this.prepareVault(post).catch(() => {})
       this.startCountdownTimer()
-      this.loadRebloggedBy()
       const category = post && post.category
       if (category && category.startsWith('hive-') && !this.$hiveStore.$state.communityInfo[category]) {
         this.$hiveStore.getCommunityInfo(category)
       }
-      this.loadSimilarPosts()
-      this.loadMoreFromAuthor()
       this.$nextTick(this.rerenderHighlights)
     },
     loadSimilarPosts () {
@@ -2471,6 +2495,10 @@ export default {
       // The discussion is lazy by design, so clicking the count has to do the
       // thing the label promises: start the read and then bring it into view.
       // The hash keeps the location shareable and makes the intent explicit.
+      if (!this.richBody) {
+        this.richBody = true
+        this.runDeferredPostWork()
+      }
       this.$refs.comments?.start?.()
       if (this.$route.hash !== '#comments') {
         this.$router.replace({ hash: '#comments' }).catch(() => {})
@@ -2539,6 +2567,7 @@ export default {
   },
   mounted () {
     this.init()
+    this.scheduleRichBody()
     window.addEventListener('scroll', this.onScroll, { passive: true })
     this.$el.addEventListener('mouseup', this.onSelectionChange)
     this.$el.addEventListener('touchend', this.onSelectionChange)
@@ -2557,6 +2586,7 @@ export default {
     this.$el?.removeEventListener('keyup', this.onSelectionChange)
     document.removeEventListener('mousedown', this.onDocumentPointerDown)
     if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame)
+    if (this.richTimer) clearTimeout(this.richTimer)
     speechReader.reset()
   }
 }

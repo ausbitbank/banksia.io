@@ -5,6 +5,8 @@
 // local measurements match production transfer sizes more closely.
 
 import { createServer } from 'node:http'
+import { createSecureServer } from 'node:http2'
+import { readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
@@ -77,7 +79,7 @@ async function fileFor (pathname) {
   return join(root, 'index.html')
 }
 
-const server = createServer(async (request, response) => {
+async function handle (request, response) {
   try {
     const url = new URL(request.url || '/', 'http://localhost')
     const file = await fileFor(url.pathname)
@@ -105,11 +107,31 @@ const server = createServer(async (request, response) => {
     })
     response.end(payload)
   } catch (error) {
+    if (response.headersSent || response.writableEnded) return
     response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
     response.end('Static server error: ' + error.message)
   }
-})
+}
+
+const http2 = process.env.SERVE_HTTP2 === '1'
+if (http2 && (!process.env.SERVE_TLS_KEY || !process.env.SERVE_TLS_CERT)) {
+  throw new Error('SERVE_HTTP2=1 requires SERVE_TLS_KEY and SERVE_TLS_CERT')
+}
+const server = http2
+  ? createSecureServer({
+      key: readFileSync(process.env.SERVE_TLS_KEY),
+      cert: readFileSync(process.env.SERVE_TLS_CERT),
+      allowHTTP1: true
+    }, handle)
+  : createServer(handle)
+if (http2) {
+  server.on('sessionError', error => console.error('HTTP/2 session error:', error.message))
+  server.on('clientError', (error, socket) => {
+    if (socket && !socket.destroyed) socket.destroy()
+  })
+}
 
 server.listen(port, host, () => {
-  console.log('Serving dist/spa at http://' + host + ':' + port)
+  const scheme = http2 ? 'https' : 'http'
+  console.log('Serving dist/spa at ' + scheme + '://' + host + ':' + port)
 })

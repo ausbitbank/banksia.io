@@ -174,6 +174,12 @@ export default {
       return []
     },
     visibleImages () {
+      // A route shell already painted this cover in the first HTML. A second
+      // full-bleed image would become Largest Contentful Paint when it loads.
+      if (typeof document !== 'undefined') {
+        const shell = document.getElementById('lcp-shell')
+        if (shell && shell.dataset.route === window.location.pathname) return []
+      }
       return this.images.filter(image => !this.broken.includes(image.key))
     }
   },

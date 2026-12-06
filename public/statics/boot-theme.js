@@ -22,3 +22,12 @@
     // Storage can be unavailable in private mode; keep the dark default.
   }
 })()
+
+// The production stylesheet is delivered as media=print so it does not block
+// first paint. Flip it on after the document is parsed.
+document.addEventListener('DOMContentLoaded', function () {
+  window.setTimeout(function () {
+    var links = document.querySelectorAll('link[data-banksia-css]')
+    for (var i = 0; i < links.length; i++) links[i].media = 'all'
+  }, 0)
+})
