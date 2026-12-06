@@ -6,6 +6,7 @@
 // queue item cannot drift apart.
 
 import {
+  AI_DISCLOSURE_HUMAN,
   AI_TOOL_KEYS,
   COLLECTION_TAG,
   DESCRIPTION_MAX,
@@ -49,6 +50,7 @@ const MANAGED_METADATA_KEYS = [
   'users',
   'description',
   'ai_tools',
+  'ai_authorship',
   'countdown',
   'portfolio',
   'collection',
@@ -245,6 +247,10 @@ export function buildPostMetadata (draft, { vaultMetadata } = {}) {
       tools[key] = true
       return tools
     }, {})
+  } else if (source.aiDisclosure === AI_DISCLOSURE_HUMAN) {
+    // Kept outside `ai_tools`: existing readers treat any truthy member there
+    // as AI usage. Readers that do not know this key simply ignore it.
+    metadata.ai_authorship = AI_DISCLOSURE_HUMAN
   }
 
   const countdown = normalizeCountdown(source.countdown)
@@ -693,6 +699,20 @@ export function publishChecklist (draft, { username = null, imageHealth = null }
       'AI disclosure',
       'ok',
       AI_TOOL_KEYS.filter(key => aiTools[key]).map(key => AI_TOOL_LABELS[key]).join(' · ')
+    ))
+  } else if (source.aiDisclosure === AI_DISCLOSURE_HUMAN) {
+    items.push(checklistItem(
+      'ai',
+      'AI disclosure',
+      'ok',
+      'No AI used (author declaration).'
+    ))
+  } else if (source.aiDisclosure === 'ai') {
+    items.push(checklistItem(
+      'ai',
+      'AI disclosure',
+      'warn',
+      'Select at least one AI tool, or choose “No AI used” or “Not declared”.'
     ))
   }
 

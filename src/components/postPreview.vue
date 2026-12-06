@@ -82,6 +82,9 @@
         <span v-if="hasAiDisclosure" class="post-card__badge post-card__badge--ai" :title="aiToolLabels.join(' · ')">
           <q-icon name="smart_toy" size="12px" aria-hidden="true" />AI
         </span>
+        <span v-if="hasHumanDisclosure" class="post-card__badge post-card__badge--human" title="Author declares no AI was used">
+          <q-icon name="eco" size="12px" aria-hidden="true" />Human
+        </span>
         <span v-if="isPortfolio" class="post-card__badge" title="Shown in the author's portfolio">Portfolio</span>
         <span v-if="isCollection" class="post-card__badge" title="Collection of posts">Collection</span>
         <span v-if="countdownLabel" class="post-card__badge post-card__badge--countdown">
@@ -379,6 +382,11 @@
 .post-card__badge--ai {
   background: color-mix(in srgb, var(--c-link) 12%, transparent);
   color: var(--c-link-hover);
+}
+
+.post-card__badge--human {
+  background: color-mix(in srgb, var(--c-positive) 14%, transparent);
+  color: var(--c-positive);
 }
 
 .post-card__badge--members {
@@ -740,6 +748,9 @@ export default {
     },
     hasAiDisclosure () {
       return this.aiToolLabels.length > 0
+    },
+    hasHumanDisclosure () {
+      return !this.hasAiDisclosure && Boolean(this.postMeta && this.postMeta.ai_authorship === 'human')
     },
     isPortfolio () {
       return Boolean(this.postMeta && this.postMeta.portfolio === true)
