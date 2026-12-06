@@ -384,6 +384,38 @@ export function rotatePeriod (vault, { kid, now, force = false } = {}) {
 }
 
 /**
+ * Ensure the vault has a key set for every named membership tier.
+ *
+ * Creates only missing tiers and never rotates an existing one: posts already
+ * encrypted under a tier key must stay readable. `member` stays in the
+ * top-level fields and is ignored here.
+ */
+export function ensureTierKeys (vault, tiers, { now = new Date() } = {}) {
+  assertVaultShape(vault)
+  const date = normalizeDate(now)
+  const kid = periodFor(date)
+  const names = []
+  for (const value of Array.isArray(tiers) ? tiers : []) {
+    const tier = String(value || '').trim().toLowerCase()
+    if (!tier || tier === 'member') continue
+    if (!TIER_RE.test(tier)) throw new VaultCryptoError('VAULT_BAD_INPUT', 'A tier id is invalid.')
+    if (!names.includes(tier)) names.push(tier)
+  }
+  const tierKeys = { ...(vault.tierKeys || {}) }
+  for (const tier of names) {
+    if (tierKeys[tier]) continue
+    tierKeys[tier] = {
+      kid,
+      keyring: { [kid]: randomKey() },
+      ringKey: randomKey(),
+      ringKid: kid,
+      ringId: randomKey()
+    }
+  }
+  return { ...vault, tierKeys }
+}
+
+/**
  * Export a reader recovery envelope.
  *
  * Contains `{ account, blog, privateJwk, publicKeyB64 }`, encrypted with the

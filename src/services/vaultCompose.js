@@ -28,6 +28,10 @@ import { creatorContentKey, currentVaultKid } from './vaultSession'
 import { vaultRecurrenceLabel } from './vaultPayments'
 
 const MODES = new Set(['section', 'post'])
+const SECTION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
+const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
+const MAX_TIER_SECTIONS = 8
+const SECTION_TITLE_MAX = 80
 const PAYWALL_BODY_MAX = 240
 const PAYWALL_BENEFITS_MAX = 6
 const PAYWALL_BENEFIT_MAX = 80
@@ -75,16 +79,46 @@ function normalizeMode (value) {
   return MODES.has(value) ? value : 'section'
 }
 
-/** Coerce a draft's `vault` object into `{ enabled, mode }`.
+/** Coerce one extra tier section from a local draft. */
+export function normalizeVaultSection (value, index = 0) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  const rawId = asString(source.id).trim().toLowerCase()
+  const id = SECTION_ID_RE.test(rawId) ? rawId : 's' + (index + 1)
+  const rawTier = asString(source.tier).trim().toLowerCase()
+  const tier = TIER_RE.test(rawTier) ? rawTier : 'member'
+  return {
+    id,
+    tier,
+    title: asString(source.title).trim().slice(0, SECTION_TITLE_MAX),
+    body: asString(source.body)
+  }
+}
+
+function normalizeVaultSections (value) {
+  if (!Array.isArray(value)) return []
+  const out = []
+  const ids = new Set()
+  for (let index = 0; index < Math.min(value.length, MAX_TIER_SECTIONS); index++) {
+    const section = normalizeVaultSection(value[index], index)
+    if (ids.has(section.id)) continue
+    ids.add(section.id)
+    out.push(section)
+  }
+  return out
+}
+
+/** Coerce a draft's `vault` object into `{ enabled, mode, sections }`.
  *
- * Off by default, section mode by default. Unknown fields are dropped so the
- * local draft never accumulates stale security state.
+ * Off by default. `sections` holds extra encrypted blocks, each assigned to a
+ * membership tier. The marker-based premium body remains the default `member`
+ * section, so older drafts keep their shape.
  */
 export function normalizeVaultDraft (value) {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
   return {
     enabled: source.enabled === true,
-    mode: normalizeMode(source.mode)
+    mode: normalizeMode(source.mode),
+    sections: normalizeVaultSections(source.sections)
   }
 }
 
@@ -328,6 +362,150 @@ function resolveKid (draft, now) {
   return currentVaultKid(now)
 }
 
+function tierKeySet (vault, tier) {
+  const name = asString(tier).trim() || 'member'
+  if (name === 'member') return vault
+  const set = vault && vault.tierKeys && vault.tierKeys[name]
+  return set && typeof set === 'object' ? set : null
+}
+
+function sectionContentKey (vault, tier, kid) {
+  const set = tierKeySet(vault, tier)
+  if (!set || !set.keyring || typeof set.keyring !== 'object') return ''
+  const key = set.keyring[kid]
+  return typeof key === 'string' ? key : ''
+}
+
+function sectionKid (vault, tier, fallbackKid) {
+  const set = tierKeySet(vault, tier)
+  const kid = set && typeof set.kid === 'string' && PERIOD_RE.test(set.kid) ? set.kid : fallbackKid
+  return kid
+}
+
+async function prepareTieredVaultPublish ({
+  blog,
+  postPermlink,
+  draft,
+  vault,
+  settings,
+  now,
+  mode,
+  publicBody,
+  mainBody,
+  mainKid,
+  extras
+}) {
+  const sections = []
+  const plaintexts = []
+  if (mainBody.trim()) {
+    sections.push({
+      id: 'main',
+      tier: asString(settings.tier).trim() || 'member',
+      title: '',
+      body: mainBody
+    })
+  }
+  for (const section of extras) {
+    if (!section.body.trim()) continue
+    if (section.id === 'main') throw new Error('A tier section cannot use the reserved id "main".')
+    sections.push(section)
+  }
+  if (!sections.length) throw new Error('Add members-only content after the lock marker or in a tier section.')
+  if (sections.length > 12) throw new Error('A post supports at most 12 encrypted sections.')
+
+  const companions = []
+  const built = []
+  let plaintextBytes = 0
+  let ciphertextChars = 0
+  for (const section of sections) {
+    const tier = asString(section.tier).trim() || 'member'
+    if (!TIER_RE.test(tier)) throw new Error('The section tier "' + tier + '" is not a valid level id.')
+    const kid = section.id === 'main' ? mainKid : sectionKid(vault, tier, mainKid)
+    const key = sectionContentKey(vault, tier, kid)
+    if (!key) {
+      throw new Error('The unlocked vault has no ' + tier + ' content key for ' + kid +
+        '. Create keys for that level in Vault settings before publishing this section.')
+    }
+    const measured = await measureVaultPayload(section.body)
+    if (measured.transport === 'too-large') {
+      throw new Error('Section "' + (section.title || section.id) + '" is ' + measured.plaintextBytes +
+        ' bytes; the limit is ' + formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes.')
+    }
+    plaintextBytes += measured.plaintextBytes
+    if (plaintextBytes > MAX_PLAINTEXT_BYTES) {
+      throw new Error('The encrypted sections total more than ' + formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes.')
+    }
+
+    const header = { blog, permlink: postPermlink, kid, mode, tier, section: section.id }
+    const record = { id: section.id, tier, kid }
+    if (section.title) record.title = section.title
+    record.hash = `sha256:${await sha256Hex(section.body)}`
+    record.bytes = measured.plaintextBytes
+
+    if (measured.transport === 'inline') {
+      const encrypted = await encryptPayload(section.body, key, header, {
+        prepared: { bytes: measured.payload, comp: measured.comp }
+      })
+      if (encrypted.ct.length <= INLINE_CIPHERTEXT_MAX) {
+        if (encrypted.comp) {
+          record.comp = encrypted.comp
+          record.cbytes = encrypted.cbytes
+        }
+        record.iv = encrypted.iv
+        record.ct = encrypted.ct
+        built.push(record)
+        plaintexts.push({ id: section.id, tier, title: section.title || '', plaintext: section.body })
+        ciphertextChars += encrypted.ct.length
+        continue
+      }
+    }
+
+    const chunks = await chunkVaultPayload(section.body, key, header, {
+      chunkSize: CHUNK_PLAINTEXT_BYTES,
+      compress: true,
+      maxCiphertextChars: PART_CIPHERTEXT_MAX
+    })
+    const namespace = (postPermlink.slice(0, 180) + '-' + section.id)
+    const parts = chunks.map((chunk, index) => namespace + '-vault-' + (index + 1))
+    for (let index = 0; index < chunks.length; index++) {
+      companions.push(['comment', {
+        parent_author: blog,
+        parent_permlink: postPermlink,
+        author: blog,
+        permlink: parts[index],
+        title: '',
+        body: '',
+        json_metadata: JSON.stringify({
+          app: 'banksia.io',
+          banksia_vault_payload: { ...chunks[index], section: section.id }
+        })
+      }])
+      ciphertextChars += chunks[index].ct.length
+    }
+    record.parts = parts
+    built.push(record)
+    plaintexts.push({ id: section.id, tier, title: section.title || '', plaintext: section.body })
+  }
+
+  return {
+    publicBody,
+    vaultMetadata: buildVaultMetadata({
+      mode,
+      sections: built,
+      paywall: buildVaultPaywall({ ...settings, account: blog }),
+      price: typeof settings.price === 'string' && settings.price.trim() ? settings.price.trim() : undefined,
+      product: settings.product.trim(),
+      container: typeof settings.container === 'string' && settings.container.trim() ? settings.container.trim() : undefined
+    }),
+    companions,
+    plaintextBytes,
+    ciphertextChars,
+    transport: 'sections',
+    premiumBody: mainBody,
+    sections: plaintexts
+  }
+}
+
 /**
  * Encrypt the members-only payload and build the post metadata.
  *
@@ -337,8 +515,9 @@ function resolveKid (draft, now) {
  *   companions: Array<[string, object]>,
  *   plaintextBytes: number,
  *   ciphertextChars: number,
- *   transport: 'inline'|'comment',
- *   premiumBody: string
+ *   transport: 'inline'|'comment'|'sections',
+ *   premiumBody: string,
+ *   sections?: Array<{id: string, tier: string, title: string, plaintext: string}>
  * }>}
  */
 export async function prepareVaultPublish ({ account, permlink, draft, vault, settings, now = new Date() } = {}) {
@@ -364,26 +543,43 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
     throw new Error('The unlocked vault belongs to @' + normalizeAccount(vault.account) + ', not @' + blog + '.')
   }
 
+  const vaultDraft = normalizeVaultDraft(draft && draft.vault)
+  const split = vaultDraftSplit({ body: draft && draft.body, mode: vaultDraft.mode })
+  const premiumBody = split.premiumBody
+  const extras = vaultDraft.sections.filter(section => section.body.trim())
+  if (!premiumBody.trim() && !extras.length) throw new Error('Add members-only content after the lock marker.')
+
   const kid = resolveKid(draft, now)
   const key = creatorContentKey(vault, kid)
   if (!key) {
     throw new Error('The unlocked vault has no content key for ' + kid + '. Rotate the vault period or unlock the right vault.')
   }
 
-  const vaultDraft = normalizeVaultDraft(draft && draft.vault)
-  const split = vaultDraftSplit({ body: draft && draft.body, mode: vaultDraft.mode })
-  const premiumBody = split.premiumBody
-  if (!premiumBody.trim()) throw new Error('Add members-only content after the lock marker.')
+  const publicBody = vaultDraft.mode === 'section'
+    ? joinVaultBody(split.publicBody, 'section')
+    : split.publicBody
+
+  if (extras.length) {
+    return prepareTieredVaultPublish({
+      blog,
+      postPermlink,
+      draft,
+      vault,
+      settings,
+      now,
+      mode: vaultDraft.mode,
+      publicBody,
+      mainBody: premiumBody,
+      mainKid: kid,
+      extras
+    })
+  }
 
   const measured = await measureVaultPayload(premiumBody)
   if (measured.transport === 'too-large') {
     throw new Error('Members-only content is ' + measured.plaintextBytes + ' bytes; the limit is ' +
       formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes. Split the post or shorten the locked section.')
   }
-
-  const publicBody = vaultDraft.mode === 'section'
-    ? joinVaultBody(split.publicBody, 'section')
-    : split.publicBody
 
   const header = { blog, permlink: postPermlink, kid, mode: vaultDraft.mode }
   const paywall = buildVaultPaywall({ ...settings, account: blog })
@@ -530,6 +726,54 @@ export async function decryptVaultForEditStatus ({
     : null
   if (!previous) return { ok: false, code: 'no-metadata' }
 
+  if (previous.v === 2) {
+    if (!Array.isArray(previous.sections) || !previous.sections.length) return { ok: false, code: 'no-metadata' }
+    const sections = []
+    try {
+      for (const section of previous.sections) {
+        const tier = asString(section.tier).trim() || 'member'
+        const sectionKey = sectionContentKey(vault, tier, asString(section.kid).trim())
+        if (!sectionKey) return { ok: false, code: 'no-key' }
+        const sectionHeader = {
+          blog,
+          permlink,
+          kid: asString(section.kid).trim(),
+          mode: normalizeMode(previous.mode),
+          tier,
+          section: asString(section.id).trim()
+        }
+        let plaintext
+        if (Array.isArray(section.parts) && section.parts.length) {
+          if (typeof loadParts !== 'function') return { ok: false, code: 'no-parts' }
+          const parts = await loadParts({ blog, metadata: section })
+          if (!Array.isArray(parts) || parts.length !== section.parts.length) {
+            return { ok: false, code: 'no-parts' }
+          }
+          plaintext = await decryptVaultParts(parts, sectionKey, sectionHeader)
+          if (Number.isInteger(section.bytes) && utf8ByteLength(plaintext) !== section.bytes) {
+            return { ok: false, code: 'verify' }
+          }
+          if (typeof section.hash === 'string' && section.hash &&
+            !await payloadHashMatches(section.hash, plaintext)) {
+            return { ok: false, code: 'verify' }
+          }
+        } else {
+          plaintext = await decryptPayload(section, sectionKey, sectionHeader)
+        }
+        sections.push({
+          id: asString(section.id).trim(),
+          tier,
+          title: asString(section.title).trim(),
+          plaintext
+        })
+      }
+    } catch {
+      return { ok: false, code: 'decrypt' }
+    }
+    const main = sections.find(section => section.id === 'main')
+    return { ok: true, plaintext: main ? main.plaintext : '', sections }
+  }
+
   const kid = typeof previous.kid === 'string' ? previous.kid : ''
   const key = creatorContentKey(vault, kid)
   if (!key) return { ok: false, code: 'no-key' }
@@ -569,8 +813,30 @@ export async function decryptVaultForEditStatus ({
   }
 }
 
+async function tieredVaultUnchanged (draft, previous, vaultDraft, split) {
+  if (!previous || previous.v !== 2 || previous.mode !== vaultDraft.mode) return false
+  if (!Array.isArray(previous.sections) || !previous.sections.length) return false
+  const extras = vaultDraft.sections.filter(section => section.body.trim())
+  // A teaser-only edit starts with an empty draft body; keep the previous
+  // ciphertext instead of deleting every section by accident.
+  if (draft && draft.editing && !split.premiumBody.trim() && !extras.length) return true
+  const current = []
+  if (split.premiumBody.trim()) {
+    const main = previous.sections.find(section => section.id === 'main')
+    current.push({ id: 'main', tier: main ? main.tier : 'member', body: split.premiumBody })
+  }
+  current.push(...extras.map(section => ({ id: section.id, tier: section.tier, body: section.body })))
+  if (current.length !== previous.sections.length) return false
+  for (const old of previous.sections) {
+    const item = current.find(section => section.id === old.id)
+    if (!item || item.tier !== (old.tier || 'member')) return false
+    if (!(await payloadHashMatches(old.hash, item.body))) return false
+  }
+  return true
+}
+
 async function premiumUnchanged (draft, previous, vaultDraft, split) {
-  if (!previous || previous.mode !== vaultDraft.mode) return false
+  if (!previous || previous.v !== 1 || previous.mode !== vaultDraft.mode) return false
   const requestedKid = draft && draft.vault && typeof draft.vault.kid === 'string'
     ? draft.vault.kid.trim()
     : ''
@@ -612,21 +878,31 @@ export async function vaultMetadataForEdit ({
     : null
 
   const split = vaultDraftSplit({ body: draft && draft.body, mode: vaultDraft.mode })
-  if (await premiumUnchanged(draft, previous, vaultDraft, split)) {
+  const unchanged = previous && previous.v === 2
+    ? await tieredVaultUnchanged(draft, previous, vaultDraft, split)
+    : await premiumUnchanged(draft, previous, vaultDraft, split)
+  if (unchanged) {
     if (!withDetails) return previous
     // Whole-post edits load the published teaser with no marker, so the draft
     // body itself is the public part. Section edits keep the marker.
     const publicBody = vaultDraft.mode === 'section'
       ? joinVaultBody(split.publicBody, 'section')
       : (split.hasMarker ? split.publicBody : asString(draft && draft.body))
+    const sections = Array.isArray(previous.sections) ? previous.sections : null
     return {
       unchanged: true,
       publicBody,
       vaultMetadata: previous,
       companions: [],
-      plaintextBytes: Number.isInteger(previous.bytes) ? previous.bytes : 0,
-      ciphertextChars: typeof previous.ct === 'string' ? previous.ct.length : 0,
-      transport: Array.isArray(previous.parts) && previous.parts.length ? 'comment' : 'inline',
+      plaintextBytes: sections
+        ? sections.reduce((total, section) => total + (Number.isInteger(section.bytes) ? section.bytes : 0), 0)
+        : (Number.isInteger(previous.bytes) ? previous.bytes : 0),
+      ciphertextChars: sections
+        ? sections.reduce((total, section) => total + (typeof section.ct === 'string' ? section.ct.length : 0), 0)
+        : (typeof previous.ct === 'string' ? previous.ct.length : 0),
+      transport: sections
+        ? 'sections'
+        : (Array.isArray(previous.parts) && previous.parts.length ? 'comment' : 'inline'),
       premiumBody: split.premiumBody
     }
   }

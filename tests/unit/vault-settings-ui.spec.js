@@ -58,7 +58,7 @@ describe('Vault settings controls', () => {
     expect(button(wrapper, 'Save Vault settings').props('disable')).toBe(false)
     const toggle = wrapper.findAllComponents(QToggle).find(item => item.props('label') === 'Enable members-only content')
     expect(toggle.props('disable')).toBe(false)
-    const price = wrapper.findAllComponents(QInput).find(item => item.props('label') === 'Price')
+    const price = wrapper.findAllComponents(QInput).find(item => item.props('label') === 'Monthly price')
     expect(price.props('disable')).toBe(false)
 
     wrapper.vm.priceInput = '0.500'
@@ -70,6 +70,20 @@ describe('Vault settings controls', () => {
     wrapper.vm.commitBenefits()
     const benefitUpdate = (wrapper.emitted('update:modelValue') || []).at(-1)[0]
     expect(benefitUpdate.benefits).toEqual(['Weekly notes', 'Full archive'])
+  })
+
+  it('applies a starter template with example tiers', async () => {
+    const wrapper = mountSettings(true)
+    const cards = wrapper.findAll('.vault-template')
+    expect(cards).toHaveLength(3)
+    await cards[1].trigger('click')
+
+    const update = (wrapper.emitted('update:modelValue') || []).at(-1)[0]
+    expect(update.enabled).toBe(false)
+    expect(update.plans.map(plan => plan.id)).toEqual(['member', 'superfan'])
+    expect(update.plans[1].price).toBe('15.000 HBD')
+    expect(update.plans[1].benefits).toContain('Superfan-only post sections')
+    expect(wrapper.text()).toContain('Template ready with 2 tiers')
   })
 
   it('keeps every action disabled for a read-only viewer', () => {

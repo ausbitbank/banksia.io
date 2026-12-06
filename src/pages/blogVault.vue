@@ -2928,7 +2928,8 @@ export default {
             product: derived.author + '/' + derived.permlink,
             container: plan.container || derived.container,
             archive: plan.archive || derived.archive,
-            tier: 'member'
+            tier: derived.tier || plan.id || 'member',
+            inherits: Array.isArray(derived.inherits) ? derived.inherits : []
           })
         } catch {
           lastError = 'A membership product could not be loaded.'
@@ -3272,8 +3273,13 @@ export default {
     },
     async enrichRows (rows, now) {
       const entries = this.bulletinEntries
-      const issueTier = String((this.plan && this.plan.tier) || 'member').trim() || 'member'
+      const plansById = new Map((this.plans || []).map(plan => [String(plan.id || plan.plan || 'member'), plan]))
       return Promise.all(rows.map(async row => {
+        const plan = plansById.get(String(row.planId || '')) || this.plan
+        const tiers = new Set([
+          String((plan && (plan.tier || plan.plan)) || 'member').trim() || 'member',
+          ...((plan && Array.isArray(plan.inherits)) ? plan.inherits : [])
+        ])
         const keys = Array.isArray(row.devices) && row.devices.length
           ? row.devices
           : [row.readerKey].filter(Boolean)
@@ -3287,7 +3293,7 @@ export default {
           }
           const entry = rkt
             ? entries.find(item => item.rkt === rkt &&
-                (String(item.tier || '').trim() || 'member') === issueTier)
+                tiers.has(String(item.tier || '').trim() || 'member'))
             : null
           const expires = entry ? entry.expires : ''
           const expiryMs = Date.parse(expires)
@@ -3813,62 +3819,82 @@ export default {
         ? this.rows.filter(row => selected.has(row.readerKey) && !excluded.has(normalizeAccount(row.account)))
         : []
       // A bulletin is cumulative: readers look up this period's newest manifest.
-      // Always include every active subscriber key, plus any explicitly selected
-      // rows, so issuing for a new device cannot drop an existing member.
-      const targetsByAccount = new Map()
-      for (const row of this.rows.filter(row => row.active && !excluded.has(normalizeAccount(row.account)))) {
-        const account = normalizeAccount(row.account)
-        if (!targetsByAccount.has(account)) targetsByAccount.set(account, row)
-      }
-      for (const row of chosen) targetsByAccount.set(normalizeAccount(row.account), row)
-      const targets = [...targetsByAccount.values()]
+      // Include every active subscriber row (some accounts hold more than one
+      // level), plus explicitly selected rows, so issuing for a new device
+      // cannot drop an existing member or a higher tier they paid for.
+      const targets = [
+        ...this.rows.filter(row => row.active && !excluded.has(normalizeAccount(row.account))),
+        ...chosen
+      ]
       if (!targets.length) {
         this.actionError = 'No active subscribers or selected readers to grant.'
         return false
       }
-      const readers = []
-      const seenReaders = new Set()
+      const plansById = new Map((this.plans || []).map(plan => [String(plan.id || plan.plan || 'member'), plan]))
+      const defaultPlan = this.plan || (this.plans && this.plans[0]) || null
+      const readersByTier = new Map()
+      const addTierReader = (tier, readerKey, expires) => {
+        const name = String(tier || 'member').trim() || 'member'
+        if (!readersByTier.has(name)) readersByTier.set(name, [])
+        const list = readersByTier.get(name)
+        if (!list.some(item => item.readerKey === readerKey)) list.push({ readerKey, expires })
+      }
       for (const row of targets) {
+        const plan = plansById.get(String(row.planId || defaultPlan && (defaultPlan.id || defaultPlan.plan) || 'member')) || defaultPlan
+        const tier = plan ? (plan.tier || plan.plan || 'member') : 'member'
+        const tiers = [tier, ...((plan && Array.isArray(plan.inherits)) ? plan.inherits : [])]
         const devices = Array.isArray(row.devices) && row.devices.length
           ? row.devices
           : [{ readerKey: row.readerKey }]
         for (const device of devices) {
           const readerKey = typeof device === 'string' ? device : device.readerKey
-          if (!readerKey || seenReaders.has(readerKey)) continue
-          seenReaders.add(readerKey)
-          readers.push({ readerKey, expires: row.expires })
+          if (!readerKey) continue
+          for (const name of new Set(tiers)) addTierReader(name, readerKey, row.expires)
         }
       }
+      const readerCount = [...readersByTier.values()].reduce((total, list) => total + list.length, 0)
 
       this.busy = 'issue'
       try {
         const currentIsV2 = Boolean(this.currentBulletin && this.currentBulletin.v === 2)
-        const useShards = currentIsV2 || readers.length > BULLETIN_MAX_ENTRIES
+        const useShards = currentIsV2 || readerCount > BULLETIN_MAX_ENTRIES
         const ringId = await this.vaultRingId()
         const sameRing = Boolean(this.currentBulletinRingId) && this.currentBulletinRingId === ringId
         const canReuseEntries = sameRing && (
           currentIsV2 ||
           (!useShards && this.currentBulletin && this.currentBulletin.period === this.period)
         )
-        const issueTier = this.plan.tier || 'member'
-        const tierKeySet = issueTier !== 'member' && this.vault.tierKeys
-          ? this.vault.tierKeys[issueTier]
-          : null
         const tierKeyrings = this.vault.tierKeys && Object.keys(this.vault.tierKeys).length
           ? this.vault.tierKeys
           : null
-        const entries = await buildBulletinEntries({
-          blog: this.accountName,
-          period: this.period,
-          ringKey: tierKeySet ? tierKeySet.ringKey : this.vault.ringKey,
-          readers,
-          now: Date.now(),
-          tier: issueTier,
-          compact: true,
-          // Reuse wrapped keys only for the same ring key. A v1 -> v2 migration
-          // re-wraps once so every tuple has the canonical expiry string.
-          existingEntries: canReuseEntries ? this.bulletinEntries : []
-        })
+        const entries = []
+        const seenEntries = new Set()
+        for (const [tier, readers] of readersByTier) {
+          const keySet = tier === 'member'
+            ? this.vault
+            : (this.vault.tierKeys && this.vault.tierKeys[tier])
+          if (!keySet || !keySet.ringKey) {
+            throw new Error('The unlocked vault has no ' + tier + ' key set. Create level keys in Vault settings before issuing this tier.')
+          }
+          const tierEntries = await buildBulletinEntries({
+            blog: this.accountName,
+            period: this.period,
+            ringKey: keySet.ringKey,
+            readers,
+            now: Date.now(),
+            tier,
+            compact: true,
+            // Reuse wrapped keys only for the same ring key. A v1 -> v2 migration
+            // re-wraps once so every tuple has the canonical expiry string.
+            existingEntries: canReuseEntries ? this.bulletinEntries : []
+          })
+          for (const entry of tierEntries) {
+            const key = (String(entry.tier || 'member').trim() || 'member') + ':' + entry.rkt
+            if (seenEntries.has(key)) continue
+            seenEntries.add(key)
+            entries.push(entry)
+          }
+        }
         // A payment scan can be truncated on a busy account. The current
         // bulletin is cumulative and still represents valid grants, so carry
         // forward every unexpired entry the new scan did not see rather than

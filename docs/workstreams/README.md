@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free implementation workstream number is **W207**; **W195** is the
+The next free implementation workstream number is **W208**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -271,3 +271,4 @@ service.
 | [W205-first-paint-reader-pass](W205-first-paint-reader-pass.md) | Consent prompt off the LCP path, a Reader preset, post-row image states and skip-link contrast |
 | [W205-creator-claim-showcase](W205-creator-claim-showcase.md) | Claim wizard, public showcase, blog share action, reading progress/print styles and newsletter/studio cards |
 | [W206-membership-levels](W206-membership-levels.md) | Optional membership levels, paywall chooser, multi-level dashboard aggregation and studio status |
+| [W207-tiered-post-sections](W207-tiered-post-sections.md) | Per-tier encrypted post sections, inherited tiers, creator section editor and tier-aware relay grants |

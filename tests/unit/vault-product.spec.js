@@ -66,6 +66,21 @@ describe('buildVaultProductMetadata', () => {
     expect(deriveVaultPlan(postFrom(metadata)).tier).toBe('patron')
   })
 
+  it('carries inherited lower tiers into the product extension', () => {
+    const metadata = buildVaultProductMetadata({ ...SETTINGS, tier: 'patron' }, {
+      plan: 'patron',
+      inherits: ['member', 'patron', 'missing id']
+    })
+    expect(metadata.banksia_vault_product).toMatchObject({
+      plan: 'patron',
+      tier: 'patron',
+      inherits: ['member']
+    })
+    const parsed = parseVaultProduct(postFrom(metadata))
+    expect(parsed.inherits).toEqual(['member'])
+    expect(deriveVaultPlan(postFrom(metadata)).inherits).toEqual(['member'])
+  })
+
   it('returns null without a valid price', () => {
     expect(buildVaultProductMetadata({ ...SETTINGS, price: 'free' })).toBeNull()
   })
@@ -260,6 +275,7 @@ describe('deriveVaultPlan', () => {
       executions: 24,
       plan: 'member',
       tier: 'member',
+      inherits: [],
       container: 'banksia-vault',
       archive: 'all',
       description: '',

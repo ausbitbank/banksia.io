@@ -109,9 +109,9 @@ are the entire protocol. There is no Banksia server in the read path.
 
 **Non-goals for v1:** encrypted media, trials, claim codes, annual passes,
 metered paywalls, relay-hosted decryption, and any server-side key custody.
-Gifts are issued only to a recipient's registered reader-device keys, and the
-multi-tier creator UI remains a follow-up; the wire format carries an explicit
-`tier` so a relay grant survives the v2 shard compaction.
+Gifts are issued only to a recipient's registered reader-device keys. Tiered
+post sections use the additive v2 post envelope in §7.2; the relay grant format
+already carries an explicit `tier` so a tier survives v2 shard compaction.
 
 ---
 
@@ -401,6 +401,56 @@ rendering**; other frontends can ignore it.
 
 `mode: "post"`: the public body is the teaser and the decrypted payload replaces
 or follows it.
+
+#### V2 tiered sections
+
+A tiered post uses `v: 2` and replaces the top-level `kid`/`iv`/`ct`/`parts`
+payload with an ordered `sections` array. Each section is independently
+encrypted for one tier:
+
+```json
+{
+  "banksia_vault": {
+    "v": 2,
+    "mode": "section",
+    "alg": "A256GCM",
+    "sections": [
+      {
+        "id": "main",
+        "tier": "member",
+        "kid": "2026-12",
+        "iv": "base64url-12-bytes",
+        "ct": "base64url-ciphertext",
+        "hash": "sha256:…",
+        "bytes": 1234
+      },
+      {
+        "id": "patrons",
+        "tier": "patron",
+        "kid": "2026-12",
+        "parts": ["field-notes-patrons-vault-1"],
+        "hash": "sha256:…",
+        "bytes": 4567
+      }
+    ],
+    "paywall": { "title": "Members-only", "body": "Join", "benefits": ["…"] }
+  }
+}
+```
+
+- `sections` is non-empty (Banksia caps it at 12). Section ids match
+  `^[a-z0-9][a-z0-9_-]{0,31}$` and are unique.
+- Every section carries its own `tier`, `kid`, `hash` and `bytes`. It uses
+  either inline `iv`/`ct` (with optional `comp`/`cbytes`) or `parts`.
+- Section content AAD is
+  `banksia.vault.content.v2|blog|permlink|kid|mode|tier|section`. A ciphertext
+  moved to another section or tier fails the AES-GCM tag check.
+- A reader needs a grant entry for that section's tier. Issuers SHOULD grant
+  every inherited lower tier when a product declares `inherits`, so a patron
+  purchase opens both `member` and `patron` sections.
+- Missing/expired entries leave only that section locked; an accessible section
+  still renders. A v1 reader MUST reject `v: 2` as unsupported rather than
+  guessing.
 
 Explicit marker: `<!--banksia:vault-->` (ASCII, no attributes).
 
@@ -892,8 +942,9 @@ the existing shop and `/pay` flow can discover it. The product post is the
   "tags": ["membership", "vault"],
   "banksia_vault_product": {
     "v": 1,
-    "plan": "member",
-    "tier": "member",
+    "plan": "patron",
+    "tier": "patron",
+    "inherits": ["member"],
     "container": "banksia-vault",
     "archive": "all",
     "title": "Notes from the garden",
@@ -913,7 +964,12 @@ the existing shop and `/pay` flow can discover it. The product post is the
   `membership` or `vault`; readers then default `plan=member`, `tier=plan`,
   `container=banksia-vault`, `archive=all`, `executions=12`.
 - `tier` is the entitlement tier bound into every grant header. It defaults to
-  the plan id and must match the premium post's `banksia_vault.tier`.
+  the plan id. A v1 premium post's `banksia_vault.tier` must match; a v2 post
+  has one tier per section.
+- `inherits` is an optional array of lower tier ids this purchase unlocks. An
+  issuer SHOULD grant the purchased tier plus every inherited tier, so a higher
+  level can read lower-tier sections. The relay treats each product's list as
+  authoritative and fails closed if a required tier key set is missing.
 - The post title and body are human copy. Banksia writes the
   `productTitle`/`productDescription`/`benefits` into the body as Markdown and
   the extension; other frontends SHOULD render the post title/body and MAY use
