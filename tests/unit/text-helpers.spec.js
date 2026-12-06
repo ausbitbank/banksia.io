@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stripHtml, safeJsonParse } from '../../src/utils/safeHtml'
+import { stripHtml, stripTags, safeJsonParse } from '../../src/utils/safeHtml'
 
 describe('stripHtml', () => {
   it('removes tags, keeps their text and decodes HTML entities', () => {
@@ -29,6 +29,15 @@ describe('stripHtml', () => {
     expect(stripHtml('<p>visible</p><script>alert(1)</script>')).toBe('visible')
     expect(stripHtml('<style>.x { color: red }</style><p>visible</p>')).toBe('visible')
     expect(stripHtml('<p>a</p><noscript>fallback</noscript><p>b</p>')).toBe('a b')
+  })
+
+  it('stripTags drops markup without a DOM parser', () => {
+    expect(stripTags('<p>one</p><p>two</p>')).toBe('one two')
+    expect(stripTags('<script>alert(1)</script>visible')).toBe('visible')
+    expect(stripTags('A &amp; B')).toBe('A & B')
+    expect(stripTags('  a   b  ')).toBe('a b')
+    expect(stripTags('')).toBe('')
+    expect(stripTags(null)).toBe('')
   })
 
   it('returns an empty string for null and non-string input', () => {

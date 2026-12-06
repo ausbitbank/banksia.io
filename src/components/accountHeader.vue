@@ -13,9 +13,11 @@
             <div v-if="postingJsonMeta.profile.location" title="Location"><q-icon name="location_on" /> {{ stripHtml(postingJsonMeta.profile.location) }}</div>
             <div v-if="postingJsonMeta.profile.website" title="Website"><a v-if="safeWebsite" :href="safeWebsite"><q-icon name="link" /> {{ stripHtml(postingJsonMeta.profile.website.replace('http://', '').replace('https://', '')) }}</a><span v-else><q-icon name="link" /> {{ stripHtml(postingJsonMeta.profile.website.replace('http://', '').replace('https://', '')) }}</span></div>
         </span>
-        <div v-if="showFollowCount && followCount" class="text-caption">
-          <span v-if="followCount.following_count > 0"><q-icon name="people" /><router-link :to="linkFollowing"> {{ tidyNumber(followCount.following_count) }} <span class="text-faint">following</span></router-link>&nbsp;</span>
-          <span v-if="followCount.follower_count > 0"><q-icon name="people_alt" /><router-link :to="linkFollowers"> {{ tidyNumber(followCount.follower_count) }} <span class="text-faint">followers</span></router-link></span>
+        <div v-if="showFollowCount" class="text-caption account-header__follows">
+          <template v-if="followCount">
+            <span v-if="followCount.following_count > 0"><q-icon name="people" /><router-link :to="linkFollowing"> {{ tidyNumber(followCount.following_count) }} <span class="text-faint">following</span></router-link>&nbsp;</span>
+            <span v-if="followCount.follower_count > 0"><q-icon name="people_alt" /><router-link :to="linkFollowers"> {{ tidyNumber(followCount.follower_count) }} <span class="text-faint">followers</span></router-link></span>
+          </template>
         </div>
         <div v-if="showRelationship && relationship && account !== undefined">
           <q-btn v-if="relationship.follows" no-caps push dense label="Following" color="primary" icon="star" @click="unfollowUser(account.name)" />
@@ -114,6 +116,9 @@
   align-items: center;
   gap: 4px;
 }
+.account-header__follows {
+  min-height: 3rem;
+}
 .account-header__balances {
   max-width: 210px;
   border-color: color-mix(in srgb, var(--c-text) 14%, transparent) !important;
@@ -146,7 +151,9 @@
    arrows are hidden because nothing is actually hidden. */
 @media (max-width: 959px) {
   .account-tabs {
-    min-height: 0;
+    /* Two rows are the stable narrow layout. Reserving them stops the
+       wallet body shifting down when the tab strip wraps. */
+    min-height: 76px;
   }
   .account-tabs :deep(.q-tabs) {
     flex-wrap: wrap;
@@ -238,6 +245,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem 0.6rem;
+  min-height: 44px;
   margin-top: 0.6rem;
 }
 .account-header--compact {

@@ -11,6 +11,10 @@ const IGNORED_TEXT_TAGS = 'script, style, noscript, template'
 export function stripHtml (value) {
   if (value === null || value === undefined || typeof value !== 'string') return ''
 
+  // Plain profile fields and titles never need a DOM parse. Skipping it keeps
+  // a feed of cards off the main-thread long-task budget.
+  if (!/[<&]/.test(value)) return value.replace(/\s+/g, ' ').trim()
+
   const spaced = value.replace(BLOCK_TAG_PATTERN, ' ')
 
   let text
@@ -29,6 +33,26 @@ export function stripHtml (value) {
   }
 
   return text.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Plain-text strip that never builds a DOM. Used for the post placeholder and
+ * word count so the first paint does not parse the whole body.
+ */
+export function stripTags (value) {
+  if (typeof value !== 'string') return ''
+  return value
+    .replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(BLOCK_TAG_PATTERN, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(?:amp|#38);/gi, '&')
+    .replace(/&(?:lt|#60);/gi, '<')
+    .replace(/&(?:gt|#62);/gi, '>')
+    .replace(/&(?:quot|#34);/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&[#a-z0-9]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /**

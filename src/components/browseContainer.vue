@@ -95,7 +95,7 @@
       </div>
       <div v-else class="browse-grid" :class="'browse-grid--' + styleType">
         <post-preview
-          v-for="(post, index) in filteredPosts"
+          v-for="(post, index) in visiblePosts"
           :key="postKey(post)"
           :post="post"
           :style-type="styleType"
@@ -268,6 +268,7 @@ import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { trimPostsForSnapshot } from 'src/services/postSnapshot'
 import { loadFeedState, saveFeedState } from 'src/services/feedState'
 import { isValidTag } from 'src/utils/hiveTag'
+import { nextShownCount } from 'src/utils/feedReveal'
 import { normalizeIgnoredTag } from 'src/services/tagFilters'
 import moderation from 'src/mixins/moderation'
 import DataNotice from 'components/ui/DataNotice.vue'
@@ -329,7 +330,9 @@ export default {
       sort: this.sortMethod || 'created',
       account: this.showAccount || null,
       tag: this.showTag || null,
-      filter: defaultFeedFilters()
+      filter: defaultFeedFilters(),
+      shownCount: 4,
+      revealFrame: 0
     }
   },
   computed: {
@@ -369,6 +372,9 @@ export default {
         viewer: this.loggedInUser || '',
         ignoredTags: this.moderationIgnoredTags
       })
+    },
+    visiblePosts () {
+      return this.filteredPosts.slice(0, this.shownCount)
     }
   },
   watch: {
@@ -398,6 +404,15 @@ export default {
     },
     styleType (value) {
       this.syncStyleQuery(value)
+    },
+    posts (next, previous) {
+      this.shownCount = nextShownCount({
+        previous,
+        next,
+        restored: this.restoredFeed,
+        shown: this.shownCount
+      })
+      this.scheduleReveal()
     }
   },
   created () {
@@ -409,11 +424,25 @@ export default {
     // Cached feeds are already painted at the previous scroll height. Refresh
     // stays explicit so a returning reader does not lose the loaded tail.
     if (!this.restoredFeed) this.getPosts(false)
+    this.scheduleReveal()
   },
   beforeUnmount () {
+    if (this.revealFrame) cancelAnimationFrame(this.revealFrame)
     this.rememberFeed()
   },
   methods: {
+    scheduleReveal () {
+      if (this.revealFrame) cancelAnimationFrame(this.revealFrame)
+      const step = () => {
+        this.revealFrame = 0
+        if (this.shownCount >= this.filteredPosts.length) return
+        // A few cards per frame. Rendering the whole page at once was a
+        // single long task (DOM parses inside each card).
+        this.shownCount = Math.min(this.filteredPosts.length, this.shownCount + 3)
+        this.revealFrame = requestAnimationFrame(step)
+      }
+      this.revealFrame = requestAnimationFrame(step)
+    },
     snapshotKey () {
       return 'browse:' + this.method + ':' + this.sort + ':' +
         (this.account || '') + ':' + (this.tag || '') + ':' + this.limit

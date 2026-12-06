@@ -28,7 +28,9 @@ import { analyticsConsentDecided, setAnalyticsConsent } from 'src/services/usage
 export default {
   name: 'AnalyticsConsent',
   data () {
-    return { visible: false }
+    // Decide before the first render. Waiting for mounted() made this banner
+    // the largest element a frame later, which is what Lighthouse recorded.
+    return { visible: !analyticsConsentDecided() }
   },
   computed: {
     privacyUrl () {
@@ -37,9 +39,6 @@ export default {
         host === 'hive.ausbit.dev' || host === 'localhost' || host === '127.0.0.1'
       return apex ? '/privacy' : 'https://banksia.io/privacy'
     }
-  },
-  mounted () {
-    this.visible = !analyticsConsentDecided()
   },
   methods: {
     allow () {
