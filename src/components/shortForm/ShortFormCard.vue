@@ -6,13 +6,37 @@
         <span class="sfc-author__meta">
           <span class="sfc-author__name">@{{ post.author }}</span>
           <span class="sfc-author__sub">
-            <span v-if="format" class="sfc-format" :style="{ color: accentColor }">{{ format.label }}</span>
+            <span v-if="resolvedFormat" class="sfc-format" :style="{ color: accentColor }">{{ resolvedFormat.label }}</span>
             <span aria-hidden="true">·</span>
             <time :datetime="post.created" :title="fullTime">{{ age }}</time>
+            <span v-if="appBadge" class="sfc-app" :title="'Posted with ' + appBadge">{{ appBadge }}</span>
+            <span v-if="reason" class="sfc-reason">· {{ reason }}</span>
           </span>
         </span>
       </router-link>
-      <q-btn flat dense round size="sm" icon="more_horiz" aria-label="Open on front end" :href="externalUrl" target="_blank" rel="noopener noreferrer" />
+
+      <q-btn flat dense round size="sm" icon="more_horiz" aria-label="Post actions">
+        <q-menu auto-close>
+          <q-list dense class="sfc-menu">
+            <q-item tag="a" clickable :href="externalUrl" target="_blank" rel="noopener noreferrer">
+              <q-item-section avatar><q-icon name="open_in_new" size="18px" /></q-item-section>
+              <q-item-section>Open on {{ resolvedFormat ? resolvedFormat.app : 'front end' }}</q-item-section>
+            </q-item>
+            <q-item clickable @click="$emit('mute-author', post.author)">
+              <q-item-section avatar><q-icon name="person_off" size="18px" /></q-item-section>
+              <q-item-section>Mute @{{ post.author }}</q-item-section>
+            </q-item>
+            <q-item v-if="appId" clickable @click="$emit('mute-app', appId)">
+              <q-item-section avatar><q-icon name="apps" size="18px" /></q-item-section>
+              <q-item-section>Mute {{ appLabel }}</q-item-section>
+            </q-item>
+            <q-item clickable @click="$emit('hide', post)">
+              <q-item-section avatar><q-icon name="visibility_off" size="18px" /></q-item-section>
+              <q-item-section>Hide this post</q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </q-btn>
     </header>
 
     <moderation-notice
@@ -56,6 +80,10 @@
         <q-icon name="paid" size="15px" aria-hidden="true" />
         <span>{{ payout }}</span>
       </span>
+      <span v-if="duplicateLabel" class="sfc-dupe" :title="duplicateTitle">
+        <q-icon name="content_copy" size="14px" aria-hidden="true" />
+        {{ duplicateLabel }}
+      </span>
       <span class="sfc-spacer" />
       <bookmark-button :post="post" />
       <q-btn flat dense no-caps size="sm" icon="open_in_new" label="Open" data-post-nav @click="$emit('open', post)" />
@@ -66,7 +94,8 @@
 <script>
 import moment from 'src/utils/time'
 import { postPayoutLabel } from 'src/services/posts'
-import { shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm'
+import { getShortFormat, shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm'
+import { appInfo } from 'src/services/shortFormRank'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
 import Vote from 'components/vote.vue'
 import Reblog from 'components/reblog.vue'
@@ -89,9 +118,10 @@ export default {
   props: {
     post: { type: Object, required: true },
     format: { type: Object, default: null },
-    username: { type: String, default: null }
+    username: { type: String, default: null },
+    reason: { type: String, default: '' }
   },
-  emits: ['open', 'voted', 'reblog'],
+  emits: ['open', 'voted', 'reblog', 'mute-author', 'mute-app', 'hide'],
   computed: {
     moderation () {
       return this.moderationDecision({
@@ -104,8 +134,11 @@ export default {
     moderationCollapsed () {
       return this.moderation.display === 'collapse' || this.moderation.display === 'hide'
     },
+    resolvedFormat () {
+      return this.format || getShortFormat(this.post && this.post._format)
+    },
     accentColor () {
-      return (this.format && this.format.color) || DEFAULT_ACCENT
+      return (this.resolvedFormat && this.resolvedFormat.color) || DEFAULT_ACCENT
     },
     initial () {
       return String(this.post.author || '?').charAt(0).toUpperCase()
@@ -129,6 +162,35 @@ export default {
     fullTime () {
       return this.post.created ? moment.utc(this.post.created).format('D MMM YYYY, HH:mm') : ''
     },
+    app () {
+      return appInfo(this.post)
+    },
+    appId () {
+      return this.app.id
+    },
+    appLabel () {
+      return this.app.label || this.app.id
+    },
+    /** Only foreign apps get a badge; the format's own client is implicit. */
+    appBadge () {
+      return this.app.id && !this.app.native ? this.app.label : ''
+    },
+    duplicateLabel () {
+      const count = Number(this.post._dupeCount) || 1
+      const extra = count - 1
+      const formats = (Array.isArray(this.post._dupeFormats) ? this.post._dupeFormats : [])
+        .filter(id => id && id !== (this.resolvedFormat && this.resolvedFormat.id))
+        .map(id => (getShortFormat(id) || {}).label)
+        .filter(Boolean)
+      const parts = []
+      if (extra > 0) parts.push(extra + (extra === 1 ? ' duplicate' : ' duplicates'))
+      if (formats.length) parts.push('also in ' + formats.join(', '))
+      return parts.join(' · ')
+    },
+    duplicateTitle () {
+      const authors = Array.isArray(this.post._dupeAuthors) ? this.post._dupeAuthors : []
+      return authors.length > 1 ? 'Same text from @' + authors.join(', @') : 'Repeated post text'
+    },
     /** Reflect a reblog already on chain rather than relying on local state. */
     alreadyReblogged () {
       if (!this.username) return false
@@ -139,7 +201,7 @@ export default {
       return Array.isArray(this.post.reblogged_by) ? this.post.reblogged_by : []
     },
     externalUrl () {
-      return shortFormUrl(this.post, this.format && this.format.id)
+      return shortFormUrl(this.post, this.resolvedFormat && this.resolvedFormat.id)
     }
   }
 }
@@ -204,12 +266,26 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  flex-wrap: wrap;
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
 }
 
 .sfc-format {
   font-weight: 700;
+}
+
+.sfc-app {
+  padding: 0 0.35rem;
+  border: 1px solid var(--c-overlay-strong);
+  border-radius: var(--radius-pill);
+  color: var(--c-text-muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.sfc-reason {
+  color: var(--c-info);
 }
 
 .sfc-body {
@@ -287,7 +363,23 @@ export default {
   color: var(--c-text-subtle);
 }
 
+.sfc-dupe {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--c-overlay-weak);
+  color: var(--c-text-subtle);
+  font-size: 0.72rem;
+  cursor: help;
+}
+
 .sfc-spacer {
   flex: 1;
+}
+
+.sfc-menu {
+  min-width: 220px;
 }
 </style>
