@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free implementation workstream number is **W204**; **W195** is the
+The next free implementation workstream number is **W206**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -268,3 +268,4 @@ service.
 | [W202-shop-completion](W202-shop-completion.md) | Recurring-transfer correctness, catalogue discovery, seller tools, receipts and purchase-bound reviews |
 | [W203-magi-account-activity](W203-magi-account-activity.md) | Merge Magi contract calls with transfers in the wallet and operations feed |
 | [W204-cross-chain-swap-quotes](W204-cross-chain-swap-quotes.md) | Public `/swap` quotes with partner links, estimate fallback and a nightly contract check |
+| [W205-first-paint-reader-pass](W205-first-paint-reader-pass.md) | Consent prompt off the LCP path, a Reader preset, post-row image states and skip-link contrast |

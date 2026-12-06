@@ -25,6 +25,12 @@
 <script>
 import { analyticsConsentDecided, setAnalyticsConsent } from 'src/services/usageAnalytics'
 
+// A first-visit prompt used to mount immediately, which made this panel the
+// largest element painted on the home page and therefore the LCP candidate. It
+// also put a consent question ahead of the content a new visitor came for.
+// Reveal it on the first sign of intent (pointer, key or wheel) instead, so the
+// page's own content owns the first paint. Analytics still never runs before a
+// decision, so waiting cannot send anything early.
 export default {
   name: 'AnalyticsConsent',
   data () {
@@ -39,9 +45,35 @@ export default {
     }
   },
   mounted () {
-    this.visible = !analyticsConsentDecided()
+    if (analyticsConsentDecided()) return
+    this.waitForIntent()
+  },
+  beforeUnmount () {
+    this.stopWaiting()
   },
   methods: {
+    waitForIntent () {
+      if (typeof window === 'undefined') return
+      const reveal = () => {
+        this.stopWaiting()
+        this.visible = true
+      }
+      this.reveal = reveal
+      const passiveOnce = { once: true, passive: true }
+      window.addEventListener('pointerdown', reveal, passiveOnce)
+      window.addEventListener('keydown', reveal, { once: true })
+      // Wheel covers scroll intent without treating a programmatic/reflow
+      // scroll at load as a user signal.
+      window.addEventListener('wheel', reveal, passiveOnce)
+    },
+    stopWaiting () {
+      if (typeof window !== 'undefined' && this.reveal) {
+        window.removeEventListener('pointerdown', this.reveal)
+        window.removeEventListener('keydown', this.reveal)
+        window.removeEventListener('wheel', this.reveal)
+      }
+      this.reveal = null
+    },
     allow () {
       setAnalyticsConsent('granted')
       this.visible = false

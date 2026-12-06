@@ -8,8 +8,8 @@
       <p class="dw-setup__body">
         Add your wallet, notifications and posting tools to the front page, then
         drag the cards into the order you want. Or open Customise → Layouts to
-        start from an Everyday, Creator, Witness, Trader, Community, Governance
-        or Developer template.
+        start from a Reader, Everyday, Creator, Witness, Trader, Community,
+        Governance or Developer template.
       </p>
     </div>
     <div class="dw-setup__actions">
