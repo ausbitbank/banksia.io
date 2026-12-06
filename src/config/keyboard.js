@@ -16,6 +16,7 @@ export const GO_TARGETS = Object.freeze({
   s: { label: 'Network health', path: '/health' },
   c: { label: 'Write a post', path: '/compose' },
   l: { label: 'Lightning', path: '/lightning' },
+  x: { label: 'Cross-chain swap', path: '/swap' },
   a: { label: 'Accounts', path: '/accounts' },
   r: { label: 'Account recovery', path: '/recovery' },
   j: { label: 'Join Hive', path: '/join' }

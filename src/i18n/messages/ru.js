@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'смотрите оформления из Hive',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'sats в Hive и обратно',
+  'nav.links.swap.title': 'Обмен',
+  'nav.links.swap.caption': 'кросс-чейн обмен',
   'nav.links.hbd.title': 'Мониторинг HBD',
   'nav.links.hbd.caption': 'стабильность и проценты',
   'nav.links.market.title': 'Внутренний рынок',

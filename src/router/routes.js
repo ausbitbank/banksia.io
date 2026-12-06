@@ -93,6 +93,7 @@ const routes = [
       { path: 'settings/recovery', redirect: { name: 'recovery' } },
       { path: 'market', name: 'market', component: () => import('pages/market.vue') },
       { path: 'markets', name: 'markets', component: () => import('pages/markets.vue') },
+      { path: 'swap', name: 'swap', component: () => import('pages/swap.vue') },
       { path: 'hbd', name: 'hbd', component: () => import('pages/hbd.vue') },
       { path: 'health', name: 'health', component: () => import('pages/health.vue') },
       // /browse and /created render the same "new posts" page. Keep the old

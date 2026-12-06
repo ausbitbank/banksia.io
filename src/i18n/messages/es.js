@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'explora estilos publicados desde Hive',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'sats a Hive y de vuelta',
+  'nav.links.swap.title': 'Intercambiar',
+  'nav.links.swap.caption': 'swaps entre cadenas',
   'nav.links.hbd.title': 'Monitor de HBD',
   'nav.links.hbd.caption': 'estabilidad e interés',
   'nav.links.market.title': 'Mercado interno',

@@ -124,6 +124,8 @@ export default {
   'nav.links.themes.caption': 'Hive에서 공개된 스타일 둘러보기',
   'nav.links.lightning.title': '라이트닝',
   'nav.links.lightning.caption': 'sats와 Hive 상호 전환',
+  'nav.links.swap.title': '스왑',
+  'nav.links.swap.caption': '크로스체인 스왑',
   'nav.links.hbd.title': 'HBD 모니터',
   'nav.links.hbd.caption': '안정성 및 이자',
   'nav.links.market.title': '내부 마켓',

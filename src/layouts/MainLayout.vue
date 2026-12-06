@@ -837,6 +837,13 @@ export default {
           to: '/lightning'
         },
         {
+          key: 'swap',
+          titleKey: 'nav.links.swap.title',
+          captionKey: 'nav.links.swap.caption',
+          icon: 'currency_exchange',
+          to: '/swap'
+        },
+        {
           key: 'hbd',
           titleKey: 'nav.links.hbd.title',
           captionKey: 'nav.links.hbd.caption',

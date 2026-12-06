@@ -15,6 +15,7 @@ const ROUTES = [
   '/hbd',
   '/market',
   '/markets',
+  '/swap',
   '/compose',
   '/communities',
   '/search',

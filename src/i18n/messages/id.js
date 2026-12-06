@@ -118,6 +118,8 @@ export default {
   'nav.links.themes.caption': 'jelajahi tampilan dari Hive',
   'nav.links.lightning.title': 'Lightning',
   'nav.links.lightning.caption': 'sats ke Hive dan sebaliknya',
+  'nav.links.swap.title': 'Tukar',
+  'nav.links.swap.caption': 'swap lintas rantai',
   'nav.links.hbd.title': 'Pemantau HBD',
   'nav.links.hbd.caption': 'stabilitas dan bunga',
   'nav.links.market.title': 'Pasar internal',
