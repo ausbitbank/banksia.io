@@ -270,6 +270,107 @@
           <p v-else-if="rewardsError" class="dv-note">{{ rewardsError }}</p>
         </section>
 
+        <section v-if="showCuration" class="dv-panel dv-curation" aria-labelledby="dv-curation-title">
+          <div class="dv-panel__head">
+            <div>
+              <div class="dv-eyebrow">Curation rewards</div>
+              <h2 id="dv-curation-title" class="dv-subtitle">What your upvotes earned</h2>
+            </div>
+            <div class="dv-panel__actions">
+              <span class="dv-note">Last {{ curationWindowDays }} days</span>
+              <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" :loading="curationLoading" @click="loadCurationRewards({ force: true })" />
+            </div>
+          </div>
+
+          <div v-if="curationLoading && !curationTracker.hasData" class="dv-skeletons" role="status" aria-label="Loading curation rewards">
+            <q-skeleton type="rect" height="86px" />
+          </div>
+          <p v-else-if="curationError" class="dv-note">{{ curationError }}</p>
+          <template v-else>
+            <div class="dv-metrics">
+              <div class="dv-metric">
+                <span>Finalized</span>
+                <strong>{{ curationHpLabel(curationTracker.finalized.rewardHp) }}</strong>
+                <small>{{ moneyLabel(curationTracker.finalized.rewardUsd) }} · {{ curationTracker.finalized.posts }} post{{ curationTracker.finalized.posts === 1 ? '' : 's' }}</small>
+              </div>
+              <div class="dv-metric">
+                <span>Pending estimate</span>
+                <strong>≈ {{ curationHpLabel(curationTracker.pending.estimateHp) }}</strong>
+                <small>{{ curationTracker.pending.count }} maturing vote{{ curationTracker.pending.count === 1 ? '' : 's' }} · ≈ {{ moneyLabel(curationTracker.pending.estimateUsd) }}</small>
+              </div>
+              <div class="dv-metric">
+                <span>Total earned</span>
+                <strong>{{ curationHpLabel(curationTracker.totalHp) }}</strong>
+                <small>{{ moneyLabel(curationTracker.totalUsd) }}</small>
+              </div>
+              <div class="dv-metric">
+                <span>Curation APR</span>
+                <strong>{{ curationTracker.apr === null ? '—' : '~' + curationTracker.apr.toFixed(1) + '%' }}</strong>
+                <small>Annualised estimate on effective HP</small>
+              </div>
+            </div>
+
+            <p class="dv-note">
+              Finalized rewards are on-chain curation payouts. Pending values are estimates from each post's current payout and your share of its votes; they change until payout.
+            </p>
+
+            <div
+              v-if="curationTracker.timeline.buckets.length"
+              class="dv-chart"
+              role="img"
+              :aria-label="'Finalized curation rewards per UTC day over ' + curationTracker.timeline.buckets.length + ' days'"
+            >
+              <div
+                v-for="(bucket, index) in curationTracker.timeline.buckets"
+                :key="'curation-' + bucket.date"
+                class="dv-chart__bar"
+                :title="bucket.date + ': ' + curationHpLabel(bucket.hp) + ', ' + moneyLabel(bucket.usd)"
+              >
+                <div class="dv-chart__track">
+                  <div class="dv-chart__fill" :style="{ height: barHeight(bucket.hp, curationTracker.timeline.maxHp) }" />
+                </div>
+                <span v-if="showDayLabel(index, curationTracker.timeline.buckets.length)" class="dv-chart__label">{{ shortDay(bucket.date) }}</span>
+              </div>
+            </div>
+
+            <div class="dv-two-col">
+              <div>
+                <h3 class="dv-mini-title">Top rewarded posts</h3>
+                <ul v-if="curationTracker.topPosts.length" class="dv-rank">
+                  <li v-for="post in curationTracker.topPosts.slice(0, 6)" :key="post.target">
+                    <div class="dv-rank__head">
+                      <router-link :to="'/@' + post.author + '/' + post.permlink" class="dv-rank__key dv-link">{{ post.title }}</router-link>
+                      <span class="dv-rank__meta">
+                        {{ curationHpLabel(post.rewardHp) }}
+                        <q-badge v-if="post.pending" color="orange-9" text-color="black">estimate</q-badge>
+                      </span>
+                    </div>
+                    <div class="dv-rank__bar"><div :style="{ width: barWidth(curationPostValue(post), curationTopMax) }" /></div>
+                  </li>
+                </ul>
+                <p v-else class="dv-note">No rewarded posts in this window.</p>
+              </div>
+              <div>
+                <h3 class="dv-mini-title">Finalized payouts</h3>
+                <ul v-if="curationTracker.rewards.length" class="dv-rank dv-curation__list">
+                  <li v-for="reward in curationTracker.rewards.slice(0, 6)" :key="reward.trxId + '-' + reward.index">
+                    <div class="dv-rank__head">
+                      <router-link :to="'/@' + reward.author + '/' + reward.permlink" class="dv-rank__key dv-link">@{{ reward.author }}/{{ reward.permlink }}</router-link>
+                      <span class="dv-rank__meta">{{ curationHpLabel(reward.rewardHp) }} · {{ timeLabel(reward.timestamp) }}</span>
+                    </div>
+                  </li>
+                </ul>
+                <p v-else class="dv-note">No finalized curation rewards in this window.</p>
+              </div>
+            </div>
+
+            <p v-if="curationMeta.truncated || curationMeta.failed" class="dv-note">
+              {{ curationMeta.truncated ? 'Curation history is a sample for this window.' : 'Some curation history could not be read.' }}
+              <template v-if="curationMeta.failed"> {{ curationMeta.failed }}</template>
+            </p>
+          </template>
+        </section>
+
         <section class="dv-panel" aria-labelledby="dv-timeline-title">
           <div class="dv-panel__head">
             <div>
@@ -792,6 +893,8 @@
 .dv-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
 .dv-metric { display: flex; flex-direction: column; gap: 0.1rem; padding: var(--space-2); border: 1px solid var(--c-border); border-radius: var(--radius-card); background: color-mix(in srgb, var(--c-text) 3%, transparent); color: var(--c-text-muted); font-size: var(--fs-2xs); }
 .dv-metric strong { color: var(--c-text); font-size: var(--fs-base); }
+.dv-curation .dv-metric small { color: var(--c-text-muted); font-size: var(--fs-2xs); }
+.dv-curation__list .dv-rank__head { align-items: center; }
 .dv-rewards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--c-border); }
 .dv-rewards .dv-note { grid-column: 1 / -1; margin-top: 0; }
 .dv-chart { display: flex; align-items: flex-end; gap: 2px; min-height: 124px; margin-top: var(--space-2); overflow-x: auto; }
@@ -899,7 +1002,8 @@ import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import Sparkline from 'components/Sparkline.vue'
 import postPreview from 'components/postPreview.vue'
 import { medianPrice } from 'src/services/network'
-import { fetchAccountRewardHistory } from 'src/services/chainData'
+import { fetchAccountCurationRewards, fetchAccountRewardHistory } from 'src/services/chainData'
+import { buildCurationTracker } from 'src/services/curationRewards'
 import {
   annotateVoteImpact,
   buildTimeline,
@@ -950,6 +1054,7 @@ import { useModerationStore } from 'src/stores/moderation'
 
 const PAGE_ROWS = 40
 const DAY_MS = 24 * 60 * 60 * 1000
+const CURATION_FETCH_DAYS = 90
 const RANGE_VALUES = ['7', '30', '90', 'all']
 const RELATIONSHIP_VALUES = ['all', 'follows', 'muted', 'blacklist', 'followed list', 'followed blacklist', 'unknown']
 const WEIGHT_VALUES = ['0', '1', '5', '10', '25', '50']
@@ -1032,6 +1137,11 @@ export default {
       rewardsLoading: false,
       rewardsError: '',
       rewardsComparison: null,
+      curationRewards: [],
+      curationMeta: { truncated: false, failed: '', pages: 0 },
+      curationLoading: false,
+      curationError: '',
+      curationRequest: 0,
       queryReady: false,
       queryTimer: null,
       firstVisit: false,
@@ -1131,6 +1241,31 @@ export default {
     },
     filteredImpactSummary () {
       return summarizeImpact(this.filtered)
+    },
+    showCuration () {
+      return this.isUp && this.direction === 'given'
+    },
+    curationWindowDays () {
+      if (!this.rangeDays) return CURATION_FETCH_DAYS
+      return Math.min(CURATION_FETCH_DAYS, this.rangeDays)
+    },
+    curationTracker () {
+      return buildCurationTracker({
+        rewards: this.curationRewards,
+        votes: this.allVotes,
+        targetPosts: this.targetPosts,
+        globalProps: this.globalProps,
+        hiveUsd: medianPrice(this.medianHistory).hiveUsd || 0,
+        account: this.account,
+        now: Date.now(),
+        windowDays: this.curationWindowDays
+      })
+    },
+    curationTopMax () {
+      return this.curationTracker.topPosts.reduce((max, post) => {
+        const value = Number(post.rewardUsd) > 0 ? Number(post.rewardUsd) : Number(post.rewardHp) || 0
+        return Math.max(max, value)
+      }, 0)
     },
     filteredSummary () {
       return summarizeVotes(this.filtered)
@@ -1360,6 +1495,7 @@ export default {
       this.visibleCount = PAGE_ROWS
       this.loadValuation()
       this.scheduleHydration()
+      if (this.showCuration) this.loadCurationRewards()
     },
     viewMode () {
       this.scheduleHydration({ all: this.viewMode === 'feed' })
@@ -1442,6 +1578,7 @@ export default {
     this.valuationRequest += 1
     this.impactRequest += 1
     this.contextRequest += 1
+    this.curationRequest += 1
     if (this.hydrationTimer) clearTimeout(this.hydrationTimer)
     if (this.queryTimer) clearTimeout(this.queryTimer)
   },
@@ -1513,6 +1650,7 @@ export default {
       if (requestId === this.historyRequest) {
         this.loadValuation({ force })
         this.scheduleHydration()
+        if (this.showCuration) this.loadCurationRewards({ force })
       }
     },
     async loadMore ({ all = false } = {}) {
@@ -1648,6 +1786,15 @@ export default {
         maximumFractionDigits: 2
       })
       return approximate ? '≈ ' + money : money
+    },
+    curationHpLabel (value) {
+      const number = Number(value)
+      if (!Number.isFinite(number) || number <= 0) return '—'
+      if (number < 0.001) return '<0.001 HP'
+      return number.toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: 0 }) + ' HP'
+    },
+    curationPostValue (post) {
+      return Number(post?.rewardUsd) > 0 ? Number(post.rewardUsd) : Number(post?.rewardHp) || 0
     },
     impactLabel (row) {
       if (row.effective) return this.moneyLabel(row.impactUsd, { approximate: row.impactConfidence !== 'exact' })
@@ -1842,6 +1989,33 @@ export default {
         this.rewardsError = error?.message || 'Could not read the reward history.'
       } finally {
         this.rewardsLoading = false
+      }
+    },
+    async loadCurationRewards ({ force = false } = {}) {
+      if (!this.username || !this.showCuration) return
+      const requestId = ++this.curationRequest
+      this.curationLoading = true
+      this.curationError = ''
+      try {
+        const result = await fetchAccountCurationRewards(this.username, {
+          windowDays: CURATION_FETCH_DAYS,
+          maxPages: 6,
+          force
+        })
+        if (requestId !== this.curationRequest) return
+        this.curationRewards = result.rows
+        this.curationMeta = {
+          truncated: Boolean(result.truncated),
+          failed: result.failed || '',
+          pages: result.pages || 0
+        }
+      } catch (error) {
+        if (requestId === this.curationRequest) {
+          this.curationRewards = []
+          this.curationError = error?.message || 'Curation rewards could not be loaded.'
+        }
+      } finally {
+        if (requestId === this.curationRequest) this.curationLoading = false
       }
     },
     exportCsv () {

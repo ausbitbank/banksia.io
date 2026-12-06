@@ -256,6 +256,7 @@ export default {
         { section: 'delegations', label: 'Delegations' },
         { section: 'recent', label: 'Recent' },
         { section: 'activity', label: 'Activity' },
+        { section: 'curation', label: 'Curation' },
         { section: 'recurring', label: 'Recurring' },
         { section: 'pending', label: 'Pending' },
         { section: 'lightning', label: 'Lightning' },
