@@ -651,6 +651,22 @@ export const ACCOUNT_STARTER_LAYOUT = LOGGED_IN_STARTER_LAYOUT
  */
 export const DASHBOARD_PRESETS = [
   {
+    id: 'reader',
+    label: 'Reader',
+    description: 'A calm reading list: trending posts and Hive news, with none of the wallet or network chrome.',
+    icon: 'menu_book',
+    tiling: 'masonry',
+    widgets: [
+      {
+        type: 'posts',
+        width: 'full',
+        settings: { source: 'trending', limit: 8, view: 'list', showBody: true }
+      },
+      { type: 'newsDigest', width: 'half', settings: { limit: 4 } },
+      { type: 'communitySpotlight', width: 'half', settings: {} }
+    ]
+  },
+  {
     id: 'everyday',
     label: 'Everyday',
     description: 'Prices, HBD, network health, governance and community in one view.',

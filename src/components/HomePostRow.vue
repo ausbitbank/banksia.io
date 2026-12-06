@@ -8,7 +8,16 @@
       class="home-post-row__thumb"
       :aria-label="'Open post: ' + displayTitle"
     >
-      <q-img :src="postImage" :alt="displayTitle" fit="cover" loading="lazy" />
+      <q-img :src="postImage" :alt="displayTitle" fit="cover" loading="lazy">
+        <template #loading>
+          <div class="home-post-row__thumb-state" aria-hidden="true"></div>
+        </template>
+        <template #error>
+          <div class="home-post-row__thumb-state home-post-row__thumb-state--empty" aria-hidden="true">
+            <q-icon name="image_not_supported" size="18px" />
+          </div>
+        </template>
+      </q-img>
     </router-link>
 
     <div class="home-post-row__body">
@@ -76,6 +85,41 @@
 .home-post-row__thumb :deep(.q-img) {
   width: 100%;
   height: 100%;
+}
+
+/* Cover images load lazily; keep the 72×54 slot quiet instead of blank, and
+   show a stable fallback when a cover URL is dead. */
+.home-post-row__thumb-state {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--c-text) 5%, transparent) 30%,
+    color-mix(in srgb, var(--c-text) 10%, transparent) 50%,
+    color-mix(in srgb, var(--c-text) 5%, transparent) 70%
+  );
+  background-size: 200% 100%;
+  animation: home-post-row-shimmer 1.4s ease-in-out infinite;
+}
+
+.home-post-row__thumb-state--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: none;
+  background: var(--c-bg-deep);
+  color: var(--c-text-faint);
+}
+
+@keyframes home-post-row-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-post-row__thumb-state {
+    animation: none;
+  }
 }
 
 .home-post-row__body {

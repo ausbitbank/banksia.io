@@ -379,14 +379,14 @@ body {
 }
 
 /* Skip link becomes visible when focused with the keyboard. */
-.skip-link {
+a.skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
   z-index: 10000;
   padding: 0.5rem 0.75rem;
-  background: var(--c-focus);
-  color: var(--c-bg-deep);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   font-weight: bold;
   text-decoration: none;
   border-radius: 0 0 4px 0;
