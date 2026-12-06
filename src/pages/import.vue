@@ -141,6 +141,7 @@ import { useHiveStore } from 'src/stores/hive'
 import { mergeImportedDrafts, readDrafts, writeDrafts } from 'src/services/drafts'
 import { emailListCsv, parseEmailList } from 'src/services/emailImport'
 import { importPostFiles, importPostZip } from 'src/services/postImport'
+import { BRAND } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {
@@ -163,7 +164,7 @@ export default {
       title: 'Import your blog — Banksia',
       description: 'Bring your posts and email list to a Banksia blog: export, clean the subscriber CSV and claim your Hive address.',
       url: '/import',
-      baseUrl: window.location.origin
+      baseUrl: BRAND.url
     })
   },
   methods: {

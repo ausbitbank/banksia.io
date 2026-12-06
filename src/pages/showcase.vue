@@ -76,6 +76,7 @@
 <script>
 import { SHOWCASE_BLOGS } from 'src/data/showcase'
 import { blogBaseUrl } from 'src/services/blogHost'
+import { BRAND } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {
@@ -91,7 +92,7 @@ export default {
       title: 'Blog showcase — Banksia',
       description: 'Example Hive blogs built on Banksia: themes, custom domains, RSS and paid memberships with no platform fee.',
       url: '/showcase',
-      baseUrl: window.location.origin
+      baseUrl: BRAND.url
     })
   },
   methods: {

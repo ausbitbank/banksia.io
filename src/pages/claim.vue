@@ -341,6 +341,7 @@ import {
 } from 'src/services/claimWizard'
 import { BLOG_THEMES } from 'src/themes/blogThemes'
 import { tokensFor } from 'src/themes/tokens'
+import { BRAND } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 
@@ -437,7 +438,7 @@ export default {
         title: 'Claim your Hive blog — Banksia',
         description: 'Claim a free Hive blog at yourname.banksia.io. Pick a theme, keep your posts, and share one link.',
         url: '/claim',
-        baseUrl: window.location.origin
+        baseUrl: BRAND.url
       })
     },
     swatches (theme) {
