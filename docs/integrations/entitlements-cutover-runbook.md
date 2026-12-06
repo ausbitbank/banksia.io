@@ -68,6 +68,11 @@ curl -fsS http://127.0.0.1:8786/health
 curl -fsS http://127.0.0.1:8786/api/entitlements/plans
 ```
 
+On hosts that run the entitlement service as a Docker container (the current
+production layout), start that container on the `banksia-services` network
+instead of enabling the systemd unit. The domain plane reaches it by the
+network DNS name `http://banksia-entitlements:8786`.
+
 The plans list must contain `custom_domain`, `vault_relay` and `analytics`.
 Trigger one tick and confirm the seller cursor moves:
 
@@ -85,10 +90,17 @@ Set these in the custom-domain service environment and restart it:
 
 ```bash
 CUSTOM_DOMAIN_ENTITLEMENTS_MODE=shadow
-CUSTOM_DOMAIN_ENTITLEMENTS_URL=http://127.0.0.1:8786
+# Both containers share banksia-services; a bare-metal/systemd install uses
+# http://127.0.0.1:8786 instead.
+CUSTOM_DOMAIN_ENTITLEMENTS_URL=http://banksia-entitlements:8786
 CUSTOM_DOMAIN_ENTITLEMENTS_TIMEOUT_MS=3000
 CUSTOM_DOMAIN_ENTITLEMENTS_SHADOW_GRACE_MS=600000
 ```
+
+`scripts/deploy-custom-domains.sh` attaches the container to
+`CUSTOM_DOMAIN_DOCKER_NETWORK` (default `banksia-services`), preserves these
+entitlement values from the host env when they are not set in the deploy shell,
+and fails if the network attachment is missing.
 
 After one domain tick:
 

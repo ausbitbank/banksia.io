@@ -150,6 +150,13 @@ describe('dashboard presets', () => {
     expect(presetById('nope')).toBeNull()
   })
 
+  it('offers a reader preset that stays free of wallet and network chrome', () => {
+    const reader = presetById('reader')
+    expect(reader).toBeTruthy()
+    expect(reader.widgets.map(widget => widget.type)).toEqual(['posts', 'newsDigest', 'communitySpotlight'])
+    expect(reader.widgets.some(widget => widgetMeta(widget.type)?.requiresAccount)).toBe(false)
+  })
+
 })
 
 describe('widget widths', () => {

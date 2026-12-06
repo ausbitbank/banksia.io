@@ -5,7 +5,7 @@
             <div>{{ tidyNumber(account.balance.split(' ')[0]) }} HIVE</div>
             <div>{{ tidyNumber(account.hbd_balance.split(' ')[0]) }} HBD</div>
         </q-card>
-      <router-link class="account-header__avatar" :to="getAccountLink(account.name)" :aria-label="'View @' + account.name + ' profile'"><q-avatar class="hvr"><q-img :src="avatarSrc" @error="avatarFailed = true" :alt="'Avatar of @' + account.name" /></q-avatar></router-link>
+      <router-link class="account-header__avatar" :to="getAccountLink(account.name)" :aria-label="'View @' + account.name + ' profile'"><q-avatar class="hvr"><profile-avatar :account="account" :username="account.name" size="medium" :alt="'Avatar of @' + account.name" /></q-avatar></router-link>
       <component :is="headingTag" class="account-header__name q-my-none">{{ account.name }}</component>
       <div class="account-header__profile text-subtitle" v-if="account.posting_json_metadata && showProfile">
         <span v-if="postingJsonMeta.profile">
@@ -305,22 +305,17 @@ import { hiveAvatarUrl } from 'src/utils/avatar'
 import { followOperation } from 'src/services/followOps'
 import { rememberFollowing } from 'src/services/chainData'
 import { previewImageUrl } from 'src/utils/postPreview'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 export default {
   name: 'accountHeader',
   data () {
     return {
       relationship: null,
-      avatarFailed: false,
       // Arrows are only mounted once the strip actually overflows. Quasar's
       // own check can leave a faded arrow visible on a one-pixel rounding
       // difference, which looks like a dead control.
       tabsOverflow: false,
       tabsObserver: null
-    }
-  },
-  watch: {
-    'account.name' () {
-      this.avatarFailed = false
     }
   },
   props: {
@@ -367,6 +362,7 @@ export default {
     }
   },
   components: {
+    ProfileAvatar,
     userServices: defineAsyncComponent(() => import('components/userServices.vue'))
   },
   methods: {
@@ -459,9 +455,6 @@ export default {
     }
   },
   computed: {
-    avatarSrc: function () {
-      return this.avatarFailed ? '/statics/member.webp' : this.getHiveAvatarUrl(this.account.name)
-    },
     // Two rows of five once the vote-history tabs make the strip ten wide.
     tabsPerRow: function () {
       return this.navTabs.length >= 10 ? 5 : 4

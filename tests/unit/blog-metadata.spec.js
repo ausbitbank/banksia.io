@@ -448,12 +448,18 @@ describe('blog host metadata', () => {
     expect(html).toContain('<title>Alice — Hive blog</title>')
   })
 
-  it('keeps an unclaimed post noindex and does not advertise its feed or sitemap', async () => {
+  it('serves an unclaimed preview feed while keeping its sitemap unavailable', async () => {
     stubNetwork({ account: UNCLAIMED_ACCOUNT })
     const html = await (await metadata(blogRequest('/a-post'))).text()
     expect(html).toContain('name="robots" content="noindex, follow"')
     expect(html).not.toContain('rel="canonical" href="https://alice.banksia.io/a-post"')
-    expect((await metadata(blogRequest('/rss.xml'))).status).toBe(404)
+
+    const rss = await metadata(blogRequest('/rss.xml'))
+    expect(rss.status).toBe(200)
+    expect(rss.headers.get('x-hive-meta')).toBe('blog-rss')
+    expect(rss.headers.get('x-robots-tag')).toBe('noindex, follow')
+    expect(await rss.text()).toContain('<link>https://alice.banksia.io/a-post</link>')
+
     expect((await metadata(blogRequest('/sitemap.xml'))).status).toBe(404)
   })
 

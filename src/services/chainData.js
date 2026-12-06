@@ -411,7 +411,10 @@ const KE_REWARD_OPERATION_IDS = [
   operationIds.producer_reward,
   operationIds.proposal_pay
 ]
-const KE_REWARD_HISTORY_FILTER = makeBitMaskFilter(KE_REWARD_OPERATION_IDS)
+
+// Curation is fetched separately so the upvotes page can match each reward to
+// the post it came from without paging through author and witness rewards.
+const CURATION_REWARD_OPERATION_IDS = [operationIds.curation_reward]
 
 function historyTimestamp (value) {
   const text = String(value || '').trim()
@@ -431,8 +434,8 @@ function gapSequence (error) {
   return Number.isFinite(number) && number >= 0 ? number : null
 }
 
-async function readRewardHistoryPage (account, cursor, limit, signal) {
-  const [low, high] = KE_REWARD_HISTORY_FILTER
+async function readRewardHistoryPage (account, cursor, limit, signal, filter) {
+  const [low, high] = filter
   try {
     return await apiGetAccountHistoryFiltered(account, cursor, limit, low, high, { signal })
   } catch (error) {
@@ -463,7 +466,9 @@ export function fetchAccountRewardHistory (account, {
   maxPages = KE_REWARD_HISTORY_MAX_PAGES,
   force = false,
   signal = null,
-  now = Date.now()
+  now = Date.now(),
+  operations = KE_REWARD_OPERATION_IDS,
+  cacheKeyPrefix = 'history:rewards'
 } = {}) {
   const name = String(account || '').trim().replace(/^@/, '').toLowerCase()
   const requestedDays = Number(windowDays)
@@ -473,7 +478,9 @@ export function fetchAccountRewardHistory (account, {
     return Promise.resolve({ rows: [], pages: 0, truncated: false, complete: true, failed: '', windowDays: days })
   }
 
-  const key = 'history:rewards:' + name + ':' + days + ':' + pageCount
+  const ids = Array.isArray(operations) && operations.length ? operations : KE_REWARD_OPERATION_IDS
+  const filter = makeBitMaskFilter(ids)
+  const key = cacheKeyPrefix + ':' + name + ':' + days + ':' + pageCount
   return loadCached(key, async () => {
     const cutoff = (Number.isFinite(Number(now)) ? Number(now) : Date.now()) - days * DAY_MS
     const rows = []
@@ -487,7 +494,7 @@ export function fetchAccountRewardHistory (account, {
     while (pages < pageCount) {
       let response
       try {
-        response = await readRewardHistoryPage(name, cursor, KE_REWARD_HISTORY_PAGE_SIZE, signal)
+        response = await readRewardHistoryPage(name, cursor, KE_REWARD_HISTORY_PAGE_SIZE, signal, filter)
         pages += 1
       } catch (error) {
         if (signal?.aborted || error?.name === 'AbortError') throw error
@@ -552,6 +559,29 @@ export function fetchAccountRewardHistory (account, {
   }, {
     ttl: KE_REWARD_HISTORY_TTL_MS,
     force
+  })
+}
+
+/**
+ * Curation-only reward history. Uses the same paging and cache semantics as
+ * `fetchAccountRewardHistory`, but a separate cache key and bitmask so the
+ * upvotes page never waits for author/witness rows it does not need.
+ */
+export function fetchAccountCurationRewards (account, {
+  windowDays = 90,
+  maxPages = KE_REWARD_HISTORY_MAX_PAGES,
+  force = false,
+  signal = null,
+  now = Date.now()
+} = {}) {
+  return fetchAccountRewardHistory(account, {
+    windowDays,
+    maxPages,
+    force,
+    signal,
+    now,
+    operations: CURATION_REWARD_OPERATION_IDS,
+    cacheKeyPrefix: 'history:curation'
   })
 }
 

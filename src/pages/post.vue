@@ -115,7 +115,7 @@
                 <div class="post-hero__meta">
                   <router-link :to="linkAccount(author)" class="post-author">
                     <q-avatar size="32px">
-                      <q-img :src="GetHiveAvatarUrl(author)" :alt="'Avatar of @' + author" />
+                      <profile-avatar :account="account" :username="author" :alt="'Avatar of @' + author" />
                     </q-avatar>
                     <span class="post-author__name">@{{ author }}</span>
                     <span class="post-author__rep" :title="'Reputation ' + reputation">{{ reputation }}</span>
@@ -237,7 +237,7 @@
 
               <div class="post-after__author">
                 <q-avatar size="44px" class="post-after__avatar">
-                  <q-img :src="GetHiveAvatarUrl(author)" :alt="'Avatar of @' + author" />
+                  <profile-avatar :account="account" :username="author" :alt="'Avatar of @' + author" />
                 </q-avatar>
                 <div class="post-after__author-text">
                   <router-link :to="linkAccount(author)" class="post-after__author-name">@{{ author }}</router-link>
@@ -305,7 +305,7 @@
               <div class="post-side-card__body">
                 <div class="post-author-card__top">
                   <q-avatar size="48px" class="post-author-card__avatar">
-                    <q-img :src="GetHiveAvatarUrl(author)" :alt="'Avatar of @' + author" />
+                    <profile-avatar :account="account" :username="author" :alt="'Avatar of @' + author" />
                   </q-avatar>
                   <div class="post-author-card__ident">
                     <span v-if="displayAuthor" class="post-author-card__display">{{ displayAuthor }}</span>
@@ -1586,7 +1586,6 @@ import { AI_TOOL_LABELS, readCrossPostMetadata } from 'src/services/publish'
 import { fetchAccount, fetchAccountPosts, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
 import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { scrollToElement } from 'src/utils/scroll'
-import { hiveAvatarUrl } from 'src/utils/avatar'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
 import { postPayoutValue } from 'src/services/posts'
@@ -1594,6 +1593,7 @@ import { apexCanonicalUrl } from 'src/services/blogPostPolicy'
 import { vaultPublicBody, vaultSummary } from 'src/services/blogPosts'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 import moderation from 'src/mixins/moderation'
 
 const render = defineAsyncComponent(() => import('components/render.vue'))
@@ -1608,6 +1608,7 @@ export default {
   name: 'postView',
   mixins: [moderation],
   components: {
+    ProfileAvatar,
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
     render,
     comments,
@@ -2464,7 +2465,6 @@ export default {
       if (!Number.isFinite(number)) return '0'
       return number.toLocaleString('en-US')
     },
-    GetHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     stripHtml,
     scrollToComments () {
       // The discussion is lazy by design, so clicking the count has to do the

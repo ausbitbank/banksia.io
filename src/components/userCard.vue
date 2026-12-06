@@ -2,7 +2,7 @@
   <article class="user-card">
     <router-link :to="'/@' + username" class="user-card__avatar" :aria-label="'Open @' + username">
       <q-avatar size="46px">
-        <q-img :src="avatarSrc" :alt="'Avatar of @' + username" @error="avatarFailed = true" />
+        <profile-avatar :account="account" :username="username" :alt="'Avatar of @' + username" />
       </q-avatar>
     </router-link>
 
@@ -48,10 +48,11 @@ import { stripHtml } from 'src/utils/safeHtml'
 import { fetchFollowingNames, rememberFollowing } from 'src/services/chainData'
 import { followOperation } from 'src/services/followOps'
 import { vestToHive } from 'src/services/wallet'
-import { hiveAvatarUrl } from 'src/utils/avatar'
+import ProfileAvatar from 'components/ProfileAvatar.vue'
 
 export default {
   name: 'userCard',
+  components: { ProfileAvatar },
   props: {
     username: { type: String, required: true },
     // Kept for callers that still pass it; the compact card never shows cover art.
@@ -61,7 +62,6 @@ export default {
     return {
       relationship: null,
       followingNames: null,
-      avatarFailed: false,
       followBusy: false
     }
   },
@@ -87,9 +87,6 @@ export default {
     },
     location () {
       return stripHtml(this.profile && this.profile.location, 40)
-    },
-    avatarSrc () {
-      return this.avatarFailed ? '/statics/member.webp' : hiveAvatarUrl(this.username)
     },
     hpLabel () {
       if (!this.account || !this.$hiveStore.globalProps) return ''
@@ -118,7 +115,6 @@ export default {
   },
   watch: {
     username () {
-      this.avatarFailed = false
       this.relationship = null
       this.followingNames = null
       this.loadFollowingState()

@@ -174,6 +174,18 @@
           />
         </section>
 
+        <section id="curation" class="wallet-section" aria-labelledby="wallet-curation-title">
+          <wallet-curation
+            heading-id="wallet-curation-title"
+            :username="username"
+            :tracker="curation"
+            :loading="curationLoading"
+            :error="curationError"
+            :window-days="curationWindowDays"
+            @refresh="getCurationRewards(true)"
+          />
+        </section>
+
         <section id="recurring" class="wallet-section" aria-labelledby="wallet-recurring-title">
           <wallet-recurring
             heading-id="wallet-recurring-title"
@@ -474,7 +486,11 @@ import { getHivePrices } from 'src/services/prices'
 import { buildPortfolio, tidyNumber } from 'src/services/wallet'
 import { buildRecurringReport, recurringCancelOperation } from 'src/services/walletRecurring'
 import { collectAccountHistory } from 'src/services/accountHistory'
-import { fetchAccountHistoryFiltered, fetchAccount, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccountCurationRewards, fetchAccountHistoryFiltered, fetchAccount, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccountVoteHistoryPage } from 'src/services/accountDownvotes'
+import { fetchDownvoteTargetPosts } from 'src/services/downvoteSources'
+import { votesFor } from 'src/services/downvotes'
+import { buildCurationTracker } from 'src/services/curationRewards'
 import { nextRequestId } from 'src/services/signingInputs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import AccountHeader from 'components/accountHeader.vue'
@@ -483,6 +499,7 @@ import WalletAssetCard from 'components/wallet/WalletAssetCard.vue'
 import WalletPendingStrip from 'components/wallet/WalletPendingStrip.vue'
 import WalletPendingPanel from 'components/wallet/WalletPendingPanel.vue'
 import WalletActivity from 'components/wallet/WalletActivity.vue'
+import WalletCuration from 'components/wallet/WalletCuration.vue'
 import WalletRecurring from 'components/wallet/WalletRecurring.vue'
 import WalletDelegations from 'components/wallet/WalletDelegations.vue'
 import LightningReceivedCard from 'components/lightning/LightningReceivedCard.vue'
@@ -505,6 +522,9 @@ const walletBitmask = makeBitMaskFilter([
   op.fill_convert_request,
   op.fill_order,
   op.claim_reward_balance,
+  op.curation_reward,
+  op.author_reward,
+  op.comment_benefactor_reward,
   op.convert,
   op.collateralized_convert,
   op.fill_vesting_withdraw
@@ -522,6 +542,8 @@ const recurringHistoryFilter = {
 }
 const RECURRING_HISTORY_DAYS = 400
 const RECURRING_HISTORY_PAGES = 3
+const CURATION_WINDOW_DAYS = 90
+const CURATION_PENDING_VOTES = 24
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export default {
@@ -539,6 +561,7 @@ export default {
     WalletPendingStrip,
     WalletPendingPanel,
     WalletActivity,
+    WalletCuration,
     WalletRecurring,
     WalletDelegations,
     LightningReceivedCard,
@@ -589,6 +612,10 @@ export default {
       recurringLoading: false,
       recurringHistoryLoading: false,
       recurringError: '',
+      curation: null,
+      curationLoading: false,
+      curationError: '',
+      curationRequest: 0,
       magiVisible: false,
       bitmask: walletBitmask
     }
@@ -596,6 +623,9 @@ export default {
   computed: {
     globalProps () {
       return this.$hiveStore.globalProps
+    },
+    curationWindowDays () {
+      return CURATION_WINDOW_DAYS
     },
     account () {
       return this.$hiveStore.accounts[this.username]
@@ -728,6 +758,7 @@ export default {
       this.getPendingExtras()
       this.getRecurrentTransfers()
       this.getRecurringHistory()
+      this.getCurationRewards()
       this.getHiveWalletTransactions()
     },
     async loadWalletAccount () {
@@ -767,7 +798,8 @@ export default {
           this.getOpenOrders(),
           this.getPendingExtras(),
           this.getRecurrentTransfers(),
-          this.getRecurringHistory(true)
+          this.getRecurringHistory(true),
+          this.getCurationRewards(true)
         ])
       } finally {
         this.refreshing = false
@@ -855,6 +887,78 @@ export default {
     refreshRecurring () {
       this.getRecurrentTransfers()
       this.getRecurringHistory(true)
+    },
+    async getCurationRewards (force = false) {
+      const requestedUser = this.username
+      const requestId = ++this.curationRequest
+      this.curationLoading = true
+      this.curationError = ''
+      try {
+        const [history, votePage] = await Promise.all([
+          fetchAccountCurationRewards(requestedUser, {
+            windowDays: CURATION_WINDOW_DAYS,
+            force
+          }),
+          fetchAccountVoteHistoryPage(requestedUser, { force })
+        ])
+        if (this.username !== requestedUser || requestId !== this.curationRequest) return
+
+        const upvotes = votesFor(votePage.rows, requestedUser, 'given', 'up')
+        // Do not fetch posts that already have a finalized curation reward; the
+        // history row is authoritative and the estimate is unnecessary.
+        const finalizedTargets = new Set(
+          history.rows
+            .map(entry => {
+              const op = Array.isArray(entry) ? entry[1]?.op : entry?.op
+              const data = Array.isArray(op) ? op[1] : null
+              const author = data?.author || data?.comment_author
+              const permlink = data?.permlink || data?.comment_permlink
+              if (!author || !permlink) return ''
+              return String(author).trim().toLowerCase() + '/' + String(permlink).trim()
+            })
+            .filter(Boolean)
+        )
+        const pendingCandidates = [...new Set(
+          upvotes
+            .filter(row => !row.time || Number(row.time) >= Date.now() - 7 * DAY_MS)
+            .map(row => row.target)
+            .filter(target => target && !finalizedTargets.has(target))
+        )]
+        // Sample evenly across the payout window instead of only the newest
+        // votes, so the pending estimate is not biased to one part of the week.
+        const pendingStep = Math.max(1, Math.floor(pendingCandidates.length / CURATION_PENDING_VOTES))
+        const pendingTargets = pendingCandidates
+          .filter((_, index) => index % pendingStep === 0)
+          .slice(0, CURATION_PENDING_VOTES)
+        const targetPosts = pendingTargets.length
+          ? (await fetchDownvoteTargetPosts(pendingTargets, { force })).posts
+          : {}
+        if (this.username !== requestedUser || requestId !== this.curationRequest) return
+
+        const tracker = buildCurationTracker({
+          rewards: history.rows,
+          votes: upvotes,
+          targetPosts,
+          globalProps: this.globalProps,
+          hiveUsd: this.hivePriceUsd,
+          account: this.account,
+          windowDays: CURATION_WINDOW_DAYS
+        })
+        this.curation = {
+          ...tracker,
+          truncated: Boolean(history.truncated),
+          failed: history.failed || ''
+        }
+      } catch (error) {
+        if (this.username === requestedUser && requestId === this.curationRequest) {
+          this.curation = null
+          this.curationError = error?.message || 'Curation rewards could not be loaded.'
+        }
+      } finally {
+        if (this.username === requestedUser && requestId === this.curationRequest) {
+          this.curationLoading = false
+        }
+      }
     },
     cancelRecurring (item) {
       if (!this.isOwner || !item) return

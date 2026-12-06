@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   MAX_ACCOUNT_METADATA_BYTES,
+  PROFILE_METADATA_VERSION,
   accountMetadataSize,
   buildLegacyMetadataOperation,
   buildPostingMetadataOperation,
   canonicalAccountMetadata,
+  ensureProfileVersion,
   formatAccountMetadata,
   hasProfileField,
   parseAccountMetadata,
@@ -84,6 +86,24 @@ describe('profile metadata helpers', () => {
     expect(profileFromMetadata({ profile: 'nope' })).toEqual({})
     expect(profileFromMetadata({})).toEqual({})
   })
+
+  it('adds the profile version Hivemind requires without mutating the input', () => {
+    const input = { profile: { name: 'Banksia' }, 'banksia.io': { theme: {} } }
+    expect(ensureProfileVersion(input)).toEqual({
+      profile: { name: 'Banksia', version: PROFILE_METADATA_VERSION },
+      'banksia.io': { theme: {} }
+    })
+    expect(input.profile.version).toBeUndefined()
+    expect(ensureProfileVersion({ profile: { name: 'Banksia', version: null } }).profile.version)
+      .toBe(PROFILE_METADATA_VERSION)
+  })
+
+  it('keeps an existing version and leaves empty or non-profile metadata alone', () => {
+    expect(ensureProfileVersion({ profile: { name: 'Banksia', version: 3 } }))
+      .toEqual({ profile: { name: 'Banksia', version: 3 } })
+    expect(ensureProfileVersion({ profile: {} })).toEqual({ profile: {} })
+    expect(ensureProfileVersion({ 'banksia.io': { theme: {} } })).toEqual({ 'banksia.io': { theme: {} } })
+  })
 })
 
 describe('account metadata formatting', () => {
@@ -105,6 +125,18 @@ describe('account metadata operations', () => {
       posting_json_metadata: '{"profile":{}}',
       extensions: []
     }])
+  })
+
+  it('adds the profile version before publishing profile fields', () => {
+    const operation = buildPostingMetadataOperation(
+      'banksia-io',
+      '{"profile":{"name":"Banksia","profile_image":"https://images.hive.blog/a.png"}}'
+    )
+    expect(JSON.parse(operation[1].posting_json_metadata).profile).toEqual({
+      name: 'Banksia',
+      profile_image: 'https://images.hive.blog/a.png',
+      version: PROFILE_METADATA_VERSION
+    })
   })
 
   it('updates legacy metadata with the active key only when account fields exist', () => {

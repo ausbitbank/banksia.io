@@ -11,6 +11,9 @@
 
 export const MAX_ACCOUNT_METADATA_BYTES = 16000
 
+/** Profile schema marker Hivemind expects inside `posting_json_metadata.profile`. */
+export const PROFILE_METADATA_VERSION = 2
+
 function isPlainObject (value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -70,6 +73,35 @@ export function profileFromMetadata (value) {
   return isPlainObject(value?.profile) ? value.profile : {}
 }
 
+/**
+ * Hivemind drops a `posting_json_metadata.profile` that has fields but no
+ * `version` marker, which makes the account lose its avatar, name and about.
+ * Return a copy with the canonical version when we are about to publish a
+ * profile that is missing it. Empty profiles are left alone.
+ */
+export function ensureProfileVersion (value) {
+  if (!isPlainObject(value) || !isPlainObject(value.profile)) return value
+  const profile = value.profile
+  const hasProfileFields = Object.keys(profile).some(key => key !== 'version')
+  if (!hasProfileFields || (profile.version !== undefined && profile.version !== null)) return value
+
+  const next = clone(value)
+  next.profile.version = PROFILE_METADATA_VERSION
+  return next
+}
+
+/** Add the profile version marker to a serialized posting metadata object. */
+export function normalizePostingMetadata (postingMetadata) {
+  if (typeof postingMetadata !== 'string') return postingMetadata
+  try {
+    const parsed = JSON.parse(postingMetadata)
+    const normalized = ensureProfileVersion(parsed)
+    return normalized === parsed ? postingMetadata : JSON.stringify(normalized)
+  } catch {
+    return postingMetadata
+  }
+}
+
 export function hasProfileField (value, key) {
   const profile = profileFromMetadata(value)
   return Object.prototype.hasOwnProperty.call(profile, key)
@@ -102,7 +134,7 @@ export function buildPostingMetadataOperation (accountName, postingMetadata) {
   return ['account_update2', {
     account: accountName,
     json_metadata: '',
-    posting_json_metadata: postingMetadata,
+    posting_json_metadata: normalizePostingMetadata(postingMetadata),
     extensions: []
   }]
 }

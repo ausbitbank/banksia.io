@@ -19,7 +19,10 @@ async function measureRoute (browser, route) {
       }
     }).observe({ type: 'layout-shift', buffered: true })
     new PerformanceObserver(list => {
-      for (const entry of list.getEntries()) window.__w24lcp = entry.startTime
+      for (const entry of list.getEntries()) {
+        window.__w24lcp = entry.startTime
+        window.__w24lcpElement = entry.element || null
+      }
     }).observe({ type: 'largest-contentful-paint', buffered: true })
   })
 
@@ -42,6 +45,7 @@ async function measureRoute (browser, route) {
     return {
       cls: window.__w24cls || 0,
       lcp: window.__w24lcp,
+      lcpClass: String(window.__w24lcpElement?.className || ''),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
     }
   })
@@ -58,6 +62,10 @@ test.describe('performance smoke', () => {
       console.log(route, JSON.stringify(metrics))
       expect(metrics.lcp, route + ' LCP').not.toBeNull()
       expect(metrics.lcp, route + ' LCP').toBeLessThan(8000)
+      if (route === '/') {
+        // A first-visit consent prompt must not become the largest paint.
+        expect(metrics.lcpClass, 'home LCP must not be the consent banner').not.toContain('analytics-consent')
+      }
       expect(metrics.cls, route + ' CLS').toBeLessThan(0.1)
       expect(metrics.overflow, route + ' overflow').toBe(0)
     }
