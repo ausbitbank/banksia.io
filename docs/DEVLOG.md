@@ -107,6 +107,22 @@ live in [`docs/promotion/`](promotion/). They are not part of the build series,
 they do not get a `devlog-*` tag, and the next range devlog should not link one
 as "last time". Link the tour or the product page instead.
 
+## AI usage disclosure
+
+Every post in the build series is drafted and edited with AI help, so every post
+must declare it. The declaration lives in two places:
+
+- a visible **AI usage:** line in the body, so readers on any Hive front end see
+  it;
+- `json_metadata.ai_tools` on chain, which drives the AI badge in Banksia.
+
+`draft` scaffolds the visible line. `check --strict` fails without it.
+`scripts/publish-devlog-posts.mjs` builds `ai_tools` from the `aiTools` field on
+each prepared post (default: `post_draft`, `writing_edit`, `research`) and will
+not publish without the visible line: a new post is refused, and an edit appends
+the line and adds the missing `ai_tools` field. If the actual usage differs,
+change that post's `aiTools` list; do not remove the disclosure.
+
 ## Worked example: the 27 November – 1 December range
 
 This range is 307 commits across 835 files. It should not be one post. A
@@ -183,6 +199,10 @@ one detail or number that proves it.>
 - <Concrete next step.>
 - <Concrete next step.>
 - <Concrete next step.>
+
+**AI usage:** This post was drafted and edited with AI assistance, including
+research across the changelog and workstream docs. Screenshots are captures of
+the running app, not generated images.
 
 The code is open source at [github.com/ausbitbank/banksia.io](...).
 ```
@@ -261,6 +281,10 @@ the feature trustworthy.>
 
 Start at [/route](https://banksia.io/route). If something is confusing or a step
 is missing, [open an issue](...) or reply to the post.
+
+**AI usage:** This post was drafted and edited with AI assistance, including
+research across the changelog and workstream docs. Screenshots are captures of
+the running app, not generated images.
 ```
 
 ### What makes a good tour
@@ -602,8 +626,9 @@ Then the agent replaces the placeholders. The scaffold is not the post.
 - descriptions over 120 characters;
 - more than five tags.
 
-`--strict` also fails on leftover `<!-- DEVLOG: ... -->` comments, `TODO` and
-the draft's `_Write the user-visible change…_` placeholder.
+`--strict` also fails on leftover `<!-- DEVLOG: ... -->` comments, `TODO`, a
+missing **AI usage:** disclosure, and the draft's `_Write the user-visible
+change…_` placeholder.
 
 Prefer running without `--strict` first; the quality warnings are the useful
 part:
@@ -698,8 +723,9 @@ BANKSIA_ENV_FILE=/path/to/posting.env node scripts/publish-devlog-posts.mjs --br
 
 The script reads the title from the H1 and the body from the rest of
 `docs/blog/<slug>.md`; builds `json_metadata` with `app`, `format`, `tags`,
-`language`, `image`, `description` and the devlog's `users`; checks every image
-URL; refuses to overwrite an existing permlink unless `--replace` is passed;
+`language`, `image`, `description`, `ai_tools` and the devlog's `users`; checks
+every image URL; refuses to broadcast without an AI usage declaration; refuses
+to overwrite an existing permlink unless `--replace` is passed;
 verifies the key is in the account's posting authority before broadcasting;
 waits out the 5-minute root-post interval; and prints the on-chain URL plus the
 exact `record` commands.
@@ -728,9 +754,10 @@ minutes later.
 ### Editing a live post without losing manual edits
 
 Use `--edit` to update a published post. It fetches the live body and metadata,
-applies a targeted insertion, preserves `json_metadata` verbatim, and refuses to
-remove any live image. It sends only the `comment` operation: no
-`comment_options` and no duplicate reblog.
+applies a targeted insertion, preserves `json_metadata` (except to add a missing
+`ai_tools` declaration), appends the **AI usage:** line when an older post lacks
+it, and refuses to remove any live image. It sends only the `comment` operation:
+no `comment_options` and no duplicate reblog.
 
 ```sh
 BANKSIA_ENV_FILE=/path/to/posting.env \
@@ -756,7 +783,8 @@ but no longer matches the blocked domain.
 The live header image and any other manual on-chain edit survive because the
 script starts from the live body. Do **not** use the local draft as the edit
 body: it does not contain manual on-chain edits such as a hand-picked header
-image. `--body <file>` is available for a deliberate full-body replacement, but
+image. An old post edited through this path is backfilled with the AI usage
+declaration at the same time. `--body <file>` is available for a deliberate full-body replacement, but
 it still refuses to remove a live image.
 
 ## Extending the tool
@@ -798,6 +826,8 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 - [ ] Every screenshot shows a distinct state and has specific alt text.
 - [ ] The contributors are named, with what their feedback changed.
 - [ ] **What's next** has no dates.
+- [ ] The body carries the **AI usage:** line.
+- [ ] `json_metadata.ai_tools` matches the actual AI help (default: `post_draft`, `writing_edit`, `research`).
 - [ ] No leftover `<!-- DEVLOG: ... -->`, `TODO` or scaffold text.
 - [ ] `coverage --strict` passes; every `feat` scope is in a section or **Also shipped**, or explicitly skipped with a reason.
 - [ ] `check --strict` passes.
@@ -818,8 +848,8 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 > show a distinct step, then run `shots` and `sync`. Write the post in
 > `docs/blog/<slug>.md` using the scaffold: plain-English first, one **Try it**
 > route and one short **Under the hood** line per section, contributor thanks
-> with handles, and the suggested 120-character description. Replace every
-> `<!-- DEVLOG: ... -->` placeholder. Run `coverage --strict` before
+> with handles, the suggested 120-character description, and the **AI usage:**
+> line. Replace every `<!-- DEVLOG: ... -->` placeholder. Run `coverage --strict` before
 > `check --strict`; it is the guard against a polished post that silently omits
 > a whole feature cluster. Then run `check --strict`, fix the warnings, and show
 > the user the draft and the image contact sheet. If editing a published post,

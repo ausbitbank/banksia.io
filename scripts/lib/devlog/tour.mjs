@@ -1,4 +1,5 @@
 import {
+  AI_USAGE_LINE,
   BLOB_BASE,
   BLOG_DIR,
   DEFAULTS,
@@ -323,6 +324,8 @@ export function draftTour (args) {
     lines.push('')
   }
   lines.push('If something is confusing or a step is missing, [open an issue](https://github.com/ausbitbank/banksia.io/issues) or reply to the post.')
+  lines.push('')
+  lines.push(AI_USAGE_LINE)
   lines.push('')
   writeText(out, lines.join('\n'))
 

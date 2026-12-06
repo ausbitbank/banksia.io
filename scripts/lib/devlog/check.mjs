@@ -94,6 +94,11 @@ export function check (args) {
   if (type === 'tour' && !/How to get there/i.test(text)) {
     warnings.push('No "How to get there" block. A tour needs a first click.')
   }
+  if (!/\*\*AI usage:\*\*/i.test(text)) {
+    const message = 'No "**AI usage:**" disclosure. Say how AI helped; publishing also requires json_metadata.ai_tools.'
+    if (strict) errors.push(message)
+    else warnings.push(message)
+  }
 
   const images = [...text.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
     .map(match => ({ alt: match[1].trim(), url: match[2].trim() }))
