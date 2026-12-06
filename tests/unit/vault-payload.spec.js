@@ -211,12 +211,38 @@ describe('vault metadata', () => {
     expect(validateVaultMetadata(meta)).toEqual({ ok: true, errors: [] })
     expect(validateVaultMetadata(JSON.stringify({ banksia_vault: meta }))).toEqual({ ok: true, errors: [] })
 
-    const bad = { ...meta, v: 2, alg: 'A128GCM', hash: 'nope', bytes: -1, tier: '' }
+    const bad = { ...meta, v: 2, alg: 'A128GCM', sections: [{ id: 'broken' }] }
     const result = validateVaultMetadata(bad)
     expect(result.ok).toBe(false)
-    expect(result.errors.length).toBeGreaterThanOrEqual(4)
+    expect(result.errors).toContain('alg must be "A256GCM"')
+    expect(result.errors.join(' ')).toContain('sections[0] is invalid')
 
     expect(validateVaultMetadata({ ...meta, iv: 'AAAA' }).errors).toContain('iv must be 12 bytes')
+  })
+
+  it('builds, parses and binds encrypted sections to their tier', async () => {
+    const memberKey = randomKey()
+    const patronKey = randomKey()
+    const mainHeader = { ...HEADER, tier: 'member', section: 'main' }
+    const patronHeader = { ...HEADER, tier: 'patron', section: 'patrons' }
+    const main = await encryptPayload('Member text', memberKey, mainHeader)
+    const patrons = await encryptPayload('Patron text', patronKey, patronHeader)
+    const meta = buildVaultMetadata({
+      mode: 'section',
+      sections: [
+        { id: 'main', tier: 'member', kid: HEADER.kid, ...main },
+        { id: 'patrons', tier: 'patron', kid: HEADER.kid, ...patrons }
+      ],
+      paywall: { title: 'Members', body: 'Join', benefits: ['Every post'] }
+    })
+    expect(meta.v).toBe(2)
+    expect(meta.sections).toHaveLength(2)
+    expect(parseVaultMetadata(meta)).toEqual(meta)
+    expect(validateVaultMetadata(meta)).toEqual({ ok: true, errors: [] })
+    expect(await decryptPayload(meta.sections[0], memberKey, mainHeader)).toBe('Member text')
+    expect(await decryptPayload(meta.sections[1], patronKey, patronHeader)).toBe('Patron text')
+    await expect(decryptPayload(meta.sections[1], memberKey, { ...patronHeader, tier: 'member' }))
+      .rejects.toThrow()
   })
 
   it('bounds the paywall copy', async () => {

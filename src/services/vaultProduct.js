@@ -147,10 +147,23 @@ function cleanBenefits (value) {
   return out
 }
 
-export function buildVaultProductMetadata (settings, { plan = 'member' } = {}) {
+function cleanInherits (value, tier = 'member') {
+  if (!Array.isArray(value)) return []
+  const out = []
+  for (const item of value) {
+    const name = cleanPlan(item, '')
+    if (!name || name === tier || out.includes(name)) continue
+    out.push(name)
+    if (out.length >= 8) break
+  }
+  return out
+}
+
+export function buildVaultProductMetadata (settings, { plan = 'member', inherits = [] } = {}) {
   const price = vaultPriceValue(settings && settings.price)
   if (price === null || price <= 0) return null
   const recurrence = cleanRecurrence(settings && settings.recurrence)
+  const tier = cleanPlan(settings && settings.tier, cleanPlan(plan))
   return {
     content_type: VAULT_PRODUCT_CONTENT_TYPE,
     version: 0.1,
@@ -163,7 +176,8 @@ export function buildVaultProductMetadata (settings, { plan = 'member' } = {}) {
     banksia_vault_product: {
       v: 1,
       plan: cleanPlan(plan),
-      tier: cleanPlan(settings && settings.tier, cleanPlan(plan)),
+      tier,
+      ...(cleanInherits(inherits, tier).length ? { inherits: cleanInherits(inherits, tier) } : {}),
       container: cleanPermlink(settings && settings.container, VAULT_DEFAULT_CONTAINER),
       archive: cleanArchive(settings && settings.archive),
       title: cleanCopy(settings && settings.productTitle, 80),
@@ -247,13 +261,14 @@ export function buildVaultProductOperation ({
   settings,
   permlink = VAULT_DEFAULT_PRODUCT_PERMLINK,
   title,
-  plan = 'member'
+  plan = 'member',
+  inherits = []
 } = {}) {
   const owner = normalizeAccount(account)
   if (!isValidHiveAccountName(owner)) return null
   const slug = cleanPermlink(permlink, '')
   if (!slug) return null
-  const metadata = buildVaultProductMetadata(settings, { plan })
+  const metadata = buildVaultProductMetadata(settings, { plan, inherits })
   if (!metadata) return null
   const body = buildVaultProductBody(settings, { account: owner })
   return ['comment', {
@@ -352,12 +367,14 @@ export function parseVaultProduct (postOrMetadata) {
   let archive = 'all'
   let executions = VAULT_DEFAULT_EXECUTIONS
   let description = ''
+  let inherits = []
   let benefits = []
   if (isPlainObject(extension)) {
     if (extension.v !== undefined && extension.v !== 1) return null
     vaultMarked = true
     plan = cleanPlan(extension.plan)
     tier = cleanPlan(extension.tier, plan)
+    inherits = cleanInherits(extension.inherits, tier)
     container = cleanPermlink(extension.container, VAULT_DEFAULT_CONTAINER)
     archive = cleanArchive(extension.archive)
     executions = cleanExecutions(extension.executions)
@@ -390,6 +407,7 @@ export function parseVaultProduct (postOrMetadata) {
     executions,
     plan,
     tier,
+    inherits,
     container,
     archive,
     description,
@@ -447,6 +465,7 @@ export function deriveVaultPlan (post, { fallback = {} } = {}) {
     executions: cleanExecutions(local.executions === undefined ? product.executions : local.executions),
     plan,
     tier: product.tier || plan,
+    inherits: product.inherits || [],
     container,
     archive,
     description: product.description || '',

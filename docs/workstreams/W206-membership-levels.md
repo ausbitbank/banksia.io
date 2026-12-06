@@ -115,11 +115,10 @@ File:
 
 ## Limits and follow-ups
 
-- Levels are **support levels**, not content tiers. A `patron` post cannot be
-  locked to patron-only readers yet.
-- Additional levels share the default `member` grant tier and the default access
-  container. The relay must support multiple products before a second level is
-  enabled.
+- W206 shipped these as support levels. **W207** adds optional per-tier post
+  sections and inherited tier grants, so a level can now act as a content tier.
+- All levels still share one access container. The relay supports multiple
+  products with different tiers after the W207 relay change.
 - The dashboard aggregates levels but does not yet show a per-level breakdown.
 - A published level id is immutable; changing it requires a new level.
 - A live two-level setup should be smoke-tested with two product posts before

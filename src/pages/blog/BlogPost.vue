@@ -39,8 +39,25 @@
 
     <div class="postbody blog-post__body" :lang="contentLanguage || null" :dir="contentDirection">
       <render :input="displayBody" prioritize resize-direct-images />
+      <VaultTieredSections
+        v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
+        :metadata="vaultMetadata"
+        :sections="vaultSections"
+        :state="vaultState"
+        :plan="vaultPlan"
+        :plans="vaultPlans"
+        :blog="blogAccountName"
+        :reader-account="readerAccount"
+        :apex-url="vaultApexUrl"
+        :owner="isPostOwner"
+        :permlink="post ? post.permlink : ''"
+        @subscribe="onVaultSubscribe"
+        @use-device="onVaultUseDevice"
+        @restore="onVaultRestore"
+        @retry="onVaultRetry"
+      />
       <VaultLockedSection
-        v-if="vaultMetadata"
+        v-else-if="vaultMetadata"
         :metadata="vaultMetadata"
         :plaintext="vaultPlaintext"
         :state="vaultState"
@@ -467,7 +484,8 @@ export default {
   components: {
     Render,
     BlogImage,
-    VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue'))
+    VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue')),
+    VaultTieredSections: defineAsyncComponent(() => import('components/blog/VaultTieredSections.vue'))
   },
   data () {
     return {
@@ -570,11 +588,15 @@ export default {
         : this.vaultStateData
       // A member can still read when the product post is temporarily
       // unavailable; only the subscribe action needs the plan.
-      if (state && state.status === 'unlocked' && state.plaintext) return state
+      if (state && state.status === 'unlocked' &&
+        (state.plaintext || (Array.isArray(state.sections) && state.sections.length))) return state
       if (this.vaultPlanError) {
         return { status: 'error', code: 'no-plan', message: this.vaultPlanError }
       }
       return state || { status: 'locked', message: '' }
+    },
+    vaultSections () {
+      return Array.isArray(this.vaultState.sections) ? this.vaultState.sections : []
     },
     vaultPlaintext () {
       return this.vaultState.plaintext || ''

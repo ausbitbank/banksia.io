@@ -486,6 +486,49 @@
                 <p v-if="vaultMediaWarning" class="compose-vault__warning" role="status">
                   Images in members-only text keep public URLs. Use text only, or host the image where a public link is acceptable.
                 </p>
+                <div class="compose-vault__sections">
+                  <div class="compose-vault__sections-head">
+                    <strong>Tier sections</strong>
+                    <q-btn flat dense no-caps color="primary" icon="add" label="Add section" @click="addVaultTierSection" />
+                  </div>
+                  <p class="compose-hint">
+                    Extra encrypted blocks. Higher levels inherit lower-level sections, and each block is encrypted with its own level key.
+                  </p>
+                  <div v-for="(section, index) in vaultSectionDrafts" :key="section.id" class="compose-vault__section">
+                    <div class="compose-vault__section-head">
+                      <q-select
+                        :model-value="section.tier"
+                        :options="vaultTierOptions"
+                        label="Visible to"
+                        dense
+                        outlined
+                        emit-value
+                        map-options
+                        :disable="!vaultEnabled"
+                        @update:model-value="patchVaultSection(index, { tier: $event })"
+                      />
+                      <q-btn flat dense round icon="close" aria-label="Remove tier section" @click="removeVaultSection(index)" />
+                    </div>
+                    <q-input
+                      :model-value="section.title"
+                      label="Section heading (optional)"
+                      dense
+                      outlined
+                      maxlength="80"
+                      :disable="!vaultEnabled"
+                      @blur="patchVaultSection(index, { title: $event.target.value })"
+                    />
+                    <q-input
+                      :model-value="section.body"
+                      label="Section content"
+                      type="textarea"
+                      autogrow
+                      outlined
+                      :disable="!vaultEnabled"
+                      @blur="patchVaultSection(index, { body: $event.target.value })"
+                    />
+                  </div>
+                </div>
                 <q-btn
                   class="compose-vault__preview-btn"
                   outline
@@ -493,7 +536,7 @@
                   color="primary"
                   icon="visibility"
                   label="Preview as reader"
-                  :disable="!vaultSplit.premiumBody.trim()"
+                  :disable="!vaultHasPremiumContent"
                   @click="previewVaultContent"
                 />
               </template>
@@ -2514,6 +2557,43 @@
   line-height: 1.45;
 }
 
+.compose-vault__sections {
+  margin-top: 0.8rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.compose-vault__sections-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.compose-vault__section {
+  margin-top: 0.7rem;
+  padding: 0.7rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+}
+
+.compose-vault__section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.compose-vault__section-head .q-select {
+  flex: 1;
+}
+
+.compose-vault__section .q-field + .q-field {
+  margin-top: 0.5rem;
+}
+
 .compose-vault__preview-btn {
   width: 100%;
   margin-top: 0.6rem;
@@ -3983,7 +4063,7 @@ import {
   setCreatorVaultSession,
   unlockCreatorVault
 } from 'src/services/vaultSession'
-import { readVaultSettings } from 'src/services/vaultSettings'
+import { readVaultSettings, vaultPlanList } from 'src/services/vaultSettings'
 import { SUPPORTED_LOCALES } from 'src/i18n'
 import { normalizeLanguageTag } from 'src/utils/contentLanguage'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -4377,6 +4457,21 @@ export default {
     vaultSplit () {
       if (!this.draft) return { publicBody: '', premiumBody: '', hasMarker: false }
       return vaultDraftSplit({ body: this.draft.body, mode: this.vaultDraft.mode })
+    },
+    vaultSectionDrafts () {
+      return this.vaultDraft.sections
+    },
+    vaultTierOptions () {
+      const settings = this.vaultSettingsInfo && this.vaultSettingsInfo.settings
+      if (!settings) return [{ label: 'Member', value: 'member' }]
+      const plans = vaultPlanList(settings)
+        .filter(plan => plan.enabled !== false && plan.id)
+        .map(plan => ({ label: plan.title || plan.id, value: plan.id }))
+      return plans.length ? plans : [{ label: 'Member', value: 'member' }]
+    },
+    vaultHasPremiumContent () {
+      return Boolean(this.vaultSplit.premiumBody.trim() ||
+        this.vaultSectionDrafts.some(section => section.body.trim()))
     },
     vaultHasMarker () {
       return Boolean(this.draft) && hasVaultMarker(this.draft.body)
@@ -5397,6 +5492,19 @@ export default {
       if (!this.vaultSplit.premiumBody.trim()) {
         this.draft.body = joinVaultEditBody(this.draft.body, plaintext)
       }
+      const extraSections = Array.isArray(result.sections)
+        ? result.sections
+            .filter(section => section.id !== 'main')
+            .map(section => ({
+              id: section.id,
+              tier: section.tier || 'member',
+              title: section.title || '',
+              body: section.plaintext || ''
+            }))
+        : []
+      if (extraSections.length && !this.vaultSectionDrafts.some(section => section.body.trim())) {
+        this.draft.vault = { ...this.vaultDraft, sections: extraSections }
+      }
       this.vaultEditPrefillKey = key
       this.vaultEditPrefillState = 'loaded'
       this.vaultEditPrefillCode = ''
@@ -5406,6 +5514,29 @@ export default {
     },
     setVaultMode (value) {
       this.vaultMode = value
+    },
+    addVaultTierSection () {
+      if (!this.draft) return
+      const sections = [...this.vaultSectionDrafts]
+      const used = new Set(sections.map(section => section.id))
+      let index = sections.length + 1
+      let id = 's' + index
+      while (used.has(id)) id = 's' + (++index)
+      const preferred = this.vaultTierOptions.find(option => option.value !== 'member') || this.vaultTierOptions[0]
+      sections.push({ id, tier: preferred ? preferred.value : 'member', title: '', body: '' })
+      this.draft.vault = { ...this.vaultDraft, sections }
+    },
+    patchVaultSection (index, changes) {
+      if (!this.draft) return
+      const sections = this.vaultSectionDrafts.map(section => ({ ...section }))
+      if (!sections[index]) return
+      sections[index] = { ...sections[index], ...changes }
+      this.draft.vault = { ...this.vaultDraft, sections }
+    },
+    removeVaultSection (index) {
+      if (!this.draft) return
+      const sections = this.vaultSectionDrafts.filter((section, position) => position !== index)
+      this.draft.vault = { ...this.vaultDraft, sections }
     },
     insertVaultLock () {
       if (!this.draft) return
@@ -5445,7 +5576,12 @@ export default {
           vault,
           settings: info.settings
         })
-        this.vaultPreviewBody = prepared.premiumBody
+        this.vaultPreviewBody = [
+          prepared.premiumBody,
+          ...(prepared.sections || [])
+            .filter(section => section.id !== 'main' && section.plaintext)
+            .map(section => (section.title ? '## ' + section.title + '\n\n' : '') + section.plaintext)
+        ].filter(Boolean).join('\n\n')
         this.vaultPreviewInfo = {
           transport: prepared.transport,
           plaintextBytes: prepared.plaintextBytes,

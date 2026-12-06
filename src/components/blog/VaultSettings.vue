@@ -110,10 +110,24 @@
         </h3>
         <p class="blog-settings__hint">
           Every level unlocks the same members-only posts and shares one access
-          container, so adding a level never splits your audience. Add a higher
-          level when you want to offer extra support or benefits without changing
-          the paywall.
+          container, so adding a level never splits your audience. Higher levels
+          can also unlock extra encrypted post sections. Create a key set for a
+          new level before publishing patron-only content.
         </p>
+        <div class="vault-level__keys">
+          <q-btn
+            outline
+            no-caps
+            color="primary"
+            icon="key"
+            label="Create missing level keys"
+            :loading="busy === 'tierkeys'"
+            :disable="!canEdit || Boolean(busy) || !accountName"
+            @click="createLevelKeys"
+          />
+          <p v-if="tierKeyNotice" class="blog-settings__hint" role="status">{{ tierKeyNotice }}</p>
+          <p v-if="tierKeyError" class="vault-settings__error" role="alert">{{ tierKeyError }}</p>
+        </div>
 
         <div v-for="(plan, index) in additionalPlans" :key="plan.id" class="vault-level">
           <div class="vault-level__head">
@@ -586,6 +600,14 @@
   font-size: var(--fs-xs);
 }
 
+.vault-level__keys {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
 .vault-settings__subtitle {
   display: flex;
   align-items: center;
@@ -692,13 +714,17 @@ import {
   loadCreatorVault,
   hasCreatorVault,
   exportCreatorVault,
-  importCreatorVault
+  importCreatorVault,
+  ensureTierKeys
 } from 'src/services/vaultKeys'
+import {
+  getCreatorVault,
+  setCreatorVaultSession
+} from 'src/services/vaultSession'
 import {
   buildVaultContainerOperation,
   buildVaultProductOperation
 } from 'src/services/vaultProduct'
-import { setCreatorVaultSession } from 'src/services/vaultSession'
 
 export default {
   name: 'VaultSettings',
@@ -718,6 +744,8 @@ export default {
       busy: '',
       message: '',
       error: '',
+      tierKeyNotice: '',
+      tierKeyError: '',
       archiveOptions: [
         { label: 'Full archive', value: 'all' },
         { label: 'Current period only', value: 'current' }
@@ -939,7 +967,7 @@ export default {
         price: plan.price,
         recurrence: plan.recurrence,
         executions: plan.executions,
-        tier: 'member',
+        tier: plan.id || 'member',
         archive: plan.archive,
         productTitle: plan.title,
         productDescription: plan.description,
@@ -957,11 +985,16 @@ export default {
         }
         const permlink = vaultPlanPermlink(plan)
         const planSettings = this.buildPlanSettings(plan, settings)
+        const inherits = plans
+          .slice(0, plans.indexOf(plan))
+          .map(item => item.id)
+          .filter(id => id && id !== plan.id)
         const product = buildVaultProductOperation({
           account: this.accountName,
           settings: planSettings,
           permlink,
-          plan: plan.id
+          plan: plan.id,
+          inherits
         })
         if (!product) throw new Error('The ' + (plan.title || plan.id) + ' membership product could not be built.')
         this.$emit('queue', product)
@@ -1006,6 +1039,42 @@ export default {
         price,
         benefits: this.benefitsFromText()
       }), { account: this.account }).settings
+    },
+    async createLevelKeys () {
+      this.tierKeyError = ''
+      this.tierKeyNotice = ''
+      if (!this.accountName) return
+      const plans = this.plansWithDefault(this.currentSettings())
+      const tiers = plans
+        .map(plan => String(plan.id || '').trim().toLowerCase())
+        .filter(id => id && id !== 'member')
+      if (!tiers.length) {
+        this.tierKeyNotice = 'Only the default member level exists, so there are no extra level keys to create.'
+        return
+      }
+      this.busy = 'tierkeys'
+      try {
+        let vault = getCreatorVault(this.accountName)
+        const passphrase = String(this.passphrase || '')
+        if (!vault) {
+          if (!passphrase) throw new Error('Enter your vault passphrase first, then create the level keys.')
+          vault = await loadCreatorVault(this.accountName, passphrase)
+        }
+        if (!vault) throw new Error('No Vault is stored on this device for @' + this.accountName + '.')
+        if (!passphrase) throw new Error('Enter your vault passphrase to save new level keys.')
+        const next = ensureTierKeys(vault, tiers)
+        await saveCreatorVault(this.accountName, next, passphrase)
+        setCreatorVaultSession(this.accountName, next)
+        this.vaultStored = true
+        const created = tiers.filter(tier => !(vault.tierKeys && vault.tierKeys[tier]))
+        this.tierKeyNotice = created.length
+          ? 'Created keys for: ' + created.join(', ') + '. Re-export the relay bundle and republish those level products.'
+          : 'Every level already has a key set.'
+      } catch (err) {
+        this.tierKeyError = err && err.message ? err.message : 'The level keys could not be created.'
+      } finally {
+        this.busy = ''
+      }
     },
     async ensureVaultForEnable () {
       if (this.vaultStored) return

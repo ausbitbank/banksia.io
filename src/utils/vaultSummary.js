@@ -13,7 +13,11 @@ export function vaultSummary (value) {
   if (!root || typeof root !== 'object' || Array.isArray(root)) return null
   const meta = root.banksia_vault
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null
-  if (meta.v !== 1) return null
   if (meta.mode !== 'section' && meta.mode !== 'post') return null
+  if (meta.v === 2) {
+    if (!Array.isArray(meta.sections) || !meta.sections.length) return null
+    return { mode: meta.mode, sections: true }
+  }
+  if (meta.v !== 1) return null
   return { mode: meta.mode }
 }
