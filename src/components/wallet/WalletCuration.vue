@@ -23,7 +23,7 @@
           <span>Pending estimate</span>
           <strong>≈ {{ hpLabel(tracker.pending.estimateHp) }}</strong>
           <small>
-            {{ tracker.pending.count }} maturing vote{{ tracker.pending.count === 1 ? '' : 's' }}
+            {{ pendingLabel }}
             <template v-if="tracker.pending.estimateUsd > 0"> · ≈ {{ usdLabel(tracker.pending.estimateUsd) }}</template>
           </small>
         </div>
@@ -53,7 +53,7 @@
       </div>
 
       <p class="wallet-curation__note">
-        Pending values are estimates: they use the post's current payout and your share of its votes, and change until payout.
+        Pending values are estimates from the sampled maturing votes: they use the post's current payout and your share of its votes, and change until payout. The total can be higher when not every maturing vote was sampled.
       </p>
       <p v-if="tracker.truncated || tracker.failed" class="wallet-curation__note">
         {{ tracker.truncated ? 'Curation history is a sample for this window.' : 'Some curation history could not be read.' }}
@@ -294,6 +294,15 @@ export default {
   computed: {
     topPosts () {
       return Array.isArray(this.tracker?.topPosts) ? this.tracker.topPosts.slice(0, 5) : []
+    },
+    pendingLabel () {
+      const pending = this.tracker?.pending
+      if (!pending) return ''
+      const count = Number(pending.count) || 0
+      const candidates = Math.max(count, Number(pending.candidates) || 0)
+      const votes = count === 1 ? 'vote' : 'votes'
+      if (candidates > count) return count + ' of ' + candidates + ' maturing ' + votes
+      return count + ' maturing ' + votes
     }
   },
   methods: {

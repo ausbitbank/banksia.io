@@ -128,8 +128,8 @@ describe('wallet helpers', () => {
     const curation = entry('curation_reward', {
       curator: 'alice',
       reward: '1000000.000000 VESTS',
-      comment_author: 'bob',
-      comment_permlink: 'post-1'
+      author: 'bob',
+      permlink: 'post-1'
     })
     const curationView = walletOperationView(curation, { username: 'alice', toHive })
     expect(curationView).toMatchObject({
@@ -156,8 +156,9 @@ describe('wallet helpers', () => {
     ])
 
     const benefactor = entry('comment_benefactor_reward', {
-      comment_author: 'carol',
-      comment_permlink: 'post-3',
+      benefactor: 'alice',
+      author: 'carol',
+      permlink: 'post-3',
       hive_payout: '0.250 HIVE',
       hbd_payout: '0.000 HBD',
       vesting_payout: '1000000.000000 VESTS'

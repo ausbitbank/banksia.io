@@ -296,7 +296,7 @@
               <div class="dv-metric">
                 <span>Pending estimate</span>
                 <strong>≈ {{ curationHpLabel(curationTracker.pending.estimateHp) }}</strong>
-                <small>{{ curationTracker.pending.count }} maturing vote{{ curationTracker.pending.count === 1 ? '' : 's' }} · ≈ {{ moneyLabel(curationTracker.pending.estimateUsd) }}</small>
+                <small>{{ curationPendingLabel }} · ≈ {{ moneyLabel(curationTracker.pending.estimateUsd) }}</small>
               </div>
               <div class="dv-metric">
                 <span>Total earned</span>
@@ -311,7 +311,7 @@
             </div>
 
             <p class="dv-note">
-              Finalized rewards are on-chain curation payouts. Pending values are estimates from each post's current payout and your share of its votes; they change until payout.
+              Finalized rewards are on-chain curation payouts. Pending values estimate the maturing votes loaded for this view from each post's current payout and your share of its votes; they change until payout and may be a sample.
             </p>
 
             <div
@@ -1249,6 +1249,14 @@ export default {
       if (!this.rangeDays) return CURATION_FETCH_DAYS
       return Math.min(CURATION_FETCH_DAYS, this.rangeDays)
     },
+    curationPendingLabel () {
+      const pending = this.curationTracker.pending
+      const count = Number(pending.count) || 0
+      const candidates = Math.max(count, Number(pending.candidates) || 0)
+      const votes = count === 1 ? 'vote' : 'votes'
+      if (candidates > count) return count + ' of ' + candidates + ' maturing ' + votes
+      return count + ' maturing ' + votes
+    },
     curationTracker () {
       return buildCurationTracker({
         rewards: this.curationRewards,
@@ -1999,7 +2007,6 @@ export default {
       try {
         const result = await fetchAccountCurationRewards(this.username, {
           windowDays: CURATION_FETCH_DAYS,
-          maxPages: 6,
           force
         })
         if (requestId !== this.curationRequest) return

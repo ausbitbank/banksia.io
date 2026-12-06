@@ -278,8 +278,8 @@ describe('reward history window', () => {
       op: ['curation_reward', {
         curator: 'alice',
         reward: '1000000.000000 VESTS',
-        comment_author: 'bob',
-        comment_permlink: 'post-1'
+        author: 'bob',
+        permlink: 'post-1'
       }],
       timestamp: new Date(NOW - 60 * 60 * 1000).toISOString().replace('T', ' ').replace('Z', '')
     }]

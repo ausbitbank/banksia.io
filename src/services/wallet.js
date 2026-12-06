@@ -515,12 +515,12 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       view.tone = 'in'
       break
     case 'curation_reward': {
+      const author = data.author || data.comment_author || ''
+      const permlink = data.permlink || data.comment_permlink || ''
       view.label = 'Curation reward'
-      view.counterparty = data.comment_author || null
+      view.counterparty = author || null
       view.parts = [part(hiveText(data.reward, toHive).replace('HIVE', 'HP'), '+')]
-      view.memo = data.comment_author && data.comment_permlink
-        ? 'For ' + data.comment_author + '/' + data.comment_permlink
-        : ''
+      view.memo = author && permlink ? 'For ' + author + '/' + permlink : ''
       view.tone = 'in'
       break
     }
@@ -538,17 +538,17 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       break
     }
     case 'comment_benefactor_reward': {
+      const author = data.author || data.comment_author || ''
+      const permlink = data.permlink || data.comment_permlink || ''
       view.label = 'Benefactor reward'
-      view.counterparty = data.comment_author || null
+      view.counterparty = author || null
       view.parts = []
       if (data.hive_payout && data.hive_payout !== '0.000 HIVE') view.parts.push(part(data.hive_payout, '+'))
       if (data.hbd_payout && data.hbd_payout !== '0.000 HBD') view.parts.push(part(data.hbd_payout, '+'))
       if (data.vesting_payout && data.vesting_payout !== '0.000000 VESTS') {
         view.parts.push(part(hiveText(data.vesting_payout, toHive).replace('HIVE', 'HP'), '+'))
       }
-      view.memo = data.comment_author && data.comment_permlink
-        ? 'For ' + data.comment_author + '/' + data.comment_permlink
-        : ''
+      view.memo = author && permlink ? 'For ' + author + '/' + permlink : ''
       view.tone = 'in'
       break
     }

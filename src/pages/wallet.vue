@@ -543,8 +543,7 @@ const recurringHistoryFilter = {
 const RECURRING_HISTORY_DAYS = 400
 const RECURRING_HISTORY_PAGES = 3
 const CURATION_WINDOW_DAYS = 90
-const CURATION_HISTORY_PAGES = 4
-const CURATION_PENDING_VOTES = 12
+const CURATION_PENDING_VOTES = 24
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export default {
@@ -898,7 +897,6 @@ export default {
         const [history, votePage] = await Promise.all([
           fetchAccountCurationRewards(requestedUser, {
             windowDays: CURATION_WINDOW_DAYS,
-            maxPages: CURATION_HISTORY_PAGES,
             force
           }),
           fetchAccountVoteHistoryPage(requestedUser, { force })
@@ -913,12 +911,24 @@ export default {
             .map(entry => {
               const op = Array.isArray(entry) ? entry[1]?.op : entry?.op
               const data = Array.isArray(op) ? op[1] : null
-              if (!data || !data.comment_author || !data.comment_permlink) return ''
-              return String(data.comment_author).trim().toLowerCase() + '/' + String(data.comment_permlink).trim()
+              const author = data?.author || data?.comment_author
+              const permlink = data?.permlink || data?.comment_permlink
+              if (!author || !permlink) return ''
+              return String(author).trim().toLowerCase() + '/' + String(permlink).trim()
             })
             .filter(Boolean)
         )
-        const pendingTargets = [...new Set(upvotes.map(row => row.target).filter(target => target && !finalizedTargets.has(target)))]
+        const pendingCandidates = [...new Set(
+          upvotes
+            .filter(row => !row.time || Number(row.time) >= Date.now() - 7 * DAY_MS)
+            .map(row => row.target)
+            .filter(target => target && !finalizedTargets.has(target))
+        )]
+        // Sample evenly across the payout window instead of only the newest
+        // votes, so the pending estimate is not biased to one part of the week.
+        const pendingStep = Math.max(1, Math.floor(pendingCandidates.length / CURATION_PENDING_VOTES))
+        const pendingTargets = pendingCandidates
+          .filter((_, index) => index % pendingStep === 0)
           .slice(0, CURATION_PENDING_VOTES)
         const targetPosts = pendingTargets.length
           ? (await fetchDownvoteTargetPosts(pendingTargets, { force })).posts
@@ -927,7 +937,7 @@ export default {
 
         const tracker = buildCurationTracker({
           rewards: history.rows,
-          votes: upvotes.filter(row => pendingTargets.includes(row.target)),
+          votes: upvotes,
           targetPosts,
           globalProps: this.globalProps,
           hiveUsd: this.hivePriceUsd,

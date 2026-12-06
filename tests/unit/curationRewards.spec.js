@@ -31,8 +31,8 @@ function reward (index, at, vests = '1000000.000000', author = 'bob', permlink =
     op: ['curation_reward', {
       curator: 'alice',
       reward: vests + ' VESTS',
-      comment_author: author,
-      comment_permlink: permlink
+      author,
+      permlink
     }],
     timestamp: chainTime(at),
     trx_id: 'tx' + index,
@@ -82,6 +82,20 @@ describe('curation rewards', () => {
       op: ['curation_reward', { curator: 'alice', reward: '1.000000 VESTS' }],
       timestamp: chainTime(NOW)
     }])).toBeNull()
+  })
+
+  it('accepts the legacy comment_author/comment_permlink shape', () => {
+    const row = normalizeCurationReward([1, {
+      op: ['curation_reward', {
+        curator: 'alice',
+        reward: '1000000.000000 VESTS',
+        comment_author: 'bob',
+        comment_permlink: 'post-1'
+      }],
+      timestamp: chainTime(NOW)
+    }], { globalProps, hiveUsd: 0.5 })
+
+    expect(row).toMatchObject({ author: 'bob', permlink: 'post-1', target: 'bob/post-1' })
   })
 
   it('summarizes rewards without counting the same post twice', () => {
@@ -164,7 +178,7 @@ describe('curation rewards', () => {
     })
 
     expect(tracker.finalized).toMatchObject({ count: 1, posts: 1, rewardHp: 500, rewardUsd: 250 })
-    expect(tracker.pending).toMatchObject({ count: 1, estimateHp: 5, estimateUsd: 2.5 })
+    expect(tracker.pending).toMatchObject({ count: 1, estimateHp: 5, estimateUsd: 2.5, candidates: 1, sampled: 1, complete: true })
     expect(tracker.totalHp).toBe(505)
     expect(tracker.totalUsd).toBe(252.5)
     expect(tracker.topPosts.map(post => post.target)).toEqual(['bob/post-1', 'carol/post-2'])
@@ -174,8 +188,30 @@ describe('curation rewards', () => {
     expect(tracker.hasData).toBe(true)
   })
 
-  it('excludes rewards outside the requested window', () => {
+  it('counts maturing vote targets separately from the sampled posts', () => {
     const tracker = buildCurationTracker({
+      votes: [
+        { target: 'carol/post-2', time: NOW - DAY_MS },
+        { target: 'dave/post-3', time: NOW - DAY_MS },
+        { target: 'erin/post-old', time: NOW - 10 * DAY_MS }
+      ],
+      targetPosts: { 'carol/post-2': pendingPost() },
+      globalProps,
+      hiveUsd: 0.5,
+      account,
+      now: NOW,
+      windowDays: 30
+    })
+
+    expect(tracker.pending).toMatchObject({
+      count: 1,
+      sampled: 1,
+      candidates: 2,
+      complete: false
+    })
+  })
+
+  it('excludes rewards outside the requested window', () => {    const tracker = buildCurationTracker({
       rewards: [
         reward(1, NOW - DAY_MS),
         reward(2, NOW - 40 * DAY_MS, '1000000.000000', 'bob', 'post-old')
