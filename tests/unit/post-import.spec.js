@@ -41,6 +41,18 @@ describe('htmlToMarkdown', () => {
     const markdown = htmlToMarkdown('<p>Safe</p><script>alert(1)</script><img src="http://insecure/a.png">')
     expect(markdown).toBe('Safe')
   })
+
+  it('escapes existing backslashes before adding markdown escapes', () => {
+    const markdown = htmlToMarkdown(`
+      <p><a href="https://example.com">a\\]b</a> <code>c\\\`d</code></p>
+      <table><tr><th>e\\|f</th></tr><tr><td>g\\|h</td></tr></table>
+    `)
+    const slash = '\\'
+    expect(markdown).toContain('[a' + slash.repeat(3) + ']b](https://example.com)')
+    expect(markdown).toContain('`c' + slash.repeat(3) + '`d`')
+    expect(markdown).toContain('e' + slash.repeat(3) + '|f')
+    expect(markdown).toContain('g' + slash.repeat(3) + '|h')
+  })
 })
 
 describe('parseHtmlPost', () => {

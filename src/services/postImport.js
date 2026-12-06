@@ -32,8 +32,12 @@ function oneLine (value, max = DESCRIPTION_MAX) {
   return cleanText(value, max).replace(/\s+/g, ' ').trim().slice(0, max)
 }
 
+function escapeMarkdown (value, pattern) {
+  return String(value || '').replace(/\\/g, '\\\\').replace(pattern, match => '\\' + match)
+}
+
 function escapeLinkText (value) {
-  return String(value || '').replace(/\[/g, '\\[').replace(/\]/g, '\\]')
+  return escapeMarkdown(value, /[[\]]/g)
 }
 
 function safeHref (value) {
@@ -70,7 +74,7 @@ function inlineMarkdown (node) {
     case 'strike':
       return '~~' + children().trim() + '~~'
     case 'code':
-      return '`' + node.textContent.replace(/`/g, '\\`') + '`'
+      return '`' + escapeMarkdown(node.textContent, /`/g) + '`'
     case 'a': {
       const label = children().trim() || node.textContent.trim()
       const href = safeHref(node.getAttribute('href'))
@@ -96,7 +100,7 @@ function tableMarkdown (node) {
   if (!rows.length) return ''
   const cells = row => Array.from(row.children)
     .filter(cell => ['td', 'th'].includes(cell.tagName.toLowerCase()))
-    .map(cell => inlineMarkdown(cell).trim().replace(/\|/g, '\\|'))
+    .map(cell => escapeMarkdown(inlineMarkdown(cell).trim(), /\|/g))
   const head = cells(rows[0])
   if (!head.length) return ''
   const lines = [
