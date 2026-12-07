@@ -171,7 +171,7 @@
                 <q-icon name="code" size="16px" aria-hidden="true" />
                 <span>HTML source, edited visually. Switch back to Write to edit the raw source.</span>
               </div>
-              <markdown-toolbar v-if="!isHtmlMode || mode === 'visual'" @action="applyAction" @upload="openImageUpload()">
+              <markdown-toolbar v-if="!isHtmlMode || mode === 'visual'" :gallery-images="galleryCandidates" @action="applyAction" @upload="openImageUpload()">
                 <template #end>
                   <template v-if="mode !== 'visual'">
                     <dictation-button
@@ -4506,6 +4506,18 @@ export default {
       if (this.coverIsCustom) push(this.draft.coverImage, 'Current cover', 'cover')
       for (const image of this.bodyImages) push(image.url, image.alt, 'body')
       for (const entry of this.recentUploads) push(entry.url, entry.alt, 'upload')
+      return options
+    },
+    galleryCandidates () {
+      const options = []
+      const seen = new Set()
+      const push = (url, alt) => {
+        if (!url || seen.has(url)) return
+        seen.add(url)
+        options.push({ url, alt: String(alt || '') })
+      }
+      for (const image of this.bodyImages) push(image.url, image.alt)
+      for (const entry of this.recentUploads) push(entry.url, entry.alt)
       return options
     },
     aiToolSummary () {

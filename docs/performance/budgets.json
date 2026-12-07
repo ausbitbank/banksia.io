@@ -41,8 +41,8 @@
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 460,
-      "routeJsKb": 314,
+      "jsKb": 474,
+      "routeJsKb": 325,
       "totalKb": 605,
       "lcpMs": 2000
     },
