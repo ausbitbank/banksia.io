@@ -24,17 +24,25 @@ bun run dev
 
 The dev server runs at <http://localhost:8080>.
 
-For the full end-to-end gate you also need Chromium once per machine:
+For the end-to-end gates you also need Chromium once per machine:
 
 ```bash
 bunx playwright install chromium
+```
+
+The optional non-mocked lane also needs Obscura:
+
+```bash
 bun run e2e:install
 ```
 
 ## Checks before opening a pull request
 
-Run the checks that match your change. CI runs lint, unit tests, the production
-build, the full Chromium E2E suite and the performance budgets.
+Run the checks that match your change. Pull requests run the deterministic lint,
+unit and production-build job. After merges to `master` and on the nightly
+schedule, CI also runs the full Chromium E2E suite and the performance budgets.
+Two separate daily workflows run the read-only v4v.app and cross-chain swap
+partner contract checks outside the PR gate.
 
 During feature work, keep the loop narrow:
 

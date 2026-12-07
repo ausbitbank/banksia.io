@@ -1,10 +1,11 @@
 # Banksia entitlements control plane
 
-Status: **implemented locally; not deployed.** The custom-domain control plane
-now has a tested `off` / `shadow` / `authoritative` client against this service,
-and the first new plan (`analytics`) has a collector, API and SPA page. Nothing
-here is deployed, the nginx vhost has not been reloaded, and no production
-service has been migrated.
+Status: **deployed in shadow mode.** The control plane is live behind
+`/api/entitlements`, the custom-domain plane runs with
+`CUSTOM_DOMAIN_ENTITLEMENTS_MODE=shadow`, and the first new plan (`analytics`)
+has a deployed collector, API and SPA page. The analytics product itself is not
+published on chain, and the domain plane has not been moved to authoritative
+mode.
 
 ## What it does
 

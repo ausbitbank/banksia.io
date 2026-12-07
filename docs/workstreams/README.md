@@ -1,7 +1,7 @@
 # Workstream records
 
-Each substantial change to hive.ausbit.dev is delivered as a numbered
-workstream. A workstream record captures the scope, the components and
+Each substantial change to Banksia is delivered as a numbered workstream. A
+workstream record captures the scope, the components and
 authorities it touches, the verification that was run and any known limits. The
 records are implementation history, not a promise that every follow-up is
 finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
