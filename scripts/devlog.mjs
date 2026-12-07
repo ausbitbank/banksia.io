@@ -58,6 +58,8 @@ Rules:
   - Open with the user-visible change, then a "Try it" route. Keep the
     "Under the hood" line to at most two links.
   - Thank external issue reporters, PR authors, reviewers and commenters.
+  - Declare AI usage in the body and in json_metadata.ai_tools; publishing
+    refuses a post without both.
   - Crop screenshots to the feature; omit global chrome.
   - Commit screenshots only. Never commit the draft or .devlog working data.
   - Images are served from ${IMAGE_BASE}/; run sync after capture and before publishing.

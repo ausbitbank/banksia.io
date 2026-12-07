@@ -238,6 +238,7 @@
     <post-peek />
     <perf-panel v-if="showPerfPanel" @close="closePerfPanel" />
     <back-to-top />
+    <governance-vote-reminder />
     <keyboard-shortcuts />
   </q-layout>
 </template>
@@ -596,6 +597,7 @@ const PerfPanel = defineAsyncComponent(() => import('components/ui/PerfPanel.vue
 const PostPeek = defineAsyncComponent(() => import('components/PostPeek.vue'))
 const AccountWelcome = defineAsyncComponent(() => import('components/onboarding/AccountWelcome.vue'))
 const RecoveryModeBanner = defineAsyncComponent(() => import('components/ui/RecoveryModeBanner.vue'))
+const GovernanceVoteReminder = defineAsyncComponent(() => import('components/ui/GovernanceVoteReminder.vue'))
 
 export default {
   name: 'MainLayout',
@@ -613,7 +615,8 @@ export default {
     BuildStamp,
     ErrorBoundary,
     KeyboardShortcuts,
-    RecoveryModeBanner
+    RecoveryModeBanner,
+    GovernanceVoteReminder
   },
   mounted () {
     window.addEventListener('hive:open-command-palette', this.openCommandPalette)

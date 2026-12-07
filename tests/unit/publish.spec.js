@@ -387,6 +387,25 @@ describe('composer metadata', () => {
     expect(metadata.author).toBe('Jane Doe')
   })
 
+  it('writes a human authorship declaration only when no AI tools are enabled', () => {
+    const human = buildPostMetadata({
+      ...richDraft,
+      aiTools: {},
+      aiDisclosure: 'human'
+    })
+    expect(human.ai_authorship).toBe('human')
+    expect(human.ai_tools).toBeUndefined()
+
+    // A real AI flag always wins over a stale human claim.
+    const conflicted = buildPostMetadata({
+      ...richDraft,
+      aiTools: { research: true },
+      aiDisclosure: 'human'
+    })
+    expect(conflicted.ai_tools).toEqual({ research: true })
+    expect(conflicted.ai_authorship).toBeUndefined()
+  })
+
   it('uses the first body image as the cover when none is set', () => {
     const metadata = buildPostMetadata({ ...richDraft, coverImage: '', collection: false })
     expect(metadata.image[0]).toBe('https://images.hive.blog/body.jpg')
@@ -421,6 +440,7 @@ describe('composer metadata', () => {
       commentOptions: false,
       previousMetadata: {
         ai_tools: { research: true },
+        ai_authorship: 'human',
         countdown: '2020-01-01T00:00:00.000Z',
         custom_key: 'keep me',
         image: ['https://images.hive.blog/old.jpg']
@@ -428,6 +448,7 @@ describe('composer metadata', () => {
     })
     const metadata = JSON.parse(operation[1].json_metadata)
     expect(metadata.ai_tools).toBeUndefined()
+    expect(metadata.ai_authorship).toBeUndefined()
     expect(metadata.countdown).toBeUndefined()
     expect(metadata.custom_key).toBe('keep me')
     expect(metadata.image).toEqual(['https://images.hive.blog/old.jpg'])
@@ -445,6 +466,12 @@ describe('composer metadata', () => {
     expect(rich.find(item => item.id === 'ai').status).toBe('ok')
     expect(rich.find(item => item.id === 'collection').status).toBe('ok')
     expect(checklistErrors(rich)).toEqual([])
+
+    const human = publishChecklist({ ...richDraft, aiTools: {}, aiDisclosure: 'human' }, { username: 'alice' })
+    expect(human.find(item => item.id === 'ai').detail).toContain('No AI used')
+
+    const unfinished = publishChecklist({ ...richDraft, aiTools: {}, aiDisclosure: 'ai' }, { username: 'alice' })
+    expect(unfinished.find(item => item.id === 'ai').status).toBe('warn')
   })
 })
 

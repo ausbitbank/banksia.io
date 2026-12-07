@@ -63,13 +63,16 @@
           />
         </q-td>
         <q-td v-for="col in props.cols" :key="col.name" :props="props">
-          <router-link
-            v-if="col.name === 'title'"
-            :to="returnPostPath(props.row.author, props.row.permlink)"
-            data-post-nav
-          >
-            {{ col.value }}
-          </router-link>
+          <template v-if="col.name === 'title'">
+            <router-link
+              :to="returnPostPath(props.row.author, props.row.permlink)"
+              data-post-nav
+            >
+              {{ col.value }}
+            </router-link>
+            <q-badge v-if="aiDisclosureKind(props.row) === 'human'" color="positive" class="browse-table__ai">100% human</q-badge>
+            <q-badge v-else-if="aiDisclosureKind(props.row) === 'ai'" color="info" class="browse-table__ai">AI-assisted</q-badge>
+          </template>
           <span v-else>{{ col.value }}</span>
         </q-td>
       </q-tr>
@@ -107,6 +110,12 @@
   font-weight: 600;
 }
 
+.browse-table__ai {
+  margin-left: 0.35rem;
+  font-size: var(--fs-2xs);
+  vertical-align: middle;
+}
+
 .browse-table__actions {
   display: flex;
   align-items: center;
@@ -128,6 +137,7 @@ import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
 import { exportFile } from 'quasar'
 import { csvCell } from 'src/utils/csv'
+import { aiDisclosureKind } from 'src/utils/aiDisclosure'
 
 function wrapCsvValue (val, formatFn) {
   const formatted = formatFn !== undefined ? formatFn(val) : val
@@ -184,6 +194,7 @@ export default {
     }
   },
   methods: {
+    aiDisclosureKind,
     returnPostPath (author, permlink) { return '/@' + author + '/' + permlink },
     resetColumns () {
       this.postTableColumnsVisible = [...DEFAULT_VISIBLE_COLUMNS]

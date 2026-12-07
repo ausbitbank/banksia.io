@@ -50,6 +50,22 @@
             </q-item>
           </q-list>
 
+          <div class="feed-filter-card__ai">
+            <q-select
+              :model-value="filter.aiDisclosure || 'any'"
+              :options="aiDisclosureOptions"
+              dense
+              outlined
+              options-dense
+              emit-value
+              map-options
+              label="AI disclosure"
+              aria-label="Filter by AI disclosure"
+              @update:model-value="value => setFilter('aiDisclosure', value)"
+            />
+            <p class="feed-filter-card__hint">Based on the author's declaration. AI flags win over a human claim.</p>
+          </div>
+
           <div class="feed-filter-card__range">
             <q-input
               :model-value="filter.hideRewardsBelow"
@@ -135,7 +151,14 @@ export default {
   emits: ['add-tag', 'remove-tag', 'reset', 'update:filter'],
   data () {
     return {
-      newIgnoredTag: ''
+      newIgnoredTag: '',
+      aiDisclosureOptions: [
+        { label: 'Any post', value: 'any' },
+        { label: '100% human only', value: 'human' },
+        { label: 'AI-assisted only', value: 'ai' },
+        { label: 'Hide 100% human', value: 'hideHuman' },
+        { label: 'Hide AI-assisted', value: 'hideAi' }
+      ]
     }
   },
   computed: {
@@ -191,6 +214,10 @@ export default {
 
 .feed-filter-list {
   margin: 0 -0.5rem;
+}
+
+.feed-filter-card__ai {
+  margin-top: var(--space-2);
 }
 
 .feed-filter-card__range {

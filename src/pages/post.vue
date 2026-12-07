@@ -92,11 +92,16 @@
                   </router-link>
                 </div>
 
-                <div v-if="hasAiDisclosure || isPortfolio || isCollection || countdownLabel" class="post-badges">
+                <div v-if="hasAiDisclosure || hasHumanDisclosure || isPortfolio || isCollection || countdownLabel" class="post-badges">
                   <span v-if="hasAiDisclosure" class="post-badge post-badge--ai" tabindex="0">
                     <q-icon name="smart_toy" size="14px" aria-hidden="true" />
                     AI-assisted
                     <q-tooltip>{{ aiToolLabels.join(' · ') }}</q-tooltip>
+                  </span>
+                  <span v-if="hasHumanDisclosure" class="post-badge post-badge--human" tabindex="0">
+                    <q-icon name="eco" size="14px" aria-hidden="true" />
+                    100% human
+                    <q-tooltip>Author declares no AI tools were used.</q-tooltip>
                   </span>
                   <span v-if="isPortfolio" class="post-badge">
                     <q-icon name="collections" size="14px" aria-hidden="true" />
@@ -876,6 +881,11 @@
   line-height: inherit;
 }
 
+.post-body-section .postbody--plain {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .post-body-section :deep(mark.reader-highlight) {
   padding: 0 1px;
   border-radius: 2px;
@@ -977,6 +987,14 @@
   border-color: color-mix(in srgb, var(--c-link) 35%, transparent);
   background: color-mix(in srgb, var(--c-link) 8%, transparent);
   color: var(--c-link-hover);
+  cursor: help;
+}
+
+.post-badge--human {
+  border-color: color-mix(in srgb, var(--c-positive) 35%, transparent);
+  background: color-mix(in srgb, var(--c-positive) 8%, transparent);
+  color: var(--c-positive);
+  font-weight: 700;
   cursor: help;
 }
 
@@ -1587,6 +1605,7 @@ import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
 import ReaderPlaybackBar from 'components/tts/ReaderPlaybackBar.vue'
 import { stripHtml, stripTags, safeJsonParse } from 'src/utils/safeHtml'
+import { markdownToText } from 'src/utils/media'
 import { readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
 import { speechReader } from 'src/services/tts/reading'
 import {
@@ -1599,7 +1618,8 @@ import {
 } from 'src/services/highlights'
 import reblog from 'components/reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
-import { AI_TOOL_LABELS, readCrossPostMetadata } from 'src/services/publish'
+import { readCrossPostMetadata } from 'src/services/publish'
+import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import { fetchAccount, fetchAccountPosts, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
 import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { scrollToElement } from 'src/utils/scroll'
@@ -1679,7 +1699,8 @@ export default {
       vaultApexRequired: false,
       richBody: false,
       deferredFor: null,
-      richTimer: 0
+      richTimer: 0,
+      richIdleHandle: 0
     }
   },
   watch: {
@@ -1754,17 +1775,14 @@ export default {
     postMeta () {
       return this.getPostMeta(this.post)
     },
-    aiTools () {
-      const tools = this.postMeta && this.postMeta.ai_tools
-      return tools && typeof tools === 'object' ? tools : {}
-    },
     aiToolLabels () {
-      return Object.keys(this.aiTools)
-        .filter(key => this.aiTools[key])
-        .map(key => AI_TOOL_LABELS[key] || key.replace(/_/g, ' '))
+      return postAiToolLabels(this.post)
     },
     hasAiDisclosure () {
-      return this.aiToolLabels.length > 0
+      return aiDisclosureKind(this.post) === 'ai'
+    },
+    hasHumanDisclosure () {
+      return aiDisclosureKind(this.post) === 'human'
     },
     countdownAt () {
       const time = Date.parse(this.postMeta && this.postMeta.countdown)
@@ -1891,7 +1909,7 @@ export default {
       return (this.post && this.post.body) || ''
     },
     plainBody () {
-      return stripTags(this.displayBody)
+      return markdownToText(this.displayBody)
     },
     contentLanguage () {
       return resolveContentLanguage(this.post)
@@ -1921,13 +1939,21 @@ export default {
   methods: {
     scheduleRichBody () {
       // Markdown, comment images and the article meta tags are long main-thread
-      // tasks. Plain text is shown immediately. The heavy work starts only after
-      // the page has had a quiet stretch, so it stays outside the interaction window.
-      this.richTimer = setTimeout(() => {
-        this.richBody = true
-        this.runDeferredPostWork()
-        if (this.$route.hash === '#comments') this.$nextTick(() => this.scrollToComments())
-      }, 6500)
+      // tasks. Plain text is shown first, but the rich render has to follow the
+      // first paint closely: a fixed multi-second wait leaves readers staring
+      // at the fallback. Run at the next idle slot (or shortly after) instead.
+      const enable = () => this.enableRichBody()
+      if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        this.richIdleHandle = window.requestIdleCallback(enable, { timeout: 1200 })
+        return
+      }
+      this.richTimer = setTimeout(enable, 250)
+    },
+    enableRichBody () {
+      if (this.richBody) return
+      this.richBody = true
+      this.runDeferredPostWork()
+      if (this.$route.hash === '#comments') this.$nextTick(() => this.scrollToComments())
     },
     runDeferredPostWork () {
       const post = this.post
@@ -2587,6 +2613,7 @@ export default {
     document.removeEventListener('mousedown', this.onDocumentPointerDown)
     if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame)
     if (this.richTimer) clearTimeout(this.richTimer)
+    if (this.richIdleHandle && window.cancelIdleCallback) window.cancelIdleCallback(this.richIdleHandle)
     speechReader.reset()
   }
 }

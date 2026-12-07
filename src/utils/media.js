@@ -177,6 +177,32 @@ export function altFromFileName (name) {
   return base.slice(0, 100) || 'image'
 }
 
+/**
+ * Readable plain text from Markdown/HTML, keeping paragraph and line breaks.
+ *
+ * The post view paints this before the lazy Markdown renderer arrives, so the
+ * fallback must not leak source syntax such as `![image](…)` or `# heading`.
+ * Unlike `deriveDescription` this is not an excerpt: it returns the whole body.
+ */
+export function markdownToText (body) {
+  const text = stripMarkdownLinks(stripMarkdownImages(String(body || '')
+    .replace(CODE_BLOCK, ' ')
+    .replace(INLINE_CODE, ' ')))
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|h[1-6]|blockquote|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/^[ \t]*#{1,6}[ \t]*/gm, '')
+    .replace(/^[ \t]*>[ \t]?/gm, '')
+    .replace(/^[ \t]*[-*+][ \t]+/gm, '')
+    .replace(/[*_~`]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
+  return decodeEntities(text)
+}
+
 /** Plain-text excerpt for cards, link previews and `json_metadata.description`. */
 export function deriveDescription (body, max = 120) {
   let text = stripMarkdownLinks(stripMarkdownImages(String(body || '')

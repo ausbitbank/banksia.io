@@ -6,6 +6,7 @@
 
 import { postPayoutValue, postUserVoteDirection } from './posts'
 import { matchingIgnoredTag } from './tagFilters'
+import { aiDisclosureKind } from '../utils/aiDisclosure'
 
 export const FEED_FILTER_TOGGLES = [
   'hideVoted',
@@ -14,6 +15,14 @@ export const FEED_FILTER_TOGGLES = [
   'hideHidden',
   'hideGray',
   'hideRewardsFilter'
+]
+
+export const AI_DISCLOSURE_FILTERS = [
+  'any',
+  'human',
+  'ai',
+  'hideHuman',
+  'hideAi'
 ]
 
 export function defaultFeedFilters () {
@@ -25,7 +34,8 @@ export function defaultFeedFilters () {
     hideGray: true,
     hideRewardsFilter: false,
     hideRewardsAbove: 50,
-    hideRewardsBelow: 0
+    hideRewardsBelow: 0,
+    aiDisclosure: 'any'
   }
 }
 
@@ -35,7 +45,9 @@ export function activeFeedFilterCount (filter = {}, ignoredTags = []) {
   const toggles = FEED_FILTER_TOGGLES
     .filter(key => Boolean(filter[key]) !== Boolean(defaults[key]))
     .length
-  return toggles + (Array.isArray(ignoredTags) ? ignoredTags.length : 0)
+  const aiDisclosure = filter.aiDisclosure || defaults.aiDisclosure
+  return toggles + (aiDisclosure !== defaults.aiDisclosure ? 1 : 0) +
+    (Array.isArray(ignoredTags) ? ignoredTags.length : 0)
 }
 
 /**
@@ -51,6 +63,19 @@ export function applyFeedFilters (posts, { filter = {}, viewer = '', ignoredTags
   if (Array.isArray(ignoredTags) && ignoredTags.length) {
     list = list.filter(post => !matchingIgnoredTag(post, ignoredTags))
   }
+
+  const aiDisclosure = filter.aiDisclosure || 'any'
+  if (aiDisclosure !== 'any') {
+    list = list.filter(post => {
+      const kind = aiDisclosureKind(post)
+      if (aiDisclosure === 'human') return kind === 'human'
+      if (aiDisclosure === 'ai') return kind === 'ai'
+      if (aiDisclosure === 'hideHuman') return kind !== 'human'
+      if (aiDisclosure === 'hideAi') return kind !== 'ai'
+      return true
+    })
+  }
+
   if (filter.hideVoted && viewer) {
     list = list.filter(post => postUserVoteDirection(post, viewer) === null)
   }

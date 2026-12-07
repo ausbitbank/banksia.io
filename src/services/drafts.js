@@ -31,6 +31,11 @@ export const AI_TOOL_KEYS = [
   'other'
 ]
 
+// A positive human-authorship claim lives outside `ai_tools`. Existing
+// frontends treat any truthy `ai_tools` member as AI usage, so "none" cannot
+// safely live inside that object.
+export const AI_DISCLOSURE_HUMAN = 'human'
+
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const ZERO_PAYOUT_RE = /^0(?:\.0+)?\s*(?:HBD)?$/i
 
@@ -72,6 +77,17 @@ export function normalizeAiTools (value) {
 
 export function hasAiTools (value) {
   return AI_TOOL_KEYS.some(key => Boolean(value && value[key]))
+}
+
+/**
+ * Normalise the composer's three-way AI state: `none`, `human` or `ai`.
+ * Real AI flags always win over a stale human claim so a post can never
+ * under-disclose AI usage.
+ */
+export function normalizeAiDisclosure (value, aiTools = null) {
+  if (hasAiTools(aiTools)) return 'ai'
+  if (value === AI_DISCLOSURE_HUMAN) return AI_DISCLOSURE_HUMAN
+  return value === 'ai' ? 'ai' : 'none'
 }
 
 export function normalizeDescription (value) {
@@ -242,6 +258,7 @@ export function normalizeDraft (raw, now = Date.now()) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const createdAt = Number(source.createdAt)
   const updatedAt = Number(source.updatedAt)
+  const aiTools = normalizeAiTools(source.aiTools)
   return {
     id: typeof source.id === 'string' && source.id.trim() ? source.id.trim().slice(0, 80) : newId(now),
     owner: typeof source.owner === 'string' && ACCOUNT_RE.test(source.owner) ? source.owner : null,
@@ -261,7 +278,8 @@ export function normalizeDraft (raw, now = Date.now()) {
     editing: normalizeEditing(source.editing, typeof source.owner === 'string' ? source.owner : null),
     beneficiaries: normalizeBeneficiaries(source.beneficiaries),
     rewards: normalizeRewards(source.rewards),
-    aiTools: normalizeAiTools(source.aiTools),
+    aiTools,
+    aiDisclosure: normalizeAiDisclosure(source.aiDisclosure, aiTools),
     countdown: normalizeCountdown(source.countdown),
     portfolio: source.portfolio === true,
     collection: source.collection === true,
@@ -429,6 +447,7 @@ function snapshotFields (draft) {
     beneficiaries: draft.beneficiaries,
     rewards: draft.rewards,
     aiTools: draft.aiTools,
+    aiDisclosure: draft.aiDisclosure,
     countdown: draft.countdown,
     portfolio: draft.portfolio,
     collection: draft.collection,
