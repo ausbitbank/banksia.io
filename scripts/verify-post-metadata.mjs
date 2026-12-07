@@ -38,15 +38,28 @@ const PERMLINK_RE = /^[a-z0-9][a-z0-9-]{0,255}$/
 const MAX_IMAGES = 20
 const COUNTDOWN_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/
 
+const NAMED_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'"
+}
+
 function decodeEntities (value) {
-  return String(value || '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+  // One pass only: replacing sequentially would unescape `&amp;lt;` twice and
+  // turn escaped text into markup.
+  return String(value || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
+    if (code[0] === '#') {
+      const hex = code[1] === 'x' || code[1] === 'X'
+      const point = hex ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
+      return Number.isFinite(point) && point >= 0 && point <= 0x10ffff
+        ? String.fromCodePoint(point)
+        : match
+    }
+    const named = NAMED_ENTITIES[code.toLowerCase()]
+    return named === undefined ? match : named
+  })
 }
 
 function plainText (value) {

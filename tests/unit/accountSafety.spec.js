@@ -3,6 +3,7 @@ import {
   DEFAULT_SAFETY_SOURCES,
   normaliseSafetySources,
   safetySourceById,
+  safetySourceFollowType,
   safetySummary
 } from '../../src/services/accountSafety'
 
@@ -90,11 +91,16 @@ describe('account safety summary', () => {
 
   it('exposes the curated sources and their defaults', () => {
     expect(DEFAULT_SAFETY_SOURCES).toEqual([
+      'hiveio-blacklist',
       'hive-blog-phishing',
       'plentyofphish',
       'spaminator-blacklist'
     ])
     expect(safetySourceById('hive-blog-phishing').owner).toBe('hive.blog')
+    expect(safetySourceById('hiveio-blacklist').owner).toBe('hiveio')
+    expect(safetySourceFollowType(safetySourceById('hiveio-blacklist'))).toBe('blacklisted')
+    expect(safetySourceFollowType(safetySourceById('hive-blog-phishing'))).toBe('muted')
+    expect(safetySourceFollowType(null)).toBe('muted')
     expect(safetySourceById('nope')).toBeNull()
   })
 

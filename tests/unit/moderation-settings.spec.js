@@ -29,6 +29,7 @@ describe('moderation settings schema', () => {
     expect(policy.version).toBe(MODERATION_VERSION)
     expect(policy.preset).toBe('balanced')
     expect(policy.safetyFloor).toEqual({ enabled: true })
+    expect(policy.defaultBlacklist).toEqual({ enabled: true })
     expect(policy.skins).toEqual({
       blockMuted: true,
       blockNegativeReputation: true,
@@ -86,6 +87,12 @@ describe('moderation settings schema', () => {
   it('enables the safety floor for policies written before it existed', () => {
     const policy = normalizeModerationPolicy({ preset: 'balanced', skins: { blockMuted: true } })
     expect(policy.safetyFloor).toEqual({ enabled: true })
+    expect(policy.defaultBlacklist).toEqual({ enabled: true })
+  })
+
+  it('honours an explicit default-blacklist opt-out', () => {
+    const policy = normalizeModerationPolicy({ defaultBlacklist: { enabled: false } })
+    expect(policy.defaultBlacklist).toEqual({ enabled: false })
   })
 
   it('migrates the pre-release single followed-skin flag', () => {

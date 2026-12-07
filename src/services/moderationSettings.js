@@ -32,6 +32,10 @@ export function defaultModerationPolicy () {
       // On by default: a narrow, documented phishing/compromised-account list.
       enabled: true
     },
+    defaultBlacklist: {
+      // On by default: the visible @hiveio on-chain warning list. Labels only.
+      enabled: true
+    },
     custom: JSON.parse(JSON.stringify(DEFAULT_CONTENT_CUSTOM)),
     lists: {
       muteOwners: [],
@@ -146,6 +150,9 @@ export function normalizeModerationPolicy (value) {
   const safetyFloor = value.safetyFloor && typeof value.safetyFloor === 'object' && !Array.isArray(value.safetyFloor)
     ? value.safetyFloor
     : {}
+  const defaultBlacklist = value.defaultBlacklist && typeof value.defaultBlacklist === 'object' && !Array.isArray(value.defaultBlacklist)
+    ? value.defaultBlacklist
+    : {}
 
   return {
     version: MODERATION_VERSION,
@@ -153,6 +160,9 @@ export function normalizeModerationPolicy (value) {
     disclosureSeen: value.disclosureSeen === true,
     safetyFloor: {
       enabled: booleanOr(safetyFloor.enabled, defaults.safetyFloor.enabled)
+    },
+    defaultBlacklist: {
+      enabled: booleanOr(defaultBlacklist.enabled, defaults.defaultBlacklist.enabled)
     },
     custom: normalizeCustom(value.custom),
     lists: {

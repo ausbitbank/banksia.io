@@ -93,6 +93,12 @@ export default {
   'nav.footer.source': 'GitHub 소스',
   'nav.footer.privacy': '개인정보',
   'nav.footer.terms': '약관',
+  'governance.voteReminder.expiredTitle': '위트니스 투표가 만료되었습니다',
+  'governance.voteReminder.expiredBody': '거버넌스 투표가 {date}에 만료되었습니다. 위트니스에 다시 투표하여 갱신하세요. DHF 제안 투표도 같은 일정으로 갱신됩니다.',
+  'governance.voteReminder.expiringTitle': '위트니스 투표 갱신',
+  'governance.voteReminder.expiringBody': { other: '위트니스 투표가 {count}일 후 만료됩니다. 다시 투표하여 활성 상태를 유지하세요.' },
+  'governance.voteReminder.action': '위트니스 검토',
+  'governance.voteReminder.dismiss': '위트니스 투표 알림 닫기',
   'nav.footer.tagline': 'banksia.io · 오픈 소스 Hive 탐색기',
   'nav.footer.withLove': '사랑을 담아',
 

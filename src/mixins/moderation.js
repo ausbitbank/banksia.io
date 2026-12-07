@@ -10,6 +10,7 @@ import { decideContent } from 'src/services/moderationContent'
 import { normalizeName } from 'src/services/moderationPolicy'
 import { loadModerationStore } from 'src/services/moderationStoreLoader'
 import { safetyFloorState } from 'src/services/safetyFloor'
+import { defaultBlacklistState } from 'src/services/defaultBlacklist'
 import {
   normalizeIgnoredTag,
   normalizeIgnoredTags
@@ -24,6 +25,7 @@ function guestPolicy () {
     listsOverrideFollows: false,
     disclosureSeen: false,
     safetyFloor: { enabled: true },
+    defaultBlacklist: { enabled: true },
     tags: { ignored: [] },
     overrides: { showAuthors: [], hideAuthors: [], showItems: [], hideItems: [], ignoredVoters: [] }
   }
@@ -34,6 +36,7 @@ function guestPolicy () {
       ...fallback,
       ...parsed,
       safetyFloor: { enabled: parsed?.safetyFloor?.enabled !== false },
+      defaultBlacklist: { enabled: parsed?.defaultBlacklist?.enabled !== false },
       tags: { ignored: normalizeIgnoredTags(parsed?.tags?.ignored) },
       overrides: { ...fallback.overrides, ...(parsed.overrides || {}) }
     }
@@ -131,7 +134,8 @@ export default {
           post,
           surface,
           itemKey: key,
-          safetyFloor: safetyFloorState
+          safetyFloor: safetyFloorState,
+          defaultBlacklist: defaultBlacklistState
         })
       }
       const policy = this.moderationGuestPolicy || guestPolicy()
@@ -150,6 +154,10 @@ export default {
           safetyFloor: {
             ...safetyFloorState,
             enabled: policy.safetyFloor?.enabled !== false
+          },
+          defaultBlacklist: {
+            ...defaultBlacklistState,
+            enabled: policy.defaultBlacklist?.enabled !== false
           }
         },
         preset: policy.preset || 'balanced',
