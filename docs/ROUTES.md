@@ -13,7 +13,8 @@ to `/communities`; `/profile` opens the remembered account or the newcomer
 guide. `/dashboard` redirects home; `/explore` redirects to `/created`; `/signup`
 and `/register` redirect to `/join`; `/login` and `/signin` redirect to
 `/start#signing-in`; `/help` and `/faq` redirect to `/start`; and
-`/u/:username` and `/user/:username` redirect to `/@:username`.
+`/u/:username` and `/user/:username` redirect to `/@:username`; `/welcome`
+redirects to `/start`; and `/start-blog` redirects to `/claim`.
 
 ## Explore and search
 
@@ -96,7 +97,7 @@ and `/register` redirect to `/join`; `/login` and `/signin` redirect to
 | `/themes` | Theme wall with built-in themes and published profile skins from followed accounts, filters for mode/tag/credential and recent/featured views, remixing and local palette adoption. |
 | `/settings/skin` | Skin Studio: palette, light/dark variants, status line, Hive Circle, badges, atmosphere, visual language, latest/pinned post, theme codes and publishing with posting authority. |
 | `/settings`, `/settings/moderation` | Settings hub plus local-first moderation policy: Open/Balanced/Strict/Follow-only/Custom presets, per-surface rules, distinct mute/blacklist layers, ignored-tag feed filters, a curated list directory with explicit subscriptions and owner-only export references, overrides and versioned JSON export/import. The default `@hiveio` warning list is a local, opt-out label. |
-| `/recovery`, `/recovery/@:username`, `/recovery/request` | Account recovery and key safety audit: authority timeline, 30-day owner recovery window, trustee request links, offline owner-signing packets, recovery mode, SmartLock device review and local authority-change alerts. |
+| `/recovery`, `/recovery/@:username`, `/recovery/request`, `/settings/recovery` | Account recovery and key safety audit: authority timeline, 30-day owner recovery window, trustee request links, offline owner-signing packets, recovery mode, SmartLock device review and local authority-change alerts. |
 | `/about`, `/privacy`, `/terms` | Product story, the Banksia name and mark, design principles, license and source links; plain-language privacy and terms pages, including the analytics consent choice. |
 
 ## Keyboard and workflow

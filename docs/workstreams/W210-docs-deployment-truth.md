@@ -62,12 +62,26 @@ None. No signing path, key handling, storage or network behaviour changed.
   `20261207T134802Z-7324abadcc74`, so the build pipeline is green with the
   documentation changes.
 
+## Deployment
+
+Deployed on 2026-12-07 from `master` at `2818b39c` with `./scripts/deploy.sh`.
+
+- Build: `20261207T153027Z-2818b39cff5d`
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261207T153003Z.tar.gz`
+  (`sha256 e5e45d74a61b19ba759c17e75d216042b3e7c4a8792b51c8c77ec285c925ca18`)
+- `bun run verify:deploy` passed against the edge after activation.
+- `/version.json` and the service-worker cache name report the new build, and
+  repeated edge reads returned the same 85-byte payload.
+
+A real member-device smoke of the reader-key rotation still needs a signing
+account; the code and mocked coverage are deployed.
+
 ## Remaining work
 
 - Make the home snapshot, feed and route performance measurements deterministic
   enough for a PR gate by stubbing the live Hive/market hosts or recording a
   fixture. This is the only open CI item left in roadmap section 6.
-- Deploy the four `master` commits ahead of production and live-smoke the Vault
-  reader-key rotation changes.
+- Live-smoke the Vault reader-key rotation on a real member device. The fixes
+  are deployed in the build above.
 - The Lightning item still needs a live keepsats deposit/conversion/payment smoke
   and a repeat of the HiveAuth hardware matrix for the signing paths.

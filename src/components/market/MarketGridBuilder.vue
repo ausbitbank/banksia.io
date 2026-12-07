@@ -431,7 +431,7 @@ export default {
     },
     stepPaper () {
       if (!this.paper) return
-      const next = paperGridStep(this.paper, this.trades, this.mid)
+      const next = paperGridStep(this.paper, this.trades)
       if (next && next.lastTradeTs !== this.paper.lastTradeTs) {
         this.paper = next
         this.persistPaper()

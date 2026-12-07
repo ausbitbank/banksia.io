@@ -385,10 +385,8 @@ function sectionKid (vault, tier, fallbackKid) {
 async function prepareTieredVaultPublish ({
   blog,
   postPermlink,
-  draft,
   vault,
   settings,
-  now,
   mode,
   publicBody,
   mainBody,
@@ -563,10 +561,8 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
     return prepareTieredVaultPublish({
       blog,
       postPermlink,
-      draft,
       vault,
       settings,
-      now,
       mode: vaultDraft.mode,
       publicBody,
       mainBody: premiumBody,

@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W211**), use
+Give the workstream the next free number (currently **W212**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -30,17 +30,22 @@ same change.
 Prefixes are not unique in a few places because parallel workstreams were
 delivered independently. The filename disambiguates them:
 
+- **W5** — performance/dependency sweeps and visual polish.
 - **W6** — package additions and tests/CI.
 - **W7** — proposals parity and its implementation log.
-- **W36** — layer-2 nodes and the Lightning bridge.
+- **W25** — governance intelligence and the Obscura E2E suite.
+- **W27** — UI polish and GitHub issue triage.
+- **W36** — layer-2 nodes, the Lightning bridge and the short-form feed.
 - **W62** — HiveAuth signing and the public community browser.
 - **W65** — dashboard widget expansion and profile identity.
+- **W67** — atmosphere/visual language and sharing/viewer control.
 - **W73** — the moderation policy phases, downvote transparency, lists and the
   data spike.
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
+- **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W211**; **W195** is the
+The next free implementation workstream number is **W212**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -93,6 +98,7 @@ service.
 | [W35-issue-followups](W35-issue-followups.md) | Re-opened issue follow-ups |
 | [W36-layer2-nodes](W36-layer2-nodes.md) | Layer-2 nodes, Magi settings and contract viewer |
 | [W36-lightning-bridge](W36-lightning-bridge.md) | Lightning receive and pay (v4vapp Phase 1–2) |
+| [W36-short-form-feed](W36-short-form-feed.md) | Unified Following/Discover short-form feed with relevance filters |
 | [W37-dashboard-magi-tokens](W37-dashboard-magi-tokens.md) | Dashboard Magi tokens |
 | [W38-dashboard-followups](W38-dashboard-followups.md) | Dashboard refresh, community headers and layout follow-ups |
 | [W39-issue-80-default-dashboard](W39-issue-80-default-dashboard.md) | Issue #80 default dashboard |
@@ -275,3 +281,4 @@ service.
 | [W208-default-hiveio-blacklist](W208-default-hiveio-blacklist.md) | Default-on, visible @hiveio on-chain warning list with a local opt-out |
 | [W209-composer-gallery-metadata](W209-composer-gallery-metadata.md) | Portable Markdown galleries with a lazy picker and a read-only cross-client metadata verifier |
 | [W210-docs-deployment-truth](W210-docs-deployment-truth.md) | Deployment status, route atlas and CI hygiene truth pass |
+| [W211-docs-drift-guard](W211-docs-drift-guard.md) | Documentation drift guard, consistency sweep and lint cleanup |

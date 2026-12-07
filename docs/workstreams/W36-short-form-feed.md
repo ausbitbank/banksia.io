@@ -1,7 +1,8 @@
 # W36 — Short-form feed relevance and de-duplication
 
 Date: 2026-12-06
-Status: complete — implemented, tested and built (not deployed)
+Status: complete — implemented, tested, built and deployed in production build
+`cd96d303` (2026-12-07).
 
 ## Scope
 
