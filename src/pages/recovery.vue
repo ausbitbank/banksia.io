@@ -378,7 +378,7 @@ import {
 } from 'src/services/accountRecovery'
 import { authorityRisk } from 'src/services/authority'
 import { authorityFingerprint, authorityPublicKeys, authorityCardSummary } from 'src/services/authorityFingerprint'
-import { DEFAULT_SAFETY_SOURCES, safetySummary } from 'src/services/accountSafety'
+import { DEFAULT_SAFETY_SOURCES, safetySourceFollowType, safetySummary } from 'src/services/accountSafety'
 import { fetchModerationListNames } from 'src/services/moderationData'
 import { exportFile } from 'quasar'
 import {
@@ -802,7 +802,7 @@ export default {
     async loadWarningReads () {
       const results = await Promise.allSettled(
         DEFAULT_SAFETY_SOURCES.map(async source => {
-          const names = await fetchModerationListNames(source.owner, source.type)
+          const names = await fetchModerationListNames(source.owner, safetySourceFollowType(source))
           return { id: source.id, names }
         })
       )

@@ -418,7 +418,7 @@ test('theme wall marks a blocked skin and can show it', async ({ page }) => {
 
 
 test('moderation settings page switches presets and persists', async ({ page }) => {
-  await mockChain(page, { listCounts: { 'hive.blog': 2, plentyofphish: 1, ecency: 1, spaminator: 1 } })
+  await mockChain(page, { listCounts: { hiveio: 2, 'hive.blog': 2, plentyofphish: 1, ecency: 1, spaminator: 1 } })
   await page.goto('/settings/moderation')
   await waitForApp(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Moderation' })).toBeVisible()
@@ -426,10 +426,16 @@ test('moderation settings page switches presets and persists', async ({ page }) 
   await expect(page.getByLabel('Enabled — phishing safety floor')).toBeChecked()
   await page.getByLabel('Enabled — phishing safety floor').uncheck()
   await expect(page.getByText('Off: known phishing and compromised accounts are not collapsed')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Default warning list' })).toBeVisible()
+  await expect(page.getByLabel('Enabled — default @hiveio warning list')).toBeChecked()
+  await page.getByLabel('Enabled — default @hiveio warning list').uncheck()
   await expect(page.getByRole('heading', { name: 'Discover lists' })).toBeVisible()
+  const hiveioCard = page.locator('.mod-discovery__card').filter({ hasText: 'Hive.io account blacklist' })
+  await expect(hiveioCard).toBeVisible()
   await expect(page.getByText('Phishing accounts', { exact: true })).toBeVisible()
   await expect(page.getByText('Plenty of Phish — source list')).toBeVisible()
   await expect(page.getByText('Hive Analytics blacklist (very large)')).toBeVisible()
+  await expect(hiveioCard.locator('.mod-discovery__count')).toContainText('2 names')
   const phishingCard = page.locator('.mod-discovery__card').filter({ hasText: 'Phishing accounts' })
   await expect(phishingCard.locator('.mod-discovery__count')).toContainText('2 names')
   const largeCard = page.locator('.mod-discovery__card').filter({ hasText: 'Hive Analytics blacklist' })
@@ -446,11 +452,13 @@ test('moderation settings page switches presets and persists', async ({ page }) 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hive:moderation:v1:guest') || '{}'))
   expect(stored.preset).toBe('strict')
   expect(stored.safetyFloor.enabled).toBe(false)
+  expect(stored.defaultBlacklist.enabled).toBe(false)
   expect(stored.tags.ignored).toEqual(['noise'])
 
   await page.reload()
   await waitForApp(page)
   await expect(page.locator('.mod-preset').filter({ hasText: 'Strict' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Enabled — default @hiveio warning list')).not.toBeChecked()
   await expect(page.locator('.mod-tag-list')).toContainText('#noise')
   await page.getByRole('button', { name: 'Clear all' }).click()
   await expect(page.getByText('No ignored tags yet.')).toBeVisible()
@@ -550,6 +558,45 @@ test('the default safety floor collapses a listed phishing account and can be sh
   await page.reload()
   await waitForApp(page)
   await expect(page.locator('.post-card').first().locator('.mod-notice')).toHaveCount(0)
+})
+
+test('the default @hiveio warning list labels a listed author without muting', async ({ page }) => {
+  test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura does not rewrite mocked API responses')
+  const post = {
+    author: 'listed0',
+    permlink: 'listed-post',
+    title: 'A labelled post',
+    body: 'This body stays visible because a blacklist is a label, not a mute.',
+    created: '2026-11-25T00:00:00',
+    category: 'hive',
+    community: 'hive-1',
+    community_title: 'Hive',
+    children: 0,
+    net_votes: 1,
+    author_reputation: 60,
+    payout: 0,
+    pending_payout_value: '0.000 HBD',
+    total_payout_value: '0.000 HBD',
+    curator_payout_value: '0.000 HBD',
+    max_accepted_payout: '1000000.000 HBD',
+    percent_hbd: 10000,
+    json_metadata: { tags: ['hive'] },
+    stats: {},
+    active_votes: [],
+    reblogged_by: []
+  }
+  await mockChain(page, { rankedPosts: [post], listCounts: { hiveio: 1 } })
+
+  await page.goto('/created')
+  await waitForApp(page)
+  const card = page.locator('.post-card').first()
+  await expect(card).toBeVisible({ timeout: 20000 })
+  await expect(card.locator('.mod-notice')).toContainText('On the default @hiveio warning list')
+  await expect(card.locator('.post-card__summary')).toBeVisible()
+
+  await card.getByRole('button', { name: 'Why?' }).click()
+  await expect(card.locator('.mod-notice')).toContainText('Source: @hiveio')
+  await expect(card.locator('.mod-notice')).toContainText('as of 2026-12-07')
 })
 
 test('community moderation context explains muted posts, roles and rules', async ({ page }) => {

@@ -7,6 +7,21 @@
 
 export const DISCOVERY_LISTS = [
   {
+    id: 'hiveio-blacklist',
+    owner: 'hiveio',
+    type: 'blacklist',
+    group: 'phishing',
+    title: 'Hive.io account blacklist',
+    description: 'The official @hiveio account blacklist. It is small and mainly names impersonation and airdrop-scam accounts. This client applies it by default as a warning label.',
+    status: 'maintained',
+    statusLabel: 'Default on',
+    knownCount: 32,
+    asOf: '2026-12-07',
+    fetchCount: true,
+    defaultOn: true,
+    caution: 'Applied by default on this device. Labels only; it never mutes or hides. Turn it off in the default warning list section.'
+  },
+  {
     id: 'hive-blog-phishing',
     owner: 'hive.blog',
     type: 'mute',
