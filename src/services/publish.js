@@ -28,6 +28,7 @@ import {
   normalizeTags,
   hasAiTools
 } from './drafts'
+import { AI_TOOL_LABELS } from '../utils/aiDisclosure'
 import { byteLength } from '../utils/markdownEditor'
 import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { collectImageUrls, deriveDescription, extractBodyImages, extractMentionedUsers, normalizeImageUrl } from '../utils/media'
@@ -67,14 +68,9 @@ export const PRESERVED_METADATA_KEYS = [
   'banksia_vault'
 ]
 
-export const AI_TOOL_LABELS = {
-  media_generation: 'AI-generated media',
-  translation: 'AI-assisted translation',
-  post_draft: 'AI-written draft',
-  writing_edit: 'AI grammar or editing',
-  research: 'AI-assisted research',
-  other: 'Other AI assistance'
-}
+// Re-exported for the composer and post page; the shared utility keeps the
+// feed badges, filters and tooltips on the same vocabulary.
+export { AI_TOOL_LABELS }
 
 /** Combine the community, collection tag and free tags into metadata order. */
 export function resolvedTags (draft) {

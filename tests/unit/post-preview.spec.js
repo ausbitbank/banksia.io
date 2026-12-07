@@ -274,6 +274,7 @@ describe('post card vote indicator', () => {
       }
     })
     expect(wrapper.find('.post-card__badge--ai').exists()).toBe(true)
+    expect(wrapper.find('.post-card__badge--ai').text()).toContain('AI-assisted')
     expect(wrapper.find('.post-card__badge--ai').attributes('title')).toContain('AI-assisted research')
     expect(wrapper.find('.post-card__badge--countdown').text()).toContain('Ends')
     expect(wrapper.text()).toContain('Collection')
@@ -285,6 +286,7 @@ describe('post card vote indicator', () => {
       json_metadata: { ai_authorship: 'human' }
     })
     expect(wrapper.find('.post-card__badge--human').exists()).toBe(true)
+    expect(wrapper.find('.post-card__badge--human').text()).toContain('100% human')
     expect(wrapper.find('.post-card__badge--human').attributes('title')).toContain('no AI')
     expect(wrapper.find('.post-card__badge--ai').exists()).toBe(false)
   })

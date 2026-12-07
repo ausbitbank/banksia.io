@@ -24,6 +24,7 @@ describe('activeFeedFilterCount', () => {
     expect(activeFeedFilterCount({ ...defaultFeedFilters(), hideReblogs: true })).toBe(1)
     expect(activeFeedFilterCount({ ...defaultFeedFilters(), hideHidden: false })).toBe(1)
     expect(activeFeedFilterCount({ ...defaultFeedFilters(), hideGray: false, hideVoted: true })).toBe(2)
+    expect(activeFeedFilterCount({ ...defaultFeedFilters(), aiDisclosure: 'human' })).toBe(1)
   })
 
   it('adds ignored tags to the badge count', () => {
@@ -88,6 +89,25 @@ describe('applyFeedFilters', () => {
       hideRewardsAbove: 50
     }
     expect(applyFeedFilters(posts, { filter }).map(item => item.permlink)).toEqual(['inside'])
+  })
+
+  it('filters by the author AI disclosure declaration', () => {
+    const posts = [
+      post({ permlink: 'human', json_metadata: { ai_authorship: 'human' } }),
+      post({ permlink: 'ai', json_metadata: { ai_tools: { research: true } } }),
+      post({ permlink: 'conflicted', json_metadata: { ai_authorship: 'human', ai_tools: { research: true } } }),
+      post({ permlink: 'undeclared', json_metadata: {} })
+    ]
+
+    expect(applyFeedFilters(posts, { filter: { ...defaultFeedFilters(), aiDisclosure: 'human' } }).map(item => item.permlink))
+      .toEqual(['human'])
+    expect(applyFeedFilters(posts, { filter: { ...defaultFeedFilters(), aiDisclosure: 'ai' } }).map(item => item.permlink))
+      .toEqual(['ai', 'conflicted'])
+    expect(applyFeedFilters(posts, { filter: { ...defaultFeedFilters(), aiDisclosure: 'hideHuman' } }).map(item => item.permlink))
+      .toEqual(['ai', 'conflicted', 'undeclared'])
+    expect(applyFeedFilters(posts, { filter: { ...defaultFeedFilters(), aiDisclosure: 'hideAi' } }).map(item => item.permlink))
+      .toEqual(['human', 'undeclared'])
+    expect(applyFeedFilters(posts, { filter: { ...defaultFeedFilters(), aiDisclosure: 'any' } })).toHaveLength(4)
   })
 
   it('tolerates missing data', () => {
