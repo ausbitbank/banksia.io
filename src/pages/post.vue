@@ -881,6 +881,11 @@
   line-height: inherit;
 }
 
+.post-body-section .postbody--plain {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .post-body-section :deep(mark.reader-highlight) {
   padding: 0 1px;
   border-radius: 2px;
@@ -1599,6 +1604,7 @@ import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
 import ReaderPlaybackBar from 'components/tts/ReaderPlaybackBar.vue'
 import { stripHtml, stripTags, safeJsonParse } from 'src/utils/safeHtml'
+import { markdownToText } from 'src/utils/media'
 import { readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
 import { speechReader } from 'src/services/tts/reading'
 import {
@@ -1691,7 +1697,8 @@ export default {
       vaultApexRequired: false,
       richBody: false,
       deferredFor: null,
-      richTimer: 0
+      richTimer: 0,
+      richIdleHandle: 0
     }
   },
   watch: {
@@ -1906,7 +1913,7 @@ export default {
       return (this.post && this.post.body) || ''
     },
     plainBody () {
-      return stripTags(this.displayBody)
+      return markdownToText(this.displayBody)
     },
     contentLanguage () {
       return resolveContentLanguage(this.post)
@@ -1936,13 +1943,21 @@ export default {
   methods: {
     scheduleRichBody () {
       // Markdown, comment images and the article meta tags are long main-thread
-      // tasks. Plain text is shown immediately. The heavy work starts only after
-      // the page has had a quiet stretch, so it stays outside the interaction window.
-      this.richTimer = setTimeout(() => {
-        this.richBody = true
-        this.runDeferredPostWork()
-        if (this.$route.hash === '#comments') this.$nextTick(() => this.scrollToComments())
-      }, 6500)
+      // tasks. Plain text is shown first, but the rich render has to follow the
+      // first paint closely: a fixed multi-second wait leaves readers staring
+      // at the fallback. Run at the next idle slot (or shortly after) instead.
+      const enable = () => this.enableRichBody()
+      if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        this.richIdleHandle = window.requestIdleCallback(enable, { timeout: 1200 })
+        return
+      }
+      this.richTimer = setTimeout(enable, 250)
+    },
+    enableRichBody () {
+      if (this.richBody) return
+      this.richBody = true
+      this.runDeferredPostWork()
+      if (this.$route.hash === '#comments') this.$nextTick(() => this.scrollToComments())
     },
     runDeferredPostWork () {
       const post = this.post
@@ -2602,6 +2617,7 @@ export default {
     document.removeEventListener('mousedown', this.onDocumentPointerDown)
     if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame)
     if (this.richTimer) clearTimeout(this.richTimer)
+    if (this.richIdleHandle && window.cancelIdleCallback) window.cancelIdleCallback(this.richIdleHandle)
     speechReader.reset()
   }
 }

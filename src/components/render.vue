@@ -465,12 +465,15 @@ export default {
             return
           }
 
-          // Measure only the lead image before inserting the HTML. Waiting for
-          // every body image would hold the article (and its LCP) behind the
-          // slowest image, and probing below-fold images defeats lazy loading.
-          const images = bodyImageUrls(titled, 1)
-          const lead = images[0]
-          const dimensionsReady = lead ? loadImageSize(lead, 1800) : Promise.resolve(null)
+          // Measure the few leading images before inserting the HTML. Images
+          // without intrinsic dimensions are the main source of layout shift
+          // when they load, and the first screenful is what the reader sees.
+          // Later images stay lazy and unmeasured, and the probes run in
+          // parallel so the article is not held behind the slowest one.
+          const images = bodyImageUrls(titled, 3)
+          const dimensionsReady = images.length
+            ? Promise.all(images.map(url => loadImageSize(url, 1200)))
+            : Promise.resolve([])
           return dimensionsReady.then(() => {
             if (token !== this.renderToken) return
             this.rendered = normalizeHeadings(
