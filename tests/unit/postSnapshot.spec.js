@@ -38,6 +38,10 @@ describe('post snapshots', () => {
     expect(trimPostsForSnapshot(posts, { limit: 3 })).toHaveLength(3)
   })
 
+  it('keeps the human authorship claim for the card badge', () => {
+    expect(trimJsonMetadata({ ai_authorship: 'human', secret: 'drop' })).toEqual({ ai_authorship: 'human' })
+  })
+
   it('ignores malformed metadata and invalid posts', () => {
     expect(trimJsonMetadata('{oops')).toEqual({})
     expect(trimPost({ author: '', permlink: 'x' })).toBeNull()

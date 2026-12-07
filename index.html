@@ -15,7 +15,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Banksia" />
-    <script src="/statics/boot-theme.js" data-cfasync="false"></script>
+    <!-- public/statics is cached for a week at the edge; bump this when boot-theme changes. -->
+    <script src="/statics/boot-theme.js?v=20261207" data-cfasync="false"></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title="Banksia project updates" href="/feed.xml" />
 

@@ -6,6 +6,7 @@
 // queue item cannot drift apart.
 
 import {
+  AI_DISCLOSURE_HUMAN,
   AI_TOOL_KEYS,
   COLLECTION_TAG,
   DESCRIPTION_MAX,
@@ -27,6 +28,7 @@ import {
   normalizeTags,
   hasAiTools
 } from './drafts'
+import { AI_TOOL_LABELS } from '../utils/aiDisclosure'
 import { byteLength } from '../utils/markdownEditor'
 import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { collectImageUrls, deriveDescription, extractBodyImages, extractMentionedUsers, normalizeImageUrl } from '../utils/media'
@@ -49,6 +51,7 @@ const MANAGED_METADATA_KEYS = [
   'users',
   'description',
   'ai_tools',
+  'ai_authorship',
   'countdown',
   'portfolio',
   'collection',
@@ -65,14 +68,9 @@ export const PRESERVED_METADATA_KEYS = [
   'banksia_vault'
 ]
 
-export const AI_TOOL_LABELS = {
-  media_generation: 'AI-generated media',
-  translation: 'AI-assisted translation',
-  post_draft: 'AI-written draft',
-  writing_edit: 'AI grammar or editing',
-  research: 'AI-assisted research',
-  other: 'Other AI assistance'
-}
+// Re-exported for the composer and post page; the shared utility keeps the
+// feed badges, filters and tooltips on the same vocabulary.
+export { AI_TOOL_LABELS }
 
 /** Combine the community, collection tag and free tags into metadata order. */
 export function resolvedTags (draft) {
@@ -245,6 +243,10 @@ export function buildPostMetadata (draft, { vaultMetadata } = {}) {
       tools[key] = true
       return tools
     }, {})
+  } else if (source.aiDisclosure === AI_DISCLOSURE_HUMAN) {
+    // Kept outside `ai_tools`: existing readers treat any truthy member there
+    // as AI usage. Readers that do not know this key simply ignore it.
+    metadata.ai_authorship = AI_DISCLOSURE_HUMAN
   }
 
   const countdown = normalizeCountdown(source.countdown)
@@ -693,6 +695,20 @@ export function publishChecklist (draft, { username = null, imageHealth = null }
       'AI disclosure',
       'ok',
       AI_TOOL_KEYS.filter(key => aiTools[key]).map(key => AI_TOOL_LABELS[key]).join(' · ')
+    ))
+  } else if (source.aiDisclosure === AI_DISCLOSURE_HUMAN) {
+    items.push(checklistItem(
+      'ai',
+      'AI disclosure',
+      'ok',
+      'No AI used (author declaration).'
+    ))
+  } else if (source.aiDisclosure === 'ai') {
+    items.push(checklistItem(
+      'ai',
+      'AI disclosure',
+      'warn',
+      'Select at least one AI tool, or choose “No AI used” or “Not declared”.'
     ))
   }
 

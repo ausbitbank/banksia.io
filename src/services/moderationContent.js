@@ -50,6 +50,7 @@ export const CONTENT_LAYER = {
   PERSONAL_BLACKLIST: 'personal-blacklist',
   FOLLOWED_MUTE_LIST: 'followed-mute-list',
   FOLLOWED_BLACKLIST: 'followed-blacklist',
+  DEFAULT_BLACKLIST: 'default-blacklist',
   COMMUNITY_POST_MUTE: 'community-post-mute',
   COMMUNITY_ROLE: 'community-role',
   REPUTATION: 'reputation',
@@ -221,6 +222,13 @@ export function decideContent ({
   const key = String(itemKey || '').slice(0, 200)
   const muteHits = listHits(viewer.followedMuteLists, name)
   const blacklistHits = listHits(viewer.followedBlacklistLists, name)
+  const defaultBlacklist = viewer.defaultBlacklist && typeof viewer.defaultBlacklist === 'object'
+    ? viewer.defaultBlacklist
+    : null
+  const defaultBlacklistEnabled = Boolean(defaultBlacklist && defaultBlacklist.enabled !== false)
+  const defaultBlacklistNames = defaultBlacklist && Array.isArray(defaultBlacklist.names)
+    ? defaultBlacklist.names
+    : []
   const listErrors = Math.max(0, Number(viewer.listErrors) || 0)
   const listTruncated = Array.isArray(viewer.listTruncated) ? viewer.listTruncated : []
   const ignoredVoters = normalizeList(viewer.ignoredVoters)
@@ -357,6 +365,25 @@ export function decideContent ({
         'On @' + blacklistHits[0] + "'s blacklist",
         'A warning list you subscribe to includes @' + name + '.',
         { owners: blacklistHits }
+      ))
+    } else if (defaultBlacklistEnabled && includesName(defaultBlacklistNames, name)) {
+      const source = defaultBlacklist.source && typeof defaultBlacklist.source === 'object'
+        ? defaultBlacklist.source
+        : {}
+      const sourceOwner = normalizeName(source.owner) || 'hiveio'
+      add('blacklist', contentReason(
+        CONTENT_LAYER.DEFAULT_BLACKLIST,
+        'site',
+        'On the default @' + sourceOwner + ' warning list',
+        'The default warning list from @' + sourceOwner + ' includes @' + name + '. This is a label, not a mute.',
+        {
+          sourceId: String(source.id || ''),
+          sourceOwner,
+          sourceTitle: String(source.title || ''),
+          sourceAsOf: String(source.asOf || ''),
+          total: Number(defaultBlacklist.total) || defaultBlacklistNames.length
+        },
+        'manage'
       ))
     }
 

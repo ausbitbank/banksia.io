@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  AI_DISCLOSURE_HUMAN,
   DRAFT_STORAGE_KEY,
   MAX_DRAFTS,
   MAX_TAGS,
@@ -117,12 +118,26 @@ describe('draft normalization', () => {
       research: false,
       other: false
     })
+    expect(draft.aiDisclosure).toBe('ai')
     expect(draft.countdown).toBe('2026-12-01T10:00:00.000Z')
     expect(draft.portfolio).toBe(true)
     expect(draft.collection).toBe(true)
     expect(draft.authorDisplay).toBe('Jane Doe')
     expect(draft.rewards.decline).toBe(true)
     expect(draft.rewards.maxAcceptedPayout).toBe('0.000 HBD')
+  })
+
+  it('keeps a human declaration separate from AI tool flags', () => {
+    expect(createDraft({ aiDisclosure: AI_DISCLOSURE_HUMAN }, 1000).aiDisclosure).toBe(AI_DISCLOSURE_HUMAN)
+    expect(createDraft({}, 1000).aiDisclosure).toBe('none')
+
+    // A real AI flag wins over a stale human claim.
+    const conflicted = createDraft({
+      aiDisclosure: AI_DISCLOSURE_HUMAN,
+      aiTools: { research: true }
+    }, 1000)
+    expect(conflicted.aiDisclosure).toBe('ai')
+    expect(hasAiTools(conflicted.aiTools)).toBe(true)
   })
 
   it('normalises scheduled reminders and archive timestamps', () => {

@@ -826,7 +826,14 @@
               dense-toggle
               class="compose-disclosure"
             >
-              <div class="compose-ai-grid">
+              <q-option-group
+                v-model="draft.aiDisclosure"
+                :options="aiDisclosureOptions"
+                color="primary"
+                dense
+                class="compose-ai-modes"
+              />
+              <div v-if="draft.aiDisclosure === 'ai'" class="compose-ai-grid">
                 <q-checkbox
                   v-for="option in aiToolOptions"
                   :key="option.key"
@@ -836,8 +843,14 @@
                   dense
                 />
               </div>
-              <p class="compose-hint">
+              <p v-if="draft.aiDisclosure === 'human'" class="compose-hint">
+                Recorded as <code>json_metadata.ai_authorship: "human"</code>. Other Hive frontends currently ignore this key, so add <code>#noai</code> to your tags if you want readers there to see the claim.
+              </p>
+              <p v-else-if="draft.aiDisclosure === 'ai'" class="compose-hint">
                 Optional. Stored in <code>json_metadata.ai_tools</code> so readers and communities can see how AI helped.
+              </p>
+              <p v-else class="compose-hint">
+                Optional. Leave undeclared if you do not want to state whether AI was used.
               </p>
             </q-expansion-item>
 
@@ -2946,6 +2959,13 @@
   padding: 0.35rem 0.5rem;
 }
 
+.compose-ai-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.25rem 0.55rem 0.1rem;
+}
+
 .compose-ai-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4052,6 +4072,7 @@ import { isCommunityName } from 'src/services/communityIdentity'
 import { readRecentValues, rememberRecentValue } from 'src/services/composerPrefs'
 import { suggestTopics } from 'src/services/composerSuggestions'
 import {
+  AI_DISCLOSURE_HUMAN,
   AI_TOOL_KEYS,
   COLLECTION_TAG,
   DESCRIPTION_MAX,
@@ -4409,6 +4430,11 @@ export default {
         { label: 'Markdown', value: 'markdown' },
         { label: 'HTML source', value: 'html' }
       ],
+      aiDisclosureOptions: [
+        { label: 'Not declared', value: 'none' },
+        { label: 'No AI used (100% human)', value: AI_DISCLOSURE_HUMAN },
+        { label: 'AI used', value: 'ai' }
+      ],
       aiToolOptions: [
         { key: 'media_generation', label: 'Generating media on the post' },
         { key: 'translation', label: 'Language translation' },
@@ -4483,11 +4509,14 @@ export default {
       return options
     },
     aiToolSummary () {
-      if (!this.draft || !this.draft.aiTools) return 'Not declared'
+      if (!this.draft) return 'Not declared'
       const labels = AI_TOOL_KEYS
-        .filter(key => this.draft.aiTools[key])
+        .filter(key => this.draft.aiTools && this.draft.aiTools[key])
         .map(key => AI_TOOL_LABELS[key] || key)
-      return labels.length ? labels.join(' · ') : 'Not declared'
+      if (labels.length) return labels.join(' · ')
+      if (this.draft.aiDisclosure === AI_DISCLOSURE_HUMAN) return 'No AI used (100% human)'
+      if (this.draft.aiDisclosure === 'ai') return 'AI used — choose tools'
+      return 'Not declared'
     },
     descriptionCount () {
       return String(this.draft?.description || '').length
@@ -5177,6 +5206,12 @@ export default {
       this.schedulePreview()
       this.closeGrammarFix()
       this.$nextTick(this.syncGrammarScroll)
+    },
+    'draft.aiDisclosure' (value) {
+      if (!this.draft || value === 'ai') return
+      // Choosing "Not declared" or "No AI used" must not leave stale AI flags
+      // behind; the publisher writes only one side of the disclosure.
+      this.draft.aiTools = defaultAiTools()
     },
     'dictationState.status' (status) {
       if (status === 'idle' || status === 'error') this.dictationInsert = null
@@ -7058,6 +7093,7 @@ export default {
         coverImage: '',
         language: '',
         aiTools: defaultAiTools(),
+        aiDisclosure: 'none',
         countdown: '',
         portfolio: false,
         collection: false,
@@ -7121,6 +7157,7 @@ export default {
           tags: tags.filter(tag => tag !== post.parent_permlink && tag !== COLLECTION_TAG),
           crossPost: readCrossPostMetadata(metadata),
           aiTools: metadata.ai_tools || {},
+          aiDisclosure: metadata.ai_authorship === AI_DISCLOSURE_HUMAN ? AI_DISCLOSURE_HUMAN : 'none',
           countdown: metadata.countdown || '',
           portfolio: metadata.portfolio === true,
           collection: metadata.collection === true ||
@@ -7209,6 +7246,7 @@ export default {
         beneficiaries: draft.beneficiaries,
         rewards: draft.rewards,
         aiTools: draft.aiTools,
+        aiDisclosure: draft.aiDisclosure,
         countdown: draft.countdown,
         portfolio: draft.portfolio,
         collection: draft.collection,

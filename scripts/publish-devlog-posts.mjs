@@ -15,7 +15,9 @@
 //
 // The script verifies the WIF is in @banksia-io's posting authority, refuses to
 // overwrite an existing permlink unless --replace is passed, HEAD-checks every
-// image, and waits out the chain's 5-minute root-post interval between posts.
+// image, waits out the chain's 5-minute root-post interval between posts, and
+// requires each post to declare AI usage both in the body and in
+// json_metadata.ai_tools.
 //
 // --edit fetches the live body and metadata first, then applies a targeted
 // --insert-after/--insert patch (or an explicit --body file). It refuses to
@@ -27,6 +29,7 @@ import './lib/env.mjs'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Transaction, PrivateKey, config as hiveConfig } from 'hive-tx'
+import { AI_TOOL_KEYS, AI_USAGE_LINE, AI_USAGE_TOOLS } from './lib/devlog/config.mjs'
 
 const ACCOUNT = 'banksia-io'
 const ROOT_POST_INTERVAL_MS = 5 * 60 * 1000
@@ -40,6 +43,10 @@ const MAX_BODY_BYTES = 65_535
 const MAX_TITLE_CHARS = 255
 const MAX_DESCRIPTION_CHARS = 160
 const MAX_TAGS = 5
+// The build series is drafted and edited with AI help. Every prepared post must
+// carry this declaration; override per post only when the actual usage differs.
+const DEFAULT_AI_TOOLS = AI_USAGE_TOOLS
+const AI_USAGE_MARKER = /\*\*AI usage:\*\*/i
 
 const POSTS = [
   {
@@ -47,28 +54,32 @@ const POSTS = [
     permlink: 'tour-composer-visual',
     file: 'docs/blog/tour-composer-visual.md',
     tags: ['hive-139531', 'banksia', 'feature-tour', 'writing', 'composer'],
-    users: []
+    users: [],
+    aiTools: DEFAULT_AI_TOOLS
   },
   {
     slug: 'tour-relay-operator',
     permlink: 'tour-relay-operator',
     file: 'docs/blog/tour-relay-operator.md',
     tags: ['hive-139531', 'banksia', 'feature-tour', 'vault', 'relay'],
-    users: []
+    users: [],
+    aiTools: DEFAULT_AI_TOOLS
   },
   {
     slug: '2026-12-05',
     permlink: '2026-12-05',
     file: 'docs/blog/2026-12-05.md',
     tags: ['hive-139531', 'banksia', 'devlog', 'writing', 'vault'],
-    users: ['hiveuprss']
+    users: ['hiveuprss'],
+    aiTools: DEFAULT_AI_TOOLS
   },
   {
     slug: '2026-12-05-part-two',
     permlink: '2026-12-05-part-two',
     file: 'docs/blog/2026-12-05-part-two.md',
     tags: ['hive-139531', 'banksia', 'devlog', 'recovery', 'markets'],
-    users: ['hiveuprss', 'hiveb3']
+    users: ['hiveuprss', 'hiveb3'],
+    aiTools: DEFAULT_AI_TOOLS
   }
 ]
 
@@ -151,6 +162,12 @@ function buildMetadata (post) {
     author: ACCOUNT
   }
   if (post.users.length) metadata.users = post.users
+  if (post.aiTools.length) {
+    metadata.ai_tools = post.aiTools.reduce((tools, key) => {
+      tools[key] = true
+      return tools
+    }, {})
+  }
   return metadata
 }
 
@@ -215,6 +232,11 @@ function validatePost (post) {
   for (const tag of post.tags) assert(/^[a-z0-9-]+$/.test(tag), `${post.permlink}: invalid tag "${tag}"`)
   assert(post.images.length > 0, `${post.permlink}: no images found in the body`)
   assert(new RegExp(`^[a-z0-9][a-z0-9-]{0,254}$`).test(post.permlink), `${post.permlink}: invalid permlink`)
+  assert(post.aiTools.length > 0, `${post.permlink}: no AI usage declared; add aiTools to the POSTS entry`)
+  for (const tool of post.aiTools) {
+    assert(AI_TOOL_KEYS.includes(tool), `${post.permlink}: unknown AI tool "${tool}"; use ${AI_TOOL_KEYS.join(', ')}`)
+  }
+  assert(AI_USAGE_MARKER.test(post.body), `${post.permlink}: body is missing the "**AI usage:**" disclosure`)
 }
 
 async function checkImages (post) {
@@ -280,6 +302,7 @@ function printPost (post) {
   console.log(`  body        ${bytes(post.body).toLocaleString()} bytes`)
   console.log(`  images      ${post.images.length}`)
   for (const image of post.images) console.log(`              ${image}`)
+  console.log(`  ai usage    ${post.aiTools.join(', ')}`)
   console.log(`  metadata    ${JSON.stringify(metadata)}`)
   console.log(`  operations  ${operations.map(([name]) => name).join(', ')}`)
   console.log(`  reblog      ${shouldReblog(post) ? 'same transaction (community post)' : 'no'}`)
@@ -399,12 +422,31 @@ async function main () {
       }
 
       // Never lose a live image (the Grok header image, screenshots, or any
-      // manual addition) when editing. The metadata is preserved verbatim too.
+      // manual addition) when editing. The metadata is preserved verbatim too,
+      // with one exception: a missing ai_tools declaration is added so an edit
+      // cannot quietly leave the post undeclared.
       const liveImages = [...found.body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map(match => match[1])
       for (const url of liveImages) {
         assert(body.includes(url), `Refusing to edit: the live image would be removed: ${url}`)
       }
       assert(bytes(body) <= MAX_BODY_BYTES, `Edited body is ${bytes(body)} bytes, over the Hive limit`)
+      if (!AI_USAGE_MARKER.test(body)) {
+        body = `${body.trimEnd()}\n\n${AI_USAGE_LINE}`
+        assert(bytes(body) <= MAX_BODY_BYTES, `Edited body with the AI usage line is ${bytes(body)} bytes, over the Hive limit`)
+        console.log(`  + ${post.permlink}: appended the missing "**AI usage:**" line`)
+      }
+
+      const liveMetadata = found.json_metadata || JSON.stringify(buildMetadata(post))
+      let jsonMetadata = liveMetadata
+      try {
+        const parsed = JSON.parse(liveMetadata)
+        if (!parsed.ai_tools && post.aiTools.length) {
+          parsed.ai_tools = buildMetadata(post).ai_tools
+          jsonMetadata = JSON.stringify(parsed)
+        }
+      } catch {
+        // Keep unparseable metadata verbatim rather than replacing a manual edit.
+      }
 
       const operation = ['comment', {
         parent_author: found.parent_author || '',
@@ -413,7 +455,7 @@ async function main () {
         permlink: post.permlink,
         title: found.title || post.title,
         body,
-        json_metadata: found.json_metadata || JSON.stringify(buildMetadata(post))
+        json_metadata: jsonMetadata
       }]
 
       if (dryRun) {

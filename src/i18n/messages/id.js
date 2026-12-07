@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Sumber di GitHub',
   'nav.footer.privacy': 'Privasi',
   'nav.footer.terms': 'Ketentuan',
+  'governance.voteReminder.expiredTitle': 'Vote witness Anda telah kedaluwarsa',
+  'governance.voteReminder.expiredBody': 'Vote governance Anda berakhir pada {date}. Vote witness Anda lagi untuk memperbaruinya; vote proposal DHF diperbarui dengan jadwal yang sama.',
+  'governance.voteReminder.expiringTitle': 'Perbarui vote witness Anda',
+  'governance.voteReminder.expiringBody': { other: 'Vote witness Anda berakhir dalam {count} hari. Vote lagi untuk tetap aktif.' },
+  'governance.voteReminder.action': 'Tinjau witness',
+  'governance.voteReminder.dismiss': 'Abaikan pengingat vote witness',
   'nav.footer.tagline': 'banksia.io · penjelajah Hive sumber terbuka',
   'nav.footer.withLove': 'dengan cinta dari',
 

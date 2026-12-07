@@ -617,7 +617,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/integrations/cross-chain-swaps.md`](docs/integrations/cross-chain-swaps.md) — cross-chain swap partner study, revenue models and the phased integration plan
 - [`deploy/origin/`](deploy/origin/) — metadata service, container image and origin deployment
 - [`deploy/cloudflare/`](deploy/cloudflare/) — edge WAF and traffic-rule plans
-- [`docs/DEVLOG.md`](docs/DEVLOG.md) — devlog and feature-tour pipeline, editorial rules and screenshot recipes
+- [`docs/DEVLOG.md`](docs/DEVLOG.md) — devlog and feature-tour pipeline, editorial rules, AI usage disclosure and screenshot recipes
 - [`docs/MODERNIZATION.md`](docs/MODERNIZATION.md) — 2026 migration notes
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, checks and review expectations
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community standards

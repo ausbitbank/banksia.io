@@ -312,6 +312,7 @@ import {
   MAX_SAFETY_SOURCES,
   normaliseSafetySources,
   safetySourceById,
+  safetySourceFollowType,
   safetySummary
 } from 'src/services/accountSafety'
 import { fetchModerationListNames } from 'src/services/moderationData'
@@ -401,7 +402,7 @@ export default {
         ids.map(async id => {
           const source = safetySourceById(id)
           if (!source) return null
-          const names = await fetchModerationListNames(source.owner, source.type, { force })
+          const names = await fetchModerationListNames(source.owner, safetySourceFollowType(source), { force })
           return { id, names }
         })
       )

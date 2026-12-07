@@ -11,6 +11,7 @@
 import UpdateBanner from 'components/ui/UpdateBanner.vue'
 import AnalyticsConsent from 'components/AnalyticsConsent.vue'
 import { installAnalyticsFlush } from 'src/services/usageAnalytics'
+import { clearLcpShell } from 'src/utils/lcpShell'
 
 export default {
   name: 'App',
@@ -22,6 +23,14 @@ export default {
     // mounted so the saved light theme wins and Quasar components get the
     // correct body--light class.
     this.$appearance?.apply(this.$q)
+    // Let the first Vue paint land, then drop the pre-hydration LCP image and
+    // title so they cannot sit above transparent route content.
+    const clearShell = () => clearLcpShell()
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(clearShell))
+    } else {
+      setTimeout(clearShell, 0)
+    }
   }
 }
 </script>

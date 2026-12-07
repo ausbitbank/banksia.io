@@ -84,6 +84,42 @@
         <p v-if="safetyFloorNote" class="mod-section__hint" role="status">{{ safetyFloorNote }}</p>
       </section>
 
+      <section class="mod-section" aria-labelledby="mod-default-blacklist-title">
+        <div class="mod-section__head">
+          <div>
+            <h2 id="mod-default-blacklist-title" class="mod-section__title">Default warning list</h2>
+            <p class="mod-section__hint">
+              On by default. The visible @hiveio on-chain blacklist is applied locally as a warning
+              label, never as a mute. Turn it off here; nothing is written to your Hive account.
+            </p>
+          </div>
+          <q-toggle
+            :model-value="moderation.defaultBlacklistEnabled"
+            color="primary"
+            label="Enabled"
+            dense
+            aria-label="Enabled — default @hiveio warning list"
+            @update:model-value="moderation.setDefaultBlacklistEnabled($event)"
+          />
+        </div>
+        <div class="mod-option">
+          <div>
+            <div class="mod-option__label">
+              Source: <router-link :to="defaultBlacklistSource.url">@{{ defaultBlacklistSource.owner }}</router-link>
+              — {{ defaultBlacklistSource.title }}
+            </div>
+            <div class="mod-option__hint">
+              {{ defaultBlacklistSource.caution }} The list owner maintains it; this client only reads
+              the public list and never writes to it.
+            </div>
+          </div>
+          <span class="mod-section__hint" role="status">{{ defaultBlacklistStatus }}</span>
+        </div>
+        <p v-if="!moderation.defaultBlacklistEnabled" class="mod-section__hint" role="status">
+          Off: @hiveio's warning list is not applied on this device. Your own blacklist and followed lists still apply.
+        </p>
+      </section>
+
       <section class="mod-section" aria-labelledby="mod-tags-title">
         <div class="mod-section__head">
           <div>
@@ -198,7 +234,7 @@
         <div class="mod-section__head">
           <div>
             <h2 id="mod-lists-title" class="mod-section__title">Your lists</h2>
-            <p class="mod-section__hint">Chain facts, read from your account. Mute and blacklist are different layers.</p>
+            <p class="mod-section__hint">Chain facts read from your account, plus the default @hiveio warning list. Mute and blacklist are different layers.</p>
           </div>
           <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="refreshing" @click="refreshLists" />
         </div>
@@ -223,6 +259,11 @@
             <span class="mod-list-card__label">Blacklist lists you follow</span>
             <strong>{{ moderation.context.followedBlacklistOwners.length }}</strong>
             <span>Warning lists, shown as labels.</span>
+          </div>
+          <div class="mod-list-card">
+            <span class="mod-list-card__label">Default warning list</span>
+            <strong>{{ defaultBlacklist.names.length }}</strong>
+            <span>@{{ defaultBlacklistSource.owner }} · on by default, labels only.</span>
           </div>
         </div>
 
@@ -279,7 +320,8 @@
               <h3 class="mod-subtitle">Discover lists</h3>
               <p class="mod-section__hint">
                 Hive has no global list directory. These are curated seeds verified against the chain;
-                none is subscribed by default. Counts refresh from the live lists where practical.
+                most are opt-in. Lists marked Default on are applied locally by default and can be
+                turned off. Counts refresh from the live lists where practical.
               </p>
             </div>
             <q-btn flat dense no-caps icon="refresh" label="Refresh counts" :loading="discoveryLoading" @click="loadDiscoveryCounts" />
@@ -874,6 +916,11 @@ import {
   ensureSafetyFloor,
   safetyFloorState
 } from 'src/services/safetyFloor'
+import {
+  DEFAULT_BLACKLIST_SOURCE,
+  defaultBlacklistState,
+  ensureDefaultBlacklist
+} from 'src/services/defaultBlacklist'
 
 const PRESETS = [
   { value: 'open', label: 'Open', detail: 'Show everything except a narrow phishing safety floor. The floor collapses known phishing/hacked accounts and active phishing links, and can be shown item by item.' },
@@ -984,6 +1031,24 @@ export default {
       }
       return ''
     },
+    defaultBlacklist () {
+      return defaultBlacklistState
+    },
+    defaultBlacklistSource () {
+      return DEFAULT_BLACKLIST_SOURCE
+    },
+    defaultBlacklistStatus () {
+      if (defaultBlacklistState.status === 'ready') {
+        if (defaultBlacklistState.error) return 'Showing the last checked list; the refresh failed.'
+        if (defaultBlacklistState.truncated) {
+          return 'Partial index: ' + defaultBlacklistState.names.length.toLocaleString() +
+            ' of ' + defaultBlacklistState.total.toLocaleString() + ' names checked.'
+        }
+        return defaultBlacklistState.names.length.toLocaleString() + ' names checked.'
+      }
+      if (defaultBlacklistState.status === 'error') return 'The list could not be checked.'
+      return 'Checking the list…'
+    },
     discoveryGroups () {
       const context = this.moderation.context
       const groups = []
@@ -1039,6 +1104,7 @@ export default {
     this.sync()
     this.loadDiscoveryCounts()
     ensureSafetyFloor()
+    ensureDefaultBlacklist()
   },
   watch: {
     '$hiveStore.user.username' () {

@@ -989,6 +989,14 @@ test.describe('action flows', () => {
     await expect(page.locator('.compose-topics-order__tag').first()).toHaveText('#beta')
   })
 
+  test('boot removes the pre-hydration LCP shell', async ({ page }) => {
+    await page.goto('/browse')
+    await waitForApp(page)
+    await expect(page.locator('#lcp-shell')).toHaveCount(0)
+    await expect(page.locator('#lcp-copy')).toHaveCount(0)
+    await expect(page.locator('link[data-banksia-css]')).toHaveCount(0)
+  })
+
   test('compose writes media, AI, countdown and declined-reward metadata', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
@@ -1025,6 +1033,7 @@ test.describe('action flows', () => {
     await page.getByLabel('Short description').fill('A short preview for cards.')
     await page.getByLabel('Display author (optional)').fill('Jane Doe')
     await page.getByText('AI usage disclosure', { exact: true }).click()
+    await page.getByLabel('AI used', { exact: true }).check()
     await page.getByLabel('Researching').check()
     await page.getByLabel('Show in portfolio').check()
     await page.getByLabel('Collection of posts').check()
@@ -1062,6 +1071,41 @@ test.describe('action flows', () => {
     expect(metadata.image).toContain('https://images.hive.blog/one.jpg')
     expect(metadata.countdown).toBe('2030-01-01T10:00:00.000Z')
     expect(item[2][1].comment_options.max_accepted_payout).toBe('0.000 HBD')
+  })
+
+  test('compose records a 100% human declaration outside ai_tools', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    await seedDrafts(page, [{
+      id: 'e2e-human-disclosure',
+      owner: 'ausbitbank',
+      title: 'E2E human post',
+      body: 'Written by me.',
+      tags: ['hive'],
+      community: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }])
+    await page.goto('/compose')
+    await waitForApp(page)
+    await expect(page.getByLabel('Post title')).toHaveValue('E2E human post')
+
+    await page.getByText('AI usage disclosure', { exact: true }).click()
+    await page.getByLabel('No AI used (100% human)', { exact: true }).check()
+
+    await page.getByRole('button', { name: 'Review and publish' }).click()
+    await expect(page.getByRole('heading', { name: 'Ready to publish?' })).toBeVisible()
+    await page.getByText('Raw json_metadata', { exact: true }).click()
+    await expect(page.locator('.compose-review__json')).toContainText('"ai_authorship": "human"')
+
+    await page.getByRole('button', { name: 'Add to signing queue' }).click()
+    await expect(page.getByRole('heading', { name: 'Post queued' })).toBeVisible()
+
+    const queue = await readQueue(page)
+    const item = queue.items.find(entry => entry[2]?.[1]?.title === 'E2E human post')
+    const metadata = JSON.parse(item[2][1].json_metadata)
+    expect(metadata.ai_authorship).toBe('human')
+    expect(metadata.ai_tools).toBeUndefined()
   })
 
   test('compose missing-cover warning can be hidden and restored locally', async ({ page }) => {

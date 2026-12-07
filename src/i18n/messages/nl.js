@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Bron op GitHub',
   'nav.footer.privacy': 'Privacy',
   'nav.footer.terms': 'Voorwaarden',
+  'governance.voteReminder.expiredTitle': 'Je stemmen voor witnessen zijn verlopen',
+  'governance.voteReminder.expiredBody': 'Je governance-stemmen zijn verlopen op {date}. Stem opnieuw op je witnessen om ze te vernieuwen; DHF-voorstelstemmen worden volgens hetzelfde schema vernieuwd.',
+  'governance.voteReminder.expiringTitle': 'Vernieuw je stemmen voor witnessen',
+  'governance.voteReminder.expiringBody': { one: 'Je stemmen voor witnessen verlopen over {count} dag. Stem opnieuw om ze actief te houden.', other: 'Je stemmen voor witnessen verlopen over {count} dagen. Stem opnieuw om ze actief te houden.' },
+  'governance.voteReminder.action': 'Witnessen bekijken',
+  'governance.voteReminder.dismiss': 'Herinnering voor witnessstemmen sluiten',
   'nav.footer.tagline': 'banksia.io · open source Hive-verkenner',
   'nav.footer.withLove': 'met liefde door',
 
