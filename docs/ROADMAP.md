@@ -14,7 +14,7 @@ the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261207T095513Z-cd96d3039cff` (commit `cd96d303`, 2026-12-07). It contains every record through W209. `master` is four commits ahead: the README/route-atlas split plus three Vault reader-key fixes that are not deployed yet. |
+| **Production build** | `20261207T153027Z-2818b39cff5d` (commit `2818b39c`, 2026-12-07). It contains every record through W210, including the README/route-atlas split and the three Vault reader-key fixes that were previously ahead of production. W211 is open as a documentation/lint-only PR. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and its on-chain listing awaits signature. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |
@@ -25,7 +25,7 @@ the canonical implementation history.
 
 ### Current branch
 
-The deployed build is at W209. The newest slices are:
+The deployed build is at W210. The newest slices are:
 
 - **W208** adds a default-on, visible `@hiveio` warning list. It is a label, not
   a mute, writes nothing to the chain and has a local opt-out.

@@ -61,7 +61,7 @@ None. No signing path, key handling, storage or network behaviour changed. The
 
 - Make the home snapshot, feed and route performance measurements deterministic
   enough for a PR gate (the only open CI item).
-- Deploy the four `master` commits ahead of production and live-smoke the Vault
-  reader-key rotation changes.
+- Live-smoke the Vault reader-key rotation on a real member device. The fixes
+  are deployed in build `20261207T153027Z-2818b39cff5d`.
 - Decide whether unclaimed blog previews stay public or become claim-only after
   the first abuse report (roadmap section 8).
