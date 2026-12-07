@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'GitHub’da kaynak',
   'nav.footer.privacy': 'Gizlilik',
   'nav.footer.terms': 'Koşullar',
+  'governance.voteReminder.expiredTitle': 'Tanık oylarınızın süresi doldu',
+  'governance.voteReminder.expiredBody': 'Yönetişim oylarınız {date} tarihinde sona erdi. Yenilemek için tanıklara tekrar oy verin; DHF teklif oyları da aynı takvimde yenilenir.',
+  'governance.voteReminder.expiringTitle': 'Tanık oylarınızı yenileyin',
+  'governance.voteReminder.expiringBody': { one: 'Tanık oylarınız {count} gün içinde sona eriyor. Etkin tutmak için tekrar oy verin.', other: 'Tanık oylarınız {count} gün içinde sona eriyor. Etkin tutmak için tekrar oy verin.' },
+  'governance.voteReminder.action': 'Tanıkları incele',
+  'governance.voteReminder.dismiss': 'Tanık oyu hatırlatıcısını kapat',
   'nav.footer.tagline': 'banksia.io · açık kaynak Hive gezgini',
   'nav.footer.withLove': 'sevgiyle,',
 

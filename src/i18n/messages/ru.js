@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Исходный код на GitHub',
   'nav.footer.privacy': 'Конфиденциальность',
   'nav.footer.terms': 'Условия',
+  'governance.voteReminder.expiredTitle': 'Ваши голоса за свидетелей истекли',
+  'governance.voteReminder.expiredBody': 'Ваши голоса в управлении истекли {date}. Проголосуйте за свидетелей снова, чтобы обновить их; голоса по предложениям DHF обновляются по тому же графику.',
+  'governance.voteReminder.expiringTitle': 'Обновите голоса за свидетелей',
+  'governance.voteReminder.expiringBody': { one: 'Ваши голоса за свидетелей истекают через {count} день. Проголосуйте снова, чтобы они оставались активными.', few: 'Ваши голоса за свидетелей истекают через {count} дня. Проголосуйте снова, чтобы они оставались активными.', many: 'Ваши голоса за свидетелей истекают через {count} дней. Проголосуйте снова, чтобы они оставались активными.', other: 'Ваши голоса за свидетелей истекают через {count} дня. Проголосуйте снова, чтобы они оставались активными.' },
+  'governance.voteReminder.action': 'Проверить свидетелей',
+  'governance.voteReminder.dismiss': 'Скрыть напоминание о голосах за свидетелей',
   'nav.footer.tagline': 'banksia.io · открытый обозреватель Hive',
   'nav.footer.withLove': 'с любовью от',
 

@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Quellcode auf GitHub',
   'nav.footer.privacy': 'Datenschutz',
   'nav.footer.terms': 'Bedingungen',
+  'governance.voteReminder.expiredTitle': 'Deine Zeugenstimmen sind abgelaufen',
+  'governance.voteReminder.expiredBody': 'Deine Governance-Stimmen sind am {date} abgelaufen. Stimme erneut für deine Zeugen, um sie zu erneuern; DHF-Proposal-Stimmen werden im selben Rhythmus aktualisiert.',
+  'governance.voteReminder.expiringTitle': 'Erneuere deine Zeugenstimmen',
+  'governance.voteReminder.expiringBody': { one: 'Deine Zeugenstimmen laufen in {count} Tag ab. Stimme erneut, um sie aktiv zu halten.', other: 'Deine Zeugenstimmen laufen in {count} Tagen ab. Stimme erneut, um sie aktiv zu halten.' },
+  'governance.voteReminder.action': 'Zeugen prüfen',
+  'governance.voteReminder.dismiss': 'Erinnerung an Zeugenstimmen ausblenden',
   'nav.footer.tagline': 'banksia.io · Open-Source-Hive-Explorer',
   'nav.footer.withLove': 'mit Liebe von',
 
