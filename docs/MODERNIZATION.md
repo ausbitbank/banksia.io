@@ -96,8 +96,9 @@ rule set.
 
 ### Toolchain
 
-- Vue **3.5**, Quasar **2.35**, Quasar CLI **@quasar/app-vite 3.10** (Vite 8 /
-  Rolldown), Vue Router **5**, Pinia **4**.
+- Vue **3.5**, Quasar **2.36**, Quasar CLI **@quasar/app-vite 3.10** (Vite 8 /
+  Rolldown), Vue Router **5**, Pinia **4**. Treat `package.json` as the current
+  source of truth for dependency versions.
 - SPA-only: removed `src-electron`, `src-ssr`, `src-pwa`, Electron/Cordova
   configuration and the `--openssl-legacy-provider` workaround.
 - `src/statics` → `public/statics` (Quasar Vite public folder).
@@ -171,7 +172,7 @@ rule set.
 ## 4. Verification performed
 
 - `bun install` (lockfile updated)
-- `bun run build` — succeeds with Quasar 2.35 / Vite 8
+- `bun run build` — succeeds with Quasar 2.36 / Vite 8
 - `bun run lint` — 0 errors, 0 warnings
 - Browser smoke test (headless Chromium) across 30 routes: home, account,
   wallet, blog, posts, followers, following, communities, trail, tip, token,

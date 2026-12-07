@@ -3,6 +3,10 @@
 The Playwright specs live in `e2e/` and run against a built production bundle
 served by `scripts/serve-dist.mjs`.
 
+As of 2026-12-07 the fast lane defines 288 tests in 36 files and the full gate
+defines 389 tests in 45 files. Rerun `--list` or the suite before quoting a
+count; specs move with each workstream.
+
 | Command | Browser | Scope |
 | --- | --- | --- |
 | `bun run test:e2e` | Chromium | Fast functional suite (mocked flows) |
