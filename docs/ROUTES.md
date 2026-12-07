@@ -3,14 +3,17 @@
 This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
-> **Status legend.** A dagger (`†`) marks a surface that is implemented in the
-> repository but not yet deployed according to its workstream record. Everything
-> else is part of the deployed app. When in doubt, the `Status` line at the top
-> of the matching [`docs/workstreams/`](workstreams/README.md) record wins.
+Everything listed here is part of the deployed app in production build
+`20261207T095513Z-cd96d3039cff` (commit `cd96d303`, 2026-12-07). A workstream
+record's `Status` line describes the state when it was written; use
+[`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
 
 `/browse` redirects to `/created`; `/blog` redirects to `/blogs`; `/c` redirects
 to `/communities`; `/profile` opens the remembered account or the newcomer
-guide.
+guide. `/dashboard` redirects home; `/explore` redirects to `/created`; `/signup`
+and `/register` redirect to `/join`; `/login` and `/signin` redirect to
+`/start#signing-in`; `/help` and `/faq` redirect to `/start`; and
+`/u/:username` and `/user/:username` redirect to `/@:username`.
 
 ## Explore and search
 
@@ -33,19 +36,19 @@ guide.
 | Route | What it does |
 | --- | --- |
 | `/@:author/:permlink` | Content-first post page, comments, replies and the native markdown composer. |
-| `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue-wide search, tag/co-author sources, product pages, purchase-bound reviews† and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
+| `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue-wide search, tag/co-author sources, product pages, purchase-bound reviews and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
 | `/start` | Plain-language newcomer guide: what Hive is, the three ways in, a glossary and links to a free account and the first steps. |
 | `/blogs` | Free Hive blog landing page: preview any account's `username.banksia.io`, see the reading themes, read the free/paid story and open the claim flow. |
-| `/claim`†, `/showcase`†, `/import`† | Creator path: a three-step blog claim wizard with a live theme preview, a curated public showcase, and an importer that turns Substack/Medium HTML, WordPress XML, Markdown or a Banksia draft export into local drafts. Nothing is published automatically. |
+| `/claim`, `/showcase`, `/import` | Creator path: a three-step blog claim wizard with a live theme preview, a curated public showcase, and an importer that turns Substack/Medium HTML, WordPress XML, Markdown or a Banksia draft export into local drafts. Nothing is published automatically. |
 | `/domains` | Paid custom-domain hosting: declare a subdomain or apex in blog metadata, verify DNS, pay `@banksia-io` monthly or annually in HBD and track active/grace/degraded/suspended status. The blog stays read-only. |
 | `/analytics` | Consent-gated creator analytics for an entitled account: page views, unique readers, top posts and products, and referrers from first-party events. No cookies, cross-site tracking or account name in the event. Direct-address until the analytics product is published. |
 | `/settings/blog` | Claim or edit an account blog. Writes `banksia.io.blog` to posting metadata with the posting key: title, theme, reader mode, layouts, typography, sections, custom CSS, branding, portfolio, shop source/tags/featured products/layout/sort, paid membership offer, pinned posts, contributors, community and a generated social card. |
 | `/subscribe`, `/subscriptions` | Join a blog membership with a direct HBD payment and manage recurring payments, payment history and device reader keys. No platform fee, no escrow and no Banksia-held funds. |
 | `/settings/blog/vault` | Creator membership dashboard: subscribers, renewals, access updates, premium posts, revenue CSV, share links, relay status and passphrase-encrypted vault backup. Content is encrypted in the browser; the posting key signs public setup and access updates. |
 | `/relays`, `/relays/:author/:permlink` | Vault relay directory: self-hosting guidance and managed provider listings published as Hive Open Market subscriptions, with relay status and capacity read from the relay account's public metadata. `/settings/relay-provider` publishes or updates a provider listing. |
-| `/relays/operator`† | Read-only relay operator console: health, capacity, served blogs, certificate and bundle warnings, matched HBD payments and a payment CSV export, joined from the relay account's on-chain status and provider history. |
+| `/relays/operator` | Read-only relay operator console: health, capacity, served blogs, certificate and bundle warnings, matched HBD payments and a payment CSV export, joined from the relay account's on-chain status and provider history. |
 | `/shorts`, `/shorts/:format`, `/shorts/:format/@:author/:permlink` | Snaps, Waves, Threads, D.Buzz and Moments: per-format readers, composer, reactions, replies, reblogs and sats zaps. |
-| `/compose` | Local-first creator workflow: autosaved drafts with history and archive, markdown/split preview, image uploads, media embeds, snippets and templates, community/tags, Hive Open Market product authoring and editing, cross-post attribution, beneficiaries, checklists, reminders, cross-tab sync and JSON backup. Visual mode and portable galleries are in `master` only†. |
+| `/compose` | Local-first creator workflow: autosaved drafts with history and archive, markdown/split preview, image uploads, media embeds, snippets and templates, community/tags, Hive Open Market product authoring and editing, cross-post attribution, beneficiaries, checklists, reminders, cross-tab sync and JSON backup. Visual mode and portable galleries are deployed. |
 | `/communities` (`/c`) | Public community browser: search all Hive communities by title, description, category or partial `hive-123` id with relevance ranking and paged matches; compare subscribers and active authors; sort by trending/subscribers/activity/newest; browse new, active and largest shelves; hide NSFW communities. |
 | `/c/:username` | Community feed with subscriber, activity, top-author, payout and moderation insights. |
 | `/@:username/communities` | Community directory for an account: one card per community with description, role and live stats, role/name filters, plus a merged expanded feed across the communities it belongs to. |
@@ -63,12 +66,12 @@ guide.
 | `/@:username/tip` | Hive and Lightning tip page with Lightning address, QR code and receive dialog. |
 | `/market` | Hive internal market: order book, trades, open orders, balances, fees and limit orders. |
 | `/markets` | External charts, HBD peg/premium, savings APR, HIVE/HBD conversion calculator and a live sats quote. |
-| `/swap`† | Cross-chain swap estimates for HIVE → BTC, ETH, USDT, SOL, LTC, DOGE and XMR, with partner quotes, fee/custody disclosure and referral links; HBD routes through the internal market. No custody or keys. |
+| `/swap` | Cross-chain swap estimates for HIVE → BTC, ETH, USDT, SOL, LTC, DOGE and XMR, with partner quotes, fee/custody disclosure and referral links; HBD routes through the internal market. No custody or keys. |
 | `/hbd`, `/hbdstabilizer` | HBD debt ratio, haircut conditions and the HBD Stabilizer monitor. |
 | `/lightning`, `/@:account/lightning` | Lightning addresses, receive invoices, payment links and Hive/HBD → Lightning payments bridged by v4v.app; the wallet adds the opt-in keepsats panel and zap buttons appear on posts. |
 | `/pay`, `/cart`, `/checkout`, `/orders` | Review a Hive Open Market product, derive the seller, amount and purchase memo from chain data, and queue a direct Hive transfer or subscription. `/cart` and `/checkout` handle multiple products with one re-fetched post and one queued operation per line; `/orders` reads purchases, sales, failed renewals and active subscriptions from public history, with receipts, CSV export, calendar reminders and cancellations. |
-| `/seller`† | List the signed-in account's products and recent sales. |
-| `/review`† | Queue an opt-in purchase-bound review for a product the signed-in account bought. Reviews are normal Hive replies with a `banksia_review` metadata block; the blog host only reads them. |
+| `/seller` | List the signed-in account's products and recent sales. |
+| `/review` | Queue an opt-in purchase-bound review for a product the signed-in account bought. Reviews are normal Hive replies with a `banksia_review` metadata block; the blog host only reads them. |
 
 ## Governance, network and tools
 
@@ -92,7 +95,7 @@ guide.
 | `/appearance` | Ten site themes including Hive Dark (default) and Hive Light, system-follow, motion, high-contrast, profile-skin visibility, calm effects, status/extras visibility and adopted palettes. |
 | `/themes` | Theme wall with built-in themes and published profile skins from followed accounts, filters for mode/tag/credential and recent/featured views, remixing and local palette adoption. |
 | `/settings/skin` | Skin Studio: palette, light/dark variants, status line, Hive Circle, badges, atmosphere, visual language, latest/pinned post, theme codes and publishing with posting authority. |
-| `/settings`, `/settings/moderation` | Settings hub plus local-first moderation policy: Open/Balanced/Strict/Follow-only/Custom presets, per-surface rules, distinct mute/blacklist layers, ignored-tag feed filters, a curated list directory with explicit subscriptions and owner-only export references, overrides and versioned JSON export/import. The default `@hiveio` warning list† is a local, opt-out label. |
+| `/settings`, `/settings/moderation` | Settings hub plus local-first moderation policy: Open/Balanced/Strict/Follow-only/Custom presets, per-surface rules, distinct mute/blacklist layers, ignored-tag feed filters, a curated list directory with explicit subscriptions and owner-only export references, overrides and versioned JSON export/import. The default `@hiveio` warning list is a local, opt-out label. |
 | `/recovery`, `/recovery/@:username`, `/recovery/request` | Account recovery and key safety audit: authority timeline, 30-day owner recovery window, trustee request links, offline owner-signing packets, recovery mode, SmartLock device review and local authority-change alerts. |
 | `/about`, `/privacy`, `/terms` | Product story, the Banksia name and mark, design principles, license and source links; plain-language privacy and terms pages, including the analytics consent choice. |
 

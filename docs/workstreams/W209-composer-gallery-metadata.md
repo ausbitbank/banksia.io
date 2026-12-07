@@ -1,7 +1,8 @@
 # W209 — Composer galleries and cross-client metadata verification
 
 Date: 2026-12-07
-Status: implemented and verified locally; not deployed.
+Status: implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).
 Issue: <https://github.com/ausbitbank/banksia.io/issues/82>
 
 ## Scope

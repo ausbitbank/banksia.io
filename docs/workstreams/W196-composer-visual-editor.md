@@ -1,7 +1,8 @@
 # W196 — Composer visual editor (full WYSIWYG)
 
 Date: 2026-12-05
-Status: implemented and verified locally; not deployed.
+Status: implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).
 Base: `66bbaf42` plus the W195 exploration record.
 
 ## Scope

@@ -1,7 +1,8 @@
 # W199 — Relay operator console
 
 Date: 2026-12-05
-Status: implemented and verified locally; not deployed.
+Status: implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).
 
 ## Why
 

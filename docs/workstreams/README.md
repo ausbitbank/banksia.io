@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number, use
+Give the workstream the next free number (currently **W211**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -40,7 +40,7 @@ delivered independently. The filename disambiguates them:
 - **W152** — account recovery hardening and Vault member revocation.
 - **W160** — recovery console IA and creator dashboard density.
 
-The next free implementation workstream number is **W210**; **W195** is the
+The next free implementation workstream number is **W211**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -274,3 +274,4 @@ service.
 | [W207-tiered-post-sections](W207-tiered-post-sections.md) | Per-tier encrypted post sections, inherited tiers, creator section editor and tier-aware relay grants |
 | [W208-default-hiveio-blacklist](W208-default-hiveio-blacklist.md) | Default-on, visible @hiveio on-chain warning list with a local opt-out |
 | [W209-composer-gallery-metadata](W209-composer-gallery-metadata.md) | Portable Markdown galleries with a lazy picker and a read-only cross-client metadata verifier |
+| [W210-docs-deployment-truth](W210-docs-deployment-truth.md) | Deployment status, route atlas and CI hygiene truth pass |
