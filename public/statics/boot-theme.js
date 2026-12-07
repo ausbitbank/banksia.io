@@ -23,8 +23,9 @@
   }
 })()
 
-// The production stylesheet is delivered as media=print so it does not block
-// first paint. Flip it on after the document is parsed.
+// Older HTML shells delivered the main stylesheet as media=print to avoid
+// blocking first paint. If one of those shells is still cached, flip it back
+// on after parsing so the app is never left unstyled.
 document.addEventListener('DOMContentLoaded', function () {
   window.setTimeout(function () {
     var links = document.querySelectorAll('link[data-banksia-css]')

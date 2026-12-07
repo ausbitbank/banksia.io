@@ -129,15 +129,12 @@ async function writeRoute (html, routePath, remote, name) {
   return true
 }
 
-function unblockCss (html) {
-  return html.replace(
-    /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g,
-    '<link rel="stylesheet" crossorigin href="$1" media="print" data-banksia-css="1">'
-  )
-}
-
 async function main () {
-  const html = unblockCss(await readFile(INDEX, 'utf8'))
+  // Deliberately leave the stylesheet link alone. Delivering it as media=print
+  // depends on boot-theme.js flipping it back, but boot-theme.js is a public
+  // static file with a long CDN cache. An older cached copy leaves the whole
+  // app unstyled, so correctness wins over the small first-paint saving.
+  const html = await readFile(INDEX, 'utf8')
   await writeFile(INDEX, html)
   const [created, content, accounts] = await Promise.all([
     rpc('bridge.get_ranked_posts', { sort: 'created', tag: '', limit: 8, observer: null }),
