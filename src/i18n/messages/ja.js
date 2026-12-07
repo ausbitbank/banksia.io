@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'GitHubのソース',
   'nav.footer.privacy': 'プライバシー',
   'nav.footer.terms': '利用規約',
+  'governance.voteReminder.expiredTitle': 'ウィットネスへの投票が失効しました',
+  'governance.voteReminder.expiredBody': 'ガバナンス投票は {date} に失効しました。ウィットネスに再度投票して更新してください。DHF提案への投票も同じスケジュールで更新されます。',
+  'governance.voteReminder.expiringTitle': 'ウィットネスへの投票を更新',
+  'governance.voteReminder.expiringBody': { other: 'ウィットネスへの投票は {count} 日後に失効します。再度投票して有効な状態を保ってください。' },
+  'governance.voteReminder.action': 'ウィットネスを確認',
+  'governance.voteReminder.dismiss': 'ウィットネス投票のリマインダーを閉じる',
   'nav.footer.tagline': 'banksia.io · オープンソースのHiveエクスプローラー',
   'nav.footer.withLove': '心を込めて制作',
 

@@ -102,6 +102,12 @@ export default {
   'nav.footer.source': 'Kod źródłowy na GitHub',
   'nav.footer.privacy': 'Prywatność',
   'nav.footer.terms': 'Warunki',
+  'governance.voteReminder.expiredTitle': 'Twoje głosy na świadków wygasły',
+  'governance.voteReminder.expiredBody': 'Twoje głosy w zarządzaniu wygasły {date}. Zagłosuj ponownie na świadków, aby je odnowić; głosy na propozycje DHF odświeżają się według tego samego harmonogramu.',
+  'governance.voteReminder.expiringTitle': 'Odnów głosy na świadków',
+  'governance.voteReminder.expiringBody': { one: 'Twoje głosy na świadków wygasną za {count} dzień. Zagłosuj ponownie, aby pozostały aktywne.', few: 'Twoje głosy na świadków wygasną za {count} dni. Zagłosuj ponownie, aby pozostały aktywne.', many: 'Twoje głosy na świadków wygasną za {count} dni. Zagłosuj ponownie, aby pozostały aktywne.', other: 'Twoje głosy na świadków wygasną za {count} dnia. Zagłosuj ponownie, aby pozostały aktywne.' },
+  'governance.voteReminder.action': 'Przejrzyj świadków',
+  'governance.voteReminder.dismiss': 'Ukryj przypomnienie o głosach na świadków',
   'nav.footer.tagline': 'banksia.io · otwarty eksplorator Hive',
   'nav.footer.withLove': 'z miłością od',
 
