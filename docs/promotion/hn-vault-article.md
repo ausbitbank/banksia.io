@@ -109,10 +109,11 @@ chain.
   match. Restore it from the recovery file, or register the new device and wait
   for the creator or relay to wrap the current ring key to it. Banksia's
   rotation action registers the new key before switching, so the current key
-  keeps working until the new grant is seen. The bulletin carries the cumulative
-  keyring, so one new wrap restores the archive. If the creator is offline, the
-  plan has expired, and no copy of the old key exists, the new device cannot be
-  restored.
+  keeps working until the new grant is seen. Finishing the rotation marks the
+  old key revoked, so it stops receiving new grants even if it was the payment
+  key. The bulletin carries the cumulative keyring, so one new wrap restores the
+  archive. If the creator is offline, the plan has expired, and no copy of the
+  old key exists, the new device cannot be restored.
 - **Post-quantum.** AES-256-GCM content encryption is not meaningfully weakened
   by Grover's algorithm. The P-256 ECDH wrap and the secp256k1 bulletin
   signature are vulnerable to a future quantum computer, and wrapped keys

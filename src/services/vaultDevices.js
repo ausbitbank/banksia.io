@@ -25,6 +25,7 @@ import { isValidHiveAccountName } from './blogHost'
 export const VAULT_DEVICE_NAMESPACE = 'banksia.io'
 export const VAULT_DEVICE_SCHEMA_VERSION = 1
 export const VAULT_DEVICE_MAX_KEYS = 8
+export const VAULT_REVOKED_MAX_KEYS = 32
 
 const READER_KEY_RE = /^p256:[A-Za-z0-9_-]{40,120}$/
 
@@ -53,7 +54,7 @@ function byteLength (value) {
   }
 }
 
-function normalizeKeys (value) {
+function normalizeKeys (value, limit = VAULT_DEVICE_MAX_KEYS) {
   const list = Array.isArray(value)
     ? value
     : (isPlainObject(value) && Array.isArray(value.keys) ? value.keys : [])
@@ -64,7 +65,7 @@ function normalizeKeys (value) {
     if (!READER_KEY_RE.test(key) || seen.has(key)) continue
     seen.add(key)
     keys.push(key)
-    if (keys.length >= VAULT_DEVICE_MAX_KEYS) break
+    if (keys.length >= limit) break
   }
   return keys
 }
@@ -75,6 +76,14 @@ function deviceMap (value) {
     : null
   const reader = namespace && isPlainObject(namespace.reader) ? namespace.reader : null
   return reader && isPlainObject(reader.devices) ? reader.devices : null
+}
+
+function revokedMap (value) {
+  const namespace = isPlainObject(value) && isPlainObject(value[VAULT_DEVICE_NAMESPACE])
+    ? value[VAULT_DEVICE_NAMESPACE]
+    : null
+  const reader = namespace && isPlainObject(namespace.reader) ? namespace.reader : null
+  return reader && isPlainObject(reader.revoked) ? reader.revoked : null
 }
 
 /**
@@ -90,6 +99,22 @@ export function readReaderDevices (metadata, blog) {
   if (!parsed.ok) return []
   const devices = deviceMap(parsed.value)
   return devices ? normalizeKeys(devices[name]) : []
+}
+
+/**
+ * Public reader keys the account has explicitly revoked for one creator blog.
+ *
+ * Revocation is durable metadata, not just absence from `devices`: the payment
+ * memo reader key is always eligible for a grant, so a rotation must be able to
+ * retire even that key. Issuers exclude these keys from the next bulletin.
+ */
+export function readRevokedReaderDevices (metadata, blog) {
+  const name = normalizeAccount(blog)
+  if (!name) return []
+  const parsed = parseAccountMetadata(metadata)
+  if (!parsed.ok) return []
+  const revoked = revokedMap(parsed.value)
+  return revoked ? normalizeKeys(revoked[name], VAULT_REVOKED_MAX_KEYS) : []
 }
 
 /** True when the metadata already contains this reader key for the blog. */
@@ -151,17 +176,25 @@ export function mergeReaderDevice ({ account, metadata, blog, readerKey } = {}) 
   const namespace = isPlainObject(root[VAULT_DEVICE_NAMESPACE]) ? root[VAULT_DEVICE_NAMESPACE] : {}
   const reader = isPlainObject(namespace.reader) ? namespace.reader : {}
   const devices = isPlainObject(reader.devices) ? reader.devices : {}
+  const revoked = isPlainObject(reader.revoked) ? reader.revoked : {}
   const current = normalizeKeys(devices[blogName])
-  if (current.includes(key)) {
+  const currentRevoked = normalizeKeys(revoked[blogName], VAULT_REVOKED_MAX_KEYS)
+  const wasRevoked = currentRevoked.includes(key)
+  if (current.includes(key) && !wasRevoked) {
     return { ok: true, changed: false, error: '', metadata: root, text: JSON.stringify(root), operation: null, bytes: byteLength(root) }
   }
-  if (current.length >= VAULT_DEVICE_MAX_KEYS) {
+  if (!current.includes(key) && current.length >= VAULT_DEVICE_MAX_KEYS) {
     return { ok: false, changed: false, error: 'This account already has the maximum of ' + VAULT_DEVICE_MAX_KEYS + ' devices for @' + blogName + '.', metadata: null, text: '', operation: null, bytes: 0 }
   }
 
-  devices[blogName] = [...current, key]
+  devices[blogName] = current.includes(key) ? current : [...current, key]
+  const nextRevoked = currentRevoked.filter(item => item !== key)
+  if (nextRevoked.length) revoked[blogName] = nextRevoked
+  else delete revoked[blogName]
   reader.v = VAULT_DEVICE_SCHEMA_VERSION
   reader.devices = devices
+  if (Object.keys(revoked).length) reader.revoked = revoked
+  else delete reader.revoked
   namespace.reader = reader
   root[VAULT_DEVICE_NAMESPACE] = namespace
   return finish(root, name, { changed: true })
@@ -180,24 +213,30 @@ export function removeReaderDevice ({ account, metadata, blog, readerKey } = {})
     return { ok: false, changed: false, error: parsed.error, metadata: null, text: '', operation: null, bytes: 0 }
   }
   const root = clone(parsed.value)
-  const namespace = isPlainObject(root[VAULT_DEVICE_NAMESPACE]) ? root[VAULT_DEVICE_NAMESPACE] : null
-  const reader = namespace && isPlainObject(namespace.reader) ? namespace.reader : null
-  const devices = reader && isPlainObject(reader.devices) ? reader.devices : null
-  const current = devices ? normalizeKeys(devices[blogName]) : []
-  if (!current.includes(key)) {
+  const namespace = isPlainObject(root[VAULT_DEVICE_NAMESPACE]) ? root[VAULT_DEVICE_NAMESPACE] : {}
+  const reader = isPlainObject(namespace.reader) ? namespace.reader : {}
+  const devices = isPlainObject(reader.devices) ? reader.devices : {}
+  const revoked = isPlainObject(reader.revoked) ? reader.revoked : {}
+  const current = normalizeKeys(devices[blogName])
+  const currentRevoked = normalizeKeys(revoked[blogName], VAULT_REVOKED_MAX_KEYS)
+  const inDevices = current.includes(key)
+  const inRevoked = currentRevoked.includes(key)
+  if (!inDevices && inRevoked) {
     return { ok: true, changed: false, error: '', metadata: root, text: JSON.stringify(root), operation: null, bytes: byteLength(root) }
   }
 
-  const next = current.filter(item => item !== key)
-  if (next.length) devices[blogName] = next
+  const nextDevices = current.filter(item => item !== key)
+  if (nextDevices.length) devices[blogName] = nextDevices
   else delete devices[blogName]
-  if (devices && Object.keys(devices).length) {
-    reader.devices = devices
-    namespace.reader = reader
-  } else {
-    delete namespace.reader
-  }
-  if (namespace && Object.keys(namespace).length) root[VAULT_DEVICE_NAMESPACE] = namespace
+  const nextRevoked = [...currentRevoked.filter(item => item !== key), key].slice(-VAULT_REVOKED_MAX_KEYS)
+  revoked[blogName] = nextRevoked
+  if (Object.keys(devices).length) reader.devices = devices
+  else delete reader.devices
+  if (Object.keys(revoked).length) reader.revoked = revoked
+  else delete reader.revoked
+  if (Object.keys(reader).length) namespace.reader = reader
+  else delete namespace.reader
+  if (Object.keys(namespace).length) root[VAULT_DEVICE_NAMESPACE] = namespace
   else delete root[VAULT_DEVICE_NAMESPACE]
   return finish(root, name, { changed: true })
 }
