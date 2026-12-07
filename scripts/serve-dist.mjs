@@ -73,6 +73,13 @@ async function fileFor (pathname) {
     const info = await stat(dirIndex)
     if (info.isFile()) return dirIndex
   } catch {}
+  // Match the vhost's clean-URL rule for prerendered and article HTML
+  // (try_files $uri $uri.html): /about serves about.html, not the SPA shell.
+  try {
+    const htmlFile = candidate + '.html'
+    const info = await stat(htmlFile)
+    if (info.isFile()) return htmlFile
+  } catch {}
   // Match the production vhost: a missing static or extension-bearing asset is
   // a real 404, never the SPA shell. Only extensionless routes fall back.
   if (clean.startsWith('/statics/') || extname(clean)) return null

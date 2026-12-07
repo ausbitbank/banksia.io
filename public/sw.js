@@ -77,17 +77,24 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone()
-            cachePut('/index.html', copy)
+    event.respondWith((async () => {
+      const path = new URL(request.url).pathname
+      try {
+        const response = await fetch(request)
+        if (response.ok) {
+          // Static articles are their own offline document. SPA navigations all
+          // return the app shell, so they keep refreshing /index.html.
+          if (path.startsWith('/articles/')) {
+            cachePut(request, response.clone())
+          } else {
+            cachePut('/index.html', response.clone())
           }
-          return response
-        })
-        .catch(offlineResponse)
-    )
+        }
+        return response
+      } catch {
+        return (await cachedResponse(request)) || offlineResponse()
+      }
+    })())
     return
   }
 

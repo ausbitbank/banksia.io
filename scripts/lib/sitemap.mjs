@@ -59,6 +59,7 @@ const ROUTE_CONFIG = {
   '/start': { changefreq: 'monthly', priority: 0.8 },
   '/join': { changefreq: 'monthly', priority: 0.7 },
   '/about': { changefreq: 'monthly', priority: 0.6 },
+  '/articles/serverless-paywall': { changefreq: 'monthly', priority: 0.6 },
   '/nodes': { changefreq: 'daily', priority: 0.6 },
   '/magi': { changefreq: 'daily', priority: 0.5 },
   '/health': { changefreq: 'daily', priority: 0.5 },

@@ -71,7 +71,10 @@ async function routeCheck (baseUrl) {
     // Token symbols are uppercase in app links. The vhost regex must accept
     // that or these return a real 404 while /token/leo works.
     '/token/LEO',
-    '/@hive.blog/wallet/LEO'
+    '/@hive.blog/wallet/LEO',
+    // Static long-form article. It is plain HTML, not a Vue route, and the
+    // vhost maps the clean URL to the .html file.
+    '/articles/serverless-paywall'
   ]
   for (const route of routes) {
     const target = new URL(route, baseUrl).toString()
