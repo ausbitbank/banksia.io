@@ -34,6 +34,7 @@ const EXPECTED = {
   '/start': ['monthly', '0.8'],
   '/join': ['monthly', '0.7'],
   '/about': ['monthly', '0.6'],
+  '/articles/serverless-paywall': ['monthly', '0.6'],
   '/nodes': ['daily', '0.6'],
   '/magi': ['daily', '0.5'],
   '/health': ['daily', '0.5'],

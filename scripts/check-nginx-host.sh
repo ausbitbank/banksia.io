@@ -37,6 +37,10 @@ grep -q 'location = /about' "$CONF" || {
   echo "error: $CONF is missing the /about location" >&2
   exit 1
 }
+grep -Fq 'location ^~ /articles/' "$CONF" || {
+  echo "error: $CONF is missing the /articles/ prefix location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 grep -q 'location = /domains' "$CONF" || {
   echo "error: $CONF is missing the /domains location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1

@@ -1,0 +1,395 @@
+<!doctype html>
+<!-- Static reading copy of docs/promotion/hn-vault-article.md. Keep the prose in sync. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Selling members-only writing on a public blockchain — Banksia</title>
+  <meta name="description" content="How Banksia Vault encrypts members-only posts on Hive and delivers decryption keys as signed on-chain bulletins, with no server holding the key, no escrow and no platform cut.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://banksia.io/articles/serverless-paywall">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Banksia">
+  <meta property="og:title" content="Selling members-only writing on a public blockchain">
+  <meta property="og:description" content="A paywall with no server holding the key, no escrow and no platform cut. How the Vault protocol encrypts posts on Hive and delivers keys as signed on-chain bulletins.">
+  <meta property="og:url" content="https://banksia.io/articles/serverless-paywall">
+  <meta property="og:image" content="https://banksia.io/statics/articles/serverless-paywall.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Selling members-only writing on a public blockchain">
+  <meta name="twitter:description" content="A paywall with no server holding the key, no escrow and no platform cut.">
+  <meta name="twitter:image" content="https://banksia.io/statics/articles/serverless-paywall.webp">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fbfaf7;
+      --fg: #1b1b1b;
+      --muted: #5d5a54;
+      --rule: #ddd8ce;
+      --card: #f2efe8;
+      --accent: #a8122b;
+      --code: #eee9df;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --fg: #e8e4dc;
+        --muted: #a8a297;
+        --rule: #34312c;
+        --card: #1d1c19;
+        --accent: #ff7a8a;
+        --code: #24221e;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 18px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    a:hover { text-decoration-thickness: 2px; }
+    .site {
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 1.25rem 1.25rem 4rem;
+    }
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.9rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--fg);
+      text-decoration: none;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+    .brand img { width: 28px; height: 28px; }
+    .site-header a { color: var(--muted); text-decoration: none; }
+    .site-header a:hover { color: var(--accent); }
+    main { padding-top: 2.25rem; }
+    .kicker {
+      margin: 0 0 0.6rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0 0 0.65rem;
+      font-size: clamp(1.85rem, 5.5vw, 2.7rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .standfirst {
+      margin: 0 0 1.4rem;
+      color: var(--muted);
+      font-size: 1.12rem;
+      line-height: 1.5;
+    }
+    .byline {
+      margin: 0 0 1.75rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    figure { margin: 0 0 2rem; }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--rule);
+    }
+    figcaption {
+      margin-top: 0.55rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    h2 {
+      margin: 2.6rem 0 0.8rem;
+      font-size: 1.32rem;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+    p { margin: 0 0 1.05rem; }
+    ul, ol { margin: 0 0 1.15rem; padding-left: 1.4rem; }
+    li { margin: 0 0 0.5rem; }
+    li > ul, li > ol { margin-top: 0.45rem; }
+    code, kbd, samp {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 0.86em;
+      background: var(--code);
+      padding: 0.12em 0.3em;
+      border-radius: 4px;
+    }
+    .table-wrap {
+      margin: 0 0 1.5rem;
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    th, td {
+      padding: 0.65rem 0.8rem;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--rule);
+    }
+    th {
+      background: var(--card);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .callout {
+      margin: 2rem 0;
+      padding: 1rem 1.15rem;
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .callout p:last-child { margin-bottom: 0; }
+    footer {
+      margin-top: 3.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer ul {
+      list-style: none;
+      padding: 0;
+      margin: 0.5rem 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.1rem;
+    }
+    footer a { color: var(--muted); }
+    footer a:hover { color: var(--accent); }
+    @media (max-width: 640px) {
+      .table-wrap { border: 0; overflow: visible; }
+      table { display: block; font-size: 0.95rem; }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      tbody, tr, td { display: block; }
+      tr {
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        padding: 0.35rem 0.85rem 0.5rem;
+        margin-bottom: 0.75rem;
+        background: var(--card);
+      }
+      td { border: 0; padding: 0.3rem 0; }
+      td::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      td:first-child { padding-top: 0.45rem; font-weight: 650; font-size: 1.02rem; }
+      td:first-child::before { display: none; }
+      tr:last-child td { border-bottom: 0; }
+    }
+    @media print {
+      .site-header, footer { display: none; }
+      body { background: #fff; color: #000; font-size: 11pt; }
+      a { color: #000; }
+      figure img { border: 0; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Selling members-only writing on a public blockchain",
+    "description": "How Banksia Vault encrypts members-only posts on Hive and delivers decryption keys as signed on-chain bulletins, with no server holding the key, no escrow and no platform cut.",
+    "url": "https://banksia.io/articles/serverless-paywall",
+    "image": "https://banksia.io/statics/articles/serverless-paywall.webp",
+    "datePublished": "2026-11-30",
+    "dateModified": "2026-12-07",
+    "author": { "@type": "Organization", "name": "Banksia", "url": "https://banksia.io" },
+    "publisher": { "@type": "Organization", "name": "Banksia", "url": "https://banksia.io" }
+  }
+  </script>
+</head>
+<body>
+  <div class="site">
+    <header class="site-header">
+      <a class="brand" href="https://banksia.io/">
+        <img src="/statics/app-logo-banksia-128x128.png" width="28" height="28" alt="">
+        Banksia
+      </a>
+      <a href="https://banksia.io/">Open the app</a>
+    </header>
+
+    <main>
+      <p class="kicker">Banksia Vault</p>
+      <h1>Selling members-only writing on a public blockchain</h1>
+      <p class="standfirst">A paywall with no server holding the key, no escrow and no platform cut.</p>
+      <p class="byline">December 2026 · 6 minute read</p>
+
+      <figure>
+        <img src="/statics/articles/serverless-paywall.webp" width="1280" height="720" alt="A banksia flower inside an open vault door, with a ring of keys in the foreground.">
+        <figcaption>The locked box, the keyring and the key. The chain stores the ciphertext and the signed grants; the plaintext stays in the browser.</figcaption>
+      </figure>
+
+      <h2>The obvious problem</h2>
+      <p>A normal paywall is a server-side secret. The platform stores the article, checks whether the reader has paid, and only then sends the text. On a public blockchain that model falls apart: the post is public, the payment is public, and there is no platform that should be trusted with the content.</p>
+      <p>Banksia Vault does it the other way round. The creator encrypts the members-only part in the browser before publishing. The chain stores ciphertext. The decryption key is never held by a server; it is delivered to each reader as a signed on-chain object, wrapped to a key pair that stays in the reader's browser.</p>
+      <p>That gives a paywall with no platform balance, no escrow and a 0% cut. It is not DRM, and the limits matter as much as the design.</p>
+
+      <h2>What is actually on chain</h2>
+      <p>Three objects:</p>
+      <ol>
+        <li><strong>The post.</strong> <code>json_metadata.banksia_vault</code> carries the ciphertext, IV, plaintext hash, byte count and key id. The public teaser stays in the normal post body.</li>
+        <li><strong>The product.</strong> A normal Hive Open Market post carries the price and recurrence. Payment is an ordinary HBD <code>transfer</code> or <code>recurrent_transfer</code> to the creator; the memo carries the product, plan and the reader's public key.</li>
+        <li><strong>The bulletin.</strong> A comment signed with the creator's posting key. It carries the keyring, sealed once, and one wrapped ring key per reader.</li>
+      </ol>
+      <p>No content key, ring key or private key is written on chain in plaintext. The posting key signs; it is never used as an encryption key. Vault keys are deliberately not derived from Hive posting, active or memo keys.</p>
+
+      <h2>Five keys</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Key</th>
+              <th scope="col">Type</th>
+              <th scope="col">Lives in</th>
+              <th scope="col">Job</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Key">Content key</td>
+              <td data-label="Type">AES-256-GCM, 32 bytes, one per month</td>
+              <td data-label="Lives in">Keyring, creator vault</td>
+              <td data-label="Job">Encrypts the post payload</td>
+            </tr>
+            <tr>
+              <td data-label="Key">Keyring</td>
+              <td data-label="Type">JSON map of month → content key</td>
+              <td data-label="Lives in">Sealed in the bulletin</td>
+              <td data-label="Job">Lets a member read current and past posts</td>
+            </tr>
+            <tr>
+              <td data-label="Key">Ring key</td>
+              <td data-label="Type">AES-256-GCM, 32 bytes, rotated monthly</td>
+              <td data-label="Lives in">Creator vault; wrapped per reader</td>
+              <td data-label="Job">Seals the keyring</td>
+            </tr>
+            <tr>
+              <td data-label="Key">Reader key</td>
+              <td data-label="Type">P-256 ECDH key pair</td>
+              <td data-label="Lives in">Reader's browser</td>
+              <td data-label="Job">Receives the wrapped ring key</td>
+            </tr>
+            <tr>
+              <td data-label="Key">Signing key</td>
+              <td data-label="Type">Hive posting key</td>
+              <td data-label="Lives in">Creator wallet (or certified relay)</td>
+              <td data-label="Job">Signs the bulletin</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The Vault path is WebCrypto only: P-256 ECDH, HKDF-SHA256, AES-256-GCM, SHA-256. A reader needs no crypto library.</p>
+
+      <h2>The handoff</h2>
+      <ol>
+        <li>The reader's browser generates a P-256 key pair. The private key is never sent to a Banksia server.</li>
+        <li>The reader pays in HBD. The memo contains the product, plan and the reader's public key.</li>
+        <li>The creator, or an optional relay, verifies the recipient, amount, recurrence, memo and transaction id against the product post. A reused transaction id cannot produce a second grant.</li>
+        <li>The creator wraps the current ring key to the reader: ephemeral P-256 ECDH, HKDF-SHA256, then AES-256-GCM. The grant header <code>{blog, rkt, period, tier, expires}</code> is both the HKDF info and the AES-GCM AAD, so a wrapped key cannot be moved to another blog, month, tier or expiry.</li>
+        <li>The creator publishes the bulletin: the keyring sealed once, plus one wrapped ring key per reader. The per-reader entry is about 200 bytes.</li>
+        <li>The reader verifies the signature and expiry, unwraps the ring key, decrypts the keyring, selects the content key for the post, decrypts the payload, and checks the plaintext hash and byte count. Any failure falls back to the paywall. No partial plaintext is rendered.</li>
+      </ol>
+      <p>The keyring is sealed once per bulletin, not once per reader. Above 300 active readers the issuer switches to a signed sharded bulletin; a reader fetches only the shard its thumbprint maps to.</p>
+
+      <h2>Why use a chain at all</h2>
+      <p>You could build this on a database and Stripe. The difference is what the database implies: the platform holds the subscriber list, the entitlement check and the content. Here the payment is the entitlement record. The creator's posting key signs the grants. The reader can pay from any Hive wallet, and a different frontend can verify the same objects without asking Banksia for permission.</p>
+      <p>That portability is the point. The protocol is a spec, not an API. It only works because Hive has cheap resource-credit transfers and a key hierarchy that separates posting from active authority. It is not a general recipe for every chain.</p>
+
+      <h2>What it does not protect</h2>
+      <ul>
+        <li><strong>Copying.</strong> A subscriber can screenshot or re-share the text. The render-time watermark (<code>Licensed to @reader · YYYY-MM</code>) makes a leak traceable. It is not DRM.</li>
+        <li><strong>Media.</strong> Text and links are encrypted; image and video URLs are not. Do not put private media behind the paywall.</li>
+        <li><strong>Metadata.</strong> The existence of the post, the price and the payment are public. This is not an anonymity system.</li>
+        <li><strong>The reader key.</strong> It is stored as an extractable <code>CryptoKey</code> in IndexedDB so recovery export works. Any script on the same origin can read it while the page is open.</li>
+        <li><strong>Reader key loss or replacement.</strong> Access is bound to the P-256 reader key in this browser, not to your Hive keys. Changing your Hive posting, active or memo keys does not affect a grant. If the reader key is lost or replaced — a new browser, cleared storage, a lost device — old wrapped entries no longer match. Restore it from the recovery file, or register the new device and wait for the creator or relay to wrap the current ring key to it. Banksia's rotation action registers the new key before switching, so the current key keeps working until the new grant is seen. Finishing the rotation marks the old key revoked, so it stops receiving new grants even if it was the payment key. The bulletin carries the cumulative keyring, so one new wrap restores the archive. If the creator is offline, the plan has expired, and no copy of the old key exists, the new device cannot be restored.</li>
+        <li><strong>Post-quantum.</strong> AES-256-GCM content encryption is not meaningfully weakened by Grover's algorithm. The P-256 ECDH wrap and the secp256k1 bulletin signature are vulnerable to a future quantum computer, and wrapped keys stored on chain create a harvest-now-decrypt-later risk for long-lived archives. A hybrid post-quantum KEM is on the roadmap; Hive's account signatures require a network-wide migration.</li>
+        <li><strong>The origin.</strong> The app is web-delivered, so you trust the origin to serve honest JavaScript. Client-side encryption removes the need to trust a server with plaintext at rest; it does not remove trust in the code.</li>
+        <li><strong>The creator.</strong> A creator can accept a payment and never issue the grant, or disappear. There is no escrow and no platform to appeal to. That is the trade-off of paying a writer directly.</li>
+        <li><strong>Creator liveness.</strong> On the base path, access is issued by an open dashboard or a relay. A relay adds a trusted party for availability and key custody: it can leak the keyring or issue free grants, but it cannot sign as the creator or move funds.</li>
+        <li><strong>Deletion.</strong> On-chain data is permanent. Ciphertext and memos cannot be erased on request.</li>
+      </ul>
+
+      <h2>Two things that were harder than the crypto</h2>
+      <p>The first was issuance. A keyring that grows with the archive makes every bulletin bigger, which is why the sharded format exists. The second was making failure boring: every read path has to fall back to the paywall without rendering half a post.</p>
+
+      <h2>Open problems</h2>
+      <ul>
+        <li>Encrypted media, so a premium post can include a private image.</li>
+        <li>Re-encrypting an archive after a key leak without republishing every post.</li>
+        <li>Non-extractable reader keys with a recovery path that does not weaken the key.</li>
+        <li>Stable reader keys across devices (for example a passkey/PRF-derived key) and a first-class rotation flow that cannot lock a reader out.</li>
+        <li>Post-quantum hybrid wrapping for new bulletins, and a migration path for existing wrapped keys.</li>
+        <li>Making issuance work when the creator is offline without adding a trusted relay.</li>
+        <li>Payment history at scale; the current reader walks bounded Hive history.</li>
+      </ul>
+
+      <h2>Status</h2>
+      <p>Vault is live for Banksia blogs. It is text-first, HBD-only and deliberately small: up to three support levels, optional per-tier sections, no trials, no annual plans, no fiat checkout. Custom domains stay read-only for premium content; members read on the apex.</p>
+      <p>The base protocol is <code>banksia.vault@1</code>, with a v2 sharded-bulletin extension and an optional relay companion. The spec, test vectors and security checklist are in the repository. The reference implementation is a Vue app, but the read path needs only Hive RPC reads and WebCrypto.</p>
+
+      <div class="callout">
+        <p><strong>Read the spec.</strong> The wire format, key hierarchy, test vectors and security checklist are in <a href="https://github.com/ausbitbank/banksia.io/blob/master/docs/integrations/vault-protocol.md">docs/integrations/vault-protocol.md</a>. The optional relay is a separate open-source repository at <a href="https://github.com/ausbitbank/banksia-vault-relay">ausbitbank/banksia-vault-relay</a>.</p>
+        <p>This article is also published on Hive: <a href="https://banksia.io/@banksia-io/vault-ring-keys">Selling members-only writing on a public blockchain</a>.</p>
+      </div>
+    </main>
+
+    <footer>
+      <p>Banksia is an open-source Hive explorer, wallet and creator toolkit. Released into the public domain under the Unlicense.</p>
+      <ul>
+        <li><a href="https://banksia.io/">banksia.io</a></li>
+        <li><a href="https://banksia.io/blogs">Blogs</a></li>
+        <li><a href="https://banksia.io/settings/blog/vault">Set up Vault</a></li>
+        <li><a href="https://github.com/ausbitbank/banksia.io">Source</a></li>
+        <li><a href="https://github.com/ausbitbank/banksia.io/issues">Issues</a></li>
+      </ul>
+    </footer>
+  </div>
+</body>
+</html>
