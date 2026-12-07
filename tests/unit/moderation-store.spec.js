@@ -90,6 +90,31 @@ describe('moderation store context', () => {
     expect(shown.reasons.some(reason => reason.layer === 'safety-floor')).toBe(false)
   })
 
+  it('applies the default @hiveio warning list and persists the toggle', () => {
+    const defaultBlacklist = {
+      status: 'ready',
+      enabled: true,
+      names: ['alice'],
+      total: 1,
+      source: { id: 'hiveio-blacklist', owner: 'hiveio', title: 'Hive.io account blacklist', asOf: '2026-12-07' }
+    }
+    const store = freshStore('guest')
+    expect(store.defaultBlacklistEnabled).toBe(true)
+
+    const post = { author_reputation: 60, stats: {} }
+    const labelled = store.decisionForContent({ author: 'alice', post, defaultBlacklist })
+    expect(labelled.display).toBe('label')
+    expect(labelled.primary.layer).toBe('default-blacklist')
+
+    store.setDefaultBlacklistEnabled(false)
+    expect(store.defaultBlacklistEnabled).toBe(false)
+    const shown = store.decisionForContent({ author: 'alice', post, defaultBlacklist })
+    expect(shown.display).toBe('show')
+    expect(shown.reasons.some(reason => reason.layer === 'default-blacklist')).toBe(false)
+    const stored = JSON.parse(localStorage.getItem(moderationStorageKey('guest')) || '{}')
+    expect(stored.defaultBlacklist).toEqual({ enabled: false })
+  })
+
   it('blocks a muted author and lets a local show override lift it', async () => {
     mocks.fetchViewerModerationContext.mockResolvedValue(context({ muted: ['alice'] }))
     const store = freshStore('viewer')

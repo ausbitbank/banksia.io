@@ -302,7 +302,7 @@ export const WIDGET_REGISTRY = [
     minWidth: 'third',
     defaultSettings: {
       account: '',
-      sources: ['hive-blog-phishing', 'plentyofphish', 'spaminator-blacklist'],
+      sources: ['hiveio-blacklist', 'hive-blog-phishing', 'plentyofphish', 'spaminator-blacklist'],
       showCaution: true
     },
     singleton: true,
