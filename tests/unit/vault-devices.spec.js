@@ -104,6 +104,7 @@ describe('vault reader device registry', () => {
     expect(removed.changed).toBe(true)
     expect(readReaderDevices(removed.metadata, BLOG)).toEqual([])
     expect(readRevokedReaderDevices(removed.metadata, BLOG)).toEqual([KEY_A])
+    expect(removed.metadata['banksia.io'].reader.v).toBe(1)
     expect(removed.metadata['banksia.io'].blog.title).toBe('Existing blog')
   })
 

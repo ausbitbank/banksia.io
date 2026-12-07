@@ -234,8 +234,12 @@ export function removeReaderDevice ({ account, metadata, blog, readerKey } = {})
   else delete reader.devices
   if (Object.keys(revoked).length) reader.revoked = revoked
   else delete reader.revoked
-  if (Object.keys(reader).length) namespace.reader = reader
-  else delete namespace.reader
+  if (Object.keys(reader).length) {
+    reader.v = VAULT_DEVICE_SCHEMA_VERSION
+    namespace.reader = reader
+  } else {
+    delete namespace.reader
+  }
   if (Object.keys(namespace).length) root[VAULT_DEVICE_NAMESPACE] = namespace
   else delete root[VAULT_DEVICE_NAMESPACE]
   return finish(root, name, { changed: true })
