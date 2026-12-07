@@ -14,6 +14,7 @@ the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
+| **Production build** | `20261207T095513Z-cd96d3039cff` (commit `cd96d303`, 2026-12-07). It contains every record through W209. `master` is four commits ahead: the README/route-atlas split plus three Vault reader-key fixes that are not deployed yet. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and its on-chain listing awaits signature. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |
@@ -24,25 +25,24 @@ the canonical implementation history.
 
 ### Current branch
 
-`master` is at W209. The newest slices are:
+The deployed build is at W209. The newest slices are:
 
 - **W208** adds a default-on, visible `@hiveio` warning list. It is a label, not
   a mute, writes nothing to the chain and has a local opt-out.
 - **W209** adds portable Markdown galleries to the composer and a read-only
   cross-client metadata verifier (`bun run verify:post-metadata`).
-- **W206/W207** are deployed and complete the Vault membership work: up to three
-  support levels, a reader-facing level chooser and per-tier encrypted post
-  sections.
+- **W206/W207** complete the Vault membership work: up to three support levels, a
+  reader-facing level chooser and per-tier encrypted post sections.
 - **W205** adds the creator claim wizard, public showcase and blog importer. It
-  is implemented in the working tree but not deployed.
-- Several other recent records (for example W196, W199, W201, W202 and W204)
-  are marked implemented and locally verified. Check the `Status` line at the
-  top of each record before assuming a surface is live.
+  is deployed and served by the production build above.
+- W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
+  keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W210**. **W90** remains the
-separate self-hosted relay implementation; its client-side companion is
-documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
-and ships under W89.
+The next free implementation workstream number is **W211** (W210 is the
+deployment-status and CI hygiene pass). **W90** remains the separate self-hosted
+relay implementation; its client-side companion is documented in
+[`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships under
+W89.
 
 ### Capability map
 
@@ -78,7 +78,7 @@ On 2026-12-07 the suite contained:
 
 | Lane | Size |
 | --- | --- |
-| Unit (`bun run test`) | 3,948 tests in 421 files, all passing |
+| Unit (`bun run test`) | 3,962 tests in 422 files, all passing |
 | Fast functional Chromium (`bun run test:e2e`) | 288 tests in 36 files |
 | Full Chromium release gate (`bun run test:e2e:full`) | 389 tests in 45 files |
 
@@ -193,8 +193,6 @@ and tax legibility are implemented and covered by unit/E2E tests. Remaining
 operator work:
 
 - A live smoke of a small keepsats deposit, conversion and payment.
-- Apply the checked-in vhost update that adds `/@account/pos` to the SSI
-  metadata route; the repository line exists, so this is only a host reload.
 - Repeat the HiveAuth matrix above for the Lightning signing paths.
 
 Records: [`W54`](workstreams/W54-keepsats-onchain-actions.md),
@@ -213,17 +211,20 @@ leave the account, and it is explicitly not a score, badge or ranking.
 
 ### 6. CI and delivery hygiene
 
-- Decide whether the `ubuntu-24.04` runner pin can be dropped. The repository
-  pins `@playwright/test` 1.65.2; verify the browser version on the runner image
-  before changing the pin.
-- Keep action versions pinned by SHA, Node and Bun pinned in CI, and Dependabot
-  branches out of duplicate push runs.
-- Make the build and performance checks deterministic enough for a PR gate.
-  The home snapshot, feed and route measurements currently read live Hive and
-  market hosts; W95 made LCP/CLS advisory while keeping bundle-size budgets
+- Keep the `ubuntu-24.04` runner pin. Playwright downloads its own Chromium, so
+  the image only supplies `--with-deps`; pinning the OS keeps that setup
+  deterministic, and `ubuntu-latest` currently resolves to 24.04 anyway.
+- Action versions stay pinned by SHA, Node and Bun stay pinned (24 and 1.4.4),
+  and the push job only runs on `master` and `v*` tags, so Dependabot branches
+  do not create duplicate checks.
+- `bun run verify:deploy` is the post-deploy gate. It checks CSP, the legacy
+  host, route resolution, runtime asset MIME types, origin metadata and an
+  inline-handler probe against the live edge.
+- Remaining: make the build and performance checks deterministic enough for a PR
+  gate. The home snapshot, feed and route measurements currently read live Hive
+  and market hosts; W95 made LCP/CLS advisory while keeping bundle-size budgets
   blocking. The remaining options are stubbing those hosts in CI or replacing
   the live snapshot with a recorded fixture.
-- Verify the deployed site after a deploy with `bun run verify:deploy`.
 
 ### 7. Account creation follow-ups — W82
 

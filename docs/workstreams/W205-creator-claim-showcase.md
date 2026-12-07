@@ -1,6 +1,7 @@
 # W205 — Claim wizard, showcase and blog reading polish
 
-Status: **implemented in the working tree; not deployed or live-smoked.**
+Status: **implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).**
 
 This slice makes the creator path visible and pleasant without changing the
 signing, payment or blog-settings model. It adds a focused claim wizard, a

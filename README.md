@@ -108,9 +108,9 @@ live, what is still open and what is deliberately deferred.
 | **Latest work** | See the [roadmap](docs/ROADMAP.md) and the [workstream index](docs/workstreams/README.md) for the current delivery log and deployment status. |
 
 > [!NOTE]
-> The [route atlas](docs/ROUTES.md) marks surfaces that are implemented in
-> `master` but not yet deployed. When a workstream record and this page disagree,
-> the workstream's `Status` line wins.
+> The [route atlas](docs/ROUTES.md) lists every route in the deployed app. The
+> [roadmap](docs/ROADMAP.md) records the current production build and any commits
+> that are ahead of it.
 
 ## Why Banksia
 

@@ -1,7 +1,8 @@
 # W134 — First-run clarity for blogs and Vault
 
 Date: 2026-11-30
-Status: implemented and verified locally; **not deployed**
+Status: implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).
 
 ## Why
 

@@ -1,7 +1,8 @@
 # W135 — Blog sharing, link ergonomics and shop empty states
 
 Date: 2026-11-30
-Status: implemented and verified locally; **not deployed**
+Status: implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).
 
 ## Why
 

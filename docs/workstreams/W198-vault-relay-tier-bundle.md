@@ -1,7 +1,8 @@
 # W198 — Vault relay tier bundle and tier-aware reads
 
 Date: 2026-12-05
-Status: implemented and verified locally; not deployed.
+Status: implemented and verified locally; deployed in production build
+`cd96d303` (2026-12-07).
 Depends on: W89 (Vault), W197 (per-tier isolation).
 
 ## Scope
