@@ -13,7 +13,13 @@ export default {
     return { page: null, failed: false, timer: 0, gone: false }
   },
   mounted () {
-    this.timer = setTimeout(() => this.load(), 7000)
+    // Start the chunk immediately; the 7s timer is only a retry if the import
+    // is still pending. Waiting before the first import left the fallback
+    // heading up for seven seconds on a cold route.
+    this.load()
+    this.timer = setTimeout(() => {
+      if (!this.page && !this.failed) this.load()
+    }, 7000)
   },
   beforeUnmount () {
     this.gone = true
@@ -21,6 +27,7 @@ export default {
   },
   methods: {
     load () {
+      if (this.page) return
       this.failed = false
       import('./wallet.vue').then(module => {
         if (this.gone) return
