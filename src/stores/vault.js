@@ -26,8 +26,7 @@ import {
   ensureReaderKey as ensureStoredReaderKey,
   exportReaderKeyRecovery,
   importReaderKeyRecovery,
-  listReaderKeys,
-  rotateReaderKey as rotateStoredReaderKey
+  listReaderKeys
 } from 'src/services/vaultReaderKey'
 
 const DEFAULT_POLL_TIMEOUT_MS = 120000
@@ -144,13 +143,6 @@ export const useVaultStore = defineStore('vault', {
       const name = normalizeBlog(blog)
       delete this.readerKeys[readerKeyId(name, account)]
       return forgetStoredReaderKey(name, account)
-    },
-
-    async rotateReaderKey (blog, account = '') {
-      const name = normalizeBlog(blog)
-      const record = await rotateStoredReaderKey(name, account)
-      this.readerKeys[readerKeyId(record.blog, record.account)] = record
-      return record
     },
 
     exportRecovery (blog, passphrase, options = {}) {

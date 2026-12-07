@@ -5,7 +5,9 @@ import {
   hasReaderDevice,
   mergeReaderDevice,
   readReaderDevices,
-  removeReaderDevice
+  removeReaderDevice,
+  requestReaderDevice,
+  requestReaderDeviceRemoval
 } from '../../src/services/vaultDevices'
 
 const BLOG = 'ausbit.vsc'
@@ -107,5 +109,55 @@ describe('vault reader device registry', () => {
 
     expect(mergeReaderDevice({ account: ACCOUNT, metadata: {}, blog: BLOG, readerKey: 'nope' }).ok).toBe(false)
     expect(mergeReaderDevice({ account: ACCOUNT, metadata: {}, blog: 'bad blog', readerKey: KEY_A }).ok).toBe(false)
+  })
+
+  it('fetches the latest account and adds a device key', async () => {
+    const account = { name: ACCOUNT, posting_json_metadata: JSON.stringify(metadata()) }
+    const result = await requestReaderDevice({
+      account: ACCOUNT,
+      blog: BLOG,
+      readerKey: KEY_A,
+      fetchAccount: async () => account
+    })
+
+    expect(result.ok).toBe(true)
+    expect(result.changed).toBe(true)
+    expect(result.account).toBe(account)
+    expect(readReaderDevices(result.metadata, BLOG)).toEqual([KEY_A])
+    expect(result.operation[0]).toBe('account_update2')
+  })
+
+  it('fetches the latest account and removes a device key', async () => {
+    const first = mergeReaderDevice({ account: ACCOUNT, metadata: metadata(), blog: BLOG, readerKey: KEY_A })
+    const second = mergeReaderDevice({ account: ACCOUNT, metadata: first.metadata, blog: BLOG, readerKey: KEY_B })
+    const account = { name: ACCOUNT, posting_json_metadata: JSON.stringify(second.metadata) }
+    const fetched = []
+    const result = await requestReaderDeviceRemoval({
+      account: ACCOUNT,
+      blog: BLOG,
+      readerKey: KEY_A,
+      fetchAccount: async (name, options) => {
+        fetched.push({ name, options })
+        return account
+      }
+    })
+
+    expect(fetched).toEqual([{ name: ACCOUNT, options: { force: true } }])
+    expect(result.ok).toBe(true)
+    expect(result.changed).toBe(true)
+    expect(result.account).toBe(account)
+    expect(readReaderDevices(result.metadata, BLOG)).toEqual([KEY_B])
+    expect(result.operation[0]).toBe('account_update2')
+  })
+
+  it('reports a missing account when a removal cannot be prepared', async () => {
+    const result = await requestReaderDeviceRemoval({
+      account: ACCOUNT,
+      blog: BLOG,
+      readerKey: KEY_A,
+      fetchAccount: async () => null
+    })
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/could not be loaded/i)
   })
 })

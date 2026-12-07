@@ -390,6 +390,74 @@ export async function findGrantEntry ({ bulletin, readerPublicKey, tier = 'membe
 }
 
 /**
+ * The first entry wrapped to this reader key, regardless of tier.
+ *
+ * Rotation checks whether the creator has issued the new device key before
+ * promoting it. A reader can be on a named tier, so a member-only lookup would
+ * give a false negative.
+ */
+export async function findAnyGrantEntry ({ bulletin, readerPublicKey } = {}) {
+  if (!bulletin || !Array.isArray(bulletin.entries)) return null
+  let rkt
+  try {
+    rkt = await readerKeyThumbprint(readerPublicKey)
+  } catch {
+    return null
+  }
+  return bulletin.entries.find(entry =>
+    entry && typeof entry.rkt === 'string' && entry.rkt.toLowerCase() === rkt
+  ) || null
+}
+
+/**
+ * Resolve and verify the current bulletin, then check whether it contains any
+ * grant wrapped to this reader key.
+ *
+ * Used by the device-rotation UI before it promotes a pending key. A missing
+ * grant is a normal "not issued yet" state, not an error.
+ */
+export async function hasGrantForReaderKey ({
+  blog,
+  readerPublicKey,
+  settings = {},
+  force = true,
+  allowRelay = true,
+  fetchAccount = defaultFetchAccount,
+  verify = verifyVaultPayloadForAccount,
+  resolve = resolveBulletin,
+  checkSignature = verifyBulletin,
+  loadEntries = loadBulletinEntries,
+  findEntry = findAnyGrantEntry
+} = {}) {
+  const name = normalizeBlog(blog)
+  if (!name || !readerPublicKey) return { ok: false, reason: 'input' }
+  const resolved = await resolve({ blog: name, settings, force, allowRelay, fetchAccount })
+  if (!resolved || !resolved.bulletin) return { ok: false, reason: 'bulletin' }
+  const verified = await checkSignature({
+    bulletin: resolved.bulletin,
+    allowDelegation: allowRelay,
+    fetchAccount,
+    verify
+  })
+  if (!verified.ok) return { ok: false, reason: verified.reason || 'signature' }
+  let rkt
+  try {
+    rkt = await readerKeyThumbprint(readerPublicKey)
+  } catch {
+    return { ok: false, reason: 'key' }
+  }
+  const merged = await loadEntries({
+    bulletin: resolved.bulletin,
+    readerRkt: rkt
+  })
+  if (!merged) return { ok: false, reason: 'bulletin' }
+  const entry = await findEntry({ bulletin: merged, readerPublicKey })
+  if (!entry) return { ok: false, reason: 'no-grant', bulletin: merged }
+  if (!isGrantValid(entry)) return { ok: false, reason: 'expired', entry, bulletin: merged }
+  return { ok: true, reason: '', entry, bulletin: merged }
+}
+
+/**
  * Fetch the companion-comment payloads for a large post.
  *
  * Companions are normal comments under the post carrying

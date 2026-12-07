@@ -108,6 +108,40 @@ idempotent.
 - Recovery export/import remains the fallback for devices that cannot sign a
   posting operation, anonymous readers or a creator who is offline.
 
+## Rotation is not the same as adding a device
+
+Adding a device and replacing a device key are different operations:
+
+- **Add:** generate a key on the new device, register its public key, keep the
+  old device registered. Both keys receive a wrap.
+- **Replace/rotate:** generate a new key, register it, and remove the old public
+  key in the same metadata update (or accept that it counts toward the
+  eight-key cap). The old key stops receiving new wraps; existing grants remain
+  valid until their signed expiry.
+
+Rotation is a two-step client flow in `src/services/vaultReaderKey.js`:
+
+1. `createPendingReaderKey(blog, account)` generates the new pair and stores it
+   as `pending` without touching the active key.
+2. The UI registers the pending public key with `requestReaderDevice`, so the
+   old and new keys are both in the account-metadata directory.
+3. After the creator or relay wraps the new key, the UI calls
+   `hasGrantForReaderKey` from `src/services/vaultUnlock.js`. Only when a grant
+   is present does `promotePendingReaderKey` make the new key active. The old
+   key's public half is kept as `previous` cleanup metadata (no private half).
+4. The UI queues removal of the old public key with
+   `requestReaderDeviceRemoval`, then `clearPreviousReaderKey` clears the local
+   cleanup record once the account confirms it is gone.
+
+The old key remains active on the device throughout the pending phase, so a
+rejected queue item, an offline creator or a missing grant cannot lock the
+reader out. `discardPendingReaderKey` cancels a pending rotation without
+changing the active key.
+
+A Hive posting/active/memo key change is not a reader-key rotation. The reader
+key is a separate P-256 pair, and the device registry survives an authority
+change. Do not regenerate it on `account_update`.
+
 ## Chain-cost audit
 
 The audit looked at every Vault write path.
@@ -156,10 +190,14 @@ a Bloom filter would add manifest bytes without saving a fetch.
 
 - `tests/unit/vault-devices.spec.js` — merge/read/remove, default preservation,
   idempotence, cap and operation shape.
+- `tests/unit/vault-reader-rotation.spec.js` — pending creation, idempotence,
+  promotion, discard and old-key cleanup; the active key is unchanged until an
+  explicit promotion.
 - `tests/unit/vault-bulletin.spec.js` — compact entries and manifest,
   incremental shard reuse, v2 signing/parsing.
 - `tests/unit/vault-render.spec.js` — v2 shard fetch/hash/unlock, tampered shard
-  rejection, v2 signature domain.
+  rejection, v2 signature domain, tier-agnostic rotation grant lookup and the
+  grant-check failure states.
 - `e2e/vault.spec.js` — device authorization queues one public
   `account_update2`; the creator dashboard merges a registered device; the
   dashboard reads a v2 sharded bulletin.

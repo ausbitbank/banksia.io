@@ -233,7 +233,9 @@ Work through this order:
 ### Reader is on the wrong device
 
 A reader key belongs to one browser origin, one blog and one Hive account.
-Signing in on a phone does not move it.
+Signing in on a phone does not move it. Changing the Hive posting, active or
+memo keys is not the cause: the reader key is separate and is not rotated by an
+`account_update`.
 
 Options, in order of preference:
 
