@@ -214,6 +214,46 @@ Rules:
 - No new storage keys are introduced for entitlement. `blog.vault` is public
   advertising metadata and never grants access.
 
+### Reader key lifecycle
+
+- A reader key is a per-device/per-origin P-256 pair, not a Hive key. Changing
+  the Hive posting, active or memo key does not change the reader key, the
+  payment memo or the device registry, and does not invalidate a grant.
+- Losing or replacing the reader key (new browser, cleared storage, lost device,
+  suspected local compromise) makes old wrapped entries unusable. The reader can
+  import the passphrase-wrapped recovery file, or register the new device's
+  public key in `posting_json_metadata["banksia.io"].reader.devices`; the
+  creator or relay then wraps the current ring key to it on the next bulletin.
+  The cumulative keyring restores the archive after one new wrap.
+- The limits are real: the creator must be online or a relay must be running,
+  the plan must be active, and at least one copy of the old private key (or its
+  recovery file) must exist. Otherwise the content is unrecoverable. This is the
+  non-custody trade-off and is documented for readers.
+- **Never rotate silently.** An app upgrade or storage migration must not
+  replace a working reader key. Rotation is two-step: create a pending key,
+  register its public half, wait for the creator to issue a grant, then promote
+  it. The active key stays usable throughout the pending phase; a client that
+  forgets it early can lock the reader out.
+- **Posting-key compromise is future-content access.** The device registry is
+  writable with the reader's posting key. An attacker with that key can register
+  a new reader key and receive future grants. Treat a posting-key compromise as
+  both an account and a content-access event; rotate the Hive keys and clean the
+  device registry.
+
+### Post-quantum posture
+
+- AES-256-GCM content keys are treated as acceptable under Grover (roughly
+  128-bit security). P-256 ECDH and secp256k1 ECDSA are not post-quantum-safe.
+- Wrapped ring keys, ephemeral public keys and reader public keys are on chain.
+  A future quantum computer could unwrap bulletins recorded today
+  (harvest-now-decrypt-later). Long-lived archives are the highest-value target.
+- The Vault-side migration is a hybrid KEM selected by `alg` (for example
+  X-Wing or ML-KEM-768), with a feature-detected P-256 fallback. Hive account
+  authorities need a network-wide hardfork and wallet migration; that is outside
+  Vault's control.
+- Do not describe Vault as post-quantum-secure today, and do not describe the
+  fix as "longer ECC keys". PQ objects are a different algorithm family.
+
 ### Signing and authority
 
 - Bulletins are signed through the existing `signVaultPayload` bridge using the

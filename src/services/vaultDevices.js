@@ -202,14 +202,7 @@ export function removeReaderDevice ({ account, metadata, blog, readerKey } = {})
   return finish(root, name, { changed: true })
 }
 
-/**
- * Fetch the latest account metadata and merge the device key into it.
- *
- * `fetchAccount` is injected so the helper stays testable and the caller keeps
- * control of the chain cache. Returns the same shape as `mergeReaderDevice`
- * plus the fetched account.
- */
-export async function requestReaderDevice ({ account, blog, readerKey, fetchAccount } = {}) {
+async function requestAgainstLatest ({ account, blog, readerKey, fetchAccount, merge }) {
   if (typeof fetchAccount !== 'function') {
     return { ok: false, changed: false, error: 'Account loading is unavailable.', metadata: null, text: '', operation: null, bytes: 0, account: null }
   }
@@ -223,9 +216,30 @@ export async function requestReaderDevice ({ account, blog, readerKey, fetchAcco
     return { ok: false, changed: false, error: 'The reader account could not be loaded.', metadata: null, text: '', operation: null, bytes: 0, account: null }
   }
   return {
-    ...mergeReaderDevice({ account, metadata: accountData.posting_json_metadata, blog, readerKey }),
+    ...merge({ account, metadata: accountData.posting_json_metadata, blog, readerKey }),
     account: accountData
   }
+}
+
+/**
+ * Fetch the latest account metadata and merge the device key into it.
+ *
+ * `fetchAccount` is injected so the helper stays testable and the caller keeps
+ * control of the chain cache. Returns the same shape as `mergeReaderDevice`
+ * plus the fetched account.
+ */
+export async function requestReaderDevice ({ account, blog, readerKey, fetchAccount } = {}) {
+  return requestAgainstLatest({ account, blog, readerKey, fetchAccount, merge: mergeReaderDevice })
+}
+
+/**
+ * Fetch the latest account metadata and remove the device key from it.
+ *
+ * Used by the finish-rotation flow and the explicit "Remove from account"
+ * action. Returns the same shape as `removeReaderDevice` plus the account.
+ */
+export async function requestReaderDeviceRemoval ({ account, blog, readerKey, fetchAccount } = {}) {
+  return requestAgainstLatest({ account, blog, readerKey, fetchAccount, merge: removeReaderDevice })
 }
 
 /** `account_update2` for a metadata object built above. Posting authority. */

@@ -4,7 +4,9 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import {
   clearVaultBulletinCache,
+  findAnyGrantEntry,
   findGrantEntry,
+  hasGrantForReaderKey,
   loadBulletinEntries,
   loadBulletinParts,
   mayAutoUnlock,
@@ -486,6 +488,41 @@ describe('unlockWithGrant', () => {
       .toMatchObject({ tier: 'patron' })
     expect(await findGrantEntry({ bulletin, readerPublicKey: fixture.reader.publicKeyB64, tier: 'supporter' }))
       .toBeNull()
+  })
+
+  it('finds a rotation grant regardless of tier', async () => {
+    const fixture = await makeRoundTripFixture()
+    const parsed = parseBulletin({ banksia_vault_bulletin: fixture.bulletin })
+    const bulletin = { ...parsed, entries: [{ ...parsed.entries[0], tier: 'patron' }] }
+
+    expect(await findAnyGrantEntry({ bulletin, readerPublicKey: fixture.reader.publicKeyB64 }))
+      .toMatchObject({ tier: 'patron' })
+    expect(await findGrantEntry({ bulletin, readerPublicKey: fixture.reader.publicKeyB64, tier: 'member' }))
+      .toBeNull()
+  })
+
+  it('checks a rotation grant and reports each missing step', async () => {
+    const fixture = await makeRoundTripFixture()
+    const bulletin = parseBulletin({ banksia_vault_bulletin: fixture.bulletin })
+    const base = {
+      blog: fixture.blog,
+      readerPublicKey: fixture.reader.publicKeyB64,
+      resolve: async () => ({ bulletin }),
+      checkSignature: async () => ({ ok: true, reason: '' }),
+      loadEntries: async () => ({ ...bulletin, entries: [] }),
+      findEntry: async () => null
+    }
+
+    const expires = new Date(Date.now() + 86_400_000).toISOString()
+    expect(await hasGrantForReaderKey(base)).toMatchObject({ ok: false, reason: 'no-grant' })
+    expect(await hasGrantForReaderKey({ ...base, findEntry: async () => ({ rkt: 'a'.repeat(16), expires }) }))
+      .toMatchObject({ ok: true })
+    expect(await hasGrantForReaderKey({ ...base, findEntry: async () => ({ rkt: 'a'.repeat(16), expires: '2000-01-01T00:00:00.000Z' }) }))
+      .toMatchObject({ ok: false, reason: 'expired' })
+    expect(await hasGrantForReaderKey({ ...base, resolve: async () => null }))
+      .toMatchObject({ ok: false, reason: 'bulletin' })
+    expect(await hasGrantForReaderKey({ ...base, checkSignature: async () => ({ ok: false, reason: 'signature' }) }))
+      .toMatchObject({ ok: false, reason: 'signature' })
   })
 
   it('fails for a different reader key', async () => {

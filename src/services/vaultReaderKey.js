@@ -408,10 +408,139 @@ export async function forgetReaderKey (blog, account = '') {
   return had || removed || legacyRemoved
 }
 
-/** Replace a blog/account's reader key with a fresh keypair. */
-export async function rotateReaderKey (blog, account = '') {
-  await forgetReaderKey(blog, account)
-  return ensureReaderKey(blog, account ? { account } : {})
+function keyMaterial (value) {
+  return Boolean(
+    value &&
+    typeof value === 'object' &&
+    typeof value.publicKeyB64 === 'string' &&
+    value.publicKeyB64.startsWith('p256:') &&
+    typeof value.rkt === 'string' &&
+    value.rkt.length === 16 &&
+    value.privateKey &&
+    typeof value.privateKey === 'object' &&
+    value.privateKey.type === 'private'
+  )
+}
+
+function pendingMaterial (record) {
+  return keyMaterial(record && record.pending) ? record.pending : null
+}
+
+function previousMaterial (record) {
+  const value = record && record.previous
+  return value && typeof value === 'object' &&
+    typeof value.publicKeyB64 === 'string' &&
+    value.publicKeyB64.startsWith('p256:') &&
+    typeof value.rkt === 'string' &&
+    value.rkt.length === 16
+    ? value
+    : null
+}
+
+async function saveRecord (record) {
+  // IndexedDB can be unavailable in private mode or an embedded webview. The
+  // memory mirror is still a working session; the caller sees the record and
+  // can export it before the page closes.
+  await idbPutAccount(record)
+  return remember(record)
+}
+
+/**
+ * Create a new keypair for a device without activating it.
+ *
+ * Rotation is deliberately two-step. The new public key is registered on chain
+ * first, the creator or relay wraps the current ring key to it, and only then
+ * does `promotePendingReaderKey` replace the active key. The old key remains
+ * usable while the rotation is pending, so a rejected queue item or an offline
+ * creator cannot lock the reader out.
+ *
+ * @returns {Promise<{ record: object, pending: object, created: boolean }>}
+ */
+export async function createPendingReaderKey (blog, account = '') {
+  const record = await getReaderKey(blog, account)
+  if (!record) {
+    throw new Error('No reader key is stored on this device for @' + normalizeBlog(blog) + '.')
+  }
+  const existing = pendingMaterial(record)
+  if (existing) return { record, pending: existing, created: false }
+
+  const pair = await generateReaderKeyPair({ extractable: true })
+  const rkt = await readerKeyThumbprint(pair.publicKeyB64)
+  const pending = {
+    publicKeyB64: pair.publicKeyB64,
+    privateKey: pair.privateKey,
+    rkt,
+    createdAt: new Date().toISOString()
+  }
+  const saved = await saveRecord({ ...record, pending })
+  if (!saved) throw new Error('The new reader key could not be stored on this device.')
+  return { record: saved, pending, created: true }
+}
+
+/** The pending rotation key for a blog/account, or null. */
+export async function getPendingReaderKey (blog, account = '') {
+  const record = await getReaderKey(blog, account)
+  return pendingMaterial(record)
+}
+
+/**
+ * Activate the pending key. The previous active key is kept as public cleanup
+ * metadata only; its private half is not needed after the new key has been seen
+ * in the bulletin and the grant check has passed.
+ *
+ * @returns {Promise<{ record: object, promoted: boolean, previous: object|null }>}
+ */
+export async function promotePendingReaderKey (blog, account = '') {
+  const record = await getReaderKey(blog, account)
+  if (!record) {
+    throw new Error('No reader key is stored on this device for @' + normalizeBlog(blog) + '.')
+  }
+  const pending = pendingMaterial(record)
+  if (!pending) return { record, promoted: false, previous: null }
+  if (previousMaterial(record)) {
+    throw new Error('Finish removing the previous device key before rotating again.')
+  }
+
+  const previous = {
+    publicKeyB64: record.publicKeyB64,
+    rkt: record.rkt,
+    createdAt: record.createdAt || ''
+  }
+  const next = {
+    ...record,
+    publicKeyB64: pending.publicKeyB64,
+    privateKey: pending.privateKey,
+    rkt: pending.rkt,
+    createdAt: pending.createdAt || record.createdAt,
+    previous
+  }
+  delete next.pending
+  const saved = await saveRecord(next)
+  if (!saved) throw new Error('The rotated reader key could not be stored on this device.')
+  return { record: saved, promoted: true, previous }
+}
+
+/** Discard a pending key and keep the active key unchanged. */
+export async function discardPendingReaderKey (blog, account = '') {
+  const record = await getReaderKey(blog, account)
+  if (!record) return { record: null, discarded: false }
+  if (!pendingMaterial(record)) return { record, discarded: false }
+  const next = { ...record }
+  delete next.pending
+  const saved = await saveRecord(next)
+  if (!saved) throw new Error('The pending reader key could not be discarded.')
+  return { record: saved, discarded: true }
+}
+
+/** Forget the public cleanup record for the old key after it is removed. */
+export async function clearPreviousReaderKey (blog, account = '') {
+  const record = await getReaderKey(blog, account)
+  if (!record || !previousMaterial(record)) return { record, cleared: false }
+  const next = { ...record }
+  delete next.previous
+  const saved = await saveRecord(next)
+  if (!saved) throw new Error('The previous reader key record could not be cleared.')
+  return { record: saved, cleared: true }
 }
 
 /**

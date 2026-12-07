@@ -233,7 +233,9 @@
                 Each Hive account on this device holds its own private key for a
                 blog, so subscriptions stay separate. The key never leaves this
                 browser and is never displayed here. Export an encrypted recovery
-                file before changing devices.
+                file before changing devices. A new device key can be added
+                without losing access: the old key keeps working until you finish
+                the rotation and the creator has issued the new one.
               </p>
               <p v-if="readerKeyError" class="subs-error" role="alert">{{ readerKeyError }}</p>
               <div v-else-if="!readerKeys.length" class="subs-muted">
@@ -257,13 +259,65 @@
                     <tr v-for="key in readerKeys" :key="(key.blog || subject) + ':' + (key.account || '') + ':' + key.rkt">
                       <td>@{{ key.blog || subject }}</td>
                       <td>{{ key.account ? '@' + key.account : '—' }}</td>
-                      <td><code>{{ shortKey(key.rkt) }}</code></td>
+                      <td>
+                        <code>{{ shortKey(key.rkt) }}</code>
+                        <span v-if="key.pendingRkt" class="subs-pill subs-pill--active subs-key-pill">New key waiting</span>
+                        <span v-else-if="key.previousRkt" class="subs-pill subs-pill--expired subs-key-pill">Old key cleanup</span>
+                      </td>
                       <td>{{ key.created ? shortDate(key.created) : '—' }}</td>
                       <td>
                         <div class="subs-row-actions">
                           <q-btn flat dense no-caps size="sm" label="Export recovery" :disable="readonly" @click="exportRecovery(key)" />
                           <q-btn
-                            v-if="key.own"
+                            v-if="key.own && !key.pendingRkt && !key.previousRkt"
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            color="primary"
+                            label="Start rotation"
+                            :disable="readonly"
+                            :loading="busy === 'rotate'"
+                            @click="confirmStartRotation(key)"
+                          />
+                          <template v-if="key.own && key.pendingRkt">
+                            <q-btn
+                              flat
+                              dense
+                              no-caps
+                              size="sm"
+                              color="primary"
+                              label="Finish rotation"
+                              :disable="readonly"
+                              :loading="busy === 'rotate'"
+                              @click="confirmFinishRotation(key)"
+                            />
+                            <q-btn
+                              flat
+                              dense
+                              no-caps
+                              size="sm"
+                              color="warning"
+                              label="Cancel rotation"
+                              :disable="readonly"
+                              :loading="busy === 'rotate'"
+                              @click="confirmCancelRotation(key)"
+                            />
+                          </template>
+                          <q-btn
+                            v-if="key.own && key.previousRkt"
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            color="warning"
+                            label="Remove old key"
+                            :disable="readonly"
+                            :loading="busy === 'rotate'"
+                            @click="confirmRemovePreviousKey(key)"
+                          />
+                          <q-btn
+                            v-if="key.own && !key.pendingRkt"
                             flat
                             dense
                             no-caps
@@ -273,7 +327,17 @@
                             :disable="readonly"
                             @click="confirmRemoveAccountKey(key)"
                           />
-                          <q-btn flat dense no-caps size="sm" color="warning" label="Forget on this device" :disable="readonly" @click="confirmForget(key)" />
+                          <q-btn
+                            v-if="!key.pendingRkt"
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            color="warning"
+                            label="Forget on this device"
+                            :disable="readonly"
+                            @click="confirmForget(key)"
+                          />
                         </div>
                       </td>
                     </tr>
@@ -288,7 +352,9 @@
               </div>
               <p class="subs-muted subs-muted--small">
                 Losing a reader key means the creator has to re-issue access. Keep
-                the recovery file somewhere safe.
+                the recovery file somewhere safe. Rotation keeps the current key
+                active until the creator has issued the new one, so you can start
+                a rotation without losing access.
               </p>
             </q-card-section>
           </q-card>
@@ -453,6 +519,12 @@
 .subs-pill--canceled {
   border-color: var(--c-warning);
   color: var(--c-warning);
+}
+
+.subs-key-pill {
+  display: inline-block;
+  margin-left: 0.4rem;
+  vertical-align: middle;
 }
 
 .subs-status {
@@ -1137,6 +1209,8 @@ export default {
               own: Boolean(account) && account === normalizeAccount(this.subject),
               rkt: typeof item.rkt === 'string' ? item.rkt : '',
               created: typeof item.created === 'string' ? item.created : (item.createdAt || ''),
+              pendingRkt: item.pending && typeof item.pending.rkt === 'string' ? item.pending.rkt : '',
+              previousRkt: item.previous && typeof item.previous.rkt === 'string' ? item.previous.rkt : '',
               label: typeof item.label === 'string' ? item.label : ''
             }
           })
@@ -1152,6 +1226,270 @@ export default {
         normalizeAccount(key.blog) === blog &&
         (!key.account || normalizeAccount(key.account) === normalizeAccount(this.subject))
       )
+    },
+    confirmStartRotation (key) {
+      if (this.readonly || !key) return
+      this.$q.dialog({
+        title: 'Create a new device key?',
+        message: 'Banksia will create a second reader key for @' + key.blog +
+          ' and register it alongside your current key. Your current key keeps working until you finish the rotation. After the creator has issued the new key, choose Finish rotation.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Create new key', color: 'primary', unelevated: true, noCaps: true }
+      }).onOk(() => this.startRotation(key))
+    },
+    async startRotation (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      if (!module || typeof module.createPendingReaderKey !== 'function') {
+        this.actionError = 'Reader key rotation is not available in this build.'
+        return
+      }
+      this.busy = 'rotate'
+      let rotation = null
+      try {
+        rotation = await module.createPendingReaderKey(key.blog, key.account || '')
+        const { requestReaderDevice } = await import('src/services/vaultDevices')
+        const result = await requestReaderDevice({
+          account: this.subject,
+          blog: key.blog,
+          readerKey: rotation.pending.publicKeyB64,
+          fetchAccount
+        })
+        if (!result.ok) throw new Error(result.error)
+        if (result.changed && result.operation) {
+          this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
+          this.notice = 'New device key registered for @' + key.blog +
+            '. Approve it in your signing queue; your current key keeps working. After the creator issues the new key, choose Finish rotation.'
+        } else {
+          this.notice = 'The new device key is already registered for @' + key.blog +
+            '. After the creator issues it, choose Finish rotation.'
+        }
+        await this.loadReaderKeys()
+      } catch (error) {
+        if (rotation && rotation.created) {
+          try {
+            await module.discardPendingReaderKey(key.blog, key.account || '')
+          } catch {
+            // Keep the error that stopped the registration; the pending key is
+            // harmless if it cannot be discarded because it was never active.
+          }
+        }
+        this.actionError = error && error.message ? error.message : 'The new device key could not be created.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    confirmFinishRotation (key) {
+      if (this.readonly || !key) return
+      this.$q.dialog({
+        title: 'Activate the new device key?',
+        message: 'Banksia will check that the creator has issued the new key for @' + key.blog +
+          '. If it has, the new key becomes active and Banksia queues removal of the old key. Your old grant stays valid until it expires.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Finish rotation', color: 'primary', unelevated: true, noCaps: true }
+      }).onOk(() => this.finishRotation(key))
+    },
+    async pendingGrant (key, pending) {
+      const [account, vaultSettings, vaultUnlock] = await Promise.all([
+        fetchAccount(key.blog, { force: true }),
+        import('src/services/vaultSettings'),
+        import('src/services/vaultUnlock')
+      ])
+      if (!account) return { ok: false, reason: 'account' }
+      const read = vaultSettings.readVaultSettings(account)
+      if (!read.enabled) return { ok: false, reason: 'disabled' }
+      return vaultUnlock.hasGrantForReaderKey({
+        blog: key.blog,
+        readerPublicKey: pending.publicKeyB64,
+        settings: read.settings,
+        force: true
+      })
+    },
+    grantCheckMessage (key, result) {
+      const blog = key && key.blog ? '@' + key.blog : 'this blog'
+      switch (result && result.reason) {
+        case 'account':
+          return 'The account for ' + blog + ' could not be loaded.'
+        case 'disabled':
+          return 'Vault is not enabled for ' + blog + '.'
+        case 'signature':
+          return 'The bulletin signature for ' + blog + ' could not be verified.'
+        case 'bulletin':
+          return 'The bulletin for ' + blog + ' could not be loaded yet. Try again in a moment.'
+        case 'no-grant':
+          return 'The creator has not issued the new device key yet. Keep using your current key and try again after the next grant.'
+        case 'expired':
+          return 'The new device key grant has expired. Renew or ask the creator to issue a fresh grant, then try again.'
+        default:
+          return 'The new device key could not be checked yet. Try again in a moment.'
+      }
+    },
+    async finishRotation (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      if (!module || typeof module.getPendingReaderKey !== 'function' || typeof module.promotePendingReaderKey !== 'function') {
+        this.actionError = 'Reader key rotation is not available in this build.'
+        return
+      }
+      this.busy = 'rotate'
+      try {
+        const pending = await module.getPendingReaderKey(key.blog, key.account || '')
+        if (!pending) throw new Error('There is no pending device key to finish.')
+        const { requestReaderDevice, requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+        const registration = await requestReaderDevice({
+          account: this.subject,
+          blog: key.blog,
+          readerKey: pending.publicKeyB64,
+          fetchAccount
+        })
+        if (!registration.ok) throw new Error(registration.error)
+        if (registration.changed && registration.operation) {
+          this.$hiveStore.addToQueue([this.subject, 'posting', registration.operation])
+          this.notice = 'The new device key was not registered yet, so its registration is queued again. Approve it in your signing queue, then choose Finish rotation again.'
+          await this.loadReaderKeys()
+          return
+        }
+        const grant = await this.pendingGrant(key, pending)
+        if (!grant.ok) {
+          this.actionError = this.grantCheckMessage(key, grant)
+          return
+        }
+        const old = await module.getReaderKey(key.blog, key.account || '')
+        const oldKey = old && old.publicKeyB64 ? old.publicKeyB64 : ''
+        await module.promotePendingReaderKey(key.blog, key.account || '')
+        let removalNotice = 'New key active.'
+        if (oldKey && oldKey !== pending.publicKeyB64) {
+          try {
+            const removal = await requestReaderDeviceRemoval({
+              account: this.subject,
+              blog: key.blog,
+              readerKey: oldKey,
+              fetchAccount
+            })
+            if (!removal.ok) {
+              removalNotice = 'New key active. The old key could not be removed from your account; use Remove old key to retry.'
+            } else if (removal.changed && removal.operation) {
+              this.$hiveStore.addToQueue([this.subject, 'posting', removal.operation])
+              removalNotice = 'New key active. Old key removal queued; approve it in your signing queue.'
+            } else {
+              removalNotice = 'New key active. The old key was already absent from your account.'
+            }
+          } catch {
+            removalNotice = 'New key active. The old key could not be removed from your account; use Remove old key to retry.'
+          }
+        }
+        this.notice = removalNotice
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The new device key could not be activated.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    confirmCancelRotation (key) {
+      if (this.readonly || !key) return
+      this.$q.dialog({
+        title: 'Cancel the new device key?',
+        message: 'The pending key for @' + key.blog +
+          ' will be discarded and removed from your account metadata. Your current key stays active and unchanged.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Cancel rotation', color: 'warning', unelevated: true, noCaps: true }
+      }).onOk(() => this.cancelRotation(key))
+    },
+    async cancelRotation (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      if (!module || typeof module.discardPendingReaderKey !== 'function') {
+        this.actionError = 'Reader key rotation is not available in this build.'
+        return
+      }
+      this.busy = 'rotate'
+      try {
+        const pending = typeof module.getPendingReaderKey === 'function'
+          ? await module.getPendingReaderKey(key.blog, key.account || '')
+          : null
+        let removalQueued = false
+        if (pending) {
+          try {
+            const { requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+            const result = await requestReaderDeviceRemoval({
+              account: this.subject,
+              blog: key.blog,
+              readerKey: pending.publicKeyB64,
+              fetchAccount
+            })
+            if (result.ok && result.changed && result.operation) {
+              this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
+              removalQueued = true
+            }
+          } catch {
+            // Discard the local pending key even if the account cleanup could
+            // not be queued; the active key is unchanged.
+          }
+        }
+        await module.discardPendingReaderKey(key.blog, key.account || '')
+        this.notice = removalQueued
+          ? 'Pending key discarded. Its removal from the account is queued; your current key is unchanged.'
+          : 'Pending key discarded. Your current key is unchanged.'
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The pending device key could not be cancelled.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    confirmRemovePreviousKey (key) {
+      if (this.readonly || !key) return
+      this.$q.dialog({
+        title: 'Remove the old device key?',
+        message: 'Banksia will remove the previous key for @' + key.blog +
+          ' from your account metadata. If it is already gone, the local cleanup record is cleared.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Remove old key', color: 'warning', unelevated: true, noCaps: true }
+      }).onOk(() => this.removePreviousAccountKey(key))
+    },
+    async removePreviousAccountKey (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      if (!module || typeof module.getReaderKey !== 'function' || typeof module.clearPreviousReaderKey !== 'function') {
+        this.actionError = 'Reader key cleanup is not available in this build.'
+        return
+      }
+      this.busy = 'rotate'
+      try {
+        const record = await module.getReaderKey(key.blog, key.account || '')
+        const previous = record && record.previous
+        if (!previous || !previous.publicKeyB64) throw new Error('There is no previous device key to remove.')
+        const { requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+        const result = await requestReaderDeviceRemoval({
+          account: this.subject,
+          blog: key.blog,
+          readerKey: previous.publicKeyB64,
+          fetchAccount
+        })
+        if (!result.ok) throw new Error(result.error)
+        if (result.changed && result.operation) {
+          this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
+          this.notice = 'Old key removal queued for @' + key.blog +
+            '. Approve it in your signing queue, then choose Remove old key again to clear the local cleanup record.'
+        } else {
+          await module.clearPreviousReaderKey(key.blog, key.account || '')
+          this.notice = 'The old key is no longer registered and its local cleanup record was cleared.'
+        }
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The old device key could not be removed.'
+      } finally {
+        this.busy = ''
+      }
     },
     async useDevice (plan) {
       this.actionError = ''
@@ -1303,14 +1641,12 @@ export default {
       try {
         const record = await getKey(key.blog, key.account)
         if (!record || !record.publicKeyB64) throw new Error('The reader key could not be read on this device.')
-        const account = await fetchAccount(this.subject, { force: true })
-        if (!account) throw new Error('The reader account could not be loaded.')
-        const { removeReaderDevice } = await import('src/services/vaultDevices')
-        const result = removeReaderDevice({
+        const { requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+        const result = await requestReaderDeviceRemoval({
           account: this.subject,
-          metadata: account.posting_json_metadata,
           blog: key.blog,
-          readerKey: record.publicKeyB64
+          readerKey: record.publicKeyB64,
+          fetchAccount
         })
         if (!result.ok) throw new Error(result.error)
         if (result.changed && result.operation) {

@@ -212,6 +212,10 @@ Rules:
   account. The Banksia beta auto-unlocks only when a signed-in reader matches
   the key's account; otherwise the reader must use the explicit Restore action.
   Account scoping is a local privacy policy, not an on-chain entitlement check.
+- A Hive account authority change is **not** a reader-key rotation. The reader
+  key is a separate P-256 key; the payment memo and the account-metadata device
+  registry survive a posting/active/memo key change. Rotating the reader key is
+  a separate, explicit recovery event described in §9.7.
 - The creator's product copy (`productTitle`, `productDescription`, `benefits`)
   is public advertising metadata. It never contains keys or entitlement.
 
@@ -1264,6 +1268,113 @@ the UTF-8 payload, then a recoverable secp256k1 signature. The existing Banksia
 bridge (`src/services/vaultSigning.js`) performs this step and recovers the
 posting public key for verification.
 
+### 9.7 Reader key rotation and recovery
+
+A reader key is a P-256 ECDH key pair generated in the browser, stored per
+origin (and, in the Banksia beta, per signed-in Hive account), and identified on
+chain by its `rkt` thumbprint. A grant entry is bound to that thumbprint. A
+Hive posting/active/memo key change does not alter the reader key or the entries
+wrapped to it; the device registry lives in account metadata and is not erased
+by an authority change.
+
+Rotation is required when the private key is lost or replaced (new browser
+profile, cleared storage, lost device, suspected local compromise), or when a
+reader explicitly asks for a new device key. It is a two-sided operation:
+
+1. **Generate.** The new device creates a fresh P-256 pair locally. The private
+   key never leaves the device.
+2. **Register.** With the reader's **posting** authority, write only the public
+   key into `posting_json_metadata["banksia.io"].reader.devices[<creator>]`.
+   When replacing rather than adding, remove the old public key in the same
+   update (or accept that it counts toward `VAULT_DEVICE_MAX_KEYS`).
+3. **Reissue.** The creator or relay discovers the registered key, wraps the
+   current `K_ring` to it, and publishes the next bulletin. The bulletin is
+   cumulative; one new wrap restores the archive because the sealed keyring
+   still contains every `K_kid`.
+4. **Unlock.** The new device finds its `rkt` entry, verifies the bulletin
+   signature and expiry, unwraps `K_ring`, decrypts the keyring and the post.
+
+Failure states are explicit: `wrong-key` when no entry matches the reader's
+`rkt`; `VAULT_BAD_KEY` for an invalid/off-curve key; an expired grant; or a
+missing grant while the creator is offline. The passphrase-wrapped recovery
+file, or another device that still holds the old key, is the fallback when the
+creator cannot reissue. If the plan has expired, the creator is offline and no
+relay is running, and every copy of the old private key is gone, the old content
+is unrecoverable. This is the non-custody trade-off, not a protocol bug.
+
+Implementation rules:
+
+- **Never rotate silently.** A client upgrade, a storage migration or a profile
+  edit MUST NOT replace a working reader key. Rotation is an explicit user
+  action or a recovery path after the key is already unusable.
+- **Create pending, register, wait for the grant, promote.** A client rotation
+  is two-step. `createPendingReaderKey` stores the new pair without changing the
+  active key; the issuer registers the new public key; the client checks the
+  bulletin with `hasGrantForReaderKey`; only then does
+  `promotePendingReaderKey` make the new key active. A helper that forgets the
+  old key before the new grant exists is unsafe and must not be exposed.
+- **Revocation is a metadata edit.** Removing a key from the device directory
+  is a request to stop wrapping it on the next bulletin; existing grants remain
+  valid until their signed expiry, matching §14.
+- **Posting-key compromise is future-content access.** The device registry is
+  writable with the reader's posting key. Anyone who controls that key can
+  register a new reader key and receive future grants. Treat a posting-key
+  compromise as a content-access event as well as an account event; rotate the
+  Hive keys and clean the device registry.
+- **Creator posting-key rotation is a separate event.** A bulletin signed with
+  the old creator posting key may fail verification against the new authority.
+  Reissue after the creator rotates their posting key; do not bundle that
+  rotation with a reader-key change.
+
+Acceptance tests must assert observable behavior: a registered new device
+unlocks after the creator issues; the old key stops receiving new wraps; a
+device with no matching entry stays behind the paywall; and a Hive authority
+change alone does not force a new reader key.
+
+### 9.8 Post-quantum posture and migration
+
+Vault is **not** post-quantum-secure today, and the spec should not imply that
+it is. The relevant split is:
+
+| Component | Quantum status | Notes |
+| --- | --- | --- |
+| `K_kid` / `K_ring` content encryption | AES-256-GCM | Grover gives at most a quadratic speedup; 256-bit keys retain roughly 128-bit security. Keep 256-bit keys. |
+| Reader key wrap | P-256 ECDH + HKDF-SHA256 | Shor breaks ECDH. The wrapped `K_ring` is on chain, so a future quantum computer can unwrap recorded bulletins. |
+| Bulletin/grant authenticity | secp256k1 ECDSA | Shor breaks ECDSA. An attacker could forge bulletins or grants, but still needs the wrap to decrypt content. |
+| Hive account authorities | secp256k1 ECDSA | Network-wide exposure; requires a Hive hardfork, new authority types, wallet support and account migration. Not fixable inside Vault. |
+
+The concrete Vault risk is **harvest now, decrypt later**. The content
+ciphertext alone is not enough: the bulletin contains the wrapped `K_ring`, the
+ephemeral public key and the reader's public key. An adversary recording those
+today can unwrap them after a cryptographically relevant quantum computer
+exists. Long-lived archives are the highest-value target.
+
+Migration path:
+
+- Keep `alg` on every wrapped entry and add a v2 algorithm identifier for a
+  hybrid KEM, for example `X-Wing-HKDF-SHA256-A256GCM` (X25519 + ML-KEM-768) or
+  `ML-KEM-768-HKDF-SHA256-A256GCM`. A hybrid construction keeps the classical
+  security property if either component survives.
+- Publish the reader's PQ/hybrid public key alongside the P-256 key in the v2
+  payment memo and device directory. Feature-detect the KEM; do not sniff the
+  user agent.
+- As of late 2026, Chrome/Edge 155+ expose ML-KEM and X-Wing in WebCrypto by
+  default; Firefox 157 has ML-KEM behind `dom.webcrypto.encapsulation.enabled`;
+  Safari has no implementation. A v2 reader therefore needs a feature-detected
+  P-256 fallback.
+- Old wrapped entries are not retroactively protected. Reissuing a new bulletin
+  with hybrid wraps protects the current and future keyring for active readers;
+  full remediation of historical content still requires re-encryption and a new
+  `K_kid`/`K_ring`, as with any archive key leak.
+- A PQ signature added by the app is not a complete fix while Hive authorities
+  remain secp256k1: an attacker who can forge the posting key can also rewrite
+  the metadata that names the PQ key. Full authenticity requires Hive-level PQ
+  authority support. State this honestly in user-facing docs.
+
+Post-quantum wrapping is a phase-3 roadmap item, not a launch blocker. It must
+not be described as "longer ECC keys": P-521 does not provide post-quantum
+security, and PQ public keys/signatures are a different, larger object family.
+
 ---
 
 ## 10. Limits and size policy
@@ -2189,6 +2300,11 @@ document and the on-chain objects.
 - [ ] Canonical JSON sorts keys, rejects floats/non-finite/cycles/non-plain
       objects, and is identical across implementations.
 - [ ] Base64url rejects invalid alphabet/length and never truncates.
+- [ ] AES-256-GCM is treated as post-quantum-acceptable under Grover; the
+      P-256 ECDH wrap and secp256k1 signatures are documented as
+      quantum-vulnerable, and a hybrid-KEM `alg` path is planned or negotiated.
+- [ ] Wrapped ring keys on chain are treated as a harvest-now-decrypt-later
+      risk; the docs do not claim Vault is post-quantum-secure today.
 
 ### 17.2 Entitlement and signatures
 
@@ -2240,6 +2356,13 @@ document and the on-chain objects.
       `banksia.vault.store.v1|<account>`; copying it to another account fails.
 - [ ] Reader private keys are `CryptoKey` objects (extractable only if recovery
       export is offered); auto-unlock requires a matching signed-in account.
+- [ ] Reader-key rotation is explicit: the new public key is registered, the old
+      key is removed or documented as retained, and the creator/relay reissues
+      before the reader is told to expect access. A Hive key change alone never
+      forces a rotation.
+- [ ] A reader who loses the private key sees a recovery path (export/import or
+      device registration) and an honest explanation of the creator-offline and
+      expired-plan limits.
 - [ ] Decrypted HTML is rendered through `Render`/DOMPurify; no raw `v-html`,
       no unsanitised Markdown URLs.
 - [ ] Logout/account switch locks plaintext and a logged-out reload does not
@@ -2259,6 +2382,14 @@ document and the on-chain objects.
   bar but do not prevent screenshots or re-sharing.
 - A leaked old key decrypts old ciphertext; v1 has no bulk re-encryption tool.
 - An extractable reader key can be exported by XSS on the origin.
+- Losing or replacing the reader key removes access to old wrapped entries until
+  the creator or relay reissues; with no recovery file, an offline creator, or
+  an expired plan, the archive is unrecoverable. Hive key changes do not cause
+  this; reader-key loss does.
+- Harvest-now-decrypt-later: wrapped ring keys are protected by P-256 ECDH. A
+  future quantum computer could unwrap bulletins recorded today. AES-256-GCM
+  content encryption remains strong; a future hybrid-KEM upgrade does not
+  retroactively protect old wrapped entries.
 - Text-only: image/video URLs inside a premium payload remain public once known.
 - Self-sovereign issuing is manual/auto-while-open; a creator offline cannot
   grant on the base v1 path. The optional `banksia.vault.relay@1` companion is
