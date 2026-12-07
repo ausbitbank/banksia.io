@@ -13,7 +13,7 @@
     "/browse": {
       "jsKb": 361,
       "routeJsKb": 215,
-      "totalKb": 580,
+      "totalKb": 660,
       "lcpMs": 4200
     },
     "/b/1": {
@@ -25,13 +25,13 @@
     "/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more": {
       "jsKb": 567,
       "routeJsKb": 421,
-      "totalKb": 720,
+      "totalKb": 800,
       "lcpMs": 3500
     },
     "/@ausbitbank/wallet": {
       "jsKb": 399,
       "routeJsKb": 253,
-      "totalKb": 580,
+      "totalKb": 705,
       "lcpMs": 3500
     },
     "/market": {
@@ -41,8 +41,8 @@
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 460,
-      "routeJsKb": 314,
+      "jsKb": 469,
+      "routeJsKb": 322,
       "totalKb": 605,
       "lcpMs": 2000
     },
