@@ -6,13 +6,13 @@
   "routes": {
     "/": {
       "jsKb": 408,
-      "routeJsKb": 256,
+      "routeJsKb": 262,
       "totalKb": 585,
       "lcpMs": 2500
     },
     "/browse": {
       "jsKb": 367,
-      "routeJsKb": 215,
+      "routeJsKb": 225,
       "totalKb": 660,
       "lcpMs": 4200
     },
@@ -41,9 +41,9 @@
       "lcpMs": 2000
     },
     "/compose": {
-      "jsKb": 469,
-      "routeJsKb": 322,
-      "totalKb": 605,
+      "jsKb": 480,
+      "routeJsKb": 330,
+      "totalKb": 610,
       "lcpMs": 2000
     },
     "/search?q=hive": {

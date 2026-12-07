@@ -39,6 +39,7 @@
     <q-btn flat dense round size="sm" icon="image" aria-label="Insert image URL" title="Insert image URL" @click="openImage" />
     <q-btn flat dense round size="sm" icon="format_align_center" aria-label="Center image or text" title="Center image or text" @click="emitAction('center')" />
     <q-btn flat dense round size="sm" icon="video_library" aria-label="Insert media embed" title="Insert video, audio or social embed" @click="openMedia" />
+    <q-btn flat dense round size="sm" icon="grid_view" aria-label="Insert gallery" title="Insert image gallery" @click="openGallery" />
     <q-btn flat dense round size="sm" icon="table_chart" aria-label="Insert table" title="Insert table" @click="openTable" />
     <q-btn flat dense round size="sm" icon="code" aria-label="Inline code" title="Inline code" @click="emitAction('inlineCode')" />
     <q-btn flat dense round size="sm" icon="data_object" aria-label="Code block" title="Code block" @click="emitAction('codeBlock')" />
@@ -152,6 +153,13 @@
       </q-card-actions>
     </q-card>
   </q-dialog>
+
+  <gallery-dialog
+    v-if="galleryOpen"
+    v-model="galleryOpen"
+    :images="galleryImages"
+    @insert="insertGallery"
+  />
 </template>
 
 <style scoped>
@@ -182,6 +190,7 @@
   overflow: hidden;
   background: var(--c-surface-1);
 }
+
 
 .md-toolbar__dialog-head {
   display: flex;
@@ -266,11 +275,18 @@
 </style>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import { safeExternalUrl } from 'src/utils/safeUrl'
 import { detectEmbed } from 'src/services/embeds'
 
+const GalleryDialog = defineAsyncComponent(() => import('components/GalleryDialog.vue'))
+
 export default {
   name: 'MarkdownToolbar',
+  components: { GalleryDialog },
+  props: {
+    galleryImages: { type: Array, default: () => [] }
+  },
   emits: ['action', 'upload'],
   data () {
     return {
@@ -285,6 +301,7 @@ export default {
       tableOpen: false,
       tableRows: 3,
       tableColumns: 3,
+      galleryOpen: false,
       mediaOpen: false,
       mediaUrl: '',
       mediaError: '',
@@ -339,6 +356,14 @@ export default {
         columns: Math.min(8, Math.max(1, Number(this.tableColumns) || 3))
       })
       this.tableOpen = false
+    },
+    openGallery () {
+      this.galleryOpen = true
+    },
+    insertGallery (images) {
+      if (!Array.isArray(images) || images.length < 2) return
+      this.$emit('action', { type: 'gallery', images })
+      this.galleryOpen = false
     },
     openMedia () {
       this.mediaUrl = ''

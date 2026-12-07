@@ -60,6 +60,7 @@
     "blog:demo:publish": "bun scripts/blog-demo-publish.mjs",
     "metadata:deploy": "bash scripts/deploy-metadata.sh",
     "verify:deploy": "node scripts/verify-deploy.mjs",
+    "verify:post-metadata": "node scripts/verify-post-metadata.mjs",
     "seo:check": "node scripts/check-seo-surfaces.mjs",
     "compare:entitlements": "node scripts/compare-entitlements.mjs",
     "publish:entitlement": "bun scripts/publish-entitlement-product.mjs",

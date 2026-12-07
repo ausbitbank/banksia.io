@@ -532,6 +532,40 @@ test.describe('action flows', () => {
     expect(await editor.evaluate(element => element.selectionStart)).toBe(body.indexOf('## Details'))
   })
 
+  test('compose inserts a portable image gallery and previews the grid', async ({ page }) => {
+    test.setTimeout(120000)
+    await loginAs(page)
+    await seedDrafts(page, [{
+      id: 'e2e-gallery',
+      owner: 'ausbitbank',
+      title: 'Gallery draft',
+      body: '![One](https://files.banksia.io/gallery/one.png)\n\n' +
+        '![Two](https://files.banksia.io/gallery/two.png)',
+      tags: ['testing'],
+      community: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }])
+    await page.goto('/compose')
+    await waitForApp(page)
+    await expect(page.getByLabel('Post title')).toHaveValue('Gallery draft')
+
+    await page.getByRole('button', { name: 'Insert gallery' }).click()
+    await expect(page.getByRole('heading', { name: 'Insert gallery' })).toBeVisible()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Insert gallery' })
+    await dialog.getByRole('button', { name: 'Toggle One in the gallery' }).click()
+    await dialog.getByRole('button', { name: 'Toggle Two in the gallery' }).click()
+    await dialog.getByRole('button', { name: 'Insert gallery', exact: true }).click()
+
+    const editor = page.getByLabel('Post body in Markdown')
+    await expect(editor).toHaveValue(/<!--banksia:gallery-->/)
+    await expect(editor).toHaveValue(/!\[One\]\(https:\/\/files\.banksia\.io\/gallery\/one\.png\)/)
+
+    await page.getByRole('button', { name: 'Split' }).click()
+    const preview = page.locator('.compose-preview')
+    await expect(preview.locator('.postbody-gallery img')).toHaveCount(2)
+  })
+
   test('compose inserts a media embed and shows the split preview', async ({ page }) => {    test.setTimeout(120000)
     await loginAs(page)
     await page.goto('/compose')

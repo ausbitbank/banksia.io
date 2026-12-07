@@ -31,6 +31,7 @@ import { TaskList } from '@tiptap/extension-task-list'
 import { TaskItem } from '@tiptap/extension-task-item'
 import { Placeholder } from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
+import { galleryMarkdown } from 'src/utils/gallery'
 import { imageFilesFromTransfer } from 'src/utils/media'
 import {
   RawHtml,
@@ -321,6 +322,11 @@ export default {
             withHeaderRow: true
           }).run()
           break
+        case 'gallery': {
+          const gallery = galleryMarkdown(action.images)
+          if (gallery) this.insertMarkdown(gallery)
+          break
+        }
         case 'embed':
         case 'raw':
           this.insertRaw(String(action.markdown || action.text || ''))

@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 This is the active roadmap. It lists the work that is still open and the
 principles that constrain it. Delivered work and its verification records live in
@@ -654,13 +654,15 @@ Record: [`docs/workstreams/W72-hiveauth-resume.md`](workstreams/W72-hiveauth-res
 The main composer workflow is shipped: drafts and history, autosave control,
 leave guard, rename, media upload and embeds, snippets, templates, reminders,
 community picker, checklist and publishing review. W196 delivered the Visual
-WYSIWYG mode with Markdown/Visual/HTML parity. Remaining items:
+WYSIWYG mode with Markdown/Visual/HTML parity. W209 delivered portable Markdown
+galleries and a read-only cross-client metadata verifier
+(`bun run verify:post-metadata`), which used `condenser_api.get_content` on two
+nodes and the PeakD-rendered description/cover for a live Banksia post. The
+umbrella issue #82 is therefore closed; only optional product ideas remain:
 
-- Gallery/grid media insertion and richer media types (3Speak upload, GIF
-  picker).
-- Post analytics.
-- A real cross-client metadata broadcast check with `condenser_api.get_content`
-  and another frontend.
+- Richer media types (3Speak upload; GIF search needs a provider, key and
+  privacy posture).
+- Per-post analytics inside the composer.
 
 Cloud/shared drafts and true scheduled publishing are **not** planned: both need
 server-side key custody, which conflicts with the local-first signing model.

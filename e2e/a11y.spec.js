@@ -187,6 +187,26 @@ test('axe clean: compose visual editor', async ({ page }) => {
   }
 })
 
+test('axe clean: compose gallery dialog', async ({ page }) => {
+  test.setTimeout(180000)
+  await loginAs(page)
+  await page.goto('/compose')
+  await waitForApp(page)
+  await page.getByLabel('Post body in Markdown').fill(
+    '![One](https://files.banksia.io/gallery/one.png)\n\n' +
+    '![Two](https://files.banksia.io/gallery/two.png)'
+  )
+  await page.getByRole('button', { name: 'Insert gallery' }).click()
+  await expect(page.getByRole('heading', { name: 'Insert gallery' })).toBeVisible()
+
+  for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.waitForTimeout(300)
+    const violations = await runAxe(page, { context: '.gallery-dialog' })
+    expect(violations, viewport.width + 'px axe').toEqual([])
+  }
+})
+
 test('axe clean: compose unsaved-changes and rename dialogs', async ({ page }) => {
   test.setTimeout(180000)
   await loginAs(page)

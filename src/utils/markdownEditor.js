@@ -4,6 +4,7 @@
 // the next text and selection. Keeping this logic out of components makes the
 // toolbar, keyboard shortcuts and tests share one implementation.
 
+import { galleryMarkdown } from './gallery'
 import { stripMarkdownImages, stripMarkdownLinks } from './media'
 
 function clamp (value, min, max) {
@@ -261,6 +262,10 @@ export function applyMarkdownAction (text, start, end, action = {}) {
       return indentSelection(text, start, end, { outdent: true })
     case 'table':
       return insertTable(text, start, end, action)
+    case 'gallery': {
+      const gallery = galleryMarkdown(action.images)
+      return gallery ? insertBlock(text, start, end, gallery) : result(String(text ?? ''), start, end)
+    }
     case 'divider':
       return insertBlock(text, start, end, '---')
     default:

@@ -15,6 +15,7 @@ import {
   restoreRawHtmlInDocumentHtml,
   restoreVisualRawsInJson
 } from '../../src/utils/visualMarkdown'
+import { GALLERY_MARKER } from '../../src/utils/gallery'
 
 function extensions () {
   return [
@@ -91,6 +92,14 @@ describe('visual Markdown bridge', () => {
     const { markdown, doc } = roundTripMarkdown(source)
     expect(markdown).toBe(source)
     expect(doc.content[0].type).toBe('rawHtml')
+  })
+
+  it('preserves a gallery marker and its images exactly', () => {
+    const source = GALLERY_MARKER +
+      '\n\n![One](https://example.com/one.png)' +
+      '\n\n![Two](https://example.com/two.png)'
+    const { markdown } = roundTripMarkdown(source)
+    expect(markdown).toBe(source)
   })
 
   it('preserves an iframe embed exactly', () => {

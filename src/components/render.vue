@@ -13,6 +13,7 @@ import { EMBED_HOSTS } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
 import { collectHeadings } from 'src/utils/postHeadings'
+import { galleryToken, replaceGalleriesWithTokens } from 'src/utils/gallery'
 import { blockedDomainForUrl, hiveBlogImpersonation } from 'src/services/blockedLinks'
 import {
   decodeProxiedImageUrl,
@@ -436,10 +437,14 @@ export default {
       loadRenderHelper()
         .then(({ renderPostBody }) => {
           if (token !== this.renderToken) return
-          const html = renderDetailsAware(
-            this.input,
-            source => renderPostBody(source, false, false)
-          )
+          const galleries = []
+          let galleryIndex = 0
+          const html = renderDetailsAware(this.input, source => {
+            const prepared = replaceGalleriesWithTokens(source, { startIndex: galleryIndex })
+            galleryIndex += prepared.galleries.length
+            galleries.push(...prepared.galleries)
+            return renderPostBody(prepared.source, false, false)
+          })
 
           const safe = DOMPurify.sanitize(html, {
             ADD_TAGS: ['iframe'],
@@ -450,7 +455,7 @@ export default {
             ? this.enhanceEmbeds(this.deembedTwitchProfiles(safe))
             : this.stripEmbeds(this.deembedTwitchProfiles(safe))
           const body = this.resizeDirectImages ? this.resizeDirectBodyImages(enhanced) : enhanced
-          const titled = this.ensureFrameTitles(body)
+          const titled = this.ensureFrameTitles(this.groupGalleries(body, galleries))
           // The page title is the only h1; post content headings start at h2.
           const normalizeHeadings = html => html
             .replace(/<h1(\s[^>]*)?>/gi, '<h2$1>')
@@ -494,6 +499,82 @@ export default {
             .replaceAll('\n', '<br>') + '</p>'
           this.loading = false
         })
+    },
+
+    /**
+     * Turn a gallery token and the images the renderer produced after it into
+     * a responsive grid. The token is plain text so render-helper cannot strip
+     * it the way it strips HTML comments.
+     */
+    groupGalleries (html, galleries) {
+      if (!Array.isArray(galleries) || !galleries.length) return html
+      if (typeof DOMParser === 'undefined') return html
+      const doc = new DOMParser().parseFromString(String(html || ''), 'text/html')
+      let changed = false
+
+      galleries.forEach((gallery, index) => {
+        const token = galleryToken(index)
+        const walker = doc.createTreeWalker(doc.body, 4)
+        let node
+        while ((node = walker.nextNode())) {
+          if (!node.nodeValue || !node.nodeValue.includes(token)) continue
+          let block = node.parentElement
+          while (
+            block && block.parentElement && block.parentElement !== doc.body &&
+            block.parentElement.textContent.trim() === token
+          ) {
+            block = block.parentElement
+          }
+          if (!block || block.textContent.trim() !== token) continue
+
+          const grid = doc.createElement('div')
+          grid.className = 'postbody-gallery'
+          grid.setAttribute('role', 'group')
+          grid.setAttribute('aria-label', 'Image gallery')
+          let consumed = 0
+          let sibling = block.nextSibling
+          while (sibling && consumed < gallery.images.length) {
+            if (sibling.nodeType === 3 && !sibling.nodeValue.trim()) {
+              const next = sibling.nextSibling
+              sibling.remove()
+              sibling = next
+              continue
+            }
+            const images = this.imageOnlyBlockImages(sibling)
+            if (!images) break
+            const next = sibling.nextSibling
+            for (const image of images) {
+              if (consumed >= gallery.images.length) break
+              grid.appendChild(image)
+              consumed += 1
+            }
+            sibling.remove()
+            sibling = next
+          }
+          if (!consumed) {
+            block.remove()
+            continue
+          }
+          block.replaceWith(grid)
+          changed = true
+        }
+      })
+
+      return changed ? doc.body.innerHTML : html
+    },
+
+    /** Images in a block that contains nothing but images and whitespace. */
+    imageOnlyBlockImages (node) {
+      if (!node || node.nodeType !== 1) return null
+      if (node.tagName === 'IMG') return [node]
+      if (node.tagName === 'PICTURE') {
+        const image = node.querySelector('img')
+        return image ? [image] : null
+      }
+      if (node.textContent.trim()) return null
+      if (node.querySelector('iframe, video, audio, form')) return null
+      const images = [...node.querySelectorAll('img')]
+      return images.length ? images : null
     },
 
     /**
@@ -812,5 +893,23 @@ export default {
 .markdown-video-link:not([href]):focus-visible {
   outline: 2px solid var(--c-link);
   outline-offset: 2px;
+}
+
+/* Portable Markdown galleries are upgraded from a marker plus images. */
+.postbody-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.postbody-gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 320px;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
 }
 </style>
