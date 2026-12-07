@@ -89,10 +89,12 @@ numbers.
 ### Documentation map
 
 The README is the product and setup overview. This roadmap is the open-work
-list. [`docs/workstreams/README.md`](workstreams/README.md) indexes delivered
-records. [`docs/SECURITY.md`](SECURITY.md) owns the header and key model, and
-the deploy directories own the operator runbooks for the metadata, entitlement,
-analytics, custom-domain and relay services.
+list. [`docs/ROUTES.md`](ROUTES.md) is the complete route atlas,
+[`docs/DEPLOYMENT.md`](DEPLOYMENT.md) is the operator reference, and
+[`docs/workstreams/README.md`](workstreams/README.md) indexes delivered records.
+[`docs/SECURITY.md`](SECURITY.md) owns the header and key model, and the deploy
+directories own the service-level runbooks for metadata, entitlement, analytics,
+custom domains and the optional relay.
 
 ## Vision
 

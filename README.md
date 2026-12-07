@@ -21,35 +21,75 @@
 </p>
 
 <p align="center">
+  <img alt="Local-first" src="https://img.shields.io/badge/local--first-browser%20state-6f42c1?style=flat-square">
+  <img alt="Keys never server-side" src="https://img.shields.io/badge/keys-never%20server--side-2ea44f?style=flat-square">
+  <a href="docs/ROUTES.md"><img alt="Route atlas" src="https://img.shields.io/badge/docs-route%20atlas-0b7285?style=flat-square"></a>
+</p>
+
+<p align="center">
   <a href="https://banksia.io"><img src="docs/screenshots/readme/home.webp" alt="banksia.io home dashboard showing a live block, prices, witnesses and community posts" width="1200"></a>
 </p>
 
-**Banksia** is an open-source block explorer, wallet and creator toolkit
-for the [Hive](https://hive.io) blockchain. It reads from public Hive APIs, so
-most of the app works without an account. When you do sign in, keys stay under
-your control through Hive Keychain, HiveAuth on a mobile wallet, or the built-in
+**Banksia** is an open-source block explorer, wallet and creator toolkit for the
+[Hive](https://hive.io) blockchain. It reads from public Hive APIs, so most of
+the app works without an account. When you do sign in, keys stay under your
+control through Hive Keychain, HiveAuth on a mobile wallet, or the built-in
 encrypted SmartLock.
 
-Every Hive account also gets a clean reading page at
-`username.banksia.io`: a fast, themeable blog with no explorer chrome, no
-account required to read, and a free one-click claim from
-[`/settings/blog`](https://banksia.io/settings/blog).
-
-There is no site-wide ban list, no site-controlled feed ranking and no account
-required to explore. Your dashboard, drafts, theme, moderation choices and saved
-searches live in your browser.
+Every Hive account also gets a clean reading page at `username.banksia.io`: a
+fast, themeable blog with no explorer chrome, no account required to read, and a
+free claim flow. There is no site-wide ban list, no site-controlled feed ranking
+and no account required to explore. Your dashboard, drafts, theme, moderation
+choices and saved searches live in your browser.
 
 <p align="center">
+  <a href="#quick-start">Quick start</a> ·
   <a href="#project-status">Status</a> ·
-  <a href="#feature-tour">Features</a> ·
+  <a href="#feature-highlights">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
-  <a href="#stack">Stack</a> ·
+  <a href="#tour">Tour</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#local-setup">Quick start</a> ·
-  <a href="#testing">Testing</a> ·
+  <a href="#development">Development</a> ·
   <a href="#deployment">Deployment</a> ·
   <a href="#documentation">Docs</a>
 </p>
+
+## Quick start
+
+> [!TIP]
+> You can explore, read, search, watch blocks and inspect accounts without an
+> account. Sign in only when you want to vote, publish, transfer or manage a
+> blog.
+
+**Requirements:** [Bun](https://bun.sh) 1.2 or newer (the lockfile is pinned to
+1.4.4), Node.js 24.15+ / 22.22.2+ / 26+ (`.nvmrc` selects Node 24), and
+Chromium for the Playwright suites.
+
+```bash
+git clone https://github.com/ausbitbank/banksia.io.git
+cd banksia.io
+bun install
+bun run dev
+```
+
+The dev server opens at <http://localhost:8080>. The production build registers
+an offline shell, installable manifest and RSS feed. Before opening a pull
+request:
+
+```bash
+bun run lint
+bun run test:affected
+bun run build
+```
+
+See [Development](#development) for the full command and test matrix.
+
+## At a glance
+
+| | | | |
+| --- | --- | --- | --- |
+| **10** site themes | **16** interface locales | **3** signing methods | **0** server-held keys |
+| **5** short-form formats | **5** blog themes | **8** search categories | **4** loopback services |
 
 ## Project status
 
@@ -64,20 +104,36 @@ live, what is still open and what is deliberately deferred.
 | **Account blogs** | Live on `*.banksia.io`. Paid custom domains use the separate HAProxy + Caddy control plane. |
 | **Banksia Vault** | Members-only posts and tiered sections are deployed. The relay is optional and self-hostable. |
 | **Creator analytics** | Deployed at `/analytics` behind the 1 HBD / 30-day analytics plan; direct-address until the product is published. |
-| **Origin services** | nginx, the metadata/CSP service, the entitlement plane and the analytics collector run on the origin host. |
-| **Newest work in `master`** | W208 adds a default-on `@hiveio` warning list. W209 adds portable composer galleries and a read-only cross-client metadata check. |
+| **Origin services** | nginx, the metadata/CSP service, the entitlement plane, the analytics collector and the custom-domain control plane run on the origin host. |
+| **Latest work** | See the [roadmap](docs/ROADMAP.md) and the [workstream index](docs/workstreams/README.md) for the current delivery log and deployment status. |
 
-Verification counts are recorded under [Testing](#testing).
+> [!NOTE]
+> The [route atlas](docs/ROUTES.md) marks surfaces that are implemented in
+> `master` but not yet deployed. When a workstream record and this page disagree,
+> the workstream's `Status` line wins.
 
-## What is inside
+## Why Banksia
+
+| Principle | What it means |
+| --- | --- |
+| **Local-first** | Dashboard layouts, drafts, appearance, saved posts and moderation policy persist in your browser. There is no hidden global ban list or site-controlled feed ranking. |
+| **Keys stay yours** | Keychain and HiveAuth never send keys to this origin. SmartLock keeps an encrypted local envelope, unlocks only the posting key in memory and asks again for active-key actions. |
+| **Read without an account** | The explorer, blogs, markets, governance pages, search and most tools work signed out. |
+| **Explainable moderation** | Every decision names its source and offers an override where the app is allowed to. Reputation-gated features can be reviewed instead of silently hidden. |
+| **Resilient by default** | Every network path has a timeout, a fallback and a stale/error state. A dead API node must not become a dead page. |
+| **Scoped skins** | Profile skins never rearrange content, are bounded to the author's pages, carry a visible “Skin by” badge and can be hidden at any time. |
+| **Accessible** | One page-level `h1`, semantic controls, visible focus, reduced-motion support and no horizontal overflow at 390px. |
+| **Creator-owned** | Blogs, shop listings, memberships and custom domains are configured with the posting key and stored on chain. Banksia operates no content database and holds no funds. |
+
+## Feature highlights
 
 | | |
 | --- | --- |
 | **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, upvote/downvote history and a unified search across eight chain categories plus Lightning invoice/address jumps. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
-| **Create and publish**<br>A local-first composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
+| **Create and publish**<br>A local-first markdown composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
 | **Trade and earn**<br>The internal Hive market, external charts, HBD peg tools, witness and proposal governance, and sats quotes. | **Sign your way**<br>Keychain, HiveAuth or SmartLock. Posting and active actions stay separated, reviewed and queued. |
 | **Make it yours**<br>Ten built-in themes, draggable dashboard layouts, profile skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
-| **Publish your own site**<br>Free account blogs, paid custom domains, a curated showcase, a Substack/Medium/WordPress/Markdown importer, creator analytics and member-only posts. | **Use it your way**<br>Sixteen interface locales, plus optional on-device dictation, Harper grammar and Pocket text-to-speech that download only when you ask. |
+| **Publish your own site**<br>Free account blogs, paid custom domains, creator analytics and member-only posts, with a creator claim/showcase/import path in `master`. | **Use it your way**<br>Sixteen interface locales, plus optional on-device dictation, Harper grammar and Pocket text-to-speech that download only when you ask. |
 
 ## Screenshots
 
@@ -89,6 +145,9 @@ Verification counts are recorded under [Testing](#testing).
 | --- | --- |
 | ![Post composer with markdown editor and publish checklist](docs/screenshots/readme/composer.webp) | ![Public Hive community directory with search and shelves](docs/screenshots/readme/communities.webp) |
 
+<details>
+<summary><strong>More screenshots: Lightning, DHF, witnesses and account</strong></summary>
+
 | Lightning | DHF proposals |
 | --- | --- |
 | ![Lightning page with a v4v.app address and QR code](docs/screenshots/readme/lightning.webp) | ![Decentralized Hive Fund proposal browser](docs/screenshots/readme/proposals.webp) |
@@ -97,147 +156,25 @@ Verification counts are recorded under [Testing](#testing).
 | --- | --- |
 | ![Witness directory with health warnings and vote controls](docs/screenshots/readme/witnesses.webp) | ![Account overview with balances, activity and profile links](docs/screenshots/readme/account.webp) |
 
-## Feature tour
+</details>
 
-### Explore and search
+## Tour
 
-| Route | What it does |
+The full route-by-route atlas, keyboard map and blog-host routes live in
+[`docs/ROUTES.md`](docs/ROUTES.md). These are the signature surfaces:
+
+| Surface | What you get |
 | --- | --- |
-| `/` | Customisable dashboard with draggable widgets, built-in presets, named layouts, rows/masonry tiling and layout import/export; the default shows live blocks, prices, witnesses, trending posts, an account blog and the HiveDevs community feed |
-| `/blocks`, `/b/:blockNum`, `/tx/:txId` | Latest blocks, block detail with grouped operations, transaction detail and raw JSON |
-| `/@:username` | Account overview, activity filters, authorities, authority risk review, delegations, rewards and profile links |
-| `/@:username/delegations` | Incoming/outgoing Hive Power delegations, effective HP and recent delegation changes |
-| `/@:username/upvotes`, `/@:username/downvotes` | Received/given vote history for either direction: voter, weight, exact or estimated dollar impact, timing, patterns, comment context, target payout state, private notes, saved views, watchlist and per-voter local exclusion |
-| `/@:username/followers`, `/@:username/following` | Follower and following lists with live counts |
-| `/@:username/wrapped/:year?`, `/wrapped` | Hive Wrapped: a client-computed year in review with top tags, reply partners, most-discussed post, controversial post, HP grown and first/last post, plus a downloadable share card. No Wrapped backend. |
-| `/@:username/vibe` | Shareable profile vibe card with badges, account age, follow counts and top posts, downloadable as a PNG for X, Bluesky, Mastodon or Discord. |
-| `/@:username/posts`, `/@:username/blog`, `/@:username/feed`, `/@:username/replies`, `/@:username/comments` | Account-scoped post, blog, feed, reply and comment views |
-| `/search` | Unified search for accounts, posts, tags, communities, blocks, transactions, proposals and witnesses, plus Lightning invoice/address jumps, with facets, topic analytics, saved searches and optional AI semantic post search (HiveSense) |
-| `/saved` | Local reading list: posts bookmarked in this browser, scoped to the signed-in account, with no chain write. |
-
-### Read, write and discover
-
-| Route | What it does |
-| --- | --- |
-| `/@:author/:permlink` | Content-first post page, comments, replies and a native markdown composer |
-| `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue-wide search, tag/co-author sources, product pages, purchase-bound reviews and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
-| `/start` | Plain-language newcomer guide: what Hive is, the three ways in, a glossary and links to a free account and the first steps. |
-| `/blogs` | Free Hive blog landing page: preview any account's `username.banksia.io`, see the reading themes, read the free/paid story and open the claim flow. |
-| `/claim`, `/showcase`, `/import` | Creator path: a three-step blog claim wizard with a live theme preview, a curated public showcase, and an importer that turns Substack/Medium HTML, WordPress XML, Markdown or a Banksia draft export into local drafts. Nothing is published automatically. |
-| `/domains` | Paid custom-domain hosting: declare a subdomain or apex in blog metadata, verify DNS, pay `@banksia-io` monthly in HBD and track active/grace/degraded/suspended status. The blog stays read-only. |
-| `/analytics` | Consent-gated creator analytics for an entitled account: page views, unique readers, top posts and products, and referrers from first-party events. No cookies, cross-site tracking or account name in the event. Direct-address until the analytics product is published. |
-| `/settings/blog` | Claim or edit an account blog. Writes `banksia.io.blog` to posting metadata with the posting key: title, theme, reader mode, layouts, typography, sections, custom CSS, branding, portfolio, shop source/tags/featured products/layout/sort, paid membership offer, pinned posts, contributors, community and a generated social card. |
-| `/subscribe`, `/subscriptions` | Join a blog membership with a direct HBD payment and manage recurring payments, payment history and device reader keys. No platform fee, no escrow and no Banksia-held funds. |
-| `/settings/blog/vault` | Creator membership dashboard: subscribers, renewals, access updates, premium posts, revenue CSV, share links, relay status and passphrase-encrypted vault backup. Content is encrypted in the browser; the posting key signs public setup and access updates. |
-| `/relays`, `/relays/:author/:permlink` | Vault relay directory: self-hosting guidance and managed provider listings published as Hive Open Market subscriptions, with relay status and capacity read from the relay account's public metadata. `/settings/relay-provider` publishes or updates a provider listing. |
-| `/relays/operator` | Read-only relay operator console: health, capacity, served blogs, certificate and bundle warnings, matched HBD payments and a payment CSV export, joined from the relay account's on-chain status and provider history. |
-| `/shorts`, `/shorts/:format`, `/shorts/:format/@:author/:permlink` | Snaps, Waves, Threads, D.Buzz and Moments: per-format readers, composer, reactions, replies, reblogs and sats zaps |
-| `/compose` | Local-first creator workflow: autosaved drafts with history and archive, markdown/split preview, image uploads, media embeds, snippets and templates, community/tags, Hive Open Market product authoring and editing, cross-post attribution, beneficiaries, checklists, reminders, cross-tab sync and JSON backup |
-| `/communities` (`/c`) | Public community browser: search all Hive communities by title, description, category or partial `hive-123` id with relevance ranking and paged matches; compare subscribers and active authors; sort by trending/subscribers/activity/newest; browse new, active and largest shelves; hide NSFW communities |
-| `/c/:username` | Community feed with subscriber, activity, top-author, payout and moderation insights |
-| `/@:username/communities` | Community directory for an account: one card per community with description, role and live stats, role/name filters, plus a merged expanded feed across the communities it belongs to |
-| `/communities/create`, `/c/:name/manage` | Create a Hive community and manage its owner/admin/moderator team, settings and moderation from one console. |
-| `/browse`, `/trending`, `/created`, `/hot`, `/payout`, `/payout_comments`, `/muted` | Post discovery with cards/list/table layouts and filters, including local ignored-tag filters; `/created` is the canonical new-posts surface and `/browse` redirects to it |
-
-### Wallet, markets and Lightning
-
-| Route | What it does |
-| --- | --- |
-| `/@:username/wallet`, `/@:username/transfers` | Portfolio, liquid/saved/staked balances, pending actions, history, Hive-Engine tokens, Magi balances/tokens, transfers, a tax-friendly CSV export, optional keepsats and a local sats-received summary |
-| `/accounts` | Saved Hive identities on this device: switch accounts without signing out, with each tab able to hold a different account |
-| `/@:username/wallet/:token`, `/token/:token` | Hive-Engine token detail: metadata, price, volume, balances, order book and buy/sell/cancel orders |
-| `/@:username/pos` | Public Lightning point-of-sale keypad that creates a fresh invoice per sale and keeps local session totals; no login or keys required |
-| `/@:username/tip` | Hive and Lightning tip page with Lightning address, QR code and receive dialog |
-| `/market` | Hive internal market: order book, trades, open orders, balances, fees and limit orders |
-| `/markets` | External charts, HBD peg/premium, savings APR, HIVE/HBD conversion calculator and a live sats quote |
-| `/swap` | Cross-chain swap estimates for HIVE → BTC, ETH, USDT, SOL, LTC, DOGE and XMR, with partner quotes, fee/custody disclosure and referral links; HBD routes through the internal market. No custody or keys. |
-| `/hbd`, `/hbdstabilizer` | HBD debt ratio, haircut conditions and the HBD Stabilizer monitor |
-| `/lightning`, `/@:account/lightning` | Lightning addresses, receive invoices, payment links and Hive/HBD → Lightning payments bridged by v4v.app; the wallet adds the opt-in keepsats panel and zap buttons appear on posts |
-| `/pay`, `/cart`, `/checkout`, `/orders`, `/seller` | Review a Hive Open Market product, derive the seller, amount and purchase memo from chain data, and queue a direct Hive transfer or subscription. `/cart` and `/checkout` handle multiple products with one re-fetched post and one queued operation per line; `/orders` reads purchases, sales, failed renewals and active subscriptions from public history, with receipts, CSV export, calendar reminders and cancellations; `/seller` lists the signed-in account's products and recent sales. |
-| `/review` | Queue an opt-in purchase-bound review for a product the signed-in account bought. Reviews are normal Hive replies with a `banksia_review` metadata block; the blog host only reads them. |
-
-### Governance, network and tools
-
-| Route | What it does |
-| --- | --- |
-| `/witnesses`, `/witness`, `/witness/:username` | Witness directory, public witness pages, health warnings, vote concentration, feed freshness, version drift, missed-block trends, voting, proxies, vote-weight calculator and witness settings |
-| `/proposals`, `/dao`, `/proposals/:id` | DHF proposals, funding status, votes, funding outlook, creator/receiver/topic mix and voter overlap |
-| `/health`, `/nodes` | Network health and node latency/failover for Hive L1, Hive-Engine and Magi, including beacon reliability, feature coverage and Magi consensus/witness data |
-| `/magi` | Read-only Magi contract viewer: metadata, timelocked updates, recent outputs, state keys and call simulation |
-| `/join` | Verified Hive signup providers and the public-key-only claim-link flow |
-| `/join/keys` | Generate a master password and owner/active/posting/memo keys locally, then copy a claim link for a sponsor |
-| `/join/hivedex` | Paid instant signup: generate keys locally, pay Hivedex in crypto, and keep the private keys |
-| `/create` | Existing-user account gifting: create with an account token or HIVE, with Keychain/SmartLock import |
-| `/create/claim` | Sponsor path for a claim link: review public keys and create the account with a token or HIVE |
-| `/create/batch` | Advanced Keychain batch signing: create several claimed accounts from public-key-only links in one transaction |
-
-### Appearance and trust
-
-| Route | What it does |
-| --- | --- |
-| `/appearance` | Ten site themes including Hive Dark (default) and Hive Light, system-follow, motion, high-contrast, profile-skin visibility, calm effects, status/extras visibility and adopted palettes |
-| `/themes` | Theme wall with built-in themes and published profile skins from followed accounts, filters for mode/tag/credential and recent/featured views, remixing and local palette adoption |
-| `/settings/skin` | Skin Studio: palette, light/dark variants, status line, Hive Circle, badges, atmosphere, visual language, latest/pinned post, theme codes and publishing with posting authority |
-| `/settings`, `/settings/moderation` | Settings hub plus local-first moderation policy: Open/Balanced/Strict/Follow-only/Custom presets, per-surface rules, distinct mute/blacklist layers, ignored-tag feed filters, a curated list directory with explicit subscriptions and owner-only export references, overrides and versioned JSON export/import |
-| `/recovery`, `/recovery/@:username`, `/recovery/request` | Account recovery and key safety audit: authority timeline, 30-day owner recovery window, trustee request links, offline owner-signing packets, recovery mode, SmartLock device review and local authority-change alerts |
-| `/about`, `/privacy`, `/terms` | Product story, the Banksia name and mark, design principles, license and source links; plain-language privacy and terms pages, including the analytics consent choice |
-
-### Keyboard and workflow
-
-- `Ctrl/⌘ K` or `/` opens search and jump; `f` opens the full search page,
-  which supports arrow-key navigation and saved searches.
-- `j` and `k` move focus to the next and previous post in a feed; press Enter to
-  open the focused post.
-- `?` opens the keyboard shortcut list. The same list is in the site drawer
-  under **Keyboard shortcuts**.
-- `g` then `h/e/t/b/o/w/p/m/n/s/c/l/x/a/r/j` jumps to Home, Explore posts,
-  Trending, Blocks, Communities, Witnesses, Proposals, Markets, API nodes,
-  Network health, Compose, Lightning, Cross-chain swap, Accounts, Account
-  recovery or Join Hive.
-- After an in-app navigation, keyboard focus moves to the new page region and
-  screen readers hear the new page heading.
-- In the composer, `Ctrl/⌘ S` saves, `Ctrl/⌘ Enter` queues the post, and
-  `Ctrl/⌘ B/I/K` formats text, italicises or inserts a link.
-- Back-to-top appears on long pages; blocks, transactions, accounts and
-  proposals have copy/share menus.
-- The 404 page accepts direct account, tag, block, transaction and proposal
-  searches.
-- The production app registers an offline shell, manifest and RSS feed.
-
-## Design principles
-
-- **Local-first.** Dashboard layouts, drafts, appearance, saved searches and
-  moderation policy persist in the browser. Explicit list subscriptions are
-  normal posting-key follows; there is no hidden global ban list.
-- **Keys stay yours.** SmartLock keeps encrypted keys in local storage, unlocks
-  only the posting key in memory, auto-locks after idle and asks for the password
-  before any active-key action. The active key is never kept in memory.
-- **Explainable moderation.** Every decision names its source and offers an
-  override where the app is allowed to. Reputation-gated features can be
-  reviewed instead of silently hidden.
-- **Scoped skins.** Profile skins never rearrange content, are bounded to the
-  author's profile, communities, downvotes, blog and post pages, carry
-  a visible “Skin by” badge, and can be hidden at any time.
-- **Resilient by default.** Every network path has a timeout, a fallback and a
-  stale/error state. A dead API node must not become a dead page.
-- **Accessible.** One page-level `h1`, semantic controls, visible focus,
-  reduced-motion support and no horizontal overflow at 390px.
-
-## Stack
-
-| Layer | Technology |
-| --- | --- |
-| UI | Vue 3 (Options API), Quasar 2 and Quasar CLI (Vite) |
-| Editor | Tiptap 3 for the visual composer, a Markdown source mode with a shared toolbar, portable gallery blocks and typed Hive metadata |
-| State and routing | Pinia and Vue Router, with a separate route table for blog hosts |
-| Chain and signing | `hive-tx`, `@hiveio/keychain`, `@noble/hashes`, Web Crypto |
-| Content | `@ecency/render-helper` and `dompurify` for sanitized post/community HTML |
-| Local security | Web Crypto PBKDF2-SHA256 (600,000 rounds) + AES-256-GCM for SmartLock, with a legacy SJCL decrypt path; `bs58` for the stored envelope |
-| On-device tools | Transformers.js/ONNX Runtime, Harper and the Pocket TTS engines; opt-in, hash-verified and never loaded until used |
-| Interface language | A dependency-free 16-locale layer with `Intl` plural, number, date and relative-time formatting |
-| Utilities | `dayjs`, `linkify-it`, `uqr`, `vue-json-pretty` and `fflate` for dates, links, QR codes, raw JSON and compressed metadata |
-| Data | Hive JSON-RPC, Hive bridge/Hivemind, Hive-Engine RPC, Magi GraphQL/API, HiveSense, CoinGecko and v4v.app |
-| Tests | Vitest for unit tests; Playwright + axe-core in Chromium for the fast functional loop and the full release gate; optional Obscura lane |
+| `/` | A draggable dashboard with named layouts, presets, rows/masonry tiling and import/export. The public default mixes network status, a live block, prices, trending posts, Hive news, community spotlight, HBD and witnesses. |
+| `/blocks`, `/b/:blockNum`, `/tx/:txId` | Live blocks, grouped block operations, transaction detail and raw JSON. |
+| `/@:username` | Account overview, activity filters, authorities, delegation and vote history, followers, Hive Wrapped and profile vibes. |
+| `/compose` | Local-first drafts, history, media, embeds, snippets, templates, reminders, beneficiaries and publishing checks. |
+| `username.banksia.io` | A read-only account blog with five themes, sections, custom CSS, portfolio, shop, memberships and its own RSS/sitemap/OG cards. |
+| `/communities`, `/c/:username` | Public community discovery, live stats and per-community feeds. |
+| `/@:username/wallet`, `/market`, `/markets` | Balances, transfers, Hive-Engine tokens, the internal market, external charts and HBD tools. |
+| `/lightning`, `/@:username/tip`, `/@:username/pos` | Lightning addresses, invoices, tips, keepsats and a keyless point-of-sale keypad. |
+| `/witnesses`, `/proposals`, `/health`, `/nodes`, `/magi` | Witness and DHF governance, network health, node failover and Magi contract inspection. |
+| `/search` | Unified search with facets, topic analytics, saved searches and optional HiveSense semantic post search. |
 
 ## Architecture
 
@@ -276,6 +213,11 @@ flowchart TB
   Ent --> DomainEdge
 ```
 
+The SPA owns rendering, local state and signing. The origin services only supply
+crawler metadata, blog-host HTML, CSP reports, entitlements, consent-gated
+analytics and custom-domain routing. They never receive a private key or hold a
+user balance.
+
 <details>
 <summary><strong>Source layout</strong></summary>
 
@@ -309,6 +251,8 @@ src/
   utils/         Time, metadata, markdown, gallery, safe HTML/URL and embed helpers
 ```
 
+</details>
+
 ### Data layer
 
 - `src/services/api.js` is the central JSON-RPC read client with timeout, retries,
@@ -318,16 +262,8 @@ src/
 - `src/services/chainData.js` defines cached reads for global properties,
   accounts, witnesses, posts, follow counts, median price, ticker and open orders.
 - `src/services/moderationPolicy.js` and `moderationContent.js` make moderation
-  decisions locally; policy, dashboard layouts, drafts and appearance
-  preferences persist in the browser, while explicit list subscriptions are
-  normal posting-key follows. The default `@hiveio` warning list is a label, not
-  a mute, and can be turned off.
-- `src/services/shortForm.js` holds the five microblog format profiles and
-  classifiers shared by the readers, composer, queue and tests.
-- `src/services/lightning.js` and `v4vapp.js` own the bridge reads, quotes and
-  payment paths; writes become normal queued active-key actions.
-- `src/services/entitlements.js`, `usageAnalytics.js` and `analytics.js` read the
-  shared entitlement plane and send only consented first-party events.
+  decisions locally; the default `@hiveio` warning list is a label, not a mute,
+  and can be turned off.
 - `src/services/blog*.js`, `vault*.js`, `shop*.js` and `customDomains.js` keep
   blog, membership, shop and domain state derived from public chain data.
 - `src/services/tts/`, `dictation/` and `grammar/` load their workers and models
@@ -336,7 +272,15 @@ src/
   is hidden.
 - Signing and broadcast actions use hive-tx, Keychain, SmartLock or HiveAuth.
 
-</details>
+## Where your data lives
+
+| Data | Lives in |
+| --- | --- |
+| Drafts, dashboard layouts, theme, moderation policy, saved posts and reader keys | This browser (`localStorage` / IndexedDB) |
+| Posts, votes, follows, transfers, blog settings, shop listings and memberships | The public Hive chain |
+| Link previews, blog-host HTML/RSS/sitemap and custom-domain shells | Origin metadata cache, built from public chain data |
+| Creator analytics | First-party, consent-gated events and anonymised aggregate counts; no cookies, account names or cross-site tracking |
+| Hive private keys | Keychain, HiveAuth on your phone, or a SmartLock-encrypted local envelope; never a Banksia server |
 
 ## Signing and authority
 
@@ -346,8 +290,8 @@ src/
 | **HiveAuth** | Mobile wallet (Keychain Mobile or HiveAuth Mobile); keys never enter this origin | Phone approval and QR/deep-link login |
 | **SmartLock** | Encrypted in this browser with Web Crypto (PBKDF2-SHA256, 600,000 rounds, AES-256-GCM); older SJCL records upgrade after one legacy unlock | Users who want a built-in local signer |
 
-- **Posting key**: votes, comments, follows, reblogs, notification markers and
-  profile-skin publishing. It cannot move funds.
+- **Posting key**: votes, comments, follows, reblogs, notification markers, blog
+  settings and profile-skin publishing. It cannot move funds.
 - **Active key**: transfers, savings, power up/down, market orders, witness
   votes, proposal votes and authority changes.
 - HiveAuth shows a QR code or deep link and approves each action on the phone.
@@ -368,64 +312,73 @@ src/
 See [`docs/SECURITY.md`](docs/SECURITY.md) for the full key model, CSP and header
 policy, and [`SECURITY.md`](SECURITY.md) for the private reporting process.
 
-## Requirements
+## Stack
 
-- [Bun](https://bun.sh) 1.2 or newer (the repository ships `bun.lock`; the
-  current lockfile is pinned to Bun 1.4.4)
-- Node.js 24.15+ (LTS), Node 22.22.2+ or Node 26+ (required by the test and
-  build toolchain; `.nvmrc` selects Node 24)
-- Chromium for the Playwright suites (`bunx playwright install chromium`).
-  Obscura is optional and only used by the non-mocked browser lane.
+| Layer | Technology |
+| --- | --- |
+| UI | Vue 3 (Options API), Quasar 2 and Quasar CLI (Vite) |
+| Editor | Tiptap 3 for the visual composer, a Markdown source mode with a shared toolbar, portable gallery blocks and typed Hive metadata |
+| State and routing | Pinia and Vue Router, with a separate route table for blog hosts |
+| Chain and signing | `hive-tx`, `@hiveio/keychain`, `@noble/hashes`, Web Crypto |
+| Content | `@ecency/render-helper` and `dompurify` for sanitized post/community HTML |
+| Local security | Web Crypto PBKDF2-SHA256 (600,000 rounds) + AES-256-GCM for SmartLock, with a legacy SJCL decrypt path; `bs58` for the stored envelope |
+| On-device tools | Transformers.js/ONNX Runtime, Harper and the Pocket TTS engines; opt-in, hash-verified and never loaded until used |
+| Interface language | A dependency-free 16-locale layer with `Intl` plural, number, date and relative-time formatting |
+| Utilities | `dayjs`, `linkify-it`, `uqr`, `vue-json-pretty` and `fflate` for dates, links, QR codes, raw JSON and compressed metadata |
+| Data | Hive JSON-RPC, Hive bridge/Hivemind, Hive-Engine RPC, Magi GraphQL/API, HiveSense, CoinGecko and v4v.app |
+| Tests | Vitest for unit tests; Playwright + axe-core in Chromium for the fast functional loop and the full release gate; optional Obscura lane |
 
-## Local setup
+## Current limits
 
-```bash
-bun install
-bun run dev
-```
+| Area | Limit |
+| --- | --- |
+| **Custody** | Banksia never holds funds, keys or escrow. Every transfer, order and subscription is a normal Hive operation you approve. |
+| **Shop** | Hive Open Market has no escrow, shipping calculation or fiat checkout. Reviews are opt-in and purchase-bound; seller context is contextual, not buyer protection. |
+| **Vault** | v1 is text-only; media URLs are not encrypted. Membership levels and tiered sections are deployed, but a relay that packages every tier as a separate product is still a follow-up. |
+| **Analytics** | `/analytics` is direct-address until the 1 HBD / 30-day product is published on chain. |
+| **Moderation** | There is no global ban list. The default `@hiveio` list is a local, opt-out label. |
+| **HiveAuth** | The client resume/queue flow is implemented and mocked; the repeatable physical-device matrix is still open. |
+| **Deployment** | Some recent `master` work is implemented and locally verified before it is deployed. The [route atlas](docs/ROUTES.md) marks those surfaces. |
 
-The dev server opens at <http://localhost:8080>.
+## Development
 
-### Deployment configuration
+### Commands
 
-Copy [`.env.example`](.env.example) to `.env` and fill in the operator values.
-`REMOTE` is the SSH host or alias that runs the production stack; the scripts
-load the rest from the same file. Secrets (Cloudflare API token, custom-domain
-admin token, optional posting WIF) belong in `.env` and never in the repository.
-`.env` is gitignored, and `.env.example` documents every key. If the checkout is
-on a shared or permission-stripping mount, keep secrets in a 600-mode file
-elsewhere and point `BANKSIA_ENV_FILE` at it; the repo `.env` still supplies the
-non-secret settings. An explicit environment variable wins over both files, so
-one-off overrides still work:
-
-```bash
-REMOTE=staging ./scripts/deploy.sh
-```
-
-## Commands
+Everyday development:
 
 | Command | Description |
 | --- | --- |
-| `bun run dev` | Start the Quasar dev server |
-| `bun run build` | Build the SPA into `dist/spa`, apply the Cloudflare compatibility shim, stamp `sw.js`/`version.json`, write the changelog, feed, sitemap, post sitemap, home snapshot and LCP shell |
+| `bun run dev` | Start the Quasar dev server on port 8080 |
+| `bun run build` | Build the SPA into `dist/spa`, stamp the service worker, and write the changelog, feed, sitemaps, home snapshot and LCP shell |
 | `bun run lint` | Run ESLint plus the theme-token and ARIA-label scanners |
 | `bun run lint:fix` | Run ESLint with fixes |
-| `bun run test` | Run the full Vitest unit suite |
+| `bun run serve:dist` | Serve the built SPA with history fallback and compression |
+
+Verification:
+
+| Command | Description |
+| --- | --- |
+| `bun run test` | Full Vitest unit suite |
 | `bun run test:fast` | Unit tests excluding `slow`-tagged coverage |
 | `bun run test:affected` | Changed unit tests only, slow coverage excluded |
 | `bun run test:watch` | Watch mode for unit tests |
 | `bun run test:coverage` | Unit-test coverage report |
-| `bun run test:e2e` | Fast functional Chromium E2E (local iteration) |
-| `bun run test:e2e:full` | Full Chromium E2E: axe, PWA, performance and resilience |
+| `bun run test:e2e` | Fast functional Chromium E2E |
+| `bun run test:e2e:full` | Full Chromium E2E: axe, PWA, performance, Vault and resilience |
 | `bun run test:e2e:build` | Build, then run the full Chromium E2E suite |
 | `bun run test:e2e:fast:build` | Build, then run the fast functional Chromium suite |
 | `bun run test:e2e:obscura` | Optional Obscura lane for non-mocked browser checks |
 | `bun run e2e:install` | Download the Obscura binary for the optional lane |
+| `bun run test:all` | Pre-push: full unit + build + full Chromium E2E |
 | `bun run perf` | Measure routes and refresh `docs/performance/` |
 | `bun run perf:check` | Run the measured performance budgets |
+
+Operations:
+
+| Command | Description |
+| --- | --- |
 | `bun run prerender` | Write metadata-only crawler snapshots into `dist/spa` |
 | `bun run sitemap`, `bun run sitemap:posts` | Regenerate the static and post sitemaps |
-| `bun run serve:dist` | Serve the built SPA with history fallback and compression |
 | `bun run verify:deploy` | Verify the deployed site's routes, headers and metadata |
 | `bun run verify:post-metadata` | Compare a published post's metadata across Hive nodes and PeakD (read-only) |
 | `bun run seo:check` | Check canonical, robots, sitemap and social metadata surfaces |
@@ -441,7 +394,7 @@ REMOTE=staging ./scripts/deploy.sh
 | `bun run icons:subset` | Regenerate the subsetted Material Icons font |
 | `bun run devlog` | Collect, screenshot, draft and validate a devlog or feature tour |
 
-## Testing
+### Testing
 
 Unit tests live in `tests/unit/`; the Playwright suite lives in `e2e/` and runs
 against a built production bundle served by `scripts/serve-dist.mjs`. As of
@@ -482,17 +435,13 @@ release checks still read live public Hive APIs, so the full gate retries
 transient network failures. The optional Obscura lane remains available with
 `bun run test:e2e:obscura` for non-mocked browser checks.
 
-```bash
-bunx playwright install chromium
-```
-
 Pull requests run the deterministic lint, unit and build job. After merges and
 nightly, CI also runs `bun run test:e2e:full` and `bun run perf:check`. Two
 separate daily workflows run the read-only v4v.app and cross-chain swap partner
 contract checks outside the PR gate. See [`docs/e2e.md`](docs/e2e.md) for the
 suite split and troubleshooting.
 
-## Performance
+### Performance
 
 The repeatable performance dashboard lives at
 [`docs/performance/README.md`](docs/performance/README.md). It records Core Web
@@ -510,150 +459,32 @@ mounts.
 
 ## Deployment
 
-The production site is served by nginx from `/var/www/banksia.io` on a single
-origin host, with history-mode fallback to `index.html`. Set `REMOTE` (the SSH
-host or alias) and `REMOTE_DIR` in a gitignored `.env`; see
-[`.env.example`](.env.example). The canonical virtual-host file is
-[`deploy/nginx/banksia.io.conf`](deploy/nginx/banksia.io.conf); it owns the
-security headers, the no-trailing-slash redirect, real 404 statuses, the
-manifest content type and the SSI metadata shell for dynamic routes. The same
-vhost also lists `www.banksia.io` and the legacy `hive.ausbit.dev`. www and the
-legacy hostname are compatibility-only; `www` 301s to the apex, and the legacy
-host's non-`@` paths also 301 while its literal `@` paths stay behind
-Cloudflare's managed challenge. Canonical and Open Graph URLs always point at
-`banksia.io`.
-Install the vhost, then run
-`certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev` once on the
-host so the certificate covers all three names.
-
-Cloudflare sits in front of the origin. Chain-aware link-preview metadata,
-blog-host HTML/RSS/sitemap/robots and CSP reports are served by a small origin
-service ([`deploy/origin/`](deploy/origin/)), proxied by nginx on
-`127.0.0.1:8790` and cached for five minutes. It replaces the former Cloudflare
-Worker, so there is no separate edge script to deploy or monitor. Build and
-restart it with `bun run metadata:deploy` (or `./scripts/deploy-metadata.sh`);
-the SPA deploy script does not touch it. Edge traffic-rule plans and the traffic
-analysis behind them live in [`deploy/cloudflare/RULES.md`](deploy/cloudflare/RULES.md)
-and [`docs/analytics-review.md`](docs/analytics-review.md).
-
-Three more loopback services share the origin host:
-
-- the entitlement control plane ([`deploy/entitlements/`](deploy/entitlements/))
-  polls `@banksia-io` history and keeps one entitlement row per paid subject;
-- the consent-gated analytics collector ([`deploy/analytics/`](deploy/analytics/))
-  stores first-party events in SQLite and serves creator/operator summaries;
-- the custom-domain control plane ([`deploy/custom-domains/`](deploy/custom-domains/))
-  verifies DNS, writes `domains.json` and hands certificates to Caddy.
-
-nginx exposes them only through the `/api/entitlements`, `/api/analytics` and
-`/api/domains` locations. Follow
-[`docs/integrations/entitlements-service.md`](docs/integrations/entitlements-service.md)
-and the [cutover runbook](docs/integrations/entitlements-cutover-runbook.md)
-before changing the money or consent model.
-
-The `*.banksia.io` origin certificate is a Let's Encrypt DNS-01 wildcard renewed
-by `~/bin/renew-wildcard-cert.sh`, installed from
-[`scripts/renew-wildcard-cert.sh`](scripts/renew-wildcard-cert.sh). It reads the
-Cloudflare credentials from `CLOUDFLARE_CREDENTIALS` (or from
-`~/.config/banksia/certbot.env`, then `~/.config/banksia/cloudflare.ini`).
+Production runs nginx from `/var/www/banksia.io` on a single origin host, with
+Cloudflare in front and loopback services for metadata/CSP, entitlements,
+analytics and custom domains. Deploy the SPA with:
 
 ```bash
 ./scripts/deploy.sh
 ```
 
-The deploy script lints, builds, prerenders metadata-only crawler snapshots,
-creates a timestamped tarball backup, uploads the build to a staging directory and
-activates it with rsync. Before activation it runs
-[`scripts/check-nginx-host.sh`](scripts/check-nginx-host.sh), which aborts if the one
-shared vhost stops serving `banksia.io` or stops accepting the legacy
-`hive.ausbit.dev` name, if the docroot
-moves, if the `/about`, `/domains`, `/analytics`, `/api/domains`,
-`/api/entitlements` or `/api/analytics` locations are missing, if a second
-enabled vhost claims either host, or if a docroot directory named like a
-route (for example `join/`) would redirect `/join` to `/join/` and back. SPA
-deploys never write nginx config, so sync the vhost whenever a prerendered route
-or proxy location is added. The same script installs the vhost, the
-metadata/custom-domain `conf.d` files and every API snippet, including the
-entitlement and analytics proxies:
-
-```bash
-bash scripts/apply-nginx-vhost-remote.sh --apply
-```
-
-The post-deploy gate (`scripts/verify-deploy.mjs`) also requests every
-prerendered route and fails on a redirect loop or a 404. The deploy script
-prints the backup path and matching rollback command:
+Roll back to the printed backup with:
 
 ```bash
 ./scripts/rollback.sh ~/banksia-backups/banksia.io-<timestamp>.tar.gz
 ```
 
-Rollback first snapshots the current deployment, so a rollback is reversible.
-Override `REMOTE` and `REMOTE_DIR` for another host.
+The full operator reference — vhost layout, `.env`, metadata service,
+entitlements/analytics/custom domains, certificates, host provisioning, caching
+and real-IP logging — is in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-Activation deliberately keeps the previous builds' content-hashed `/assets/`
-files for `KEEP_DAYS` days (default 45) and prunes only older files. A tab that
-was opened before a deploy can therefore still load the lazy chunks its old
-bundle asks for. In front of that, the vhost serves HTML shells `no-cache` and
-`/assets/` as `immutable`, and `src/boot/chunkRecovery.js` turns any remaining
-chunk-load failure into one automatic reload instead of a dead navigation. If
-Cloudflare is caching HTML (a Cache Everything rule or a fixed Browser Cache
-TTL), set it back to "Respect Existing Headers": a pinned shell defeats all of
-the above.
-
-The build stamps a unique id into `sw.js` and `version.json`
-(`scripts/stamp-build.mjs`), which is what makes the existing "new version"
-notice fire for normal deploys rather than only when `sw.js` is edited. The
-notice is non-modal, appears once per waiting worker, and applies the update
-automatically when the tab is backgrounded.
-
-`scripts/changelog.mjs` writes `/changelog.json` with the newest `feat`, `fix`
-and `perf` commits (docs, tests, chores, refactors and infrastructure-only areas
-are filtered out). `/about#build` renders those entries as a condensed recent
-changelog, with links to the commit and the full GitHub history.
-
-The running commit is baked into the bundle at build time, and `/about#build`
-plus the footer build stamp compare it with `/version.json` to show whether the
-tab is current, when it loaded, and when the origin last deployed. The footer
-stamp links straight to that panel.
-
-### Host provisioning
-
-The `banksia.io` cutover is complete; the steps below are only needed when
-rebuilding a host from scratch.
-
-1. Point `banksia.io` and `www.banksia.io` at Cloudflare and add the zone.
-2. Install the vhost, enable it and disable any old symlink so only one server
-   block owns the names:
-   ```bash
-   scp deploy/nginx/banksia.io.conf "$REMOTE:/tmp/"
-   ssh "$REMOTE" 'sudo install -m 644 /tmp/banksia.io.conf /etc/nginx/sites-available/banksia.io'
-   ssh "$REMOTE" 'sudo ln -sf /etc/nginx/sites-available/banksia.io /etc/nginx/sites-enabled/banksia.io'
-   ssh "$REMOTE" 'sudo rm -f /etc/nginx/sites-enabled/hive.ausbit.dev'
-   ssh "$REMOTE" 'sudo nginx -t && sudo systemctl reload nginx'
-   ```
-3. Issue or expand the certificate so the same vhost covers all three names:
-   ```bash
-   ssh "$REMOTE" 'sudo certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev'
-   ```
-   Keep the certbot-managed `ssl_certificate` lines it writes.
-4. Deploy the SPA with `./scripts/deploy.sh`.
-5. Deploy the origin metadata service with `./scripts/deploy-metadata.sh`, install
-   the `deploy/nginx/` conf.d and snippet files, issue the `*.banksia.io`
-   wildcard certificate, and remove any legacy Worker routes. The origin vhost
-   now handles account/post metadata, blog hosts, RSS, sitemap, robots and CSP.
-6. Confirm `https://banksia.io` returns the app. `https://www.banksia.io` must
-   301 to the apex, and `https://hive.ausbit.dev/` must either 301 or keep its
-   existing edge challenge; it is never advertised or canonical. Canonical,
-   Open Graph and JSON-LD URLs must always be `banksia.io`.
-
-The origin also trusts Cloudflare's `CF-Connecting-IP` header so access logs
-record real visitor IPs instead of edge IPs. The trusted ranges live in
-`deploy/nginx/cloudflare-realip.conf` and are refreshed from Cloudflare with
-`bun run nginx:ips`; the real-IP include and JSON access log ship in
-`banksia.io.conf`. See
-[`docs/analytics-review.md`](docs/analytics-review.md) for the traffic analysis
-that prompted it.
+| Service | Path |
+| --- | --- |
+| SPA + nginx vhost | [`deploy/nginx/banksia.io.conf`](deploy/nginx/banksia.io.conf) |
+| Metadata + CSP | [`deploy/origin/README.md`](deploy/origin/README.md) |
+| Entitlements | [`deploy/entitlements/README.md`](deploy/entitlements/README.md) |
+| Analytics | [`deploy/analytics/README.md`](deploy/analytics/README.md) |
+| Custom domains | [`deploy/custom-domains/README.md`](deploy/custom-domains/README.md) |
+| Optional Vault relay | [`deploy/relay-portal/README.md`](deploy/relay-portal/README.md) |
 
 ## Data sources
 
@@ -682,7 +513,9 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 **Start here**
 
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — current state, open work and next priorities
+- [`docs/ROUTES.md`](docs/ROUTES.md) — complete route atlas, status markers and keyboard map
 - [`docs/workstreams/README.md`](docs/workstreams/README.md) — how workstream records work and the index of every implementation
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — origin, services, certificates and host provisioning
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, checks and review expectations
 - [`docs/SECURITY.md`](docs/SECURITY.md) — response headers and the client-side key model
 - [`SECURITY.md`](SECURITY.md) — private vulnerability reporting
@@ -742,9 +575,10 @@ host that serves the same build.
 
 ## Contributing
 
-Pull requests, feedback and issues are welcome. Please run `bun run lint`,
+Pull requests, feedback and issues are welcome. Run `bun run lint`,
 `bun run test` and `bun run build` before opening a PR, and read
-[`CONTRIBUTING.md`](CONTRIBUTING.md) for the full checklist and commit style.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for the full checklist, test rules and
+commit style.
 
 Security issues should go through the private process in [`SECURITY.md`](SECURITY.md),
 not a public issue.
