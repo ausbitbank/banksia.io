@@ -2157,7 +2157,7 @@ import {
 } from 'src/services/vaultBulletin'
 import { buildBulletinSigningPayload, bulletinPermlink, parseBulletin } from 'src/services/vaultGrant'
 import { readerKeyThumbprint, sha256Hex } from 'src/services/vaultCrypto'
-import { readReaderDevices } from 'src/services/vaultDevices'
+import { readReaderDevices, readRevokedReaderDevices } from 'src/services/vaultDevices'
 import { loadBulletinEntries, verifyBulletin } from 'src/services/vaultUnlock'
 import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vaultSigning'
 import { getCreatorVault, lockCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vaultSession'
@@ -3151,11 +3151,16 @@ export default {
       const previous = new Map()
       for (const row of Array.isArray(this.rows) ? this.rows : []) {
         const key = row.readerKey + ':' + normalizeAccount(row.account)
-        if (Array.isArray(row.devices) && row.devices.length) previous.set(key, row.devices)
+        if (Array.isArray(row.devices)) {
+          previous.set(key, {
+            devices: row.devices,
+            revoked: Array.isArray(row.revoked) ? row.revoked : []
+          })
+        }
       }
       return (Array.isArray(rows) ? rows : []).map(row => {
-        const devices = previous.get(row.readerKey + ':' + normalizeAccount(row.account))
-        return devices ? { ...row, devices } : row
+        const saved = previous.get(row.readerKey + ':' + normalizeAccount(row.account))
+        return saved ? { ...row, devices: saved.devices, revoked: saved.revoked } : row
       })
     },
     /**
@@ -3245,15 +3250,19 @@ export default {
       }
       return list.map(row => {
         const account = accounts.get(normalizeAccount(row.account))
-        const registered = readReaderDevices(account && account.posting_json_metadata, this.accountName)
+        const metadata = account && account.posting_json_metadata
+        const registered = readReaderDevices(metadata, this.accountName)
+        const revoked = readRevokedReaderDevices(metadata, this.accountName)
+        const revokedSet = new Set(revoked)
         const keys = []
         const seen = new Set()
         for (const key of [row.readerKey, ...registered]) {
-          if (typeof key !== 'string' || !key || seen.has(key)) continue
+          if (typeof key !== 'string' || !key || seen.has(key) || revokedSet.has(key)) continue
           seen.add(key)
           keys.push(key)
         }
-        return { ...row, devices: keys.length ? keys : [row.readerKey].filter(Boolean) }
+        const fallback = revokedSet.has(row.readerKey) ? [] : [row.readerKey].filter(Boolean)
+        return { ...row, devices: keys.length ? keys : fallback, revoked }
       })
     },
     async refreshDeviceKeys () {
@@ -3280,7 +3289,7 @@ export default {
           String((plan && (plan.tier || plan.plan)) || 'member').trim() || 'member',
           ...((plan && Array.isArray(plan.inherits)) ? plan.inherits : [])
         ])
-        const keys = Array.isArray(row.devices) && row.devices.length
+        const keys = Array.isArray(row.devices)
           ? row.devices
           : [row.readerKey].filter(Boolean)
         const devices = []
@@ -3843,7 +3852,7 @@ export default {
         const plan = plansById.get(String(row.planId || defaultPlan && (defaultPlan.id || defaultPlan.plan) || 'member')) || defaultPlan
         const tier = plan ? (plan.tier || plan.plan || 'member') : 'member'
         const tiers = [tier, ...((plan && Array.isArray(plan.inherits)) ? plan.inherits : [])]
-        const devices = Array.isArray(row.devices) && row.devices.length
+        const devices = Array.isArray(row.devices)
           ? row.devices
           : [{ readerKey: row.readerKey }]
         for (const device of devices) {
@@ -3901,19 +3910,25 @@ export default {
         // silently locking those members out. Revoked members are explicitly
         // excluded so carry-forward cannot restore their key.
         const blockedRkts = new Set()
-        for (const row of this.rows.filter(item => excluded.has(normalizeAccount(item.account)))) {
-          const devices = Array.isArray(row.devices) && row.devices.length
-            ? row.devices
-            : [{ readerKey: row.readerKey }]
-          for (const device of devices) {
-            const readerKey = typeof device === 'string' ? device : device.readerKey
-            if (!readerKey) continue
-            try {
-              blockedRkts.add(await readerKeyThumbprint(readerKey))
-            } catch {
-              // A malformed key cannot be matched; it also cannot be reused.
+        const blockReaderKey = async readerKey => {
+          if (!readerKey) return
+          try {
+            blockedRkts.add(await readerKeyThumbprint(readerKey))
+          } catch {
+            // A malformed key cannot be matched; it also cannot be reused.
+          }
+        }
+        for (const row of this.rows) {
+          const blocked = new Set()
+          if (excluded.has(normalizeAccount(row.account))) {
+            if (row.readerKey) blocked.add(row.readerKey)
+            for (const device of Array.isArray(row.devices) ? row.devices : []) {
+              const readerKey = typeof device === 'string' ? device : device.readerKey
+              if (readerKey) blocked.add(readerKey)
             }
           }
+          for (const readerKey of Array.isArray(row.revoked) ? row.revoked : []) blocked.add(readerKey)
+          for (const readerKey of blocked) await blockReaderKey(readerKey)
         }
         const nowMs = Date.now()
         const carried = canReuseEntries

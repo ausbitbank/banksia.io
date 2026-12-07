@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   VAULT_DEVICE_MAX_KEYS,
+  VAULT_REVOKED_MAX_KEYS,
   buildReaderDeviceOperation,
   hasReaderDevice,
   mergeReaderDevice,
   readReaderDevices,
+  readRevokedReaderDevices,
   removeReaderDevice,
   requestReaderDevice,
   requestReaderDeviceRemoval
@@ -67,7 +69,7 @@ describe('vault reader device registry', () => {
     expect(tooMany.error).toMatch(/maximum/i)
   })
 
-  it('removes one device and cleans up empty namespaces', () => {
+  it('removes a device, records the revocation and cleans up empty devices', () => {
     const first = mergeReaderDevice({ account: ACCOUNT, metadata: metadata(), blog: BLOG, readerKey: KEY_A })
     const second = mergeReaderDevice({ account: ACCOUNT, metadata: first.metadata, blog: BLOG, readerKey: KEY_B })
     expect(readReaderDevices(second.metadata, BLOG)).toEqual([KEY_A, KEY_B])
@@ -76,12 +78,50 @@ describe('vault reader device registry', () => {
     expect(removed.ok).toBe(true)
     expect(removed.changed).toBe(true)
     expect(readReaderDevices(removed.metadata, BLOG)).toEqual([KEY_B])
+    expect(readRevokedReaderDevices(removed.metadata, BLOG)).toEqual([KEY_A])
 
     const last = removeReaderDevice({ account: ACCOUNT, metadata: removed.metadata, blog: BLOG, readerKey: KEY_B })
     expect(last.ok).toBe(true)
     expect(readReaderDevices(last.metadata, BLOG)).toEqual([])
+    expect(readRevokedReaderDevices(last.metadata, BLOG)).toEqual([KEY_A, KEY_B])
     expect(last.metadata['banksia.io'].blog.title).toBe('Existing blog')
-    expect(last.metadata['banksia.io'].reader).toBeUndefined()
+  })
+
+  it('un-revokes a key when it is added back', () => {
+    const first = mergeReaderDevice({ account: ACCOUNT, metadata: metadata(), blog: BLOG, readerKey: KEY_A })
+    const removed = removeReaderDevice({ account: ACCOUNT, metadata: first.metadata, blog: BLOG, readerKey: KEY_A })
+    expect(readRevokedReaderDevices(removed.metadata, BLOG)).toEqual([KEY_A])
+
+    const added = mergeReaderDevice({ account: ACCOUNT, metadata: removed.metadata, blog: BLOG, readerKey: KEY_A })
+    expect(added.changed).toBe(true)
+    expect(readReaderDevices(added.metadata, BLOG)).toEqual([KEY_A])
+    expect(readRevokedReaderDevices(added.metadata, BLOG)).toEqual([])
+  })
+
+  it('revokes a payment memo key that was never registered as a device', () => {
+    const removed = removeReaderDevice({ account: ACCOUNT, metadata: metadata(), blog: BLOG, readerKey: KEY_A })
+    expect(removed.ok).toBe(true)
+    expect(removed.changed).toBe(true)
+    expect(readReaderDevices(removed.metadata, BLOG)).toEqual([])
+    expect(readRevokedReaderDevices(removed.metadata, BLOG)).toEqual([KEY_A])
+    expect(removed.metadata['banksia.io'].blog.title).toBe('Existing blog')
+  })
+
+  it('caps the revoked list at the newest keys', () => {
+    let current = metadata()
+    let firstKey = ''
+    let lastKey = ''
+    for (let index = 0; index < VAULT_REVOKED_MAX_KEYS + 2; index++) {
+      const key = 'p256:' + ('k' + index).padEnd(86, 'A')
+      if (!firstKey) firstKey = key
+      lastKey = key
+      const result = removeReaderDevice({ account: ACCOUNT, metadata: current, blog: BLOG, readerKey: key })
+      current = result.metadata
+    }
+    const revoked = readRevokedReaderDevices(current, BLOG)
+    expect(revoked).toHaveLength(VAULT_REVOKED_MAX_KEYS)
+    expect(revoked).toContain(lastKey)
+    expect(revoked).not.toContain(firstKey)
   })
 
   it('accepts the object form and ignores malformed keys', () => {
@@ -147,6 +187,7 @@ describe('vault reader device registry', () => {
     expect(result.changed).toBe(true)
     expect(result.account).toBe(account)
     expect(readReaderDevices(result.metadata, BLOG)).toEqual([KEY_B])
+    expect(readRevokedReaderDevices(result.metadata, BLOG)).toEqual([KEY_A])
     expect(result.operation[0]).toBe('account_update2')
   })
 

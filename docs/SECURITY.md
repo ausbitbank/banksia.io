@@ -225,6 +225,10 @@ Rules:
   public key in `posting_json_metadata["banksia.io"].reader.devices`; the
   creator or relay then wraps the current ring key to it on the next bulletin.
   The cumulative keyring restores the archive after one new wrap.
+- Removing a device also writes its public key to
+  `posting_json_metadata["banksia.io"].reader.revoked`. Issuers must exclude a
+  revoked key even when it is the payment memo key; otherwise the old key keeps
+  receiving future bulletins. Re-adding a key clears its revocation.
 - The limits are real: the creator must be online or a relay must be running,
   the plan must be active, and at least one copy of the old private key (or its
   recovery file) must exist. Otherwise the content is unrecoverable. This is the

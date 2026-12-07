@@ -41,6 +41,9 @@ device has no reader key for that creator.
       "v": 1,
       "devices": {
         "ausbit.vsc": ["p256:base64url-uncompressed-point"]
+      },
+      "revoked": {
+        "ausbit.vsc": ["p256:base64url-uncompressed-old-point"]
       }
     }
   }
@@ -51,15 +54,21 @@ device has no reader key for that creator.
   metadata.
 - The creator is identified by the map key. A reader can authorize devices for
   several creators independently.
-- Keys are deduplicated and capped at `VAULT_DEVICE_MAX_KEYS` (8) per creator.
+- Keys are deduplicated and capped at `VAULT_DEVICE_MAX_KEYS` (8) per creator;
+  the revoked list is capped at `VAULT_REVOKED_MAX_KEYS` (32), newest first.
 - The writer merges into the latest account metadata, preserving `profile`,
   `banksia.io.blog` and every unknown field.
-- A missing key is a revoke request: the creator stops wrapping it on the next
-  bulletin. Existing grants remain valid until their signed expiry, matching the
-  protocol's normal revocation model. `/subscriptions` offers **Remove account
-  key** for a key held on the current device (and **Forget this device key** to
-  delete the local copy). A key on a lost device has to be removed by updating
-  the account metadata from another signed-in device.
+- Removing a key writes it to `revoked` as well as removing it from `devices`.
+  Issuers must exclude a revoked key even when it is the payment memo key, so the
+  old device stops receiving new grants. Re-adding a key clears its revocation.
+  Existing grants remain valid until their signed expiry, matching the protocol's
+  normal revocation model. `/subscriptions` offers **Remove account key** for a
+  key held on the current device (and **Forget this device key** to delete the
+  local copy). A key on a lost device has to be removed by updating the account
+  metadata from another signed-in device.
+- The relay caches the device registry for five minutes, so a rotation can take
+  one cache window to reach the next relay bulletin. A device-list change forces
+  one bulletin even when no new payment is pending.
 
 ## Why account metadata instead of `custom_json`
 
@@ -114,10 +123,11 @@ Adding a device and replacing a device key are different operations:
 
 - **Add:** generate a key on the new device, register its public key, keep the
   old device registered. Both keys receive a wrap.
-- **Replace/rotate:** generate a new key, register it, and remove the old public
-  key in the same metadata update (or accept that it counts toward the
-  eight-key cap). The old key stops receiving new wraps; existing grants remain
-  valid until their signed expiry.
+- **Replace/rotate:** generate a new key, register it, then remove the old
+  public key and add it to `revoked` (or accept that it counts toward the
+  eight-key cap). Issuers exclude the revoked key even if it is the payment memo
+  key, so it stops receiving new wraps; existing grants remain valid until their
+  signed expiry.
 
 Rotation is a two-step client flow in `src/services/vaultReaderKey.js`:
 
@@ -130,8 +140,10 @@ Rotation is a two-step client flow in `src/services/vaultReaderKey.js`:
    is present does `promotePendingReaderKey` make the new key active. The old
    key's public half is kept as `previous` cleanup metadata (no private half).
 4. The UI queues removal of the old public key with
-   `requestReaderDeviceRemoval`, then `clearPreviousReaderKey` clears the local
-   cleanup record once the account confirms it is gone.
+   `requestReaderDeviceRemoval`, which also writes it to the account's `revoked`
+   list. The issuer then stops wrapping it even if it is the payment memo key.
+   `clearPreviousReaderKey` clears the local cleanup record once the account
+   confirms it is gone.
 
 The old key remains active on the device throughout the pending phase, so a
 rejected queue item, an offline creator or a missing grant cannot lock the

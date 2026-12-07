@@ -830,6 +830,9 @@ in bulk with `get_accounts` instead of scanning every reader's history:
       "v": 1,
       "devices": {
         "alice": ["p256:base64url-uncompressed-point"]
+      },
+      "revoked": {
+        "alice": ["p256:base64url-uncompressed-old-point"]
       }
     }
   }
@@ -840,11 +843,15 @@ in bulk with `get_accounts` instead of scanning every reader's history:
 - The writer merges into the latest `posting_json_metadata`, preserving
   `profile`, `banksia.io.blog` and unknown fields. The write is one
   `account_update2` with posting authority and no payment.
-- Keys are deduplicated and capped at eight per creator. Removing a key is a
-  revoke request: the creator stops wrapping it on the next bulletin, while an
-  already-issued grant remains valid until its signed expiry.
+- Keys are deduplicated and capped at eight per creator; the revoked list is
+  capped at 32, newest first.
+- Removing a key writes it to `revoked` as well as removing it from `devices`.
+  Issuers MUST exclude a revoked key even when it is the payment memo key; a
+  removal that only deletes the registry entry would leave the payment key
+  active. Re-adding a key clears its revocation. An already-issued grant remains
+  valid until its signed expiry.
 - The creator dashboard reads all active subscriber accounts with batched
-  `get_accounts` calls and wraps every registered key for the current
+  `get_accounts` calls and wraps every active registered key for the current
   subscription period.
 - Discovery is O(subscribers / 1,000) RPCs. There is deliberately no per-reader
   history scan.
@@ -1285,8 +1292,9 @@ reader explicitly asks for a new device key. It is a two-sided operation:
    key never leaves the device.
 2. **Register.** With the reader's **posting** authority, write only the public
    key into `posting_json_metadata["banksia.io"].reader.devices[<creator>]`.
-   When replacing rather than adding, remove the old public key in the same
-   update (or accept that it counts toward `VAULT_DEVICE_MAX_KEYS`).
+   When replacing rather than adding, move the old public key from `devices` to
+   `revoked` in the same update (or accept that it counts toward
+   `VAULT_DEVICE_MAX_KEYS`).
 3. **Reissue.** The creator or relay discovers the registered key, wraps the
    current `K_ring` to it, and publishes the next bulletin. The bulletin is
    cumulative; one new wrap restores the archive because the sealed keyring
@@ -1313,8 +1321,10 @@ Implementation rules:
   bulletin with `hasGrantForReaderKey`; only then does
   `promotePendingReaderKey` make the new key active. A helper that forgets the
   old key before the new grant exists is unsafe and must not be exposed.
-- **Revocation is a metadata edit.** Removing a key from the device directory
-  is a request to stop wrapping it on the next bulletin; existing grants remain
+- **Revocation is a metadata edit.** Removing a key MUST add it to
+  `reader.revoked[<creator>]` as well as deleting it from `devices`. Issuers MUST
+  exclude revoked keys even when they are the payment memo key; deleting the
+  registry entry alone leaves the payment key wrapped. Existing grants remain
   valid until their signed expiry, matching §14.
 - **Posting-key compromise is future-content access.** The device registry is
   writable with the reader's posting key. Anyone who controls that key can
@@ -2333,6 +2343,9 @@ document and the on-chain objects.
 - [ ] Grant issuance rejects a reader key that is not a valid P-256 point and
       omits revoked readers (`blog.vault.revoked` and any local block list) from
       the next bulletin.
+- [ ] Grant issuance omits reader keys in `banksia.io.reader.revoked[<blog>]`,
+      including the payment memo key. Removing a device writes the key to
+      `revoked`; re-adding it clears the revocation.
 
 ### 17.3 Payments and replay
 
