@@ -994,6 +994,7 @@ test.describe('action flows', () => {
     await waitForApp(page)
     await expect(page.locator('#lcp-shell')).toHaveCount(0)
     await expect(page.locator('#lcp-copy')).toHaveCount(0)
+    await expect(page.locator('link[data-banksia-css]')).toHaveCount(0)
   })
 
   test('compose writes media, AI, countdown and declined-reward metadata', async ({ page }) => {
