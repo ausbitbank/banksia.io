@@ -80,10 +80,10 @@
         </span>
         <span v-if="isComment" class="post-card__badge post-card__badge--comment">Comment</span>
         <span v-if="hasAiDisclosure" class="post-card__badge post-card__badge--ai" :title="aiToolLabels.join(' · ')">
-          <q-icon name="smart_toy" size="12px" aria-hidden="true" />AI
+          <q-icon name="smart_toy" size="12px" aria-hidden="true" />AI-assisted
         </span>
         <span v-if="hasHumanDisclosure" class="post-card__badge post-card__badge--human" title="Author declares no AI was used">
-          <q-icon name="eco" size="12px" aria-hidden="true" />Human
+          <q-icon name="eco" size="12px" aria-hidden="true" />100% human
         </span>
         <span v-if="isPortfolio" class="post-card__badge" title="Shown in the author's portfolio">Portfolio</span>
         <span v-if="isCollection" class="post-card__badge" title="Collection of posts">Collection</span>
@@ -387,6 +387,7 @@
 .post-card__badge--human {
   background: color-mix(in srgb, var(--c-positive) 14%, transparent);
   color: var(--c-positive);
+  font-weight: 700;
 }
 
 .post-card__badge--members {
@@ -676,6 +677,7 @@ import {
   postVotes
 } from 'src/services/posts'
 import { defineAsyncComponent } from 'vue'
+import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import moderation from 'src/mixins/moderation'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { localVoteFor, openPostPeek } from 'src/services/postPeek'
@@ -734,23 +736,13 @@ export default {
       return postIsThreeSpeakVideo(this.post)
     },
     aiToolLabels () {
-      const labels = {
-        media_generation: 'AI-generated media',
-        translation: 'AI-assisted translation',
-        post_draft: 'AI-written draft',
-        writing_edit: 'AI grammar or editing',
-        research: 'AI-assisted research',
-        other: 'Other AI assistance'
-      }
-      const tools = this.postMeta && this.postMeta.ai_tools
-      if (!tools || typeof tools !== 'object') return []
-      return Object.keys(tools).filter(key => tools[key]).map(key => labels[key] || key.replace(/_/g, ' '))
+      return postAiToolLabels(this.post)
     },
     hasAiDisclosure () {
-      return this.aiToolLabels.length > 0
+      return aiDisclosureKind(this.post) === 'ai'
     },
     hasHumanDisclosure () {
-      return !this.hasAiDisclosure && Boolean(this.postMeta && this.postMeta.ai_authorship === 'human')
+      return aiDisclosureKind(this.post) === 'human'
     },
     isPortfolio () {
       return Boolean(this.postMeta && this.postMeta.portfolio === true)

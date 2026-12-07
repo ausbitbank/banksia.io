@@ -100,7 +100,7 @@
                   </span>
                   <span v-if="hasHumanDisclosure" class="post-badge post-badge--human" tabindex="0">
                     <q-icon name="eco" size="14px" aria-hidden="true" />
-                    Human-made
+                    100% human
                     <q-tooltip>Author declares no AI tools were used.</q-tooltip>
                   </span>
                   <span v-if="isPortfolio" class="post-badge">
@@ -994,6 +994,7 @@
   border-color: color-mix(in srgb, var(--c-positive) 35%, transparent);
   background: color-mix(in srgb, var(--c-positive) 8%, transparent);
   color: var(--c-positive);
+  font-weight: 700;
   cursor: help;
 }
 
@@ -1617,7 +1618,8 @@ import {
 } from 'src/services/highlights'
 import reblog from 'components/reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
-import { AI_TOOL_LABELS, readCrossPostMetadata } from 'src/services/publish'
+import { readCrossPostMetadata } from 'src/services/publish'
+import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import { fetchAccount, fetchAccountPosts, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
 import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { scrollToElement } from 'src/utils/scroll'
@@ -1773,20 +1775,14 @@ export default {
     postMeta () {
       return this.getPostMeta(this.post)
     },
-    aiTools () {
-      const tools = this.postMeta && this.postMeta.ai_tools
-      return tools && typeof tools === 'object' ? tools : {}
-    },
     aiToolLabels () {
-      return Object.keys(this.aiTools)
-        .filter(key => this.aiTools[key])
-        .map(key => AI_TOOL_LABELS[key] || key.replace(/_/g, ' '))
+      return postAiToolLabels(this.post)
     },
     hasAiDisclosure () {
-      return this.aiToolLabels.length > 0
+      return aiDisclosureKind(this.post) === 'ai'
     },
     hasHumanDisclosure () {
-      return !this.hasAiDisclosure && Boolean(this.postMeta && this.postMeta.ai_authorship === 'human')
+      return aiDisclosureKind(this.post) === 'human'
     },
     countdownAt () {
       const time = Date.parse(this.postMeta && this.postMeta.countdown)
