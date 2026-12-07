@@ -12,9 +12,19 @@ import { isValidHiveAccountName } from './blogHost'
 
 export const SAFETY_SOURCES = [
   {
+    id: 'hiveio-blacklist',
+    owner: 'hiveio',
+    type: 'blacklist',
+    followType: 'blacklisted',
+    title: 'Hive.io account blacklist',
+    asOf: '2026-12-07',
+    caution: 'Small official warning list for impersonation and airdrop-scam accounts.'
+  },
+  {
     id: 'hive-blog-phishing',
     owner: 'hive.blog',
     type: 'mute',
+    followType: 'muted',
     title: 'hive.blog phishing and hacked-account list',
     asOf: '2026-11-24',
     caution: 'Narrow phishing and compromised-account list.'
@@ -23,6 +33,7 @@ export const SAFETY_SOURCES = [
     id: 'plentyofphish',
     owner: 'plentyofphish',
     type: 'mute',
+    followType: 'muted',
     title: 'Plenty of Phish source list',
     asOf: '2021-02-26',
     caution: 'Static since 2021; useful as a legacy phishing reference.'
@@ -31,6 +42,7 @@ export const SAFETY_SOURCES = [
     id: 'spaminator-blacklist',
     owner: 'spaminator',
     type: 'blacklist',
+    followType: 'blacklisted',
     title: 'Spaminator / Hivewatchers blacklist',
     asOf: '2023-03-05',
     caution: 'Legacy warning list with a documented appeal path.'
@@ -42,6 +54,12 @@ export const MAX_SAFETY_SOURCES = 4
 
 export function safetySourceById (id) {
   return SAFETY_SOURCES.find(source => source.id === id) || null
+}
+
+/** The `bridge.get_follow_list` type for a catalogue source. */
+export function safetySourceFollowType (source) {
+  if (!source) return 'muted'
+  return source.followType || (source.type === 'blacklist' ? 'blacklisted' : 'muted')
 }
 
 /** Keep only known source ids, in the catalogue's order. */

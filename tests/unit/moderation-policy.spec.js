@@ -551,6 +551,38 @@ describe('decideContent', () => {
     expect(decision.primary.layer).toBe(CONTENT_LAYER.PERSONAL_BLACKLIST)
   })
 
+  it('labels an author on the default @hiveio blacklist without muting', () => {
+    const decision = decide({
+      viewer: contentViewer({
+        defaultBlacklist: {
+          enabled: true,
+          names: ['alice'],
+          total: 1,
+          source: {
+            id: 'hiveio-blacklist',
+            owner: 'hiveio',
+            title: 'Hive.io account blacklist',
+            asOf: '2026-12-07'
+          }
+        }
+      })
+    })
+    expect(decision.display).toBe('label')
+    expect(decision.primary.layer).toBe(CONTENT_LAYER.DEFAULT_BLACKLIST)
+    expect(decision.primary.label).toBe('On the default @hiveio warning list')
+    expect(decision.primary.evidence.sourceOwner).toBe('hiveio')
+  })
+
+  it('honours the default-blacklist opt-out', () => {
+    const decision = decide({
+      viewer: contentViewer({
+        defaultBlacklist: { enabled: false, names: ['alice'] }
+      })
+    })
+    expect(decision.display).toBe('show')
+    expect(decision.reasons.some(reason => reason.layer === CONTENT_LAYER.DEFAULT_BLACKLIST)).toBe(false)
+  })
+
   it('shows a followed author on a subscribed mute list with a conflict', () => {
     const decision = decide({
       viewer: contentViewer({
