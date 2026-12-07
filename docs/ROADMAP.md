@@ -38,11 +38,11 @@ The deployed build is at W209. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W211** (W210 is the
-deployment-status and CI hygiene pass). **W90** remains the separate self-hosted
-relay implementation; its client-side companion is documented in
-[`docs/integrations/vault-relay.md`](integrations/vault-relay.md) and ships under
-W89.
+The next free implementation workstream number is **W212** (W210 and W211 are
+the deployment-status and documentation-guard passes). **W90** remains the
+separate self-hosted relay implementation; its client-side companion is
+documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
+and ships under W89.
 
 ### Capability map
 
@@ -78,7 +78,7 @@ On 2026-12-07 the suite contained:
 
 | Lane | Size |
 | --- | --- |
-| Unit (`bun run test`) | 3,962 tests in 422 files, all passing |
+| Unit (`bun run test`) | 3,965 tests in 423 files, all passing |
 | Fast functional Chromium (`bun run test:e2e`) | 288 tests in 36 files |
 | Full Chromium release gate (`bun run test:e2e:full`) | 389 tests in 45 files |
 
@@ -291,8 +291,7 @@ Record: [`W85`](workstreams/W85-blog-customisation.md).
 W86 shipped page sections, custom CSS and branding. Explicitly deferred:
 
 - Side navigation and a per-post layout override.
-- Custom domains are delivered in [`W137`](workstreams/W137-custom-domains.md);
-  premium reads continue to deep-link to the apex.
+- Premium reads continue to deep-link to the apex; blog hosts stay read-only.
 - A full axe matrix for every theme and both variants.
 - Custom JavaScript is a non-goal: the blog stays read-only and signing stays on
   `banksia.io`.
@@ -327,10 +326,8 @@ section and whole post, HOM product plus hidden container,
 AES-256-GCM/P-256/HKDF and a 0% fee. W206 added up to three support levels and a
 reader-facing chooser; W207 added per-tier encrypted sections. Remaining work:
 
-- The earlier `compose.vue` import blocker (`hasVaultMarker` /
-  `vaultMarkerIndex` from `vaultPayload.js`) is fixed: the page imports them
-  from `vaultCompose.js` and `bun run build` succeeds. Keep the deployed smoke
-  checklist current when Vault code changes.
+- Keep the deployed Vault smoke checklist current when Vault code changes. (The
+  old `compose.vue` import blocker is fixed.)
 - Bulletin signing is bound to the blog account; delegated bulletins require a
   valid relay certificate (see `docs/integrations/vault-relay.md`).
 - The self-hosted relay is at <https://github.com/ausbitbank/banksia-vault-relay>.
@@ -345,15 +342,9 @@ reader-facing chooser; W207 added per-tier encrypted sections. Remaining work:
   three membership levels with a reader-facing chooser; W197/W198 delivered the
   per-tier key isolation and relay `tierKeys`. A relay that packages every named
   tier as a separate product remains a follow-up.
-- Bulletin splitting for large subscriber lists is implemented and verified by
-  tests and the dashboard shard preview.
-- Multi-device access is implemented through account metadata device
-  authorization; the `banksia.vault.reader_key` registry remains reserved for
-  indexers.
 - HF28 zero-amount cancel matching was verified live; multi-pair cancellation
   still needs a testnet confirmation before promising every wallet/browser path.
-- W126 completed the reader/creator public-UX pass and axe checks for the main
-  Vault surfaces. Full axe coverage for every theme/variant remains deferred.
+- Full axe coverage for every theme and variant remains deferred.
 
 Record: [`W89`](workstreams/W89-premium-memberships.md). Protocol:
 [`docs/integrations/vault-protocol.md`](integrations/vault-protocol.md).

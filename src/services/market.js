@@ -1324,7 +1324,7 @@ export function paperGridStart ({ plan, hbd = 1000, hive = 1000, mid = null, now
 }
 
 /** Fill paper rungs once each as new trades print. It never shorts. */
-export function paperGridStep (state, trades = [], mid = null) {
+export function paperGridStep (state, trades = []) {
   if (!state?.orders?.length) return state
   const rows = (Array.isArray(trades) ? trades : [])
     .map(trade => ({ ...trade, ts: tradeTime(trade) }))

@@ -133,7 +133,7 @@ live, what is still open and what is deliberately deferred.
 | **Create and publish**<br>A local-first markdown composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
 | **Trade and earn**<br>The internal Hive market, external charts, HBD peg tools, witness and proposal governance, and sats quotes. | **Sign your way**<br>Keychain, HiveAuth or SmartLock. Posting and active actions stay separated, reviewed and queued. |
 | **Make it yours**<br>Ten built-in themes, draggable dashboard layouts, profile skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
-| **Publish your own site**<br>Free account blogs, paid custom domains, creator analytics and member-only posts, with a creator claim/showcase/import path in `master`. | **Use it your way**<br>Sixteen interface locales, plus optional on-device dictation, Harper grammar and Pocket text-to-speech that download only when you ask. |
+| **Publish your own site**<br>Free account blogs, paid custom domains, creator analytics and member-only posts, with a creator claim/showcase/import path. | **Use it your way**<br>Sixteen interface locales, plus optional on-device dictation, Harper grammar and Pocket text-to-speech that download only when you ask. |
 
 ## Screenshots
 
@@ -398,7 +398,7 @@ Operations:
 
 Unit tests live in `tests/unit/`; the Playwright suite lives in `e2e/` and runs
 against a built production bundle served by `scripts/serve-dist.mjs`. As of
-2026-12-07 the suite contains **3,948 unit tests across 421 files** (all passing
+2026-12-08 the suite contains **3,965 unit tests across 423 files** (all passing
 in the current worktree), **288 fast functional Chromium tests in 36 files** and
 **389 checks in the full Chromium release gate across 45 files**. Counts move
 with each workstream; rerun the suite rather than trusting a stale number.
