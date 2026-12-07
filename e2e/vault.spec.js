@@ -1467,12 +1467,13 @@ test('composer exposes the membership marker, lock controls and size meter', asy
   await waitForApp(page)
 
   await expect(page.getByLabel('Post title')).toHaveValue('Members draft')
-  await expect(page.getByRole('heading', { name: 'Members only' })).toBeVisible()
-  await expect(page.getByText('Membership', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Members-only content' })).toBeVisible()
+  await expect(page.getByText('Paid posts', { exact: true }).first()).toBeVisible()
   await expect(page.getByLabel('Disable members-only content')).toBeChecked()
-  await expect(page.getByRole('button', { name: 'Lock from here' })).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Preview as reader' })).toBeEnabled()
-  await expect(page.locator('.compose-vault__size')).toContainText('bytes of members-only text')
+  await expect(page.getByRole('button', { name: 'Start paid part here' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Preview what members see' })).toBeEnabled()
+  await expect(page.locator('.compose-vault__size')).toContainText('Ready to encrypt this paid part')
+  await expect(page.locator('.compose-vault__advanced')).toContainText('bytes of members-only text')
 
   const body = await page.getByLabel('Post body in Markdown').inputValue()
   expect(body).toContain('<!--banksia:vault-->')
@@ -1500,9 +1501,10 @@ test('editing a premium post loads the decrypted members-only text after unlock'
   expect(lockedBody).toContain('<!--banksia:vault-->')
   expect(lockedBody).not.toContain(PREMIUM_TEXT)
 
-  await page.getByLabel('Vault passphrase').fill(CREATOR_PASSPHRASE)
-  await page.getByRole('button', { name: 'Unlock vault' }).click()
-  await expect(page.locator('.compose-vault__status')).toContainText('Vault unlocked')
+  const unlock = page.locator('.compose-vault__unlock')
+  await unlock.getByLabel('Content passphrase').fill(CREATOR_PASSPHRASE)
+  await unlock.getByRole('button', { name: 'Unlock', exact: true }).click()
+  await expect(page.locator('.compose-vault__status')).toContainText('Ready to encrypt paid content')
 
   await expect.poll(async () => page.getByLabel('Post body in Markdown').inputValue())
     .toContain(PREMIUM_TEXT)

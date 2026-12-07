@@ -58,6 +58,7 @@ describe('template model', () => {
     expect(template.draft.title).toBe('A post')
     expect(template.draft.community).toBe('hive-174578')
     expect(template.draft.aiTools.research).toBe(true)
+    expect(template.draft.aiDisclosure).toBe('ai')
     expect(template.draft.portfolio).toBe(true)
     expect(template.draft.collection).toBe(true)
     expect(template.draft.authorDisplay).toBe('Jane')

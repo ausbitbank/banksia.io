@@ -49,7 +49,13 @@ async function addWidget (page, label) {
 test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }) => {
     await page.goto('/')
     await waitForApp(page)
-    await page.evaluate(() => localStorage.clear())
+    await page.evaluate(() => {
+      localStorage.clear()
+      // Clearing storage drops the analytics decision. Without it the consent
+      // banner reveals itself on the first real pointerdown and can cover a
+      // card footer, swallowing the very click the test is making.
+      localStorage.setItem('banksia.analyticsConsent.v1', 'denied')
+    })
     await page.reload()
     await waitForApp(page)
   })

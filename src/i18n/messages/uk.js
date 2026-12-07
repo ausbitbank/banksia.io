@@ -102,6 +102,12 @@ export default {
   'nav.footer.source': 'Код на GitHub',
   'nav.footer.privacy': 'Конфіденційність',
   'nav.footer.terms': 'Умови',
+  'governance.voteReminder.expiredTitle': 'Ваші голоси за вітнесів минули',
+  'governance.voteReminder.expiredBody': 'Ваші голоси в управлінні минули {date}. Проголосуйте за вітнесів знову, щоб оновити їх; голоси за пропозиціями DHF оновлюються за тим самим графіком.',
+  'governance.voteReminder.expiringTitle': 'Оновіть голоси за вітнесів',
+  'governance.voteReminder.expiringBody': { one: 'Ваші голоси за вітнесів спливають через {count} день. Проголосуйте знову, щоб вони залишалися активними.', few: 'Ваші голоси за вітнесів спливають через {count} дні. Проголосуйте знову, щоб вони залишалися активними.', many: 'Ваші голоси за вітнесів спливають через {count} днів. Проголосуйте знову, щоб вони залишалися активними.', other: 'Ваші голоси за вітнесів спливають через {count} дня. Проголосуйте знову, щоб вони залишалися активними.' },
+  'governance.voteReminder.action': 'Переглянути вітнесів',
+  'governance.voteReminder.dismiss': 'Закрити нагадування про голоси за вітнесів',
   'nav.footer.tagline': 'banksia.io · відкритий оглядач Hive',
   'nav.footer.withLove': 'з любов’ю від',
 

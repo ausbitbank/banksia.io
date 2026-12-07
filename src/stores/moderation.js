@@ -264,6 +264,9 @@ export const useModerationStore = defineStore('moderation', {
     safetyFloorEnabled (state) {
       return state.policy.safetyFloor?.enabled !== false
     },
+    defaultBlacklistEnabled (state) {
+      return state.policy.defaultBlacklist?.enabled !== false
+    },
     shouldDisclose (state) {
       return state.policy.preset === 'balanced' && state.policy.disclosureSeen !== true
     },
@@ -380,7 +383,7 @@ export const useModerationStore = defineStore('moderation', {
       })
     },
 
-    decisionForContent ({ author, post = null, surface = 'feed', itemKey = '', safetyFloor = null } = {}) {
+    decisionForContent ({ author, post = null, surface = 'feed', itemKey = '', safetyFloor = null, defaultBlacklist = null } = {}) {
       const name = normalizeName(author || (post && post.author))
       return decideContent({
         surface,
@@ -404,6 +407,10 @@ export const useModerationStore = defineStore('moderation', {
           safetyFloor: {
             ...(safetyFloor && typeof safetyFloor === 'object' ? safetyFloor : {}),
             enabled: this.safetyFloorEnabled
+          },
+          defaultBlacklist: {
+            ...(defaultBlacklist && typeof defaultBlacklist === 'object' ? defaultBlacklist : {}),
+            enabled: this.defaultBlacklistEnabled
           }
         },
         preset: this.contentPreset,
@@ -494,6 +501,15 @@ export const useModerationStore = defineStore('moderation', {
       this.policy = {
         ...this.policy,
         safetyFloor: { ...(this.policy.safetyFloor || {}), enabled: value === true }
+      }
+      this.persistPolicy()
+      return true
+    },
+
+    setDefaultBlacklistEnabled (value) {
+      this.policy = {
+        ...this.policy,
+        defaultBlacklist: { ...(this.policy.defaultBlacklist || {}), enabled: value === true }
       }
       this.persistPolicy()
       return true

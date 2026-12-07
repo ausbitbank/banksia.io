@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { selectSections } from '../../scripts/lib/devlog/draft.mjs'
+import { check } from '../../scripts/lib/devlog/check.mjs'
 
 function context (scores) {
   return {
@@ -49,5 +53,53 @@ describe('devlog section selection', () => {
 
     expect(result.primary.map(section => section.key)).toEqual(['blog', 'vault'])
     expect(result.secondary.map(section => section.key)).toEqual(['theme', 'home', 'shop', 'platform'])
+  })
+})
+
+const tempDirs = []
+
+afterEach(() => {
+  process.exitCode = 0
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+function checkDraft (extra = '') {
+  const dir = mkdtempSync(join(tmpdir(), 'devlog-ai-usage-'))
+  tempDirs.push(dir)
+  const file = join(dir, '2026-12-07.md')
+  writeFileSync(file, `# A better wallet
+
+Build update for 1 December to 7 December.
+
+**Status:** Live.
+
+**Try it:** [wallet](https://banksia.io/wallet).
+
+![Wallet overview](https://files.banksia.io/docs/screenshots/devlog/2026-12-07/01-wallet.png)
+
+## Thanks
+
+Thanks @someone for the report.
+
+## What's next
+
+- Tune the wallet.
+
+${extra}
+`)
+  return check({ file, type: 'devlog', strict: true, description: 'A better wallet.' })
+}
+
+describe('devlog AI usage disclosure', () => {
+  it('fails a strict check when the post does not declare AI usage', () => {
+    const report = checkDraft()
+
+    expect(report.errors.some(error => /AI usage/.test(error))).toBe(true)
+  })
+
+  it('passes when the post carries the AI usage line', () => {
+    const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.')
+
+    expect(report.errors.some(error => /AI usage/.test(error))).toBe(false)
   })
 })

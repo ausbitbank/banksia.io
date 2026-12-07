@@ -9,6 +9,7 @@ import {
   insertImageMarkdown,
   isImageUrl,
   markdownImage,
+  markdownToText,
   normalizeImageUrl
 } from '../../src/utils/media'
 
@@ -110,6 +111,33 @@ describe('body image extraction', () => {
 })
 
 describe('post text helpers', () => {
+  it('turns a Markdown body into readable text without leaking syntax', () => {
+    const body = [
+      '# Heading',
+      '',
+      '![shot](https://images.hive.blog/photo(1).png)',
+      '',
+      'This is **the** first paragraph with [a link](https://example.com/post(2)).',
+      '',
+      '> A quote',
+      '',
+      '- one',
+      '- two'
+    ].join('\n')
+    expect(markdownToText(body)).toBe([
+      'Heading',
+      '',
+      'This is the first paragraph with a link.',
+      '',
+      'A quote',
+      '',
+      'one',
+      'two'
+    ].join('\n'))
+    expect(markdownToText('<p>one</p><p>two</p>')).toBe('one\ntwo')
+    expect(markdownToText(null)).toBe('')
+  })
+
   it('derives a plain description and truncates on a word boundary', () => {
     const body = '## Heading\n\n![shot](https://example.com/a.jpg)\n\nThis is **the** first paragraph with [a link](https://example.com).\n\nSecond paragraph.'
     expect(deriveDescription(body, 60)).toBe('Heading This is the first paragraph with a link. Second…')

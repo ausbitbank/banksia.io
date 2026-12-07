@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'GitHub 上的源码',
   'nav.footer.privacy': '隐私',
   'nav.footer.terms': '条款',
+  'governance.voteReminder.expiredTitle': '你的见证人投票已过期',
+  'governance.voteReminder.expiredBody': '你的治理投票已于 {date} 过期。请重新为见证人投票以续期；DHF 提案投票也会按相同周期刷新。',
+  'governance.voteReminder.expiringTitle': '续期你的见证人投票',
+  'governance.voteReminder.expiringBody': { other: '你的见证人投票将在 {count} 天后过期。请重新投票以保持有效。' },
+  'governance.voteReminder.action': '查看见证人',
+  'governance.voteReminder.dismiss': '关闭见证人投票提醒',
   'nav.footer.tagline': 'banksia.io · 开源 Hive 浏览器',
   'nav.footer.withLove': '倾心打造：',
 
