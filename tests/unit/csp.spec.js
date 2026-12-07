@@ -18,7 +18,7 @@ describe('CSP and inline-script discipline', () => {
   it('ships the pre-paint theme bootstrap as an external file', () => {
     const html = read('index.html')
 
-    expect(html).toContain('src="/statics/boot-theme.js"')
+    expect(html).toMatch(/src="\/statics\/boot-theme\.js(?:\?[^"]*)?"/)
     expect(existsSync(root + '/public/statics/boot-theme.js')).toBe(true)
   })
 
