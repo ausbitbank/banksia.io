@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Sorgente su GitHub',
   'nav.footer.privacy': 'Privacy',
   'nav.footer.terms': 'Termini',
+  'governance.voteReminder.expiredTitle': 'I tuoi voti per i witness sono scaduti',
+  'governance.voteReminder.expiredBody': 'I tuoi voti di governance sono scaduti il {date}. Vota di nuovo i tuoi witness per rinnovarli; i voti sulle proposte DHF si aggiornano con lo stesso calendario.',
+  'governance.voteReminder.expiringTitle': 'Rinnova i tuoi voti per i witness',
+  'governance.voteReminder.expiringBody': { one: 'I tuoi voti per i witness scadono tra {count} giorno. Vota di nuovo per mantenerli attivi.', other: 'I tuoi voti per i witness scadono tra {count} giorni. Vota di nuovo per mantenerli attivi.' },
+  'governance.voteReminder.action': 'Esamina i witness',
+  'governance.voteReminder.dismiss': 'Ignora promemoria voti witness',
   'nav.footer.tagline': 'banksia.io · explorer Hive open source',
   'nav.footer.withLove': 'con amore da',
 

@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Mã nguồn trên GitHub',
   'nav.footer.privacy': 'Quyền riêng tư',
   'nav.footer.terms': 'Điều khoản',
+  'governance.voteReminder.expiredTitle': 'Phiếu bầu nhân chứng của bạn đã hết hạn',
+  'governance.voteReminder.expiredBody': 'Phiếu bầu quản trị của bạn đã hết hạn vào {date}. Hãy bầu lại cho các nhân chứng để gia hạn; phiếu bầu đề xuất DHF được làm mới theo cùng lịch.',
+  'governance.voteReminder.expiringTitle': 'Gia hạn phiếu bầu nhân chứng',
+  'governance.voteReminder.expiringBody': { other: 'Phiếu bầu nhân chứng của bạn sẽ hết hạn sau {count} ngày. Hãy bầu lại để giữ chúng hoạt động.' },
+  'governance.voteReminder.action': 'Xem nhân chứng',
+  'governance.voteReminder.dismiss': 'Đóng nhắc nhở bầu nhân chứng',
   'nav.footer.tagline': 'banksia.io · trình khám phá Hive mã nguồn mở',
   'nav.footer.withLove': 'được tạo với yêu thương bởi',
 
