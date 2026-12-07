@@ -87,6 +87,12 @@ export default {
   'nav.footer.source': 'Código-fonte no GitHub',
   'nav.footer.privacy': 'Privacidade',
   'nav.footer.terms': 'Termos',
+  'governance.voteReminder.expiredTitle': 'Seus votos para testemunhas expiraram',
+  'governance.voteReminder.expiredBody': 'Seus votos de governança expiraram em {date}. Vote novamente nas testemunhas para renová-los; os votos em propostas do DHF são atualizados no mesmo calendário.',
+  'governance.voteReminder.expiringTitle': 'Renove seus votos para testemunhas',
+  'governance.voteReminder.expiringBody': { one: 'Seus votos para testemunhas expiram em {count} dia. Vote novamente para mantê-los ativos.', other: 'Seus votos para testemunhas expiram em {count} dias. Vote novamente para mantê-los ativos.' },
+  'governance.voteReminder.action': 'Revisar testemunhas',
+  'governance.voteReminder.dismiss': 'Dispensar lembrete de votos para testemunhas',
   'nav.footer.tagline': 'banksia.io · explorador Hive de código aberto',
   'nav.footer.withLove': 'feito com amor por',
 
