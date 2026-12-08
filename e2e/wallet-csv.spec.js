@@ -1,12 +1,36 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from './fixtures'
 import { loginAs, waitForApp } from './helpers'
+import { mockHiveAccountReads } from './hive-fixtures'
+
+// The export only includes transfer and keepsats rows, so a live account with
+// a quiet history can legitimately return one row. Pin a small history instead
+// of depending on whatever the public node returns at run time.
+test.use({ serviceWorkers: 'block' })
+
+const HISTORY = [
+  [2, {
+    trx_id: 'b'.repeat(64),
+    block: 90000010,
+    timestamp: '2026-12-02T09:30:00',
+    op: ['transfer', { from: 'alice', to: 'ausbitbank', amount: '5.000 HIVE', memo: 'e2e incoming' }],
+    virtual_op: 0
+  }],
+  [1, {
+    trx_id: 'a'.repeat(64),
+    block: 90000005,
+    timestamp: '2026-12-01T08:00:00',
+    op: ['transfer', { from: 'ausbitbank', to: 'bob', amount: '20.000 HBD', memo: 'e2e outgoing' }],
+    virtual_op: 0
+  }]
+]
 
 // Downloads need a real Chromium; this spec is excluded from the Obscura suite.
 test.describe('Wallet CSV export', () => {
   test('downloads the loaded activity as a tax-friendly CSV', async ({ page }) => {
     test.setTimeout(180000)
     await loginAs(page, 'ausbitbank')
+    await mockHiveAccountReads(page, { accountHistory: HISTORY })
     await page.goto('/@ausbitbank/wallet')
     await waitForApp(page)
 

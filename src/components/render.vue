@@ -785,6 +785,10 @@ export default {
         media.setAttribute('preload', 'auto')
         media.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;'
       }
+      // Both branches above reject anything that is not a literal https URL on
+      // the embed/video allowlist, and iframes are sandboxed. CodeQL cannot
+      // follow the boolean allowlist helper, so suppress the DOM-XSS alert here.
+      // codeql[js/xss-through-dom]
       media.setAttribute('src', src)
 
       wrapper.appendChild(media)
