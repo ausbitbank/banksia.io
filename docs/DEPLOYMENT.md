@@ -179,6 +179,15 @@ The custom-domain edge uses HAProxy for the SNI split and Caddy for on-demand
 TLS. Its install order, environment and certificate flow are in
 [`deploy/custom-domains/README.md`](../deploy/custom-domains/README.md).
 
+In the single-public-IP profile, HAProxy sends PROXY protocol v2 to **both**
+backends. The repo `banksia.io` and `files.banksia.io` vhosts therefore listen
+with `listen 127.0.0.1:443 ssl proxy_protocol;`; removing `proxy_protocol`
+leaves nginx seeing `127.0.0.1` for every visitor, which breaks the Cloudflare
+real-IP restore, the per-IP rate limiters and the analytics visitor hash. A
+direct loopback probe must send the header: `curl --haproxy-protocol`. Any other
+443 vhost on the same host must use the same loopback + `proxy_protocol` listen
+options.
+
 ## Certificates
 
 The `*.banksia.io` origin certificate is a Let's Encrypt DNS-01 wildcard renewed

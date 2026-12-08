@@ -20,8 +20,17 @@ describe('single-public-IP edge', () => {
     expect(HAPROXY).toContain('acl has_sni req_ssl_sni -m found')
     expect(HAPROXY).toContain('use_backend caddy_https if has_sni !known_sni !banksia_sni')
     expect(HAPROXY).toContain('default_backend nginx_https')
-    expect(HAPROXY).toContain('server nginx 127.0.0.1:443')
-    expect(HAPROXY).toContain('server caddy 127.0.0.1:8444')
+    expect(HAPROXY).toContain('server nginx 127.0.0.1:443 send-proxy-v2')
+    expect(HAPROXY).toContain('server caddy 127.0.0.1:8444 send-proxy-v2')
+  })
+
+  it('restores the customer IP through Caddy instead of collapsing to loopback', () => {
+    expect(CADDY).toContain('proxy_protocol {')
+    expect(CADDY).toContain('allow 127.0.0.1/32')
+    expect(CADDY).toContain('tls')
+    // The dedicated-IP profile owns the socket directly, so it must not expect
+    // a PROXY header from a proxy that is not there.
+    expect(CADDY_DIRECT).not.toContain('proxy_protocol')
   })
 
   it('keeps all existing hosts and the domains target on nginx', () => {
@@ -51,10 +60,12 @@ describe('single-public-IP edge', () => {
     expect(CADDY_DIRECT).toContain('bind {$CUSTOM_DOMAIN_EDGE_IP}')
   })
 
-  it('moves nginx 443 to loopback while keeping port 80', () => {
-    expect(NGINX).toContain('listen 127.0.0.1:443 ssl;')
+  it('moves nginx 443 to loopback with PROXY protocol while keeping port 80', () => {
+    expect(NGINX).toContain('listen 127.0.0.1:443 ssl proxy_protocol;')
     expect(NGINX).not.toMatch(/^\s*listen 443/m)
-    expect(FILES).toContain('listen 127.0.0.1:443 ssl http2;')
+    expect(FILES).toContain('listen 127.0.0.1:443 ssl proxy_protocol;')
+    // docs/SECURITY.md keeps every origin listener on HTTP/1.1.
+    expect(FILES).not.toMatch(/^\s*listen\b[^;]*\bhttp2\b/m)
   })
 
   it('redirects unknown HTTP hosts to HTTPS', () => {

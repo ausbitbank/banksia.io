@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 const ROOT = resolve(import.meta.dirname, '../..')
 const APEX = readFileSync(resolve(ROOT, 'deploy/nginx/banksia.io.conf'), 'utf8')
 const CUSTOM = readFileSync(resolve(ROOT, 'deploy/nginx/custom-domains.conf'), 'utf8')
+const METADATA = readFileSync(resolve(ROOT, 'deploy/nginx/banksia-metadata.conf'), 'utf8')
 const HEADERS = readFileSync(resolve(ROOT, 'deploy/nginx/snippets/banksia-custom-domain-headers.conf'), 'utf8')
 const PROXY = readFileSync(resolve(ROOT, 'deploy/nginx/snippets/banksia-metadata-proxy-custom.conf'), 'utf8')
 const HOST_CHECK = readFileSync(resolve(ROOT, 'scripts/check-nginx-host.sh'), 'utf8')
@@ -28,6 +29,13 @@ describe('custom-domain nginx vhost', () => {
     expect(PROXY).toContain('proxy_set_header X-Banksia-Custom-Domain 1;')
     expect(PROXY).toContain('proxy_cache_key "custom$host$request_uri";')
     expect(PROXY).toContain('proxy_cache_valid 200 30s;')
+  })
+
+  it('rate-limits each customer, not one shared loopback bucket', () => {
+    expect(METADATA).toContain('map $http_x_real_ip $banksia_custom_client_ip')
+    expect(METADATA).toContain('limit_req_zone $banksia_custom_client_ip zone=banksia_custom_rl')
+    expect(PROXY).toContain('limit_req zone=banksia_custom_rl')
+    expect(PROXY).not.toContain('limit_req zone=banksia_meta_rl')
   })
 
   it('never sends the apex includeSubDomains/preload HSTS policy to a customer domain', () => {

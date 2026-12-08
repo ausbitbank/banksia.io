@@ -154,6 +154,15 @@ The portal should return:
 from `CUSTOM_DOMAIN_INGRESS_IPV4`, or a CNAME to `ausbit.dev`). The existing
 `*.ausbit.dev` certificate (`ausbit.dev-0001`) covers it.
 
+The example vhost's `/api/claim` limiter is keyed on `$binary_remote_addr`
+(restored to the customer by the single-IP HAProxy PROXY protocol). The main
+`banksia.io` vhost already includes `/etc/nginx/cloudflare-realip.conf` at
+`http` scope, so a relay vhost on that host inherits it and `$remote_addr` is
+the end customer. On a standalone relay host, run
+`node scripts/refresh-cloudflare-ips.mjs` and uncomment the include at the top
+of the vhost; without it the limiter is per Cloudflare edge rather than per
+customer (still unspoofable).
+
 ```bash
 sudo cp ~/relay/portal/nginx.conf.example /etc/nginx/sites-enabled/relay.ausbit.dev
 sudo nginx -t
@@ -163,6 +172,13 @@ curl -fsS https://relay.ausbit.dev/api/health
 
 If Cloudflare has a redirect or page rule for `*.ausbit.dev`, exclude
 `relay.ausbit.dev`.
+
+**Single-IP HAProxy host:** the example binds public `443`, which is the
+standalone relay-host profile. If `relay.ausbit.dev` is served by the same
+machine as the main Banksia origin, HAProxy already owns public 443 and routes
+this known host to nginx. In that case change the listener to
+`listen 127.0.0.1:443 ssl proxy_protocol;` (the PROXY header comes from HAProxy)
+and keep the rest of the server block. Do not run two public 443 listeners.
 
 ## 7. Auto-restart after an upload
 

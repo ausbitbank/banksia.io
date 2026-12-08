@@ -4,6 +4,24 @@
 # Cloudflare DNS record for `relay` first (proxied A -> the origin, or CNAME ->
 # ausbit.dev). Install this as a separate server block.
 
+# Set `X-Real-IP` from the restored socket address below. The main
+# banksia.io vhost already includes the generated Cloudflare real-IP file at
+# http scope, so a relay vhost on that host inherits it. On a standalone relay
+# host, generate it with `node scripts/refresh-cloudflare-ips.mjs` and uncomment
+# this include. Without it nginx still forwards the real PROXY-protocol peer
+# (Cloudflare edge or a direct client), so the limiter stays unspoofable but is
+# per edge rather than per customer.
+# include /etc/nginx/cloudflare-realip.conf;
+
+# The claim route scans public Hive history. Only that route is keyed here;
+# an empty key disables accounting for the static page, health and uploads.
+map $uri $relay_claim_key {
+    default     "";
+    "/api/claim" $binary_remote_addr;
+}
+
+limit_req_zone $relay_claim_key zone=relay_claim_rl:10m rate=10r/m;
+
 server {
     listen 80;
     server_name relay.ausbit.dev;
@@ -26,6 +44,7 @@ server {
     add_header X-Frame-Options "DENY" always;
 
     location / {
+        limit_req zone=relay_claim_rl burst=5 nodelay;
         proxy_pass http://127.0.0.1:8792;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

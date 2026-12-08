@@ -100,8 +100,11 @@ const validateKey = async (account, role, privateKey) => {
         return true
       }
     }
-  } catch (error) {
-    console.error('Error validating private key: ', error)
+  } catch {
+    // Never log the key or the parser error: a malformed WIF can appear inside
+    // the message, and the browser console is readable to any same-origin
+    // script.
+    console.error('SmartLock could not validate the imported private key.')
   }
 
   return false

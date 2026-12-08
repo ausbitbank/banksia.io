@@ -189,7 +189,17 @@ export function createAnalyticsService ({
       const events = []
       for (const line of read.lines) {
         lines++
-        const parsed = parseLine(line, { secret: getSalt(), resolveAccount, now: now() })
+        let parsed
+        try {
+          parsed = parseLine(line, { secret: getSalt(), resolveAccount, now: now() })
+        } catch (error) {
+          // One malformed log line (for example a crafted URI that breaks a
+          // decoder) must not abort the batch and leave the cursor stuck in a
+          // loop. Count it as skipped and keep ingesting.
+          errors++
+          logger.warn({ message: 'analytics log line skipped', error: error && error.message })
+          continue
+        }
         if (!parsed) {
           skipped++
           continue

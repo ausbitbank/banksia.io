@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -11,6 +11,16 @@ const METADATA = resolve(import.meta.dirname, '../../deploy/nginx/banksia-metada
 const PROXY = resolve(import.meta.dirname, '../../deploy/nginx/snippets/banksia-metadata-proxy.conf')
 
 const read = path => readFileSync(path, 'utf8')
+
+function nginxConfigs (directory) {
+  const files = []
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = resolve(directory, entry.name)
+    if (entry.isDirectory()) files.push(...nginxConfigs(path))
+    else if (entry.name.endsWith('.conf')) files.push({ path, text: read(path) })
+  }
+  return files
+}
 
 // Markers include the opening brace so `/settings/blog` cannot be satisfied by
 // the longer `/settings/blog/vault` block (and `/blogs` by `/blogs/directory`).
@@ -101,6 +111,14 @@ describe('nginx metadata config', () => {
 
   it('keeps the metadata include, blog server, redirect and rate limit', () => {
     expect(missingConfig(CONFIG)).toEqual([])
+  })
+
+  it('never enables HTTP/2 or HTTP/3 on an origin listen directive', () => {
+    const directory = resolve(import.meta.dirname, '../../deploy/nginx')
+    const offenders = nginxConfigs(directory)
+      .filter(file => /^\s*listen\b[^;]*\b(?:http2|http3|quic)\b/m.test(file.text))
+      .map(file => file.path)
+    expect(offenders).toEqual([])
   })
 
   it('permanently redirects the legacy host to the apex', () => {

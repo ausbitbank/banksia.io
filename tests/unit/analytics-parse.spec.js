@@ -71,6 +71,11 @@ describe('analytics log parsing', () => {
     expect(parseAnalyticsLine('not json')).toBeNull()
   })
 
+  it('drops a malformed percent-encoded account instead of throwing', () => {
+    expect(() => parseAnalyticsLine(line({ uri: '/@%ZZ/hello' }))).not.toThrow()
+    expect(parseAnalyticsLine(line({ uri: '/@%ZZ/hello' }))).toBeNull()
+  })
+
   it('labels internal and direct referrers', () => {
     expect(parseAnalyticsLine(line({ ref: 'https://banksia.io/@bob' }))).toMatchObject({ ref: 'internal' })
     expect(parseAnalyticsLine(line({ ref: '' }))).toMatchObject({ ref: 'direct' })

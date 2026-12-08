@@ -365,6 +365,37 @@ describe('relay portal server', () => {
     }
   })
 
+  it('keys rate limits on X-Real-IP, not a spoofable CF-Connecting-IP', async () => {
+    const root = await tempDir()
+    await ensurePortalDirs(root)
+    const server = createPortalServer({
+      dataDir: root,
+      logger: { info: vi.fn(), error: vi.fn() }
+    })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address()
+    const url = 'http://127.0.0.1:' + port + '/api/health'
+    try {
+      let last = null
+      for (let index = 0; index < 31; index += 1) {
+        last = await fetch(url, {
+          headers: { 'cf-connecting-ip': '203.0.113.' + index }
+        })
+      }
+      // The header is ignored, so all requests share the loopback socket key
+      // and the 31st is limited. With the old behaviour every request would be
+      // 200 because the attacker rotated the header.
+      expect(last.status).toBe(429)
+
+      const trusted = await fetch(url, {
+        headers: { 'x-real-ip': '198.51.100.7' }
+      })
+      expect(trusted.status).toBe(200)
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
   it('pages back through provider history to find an older payment', async () => {
     const root = await tempDir()
     await ensurePortalDirs(root)

@@ -155,7 +155,7 @@ fi
 echo "==> Checking the public API through nginx"
 if ! ssh "$REMOTE" '
   set -u
-  out=$(curl -ksS --max-time 10 --noproxy "*" \
+  out=$(curl -ksS --haproxy-protocol --max-time 10 --noproxy "*" \
     -D - -o /dev/null -w "\nHTTP_CODE:%{http_code}" \
     "https://127.0.0.1/api/domains/config" \
     -H "Host: banksia.io" -H "accept: application/json") || out=""

@@ -90,7 +90,7 @@ if ! ssh "$REMOTE" '
   meta_headers=/tmp/banksia-meta-headers.$$
   trap "rm -f $meta_headers" EXIT
 
-  csp_out=$(curl -ksS --max-time 10 --noproxy "*" \
+  csp_out=$(curl -ksS --haproxy-protocol --max-time 10 --noproxy "*" \
     -D - -o /dev/null -w "\nHTTP_CODE:%{http_code}" \
     -X POST "$base/csp-report" \
     -H "Host: banksia.io" \
@@ -98,7 +98,7 @@ if ! ssh "$REMOTE" '
     --data "{}") || csp_out=""
   csp_status=$(printf "%s\n" "$csp_out" | grep -o "HTTP_CODE:[0-9]*" | tail -n 1 | cut -d: -f2)
 
-  curl -ksS --max-time 10 --noproxy "*" -D - -o /dev/null \
+  curl -ksS --haproxy-protocol --max-time 10 --noproxy "*" -D - -o /dev/null \
     "$base/@hive.blog" \
     -H "Host: banksia.io" \
     -H "accept: text/html" >"$meta_headers" 2>&1 || true

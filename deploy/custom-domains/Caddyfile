@@ -20,6 +20,22 @@
 	https_port 8444
 	auto_https disable_redirects
 	storage file_system /var/lib/caddy
+
+	# HAProxy is the only peer allowed to reach this loopback listener and it
+	# sends a PROXY protocol v2 header. Consume it before the TLS handshake so
+	# {remote_host} (and the X-Real-IP forwarded to nginx) is the customer's
+	# address, not 127.0.0.1. A connection without a valid header is rejected.
+	servers {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 127.0.0.1/32
+				fallback_policy reject
+			}
+			tls
+		}
+	}
+
 	on_demand_tls {
 		ask http://127.0.0.1:8785/ask
 	}

@@ -146,6 +146,20 @@ describe('analytics service', () => {
     expect(await service.tick()).toMatchObject({ lines: 0, inserted: 0 })
   })
 
+  it('keeps ingesting after a malformed log line instead of wedging the cursor', async () => {
+    const dir = await tempDir()
+    const logFile = join(dir, 'access.log')
+    await writeFile(logFile, [
+      logLine({ uri: '/@%ZZ/hello' }),
+      logLine({ uri: '/@alice/hello' })
+    ].join('\n') + '\n')
+    const service = makeService(baseConfig({ logFiles: [logFile], backfill: true }))
+
+    const result = await service.tick()
+    expect(result).toMatchObject({ lines: 2, inserted: 1, skipped: 1, errors: 0 })
+    expect(await service.tick()).toMatchObject({ lines: 0, inserted: 0 })
+  })
+
   it('reads the analytics entitlement from the shared store', async () => {
     const dir = await tempDir()
     const entitlementsFile = join(dir, 'entitlements.json')

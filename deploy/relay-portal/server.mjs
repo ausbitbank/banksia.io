@@ -93,11 +93,29 @@ async function readBody (request) {
 
 function rateLimit (state, ip) {
   const now = Date.now()
+  // Drop IDs with no hits inside the window so a long-lived portal process
+  // does not retain every address it has ever seen.
+  if (state.size > 10_000) {
+    for (const [key, times] of state) {
+      if (!times.some(time => now - time < RATE_WINDOW_MS)) state.delete(key)
+    }
+  }
   const hits = (state.get(ip) || []).filter(time => now - time < RATE_WINDOW_MS)
   if (hits.length >= RATE_MAX) return false
   hits.push(now)
   state.set(ip, hits)
   return true
+}
+
+function clientIp (request) {
+  // nginx is the only peer that can reach the loopback-published portal and it
+  // overwrites X-Real-IP with the socket address (after Cloudflare real-IP
+  // restoration in the vhost). Never read CF-Connecting-IP here: a client that
+  // reaches the origin directly can set that header and rotate it to evade the
+  // rate limit. A missing X-Real-IP means a local/loopback test.
+  const real = String(request.headers['x-real-ip'] || '').trim()
+  if (real) return real
+  return String(request.socket && request.socket.remoteAddress || '').replace(/^::ffff:/, '')
 }
 
 async function defaultFetchRelayHealth (url) {
@@ -230,7 +248,7 @@ export function createPortalServer ({
   }
 
   return createServer(async (request, response) => {
-    const ip = String(request.headers['cf-connecting-ip'] || request.socket.remoteAddress || '')
+    const ip = clientIp(request)
     try {
       const method = String(request.method || '').toUpperCase()
       const requestOrigin = String(request.headers.origin || '')

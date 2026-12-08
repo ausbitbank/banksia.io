@@ -77,11 +77,23 @@ export function normalizeReferrer (value, host) {
   }
 }
 
+// A request URI is attacker-controlled and nginx logs it verbatim, so it may
+// contain malformed percent escapes. `decodeURIComponent` throws on those; a
+// single bad line must not abort the whole log batch (and pin the cursor), so
+// treat an undecodable segment as unattributable.
+function safeDecodeURIComponent (value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return ''
+  }
+}
+
 function apexAttribution (path) {
   const segments = path.split('/').filter(Boolean)
   if (!segments.length) return null
   if (segments[0].startsWith('@')) {
-    const account = decodeURIComponent(segments[0]).slice(1).toLowerCase()
+    const account = safeDecodeURIComponent(segments[0]).slice(1).toLowerCase()
     if (!isValidHiveAccountName(account)) return null
     if (segments.length === 2 && !ACCOUNT_ROUTES.has(segments[1])) {
       return { account, post: segments[1].toLowerCase() }
