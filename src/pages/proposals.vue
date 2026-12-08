@@ -5,35 +5,112 @@
         <h1 class="page-title">Decentralized Hive Fund</h1>
         <p class="page-intro">
           Hive's shared community fund, decided by stakeholder votes. Each proposal
-          asks for daily HBD; proposals above the “return proposal” line are paid
-          from <router-link to="/@hive.fund">@hive.fund</router-link>.
+          asks for daily HBD; proposals above the “return proposal” line are in line
+          for payment from <router-link to="/@hive.fund">@hive.fund</router-link>.
+          Funding can change during a window, so the amount actually paid can be
+          less than the request.
         </p>
       </header>
 
       <section class="funding-stats" aria-label="DHF funding summary">
         <div class="funding-stat">
-          <div class="funding-stat__label">Daily funded</div>
+          <div class="funding-stat__label">Paid to projects</div>
+          <div class="funding-stat__value">
+            {{ ledgerReady ? formatCompactHbd(ledger.totals.grantsHbd) : '—' }} <span>HBD</span>
+          </div>
+          <div class="funding-stat__hint">
+            <template v-if="ledgerReady">{{ ledger.totals.fundedProposals }} funded proposals since {{ ledgerStartYear }}</template>
+            <template v-else>Ledger snapshot unavailable</template>
+          </div>
+        </div>
+        <div class="funding-stat">
+          <div class="funding-stat__label">Daily grants</div>
           <div class="funding-stat__value">{{ loading ? '—' : formatHbd(summary.dailyFunded) }} <span>HBD</span></div>
-          <div class="funding-stat__hint">Active funded proposals</div>
+          <div class="funding-stat__hint">Across active funded grants</div>
+          <div class="funding-stat__bar" aria-hidden="true">
+            <span class="funding-stat__bar-fill" :style="{ width: grantUtilization + '%' }" />
+          </div>
+          <div class="funding-stat__hint">
+            {{ grantUtilizationLabel }} of the {{ formatHbd(summary.maxDailyBudget) }} HBD daily cap; the rest returns to @hive.fund
+          </div>
         </div>
         <div class="funding-stat">
-          <div class="funding-stat__label">HBD Stabilizer</div>
-          <div class="funding-stat__value">{{ loading ? '—' : formatHbd(summary.hbdStabilizerDaily) }} <span>HBD</span></div>
-          <div class="funding-stat__hint">Daily HBD to @hbdstabilizer</div>
-        </div>
-        <div class="funding-stat">
-          <div class="funding-stat__label">Max daily budget</div>
-          <div class="funding-stat__value">{{ fundAccountReady ? formatHbd(summary.maxDailyBudget) : '—' }} <span>HBD</span></div>
-          <div class="funding-stat__hint">1% of the hive.fund balance</div>
-        </div>
-        <div class="funding-stat">
-          <div class="funding-stat__label">Total budget</div>
+          <div class="funding-stat__label">Fund balance</div>
           <div class="funding-stat__value">{{ fundAccountReady ? formatHbd(summary.totalBudget) : '—' }} <span>HBD</span></div>
-          <div class="funding-stat__hint">HBD held by @hive.fund</div>
+          <div class="funding-stat__hint">HBD held by @hive.fund · 1% daily cap</div>
+        </div>
+        <div class="funding-stat">
+          <div class="funding-stat__label">Stabilizer</div>
+          <div class="funding-stat__value">{{ loading ? '—' : formatHbd(summary.hbdStabilizerDaily) }} <span>HBD/day</span></div>
+          <div class="funding-stat__hint">
+            <template v-if="ledgerReady">
+              {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD paid since {{ ledgerStartYear }} ·
+              <router-link to="/hbdstabilizer">net position</router-link>
+            </template>
+            <template v-else>Daily HBD to @hbdstabilizer</template>
+          </div>
         </div>
       </section>
 
-      <q-card flat bordered class="proposals-controls">
+      <div v-if="ledgerReady" class="proposals-ledger-note">
+        <q-icon name="database" size="14px" aria-hidden="true" />
+        <span>
+          Actual ledger snapshot {{ ledgerGeneratedLabel }} ·
+          {{ formatCompactHbd(ledger.totals.grantsHbd) }} HBD paid to projects ·
+          {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD allocated to the stabilizer ·
+          Data: <a :href="ledgerCredit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+          by <router-link to="/@mahdiyari">@mahdiyari</router-link> ·
+          <router-link :to="{ path: '/proposals', query: { search: 'mahdiyari' } }">See DHF proposals</router-link>
+        </span>
+      </div>
+      <div v-else-if="ledgerError" class="proposals-ledger-note proposals-ledger-note--warning">
+        <q-icon name="info_outline" size="14px" aria-hidden="true" />
+        <span>{{ ledgerError }} Per-proposal amounts fall back to labelled projections.</span>
+      </div>
+
+      <div class="proposals-viewbar">
+        <q-btn-toggle
+          v-model="view"
+          no-caps
+          unelevated
+          toggle-color="primary"
+          color="blue-grey-10"
+          text-color="blue-grey-3"
+          :options="viewOptions"
+          class="proposals-viewbar__toggle"
+          aria-label="Switch between proposals and insights"
+        />
+        <span class="proposals-viewbar__hint">
+          <template v-if="view === 'proposals'">Browse live proposals, support levels and voting.</template>
+          <template v-else>Actual payouts, annual spend and current commitments.</template>
+        </span>
+      </div>
+
+      <q-card v-if="view === 'insights' && loading" flat bordered class="proposals-state">
+        <q-spinner-puff color="primary" size="2.4em" aria-label="Loading DHF insights" />
+        <div class="q-mt-sm text-caption">Loading DHF insights…</div>
+      </q-card>
+      <q-card v-else-if="view === 'insights' && loadError" flat bordered class="proposals-state proposals-state--error">
+        <q-icon name="error_outline" size="2em" color="orange" aria-hidden="true" />
+        <div class="q-mt-sm">{{ loadError }}</div>
+        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" class="q-mt-sm" @click="load" />
+      </q-card>
+
+      <proposal-analytics
+        v-if="view === 'insights' && !loading && !loadError && proposals.length"
+        :proposals="proposals"
+        :global-props="globalProps"
+        :return-votes="returnProposalVotes"
+        :summary="summary"
+        :ledger="ledger"
+        :ledger-loading="ledgerLoading"
+        :ledger-error="ledgerError"
+        @select-receiver="onSelectReceiver"
+        @select-category="onSelectCategory"
+      />
+
+      <template v-if="view === 'proposals'">
+      <q-card flat bordered class="proposals-controls" id="proposal-list">
         <q-tabs
           v-model="tab"
           dense
@@ -84,6 +161,32 @@
         </q-card-section>
       </q-card>
 
+      <div v-if="receiver || category" class="proposals-filters" role="group" aria-label="Active proposal filters">
+        <q-chip
+          v-if="receiver"
+          removable
+          dense
+          color="blue-grey-9"
+          text-color="white"
+          icon="person"
+          @remove="clearReceiverFilter"
+        >
+          Receiver: @{{ receiver }}
+        </q-chip>
+        <q-chip
+          v-if="category"
+          removable
+          dense
+          color="blue-grey-9"
+          text-color="white"
+          icon="sell"
+          @remove="clearCategoryFilter"
+        >
+          Category: {{ category }}
+        </q-chip>
+        <q-btn flat dense no-caps color="primary" icon="clear_all" label="Clear filters" @click="clearFilters" />
+      </div>
+
       <div class="proposals-count" aria-live="polite">
         <template v-if="!loading && !loadError">
           {{ renderedProposalCount }} of {{ visibleProposals.length }} matching proposals shown
@@ -133,6 +236,7 @@
               :key="proposal.id"
               :p="proposal"
               :return-proposal-votes="returnProposalVotes"
+              :ledger-as-of="ledgerDataThrough"
               :voted="isVoted(proposal.id)"
               @vote="onVote"
             />
@@ -150,6 +254,7 @@
               :key="proposal.id"
               :p="proposal"
               :return-proposal-votes="returnProposalVotes"
+              :ledger-as-of="ledgerDataThrough"
               :voted="isVoted(proposal.id)"
               @vote="onVote"
             />
@@ -171,6 +276,7 @@
                 :key="proposal.id"
                 :p="proposal"
                 :return-proposal-votes="returnProposalVotes"
+                :ledger-as-of="ledgerDataThrough"
                 :voted="isVoted(proposal.id)"
                 @vote="onVote"
               />
@@ -188,13 +294,7 @@
           </div>
         </section>
       </template>
-
-      <proposal-analytics
-        v-if="!loading && !loadError && proposals.length"
-        :proposals="proposals"
-        :global-props="globalProps"
-        :return-votes="returnProposalVotes"
-      />
+      </template>
     </div>
   </q-page>
 </template>
@@ -214,11 +314,18 @@ import {
   assetAmount,
   voteValueHp,
   formatHbd,
-  formatHp
+  formatHp,
+  formatNumber
 } from 'src/services/proposals'
+import {
+  formatCompactHbd,
+  ledgerSnapshotLabel,
+  loadDhfLedger,
+  mergeLedgerIntoProposals
+} from 'src/services/dhfLedger'
 
 const VALID_TABS = ['all', 'active', 'upcoming', 'expired', 'voted']
-const VALID_SORTS = ['votes', 'daily', 'newest', 'ending']
+const VALID_SORTS = ['votes', 'daily', 'request', 'paid', 'newest', 'ending']
 
 export default {
   name: 'Proposals',
@@ -235,16 +342,28 @@ export default {
       voterVotesFor: null,
       loading: true,
       loadError: null,
+      view: query.view === 'insights' ? 'insights' : 'proposals',
       tab: VALID_TABS.includes(query.tab) ? query.tab : 'all',
       sort: VALID_SORTS.includes(query.sort) ? query.sort : 'votes',
       search: typeof query.search === 'string' ? query.search : '',
+      receiver: typeof query.receiver === 'string' ? query.receiver.replace(/^@/, '') : '',
+      category: typeof query.category === 'string' ? query.category : '',
+      ledger: null,
+      ledgerLoading: true,
+      ledgerError: '',
       expiredLimit: 24,
       loadToken: 0,
       sortOptions: [
         { label: 'Most votes', value: 'votes' },
         { label: 'Highest daily pay', value: 'daily' },
+        { label: 'Largest request', value: 'request' },
+        { label: 'Most paid', value: 'paid' },
         { label: 'Newest', value: 'newest' },
         { label: 'Ending soon', value: 'ending' }
+      ],
+      viewOptions: [
+        { label: 'Proposals', value: 'proposals' },
+        { label: 'Insights', value: 'insights' }
       ],
       queryTimer: null
     }
@@ -282,11 +401,50 @@ export default {
         returnVotes: this.returnProposalVotes
       })
     },
+    ledgerReady () {
+      return Boolean(this.ledger?.totals)
+    },
+    ledgerStartYear () {
+      return String(this.ledger?.period?.from || '2020').slice(0, 4)
+    },
+    ledgerGeneratedLabel () {
+      return ledgerSnapshotLabel(this.ledger) || 'unknown'
+    },
+    ledgerDataThrough () {
+      return this.ledger?.dataThrough || this.ledger?.watermark?.paidAt || this.ledger?.generatedAt || ''
+    },
+    ledgerCredit () {
+      return this.ledger?.credit || {
+        url: 'https://mahdiyari.gitlab.io/hafsql/',
+        proposals: '/proposals?search=mahdiyari'
+      }
+    },
+    grantUtilization () {
+      const max = Number(this.summary.maxDailyBudget) || 0
+      if (!max) return 0
+      return Math.min(100, (Number(this.summary.dailyFunded) || 0) / max * 100)
+    },
+    grantUtilizationLabel () {
+      return formatNumber(this.grantUtilization, 1) + '%'
+    },
+    proposalsWithLedger () {
+      return mergeLedgerIntoProposals(this.proposals, this.ledger)
+    },
+    categoryReceiverSet () {
+      if (!this.category || !this.ledger) return null
+      return new Set(
+        this.ledger.byReceiver
+          .filter(row => row.category === this.category)
+          .map(row => String(row.account).toLowerCase())
+      )
+    },
     visibleProposals () {
-      const filtered = filterProposals(this.proposals, {
+      const filtered = filterProposals(this.proposalsWithLedger, {
         tab: this.tab,
         search: this.search,
-        votedIds: this.votedIds
+        votedIds: this.votedIds,
+        receiver: this.receiver,
+        receiverSet: this.categoryReceiverSet
       })
       return sortProposals(filtered, this.sort)
     },
@@ -338,15 +496,30 @@ export default {
     search () {
       this.syncQuery()
     },
+    view () {
+      this.syncQuery()
+    },
+    receiver () {
+      this.syncQuery()
+    },
+    category () {
+      this.syncQuery()
+    },
     '$route.query': {
       deep: true,
       handler (query) {
+        const view = query.view === 'insights' ? 'insights' : 'proposals'
         const tab = VALID_TABS.includes(query.tab) ? query.tab : 'all'
         const sort = VALID_SORTS.includes(query.sort) ? query.sort : 'votes'
         const search = typeof query.search === 'string' ? query.search : ''
+        const receiver = typeof query.receiver === 'string' ? query.receiver.replace(/^@/, '') : ''
+        const category = typeof query.category === 'string' ? query.category : ''
+        if (view !== this.view) this.view = view
         if (tab !== this.tab) this.tab = tab
         if (sort !== this.sort) this.sort = sort
         if (search !== this.search) this.search = search
+        if (receiver !== this.receiver) this.receiver = receiver
+        if (category !== this.category) this.category = category
       }
     }
   },
@@ -362,6 +535,7 @@ export default {
     if (!this.loggedInUser && this.tab === 'voted') this.tab = 'all'
 
     this.load()
+    this.loadLedger()
   },
   beforeUnmount () {
     if (this.queryTimer) clearTimeout(this.queryTimer)
@@ -369,6 +543,52 @@ export default {
   methods: {
     formatHbd,
     formatHp,
+    formatCompactHbd,
+    formatNumber,
+    async loadLedger () {
+      this.ledgerLoading = true
+      this.ledgerError = ''
+      const ledger = await loadDhfLedger().catch(() => null)
+      if (ledger) {
+        this.ledger = ledger
+      } else {
+        this.ledgerError = 'The DHF ledger snapshot could not be loaded. Lifetime totals and actual paid amounts are unavailable.'
+      }
+      this.ledgerLoading = false
+    },
+    scrollToList () {
+      this.$nextTick(() => {
+        const target = document.getElementById('proposal-list')
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      })
+    },
+    onSelectReceiver (account) {
+      const name = String(account || '').trim().replace(/^@/, '')
+      if (!name) return
+      this.receiver = name
+      this.category = ''
+      this.tab = 'all'
+      this.search = ''
+      this.view = 'proposals'
+      this.scrollToList()
+    },
+    onSelectCategory (category) {
+      if (!category) return
+      this.category = category
+      this.receiver = ''
+      this.tab = 'all'
+      this.search = ''
+      this.view = 'proposals'
+      this.scrollToList()
+    },
+    clearReceiverFilter () {
+      this.receiver = ''
+    },
+    clearCategoryFilter () {
+      this.category = ''
+    },
     async load () {
       const token = ++this.loadToken
       this.loading = true
@@ -419,17 +639,25 @@ export default {
     clearFilters () {
       this.tab = 'all'
       this.search = ''
+      this.receiver = ''
+      this.category = ''
     },
     syncQuery () {
       if (this.queryTimer) clearTimeout(this.queryTimer)
       this.queryTimer = setTimeout(() => {
         const query = { ...this.$route.query }
+        if (this.view !== 'proposals') query.view = this.view
+        else delete query.view
         if (this.tab !== 'all') query.tab = this.tab
         else delete query.tab
         if (this.sort !== 'votes') query.sort = this.sort
         else delete query.sort
         if (this.search) query.search = this.search
         else delete query.search
+        if (this.receiver) query.receiver = this.receiver
+        else delete query.receiver
+        if (this.category) query.category = this.category
+        else delete query.category
 
         this.$router.replace({ query }).catch(() => {})
       }, 250)
@@ -480,7 +708,70 @@ export default {
   font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.funding-stat__bar {
+  height: 5px;
+  margin: 0.35rem 0 0.3rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 7%, transparent);
+  overflow: hidden;
+}
+
+.funding-stat__bar-fill {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-link);
+}
+
+.proposals-ledger-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  text-align: center;
+  flex-wrap: wrap;
+}
+
+.proposals-ledger-note a {
+  color: var(--c-link);
+}
+
+.proposals-ledger-note--warning {
+  color: var(--c-warning);
+}
+
+.proposals-viewbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.proposals-viewbar__toggle {
+  flex: none;
+}
+
+.proposals-viewbar__hint {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.proposals-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: calc(var(--space-1) * -1) 0 var(--space-3);
 }
 
 .funding-stat__value span {
@@ -554,9 +845,24 @@ export default {
   align-items: stretch;
 }
 
+@media (max-width: 1000px) {
+  .funding-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 600px) {
   .proposals-page {
     padding: var(--space-3) var(--space-2) var(--space-5);
+  }
+
+  .funding-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proposals-viewbar {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 </style>

@@ -26,14 +26,21 @@ test.describe('W25 governance and community intelligence', () => {
     expect(await runAxe(page)).toEqual([])
   })
 
-  test('proposal analytics render funding outlook and topic mix', async ({ page }) => {
+  test('proposal insights render the actual DHF ledger', async ({ page }) => {
     test.setTimeout(120000)
-    await page.goto('/proposals', { waitUntil: 'domcontentloaded' })
+    await page.goto('/proposals?view=insights', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
-    await expect(page.getByRole('heading', { name: 'Funding outlook and proposal mix' })).toBeVisible({ timeout: 30000 })
-    await expect(page.getByText('Monthly commitments')).toBeVisible()
-    await expect(page.getByText('Top creators')).toBeVisible()
-    await expect(page.getByText('Governance threshold')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Where the money went' })).toBeVisible({ timeout: 30000 })
+    await expect(page.getByRole('heading', { name: 'Annual spend' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Where the HBD landed' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Only part of the ask became money' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Build vs promote' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Daily commitments' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Most of the cap returns to the fund' })).toBeVisible()
+    await expect(page.getByText('Top 10 recipients received')).toBeVisible()
+    await expect(page.getByText(/Data through/).first()).toBeVisible()
+    await expect(page.locator('a[href="/proposals?search=mahdiyari"]').first()).toBeVisible()
+    expect(await runAxe(page)).toEqual([])
   })
 
   test('delegation explorer shows incoming, outgoing and history', async ({ page }) => {
@@ -72,7 +79,7 @@ test.describe('W25 governance and community intelligence', () => {
     test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura layout differs from Chromium; covered by the full suite')
     test.setTimeout(180000)
     await page.setViewportSize({ width: 390, height: 844 })
-    const routes = ['/witnesses', '/proposals', '/@ausbitbank/delegations', '/@ausbitbank', '/c/hive-174578']
+    const routes = ['/witnesses', '/proposals', '/proposals?view=insights', '/@ausbitbank/delegations', '/@ausbitbank', '/c/hive-174578']
     for (const route of routes) {
       await page.goto(route, { waitUntil: 'domcontentloaded' })
       await waitForApp(page)

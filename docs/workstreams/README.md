@@ -282,3 +282,4 @@ service.
 | [W209-composer-gallery-metadata](W209-composer-gallery-metadata.md) | Portable Markdown galleries with a lazy picker and a read-only cross-client metadata verifier |
 | [W210-docs-deployment-truth](W210-docs-deployment-truth.md) | Deployment status, route atlas and CI hygiene truth pass |
 | [W211-docs-drift-guard](W211-docs-drift-guard.md) | Documentation drift guard, consistency sweep and lint cleanup |
+| [W212-dhf-ledger-insights](W212-dhf-ledger-insights.md) | Actual DHF payout ledger, insights view and honest paid/requested values |
