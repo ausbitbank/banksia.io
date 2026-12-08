@@ -24,7 +24,9 @@ cd "$ROOT"
 . "$ROOT/scripts/lib/deploy-env.sh"
 require_remote >/dev/null
 
-REMOTE_DIR="${REMOTE_DIR:-banksia-custom-domains}"
+# Use a dedicated override: the shared `.env` REMOTE_DIR is the SPA docroot and
+# must not be reused as this service's home directory.
+REMOTE_DIR="${CUSTOM_DOMAIN_REMOTE_DIR:-banksia-custom-domains}"
 NETWORK="${CUSTOM_DOMAIN_DOCKER_NETWORK:-banksia-services}"
 PORT="${CUSTOM_DOMAIN_PORT:-8784}"
 ASK_PORT="${CUSTOM_DOMAIN_ASK_PORT:-8785}"

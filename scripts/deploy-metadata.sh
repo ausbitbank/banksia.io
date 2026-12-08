@@ -21,7 +21,9 @@ cd "$ROOT"
 . "$ROOT/scripts/lib/deploy-env.sh"
 require_remote >/dev/null
 
-REMOTE_DIR="${REMOTE_DIR:-banksia-metadata}"
+# Use a dedicated override: the shared `.env` REMOTE_DIR is the SPA docroot and
+# must not be reused as the metadata service's home directory.
+REMOTE_DIR="${METADATA_REMOTE_DIR:-banksia-metadata}"
 PORT="${METADATA_PORT:-8790}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
