@@ -62,8 +62,10 @@ export default {
       this.$q.notify({
         type: 'positive',
         message: saved ? 'Saved to your reading list' : 'Removed from saved',
-        caption: saved ? 'Find it later from Saved posts.' : undefined,
-        timeout: 1800
+        actions: saved
+          ? [{ label: 'View list', color: 'white', handler: () => this.$router.push('/saved') }]
+          : undefined,
+        timeout: saved ? 4000 : 1800
       })
     }
   }
