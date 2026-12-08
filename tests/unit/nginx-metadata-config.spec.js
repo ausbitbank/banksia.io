@@ -85,10 +85,10 @@ export function missingConfig ({ vhost, metadata, proxy }) {
     if (!blog.includes(marker)) missing.push(marker)
   }
 
-  if (!metadata.includes('limit_req_zone') || !metadata.includes('banksia_meta_rl')) {
-    missing.push('limit_req_zone banksia_meta_rl')
+  if (!metadata.includes('limit_req_zone') || !metadata.includes('banksia_meta_rl2')) {
+    missing.push('limit_req_zone banksia_meta_rl2')
   }
-  if (!proxy.includes('limit_req zone=banksia_meta_rl')) missing.push('limit_req zone=banksia_meta_rl')
+  if (!proxy.includes('limit_req zone=banksia_meta_rl2')) missing.push('limit_req zone=banksia_meta_rl2')
 
   for (const directive of CACHE_DIRECTIVES) {
     if (!proxy.includes(directive)) missing.push(directive.trim())
@@ -162,10 +162,20 @@ describe('nginx metadata config', () => {
     )
   })
 
-  it('keeps the metadata cache directives and per-IP limit', () => {
-    expect(CONFIG.metadata).toContain('limit_req_zone $binary_remote_addr zone=banksia_meta_rl:10m rate=30r/s;')
-    expect(CONFIG.proxy).toContain('limit_req zone=banksia_meta_rl burst=60 nodelay;')
+  it('keeps the metadata cache directives and per-client limit', () => {
+    expect(CONFIG.metadata).toContain('limit_req_zone $banksia_client_ip zone=banksia_meta_rl2:10m rate=30r/s;')
+    expect(CONFIG.proxy).toContain('limit_req zone=banksia_meta_rl2 burst=60 nodelay;')
     for (const directive of CACHE_DIRECTIVES) expect(CONFIG.proxy).toContain(directive)
+  })
+
+  it('uses the Cloudflare-aware client IP in logs and limits', () => {
+    const CLIENT_IP = resolve(import.meta.dirname, '../../deploy/nginx/cloudflare-client-ip.conf')
+    const clientIp = read(CLIENT_IP)
+    expect(clientIp).toContain('geo $proxy_protocol_addr $banksia_from_cloudflare')
+    expect(clientIp).toContain('map $banksia_from_cloudflare $banksia_client_ip')
+    expect(clientIp).toContain('$http_cf_connecting_ip')
+    expect(CONFIG.vhost).toContain('"ip":"$banksia_client_ip"')
+    expect(CONFIG.metadata).toContain('include /etc/nginx/cloudflare-client-ip.conf;')
   })
 
   it('canonicalises tagged post URLs to the untagged post path', () => {
