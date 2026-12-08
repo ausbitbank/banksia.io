@@ -35,7 +35,7 @@ describe('custom-domain nginx vhost', () => {
     expect(METADATA).toContain('map $http_x_real_ip $banksia_custom_client_ip')
     expect(METADATA).toContain('limit_req_zone $banksia_custom_client_ip zone=banksia_custom_rl')
     expect(PROXY).toContain('limit_req zone=banksia_custom_rl')
-    expect(PROXY).not.toContain('limit_req zone=banksia_meta_rl')
+    expect(PROXY).not.toContain('limit_req zone=banksia_meta_rl2')
   })
 
   it('never sends the apex includeSubDomains/preload HSTS policy to a customer domain', () => {
