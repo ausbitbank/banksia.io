@@ -19,6 +19,7 @@ describe('media embed detection', () => {
   it('recognises video providers that the renderer handles as links', () => {
     expect(detectEmbed('https://vimeo.com/123456789')?.provider).toBe('Vimeo')
     expect(detectEmbed('https://3speak.tv/watch?v=alice/my-video')?.provider).toBe('3Speak')
+    expect(detectEmbed('https://audio.3speak.tv/play?id=abc')?.provider).toBe('3Speak')
     expect(detectEmbed('https://odysee.com/@channel:1/video:2')?.provider).toBe('Odysee')
     expect(detectEmbed('https://rumble.com/v123abc-title.html')?.provider).toBe('Rumble')
     expect(detectEmbed('https://www.bitchute.com/video/abc123/')?.provider).toBe('BitChute')
@@ -54,6 +55,27 @@ describe('media embed detection', () => {
       .toBe('![image](https://images.hive.blog/DQmTest/photo.png)')
     expect(detectEmbed('https://x.com/alice/status/123456789')?.markdown)
       .toContain('[View this post on X]')
+  })
+
+  it('recognises the full render-helper provider set', () => {
+    expect(detectEmbed('https://www.loom.com/share/abc')?.provider).toBe('Loom')
+    expect(detectEmbed('https://www.brighteon.com/abc')?.provider).toBe('Brighteon')
+    expect(detectEmbed('https://www.vimm.tv/alice')?.provider).toBe('Vimm.tv')
+    expect(detectEmbed('https://archive.org/details/foo')?.provider).toBe('archive.org')
+    expect(detectEmbed('https://us.dapplr.in/file/dapplr-videos/abc')?.provider).toBe('Dapplr')
+    expect(detectEmbed('https://embed.truvvl.com/@a/b')?.provider).toBe('Truvvl')
+    expect(detectEmbed('https://aureal-embed.web.app/123')?.provider).toBe('Aureal')
+    expect(detectEmbed('https://brandnewtube.com/embed/abc')?.provider).toBe('BrandNewTube')
+    expect(detectEmbed('https://lbry.tv/$/embed/x')?.provider).toBe('LBRY')
+    expect(detectEmbed('https://www.skatehype.com/ifplay.php?v=1')?.provider).toBe('Skatehype')
+    expect(detectEmbed('https://w.soundcloud.com/player/?url=x')?.provider).toBe('SoundCloud')
+    expect(detectEmbed('https://player.twitch.tv/?channel=x')?.provider).toBe('Twitch')
+  })
+
+  it('does not misclassify a known provider non-video page', () => {
+    expect(detectEmbed('https://www.youtube.com/channel/abc')).toBeNull()
+    expect(detectEmbed('https://vimeo.com/about')).toBeNull()
+    expect(detectEmbed('https://open.spotify.com/user/abc')).toBeNull()
   })
 
   it('rejects unsupported and unsafe URLs', () => {

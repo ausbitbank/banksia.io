@@ -181,3 +181,71 @@ describe('threeSpeakEmbedUrl', () => {
     expect(bodyImageUrls('![a](javascript:alert(1)) <img src="data:image/png;base64,x">')).toEqual([])
   })
 })
+
+describe('3Speak video embeds', () => {
+  it('keeps the 3Speak player through sanitisation', async () => {
+    const wrapper = mount(render, {
+      props: { input: 'https://3speak.tv/watch?v=alice/my-video' },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.element.querySelector('[data-embed-src]')).toBeTruthy())
+
+    const anchor = wrapper.element.querySelector('[data-embed-src]')
+    expect(anchor.getAttribute('data-embed-src')).toContain('https://play.3speak.tv/')
+    expect(anchor.getAttribute('data-embed-src')).toContain('v=alice/my-video')
+  })
+})
+
+describe('embed destination hardening', () => {
+  it('keeps an ordinary href when data-embed-src is not on the allowlist', () => {
+    const html = '<p><a class="markdown-video-link" ' +
+      'data-embed-src="https://evil.example/player" href="https://example.com/watch">x</a></p>'
+    const result = render.methods.stripEmbeds(html)
+
+    expect(result).toContain('href="https://example.com/watch"')
+    expect(result).not.toContain('evil.example')
+  })
+
+  it('uses a provider attribute only when it is on the allowlist', () => {
+    const html = '<a class="markdown-video-link" ' +
+      'data-embed-src="https://www.youtube.com/embed/abc" href="https://youtu.be/abc">x</a>'
+    const result = render.methods.stripEmbeds(html)
+
+    expect(result).toContain('href="https://www.youtube.com/embed/abc"')
+  })
+
+  it('sandboxes a click-to-load player created after sanitisation', () => {
+    const anchor = document.createElement('a')
+    anchor.className = 'markdown-video-link'
+    anchor.setAttribute('data-embed-src', 'https://www.youtube.com/embed/abc')
+    const host = document.createElement('div')
+    host.appendChild(anchor)
+    const event = { target: anchor, preventDefault: vi.fn() }
+
+    render.methods.handleClick(event)
+
+    const frame = host.querySelector('iframe')
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(frame).toBeTruthy()
+    expect(frame.getAttribute('sandbox')).toContain('allow-scripts')
+    expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+  })
+
+  it('sandboxes an allowed frame and removes an IPFS frame from a post', async () => {
+    const wrapper = mount(render, {
+      props: {
+        input: '<iframe src="https://www.youtube.com/embed/abc"></iframe>' +
+          '<iframe src="https://ipfs.io/ipfs/bafyexample"></iframe>'
+      },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.element.querySelector('iframe')).toBeTruthy())
+
+    const frames = wrapper.element.querySelectorAll('iframe')
+    expect(frames).toHaveLength(1)
+    expect(frames[0].getAttribute('sandbox')).toContain('allow-scripts')
+    expect(frames[0].getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+  })
+})

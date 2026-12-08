@@ -1,44 +1,53 @@
 import DOMPurify from 'dompurify'
-import { EMBED_HOSTS } from './embedHosts'
+import { IFRAME_SANDBOX, isAllowedEmbedUrl } from './embedHosts'
 
 // Attributes that rendered community descriptions/rules may keep on iframes.
+// `data-embed-src`/`data-video-href` are renderer-only markers and are not
+// allowed here: community metadata has no embedded-player surface.
 const IFRAME_ATTRS = [
   'allowfullscreen',
   'frameborder',
   'allow',
   'scrolling',
   'referrerpolicy',
-  'data-embed-src',
-  'data-video-href'
+  'loading',
+  'sandbox'
 ]
 
 let hooksInstalled = false
+// DOMPurify hooks are global. Only run these while this module owns the
+// sanitize call so post rendering keeps its own data attributes and image hooks.
+let sanitizeActive = false
 
 function installIframeGuard () {
   if (hooksInstalled) return
   hooksInstalled = true
 
   DOMPurify.addHook('uponSanitizeElement', (node, data) => {
+    if (!sanitizeActive) return
     if (data.tagName !== 'iframe') return
 
     const src = node.getAttribute('src') || ''
-    try {
-      // Resolve against the current URL; `window.location.origin` is "null" in
-      // some non-browser (test/SSR) environments and is not a valid base.
-      const base = (window.location && window.location.href) || 'https://localhost/'
-      const url = new URL(src, base)
-      if (!['http:', 'https:'].includes(url.protocol) || !EMBED_HOSTS.includes(url.hostname)) {
-        node.remove()
-      }
-    } catch {
-      node.remove()
-    }
+    // Only absolute https player URLs with the expected path shape pass.
+    if (!isAllowedEmbedUrl(src)) node.remove()
+  })
+
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (!sanitizeActive) return
+    // DOMPurify keeps `data-*` attributes by default. These two are renderer
+    // markers, not community metadata, so remove them here.
+    node.removeAttribute('data-embed-src')
+    node.removeAttribute('data-video-href')
+    if (node.tagName !== 'IFRAME') return
+    node.setAttribute('sandbox', IFRAME_SANDBOX)
+    node.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+    node.setAttribute('loading', 'lazy')
   })
 }
 
 /**
  * Sanitize HTML that comes from chain metadata (community descriptions and
- * rules) before attaching it with v-html. Allows normal rich-text markup and
+ * rules) before attaching it as HTML. Allows normal rich-text markup and
  * video embeds from the known hosts only.
  *
  * Kept apart from `safeHtml.js` so pages that only need text helpers do not
@@ -48,10 +57,18 @@ export function sanitizeRichHtml (html) {
   if (!html || typeof html !== 'string') return ''
   installIframeGuard()
 
-  return DOMPurify.sanitize(html, {
-    ADD_TAGS: ['iframe'],
-    ADD_ATTR: IFRAME_ATTRS,
-    // A form inside a post has no legitimate use and only invites UI redress.
-    FORBID_TAGS: ['form']
-  })
+  sanitizeActive = true
+  try {
+    return DOMPurify.sanitize(html, {
+      ADD_TAGS: ['iframe'],
+      ADD_ATTR: IFRAME_ATTRS,
+      // A form inside a post has no legitimate use and only invites UI redress.
+      FORBID_TAGS: ['form'],
+      // Return TrustedHTML where the browser supports it. The output still goes
+      // through v-html; the type only changes the Trusted Types bookkeeping.
+      RETURN_TRUSTED_TYPE: true
+    })
+  } finally {
+    sanitizeActive = false
+  }
 }

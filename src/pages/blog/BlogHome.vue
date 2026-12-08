@@ -483,6 +483,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { simpleMarkdownToHtml } from 'src/utils/safeHtml'
+import { trustedHtml } from 'src/utils/trustedHtml'
 import { useBlogStore } from 'src/stores/blog'
 import BlogPostCard from 'src/components/blog/BlogPostCard.vue'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
@@ -623,7 +624,7 @@ export default {
       return this.blockLayout(block) === 'magazine' ? this.visibleArchivePosts.slice(1) : this.visibleArchivePosts
     },
     renderTextBlock (value) {
-      return simpleMarkdownToHtml(value)
+      return trustedHtml(simpleMarkdownToHtml(value))
     }
   }
 }

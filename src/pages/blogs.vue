@@ -637,7 +637,7 @@ export default {
     preview () {
       if (!this.validate()) return
       const url = blogBaseUrl(this.username)
-      if (url) window.open(url, '_blank', 'noopener')
+      if (url) window.open(url, '_blank', 'noopener,noreferrer')
     },
     claim () {
       if (!this.validate()) return

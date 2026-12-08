@@ -37,13 +37,31 @@ export default [
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'no-console': 'off',
       'no-empty': ['error', { allowEmptyCatch: true }],
+      'no-eval': 'error',
+      'no-new-func': 'error',
       'vue/multi-word-component-names': 'off',
-      'vue/no-v-html': 'off',
+      // Raw HTML must go through the reviewed sanitizer boundary. The four
+      // known-safe components are exempted below.
+      'vue/no-v-html': 'error',
       'vue/attributes-order': 'off',
       'vue/require-default-prop': 'off',
       'vue/no-unused-components': 'warn',
       'vue/no-unused-vars': 'warn',
       'vue/prop-name-casing': 'off'
+    }
+  },
+  {
+    // These components render HTML that is already sanitized by
+    // `sanitizeRichHtml`, the post renderer's DOMPurify pass, or
+    // `simpleMarkdownToHtml` (which escapes before adding markup). Do not add
+    // new files here without a matching sanitizer review.
+    files: [
+      'src/components/render.vue',
+      'src/components/communityHeader.vue',
+      'src/pages/blog/BlogHome.vue'
+    ],
+    rules: {
+      'vue/no-v-html': 'off'
     }
   }
 ]
