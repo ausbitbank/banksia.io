@@ -76,7 +76,12 @@
               />
             </div>
             <q-input v-model="draft.mood" dense outlined label="Mood" maxlength="80" class="q-mt-sm" />
-            <p class="studio-section__hint q-mt-xs">Name and mood label the skin on the Theme Wall; they are not drawn on your profile.</p>
+            <div class="studio-row q-mt-sm">
+              <q-input v-model="draft.designer" dense outlined label="Designer (Hive account)" maxlength="32" class="studio-grow" />
+              <q-input v-model="draft.version" dense outlined label="Version" maxlength="20" class="studio-grow" />
+              <q-input v-model="draft.license" dense outlined label="License" maxlength="40" class="studio-grow" />
+            </div>
+            <p class="studio-section__hint q-mt-xs">Designer and version appear in the Skin by badge. They are optional; the publisher stays the account that signs the metadata.</p>
             <p v-if="isBoth" class="studio-section__hint q-mt-xs">
               Visitors get the variant that matches their light or dark preference. Use the preview switch to check both.
             </p>
@@ -194,6 +199,7 @@
             </div>
             <div class="studio-row">
               <q-select v-model="draft.profile.background" :options="backgroundOptions" dense outlined emit-value map-options label="Backdrop" class="studio-grow" />
+              <q-select v-model="draft.effects.texture" :options="textureOptions" dense outlined emit-value map-options label="Texture overlay" class="studio-grow" />
               <q-select v-model="draft.effects.ambient" :options="ambientOptions" dense outlined emit-value map-options label="Ambient motion" class="studio-grow" />
             </div>
             <div class="studio-row q-mt-sm">
@@ -215,6 +221,7 @@
               <q-select v-model="draft.profile.atmosphere.source" :options="atmosphereSourceOptions" dense outlined emit-value map-options label="Source" class="studio-grow" />
               <q-select v-model="draft.profile.atmosphere.treatment" :options="atmosphereTreatmentOptions" dense outlined emit-value map-options label="Treatment" class="studio-grow" />
               <q-select v-model="draft.profile.atmosphere.intensity" :options="atmosphereIntensityOptions" dense outlined emit-value map-options label="Intensity" class="studio-grow" />
+              <q-select v-model="draft.profile.atmosphere.focus" :options="focusOptions" dense outlined emit-value map-options label="Focal point" class="studio-grow" />
             </div>
             <p v-if="draft.profile.atmosphere.source === 'cover' && coverWarning" class="studio-warning-note" role="note">{{ coverWarning }}</p>
             <div v-if="draft.profile.atmosphere.source === 'collage'" class="studio-atmosphere">
@@ -275,6 +282,29 @@
 
           <section class="studio-section">
             <div class="studio-section__head">
+              <h2 class="studio-section__title">Blog site</h2>
+              <span class="studio-section__hint">Generate the matching blog stylesheet from this skin, then apply it to your blog with the posting key.</span>
+            </div>
+            <div class="studio-row">
+              <q-select v-model="blogWidth" :options="blogWidthOptions" dense outlined emit-value map-options label="Blog width" class="studio-grow" />
+              <q-select v-model="blogHero" :options="blogHeroOptions" dense outlined emit-value map-options label="Blog hero" class="studio-grow" />
+              <q-select v-if="blogHero === 'cover'" v-model="blogFocus" :options="focusOptions" dense outlined emit-value map-options label="Hero focal point" class="studio-grow" />
+            </div>
+            <p class="studio-section__hint q-mt-xs">
+              Generated CSS: {{ Math.round(generatedBlogBytes / 1024) }} KB. The blog keeps its existing content, nav, memberships and custom domain.
+            </p>
+            <div class="studio-row q-mt-sm">
+              <q-btn outline no-caps icon="collections" label="Apply generated blog skin" :loading="blogBusy" :disable="!validation.ok || !username" @click="applyGeneratedBlog" />
+              <q-btn v-if="importPack?.blog" unelevated no-caps color="primary" icon="inventory_2" label="Apply pack to my blog" :loading="blogBusy" @click="applyPackBlog" />
+              <q-btn v-if="importPack?.blog && importPack?.theme" unelevated no-caps color="primary" icon="publish" label="Publish skin + blog" :loading="blogBusy" :disable="!validation.ok" @click="publishPack" />
+            </div>
+            <p v-if="importPack?.blog" class="studio-section__hint q-mt-xs">
+              This imported pack includes {{ importPackSummary }}. Applying it merges the pack's blog settings with your current blog.
+            </p>
+          </section>
+
+          <section class="studio-section">
+            <div class="studio-section__head">
               <h2 class="studio-section__title">Profile Shelf</h2>
               <span class="studio-section__hint">Optional modules under your header. The layout stays fixed.</span>
             </div>
@@ -293,11 +323,18 @@
                 @filter="filterCircle"
               />
             </div>
+            <div v-for="(link, index) in draft.profile.links || []" :key="'link-' + index" class="studio-row q-mt-sm">
+              <q-input v-model="link.label" dense outlined label="Link label" maxlength="24" class="studio-grow" />
+              <q-input v-model="link.href" dense outlined label="https://…" maxlength="300" class="studio-grow" />
+              <q-select v-model="link.icon" :options="linkIconOptions" dense outlined emit-value map-options label="Icon" class="studio-link-icon" />
+              <q-btn flat dense no-caps icon="delete_outline" aria-label="Remove link" @click="removeLink(index)" />
+            </div>
+            <q-btn v-if="(draft.profile.links || []).length < 5" flat dense no-caps icon="add_link" label="Add a profile link" class="q-mt-sm" @click="addLink" />
             <div class="studio-row q-mt-sm">
-              <q-select v-model="draft.profile.post" :options="postOptions" dense outlined emit-value map-options label="Latest or pinned post" class="studio-grow" />
+              <q-select v-model="draft.profile.post" :options="postOptions" dense outlined emit-value map-options label="Profile Shelf posts" class="studio-grow" />
             </div>
             <p class="studio-section__hint q-mt-xs">
-              Circle accounts come from your public following list. The preview uses sample content; your real account and posts load on your profile.
+              Circle accounts come from your public following list. Links are https-only and open in a new tab. The preview uses sample content; your real account and posts load on your profile.
             </p>
           </section>
 
@@ -376,6 +413,7 @@
               <q-btn outline no-caps icon="content_copy" label="Copy theme code" @click="copyThemeCode" />
               <q-btn outline no-caps icon="code" label="Copy JSON" @click="copyJson" />
               <q-btn outline no-caps icon="download" label="Download" @click="downloadJson" />
+              <q-btn outline no-caps icon="inventory_2" label="Download pack" @click="downloadPack" />
               <q-btn outline no-caps color="negative" icon="delete_outline" label="Unpublish" @click="openUnpublish" />
               <q-btn unelevated no-caps color="primary" icon="publish" label="Publish to Hive" :disable="!canPublish" @click="openPublish" />
             </div>
@@ -534,14 +572,15 @@
       <q-card class="studio-dialog studio-import">
         <q-card-section>
           <div class="studio-eyebrow">Import</div>
-          <h2 class="studio-dialog__title">Paste a theme code</h2>
-          <p class="studio-dialog__text">Nothing is applied until you confirm the preview.</p>
+          <h2 class="studio-dialog__title">Import a theme or pack</h2>
+          <p class="studio-dialog__text">Paste a theme code or JSON, or load a theme-pack URL. Nothing is applied until you confirm the preview.</p>
+          <q-input v-model="importUrl" dense outlined label="https://…/theme-pack.json" class="q-mt-sm" spellcheck="false" />
           <q-input
             v-model="importCode"
             type="textarea"
             autogrow
             outlined
-            label="hive-theme:1:…"
+            label="hive-theme:1:… or JSON"
             class="q-mt-sm"
             spellcheck="false"
           />
@@ -554,6 +593,7 @@
               <div class="studio-import__mock">
                 <span class="studio-import__name">{{ importPreview.name }}</span>
                 <span class="studio-import__mode">{{ importPreview.mode === 'light' ? 'Light' : 'Dark' }} · {{ importPreview.mood }}</span>
+                <span v-if="importPackSummary" class="studio-import__mode">Pack: {{ importPackSummary }} · {{ Math.round(importPackBytes / 1024) }} KB</span>
                 <span class="studio-import__swatches">
                   <span v-for="swatch in importSwatches" :key="swatch" :style="{ background: swatch }"></span>
                 </span>
@@ -676,6 +716,10 @@
 .studio-grow {
   flex: 1 1 170px;
   min-width: 140px;
+}
+
+.studio-link-icon {
+  flex: 0 0 132px;
 }
 
 .studio-palette {
@@ -1344,9 +1388,12 @@ import { postMetadata } from 'src/services/posts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { buildThemeOperation, mergeThemeMetadata, readAccountTheme, removeThemeMetadata, THEME_NAMESPACE } from 'src/themes/account'
 import { getTheme, THEMES } from 'src/themes/registry'
-import { isSafeImageUrl, validateTheme, THEME_SCHEMA } from 'src/themes/schema'
+import { isHttpsImageUrl, parseTheme, validateTheme, THEME_SCHEMA } from 'src/themes/schema'
+import { buildThemePack, parseThemePack } from 'src/themes/pack'
 import { BRAND } from 'src/config/brand'
 import { decodeThemeCode, encodeThemeCode } from 'src/themes/shareCode'
+import { generateBlogSkinCss } from 'src/themes/blogSkin'
+import { buildBlogSkinOperation, buildThemePackOperation, fetchThemePack } from 'src/services/themePack'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { safeJsonParse } from 'src/utils/safeHtml'
 import { contrast, ensureContrast, hslToHex, hueFor, isHexColor, mix, rgbToHsl } from 'src/themes/color'
@@ -1378,6 +1425,9 @@ function baseDraft (username) {
     mood: 'My corner of the Hive',
     description: '',
     author: username,
+    designer: '',
+    version: '',
+    license: '',
     remixedFrom: null,
     tags: ['dark', 'custom'],
     mode: 'dark',
@@ -1394,8 +1444,9 @@ function baseDraft (username) {
       circle: [],
       badges: { selected: [], showLevel: true },
       post: 'none',
-      atmosphere: { source: 'none', treatment: 'duotone', intensity: 'medium' },
+      atmosphere: { source: 'none', treatment: 'duotone', intensity: 'medium', focus: 'center' },
       visual: { link: 'underline', button: 'solid', chip: 'pill', divider: 'hairline', image: 'none', gradient: 'none' },
+      links: [],
       banner: null
     }
   }
@@ -1511,10 +1562,17 @@ export default {
       remixOriginal: null,
       importOpen: false,
       importCode: '',
+      importUrl: '',
       importPreview: null,
+      importPack: null,
+      importPackBytes: 0,
       importError: '',
       importWarnings: [],
       importBusy: false,
+      blogBusy: false,
+      blogWidth: 'comfortable',
+      blogHero: 'cover',
+      blogFocus: 'center',
       followingNames: [],
       circleFilter: '',
       circleLoading: false,
@@ -1600,7 +1658,54 @@ export default {
       postOptions: [
         { label: 'No post card', value: 'none' },
         { label: 'Latest post', value: 'latest' },
-        { label: 'Pinned post', value: 'pinned' }
+        { label: 'Pinned post', value: 'pinned' },
+        { label: 'Latest + pinned', value: 'both' }
+      ],
+      textureOptions: [
+        { label: 'None', value: 'none' },
+        { label: 'Hexagons', value: 'hex' },
+        { label: 'Line grid', value: 'grid' },
+        { label: 'Scanlines', value: 'scanlines' },
+        { label: 'Grain', value: 'grain' },
+        { label: 'Paper', value: 'paper' },
+        { label: 'Leaves', value: 'leaves' },
+        { label: 'Aurora', value: 'aurora' },
+        { label: 'Stars', value: 'stars' },
+        { label: 'Damask', value: 'damask' },
+        { label: 'Topography', value: 'topography' },
+        { label: 'Circuit', value: 'circuit' }
+      ],
+      focusOptions: [
+        { label: 'Center', value: 'center' },
+        { label: 'Top', value: 'top' },
+        { label: 'Bottom', value: 'bottom' },
+        { label: 'Left', value: 'left' },
+        { label: 'Right', value: 'right' },
+        { label: 'Top left', value: 'top left' },
+        { label: 'Top right', value: 'top right' },
+        { label: 'Bottom left', value: 'bottom left' },
+        { label: 'Bottom right', value: 'bottom right' }
+      ],
+      linkIconOptions: [
+        { label: 'Link', value: 'link' },
+        { label: 'Website', value: 'public' },
+        { label: 'Chat', value: 'chat' },
+        { label: 'Photos', value: 'photo_camera' },
+        { label: 'Code', value: 'code' },
+        { label: 'Shop', value: 'shopping_bag' },
+        { label: 'Document', value: 'description' },
+        { label: 'Email', value: 'email' },
+        { label: 'RSS', value: 'rss_feed' },
+        { label: 'Language', value: 'language' }
+      ],
+      blogWidthOptions: [
+        { label: 'Narrow', value: 'narrow' },
+        { label: 'Comfortable', value: 'comfortable' },
+        { label: 'Wide', value: 'wide' }
+      ],
+      blogHeroOptions: [
+        { label: 'Cover image', value: 'cover' },
+        { label: 'Minimal', value: 'minimal' }
       ],
       colorFields: [
         { key: 'bg', label: 'Background' },
@@ -1621,13 +1726,17 @@ export default {
         { label: 'Sans', value: 'sans' },
         { label: 'Serif', value: 'serif' },
         { label: 'Mono', value: 'mono' },
-        { label: 'Rounded', value: 'rounded' }
+        { label: 'Rounded', value: 'rounded' },
+        { label: 'Editorial', value: 'editorial' },
+        { label: 'Clean', value: 'clean' }
       ],
       typeDisplayOptions: [
         { label: 'Sans', value: 'sans' },
         { label: 'Serif', value: 'serif' },
         { label: 'Condensed', value: 'grotesk' },
-        { label: 'Mono', value: 'mono' }
+        { label: 'Mono', value: 'mono' },
+        { label: 'Editorial', value: 'editorial' },
+        { label: 'Clean', value: 'clean' }
       ],
       radiusOptions: [
         { label: 'Sharp corners', value: 'sharp' },
@@ -1658,7 +1767,10 @@ export default {
         { label: 'Scanlines', value: 'scanlines' },
         { label: 'Grain', value: 'grain' },
         { label: 'Paper', value: 'paper' },
-        { label: 'Leaves', value: 'leaves' }
+        { label: 'Leaves', value: 'leaves' },
+        { label: 'Damask', value: 'damask' },
+        { label: 'Topography', value: 'topography' },
+        { label: 'Circuit', value: 'circuit' }
       ],
       avatarOptions: [
         { label: 'None', value: 'none' },
@@ -1879,6 +1991,21 @@ export default {
         return 0
       }
     },
+    generatedBlogCss () {
+      return this.validation.theme ? generateBlogSkinCss(this.validation.theme) : ''
+    },
+    generatedBlogBytes () {
+      return this.generatedBlogCss.length
+    },
+    importPackSummary () {
+      if (!this.importPack) return ''
+      const blogCss = this.importPack.blog?.css || ''
+      return [
+        this.importPack.blog ? 'blog settings' : '',
+        blogCss ? `${Math.round(blogCss.length / 1024)} KB blog CSS` : '',
+        this.importPack.assets?.length ? `${this.importPack.assets.length} assets` : ''
+      ].filter(Boolean).join(' · ')
+    },
     canPublish () {
       return Boolean(this.username && this.validation.ok && !this.busy)
     },
@@ -1983,6 +2110,7 @@ export default {
         }
         this.setPublished(this.draft)
         this.consumeRemix()
+        this.consumeImportLink()
         this.syncVariantTarget()
         this.loadFollowing()
         this.loadBadges()
@@ -2019,28 +2147,218 @@ export default {
       this.ensureDraftShape()
       this.syncVariantTarget()
     },
+    async consumeImportLink () {
+      const query = this.$route && this.$route.query ? this.$route.query : {}
+      const url = query.pack || query.theme || query.import || ''
+      if (!url) return
+      const result = await fetchThemePack(String(url))
+      if (!result.ok) {
+        this.$q.notify({
+          type: 'negative',
+          message: result.error || 'Could not load that theme-pack link.'
+        })
+        return
+      }
+      this.importPack = result.pack
+      this.importPackBytes = JSON.stringify(result.pack).length
+      const theme = result.pack?.theme
+      if (theme) {
+        this.draft = clone(theme)
+        this.draft.author = this.username
+        this.draft.scope = 'profile'
+        this.ensureDraftShape()
+        this.remixOriginal = clone(this.draft)
+        this.syncVariantTarget()
+        this.$q.notify({
+          message: 'Theme pack loaded from the link. Review it before publishing.',
+          color: 'primary',
+          timeout: 3600
+        })
+        return
+      }
+      if (result.pack?.blog) {
+        this.$q.notify({
+          message: 'This pack contains blog settings only. Use “Apply pack to my blog” below.',
+          color: 'primary',
+          timeout: 4200
+        })
+        return
+      }
+      this.importPack = null
+      this.importPackBytes = 0
+      this.$q.notify({ type: 'negative', message: 'That pack contains no theme or blog settings.' })
+    },
+    addLink () {
+      if (!Array.isArray(this.draft.profile.links)) this.draft.profile.links = []
+      if (this.draft.profile.links.length >= 5) return
+      this.draft.profile.links.push({ label: '', href: '', icon: 'link' })
+    },
+    removeLink (index) {
+      if (!Array.isArray(this.draft.profile.links)) return
+      this.draft.profile.links.splice(index, 1)
+    },
+    async applyPackBlog () {
+      if (!this.importPack?.blog || !this.username) return
+      this.blogBusy = true
+      try {
+        const fresh = await this.freshAccount()
+        if (!fresh) return
+        const result = await buildBlogSkinOperation(fresh, {
+          settings: this.importPack.blog.settings || {},
+          css: this.importPack.blog.css || ''
+        })
+        if (!result.ok || !result.operation) {
+          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the blog pack.' })
+          return
+        }
+        this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
+        this.$q.notify({
+          type: 'positive',
+          message: 'Blog pack queued for broadcast.',
+          caption: 'The profile theme is separate; publish it above when you are ready.'
+        })
+      } finally {
+        this.blogBusy = false
+      }
+    },
+    async publishPack () {
+      if (!this.username || !this.validation.ok || !this.importPack?.blog) return
+      this.blogBusy = true
+      try {
+        const fresh = await this.freshAccount()
+        if (!fresh) return
+        const pack = buildThemePack({
+          theme: this.validation.theme,
+          blog: this.importPack.blog,
+          name: this.validation.theme.name,
+          description: this.validation.theme.description,
+          author: this.validation.theme.author,
+          designer: this.validation.theme.designer,
+          version: this.validation.theme.version,
+          license: this.validation.theme.license
+        })
+        if (!pack.ok) {
+          this.$q.notify({ type: 'negative', message: pack.errors[0] || 'Could not build the pack.' })
+          return
+        }
+        const result = await buildThemePackOperation(fresh, pack.pack)
+        if (!result.ok || !result.operation) {
+          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the pack.' })
+          return
+        }
+        this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
+        this.$q.notify({
+          type: 'positive',
+          message: 'Theme and blog pack queued in one transaction.',
+          caption: `${result.size} bytes of posting metadata.`
+        })
+      } finally {
+        this.blogBusy = false
+      }
+    },
+    async applyGeneratedBlog () {
+      if (!this.username || !this.validation.ok) return
+      this.blogBusy = true
+      try {
+        const fresh = await this.freshAccount()
+        if (!fresh) return
+        const result = await buildBlogSkinOperation(fresh, {
+          settings: {
+            theme: 'auto',
+            mode: this.draft.mode === 'light' ? 'light' : 'dark',
+            width: this.blogWidth,
+            hero: this.blogHero,
+            heroFocus: this.blogFocus
+          },
+          css: this.generatedBlogCss
+        })
+        if (!result.ok || !result.operation) {
+          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the blog skin.' })
+          return
+        }
+        this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
+        this.$q.notify({
+          type: 'positive',
+          message: 'Generated blog skin queued for broadcast.',
+          caption: 'It uses the same palette and visual language as this profile skin.'
+        })
+      } finally {
+        this.blogBusy = false
+      }
+    },
     openImport () {
       this.importOpen = true
       this.importCode = ''
+      this.importUrl = ''
       this.importPreview = null
+      this.importPack = null
+      this.importPackBytes = 0
       this.importError = ''
       this.importWarnings = []
     },
     async decodeImport () {
       this.importBusy = true
       this.importPreview = null
+      this.importPack = null
+      this.importPackBytes = 0
       this.importError = ''
       this.importWarnings = []
       try {
-        const result = await decodeThemeCode(this.importCode)
-        if (!result.ok) {
-          this.importError = result.errors.join(' ')
+        const value = String(this.importCode || '').trim()
+        if (!value && !this.importUrl.trim()) {
+          this.importError = 'Paste a theme code, JSON pack or https theme-pack URL.'
           return
         }
-        this.importPreview = result.theme
-        this.importWarnings = result.warnings
+        let result
+        if (this.importUrl.trim()) {
+          result = await fetchThemePack(this.importUrl.trim())
+          if (!result.ok) {
+            this.importError = result.error || 'Could not load that theme-pack URL.'
+            return
+          }
+          this.importPack = result.pack
+        } else if (/^https:\/\//i.test(value)) {
+          result = await fetchThemePack(value)
+          if (!result.ok) {
+            this.importError = result.error || 'Could not load that theme-pack URL.'
+            return
+          }
+          this.importPack = result.pack
+        } else if (value.startsWith('{')) {
+          let parsed = null
+          try { parsed = JSON.parse(value) } catch { parsed = null }
+          if (parsed && parsed.schema === 'banksia.io/theme-pack@1') {
+            result = parseThemePack(value)
+            if (!result.ok) {
+              this.importError = result.errors.join(' ')
+              return
+            }
+            this.importPack = result.pack
+          } else {
+            result = parseTheme(value, { requireProfile: true })
+            if (!result.ok) {
+              this.importError = result.errors.join(' ')
+              return
+            }
+          }
+        } else {
+          result = await decodeThemeCode(value)
+          if (!result.ok) {
+            this.importError = result.errors.join(' ')
+            return
+          }
+        }
+        const theme = result.theme || result.pack?.theme || null
+        if (!theme) {
+          this.importError = 'That pack does not include a profile theme.'
+          return
+        }
+        this.importPreview = theme
+        this.importPack = result.pack || this.importPack
+        this.importPackBytes = this.importPack ? JSON.stringify(this.importPack).length : 0
+        this.importWarnings = result.warnings || []
       } catch (error) {
-        this.importError = error?.message || 'Could not read that code.'
+        this.importError = error?.message || 'Could not read that theme.'
       } finally {
         this.importBusy = false
       }
@@ -2056,7 +2374,8 @@ export default {
       this.remixOriginal = clone(this.draft)
       this.importOpen = false
       this.syncVariantTarget()
-      this.$q.notify({ message: 'Theme imported into the Studio. Review it before publishing.', color: 'primary', timeout: 3200 })
+      const packNote = this.importPack?.blog ? ' This pack also includes blog settings — use “Apply pack to my blog” below.' : ''
+      this.$q.notify({ message: 'Theme imported into the Studio. Review it before publishing.' + packNote, color: 'primary', timeout: 4200 })
     },
     async copyThemeCode () {
       if (!this.validation.theme) return
@@ -2078,11 +2397,13 @@ export default {
       if (typeof profile.badges.showLevel !== 'boolean') profile.badges.showLevel = true
       if (!['latest', 'pinned', 'none'].includes(profile.post)) profile.post = 'none'
       if (!profile.atmosphere || typeof profile.atmosphere !== 'object') {
-        profile.atmosphere = { source: 'none', treatment: 'duotone', intensity: 'medium' }
+        profile.atmosphere = { source: 'none', treatment: 'duotone', intensity: 'medium', focus: 'center' }
       }
+      if (!profile.atmosphere.focus) profile.atmosphere.focus = 'center'
       if (!profile.visual || typeof profile.visual !== 'object') {
         profile.visual = { link: 'underline', button: 'solid', chip: 'pill', divider: 'hairline', image: 'none', gradient: 'none' }
       }
+      if (!Array.isArray(profile.links)) profile.links = []
     },
     async loadFollowing () {
       if (!this.username || this.followingNames.length) return
@@ -2122,7 +2443,7 @@ export default {
       const profile = this.account?.profile && typeof this.account.profile === 'object'
         ? this.account.profile
         : safeJsonParse(this.account?.posting_json_metadata, {}).profile || {}
-      this.coverUrl = isSafeImageUrl(profile.cover_image) ? profile.cover_image : ''
+      this.coverUrl = isHttpsImageUrl(profile.cover_image) ? profile.cover_image : ''
       if (this.coverUrl) {
         rows.set(this.coverUrl, 'Profile cover')
         const image = new Image()
@@ -2134,7 +2455,7 @@ export default {
       try {
         const uploads = readUploadHistory(typeof localStorage !== 'undefined' ? localStorage : null, this.username)
         for (const entry of uploads) {
-          if (isSafeImageUrl(entry.url) && !rows.has(entry.url)) rows.set(entry.url, 'Recent upload')
+          if (isHttpsImageUrl(entry.url) && !rows.has(entry.url)) rows.set(entry.url, 'Recent upload')
         }
       } catch {
         // Upload history is optional.
@@ -2145,7 +2466,7 @@ export default {
           const metadata = postMetadata(post)
           const images = Array.isArray(metadata.image) ? metadata.image : [metadata.image]
           for (const url of images) {
-            if (isSafeImageUrl(url) && !rows.has(url)) rows.set(url, 'From a recent post')
+            if (isHttpsImageUrl(url) && !rows.has(url)) rows.set(url, 'From a recent post')
           }
         }
       } catch {
@@ -2364,6 +2685,39 @@ export default {
       const anchor = document.createElement('a')
       anchor.href = url
       anchor.download = (this.validation.theme.id || 'hive-skin') + '.json'
+      anchor.click()
+      URL.revokeObjectURL(url)
+    },
+    downloadPack () {
+      if (!this.validation.theme) return
+      const pack = buildThemePack({
+        theme: this.validation.theme,
+        blog: {
+          settings: {
+            theme: 'auto',
+            mode: this.draft.mode === 'light' ? 'light' : 'dark',
+            width: this.blogWidth,
+            hero: this.blogHero,
+            heroFocus: this.blogFocus
+          },
+          css: this.generatedBlogCss
+        },
+        name: this.validation.theme.name,
+        description: this.validation.theme.description,
+        author: this.validation.theme.author,
+        designer: this.validation.theme.designer,
+        version: this.validation.theme.version,
+        license: this.validation.theme.license
+      })
+      if (!pack.ok) {
+        this.$q.notify({ type: 'negative', message: pack.errors[0] || 'Could not build the theme pack.' })
+        return
+      }
+      const blob = new Blob([JSON.stringify(pack.pack, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = (this.validation.theme.id || 'hive-skin') + '-pack.json'
       anchor.click()
       URL.revokeObjectURL(url)
     }

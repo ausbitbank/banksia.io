@@ -18,8 +18,8 @@ export const COLOR_KEYS = [
 ]
 
 export const TYPE_VALUES = {
-  body: ['sans', 'serif', 'mono', 'rounded'],
-  display: ['sans', 'serif', 'grotesk', 'mono'],
+  body: ['sans', 'serif', 'mono', 'rounded', 'editorial', 'clean'],
+  display: ['sans', 'serif', 'grotesk', 'mono', 'editorial', 'clean'],
   mono: ['mono']
 }
 
@@ -30,23 +30,26 @@ export const SHAPE_VALUES = {
 }
 
 export const EFFECT_VALUES = {
-  texture: ['none', 'hex', 'grid', 'scanlines', 'grain', 'paper', 'leaves', 'aurora', 'stars'],
+  texture: ['none', 'hex', 'grid', 'scanlines', 'grain', 'paper', 'leaves', 'aurora', 'stars', 'damask', 'topography', 'circuit'],
   motion: ['none', 'subtle', 'lively'],
   ambient: ['none', 'drift', 'shimmer', 'pulse']
 }
 
 export const PROFILE_VALUES = {
-  background: ['solid', 'mesh', 'aurora', 'horizon', 'starfield', 'hex', 'grid', 'scanlines', 'grain', 'paper', 'leaves'],
+  background: ['solid', 'mesh', 'aurora', 'horizon', 'starfield', 'hex', 'grid', 'scanlines', 'grain', 'paper', 'leaves', 'damask', 'topography', 'circuit'],
   avatarFrame: ['none', 'ring', 'hex', 'halo', 'orbit', 'pixel', 'ticket'],
   nameplate: ['plain', 'gradient', 'neon', 'emboss', 'stamp'],
   card: ['flat', 'glass', 'paper', 'terminal', 'ticket']
 }
 
 export const STATUS_ICONS = ['none', 'spark', 'hammer', 'coffee', 'moon', 'leaf', 'antenna', 'heart']
-export const POST_VALUES = ['latest', 'pinned', 'none']
+export const POST_VALUES = ['latest', 'pinned', 'both', 'none']
 export const BADGE_SOURCES = ['peakd', 'hivebuzz']
 export const MAX_CIRCLE = 6
 export const MAX_BADGES = 6
+export const MAX_LINKS = 5
+export const LINK_ICONS = ['link', 'public', 'chat', 'photo_camera', 'code', 'shopping_bag', 'description', 'email', 'rss_feed', 'language']
+export const FOCUS_VALUES = ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right']
 export const VISUAL_VALUES = {
   link: ['underline', 'glow', 'highlighter', 'bracket'],
   button: ['solid', 'outline', 'pill', 'square', 'ticket'],
@@ -69,7 +72,14 @@ export const STICKERS = ['hex', 'bee', 'star', 'spark', 'cassette', 'pixel-heart
 export const THEME_IMAGE_HOSTS = [
   'images.hive.blog',
   'files.peakd.com',
+  'files.banksia.io',
+  'images.banksia.io',
+  'steemitimages.com',
   'cdn.steemitimages.com',
+  'images.ecency.com',
+  'i.ecency.com',
+  'images.3speak.tv',
+  'ipfs-3speak.b-cdn.net',
   'i.imgur.com',
   'imgur.com',
   'media.discordapp.net',
@@ -130,12 +140,22 @@ function enumValue (value, allowed, path, errors, fallback) {
   return value
 }
 
-export function isSafeImageUrl (value) {
-  if (typeof value !== 'string' || value.length > 500) return false
+/** A plain HTTPS image URL, without the third-party host allowlist. */
+export function isHttpsImageUrl (value) {
+  if (typeof value !== 'string' || value.length > 1000) return false
   if (!/^https:\/\//i.test(value)) return false
   try {
     const url = new URL(value)
-    if (url.protocol !== 'https:' || !url.hostname) return false
+    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+export function isSafeImageUrl (value) {
+  if (!isHttpsImageUrl(value) || value.length > 500) return false
+  try {
+    const url = new URL(value)
     return THEME_IMAGE_HOSTS.includes(url.hostname.toLowerCase())
   } catch {
     return false
@@ -209,12 +229,39 @@ function normalizeBadges (input, errors) {
 
 function normalizeAtmosphere (input, errors) {
   if (input === undefined || input === null) return null
-  if (!checkKeys(input, ['source', 'treatment', 'intensity'], 'profile.atmosphere', errors)) return null
+  if (!checkKeys(input, ['source', 'treatment', 'intensity', 'focus'], 'profile.atmosphere', errors)) return null
   return {
     source: enumValue(input.source, ATMOSPHERE_VALUES.source, 'profile.atmosphere.source', errors, 'none'),
     treatment: enumValue(input.treatment, ATMOSPHERE_VALUES.treatment, 'profile.atmosphere.treatment', errors, 'none'),
-    intensity: enumValue(input.intensity, ATMOSPHERE_VALUES.intensity, 'profile.atmosphere.intensity', errors, 'medium')
+    intensity: enumValue(input.intensity, ATMOSPHERE_VALUES.intensity, 'profile.atmosphere.intensity', errors, 'medium'),
+    focus: enumValue(input.focus, FOCUS_VALUES, 'profile.atmosphere.focus', errors, 'center')
   }
+}
+
+function normalizeLinks (input, errors) {
+  if (input === undefined || input === null) return []
+  if (!Array.isArray(input)) {
+    errors.push('profile.links must be an array')
+    return []
+  }
+  if (input.length > MAX_LINKS) errors.push(`profile.links supports at most ${MAX_LINKS} links`)
+  const links = []
+  const seen = new Set()
+  for (const item of input.slice(0, MAX_LINKS)) {
+    if (!checkKeys(item, ['label', 'href', 'icon'], 'profile.links[]', errors)) continue
+    const label = plainText(item.label, 'profile.links[].label', errors, { max: 24, min: 1, noMarkup: true })
+    const href = plainString(item.href, 'profile.links[].href', errors, { max: 300, min: 1 })
+    if (!href || !isHttpsImageUrl(href)) {
+      errors.push('profile.links[].href must be an https URL')
+      continue
+    }
+    const icon = enumValue(item.icon, LINK_ICONS, 'profile.links[].icon', errors, 'link')
+    if (label && !seen.has(href)) {
+      seen.add(href)
+      links.push({ label, href, icon })
+    }
+  }
+  return links
 }
 
 function normalizeVisual (input, errors) {
@@ -235,7 +282,7 @@ function normalizeProfile (input, errors, warnings) {
   checkKeys(profile, [
     'background', 'avatarFrame', 'nameplate', 'card',
     'ticker', 'stickers', 'banner',
-    'status', 'circle', 'badges', 'post', 'atmosphere', 'visual'
+    'status', 'circle', 'badges', 'post', 'atmosphere', 'visual', 'links'
   ], 'profile', errors)
 
   // Deprecated but accepted: old themes still validate, and the ticker text is
@@ -316,6 +363,7 @@ function normalizeProfile (input, errors, warnings) {
     post: enumValue(profile.post, POST_VALUES, 'profile.post', errors, 'none'),
     atmosphere: normalizeAtmosphere(profile.atmosphere, errors),
     visual: normalizeVisual(profile.visual, errors),
+    links: normalizeLinks(profile.links, errors),
     banner
   }
 }
@@ -372,8 +420,8 @@ export function validateTheme (input, { requireProfile = false } = {}) {
   }
 
   checkKeys(input, [
-    'schema', 'scope', 'id', 'name', 'mood', 'tags', 'mode', 'author',
-    'remixedFrom', 'description', 'tokens', 'type', 'shape', 'effects', 'profile', 'variants'
+    'schema', 'scope', 'id', 'name', 'mood', 'tags', 'mode', 'author', 'designer',
+    'version', 'license', 'remixedFrom', 'description', 'tokens', 'type', 'shape', 'effects', 'profile', 'variants'
   ], 'theme', errors)
 
   if (!THEME_SCHEMAS.includes(input.schema)) errors.push(`schema must be "${THEME_SCHEMA}"`)
@@ -386,6 +434,15 @@ export function validateTheme (input, { requireProfile = false } = {}) {
   const mood = plainString(input.mood || '', 'mood', errors, { max: 80 })
   const description = plainString(input.description || '', 'description', errors, { max: 240 })
   const author = input.author === undefined ? '' : plainString(input.author, 'author', errors, { max: 32 })
+  const designer = input.designer === undefined || input.designer === null
+    ? ''
+    : plainString(input.designer, 'designer', errors, { max: 32 })
+  const version = input.version === undefined || input.version === null
+    ? ''
+    : plainString(input.version, 'version', errors, { max: 20 })
+  const license = input.license === undefined || input.license === null
+    ? ''
+    : plainString(input.license, 'license', errors, { max: 40 })
   const remixedFrom = input.remixedFrom === undefined || input.remixedFrom === null
     ? null
     : plainString(input.remixedFrom, 'remixedFrom', errors, { max: 32 })
@@ -473,6 +530,9 @@ export function validateTheme (input, { requireProfile = false } = {}) {
     mood,
     description,
     author,
+    designer,
+    version,
+    license,
     remixedFrom,
     tags,
     mode,

@@ -121,7 +121,7 @@ live, what is still open and what is deliberately deferred.
 | **Read without an account** | The explorer, blogs, markets, governance pages, search and most tools work signed out. |
 | **Explainable moderation** | Every decision names its source and offers an override where the app is allowed to. Reputation-gated features can be reviewed instead of silently hidden. |
 | **Resilient by default** | Every network path has a timeout, a fallback and a stale/error state. A dead API node must not become a dead page. |
-| **Scoped skins** | Profile skins never rearrange content, are bounded to the author's pages, carry a visible “Skin by” badge and can be hidden at any time. |
+| **Scoped skins** | Profile skins never rearrange content, are bounded to the author's pages, carry a visible “Skin by” badge and can be hidden at any time. Portable theme packs can carry the same look to a blog. |
 | **Accessible** | One page-level `h1`, semantic controls, visible focus, reduced-motion support and no horizontal overflow at 390px. |
 | **Creator-owned** | Blogs, shop listings, memberships and custom domains are configured with the posting key and stored on chain. Banksia operates no content database and holds no funds. |
 
@@ -132,7 +132,7 @@ live, what is still open and what is deliberately deferred.
 | **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, upvote/downvote history and a unified search across eight chain categories plus Lightning invoice/address jumps. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
 | **Create and publish**<br>A local-first markdown composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
 | **Trade and earn**<br>The internal Hive market, external charts, HBD peg tools, witness and proposal governance, and sats quotes. | **Sign your way**<br>Keychain, HiveAuth or SmartLock. Posting and active actions stay separated, reviewed and queued. |
-| **Make it yours**<br>Ten built-in themes, draggable dashboard layouts, profile skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
+| **Make it yours**<br>Ten built-in themes, draggable dashboard layouts, profile skins, one-click theme packs, generated blog skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
 | **Publish your own site**<br>Free account blogs, paid custom domains, creator analytics and member-only posts, with a creator claim/showcase/import path. | **Use it your way**<br>Sixteen interface locales, plus optional on-device dictation, Harper grammar and Pocket text-to-speech that download only when you ask. |
 
 ## Screenshots

@@ -12,7 +12,9 @@ const FONT_STACKS = {
   serif: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
   rounded: '"SF Pro Rounded", "Hiragino Maru Gothic ProN", "Nunito", "Varela Round", sans-serif',
-  grotesk: '"Helvetica Neue", "Arial Narrow", "Roboto Condensed", Arial, sans-serif'
+  grotesk: '"Helvetica Neue", "Arial Narrow", "Roboto Condensed", Arial, sans-serif',
+  editorial: 'Fraunces, Georgia, "Iowan Old Style", "Palatino Linotype", serif',
+  clean: '"Instrument Sans", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif'
 }
 
 function fontStack (value) {

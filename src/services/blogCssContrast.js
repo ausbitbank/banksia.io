@@ -164,6 +164,55 @@ export function contrastRatio (foreground, background) {
  * Rules whose text/background pair is below `minRatio`.
  * Each result is `{ selector, foreground, background, ratio }`.
  */
+/**
+ * Cheap, non-blocking accessibility audit for owner-authored blog CSS.
+ *
+ * This is deliberately a warning surface, not a gate. It catches the CSS
+ * patterns that commonly make a blog unusable: removing every focus ring,
+ * hiding the article or shell, zero-sized text and fixed overlays that cover
+ * the reading column.
+ */
+export function auditBlogCssAccessibility (css, { limit = 12 } = {}) {
+  const rules = extractRules(stripComments(css))
+  const warnings = []
+  const structural = /(^|[\s,>+~])(body|html|main|article|\.blog-shell|\.blog-main|\.blog-post|\.blog-card)(?=$|[\s,.#:[>+~])/
+  for (const rule of rules) {
+    const declarations = rule.declarations
+    const selector = rule.selector
+    if (declarations.outline && /^(?:none|0)$/i.test(String(declarations.outline).trim())) {
+      warnings.push({ selector, reason: 'removes the focus outline' })
+    }
+    if (declarations['outline-width'] && /^0(?:px)?$/i.test(String(declarations['outline-width']).trim())) {
+      warnings.push({ selector, reason: 'sets outline-width to zero' })
+    }
+    if (structural.test(selector)) {
+      if (/^none$/i.test(String(declarations.display || '').trim())) {
+        warnings.push({ selector, reason: 'hides a structural page element' })
+      }
+      if (/^(?:hidden|collapse)$/i.test(String(declarations.visibility || '').trim())) {
+        warnings.push({ selector, reason: 'hides a structural page element' })
+      }
+      if (/^0(?:px|rem|em)?$/i.test(String(declarations['font-size'] || '').trim())) {
+        warnings.push({ selector, reason: 'sets text to zero size' })
+      }
+    }
+    if (/^(?:fixed|sticky)$/i.test(String(declarations.position || '').trim()) && /(?:inset|top|bottom|left|right)/.test(Object.keys(declarations).join(' '))) {
+      warnings.push({ selector, reason: 'creates a fixed overlay that can cover the reading column' })
+    }
+  }
+  const importantCount = (String(css || '').match(/!important/gi) || []).length
+  if (importantCount > 30) {
+    warnings.push({ selector: '(stylesheet)', reason: `uses !important ${importantCount} times, which fights the theme` })
+  }
+  const seen = new Set()
+  return warnings.filter(item => {
+    const key = item.selector + '\u0000' + item.reason
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  }).slice(0, limit)
+}
+
 export function auditBlogCssContrast (css, { minRatio = 4.5, limit = 25, includeUnresolved = false } = {}) {
   const rules = extractRules(stripComments(css))
   const variables = new Map()
