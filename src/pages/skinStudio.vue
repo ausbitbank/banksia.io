@@ -361,7 +361,7 @@
             <div class="studio-row q-mt-sm">
               <q-toggle
                 :model-value="draft.profile.badges.showLevel"
-                label="Show HiveBuzz level"
+                :label="levelToggleLabel"
                 color="primary"
                 @update:model-value="draft.profile.badges.showLevel = $event"
               />
@@ -1382,7 +1382,7 @@ import ProfileShelf from 'components/theme/ProfileShelf.vue'
 import Atmosphere from 'components/theme/Atmosphere.vue'
 import { fetchAccount, fetchAccountPosts, fetchFollowingNames } from 'src/services/chainData'
 import { openLogin } from 'src/utils/openLogin'
-import { fetchBadgeSuggestions } from 'src/services/badges'
+import { fetchBadgeSuggestions, formatBadgeValue } from 'src/services/badges'
 import { readUploadHistory } from 'src/services/imageHost'
 import { postMetadata } from 'src/services/posts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -1820,7 +1820,7 @@ export default {
     },
     badgeOptions () {
       const options = this.earnedBadges.map(badge => ({
-        label: badge.title + ' · ' + badge.issuer + (badge.verified ? ' · Verified' : ''),
+        label: this.badgeOptionLabel(badge),
         value: badge.source + ':' + badge.id,
         caption: badge.source === 'peakd' ? 'PeakD' : 'HiveBuzz'
       }))
@@ -1854,6 +1854,10 @@ export default {
     },
     badgeSuggestionsEmpty () {
       return !this.badgeLoading && this.earnedBadges.length === 0
+    },
+    levelToggleLabel () {
+      const level = this.badgeSuggestions.level?.value
+      return level ? `Show HiveBuzz level (Level ${level})` : 'Show HiveBuzz level'
     },
     remixNote () {
       if (!this.draft.remixedFrom) return ''
@@ -1895,7 +1899,7 @@ export default {
     previewBadges () {
       const byKey = new Map(this.earnedBadges.map(badge => [badge.source + ':' + badge.id, badge]))
       const badges = []
-      if (this.draft.profile.badges?.showLevel && this.badgeSuggestions.level) {
+      if (this.draft.profile.badges?.showLevel && this.badgeSuggestions.level?.value) {
         badges.push(this.badgeSuggestions.level)
       }
       for (const item of this.draft.profile.badges?.selected || []) {
@@ -2419,6 +2423,11 @@ export default {
     filterCircle (value, update) {
       this.circleFilter = value || ''
       update()
+    },
+    badgeOptionLabel (badge) {
+      const value = badge.metric === 'level' ? '' : formatBadgeValue(badge, { compact: true })
+      const verified = badge.verified ? ' · Verified' : ''
+      return [badge.title, value, badge.issuer].filter(Boolean).join(' · ') + verified
     },
     async loadBadges (force = false) {
       if (!this.username) return

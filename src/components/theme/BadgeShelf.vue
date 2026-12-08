@@ -12,9 +12,12 @@
           <img :src="badge.image" :alt="badge.title + ' badge'" class="skin-badge-chip__image" loading="lazy" />
           <span class="skin-badge-chip__text">
             <span class="skin-badge-chip__title">{{ badge.title }}</span>
-            <span class="skin-badge-chip__issuer">
-              <q-icon v-if="badge.verified" name="verified" size="12px" aria-hidden="true" />
-              {{ badge.issuer }}<template v-if="badge.verified"> · Verified</template>
+            <span class="skin-badge-chip__meta">
+              <span v-if="chipValue(badge)" class="skin-badge-chip__value">{{ chipValue(badge) }}</span>
+              <span class="skin-badge-chip__issuer">
+                <q-icon v-if="badge.verified" name="verified" size="12px" aria-hidden="true" />
+                {{ badge.issuer }}<template v-if="badge.verified"> · Verified</template>
+              </span>
             </span>
           </span>
         </button>
@@ -28,6 +31,7 @@
           <div>
             <div class="skin-badge-dialog__eyebrow">{{ active.issuer }}</div>
             <h2 class="skin-badge-dialog__title">{{ active.title }}</h2>
+            <p v-if="dialogValue(active)" class="skin-badge-dialog__value">{{ dialogValue(active) }}</p>
             <p v-if="active.verified" class="skin-badge-dialog__verified">
               <q-icon name="verified" size="15px" aria-hidden="true" />
               Verified by {{ active.issuer }}
@@ -84,10 +88,13 @@
 }
 
 .skin-badge-chip__image {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  /* HiveBuzz badges are 250x300 with a count under the hexagon. A circular
+     cover crop removed that count; contain keeps the whole badge visible. */
+  object-fit: contain;
 }
 
 .skin-badge-chip__text {
@@ -108,6 +115,21 @@
   font-weight: 650;
 }
 
+.skin-badge-chip__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.skin-badge-chip__value {
+  color: var(--skin-primary, var(--c-primary));
+  font-size: var(--fs-2xs);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .skin-badge-chip__issuer {
   color: var(--skin-muted, var(--c-text-muted));
   font-size: var(--fs-2xs);
@@ -125,10 +147,10 @@
 }
 
 .skin-badge-dialog__image {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  object-fit: cover;
+  width: 58px;
+  height: 58px;
+  border-radius: 8px;
+  object-fit: contain;
 }
 
 .skin-badge-dialog__eyebrow {
@@ -144,11 +166,19 @@
   font-size: var(--fs-base);
 }
 
+.skin-badge-dialog__value {
+  margin: 0.15rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 .skin-badge-dialog__verified {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  margin: 0;
+  margin: 0.15rem 0 0;
   color: var(--c-positive);
   font-size: var(--fs-2xs);
   font-weight: 600;
@@ -170,7 +200,7 @@
 </style>
 
 <script>
-import { normalizeBadge } from 'src/services/badges'
+import { describeBadgeValue, formatBadgeValue, normalizeBadge } from 'src/services/badges'
 
 export default {
   name: 'BadgeShelf',
@@ -190,7 +220,18 @@ export default {
     },
     chipLabel (badge) {
       const verified = badge.verified ? ' verified' : ''
-      return badge.title + ' — ' + badge.issuer + verified + ' badge'
+      const value = this.chipValue(badge)
+      return [badge.title, value, badge.issuer + verified + ' badge'].filter(Boolean).join(' — ')
+    },
+    chipValue (badge) {
+      // The level is already in the title ("Level 4"); repeating it as a value
+      // would bring back the noisy "HiveBuzz level / HiveBuzz" chip.
+      if (badge.metric === 'level') return ''
+      return formatBadgeValue(badge, { compact: true })
+    },
+    dialogValue (badge) {
+      if (badge.metric === 'level') return ''
+      return describeBadgeValue(badge)
     }
   }
 }

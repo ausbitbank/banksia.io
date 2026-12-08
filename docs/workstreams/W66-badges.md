@@ -57,6 +57,26 @@ pages or feeds.
   account page only.
 - `src/pages/skinStudio.vue` — earned badge picker, level switch and preview.
 
+## Follow-up — counts and level numbers (2026-12-09)
+
+The first cut rendered HiveBuzz activity badges as a circular crop of a
+`250x300` image. The count lives in the bottom strip of that image, so the chip
+showed only the hexagon, the badge title and "HiveBuzz" — `Upvotes` had no
+number and the level badge read as `HiveBuzz level / HiveBuzz`.
+
+- `fetchHiveBuzzStats()` reads `/api/stats/<name>`, cached with the badge data.
+  Activity badges get their real counter (`upvotes`, `posts`, `payout`, ...)
+  and challenge badges keep their tier (`Lv 5`). The overall badge uses the
+  stats `level` and is titled `Level 4`, not `HiveBuzz level`.
+- Chips keep the whole badge image (`object-fit: contain`) and print the count
+  as text: `Upvotes · 90.6K · HiveBuzz`. The dialog prints the full sentence
+  (`90,631 upvotes made on HiveBuzz`).
+- A showLevel-only profile now makes one stats request instead of loading the
+  full badge catalog. If stats fail, the level badge is omitted rather than
+  falling back to the unnumbered chip.
+- Studio labels and the level toggle use the same values, so the picker,
+  preview and published profile agree.
+
 ## Verification
 
 - `bun run lint` — clean for the badge files.

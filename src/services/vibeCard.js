@@ -5,7 +5,7 @@
 // profile skin. The model and canvas drawing are pure; the async loader is a
 // thin wrapper around the same chain reads the profile already uses.
 
-import { resolveProfileBadges } from './badges'
+import { formatBadgeValue, resolveProfileBadges } from './badges'
 import { fetchAccount, fetchAccountPosts, fetchFollowCount } from './chainData'
 import { postCommentCount, postDisplayTitle, postIsComment, postPayoutValue, postVotes } from './posts'
 import { isHexColor } from '../themes/color'
@@ -101,7 +101,16 @@ export function vibeTopPosts (posts, limit = VIBE_TOP_POSTS) {
 
 function badgeLabels (badges) {
   return (Array.isArray(badges) ? badges : [])
-    .map(badge => String(badge?.title || '').trim())
+    .map(badge => {
+      const title = String(badge?.title || '').trim()
+      if (!title) return ''
+      // The shelf renders "Level 4" next to a "HiveBuzz" issuer line. The card
+      // has no issuer column, so keep that context here. Counts are added for
+      // the same reason: the image cannot carry a readable number.
+      if (badge?.metric === 'level') return 'HiveBuzz ' + title
+      const value = formatBadgeValue(badge, { compact: true })
+      return value ? title + ' ' + value : title
+    })
     .filter(Boolean)
     .slice(0, VIBE_BADGES)
 }
