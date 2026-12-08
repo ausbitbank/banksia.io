@@ -2,14 +2,14 @@
   <q-page class="compose-page" :class="{ 'compose-page--fullscreen': fullscreenEditor }">
     <header class="compose-header">
       <div class="compose-header__intro">
-        <div class="home-eyebrow">{{ isEditing ? 'Editing a published post' : 'Creator workflow' }}</div>
+        <div class="home-eyebrow">{{ isEditing ? 'Editing a published post' : 'New post' }}</div>
         <h1 class="page-title">{{ isEditing ? 'Edit post' : 'Write a post' }}</h1>
         <p class="page-intro">
           <template v-if="isEditing">
-            Changes keep the same permlink and parent. Queue the edit, then sign it with your posting key.
+            Update the post, then queue the edit for your posting key.
           </template>
           <template v-else>
-            Draft locally, preview the rendered post, then queue it for signing with your posting key.
+            Start with the words. Publish when you are ready.
           </template>
         </p>
       </div>
@@ -18,8 +18,9 @@
           <q-icon :name="saveState === 'error' ? 'error' : saveState === 'saved' ? 'cloud_done' : 'cloud_upload'" size="16px" aria-hidden="true" />
           {{ saveLabel }}
         </span>
+        <q-btn flat no-caps icon="description" :label="'Drafts (' + filteredDrafts.length + ')'" @click="openSidePanel('drafts')" />
         <q-btn flat no-caps icon="note_add" label="New draft" @click="startNewDraft" />
-        <q-btn unelevated no-caps color="primary" icon="save" label="Save" :disable="!draft" @click="saveNow()" />
+        <q-btn outline no-caps color="primary" icon="save" label="Save" :disable="!draft" @click="saveNow()" />
       </div>
     </header>
 
@@ -44,12 +45,10 @@
 
     <div class="compose-grid" v-if="draft">
       <section class="compose-main home-card home-panel" aria-labelledby="compose-editor-title">
-        <div class="home-panel__head">
-          <div class="compose-main__heading">
-            <div class="home-eyebrow">Draft</div>
-            <h2 id="compose-editor-title" class="home-panel__title">{{ activeDraftTitle }}</h2>
-          </div>
-          <div class="home-panel__actions">
+        <div class="home-panel__head compose-main__head">
+          <h2 id="compose-editor-title" class="sr-only">Editor</h2>
+          <div class="home-panel__actions compose-main__actions">
+            <q-btn flat dense round icon="dashboard_customize" aria-label="Post templates" title="Templates" @click="openTemplates" />
             <q-btn flat dense round icon="history" aria-label="Draft history" title="Draft history" @click="openDraftHistory" />
             <q-btn flat dense round icon="tune" aria-label="Editor settings" title="Editor settings" @click="settingsOpen = true" />
             <q-btn
@@ -113,32 +112,39 @@
             <span>Editing a comment. Comments have no title or category.</span>
           </div>
 
-          <q-input
-            v-if="!isEditingComment && !isEditing"
-            v-model="permlinkInput"
-            class="compose-permlink"
-            outlined
-            dense
-            label="Post URL slug (optional)"
-            aria-label="Post URL slug (optional)"
-            maxlength="255"
-            :prefix="'@' + (loggedInUser || 'you') + '/'"
-            :placeholder="draft.permlink ? '' : resolvedPermlink"
-            :hint="permlinkHint"
-          >
-            <template #append>
-              <q-btn
-                v-if="draft.permlink"
-                flat
-                dense
-                round
-                icon="undo"
-                aria-label="Use the automatic slug"
-                title="Use the automatic slug"
-                @click="clearPermlink"
-              />
-            </template>
-          </q-input>
+          <details v-if="!isEditingComment && !isEditing" class="compose-permlink-disclosure">
+            <summary>
+              <q-icon name="link" size="15px" aria-hidden="true" />
+              <span class="compose-permlink-disclosure__url">@{{ loggedInUser || 'you' }}/{{ resolvedPermlink }}</span>
+              <span class="compose-permlink-disclosure__action">{{ draft.permlink ? 'Custom URL' : 'Edit URL' }}</span>
+              <q-icon class="compose-permlink-disclosure__chevron" name="expand_more" size="16px" aria-hidden="true" />
+            </summary>
+            <q-input
+              v-model="permlinkInput"
+              class="compose-permlink"
+              outlined
+              dense
+              label="Post URL slug (optional)"
+              aria-label="Post URL slug (optional)"
+              maxlength="255"
+              :prefix="'@' + (loggedInUser || 'you') + '/'"
+              :placeholder="draft.permlink ? '' : resolvedPermlink"
+              :hint="permlinkHint"
+            >
+              <template #append>
+                <q-btn
+                  v-if="draft.permlink"
+                  flat
+                  dense
+                  round
+                  icon="undo"
+                  aria-label="Use the automatic slug"
+                  title="Use the automatic slug"
+                  @click="clearPermlink"
+                />
+              </template>
+            </q-input>
+          </details>
           <div v-else-if="isEditing && !isEditingComment" class="compose-permlink-locked">
             <q-icon name="link" size="15px" aria-hidden="true" />
             <span class="compose-permlink-locked__url">@{{ draft.editing.author }}/{{ draft.editing.permlink }}</span>
@@ -325,83 +331,122 @@
         </footer>
       </section>
 
-      <aside class="compose-side" aria-label="Publishing options">
-        <section class="compose-panel home-card home-panel" aria-labelledby="compose-publish-title">
-          <div class="home-panel__head">
-            <div>
-              <div class="home-eyebrow">Publish</div>
-              <h2 id="compose-publish-title" class="home-panel__title">Publish checklist</h2>
+      <aside ref="side" class="compose-side" aria-label="Publishing options">
+        <div class="compose-side__tabs">
+          <q-btn-toggle
+            :model-value="sideTab"
+            no-caps
+            unelevated
+            toggle-color="primary"
+            :options="sideTabOptions"
+            aria-label="Publishing panel"
+            @update:model-value="setSidePanel"
+          />
+        </div>
+
+        <div v-show="sideTab === 'publish'" class="compose-side__pane" role="group" aria-label="Publish">
+          <section class="compose-panel home-card home-panel" aria-labelledby="compose-publish-title">
+            <div class="home-panel__head">
+              <div>
+                <div class="home-eyebrow">Publish</div>
+                <h2 id="compose-publish-title" class="home-panel__title">Ready to publish</h2>
+              </div>
+              <span class="compose-pill" :class="canPublish ? 'compose-pill--ok' : 'compose-pill--error'">
+                {{ checklistErrors.length ? checklistErrors.length + ' to fix' : 'Ready' }}
+              </span>
             </div>
-            <span class="compose-pill" :class="canPublish ? 'compose-pill--ok' : 'compose-pill--error'">
-              {{ checklistErrors.length ? checklistErrors.length + ' to fix' : 'Ready' }}
-            </span>
-          </div>
-          <div class="home-panel__body">
-            <ul class="compose-checklist">
-              <li v-for="item in checklist" :key="item.id" class="compose-checklist__item" :class="'is-' + item.status">
-                <q-icon :name="checklistIcon(item.status)" size="17px" aria-hidden="true" />
-                <div class="compose-checklist__body">
-                  <div class="compose-checklist__label">{{ item.label }}</div>
-                  <div class="compose-checklist__detail">{{ item.detail }}</div>
-                  <q-btn
-                    v-if="item.status === 'warn' && item.dismissKey"
-                    flat
-                    dense
-                    no-caps
-                    class="compose-checklist__dismiss"
-                    label="Don't warn again"
-                    :aria-label="'Hide the ' + item.label + ' warning'"
-                    @click="dismissChecklistItem(item)"
-                  />
-                </div>
-              </li>
-            </ul>
-            <div v-if="dismissedWarningCount" class="compose-checklist__restore">
-              <span>{{ dismissedWarningCount }} hidden warning{{ dismissedWarningCount === 1 ? '' : 's' }}</span>
-              <q-btn flat dense no-caps label="Restore warnings" @click="restoreChecklistWarnings" />
-            </div>
-            <div class="compose-reminder-action">
+            <div class="home-panel__body">
               <q-btn
-                outline
+                class="compose-publish"
+                unelevated
                 no-caps
                 color="primary"
-                icon="alarm"
-                :label="draft.scheduledAt ? 'Reminder set' : 'Schedule reminder'"
-                class="compose-reminder-action__btn"
-                @click="openReminderDialog"
+                icon="send"
+                :label="!loggedInUser ? 'Log in to publish' : isEditing ? 'Review edit' : 'Review and publish'"
+                :disable="Boolean(loggedInUser) && !canPublish"
+                @click="publish"
               />
-              <span v-if="draft.scheduledAt" class="compose-hint">{{ scheduledLabel }} · local only</span>
+              <p class="compose-hint compose-publish__hint">
+                <template v-if="isEditing">
+                  Saving adds an edit to the signing queue. Nothing changes until you approve it in your wallet.
+                </template>
+                <template v-else>
+                  Your post is added to the signing queue. Nothing is published until you approve it in your wallet.
+                </template>
+              </p>
+
+              <div class="compose-checklist__status" role="status" aria-live="polite">
+                <span>{{ checklistPassed.length }} of {{ checklist.length }} checks ready</span>
+                <span v-if="checklistIssues.length" class="compose-checklist__status-issues">
+                  {{ checklistIssues.length }} need{{ checklistIssues.length === 1 ? 's' : '' }} attention
+                </span>
+              </div>
+
+              <ul v-if="checklistIssues.length" class="compose-checklist">
+                <li v-for="item in checklistIssues" :key="item.id" class="compose-checklist__item" :class="'is-' + item.status">
+                  <q-icon :name="checklistIcon(item.status)" size="17px" aria-hidden="true" />
+                  <div class="compose-checklist__body">
+                    <div class="compose-checklist__label">{{ item.label }}</div>
+                    <div class="compose-checklist__detail">{{ item.detail }}</div>
+                    <q-btn
+                      v-if="item.status === 'warn' && item.dismissKey"
+                      flat
+                      dense
+                      no-caps
+                      class="compose-checklist__dismiss"
+                      label="Don't warn again"
+                      :aria-label="'Hide the ' + item.label + ' warning'"
+                      @click="dismissChecklistItem(item)"
+                    />
+                  </div>
+                </li>
+              </ul>
+              <p v-else class="compose-checklist__clear">
+                <q-icon name="check_circle" size="16px" aria-hidden="true" />
+                <span>Everything checks out.</span>
+              </p>
+
+              <details v-if="checklistPassed.length" class="compose-checklist__passed">
+                <summary>{{ checklistPassed.length }} check{{ checklistPassed.length === 1 ? '' : 's' }} passed</summary>
+                <ul class="compose-checklist compose-checklist--passed">
+                  <li v-for="item in checklistPassed" :key="item.id" class="compose-checklist__item is-ok">
+                    <q-icon :name="checklistIcon(item.status)" size="15px" aria-hidden="true" />
+                    <div class="compose-checklist__body">
+                      <div class="compose-checklist__label">{{ item.label }}</div>
+                      <div class="compose-checklist__detail">{{ item.detail }}</div>
+                    </div>
+                  </li>
+                </ul>
+              </details>
+
+              <div v-if="dismissedWarningCount" class="compose-checklist__restore">
+                <span>{{ dismissedWarningCount }} hidden warning{{ dismissedWarningCount === 1 ? '' : 's' }}</span>
+                <q-btn flat dense no-caps label="Restore warnings" @click="restoreChecklistWarnings" />
+              </div>
+              <div class="compose-reminder-action">
+                <q-btn
+                  outline
+                  no-caps
+                  color="primary"
+                  icon="alarm"
+                  :label="draft.scheduledAt ? 'Reminder set' : 'Schedule reminder'"
+                  class="compose-reminder-action__btn"
+                  @click="openReminderDialog"
+                />
+                <span v-if="draft.scheduledAt" class="compose-hint">{{ scheduledLabel }} · local only</span>
+              </div>
+              <q-btn
+                v-if="isEditing"
+                flat
+                no-caps
+                color="primary"
+                icon="content_copy"
+                label="Duplicate as new"
+                title="Create a new draft with this content so payout settings can be applied"
+                @click="duplicateAsNew"
+              />
             </div>
-            <q-btn
-              v-if="isEditing"
-              flat
-              no-caps
-              color="primary"
-              icon="content_copy"
-              label="Duplicate as new"
-              title="Create a new draft with this content so payout settings can be applied"
-              @click="duplicateAsNew"
-            />
-            <q-btn
-              class="compose-publish"
-              unelevated
-              no-caps
-              color="primary"
-              icon="send"
-              :label="!loggedInUser ? 'Log in to publish' : isEditing ? 'Review edit' : 'Review and publish'"
-              :disable="Boolean(loggedInUser) && !canPublish"
-              @click="publish"
-            />
-            <p class="compose-hint">
-              <template v-if="isEditing">
-                Saving adds an edit to the signing queue. Nothing changes until you approve it in your wallet.
-              </template>
-              <template v-else>
-                Your post is added to the signing queue. Nothing is published until you approve it in your wallet.
-              </template>
-            </p>
-          </div>
-        </section>
+          </section>
 
         <section v-if="!isEditingComment" class="compose-panel home-card home-panel" aria-labelledby="compose-vault-title">
           <div class="home-panel__head">
@@ -594,7 +639,9 @@
           :description="draft.body"
           :cover-image="coverImage"
         />
+        </div>
 
+        <div v-show="sideTab === 'settings'" class="compose-side__pane" role="group" aria-label="Post settings">
         <section v-if="!isEditingComment" class="compose-panel home-card home-panel" aria-labelledby="compose-community-title">
           <div class="home-panel__head">
             <div>
@@ -1049,7 +1096,9 @@
             </template>
           </div>
         </section>
+        </div>
 
+        <div v-show="sideTab === 'drafts'" class="compose-side__pane" role="group" aria-label="Drafts">
         <section class="compose-panel home-card home-panel" aria-labelledby="compose-drafts-title">
           <div class="home-panel__head">
             <div>
@@ -1059,7 +1108,6 @@
               </h2>
             </div>
             <div class="home-panel__actions">
-              <q-btn flat dense round icon="dashboard_customize" aria-label="Post templates" title="Templates" @click="openTemplates" />
               <q-btn flat dense round icon="add" aria-label="Create a new draft" title="New draft" @click="startNewDraft" />
             </div>
           </div>
@@ -1190,6 +1238,7 @@
             </p>
           </div>
         </section>
+        </div>
       </aside>
     </div>
 
@@ -2128,9 +2177,105 @@
   padding: 0.8rem 1rem 0.6rem;
 }
 
+.compose-main__head {
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.compose-main__actions {
+  margin-left: auto;
+}
+
 .compose-title :deep(.q-field__control) {
-  font-size: var(--fs-base);
+  min-height: 52px;
+}
+
+.compose-title :deep(.q-field__native) {
+  padding: 0.15rem 0;
+  font-size: var(--fs-2xl);
   font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.compose-title :deep(.q-field__label) {
+  font-size: var(--fs-sm);
+}
+
+/* A title reads as writing, not as a form field: a single hairline rule. */
+.compose-title :deep(.q-field__control:before) {
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.compose-title :deep(.q-field__control:hover:before) {
+  border-bottom-color: var(--border-strong);
+}
+
+.compose-title :deep(.q-field__control:after) {
+  border: 0;
+  border-bottom: 2px solid var(--c-link);
+  border-radius: 0;
+  opacity: 0;
+}
+
+.compose-title :deep(.q-field--focused .q-field__control:after) {
+  opacity: 1;
+}
+
+.compose-permlink-disclosure {
+  margin-top: 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.compose-permlink-disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  color: var(--c-text-faint);
+  cursor: pointer;
+  font-size: var(--fs-2xs);
+  list-style: none;
+}
+
+.compose-permlink-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.compose-permlink-disclosure summary:hover,
+.compose-permlink-disclosure summary:focus-visible {
+  color: var(--c-text-subtle);
+}
+
+.compose-permlink-disclosure__url {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compose-permlink-disclosure__action {
+  margin-left: auto;
+  color: var(--c-link);
+  white-space: nowrap;
+}
+
+.compose-permlink-disclosure__chevron {
+  transition: transform 0.15s ease;
+}
+
+.compose-permlink-disclosure[open] .compose-permlink-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+.compose-permlink-disclosure .compose-permlink {
+  margin: 0 0.55rem 0.55rem;
 }
 
 .compose-permlink {
@@ -2413,6 +2558,49 @@
 }
 
 .compose-side {
+  position: sticky;
+  top: calc(var(--space-4) + 50px);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: calc(100vh - var(--space-4) - 60px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  min-width: 0;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.compose-side__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  padding: 0.2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--c-drawer);
+}
+
+.compose-side__tabs :deep(.q-btn-group) {
+  width: 100%;
+}
+
+.compose-side__tabs :deep(.q-btn) {
+  flex: 1;
+  min-height: 38px;
+}
+
+.compose-side__tabs :deep(.q-btn-group .bg-primary.text-white),
+.compose-side__tabs :deep(.q-btn-group .bg-primary.text-white .q-btn__content),
+.compose-side__tabs :deep(.q-btn-group .bg-primary.text-white .block) {
+  background: var(--c-mode-toggle-bg) !important;
+  color: var(--c-mode-toggle-text) !important;
+}
+
+.compose-side__pane {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -2517,6 +2705,60 @@
 
 .compose-publish {
   width: 100%;
+}
+
+.compose-publish__hint {
+  margin: 0.45rem 0 0;
+  text-align: center;
+}
+
+.compose-checklist__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.85rem 0 0.4rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.compose-checklist__status-issues {
+  color: var(--c-warning);
+  font-weight: 600;
+}
+
+.compose-checklist__clear {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0.8rem;
+  color: var(--c-positive);
+  font-size: var(--fs-xs);
+}
+
+.compose-checklist__passed {
+  margin-top: 0.35rem;
+}
+
+.compose-checklist__passed summary {
+  color: var(--c-link);
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.compose-checklist__passed[open] summary {
+  margin-bottom: 0.45rem;
+}
+
+.compose-checklist--passed {
+  gap: 0.35rem;
+  margin: 0 0 0.7rem;
+}
+
+.compose-checklist--passed .compose-checklist__label {
+  font-weight: 500;
 }
 
 .compose-reminder-action {
@@ -3980,6 +4222,17 @@
     position: static;
   }
 
+  .compose-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .compose-side__tabs {
+    top: calc(var(--space-2) + 48px);
+  }
+
   .compose-editor-panes--split {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4014,6 +4267,14 @@
   .compose-textarea {
     min-height: 340px;
     max-height: none;
+  }
+
+  .compose-title :deep(.q-field__native) {
+    font-size: var(--fs-xl);
+  }
+
+  .compose-permlink-disclosure__action {
+    display: none;
   }
 
   .compose-preview {
@@ -4334,6 +4595,12 @@ export default {
       reminderDialogOpen: false,
       reminderValue: '',
       mode: 'write',
+      sideTab: 'publish',
+      sideTabOptions: [
+        { label: 'Publish', value: 'publish' },
+        { label: 'Settings', value: 'settings' },
+        { label: 'Drafts', value: 'drafts' }
+      ],
       saveState: 'idle',
       editingLoading: false,
       lastSavedAt: null,
@@ -4894,6 +5161,13 @@ export default {
         return !this.dismissedChecklistWarnings.includes(item.dismissKey)
       })
     },
+    /** Failures and warnings stay visible; passing checks collapse. */
+    checklistIssues () {
+      return this.checklist.filter(item => item.status !== 'ok')
+    },
+    checklistPassed () {
+      return this.checklist.filter(item => item.status === 'ok')
+    },
     checklistErrors () {
       return collectChecklistErrors(this.checklist)
     },
@@ -5004,9 +5278,6 @@ export default {
       if (!this.draft) return false
       if (this.isProduct && !this.productValidation.ok) return false
       return this.checklistErrors.length === 0
-    },
-    activeDraftTitle () {
-      return this.draft ? draftDisplayTitle(this.draft) : 'New draft'
     },
     headings () {
       return this.draft ? markdownHeadings(this.draft.body) : []
@@ -7387,6 +7658,24 @@ export default {
         color: 'primary',
         timeout: 4000
       })
+    },
+    setSidePanel (value) {
+      const next = ['publish', 'settings', 'drafts'].includes(value) ? value : 'publish'
+      this.sideTab = next
+      this.$nextTick(() => this.revealSidePanel())
+    },
+    openSidePanel (value) {
+      this.setSidePanel(value)
+    },
+    /** On narrow screens the rail sits below the editor, so bring it into view. */
+    revealSidePanel () {
+      if (typeof window === 'undefined' || window.innerWidth >= 1024) return
+      const panel = this.$refs.side
+      if (!panel) return
+      // Leave room for the sticky tab rail, otherwise the first card scrolls in
+      // underneath the tabs and its heading is hidden.
+      const top = panel.getBoundingClientRect().top + window.scrollY - 64
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
     },
     startNewDraft () {
       if (this.draft && draftHasContent(this.draft) && this.snapshotDraft(this.draft) !== this.lastSavedSnapshot) {

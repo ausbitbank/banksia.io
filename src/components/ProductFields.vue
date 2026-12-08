@@ -18,7 +18,7 @@
         dense
         @update:model-value="setEnabled"
       />
-      <p class="product-fields__hint">
+      <p class="product-fields__hint" v-if="fields.enabled">
         The post title and body become the product name and description.
         Price, currency, status, subscription and product tags are written to
         <code>json_metadata</code>; buying stays a normal Hive transfer on Banksia.
