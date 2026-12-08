@@ -97,6 +97,10 @@ The yearly anchors are indexed block ranges; add the next anchor each January.
 The page fetches `/data/dhf-ledger.json` with `cache: 'no-cache'` and the nginx
 default is `Cache-Control: no-cache`, so a redeployed snapshot is revalidated.
 
+Regular SPA deploys do **not** run the generator or query HafSQL. The committed
+snapshot is only a seed for a fresh host; activation excludes
+`/data/dhf-ledger.json`, and the production cron owns the live file.
+
 ### Credit
 
 HafSQL is built and maintained by **@mahdiyari**. The public HAF database is
@@ -114,7 +118,7 @@ header and the methodology footer.
 | Analytics | `src/components/proposal/ProposalAnalytics.vue` |
 | Pages/cards | `src/pages/proposals.vue`, `src/pages/proposal.vue`, `src/components/proposal.vue` |
 | Scope/aggregation | `src/services/governance.js`, `src/services/proposals.js` |
-| Tests | `tests/unit/dhfLedger.spec.js`, `tests/unit/dhfLedgerMerge.spec.js`, `tests/unit/proposal-card.spec.js`, `tests/unit/proposals.spec.js`, `tests/unit/governance.spec.js` |
+| Tests | `tests/unit/dhfLedger.spec.js`, `tests/unit/dhfLedgerMerge.spec.js`, `tests/unit/dhfDeployBoundary.spec.js`, `tests/unit/proposal-card.spec.js`, `tests/unit/proposals.spec.js`, `tests/unit/governance.spec.js` |
 
 ## Verification
 
@@ -126,6 +130,7 @@ header and the methodology footer.
 - Functional Chromium lane — **286 passed**; two unrelated specs (Keepsats transfer, moderation preset) flaked under parallel load and passed individually.
 - Incremental rewind test: built a synthetic snapshot at an older watermark, ran the real incremental refresh against HafSQL, and landed exactly on the current full totals (grants, yearly rows, stabilizer flows). A second run reported no new payouts and left the file unchanged.
 - Production: SPA deployed from `origin/master`; the Docker cron was installed with `scripts/install-dhf-ledger-cron.sh` and its first refresh advanced the live ledger to `2026-12-08T01:38:24Z`.
+- Deploy boundary: `tests/unit/dhfDeployBoundary.spec.js` asserts the build and deploy paths never invoke the ledger generator. Activation excludes `/data/dhf-ledger.json`; a fresh host is seeded once, and the cron owns later updates.
 
 ## Numbers sanity check
 

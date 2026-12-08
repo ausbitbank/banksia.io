@@ -102,6 +102,10 @@ queries only payouts after its watermark, validates the totals and atomically
 replaces the JSON. A no-change run leaves the file untouched. No SPA redeploy is
 needed for a ledger refresh.
 
+Regular SPA deploys never run the HafSQL generator and never overwrite an
+existing live ledger. The built snapshot only seeds a fresh host; activation
+excludes `/data/dhf-ledger.json`, and the cron owns subsequent updates.
+
 - Log: `~/logs/dhf-ledger.log`
 - Manual run: `~/banksia-ledger/run-dhf-ledger.sh`
 - Source and attribution: HafSQL by **@mahdiyari**; the page links the HafSQL
