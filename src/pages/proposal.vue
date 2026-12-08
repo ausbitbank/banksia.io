@@ -184,6 +184,18 @@
                 </q-card-section>
               </q-expansion-item>
               <q-expansion-item
+                icon="rule"
+                label="Why did a proposal receive less than requested?"
+                header-class="proposal-detail-faq__header"
+              >
+                <q-card-section class="proposal-detail-faq__body">
+                  Funding is evaluated continuously. A proposal can be above the return threshold for only
+                  part of its payment window, or it can fall below the threshold before the window ends.
+                  The paid amount on this page is the actual on-chain <code>proposal_pay</code> total, not
+                  daily pay × days. The requested total is the nominal daily rate × the full window.
+                </q-card-section>
+              </q-expansion-item>
+              <q-expansion-item
                 icon="supervisor_account"
                 label="Can I vote through a proxy?"
                 header-class="proposal-detail-faq__header"
@@ -249,18 +261,34 @@
                   <q-item>
                     <q-item-section avatar><q-icon name="check_circle" color="green" /></q-item-section>
                     <q-item-section>
-                      <q-item-label caption>Paid so far</q-item-label>
-                      {{ formatHbd(paidAmount) }} HBD
+                      <q-item-label caption>{{ hasLedger ? 'Paid on-chain' : (isFundedNow ? 'Projected paid' : 'Paid on-chain') }}</q-item-label>
+                      {{ paidValue }}
+                      <div class="proposal-detail-muted">{{ paidHint }}</div>
                     </q-item-section>
                   </q-item>
                   <q-item>
                     <q-item-section avatar><q-icon name="pending" color="orange" /></q-item-section>
                     <q-item-section>
-                      <q-item-label caption>Still to pay</q-item-label>
-                      {{ formatHbd(toPayAmount) }} HBD
+                      <q-item-label caption>Requested total</q-item-label>
+                      {{ requestedValue }}
+                    </q-item-section>
+                  </q-item>
+                  <q-item>
+                    <q-item-section avatar><q-icon name="event_available" color="blue-grey" /></q-item-section>
+                    <q-item-section>
+                      <q-item-label caption>Funded days</q-item-label>
+                      {{ formatNumber(fundedDays, 1) }} of {{ totalDays }} days
                     </q-item-section>
                   </q-item>
                 </template>
+                <q-item v-if="isReturnProposal">
+                  <q-item-section avatar><q-icon name="undo" color="purple" /></q-item-section>
+                  <q-item-section>
+                    <q-item-label caption>Returned to fund</q-item-label>
+                    {{ hasLedger ? formatCompactHbd(actualPaid) + ' HBD' : '—' }}
+                    <div class="proposal-detail-muted">Actual on-chain</div>
+                  </q-item-section>
+                </q-item>
                 <q-item>
                   <q-item-section avatar><q-icon name="favorite" color="red" /></q-item-section>
                   <q-item-section>
@@ -269,6 +297,21 @@
                   </q-item-section>
                 </q-item>
               </q-list>
+
+              <q-card-section v-if="isOutlier" class="proposal-detail-ledger-note proposal-detail-ledger-note--warning">
+                This request is far above any plausible DHF grant. It stays visible but is excluded from
+                totals and paid projections.
+              </q-card-section>
+              <q-card-section v-else-if="isStabilizer && !isReturnProposal" class="proposal-detail-ledger-note">
+                This is a market operation, not a grant. It returns HBD and HIVE to @hive.fund.
+                <router-link to="/hbdstabilizer">See the stabilizer page</router-link> for the net position.
+              </q-card-section>
+              <q-card-section v-if="hasLedger" class="proposal-detail-ledger-note">
+                Paid amounts are actual <code>proposal_pay</code> operations through {{ ledgerDateLabel }}.
+                Data: <a :href="ledgerCredit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+                by <router-link to="/@mahdiyari">@mahdiyari</router-link> ·
+                <router-link :to="{ path: '/proposals', query: { search: 'mahdiyari' } }">DHF proposals</router-link>.
+              </q-card-section>
 
               <q-separator />
 
@@ -384,10 +427,20 @@ import {
   proposalPhase,
   proposalStatus,
   proposalVoteQueueItem,
+  isFunded,
+  isOutlierProposal,
+  isStabilizerProposal,
+  requestedHbd,
   formatNumber,
   formatHbd,
   formatHp
 } from 'src/services/proposals'
+import {
+  formatCompactHbd,
+  ledgerDataThroughLabel,
+  ledgerProposalFor,
+  loadDhfLedger
+} from 'src/services/dhfLedger'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import VoterOverlapCard from 'components/proposal/VoterOverlapCard.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -408,7 +461,9 @@ export default {
       loading: true,
       postLoading: false,
       loadError: null,
-      notFound: false
+      notFound: false,
+      ledger: null,
+      ledgerError: ''
     }
   },
   computed: {
@@ -442,6 +497,56 @@ export default {
     },
     isReturnProposal () {
       return Number(this.proposal?.id) === 0
+    },
+    ledgerEntry () {
+      return ledgerProposalFor(this.ledger, this.proposal?.id)
+    },
+    hasLedger () {
+      return Boolean(this.ledgerEntry)
+    },
+    actualPaid () {
+      return this.hasLedger ? Number(this.ledgerEntry.paidHbd) || 0 : null
+    },
+    requestedAmount () {
+      return requestedHbd(this.proposal)
+    },
+    requestedValue () {
+      return this.isOutlier ? '—' : formatHbd(this.requestedAmount) + ' HBD'
+    },
+    isFundedNow () {
+      return this.phase === 'active' && isFunded(this.proposal, this.returnProposalVotes)
+    },
+    isOutlier () {
+      return isOutlierProposal(this.proposal)
+    },
+    isStabilizer () {
+      return isStabilizerProposal(this.proposal)
+    },
+    fundedDays () {
+      if (this.hasLedger) return Number(this.ledgerEntry.fundedDays) || 0
+      if (this.isFundedNow) return this.elapsedDays
+      return 0
+    },
+    paidValue () {
+      if (this.isOutlier) return '—'
+      if (this.hasLedger) return formatHbd(this.actualPaid) + ' HBD'
+      if (this.isFundedNow) return formatHbd(this.paidAmount) + ' HBD'
+      return this.phase === 'upcoming' ? 'Not yet funded' : 'Not funded'
+    },
+    paidHint () {
+      if (this.isOutlier) return 'Unrealistic request'
+      if (this.hasLedger) return this.ledgerDateLabel ? 'Through ' + this.ledgerDateLabel : 'Actual on-chain'
+      if (this.isFundedNow) return 'Projection; ledger unavailable'
+      return this.phase === 'upcoming' ? 'Payment window starts later' : 'Below the funding threshold'
+    },
+    ledgerDateLabel () {
+      return ledgerDataThroughLabel(this.ledger)
+    },
+    ledgerCredit () {
+      return this.ledger?.credit || {
+        url: 'https://mahdiyari.gitlab.io/hafsql/',
+        proposals: '/proposals?search=mahdiyari'
+      }
     },
     dailyPay () {
       return dailyPayHbd(this.proposal)
@@ -520,16 +625,23 @@ export default {
   mounted () {
     if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
     this.load()
+    this.loadLedger()
   },
   methods: {
     formatNumber,
     formatHbd,
     formatHp,
+    formatCompactHbd,
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },
     formatDate (timestamp) {
       return moment(timestamp).format('D MMM YYYY')
+    },
+    async loadLedger () {
+      const ledger = await loadDhfLedger().catch(() => null)
+      if (ledger) this.ledger = ledger
+      else this.ledgerError = 'The DHF ledger snapshot could not be loaded.'
     },
     async load () {
       const rawId = this.$route?.params?.proposalId
@@ -804,6 +916,20 @@ export default {
 .proposal-detail-muted {
   color: var(--c-text-subtle);
   font-size: var(--fs-xs);
+}
+
+.proposal-detail-ledger-note {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.proposal-detail-ledger-note a {
+  color: var(--c-link);
+}
+
+.proposal-detail-ledger-note--warning {
+  color: var(--c-warning);
 }
 
 .proposal-detail-layout {

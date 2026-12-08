@@ -17,6 +17,8 @@ import {
   proposalStatus,
   proposalVoteQueueItem,
   proposalVotesRefreshQueueItem,
+  requestedHbd,
+  isOutlierProposal,
   sortProposals,
   toPayHbd,
   voteValueHp
@@ -175,5 +177,44 @@ describe('proposal formatting and status helpers', () => {
     expect(formatHp(99.9)).toBe('99.9')
     expect(formatHp(1234.5)).toBe('1,235')
     expect(formatHp('nope')).toBe('0')
+  })
+})
+
+describe('proposal request and ledger-aware sorting', () => {
+  it('computes the nominal request for the whole window', () => {
+    expect(requestedHbd(proposal())).toBe(1000)
+    expect(requestedHbd({ daily_pay: '12.5 HBD', start_date: '2026-01-01T00:00:00', end_date: '2026-01-03T00:00:00' })).toBe(25)
+    expect(requestedHbd(proposal({ id: 0, daily_pay: '240000000.000 HBD' }))).toBe(0)
+  })
+
+  it('flags implausible requests and keeps them at the end of sorts', () => {
+    const real = proposal({ id: 1, total_votes: '10' })
+    const spam = proposal({ id: 2, daily_pay: '999999999999999.000 HBD', total_votes: '999' })
+    expect(isOutlierProposal(spam)).toBe(true)
+    expect(isOutlierProposal(real)).toBe(false)
+    // The return proposal asks for the remaining budget on purpose.
+    expect(isOutlierProposal(proposal({ id: 0, daily_pay: '240000000.000 HBD' }))).toBe(false)
+    expect(sortProposals([spam, real], 'daily').map(p => p.id)).toEqual([1, 2])
+    expect(sortProposals([spam, real], 'request').map(p => p.id)).toEqual([1, 2])
+    const returnProposal = proposal({ id: 0, daily_pay: '240000000.000 HBD', _dhf: { paidHbd: 277_000_000 } })
+    expect(sortProposals([returnProposal, real], 'daily').map(p => p.id)).toEqual([1, 0])
+    expect(sortProposals([returnProposal, real], 'paid').map(p => p.id)).toEqual([1, 0])
+  })
+
+  it('sorts by actual paid when the ledger row is attached', () => {
+    const a = proposal({ id: 1, _dhf: { paidHbd: 10 } })
+    const b = proposal({ id: 2, _dhf: { paidHbd: 50 } })
+    const c = proposal({ id: 3 })
+    expect(sortProposals([a, b, c], 'paid').map(p => p.id)).toEqual([2, 1, 3])
+  })
+
+  it('filters by receiver and by a receiver set', () => {
+    const proposals = [
+      proposal({ id: 1, receiver: 'alpha' }),
+      proposal({ id: 2, receiver: 'beta' }),
+      proposal({ id: 3, receiver: 'gamma' })
+    ]
+    expect(filterProposals(proposals, { receiver: '@beta' }).map(p => p.id)).toEqual([2])
+    expect(filterProposals(proposals, { receiverSet: new Set(['alpha', 'gamma']) }).map(p => p.id)).toEqual([1, 3])
   })
 })

@@ -1,331 +1,766 @@
 <template>
-  <section class="prop-analytics" aria-labelledby="proposal-analytics-title">
-    <div class="prop-analytics__head">
+  <section class="dhf-insights" aria-labelledby="dhf-insights-title">
+    <header class="dhf-insights__head">
       <div>
-        <div class="prop-analytics__eyebrow">DHF analytics</div>
-        <h2 id="proposal-analytics-title" class="prop-analytics__title">Funding outlook and proposal mix</h2>
-        <p class="prop-analytics__hint">
-          Projections use the current proposal set and payment windows. They are estimates, not a settled payment ledger.
+        <div class="dhf-eyebrow">DHF ledger</div>
+        <h2 id="dhf-insights-title" class="dhf-insights__title">Where the money went</h2>
+        <p class="dhf-insights__hint">
+          Actual on-chain payouts from <code>proposal_pay</code> operations, not payment-window projections.
+          <span v-if="dataThroughLabel">Data through {{ dataThroughLabel }}</span>
+          <span v-if="snapshotLabel"> · snapshot generated {{ snapshotLabel }}</span>.
+        </p>
+        <p class="dhf-credit">
+          Data: <a :href="credit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+          by <router-link to="/@mahdiyari">@mahdiyari</router-link>.
+          The public HAF database is funded through DHF proposals —
+          <router-link :to="credit.proposals">see @mahdiyari's proposals</router-link>.
         </p>
       </div>
-      <q-badge color="blue-grey-9">{{ analytics.totalProposals }} proposals</q-badge>
+      <div class="dhf-insights__badges">
+        <q-badge color="blue-grey-9">{{ analytics.totalProposals }} proposals</q-badge>
+        <a v-if="ledgerReady" class="dhf-insights__download" :href="ledgerUrl" download>ledger.json</a>
+      </div>
+    </header>
+
+    <div v-if="ledgerError" class="dhf-notice" role="status">
+      <q-icon name="info_outline" size="16px" aria-hidden="true" />
+      <span>
+        The historical ledger snapshot could not be loaded. The current outlook is shown below;
+        lifetime totals and per-proposal paid amounts are unavailable.
+      </span>
     </div>
 
-    <div class="prop-analytics__grid">
-      <q-card flat bordered class="prop-card">
-        <q-card-section>
-          <div class="prop-card__eyebrow">Funding outlook</div>
-          <div class="prop-metric">
-            <span class="prop-metric__value">{{ formatHbd(analytics.dailyCommitted) }}</span>
-            <span class="prop-metric__unit">HBD/day</span>
-          </div>
-          <div class="prop-metric__hint">Committed to funded active proposals</div>
+    <div v-if="ledgerReady" class="dhf-headline" role="group" aria-label="DHF ledger headline">
+      <div class="dhf-headline__stat">
+        <span class="dhf-headline__label">Paid to projects</span>
+        <span class="dhf-headline__value">{{ formatCompactHbd(totals.grantsHbd) }} <small>HBD</small></span>
+        <span class="dhf-headline__hint">{{ formatHbd(totals.grantsHbd) }} HBD since {{ periodFrom }}</span>
+      </div>
+      <div class="dhf-headline__stat">
+        <span class="dhf-headline__label">Funded proposals</span>
+        <span class="dhf-headline__value">{{ formatNumber(totals.fundedProposals, 0) }}</span>
+        <span class="dhf-headline__hint">of {{ formatNumber(totals.proposalsCreated, 0) }} ever created</span>
+      </div>
+      <div class="dhf-headline__stat">
+        <span class="dhf-headline__label">Receiving accounts</span>
+        <span class="dhf-headline__value">{{ formatNumber(totals.receivers, 0) }}</span>
+        <span class="dhf-headline__hint">Distinct grant receivers</span>
+      </div>
+      <div class="dhf-headline__stat">
+        <span class="dhf-headline__label">Top 10 share</span>
+        <span class="dhf-headline__value">{{ percent(concentration.top10Share) }}</span>
+        <span class="dhf-headline__hint">Of all grant HBD paid</span>
+      </div>
+    </div>
 
-          <dl class="prop-pairs">
+    <div class="dhf-grid">
+      <q-card flat bordered class="dhf-card dhf-card--annual">
+        <q-card-section>
+          <div class="dhf-card__head">
+            <div>
+              <div class="dhf-eyebrow">Grants by year</div>
+              <h3 class="dhf-card__title">Annual spend</h3>
+            </div>
+            <span class="dhf-card__meta">HBD</span>
+          </div>
+
+          <div
+            v-if="ledgerReady"
+            class="dhf-year-bars"
+            role="group"
+            :aria-label="'Actual grant HBD paid by year from ' + periodFrom + ' to ' + periodTo"
+          >
+            <div v-for="row in yearSeries" :key="row.year" class="dhf-year">
+              <div class="dhf-year__value">{{ formatCompactHbd(row.paidHbd, 1) }}</div>
+              <div class="dhf-year__track">
+                <div
+                  class="dhf-year__fill"
+                  :class="{ 'dhf-year__fill--current': row.year === currentYear }"
+                  :style="{ height: barHeight(row.paidHbd, yearPeak) }"
+                />
+              </div>
+              <div class="dhf-year__label">{{ row.year }}</div>
+            </div>
+          </div>
+          <div v-else class="dhf-placeholder">Ledger snapshot unavailable.</div>
+
+          <p class="dhf-footnote">
+            <template v-if="ledgerReady">
+              2024 was the peak at {{ formatCompactHbd(peakYear.paidHbd) }} HBD.
+              {{ currentYearLabel }} has paid {{ formatCompactHbd(currentYearRow.paidHbd) }} HBD.
+            </template>
+            <template v-else>Actual yearly totals require the ledger snapshot.</template>
+          </p>
+        </q-card-section>
+      </q-card>
+
+      <q-card flat bordered class="dhf-card dhf-card--recipients">
+        <q-card-section>
+          <div class="dhf-card__head">
+            <div>
+              <div class="dhf-eyebrow">Largest recipients</div>
+              <h3 class="dhf-card__title">Where the HBD landed</h3>
+            </div>
+            <span class="dhf-card__meta">Actual</span>
+          </div>
+
+          <ol v-if="ledgerReady" class="dhf-recipients">
+            <li v-for="(row, index) in topReceivers" :key="row.account">
+              <button
+                type="button"
+                class="dhf-recipient"
+                :aria-label="'Filter proposals paid to @' + row.account + ', ' + formatHbd(row.paidHbd) + ' HBD'"
+                @click="$emit('select-receiver', row.account)"
+              >
+                <span class="dhf-recipient__rank">{{ index + 1 }}</span>
+                <span class="dhf-recipient__body">
+                  <span class="dhf-recipient__top">
+                    <span class="dhf-recipient__name">@{{ row.account }}</span>
+                    <span class="dhf-recipient__amount">{{ formatCompactHbd(row.paidHbd) }} HBD</span>
+                  </span>
+                  <span class="dhf-recipient__track" aria-hidden="true">
+                    <span class="dhf-recipient__fill" :style="{ width: shareWidth(row.share, topShareMax) }" />
+                  </span>
+                </span>
+                <span class="dhf-recipient__share">{{ percent(row.share) }}</span>
+              </button>
+            </li>
+          </ol>
+          <div v-else class="dhf-placeholder">Ledger snapshot unavailable.</div>
+
+          <p class="dhf-footnote">
+            <template v-if="ledgerReady">
+              Top 10 recipients received {{ percent(concentration.top10Share) }} of all grant HBD.
+              Click a recipient to filter the proposal list.
+            </template>
+          </p>
+        </q-card-section>
+      </q-card>
+
+      <q-card flat bordered class="dhf-card dhf-card--requested">
+        <q-card-section>
+          <div class="dhf-eyebrow">Requested vs paid</div>
+          <h3 class="dhf-card__title">Only part of the ask became money</h3>
+
+          <div class="dhf-paidbar" aria-hidden="true">
+            <span class="dhf-paidbar__fill" :style="{ width: paidShareWidth }" />
+          </div>
+          <div class="dhf-paidbar__labels">
+            <span>{{ percent(paidShare) }} paid</span>
+            <span>{{ formatCompactHbd(requestedTotal) }} requested</span>
+          </div>
+
+          <dl class="dhf-pairs">
+            <div>
+              <dt>Requested (list)</dt>
+              <dd>{{ formatCompactHbd(requestedTotal) }} HBD</dd>
+            </div>
+            <div>
+              <dt>Paid on-chain</dt>
+              <dd>{{ formatCompactHbd(totals.grantsHbd) }} HBD</dd>
+            </div>
+            <div>
+              <dt>Ever created</dt>
+              <dd>{{ formatNumber(totals.proposalsCreated, 0) }}</dd>
+            </div>
+            <div>
+              <dt>Ever funded</dt>
+              <dd>{{ formatNumber(totals.fundedProposals, 0) }}</dd>
+            </div>
+          </dl>
+
+          <ol class="dhf-funnel" aria-label="Proposal funding funnel">
+            <li v-for="step in funnel" :key="step.label">
+              <span>{{ step.label }}</span>
+              <b>{{ step.value }}</b>
+            </li>
+          </ol>
+
+          <p class="dhf-footnote">
+            Requested is the nominal daily rate × payment window for grants in the current list.
+            Paid is actual HBD from the ledger. A proposal can be funded for only part of its window.
+          </p>
+        </q-card-section>
+      </q-card>
+
+      <q-card flat bordered class="dhf-card dhf-card--categories">
+        <q-card-section>
+          <div class="dhf-card__head">
+            <div>
+              <div class="dhf-eyebrow">Editorial categories</div>
+              <h3 class="dhf-card__title">Build vs promote</h3>
+            </div>
+            <span class="dhf-card__meta">Actual HBD</span>
+          </div>
+
+          <div
+            v-if="ledgerReady"
+            class="dhf-stack"
+            role="img"
+            :aria-label="'Grant HBD by category: ' + categorySummary"
+          >
+            <span
+              v-for="(row, index) in categoryRows"
+              :key="row.category"
+              class="dhf-stack__segment"
+              :class="'dhf-cat--' + (index % 10)"
+              :style="{ width: categoryWidth(row.share) }"
+              :title="row.category + ' · ' + percent(row.share)"
+            />
+          </div>
+
+          <ul v-if="ledgerReady" class="dhf-legend">
+            <li v-for="(row, index) in categoryRows" :key="row.category">
+              <span class="dhf-legend__dot" :class="'dhf-cat--' + (index % 10)" aria-hidden="true" />
+              <button type="button" class="dhf-legend__name" @click="$emit('select-category', row.category)">
+                {{ row.category }}
+              </button>
+              <b>{{ percent(row.share) }}</b>
+              <span class="dhf-legend__amount">{{ formatCompactHbd(row.paidHbd) }}</span>
+            </li>
+          </ul>
+          <div v-else class="dhf-placeholder">Ledger snapshot unavailable.</div>
+
+          <p class="dhf-footnote">
+            Development and infrastructure {{ percent(buildShare) }}, marketing {{ percent(promoteShare) }},
+            charity {{ percent(charityShare) }}. Categories are editorial: known receivers are mapped;
+            everything else is Other. Click a category to filter.
+          </p>
+        </q-card-section>
+      </q-card>
+
+      <q-card flat bordered class="dhf-card dhf-card--outlook">
+        <q-card-section>
+          <div class="dhf-card__head">
+            <div>
+              <div class="dhf-eyebrow">Current outlook</div>
+              <h3 class="dhf-card__title">Daily commitments</h3>
+            </div>
+            <span class="dhf-card__meta">Projected</span>
+          </div>
+
+          <div class="dhf-metric">
+            <span class="dhf-metric__value">{{ formatHbd(analytics.dailyCommitted) }}</span>
+            <span class="dhf-metric__unit">HBD/day</span>
+          </div>
+          <div class="dhf-metric__hint">
+            Across {{ analytics.fundedCount }} funded grant{{ analytics.fundedCount === 1 ? '' : 's' }}
+          </div>
+
+          <dl class="dhf-pairs">
             <div>
               <dt>Next 30 days</dt>
-              <dd>{{ formatHbd(analytics.projectedThirtyDays) }} HBD</dd>
+              <dd>{{ formatCompactHbd(analytics.projectedThirtyDays) }} HBD</dd>
             </div>
             <div>
               <dt>Next 90 days</dt>
-              <dd>{{ formatHbd(analytics.projectedNinetyDays) }} HBD</dd>
+              <dd>{{ formatCompactHbd(analytics.projectedNinetyDays) }} HBD</dd>
             </div>
             <div>
               <dt>Remaining commitments</dt>
-              <dd>{{ formatHbd(analytics.remainingCommitted) }} HBD</dd>
+              <dd>{{ formatCompactHbd(analytics.remainingCommitted) }} HBD</dd>
             </div>
             <div>
-              <dt>Estimated paid to date</dt>
-              <dd>{{ formatHbd(analytics.estimatedPaid) }} HBD</dd>
+              <dt>Nominal window value</dt>
+              <dd>{{ formatCompactHbd(analytics.projectedPaid) }} HBD</dd>
             </div>
           </dl>
 
-          <div class="prop-unfunded">
-            <q-icon name="info_outline" size="15px" aria-hidden="true" />
-            <span>{{ formatHbd(analytics.dailyUnfunded) }} HBD/day requested by active proposals is currently below the return threshold.</span>
-          </div>
-        </q-card-section>
-      </q-card>
-
-      <q-card flat bordered class="prop-card">
-        <q-card-section>
-          <div class="prop-card__eyebrow">Monthly commitments</div>
-          <div class="prop-bar-chart" role="img" :aria-label="'Projected daily funding by month for the next ' + analytics.monthlyOutlook.length + ' months'">
-            <div v-for="month in analytics.monthlyOutlook" :key="month.start" class="prop-bar">
-              <div class="prop-bar__track">
-                <div class="prop-bar__fill" :style="{ height: barHeight(month.daily) }" />
+          <div
+            class="dhf-month-bars"
+            role="group"
+            :aria-label="'Projected HBD per month for the next ' + monthlyBars.length + ' months'"
+          >
+            <div v-for="month in monthlyBars" :key="month.start" class="dhf-month">
+              <div class="dhf-month__value">{{ formatCompactHbd(month.total) }}</div>
+              <div class="dhf-month__track">
+                <div class="dhf-month__fill" :style="{ height: barHeight(month.total, monthPeak) }" />
               </div>
-              <div class="prop-bar__label">{{ month.label }}</div>
-              <div class="prop-bar__value">{{ formatHbd(month.daily) }}</div>
+              <div class="dhf-month__label">{{ month.label }}</div>
             </div>
           </div>
-          <p class="prop-footnote">
-            Bars show projected daily pay for funded proposals active during each month. Hover-free labels keep the chart readable at 390px.
+
+          <div class="dhf-unfunded">
+            <q-icon name="info_outline" size="15px" aria-hidden="true" />
+            <span>{{ formatHbd(analytics.dailyUnfunded) }} HBD/day requested by active grants is below the return threshold.</span>
+          </div>
+
+          <p class="dhf-footnote">
+            Forward-looking estimate: funded grants × days in each month. “Nominal window value” is
+            daily pay × elapsed days across all current-list grants; it is a projection, not settled spend.
           </p>
         </q-card-section>
       </q-card>
 
-      <q-card flat bordered class="prop-card">
+      <q-card flat bordered class="dhf-card dhf-card--budget">
         <q-card-section>
-          <div class="prop-card__head">
-            <div>
-              <div class="prop-card__eyebrow">Who proposes</div>
-              <h3 class="prop-card__title">Top creators</h3>
-            </div>
-            <router-link to="/proposals" class="prop-card__link">All proposals</router-link>
+          <div class="dhf-eyebrow">Budget and stabilizer</div>
+          <h3 class="dhf-card__title">Most of the cap returns to the fund</h3>
+
+          <div class="dhf-budget" role="img" :aria-label="budgetAria">
+            <span class="dhf-budget__grants" :style="{ width: budget.grantsPct + '%' }" />
+            <span class="dhf-budget__stabilizer" :style="{ width: budget.stabilizerPct + '%' }" />
+            <span class="dhf-budget__return" :style="{ width: budget.returnPct + '%' }" />
           </div>
-          <ol class="prop-rank">
-            <li v-for="row in analytics.creators.slice(0, 6)" :key="row.name">
-              <router-link :to="'/@' + row.name">@{{ row.name }}</router-link>
-              <span class="prop-rank__meta">{{ row.count }} proposal{{ row.count === 1 ? '' : 's' }} · {{ formatHbd(row.daily) }} HBD/day</span>
+
+          <ul class="dhf-legend dhf-legend--budget">
+            <li>
+              <span class="dhf-legend__dot dhf-legend__dot--grants" aria-hidden="true" />
+              <span class="dhf-legend__name">Grants</span>
+              <b>{{ percent(budget.grantShare) }}</b>
+              <span class="dhf-legend__amount">{{ formatHbd(budget.grantsDaily) }}/day</span>
             </li>
-            <li v-if="analytics.creators.length === 0" class="prop-muted">No proposals loaded.</li>
-          </ol>
-        </q-card-section>
-      </q-card>
-
-      <q-card flat bordered class="prop-card">
-        <q-card-section>
-          <div class="prop-card__head">
-            <div>
-              <div class="prop-card__eyebrow">Funding mix</div>
-              <h3 class="prop-card__title">Topics and receivers</h3>
-            </div>
-          </div>
-
-          <div role="group" class="prop-chips" aria-label="Proposal topics">
-            <span v-for="topic in analytics.topics.slice(0, 8)" :key="topic.topic" class="prop-chip">
-              {{ topic.topic }} <b>{{ topic.count }}</b>
-            </span>
-            <span v-if="analytics.topics.length === 0" class="prop-muted">No topic signals yet.</span>
-          </div>
-
-          <ul class="prop-receivers" aria-label="Top proposal receivers">
-            <li v-for="row in analytics.receivers.slice(0, 5)" :key="row.name">
-              <router-link :to="'/@' + row.name">@{{ row.name }}</router-link>
-              <span>{{ formatHbd(row.daily) }} HBD/day</span>
+            <li>
+              <span class="dhf-legend__dot dhf-legend__dot--stabilizer" aria-hidden="true" />
+              <span class="dhf-legend__name">Stabilizer</span>
+              <b>{{ percent(budget.stabilizerShare) }}</b>
+              <span class="dhf-legend__amount">{{ formatHbd(budget.stabilizerDaily) }}/day</span>
+            </li>
+            <li>
+              <span class="dhf-legend__dot dhf-legend__dot--return" aria-hidden="true" />
+              <span class="dhf-legend__name">Returns to @hive.fund</span>
+              <b>{{ percent(budget.returnShare) }}</b>
+              <span class="dhf-legend__amount">{{ formatHbd(budget.returnDaily) }}/day</span>
             </li>
           </ul>
-        </q-card-section>
-      </q-card>
 
-      <q-card flat bordered class="prop-card">
-        <q-card-section>
-          <div class="prop-card__eyebrow">Governance threshold</div>
-          <div class="prop-metric">
-            <span class="prop-metric__value">{{ formatHp(analytics.returnHp) }}</span>
-            <span class="prop-metric__unit">HP</span>
-          </div>
-          <div class="prop-metric__hint">Return proposal #0 vote weight</div>
-
-          <dl class="prop-pairs prop-pairs--single">
+          <dl class="dhf-pairs">
             <div>
-              <dt>Active</dt>
-              <dd>{{ analytics.activeCount }}</dd>
+              <dt>Daily cap</dt>
+              <dd>{{ budget.maxDaily ? formatHbd(budget.maxDaily) + ' HBD' : '—' }}</dd>
             </div>
             <div>
-              <dt>Funded</dt>
-              <dd>{{ analytics.fundedCount }}</dd>
+              <dt>Governance threshold</dt>
+              <dd>{{ formatHp(analytics.returnHp) }} HP</dd>
             </div>
             <div>
-              <dt>Upcoming</dt>
-              <dd>{{ analytics.upcomingCount }}</dd>
+              <dt>Stabilizer lifetime</dt>
+              <dd>{{ formatCompactHbd(totals.stabilizerHbd) }} HBD in</dd>
             </div>
             <div>
-              <dt>Expired</dt>
-              <dd>{{ analytics.expiredCount }}</dd>
+              <dt>Returned by stabilizer</dt>
+              <dd>{{ formatCompactHbd(stabilizer.returnedHbd) }} HBD</dd>
+            </div>
+            <div>
+              <dt>Returned to fund (lifetime)</dt>
+              <dd>{{ formatCompactHbd(totals.returnProposalHbd) }} HBD</dd>
             </div>
           </dl>
 
-          <p class="prop-footnote">
-            A proposal is funded while its vote weight is at least the return proposal's. The return proposal itself sends unallocated DHF back to the DAO.
+          <p class="dhf-footnote">
+            The stabilizer also returned {{ formatCompactHbd(stabilizer.returnedHive) }} HIVE to @hive.fund.
+            It is a market operation, not a grant. See <router-link to="/hbdstabilizer">the stabilizer page</router-link>
+            for the net position and recent operations.
           </p>
         </q-card-section>
       </q-card>
     </div>
+
+    <footer class="dhf-method">
+      <p>
+        <strong>Method.</strong>
+        Source: <a :href="credit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+        by <router-link to="/@mahdiyari">@mahdiyari</router-link>,
+        <code>proposal_pay</code> virtual operations, {{ periodLabel }}.
+        Grants exclude the return proposal (#0) and @hbdstabilizer; amounts are HBD.
+        “Requested” is daily pay × payment window; “paid” is actual on-chain HBD.
+        Funded days = paid ÷ daily pay. {{ totals.proposalsCreated ? 'The ledger also keeps removed proposals.' : '' }}
+        <span v-if="snapshotLabel">Snapshot generated {{ snapshotLabel }}.</span>
+        <a :href="ledgerUrl" download>Download the ledger</a>.
+      </p>
+    </footer>
   </section>
 </template>
 
 <script>
 import {
-  proposalFundingAnalytics
-} from 'src/services/governance'
-import { formatHbd, formatHp } from 'src/services/proposals'
+  DHF_LEDGER_CREDIT,
+  ledgerCategoryRows,
+  ledgerConcentration,
+  ledgerDataThroughLabel,
+  ledgerSnapshotLabel,
+  ledgerTopReceivers,
+  ledgerYearSeries,
+  formatCompactHbd,
+  DHF_LEDGER_URL
+} from 'src/services/dhfLedger'
+import { proposalFundingAnalytics } from 'src/services/governance'
+import { formatHbd, formatHp, formatNumber } from 'src/services/proposals'
+
+// Mirrors the community ledger review's "development & infrastructure" bucket:
+// front-ends, wallets, Layer 2, core and infrastructure. Games and anti-abuse
+// are shown separately rather than folded into build spend.
+const BUILD_CATEGORIES = new Set([
+  'Core blockchain & HAF',
+  'Front-ends & social apps',
+  'Wallets, keys & auth',
+  'Layer 2 & payments',
+  'Infrastructure, APIs & data'
+])
 
 export default {
   name: 'ProposalAnalytics',
   props: {
     proposals: { type: Array, default: () => [] },
     globalProps: { type: Object, default: null },
-    returnVotes: { type: Number, default: 0 }
+    returnVotes: { type: Number, default: 0 },
+    summary: { type: Object, default: () => ({}) },
+    ledger: { type: Object, default: null },
+    ledgerLoading: { type: Boolean, default: false },
+    ledgerError: { type: String, default: '' }
   },
+  emits: ['select-receiver', 'select-category'],
   computed: {
     analytics () {
       return proposalFundingAnalytics(this.proposals, this.globalProps, {
         returnVotes: this.returnVotes
       })
+    },
+    ledgerReady () {
+      return Boolean(this.ledger?.totals)
+    },
+    totals () {
+      return this.ledger?.totals || {
+        grantsHbd: 0,
+        fundedProposals: 0,
+        receivers: 0,
+        proposalsCreated: 0,
+        stabilizerHbd: 0,
+        returnProposalHbd: 0
+      }
+    },
+    stabilizer () {
+      return this.ledger?.stabilizer || { returnedHbd: 0, returnedHive: 0 }
+    },
+    snapshotLabel () {
+      return ledgerSnapshotLabel(this.ledger)
+    },
+    dataThroughLabel () {
+      return ledgerDataThroughLabel(this.ledger)
+    },
+    credit () {
+      return this.ledger?.credit || DHF_LEDGER_CREDIT
+    },
+    ledgerUrl () {
+      return DHF_LEDGER_URL
+    },
+    periodFrom () {
+      return this.ledger?.period?.from || '2020'
+    },
+    periodTo () {
+      return this.ledger?.period?.to || ''
+    },
+    periodLabel () {
+      if (!this.ledgerReady) return 'period unavailable'
+      return this.periodFrom + ' – ' + this.periodTo
+    },
+    currentYear () {
+      return new Date().getUTCFullYear()
+    },
+    currentYearLabel () {
+      return this.currentYear + ' YTD'
+    },
+    yearSeries () {
+      return ledgerYearSeries(this.ledger)
+    },
+    yearPeak () {
+      return this.yearSeries.reduce((max, row) => Math.max(max, row.paidHbd), 0)
+    },
+    peakYear () {
+      return this.yearSeries.reduce((best, row) => row.paidHbd > best.paidHbd ? row : best, { year: 0, paidHbd: 0 })
+    },
+    currentYearRow () {
+      return this.yearSeries.find(row => row.year === this.currentYear) || { year: this.currentYear, paidHbd: 0 }
+    },
+    topReceivers () {
+      return ledgerTopReceivers(this.ledger, 8)
+    },
+    concentration () {
+      return ledgerConcentration(this.ledger?.byReceiver || [], 10)
+    },
+    topShareMax () {
+      return this.topReceivers.reduce((max, row) => Math.max(max, Number(row.share) || 0), 0)
+    },
+    categoryRows () {
+      return ledgerCategoryRows(this.ledger)
+    },
+    categorySummary () {
+      return this.categoryRows.map(row => row.category + ' ' + this.percent(row.share)).join(', ')
+    },
+    buildShare () {
+      return this.shareOfCategories(BUILD_CATEGORIES)
+    },
+    promoteShare () {
+      return this.shareOfCategories(new Set(['Marketing & promotion']))
+    },
+    charityShare () {
+      return this.shareOfCategories(new Set(['Charity']))
+    },
+    requestedTotal () {
+      return this.analytics.requestedTotalHbd || 0
+    },
+    paidShare () {
+      return this.requestedTotal > 0 ? this.totals.grantsHbd / this.requestedTotal : 0
+    },
+    paidShareWidth () {
+      return Math.min(100, Math.max(0, this.paidShare * 100)) + '%'
+    },
+    funnel () {
+      return [
+        { label: 'Ever created', value: this.formatNumber(this.totals.proposalsCreated, 0) },
+        { label: 'Ever funded', value: this.formatNumber(this.totals.fundedProposals, 0) },
+        { label: 'Active now', value: this.formatNumber(this.analytics.activeGrantCount, 0) },
+        { label: 'Funded now', value: this.formatNumber(this.analytics.fundedCount, 0) }
+      ]
+    },
+    budget () {
+      const maxDaily = Number(this.summary?.maxDailyBudget) || 0
+      const grantsDaily = Number(this.summary?.dailyFunded) || this.analytics.dailyCommitted || 0
+      const stabilizerDaily = Number(this.summary?.hbdStabilizerDaily) || this.analytics.dailyStabilizer || 0
+      const returnDaily = Math.max(0, maxDaily - grantsDaily - stabilizerDaily)
+      const total = maxDaily || 1
+      return {
+        maxDaily,
+        grantsDaily,
+        stabilizerDaily,
+        returnDaily,
+        grantShare: maxDaily ? grantsDaily / total : 0,
+        stabilizerShare: maxDaily ? stabilizerDaily / total : 0,
+        returnShare: maxDaily ? returnDaily / total : 0,
+        grantsPct: maxDaily ? Math.min(100, grantsDaily / total * 100) : 0,
+        stabilizerPct: maxDaily ? Math.min(100, stabilizerDaily / total * 100) : 0,
+        returnPct: maxDaily ? Math.min(100, returnDaily / total * 100) : 0
+      }
+    },
+    budgetAria () {
+      if (!this.budget.maxDaily) return 'Daily budget unavailable'
+      return 'Daily budget: grants ' + this.percent(this.budget.grantShare) +
+        ', stabilizer ' + this.percent(this.budget.stabilizerShare) +
+        ', returned to the fund ' + this.percent(this.budget.returnShare)
+    },
+    monthlyBars () {
+      return this.analytics.monthlyOutlook.slice(0, 6)
+    },
+    monthPeak () {
+      return this.monthlyBars.reduce((max, month) => Math.max(max, month.total), 0)
     }
   },
   methods: {
     formatHbd,
     formatHp,
-    barHeight (value) {
-      if (!this.analytics.peakDaily) return '2px'
-      return Math.max(3, Math.round((value / this.analytics.peakDaily) * 100)) + '%'
+    formatNumber,
+    formatCompactHbd,
+    percent (value) {
+      const number = (Number(value) || 0) * 100
+      return new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+      }).format(number) + '%'
+    },
+    barHeight (value, peak) {
+      if (!peak) return '2px'
+      return Math.max(3, Math.round((value / peak) * 100)) + '%'
+    },
+    shareWidth (value, max = 1) {
+      if (!max) return '2%'
+      return Math.max(2, Math.round((Number(value) || 0) / max * 100)) + '%'
+    },
+    categoryWidth (value) {
+      return Math.max(0, Number(value) || 0) * 100 + '%'
+    },
+    shareOfCategories (set) {
+      const total = this.totals.grantsHbd || 0
+      if (!total) return 0
+      const sum = this.categoryRows
+        .filter(row => set.has(row.category))
+        .reduce((acc, row) => acc + row.paidHbd, 0)
+      return sum / total
     }
   }
 }
 </script>
 
 <style scoped>
-.prop-analytics {
+.dhf-insights {
   margin: 0 0 var(--space-5);
 }
 
-.prop-analytics__head {
+.dhf-insights__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
 }
 
-.prop-analytics__eyebrow {
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+.dhf-insights__badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.prop-analytics__title {
+.dhf-insights__download {
+  color: var(--c-link);
+  font-size: var(--fs-2xs);
+  text-decoration: none;
+}
+
+.dhf-insights__download:hover {
+  text-decoration: underline;
+}
+
+.dhf-insights__title {
   margin: 0.12rem 0 0;
   color: var(--c-text);
   font-size: var(--fs-md);
   font-weight: 600;
 }
 
-.prop-analytics__hint {
+.dhf-insights__hint {
   margin: 0.3rem 0 0;
   max-width: 70ch;
   color: var(--c-text-subtle);
   font-size: var(--fs-xs);
 }
 
-.prop-analytics__grid {
+.dhf-credit {
+  margin: 0.35rem 0 0;
+  max-width: 70ch;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.dhf-credit a {
+  color: var(--c-link);
+}
+
+.dhf-eyebrow {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.dhf-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.dhf-headline {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.dhf-headline__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+  min-width: 0;
+}
+
+.dhf-headline__label {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dhf-headline__value {
+  color: var(--c-text);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dhf-headline__value small {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.dhf-headline__hint {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  overflow-wrap: anywhere;
+}
+
+.dhf-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
-.prop-card {
+.dhf-card {
   min-width: 0;
   background: color-mix(in srgb, var(--c-text) 2%, transparent);
 }
 
-.prop-card__head {
+.dhf-card--annual,
+.dhf-card--outlook {
+  grid-column: span 7;
+}
+
+.dhf-card--recipients,
+.dhf-card--budget {
+  grid-column: span 5;
+}
+
+.dhf-card--requested {
+  grid-column: span 5;
+}
+
+.dhf-card--categories {
+  grid-column: span 7;
+}
+
+.dhf-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
-.prop-card__eyebrow {
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.prop-card__title {
+.dhf-card__title {
   margin: 0.1rem 0 0;
   color: var(--c-text);
   font-size: var(--fs-base);
   font-weight: 600;
 }
 
-.prop-card__link {
-  color: var(--c-link);
+.dhf-card__meta {
+  color: var(--c-text-faint);
   font-size: var(--fs-2xs);
-  text-decoration: none;
   white-space: nowrap;
 }
 
-.prop-card__link:hover {
-  text-decoration: underline;
-}
-
-.prop-metric {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-  margin: 0.55rem 0 0;
-}
-
-.prop-metric__value {
-  color: var(--c-text);
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.prop-metric__unit {
-  color: var(--c-text-subtle);
-  font-size: var(--fs-xs);
-}
-
-.prop-metric__hint {
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-}
-
-.prop-pairs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem 0.8rem;
-  margin: 0.75rem 0 0;
-}
-
-.prop-pairs--single {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.prop-pairs dt {
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.prop-pairs dd {
-  margin: 0;
-  color: var(--c-text-soft);
-  font-size: var(--fs-xs);
-}
-
-.prop-unfunded {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.35rem;
-  margin-top: 0.7rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  line-height: 1.4;
-}
-
-.prop-bar-chart {
+.dhf-year-bars {
   display: flex;
   align-items: flex-end;
-  gap: 0.3rem;
-  height: 150px;
-  margin-top: 0.7rem;
-  padding-top: 0.3rem;
+  gap: 0.35rem;
+  height: 170px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
 }
 
-.prop-bar {
+.dhf-year {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -335,130 +770,484 @@ export default {
   height: 100%;
 }
 
-.prop-bar__track {
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  width: 100%;
-  min-height: 40px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--c-text) 4%, transparent);
-}
-
-.prop-bar__fill {
-  width: 100%;
-  border-radius: 3px 3px 0 0;
-  background: linear-gradient(180deg, var(--c-link), var(--c-info));
-}
-
-.prop-bar__label {
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  white-space: nowrap;
-}
-
-.prop-bar__value {
+.dhf-year__value,
+.dhf-month__value {
   color: var(--c-text-soft);
   font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.prop-rank {
-  margin: 0.5rem 0 0;
-  padding: 0 0 0 1.1rem;
-  color: var(--c-text-muted);
-  font-size: var(--fs-xs);
-}
-
-.prop-rank li {
-  margin: 0.28rem 0;
-}
-
-.prop-rank a,
-.prop-receivers a {
-  color: var(--c-link);
-  text-decoration: none;
-}
-
-.prop-rank a:hover,
-.prop-receivers a:hover {
-  text-decoration: underline;
-}
-
-.prop-rank__meta {
-  display: block;
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-}
-
-.prop-chips {
+.dhf-year__track {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.55rem;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 60px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
 }
 
-.prop-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.14rem 0.45rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  color: var(--c-text-muted);
+.dhf-year__fill {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--c-link), var(--c-info));
+}
+
+.dhf-year__fill--current {
+  background: linear-gradient(180deg, var(--c-accent), var(--c-link));
+}
+
+.dhf-year__label {
+  color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
-  text-transform: capitalize;
+  font-variant-numeric: tabular-nums;
 }
 
-.prop-chip b {
-  color: var(--c-link-hover);
-  font-weight: 600;
-}
-
-.prop-receivers {
-  margin: 0.6rem 0 0;
+.dhf-recipients {
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--fs-2xs);
 }
 
-.prop-receivers li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: 0.25rem 0;
+.dhf-recipients li + li {
   border-top: 1px solid var(--border-subtle);
 }
 
-.prop-receivers li:first-child {
-  border-top: 0;
+.dhf-recipient {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.42rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
 }
 
-.prop-receivers span {
-  color: var(--c-text-subtle);
+.dhf-recipient:hover .dhf-recipient__name,
+.dhf-recipient:focus-visible .dhf-recipient__name {
+  color: var(--c-link-hover);
+  text-decoration: underline;
+}
+
+.dhf-recipient__rank {
+  flex: none;
+  width: 1.2rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.dhf-recipient__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.dhf-recipient__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+}
+
+.dhf-recipient__name {
+  color: var(--c-link);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.dhf-recipient__amount {
+  color: var(--c-text-soft);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.prop-muted {
+.dhf-recipient__track {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 6%, transparent);
+  overflow: hidden;
+}
+
+.dhf-recipient__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-link);
+}
+
+.dhf-recipient__share {
+  flex: none;
+  width: 3.2rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dhf-paidbar {
+  height: 12px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 7%, transparent);
+  overflow: hidden;
+}
+
+.dhf-paidbar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--c-link), var(--c-info));
+}
+
+.dhf-paidbar__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 0.25rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.dhf-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.8rem;
+  margin: var(--space-3) 0 0;
+}
+
+.dhf-pairs dt {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dhf-pairs dd {
+  margin: 0;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dhf-funnel {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.dhf-funnel li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.45rem;
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  min-width: 0;
+}
+
+.dhf-funnel b {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.dhf-stack {
+  display: flex;
+  height: 16px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-text) 5%, transparent);
+}
+
+.dhf-stack__segment {
+  display: block;
+  height: 100%;
+  min-width: 1px;
+}
+
+.dhf-legend {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dhf-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.24rem 0;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--c-text-soft);
+  font-size: var(--fs-2xs);
+}
+
+.dhf-legend li:first-child {
+  border-top: 0;
+}
+
+.dhf-legend__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.dhf-legend__name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text-soft);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.dhf-legend__name:hover {
+  color: var(--c-link-hover);
+  text-decoration: underline;
+}
+
+.dhf-legend b {
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dhf-legend__amount {
+  width: 4.4rem;
+  color: var(--c-text-faint);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dhf-legend--budget .dhf-legend__dot {
+  border-radius: 50%;
+}
+
+.dhf-legend__dot--grants {
+  background: var(--c-link);
+}
+
+.dhf-legend__dot--stabilizer {
+  background: var(--c-accent);
+}
+
+.dhf-legend__dot--return {
+  background: color-mix(in srgb, var(--c-text) 28%, transparent);
+}
+
+.dhf-cat--0 { background: var(--c-link); }
+.dhf-cat--1 { background: var(--c-info); }
+.dhf-cat--2 { background: var(--c-accent); }
+.dhf-cat--3 { background: var(--c-positive); }
+.dhf-cat--4 { background: color-mix(in srgb, var(--c-link) 62%, var(--c-text)); }
+.dhf-cat--5 { background: color-mix(in srgb, var(--c-info) 55%, var(--c-text)); }
+.dhf-cat--6 { background: color-mix(in srgb, var(--c-accent) 55%, var(--c-text)); }
+.dhf-cat--7 { background: color-mix(in srgb, var(--c-text) 32%, transparent); }
+.dhf-cat--8 { background: color-mix(in srgb, var(--c-positive) 55%, var(--c-text)); }
+.dhf-cat--9 { background: color-mix(in srgb, var(--c-link) 32%, var(--c-text)); }
+
+.dhf-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: 0.55rem 0 0;
+}
+
+.dhf-metric__value {
+  color: var(--c-text);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dhf-metric__unit {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.dhf-metric__hint {
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
 }
 
-.prop-footnote {
+.dhf-month-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  height: 120px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.dhf-month {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+  min-width: 0;
+  height: 100%;
+}
+
+.dhf-month__track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 40px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
+}
+
+.dhf-month__fill {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--c-link), var(--c-info));
+}
+
+.dhf-month__label {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  white-space: nowrap;
+}
+
+.dhf-unfunded {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.dhf-budget {
+  display: flex;
+  height: 14px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-text) 5%, transparent);
+}
+
+.dhf-budget__grants {
+  display: block;
+  height: 100%;
+  background: var(--c-link);
+}
+
+.dhf-budget__stabilizer {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+}
+
+.dhf-budget__return {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--c-text) 24%, transparent);
+}
+
+.dhf-footnote {
   margin: 0.55rem 0 0;
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   line-height: 1.45;
 }
 
-@media (max-width: 599px) {
-  .prop-pairs--single {
+.dhf-placeholder {
+  padding: var(--space-4) 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-xs);
+}
+
+.dhf-method {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.55;
+}
+
+.dhf-method p {
+  margin: 0;
+}
+
+.dhf-method a {
+  color: var(--c-link);
+}
+
+@media (max-width: 900px) {
+  .dhf-headline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .prop-bar__value {
-    display: none;
+  .dhf-card--annual,
+  .dhf-card--outlook,
+  .dhf-card--recipients,
+  .dhf-card--budget,
+  .dhf-card--requested,
+  .dhf-card--categories {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 599px) {
+  .dhf-headline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dhf-year-bars,
+  .dhf-month-bars {
+    height: 140px;
+  }
+
+  .dhf-year__value,
+  .dhf-month__value {
+    font-size: 0.62rem;
+  }
+
+  .dhf-year__label,
+  .dhf-month__label {
+    font-size: 0.62rem;
+  }
+
+  .dhf-funnel {
+    flex-wrap: wrap;
+  }
+
+  .dhf-funnel li {
+    flex: 1 1 45%;
   }
 }
 </style>
