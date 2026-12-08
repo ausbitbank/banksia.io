@@ -166,6 +166,9 @@ function badgeImage (value) {
 }
 
 function finiteCount (value) {
+  // `Number(null)` and `Number('')` are 0. Badges without a count (birthday,
+  // first-post, PeakD credentials) must stay blank, not gain a fake "0".
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null
   const count = Number(value)
   return Number.isFinite(count) && count >= 0 ? Math.trunc(count) : null
 }
