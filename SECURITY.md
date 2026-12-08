@@ -9,6 +9,11 @@ The `master` branch is the supported version. Production deploys from it to
 
 **Do not open a public issue for a security problem.**
 
+For non-security questions, setup help and feature ideas, use the
+[official Banksia Discord](https://discord.gg/NkpGbtCxaf) or the
+[GitHub issue tracker](https://github.com/ausbitbank/banksia.io/issues). Do not
+post vulnerability details in the Discord.
+
 Report it privately through GitHub's
 [security advisory form](https://github.com/ausbitbank/banksia.io/security/advisories/new)
 or email **ausbitbank@gmail.com** with:

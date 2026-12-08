@@ -286,6 +286,16 @@
         <div class="start-cta__actions">
           <q-btn unelevated no-caps color="primary" icon="explore" label="Explore Hive" to="/created" />
           <q-btn outline no-caps color="primary" icon="person_add" label="Create an account" to="/join" />
+          <q-btn
+            flat
+            no-caps
+            color="primary"
+            icon="img:/statics/discord.svg"
+            label="Ask in the Discord"
+            :href="brand.discordUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
         </div>
       </section>
     </div>
@@ -295,9 +305,15 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { BRAND } from 'src/config/brand'
 
 export default {
   name: 'StartHerePage',
+  data () {
+    return {
+      brand: BRAND
+    }
+  },
   methods: {
     openSignIn () {
       openLogin()

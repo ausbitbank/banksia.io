@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://banksia.io"><img alt="Live site" src="https://img.shields.io/badge/live-banksia.io-E31337?style=flat-square"></a>
+  <a href="https://discord.gg/NkpGbtCxaf"><img alt="Discord" src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat-square"></a>
   <a href="https://github.com/ausbitbank/banksia.io/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/ausbitbank/banksia.io/actions/workflows/ci.yml/badge.svg?branch=master"></a>
   <a href="LICENSE"><img alt="License: Unlicense" src="https://img.shields.io/badge/license-Unlicense-blue?style=flat-square"></a>
   <a href="https://hive.io"><img alt="Hive" src="https://img.shields.io/badge/chain-Hive-E31349?style=flat-square"></a>
@@ -51,6 +52,7 @@ choices and saved searches live in your browser.
   <a href="#architecture">Architecture</a> ·
   <a href="#development">Development</a> ·
   <a href="#deployment">Deployment</a> ·
+  <a href="#community">Community</a> ·
   <a href="#documentation">Docs</a>
 </p>
 
@@ -573,6 +575,16 @@ It was merged to `master` on 2026-11-17; the pre-revamp state is preserved as th
 `archive/pre-revamp-2026-11-17` tag. The app was renamed from `hive.ausbit.dev`
 to **Banksia** at `banksia.io` on 2026-11-26; the old subdomain remains a legacy
 host that serves the same build.
+
+## Community
+
+The official **Banksia Discord** is the place for questions, setup help, feature
+ideas and day-to-day Hive chat: **<https://discord.gg/NkpGbtCxaf>**.
+
+Use GitHub issues for reproducible bugs and scoped feature requests, and keep
+security reports in the private process described in [`SECURITY.md`](SECURITY.md).
+Everyone in the Discord is expected to follow the
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Contributing
 

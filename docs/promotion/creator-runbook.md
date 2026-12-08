@@ -398,6 +398,9 @@ Choose a support channel before launch (your blog contact page, a public post,
 or a dedicated email) and send these there. Do not send passphrases, private
 keys, recovery files or vault exports.
 
+For Banksia platform issues rather than reader access, ask in the official
+Banksia Discord: <https://discord.gg/NkpGbtCxaf>.
+
 ## Support boundaries and safety
 
 - Never ask for a Hive private key, active key, vault passphrase, reader private

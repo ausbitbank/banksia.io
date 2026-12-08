@@ -8,7 +8,8 @@ body:
       value: |
         Explain the user problem first. Features that touch signing,
         moderation or deployment need more design detail, so include the
-        authority and privacy impact if they apply.
+        authority and privacy impact if they apply. Early ideas can start in
+        the [Banksia Discord](https://discord.gg/NkpGbtCxaf).
   - type: textarea
     id: problem
     attributes:
