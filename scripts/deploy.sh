@@ -26,6 +26,14 @@ BACKUP="banksia-backups/$REMOTE_NAME-$TS.tar.gz"
 # instead of failing the navigation.
 KEEP_DAYS="${KEEP_DAYS:-45}"
 
+# The committed ledger is a seed for a fresh host, never a deploy-time refresh.
+# Regular SPA deploys must not run scripts/generate-dhf-ledger.mjs (or
+# `bun run ledger:dhf`). The production Docker cron owns daily updates.
+test -s public/data/dhf-ledger.json || {
+  echo "error: public/data/dhf-ledger.json is missing; commit the ledger snapshot" >&2
+  exit 1
+}
+
 echo "==> Lint"
 bun run lint
 
@@ -49,9 +57,20 @@ ssh "$REMOTE" "mkdir -p ~/banksia-backups && tar -C '$REMOTE_PARENT' -czf ~/'$BA
 echo "==> Uploading to $REMOTE:~/$STAGE"
 rsync -az --delete --stats dist/spa/ "$REMOTE:~/$STAGE/"
 
+echo "==> Preserving live DHF ledger (cron-owned)"
+ssh "$REMOTE" "set -e
+  mkdir -p '$REMOTE_DIR/data'
+  if [ ! -f '$REMOTE_DIR/data/dhf-ledger.json' ]; then
+    cp ~/'$STAGE'/data/dhf-ledger.json '$REMOTE_DIR/data/dhf-ledger.json'
+    chmod 644 '$REMOTE_DIR/data/dhf-ledger.json'
+    echo 'seeded DHF ledger from the committed build snapshot'
+  else
+    echo 'kept live DHF ledger; deploy did not query HafSQL'
+  fi"
+
 echo "==> Activating release (keeping ${KEEP_DAYS}d of previous hashed assets)"
 ssh "$REMOTE" "set -e
-  rsync -a --checksum --delete-delay --delay-updates --exclude '/assets/' ~/'$STAGE'/ '$REMOTE_DIR'/
+  rsync -a --checksum --delete-delay --delay-updates --exclude '/assets/' --exclude '/data/dhf-ledger.json' ~/'$STAGE'/ '$REMOTE_DIR'/
   rsync -a --checksum ~/'$STAGE'/assets/ '$REMOTE_DIR'/assets/
   find '$REMOTE_DIR'/assets -mindepth 1 -maxdepth 1 -type f -mtime +$KEEP_DAYS -delete
   find '$REMOTE_DIR'/assets -mindepth 1 -maxdepth 1 -type d -empty -delete
