@@ -1,7 +1,7 @@
 # W215 — Front page polish, OPML import and JSON Feed
 
 Date: 2026-12-08
-Status: complete in the working tree — not deployed yet.
+Status: complete and deployed in build `20261208T101751Z-08dcda30ece1`.
 
 ## Why
 
@@ -78,6 +78,13 @@ None. OPML import is local-only; feeds remain read-only public bridge reads.
 
 ## Deployment
 
-Not deployed yet. Needs the SPA deploy, `bun run metadata:deploy`, and the
-updated nginx vhost/snippet with reload. Record the build id and backup path
-here after deploy.
+Deployed on 2026-12-08 from commit `08dcda30`:
+
+1. `bun run metadata:deploy` — origin service with JSON Feed and cursor routes.
+2. The updated nginx vhost with `.xml`/`.json` feed locations, checked with
+   `nginx -t` and activated with `systemctl reload nginx`.
+3. `./scripts/deploy.sh` — SPA build and release.
+
+- Build: `20261208T101751Z-08dcda30ece1`
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261208T101721Z.tar.gz`
+- Nginx backup: `/etc/nginx/sites-available/banksia.io.bak-20261208-111717`
