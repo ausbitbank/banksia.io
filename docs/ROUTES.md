@@ -4,10 +4,10 @@ This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
 Everything listed here is part of the deployed app in production build
-`20261207T095513Z-cd96d3039cff` (commit `cd96d303`, 2026-12-07), unless a row
-says otherwise. The `/front` route and the public RSS feeds are added under
-W213 and are not deployed yet. A workstream record's `Status` line describes
-the state when it was written; use
+`20261208T082501Z-2ac446c21487` (commit `2ac446c2`, 2026-12-08), unless a row
+says otherwise. The `/front` route and the public RSS feeds are deployed in
+that build. A workstream record's `Status` line describes the state when it was
+written; use
 [`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
 
 `/browse` redirects to `/created`; `/blog` redirects to `/blogs`; `/c` redirects

@@ -1,7 +1,7 @@
 # W213 — Front page, local topic follows and public RSS
 
 Date: 2026-12-08
-Status: complete in the working tree — not deployed yet.
+Status: complete and deployed in build `20261208T082501Z-2ac446c21487`.
 
 ## Why
 
@@ -84,21 +84,24 @@ same public bridge data as the SPA and hold no keys, accounts or balances.
   desktop and mobile widths.
 - `bun run lint` — clean (ESLint, theme tokens, ARIA labels and docs).
 - Live smoke after deploy:
-  - `curl -I https://banksia.io/tag/hive/feed.xml` → 200 and
-    `application/rss+xml`
-  - `curl https://banksia.io/front/feed.xml | xmllint --noout -`
-  - `/front` guest follow persists after reload and exports a valid OPML file.
+  - `https://banksia.io/front` → 200 with the expected title.
+  - `https://banksia.io/tag/photography/feed.xml` → 200,
+    `application/rss+xml`, one `cache-control: public, max-age=300`.
+  - `/front/feed.xml` and `/@ausbitbank/feed.xml` parse as RSS 2.0 with 20
+    items.
+  - A production Playwright pass followed `#hive` as a guest, saw 20 merged
+    cards, reloaded and still saw the follow.
 
 ## Deployment
 
-Not deployed yet. The slice needs three deploy steps, in order:
+Deployed on 2026-12-08 from commit `2ac446c2` with:
 
-1. `bun run build` and `./scripts/deploy.sh` — ship the SPA and the `/front` route.
-2. `bun run metadata:deploy` — update the origin service so
-   `/front/feed.xml`, `/tag/:tag/feed.xml`, `/c/:community/feed.xml` and
-   `/@:user/feed.xml` answer.
-3. Install `deploy/nginx/banksia.io.conf` and
-   `deploy/nginx/snippets/banksia-feed-proxy.conf`, then `nginx -t` and reload.
-   Without the nginx locations the feed URLs fall through to the SPA.
+1. `bun run metadata:deploy` — origin service with the feed routes.
+2. The nginx vhost and `banksia-feed-proxy.conf`, installed with `install`,
+   checked with `nginx -t` and activated with `systemctl reload nginx`.
+3. `./scripts/deploy.sh` — SPA build and release.
 
-After deploy, record the build id and backup path here.
+- Build: `20261208T082501Z-2ac446c21487`
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261208T082423Z.tar.gz`
+- Nginx backups: `/etc/nginx/sites-available/banksia.io.bak-20261208-092419`
+  and `.bak-20261208-092809`.
