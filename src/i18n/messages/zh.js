@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive 一览',
   'home.tagline': '实时区块、市场、治理和社区帖子 — 直接读取 Hive 区块链。',
   'home.links.browse': '浏览帖子',
+  'home.links.front': '首页',
   'home.links.blogs': '博客',
   'home.links.shorts': '短帖',
   'home.links.blocks': '区块',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': '首页',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': '首页',
+  'nav.links.front.caption': 'Hive 全站',
   'nav.links.browse.title': '浏览帖子',
   'nav.links.browse.caption': '热门、最新、最热',
   'nav.links.communities.title': '社区',

@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive em resumo',
   'home.tagline': 'Blocos, mercados, governança e posts da comunidade ao vivo — direto da blockchain Hive.',
   'home.links.browse': 'Explorar posts',
+  'home.links.front': 'Página inicial',
   'home.links.blogs': 'Blogs',
   'home.links.shorts': 'Posts curtos',
   'home.links.blocks': 'Blocos',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'Início',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Página inicial',
+  'nav.links.front.caption': 'tudo no Hive',
   'nav.links.browse.title': 'Explorar posts',
   'nav.links.browse.caption': 'em alta, recentes, quentes',
   'nav.links.communities.title': 'Comunidades',

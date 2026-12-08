@@ -32,6 +32,7 @@ export default {
   'home.title': 'Hive 한눈에 보기',
   'home.tagline': '실시간 블록, 마켓, 거버넌스, 커뮤니티 게시물을 Hive 블록체인에서 바로 읽어옵니다.',
   'home.links.browse': '게시물 둘러보기',
+  'home.links.front': '프론트 페이지',
   'home.links.blogs': '블로그',
   'home.links.shorts': '짧은 게시물',
   'home.links.blocks': '블록',
@@ -104,6 +105,8 @@ export default {
 
   'nav.links.home.title': '홈',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': '프론트 페이지',
+  'nav.links.front.caption': 'Hive의 모든 것',
   'nav.links.browse.title': '게시물 둘러보기',
   'nav.links.browse.caption': '인기, 최신, 핫',
   'nav.links.communities.title': '커뮤니티',

@@ -100,6 +100,26 @@ function setCanonical (href) {
   }, 'href', href)
 }
 
+// Feed discovery for the page currently on screen. A route without a feed
+// removes the tag so a reader never sees a link to the previous page's feed.
+function setRssLink (href, title) {
+  if (typeof document === 'undefined' || !document.head) return
+  const selector = 'link[rel="alternate"][type="application/rss+xml"]'
+  if (!href) {
+    const existing = document.head.querySelector(selector)
+    if (existing) existing.remove()
+    return
+  }
+  const link = upsert(selector, () => {
+    const element = document.createElement('link')
+    element.setAttribute('rel', 'alternate')
+    element.setAttribute('type', 'application/rss+xml')
+    return element
+  }, 'href', href)
+  if (title) link.setAttribute('title', title)
+  else link.removeAttribute('title')
+}
+
 // Pages that should not be indexed (search results, not-found states) ask for
 // `noindex`. Every other page clears a robots tag left by an earlier route.
 function setRobots (noindex) {
@@ -189,6 +209,8 @@ export function setPageMeta ({
   modifiedTime,
   authorUrl,
   section,
+  rss,
+  rssTitle,
   baseUrl = BASE_URL,
   siteName = SITE_NAME
 } = {}) {
@@ -250,6 +272,7 @@ export function setPageMeta ({
   setArticleMeta('article:section', isArticle ? section : null)
 
   setJsonLd(jsonLd)
+  setRssLink(rss ? absoluteUrl(rss, '/', baseUrl) : '', rssTitle)
 
   return { title: pageTitle, description: pageDescription, image: imageUrl, url: canonical, language: pageLanguage }
 }

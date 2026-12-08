@@ -283,4 +283,5 @@ service.
 | [W210-docs-deployment-truth](W210-docs-deployment-truth.md) | Deployment status, route atlas and CI hygiene truth pass |
 | [W211-docs-drift-guard](W211-docs-drift-guard.md) | Documentation drift guard, consistency sweep and lint cleanup |
 | [W212-dhf-ledger-insights](W212-dhf-ledger-insights.md) | Actual DHF payout ledger, insights view and honest paid/requested values |
+| [W213-front-page-local-follows](W213-front-page-local-follows.md) | Front page, browser-local tag/community follows and public RSS feeds |
 | [W214-theme-system-2](W214-theme-system-2.md) | Portable theme packs, generated blog skins, textures, focal points, credits, profile links and demo gallery |

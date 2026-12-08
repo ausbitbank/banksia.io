@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive at a glance',
   'home.tagline': 'See what is happening on Hive right now: new posts, market prices and the latest activity, updated live.',
   'home.links.browse': 'Browse posts',
+  'home.links.front': 'Front page',
   'home.links.blogs': 'Blogs',
   'home.links.shorts': 'Short posts',
   'home.links.blocks': 'Blocks',
@@ -102,6 +103,8 @@ export default {
 
   'nav.links.home.title': 'Home',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Front page',
+  'nav.links.front.caption': 'everything on Hive',
   'nav.links.browse.title': 'Browse posts',
   'nav.links.browse.caption': 'trending, created, hot',
   'nav.links.communities.title': 'Communities',

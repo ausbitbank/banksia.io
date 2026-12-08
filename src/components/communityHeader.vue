@@ -90,19 +90,33 @@
               <div class="home-eyebrow">Feed</div>
               <h2 class="community-panel__title">Posts</h2>
             </div>
-            <nav class="community-sort-nav" aria-label="Community post sort">
-              <router-link
-                v-for="option in postSortOptions"
-                :key="option.route"
-                :to="'/c/' + account.name + '/' + option.route"
-                class="community-sort-link"
-                :class="{ 'community-sort-link--active': activeSort === option.route }"
-                :aria-current="activeSort === option.route ? 'page' : undefined"
-              >
-                <q-icon :name="option.icon" size="15px" aria-hidden="true" />
-                {{ option.label }}
-              </router-link>
-            </nav>
+            <div class="community-posts-head__actions">
+              <local-follow-button type="community" :value="account.name" compact />
+              <q-btn
+                flat
+                dense
+                round
+                icon="rss_feed"
+                :href="communityFeedUrl()"
+                target="_blank"
+                rel="noopener"
+                :aria-label="'Open RSS feed for ' + communityInfo.title"
+                title="RSS feed"
+              />
+              <nav class="community-sort-nav" aria-label="Community post sort">
+                <router-link
+                  v-for="option in postSortOptions"
+                  :key="option.route"
+                  :to="'/c/' + account.name + '/' + option.route"
+                  class="community-sort-link"
+                  :class="{ 'community-sort-link--active': activeSort === option.route }"
+                  :aria-current="activeSort === option.route ? 'page' : undefined"
+                >
+                  <q-icon :name="option.icon" size="15px" aria-hidden="true" />
+                  {{ option.label }}
+                </router-link>
+              </nav>
+            </div>
           </div>
           <slot name="posts" />
         </q-tab-panel>
@@ -238,6 +252,8 @@ import {
   unsubscribeCommunityOperation
 } from 'src/services/communityOps'
 import CommunityInsights from 'components/community/CommunityInsights.vue'
+import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
+import { communityFeedPath } from 'src/services/feedUrls'
 
 const ROLE_COLORS = {
   owner: 'red-9',
@@ -257,7 +273,7 @@ const POST_SORTS = [
 
 export default {
   name: 'CommunityHeader',
-  components: { CommunityInsights },
+  components: { CommunityInsights, LocalFollowButton },
   props: {
     account: { type: Object, default: null },
     section: { type: String, default: 'trending' }
@@ -509,6 +525,9 @@ export default {
         })
       }
     },
+    communityFeedUrl () {
+      return communityFeedPath(this.account?.name || '')
+    },
     async shareCommunity () {
       const name = this.account?.name
       if (!name) return
@@ -517,8 +536,7 @@ export default {
         if (navigator.share) {
           await navigator.share({ title: this.communityInfo?.title || name, url })
           return
-        }
-        await copyToClipboard(url)
+        }        await copyToClipboard(url)
         this.$q.notify({ message: 'Community link copied.', color: 'primary', position: 'top' })
       } catch (error) {
         if (!/abort/i.test(String(error?.name || error?.message || ''))) {
@@ -658,6 +676,13 @@ function formatCount (value) {
   gap: var(--space-3);
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
+}
+
+.community-posts-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
 }
 
 .community-panel__title {

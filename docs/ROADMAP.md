@@ -31,6 +31,8 @@ The deployed build is at W210. The newest slices are:
   generated blog skins from a profile manifest, rendered textures, hero focal
   points, designer/version credits, profile links and a latest-plus-pinned shelf.
   It ships with the merge that carries this note.
+- **W213** adds the content-first `/front`, browser-local tag and community
+  follows and public RSS feeds. It is in the working tree and not deployed.
 - **W208** adds a default-on, visible `@hiveio` warning list. It is a label, not
   a mute, writes nothing to the chain and has a local opt-out.
 - **W209** adds portable Markdown galleries to the composer and a read-only
@@ -44,8 +46,9 @@ The deployed build is at W210. The newest slices are:
 
 The next free implementation workstream number is **W215** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
-work and W214 is Theme System 2). **W90** remains the separate self-hosted relay
-implementation; its client-side companion is
+work, W213 is the front page/local-follow slice and W214 is Theme System 2).
+**W90** remains the separate self-hosted relay implementation; its client-side
+companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
 and ships under W89.
 
@@ -53,8 +56,9 @@ and ships under W89.
 
 - **Explore and search.** Blocks, transactions, accounts, authorities,
   delegations, followers, received/given vote history, Hive Wrapped and profile
-  vibes; unified search with facets, saved searches and HiveSense semantic post
-  search.
+  vibes; a content-first `/front` with browser-local tag and community follows
+  and public RSS feeds; unified search with facets, saved searches and HiveSense
+  semantic post search.
 - **Wallet and markets.** HIVE/HBD/Hive Power, savings, Hive-Engine tokens, Magi
   balances and activity, transfers, tax CSV; the internal market, external
   charts, HBD peg tools, the swap quote surface, Lightning receive/pay/keepsats
