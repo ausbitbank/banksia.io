@@ -1,5 +1,31 @@
 // app global css in Sass form
 
+/* Curated display and text families. Both are self-hosted OFL variable fonts,
+   so a theme can edit type without reaching a third-party font CDN. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/statics/fonts/fraunces.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/statics/fonts/fraunces-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/statics/fonts/instrument-sans.woff2') format('woff2');
+}
+
 /* Roboto is self-hosted as two subsets only: Latin and Latin Extended.
    Non-Latin text uses the system font stack instead of downloading the
    Cyrillic/Greek/symbol subsets. */

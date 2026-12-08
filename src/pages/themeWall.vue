@@ -36,6 +36,7 @@
         aria-label="Theme wall sections"
       >
         <q-tab name="built-in" label="Built-in themes" icon="invert_colors" />
+        <q-tab name="demos" label="Demo skins" icon="collections" />
         <q-tab name="following" label="Following" icon="people" />
         <q-tab name="recent" label="Recent" icon="schedule" />
         <q-tab name="featured" label="Featured" icon="star" />
@@ -74,6 +75,45 @@
             <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
             <h2>No built-in themes match</h2>
             <p>Clear the filters to see all ten themes.</p>
+          </div>
+        </q-tab-panel>
+
+        <q-tab-panel name="demos">
+          <div class="wall-following__head">
+            <p class="wall-following__hint">
+              {{ demos.length }} complete profile + blog design studies, hosted on files.banksia.io.
+              Each one includes a downloadable manifest, blog stylesheet, settings and preview gallery.
+            </p>
+            <q-btn flat dense no-caps icon="open_in_new" label="Open the full gallery" :href="demoIndexUrl" target="_blank" rel="noopener noreferrer" />
+          </div>
+          <div class="wall-grid">
+            <a
+              v-for="demo in demos"
+              :key="demo.account"
+              class="wall-card wall-card--demo"
+              :href="demoGalleryUrl(demo.account)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="wall-card__swatches" aria-hidden="true">
+                <span v-for="swatch in demo.palette" :key="swatch" :style="{ background: swatch }"></span>
+              </span>
+              <span class="wall-card__body">
+                <span class="wall-card__person">
+                  <q-avatar size="24px">
+                    <q-img :src="demoAvatarUrl(demo.account)" :alt="'Avatar of @' + demo.account" />
+                  </q-avatar>
+                  <span>@{{ demo.account }}</span>
+                </span>
+                <span class="wall-card__name">{{ demo.concept }}</span>
+                <span class="wall-card__mode">{{ demo.mode === 'light' ? 'Light' : 'Dark' }} · {{ demo.tags }}</span>
+                <span class="wall-card__mood">{{ demo.description }}</span>
+              </span>
+              <span class="wall-card__action">
+                Open demo
+                <q-icon name="open_in_new" size="15px" aria-hidden="true" />
+              </span>
+            </a>
           </div>
         </q-tab-panel>
 
@@ -382,6 +422,16 @@
   font-size: var(--fs-2xs);
 }
 
+a.wall-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wall-card--demo:hover {
+  border-color: var(--c-primary);
+  box-shadow: var(--c-shadow-card);
+}
+
 .wall-card__action {
   display: inline-flex;
   align-items: center;
@@ -534,6 +584,7 @@ import { readAccountTheme } from 'src/themes/account'
 import { THEMES, getTheme } from 'src/themes/registry'
 import { tokensFor } from 'src/themes/tokens'
 import { byRecentActivity, isFeaturedSkin } from 'src/themes/wall'
+import { DEMO_INDEX_URL, THEME_DEMOS, demoAvatarUrl, demoGalleryUrl } from 'src/data/themeDemos'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
@@ -554,6 +605,8 @@ export default {
     return {
       tab: 'built-in',
       builtIn: THEMES,
+      demos: THEME_DEMOS,
+      demoIndexUrl: DEMO_INDEX_URL,
       skins: [],
       loading: false,
       error: '',
@@ -631,7 +684,7 @@ export default {
   },
   watch: {
     tab (value) {
-      if (value !== 'built-in' && this.loggedIn && this.loadedFor !== this.username) {
+      if (!['built-in', 'demos'].includes(value) && this.loggedIn && this.loadedFor !== this.username) {
         this.loadFollowing(false)
       }
     },
@@ -643,6 +696,8 @@ export default {
     }
   },
   methods: {
+    demoAvatarUrl,
+    demoGalleryUrl,
     styleFor (theme) {
       const tokens = tokensFor(theme)
       return {

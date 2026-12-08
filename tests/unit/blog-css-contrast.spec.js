@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditBlogCssContrast, contrastRatio } from '../../src/services/blogCssContrast'
+import { auditBlogCssAccessibility, auditBlogCssContrast, contrastRatio } from '../../src/services/blogCssContrast'
 
 describe('blog CSS contrast audit', () => {
   it('flags white text on a saturated red button', () => {
@@ -61,5 +61,32 @@ describe('blog CSS contrast audit', () => {
   it('calculates the WCAG ratio for known pairs', () => {
     const ratio = contrastRatio({ r: 255, g: 255, b: 255 }, { r: 0, g: 0, b: 0 })
     expect(ratio).toBeCloseTo(21, 0)
+  })
+})
+
+describe('blog CSS accessibility audit', () => {
+  it('flags removed focus rings and hidden structural content', () => {
+    const warnings = auditBlogCssAccessibility(`
+      button:focus { outline: none; }
+      .blog-post { display: none; }
+      .blog-main { visibility: hidden; }
+    `)
+    expect(warnings.map(item => item.reason)).toEqual([
+      'removes the focus outline',
+      'hides a structural page element',
+      'hides a structural page element'
+    ])
+  })
+
+  it('leaves ordinary decoration and explicit hidden utility classes alone', () => {
+    expect(auditBlogCssAccessibility('.hero { color: #fff; } .badge { border: 1px solid red; }')).toEqual([])
+    expect(auditBlogCssAccessibility('.hidden { display: none; }')).toEqual([])
+  })
+
+  it('warns about fixed overlays and excessive !important', () => {
+    const warnings = auditBlogCssAccessibility('.overlay { position: fixed; inset: 0; }')
+    expect(warnings[0].reason).toContain('fixed overlay')
+    const many = '.x{' + 'color:red!important;'.repeat(31) + '}'
+    expect(auditBlogCssAccessibility(many).some(item => item.selector === '(stylesheet)')).toBe(true)
   })
 })

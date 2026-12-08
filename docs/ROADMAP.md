@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 This is the active roadmap. It lists the current state, the work that is still
 open and the principles that constrain it. Delivered work and its verification
@@ -27,6 +27,10 @@ the canonical implementation history.
 
 The deployed build is at W210. The newest slices are:
 
+- **W214** is Theme System 2: portable `banksia.io/theme-pack@1` packs,
+  generated blog skins from a profile manifest, rendered textures, hero focal
+  points, designer/version credits, profile links and a latest-plus-pinned shelf.
+  It ships with the merge that carries this note.
 - **W208** adds a default-on, visible `@hiveio` warning list. It is a label, not
   a mute, writes nothing to the chain and has a local opt-out.
 - **W209** adds portable Markdown galleries to the composer and a read-only
@@ -38,9 +42,10 @@ The deployed build is at W210. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W212** (W210 and W211 are
-the deployment-status and documentation-guard passes). **W90** remains the
-separate self-hosted relay implementation; its client-side companion is
+The next free implementation workstream number is **W215** (W210 and W211 are
+the deployment-status and documentation-guard passes, W212 is the DHF ledger
+work and W214 is Theme System 2). **W90** remains the separate self-hosted relay
+implementation; its client-side companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
 and ships under W89.
 
@@ -62,7 +67,8 @@ and ships under W89.
   reviews, memberships, tiered encrypted sections and the optional relay.
 - **Social and moderation.** Community discovery and management, five short-form
   formats, local-first moderation policy, the default `@hiveio` warning list,
-  profile skins, ten site themes and the theme wall.
+  profile skins, ten site themes, portable theme packs, generated blog skins
+  and the theme wall.
 - **Identity and safety.** Keychain, HiveAuth and SmartLock, account creation
   and gifting, recovery and owner-authority tooling, and an authority-aware
   signing queue.

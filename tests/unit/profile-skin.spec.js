@@ -208,6 +208,21 @@ describe('ProfileSkin safety gate', () => {
     expect(wrapper.text()).toContain('@alice')
   })
 
+  it('applies the published texture and shows designer credit', async () => {
+    const theme = {
+      ...SKIN,
+      designer: 'banksia-io',
+      version: '1.2.0',
+      effects: { ...SKIN.effects, texture: 'damask' }
+    }
+    const { wrapper } = await mountSkin({ props: { previewTheme: theme } })
+    const scope = wrapper.find('.skin-scope')
+    expect(scope.attributes('data-skin-texture')).toBe('damask')
+    expect(wrapper.text()).toContain('designed by')
+    expect(wrapper.text()).toContain('@banksia-io')
+    expect(wrapper.text()).toContain('v1.2.0')
+  })
+
   it('stays silent when the viewer explicitly ignored this skin', async () => {
     const account = {
       name: 'alice',

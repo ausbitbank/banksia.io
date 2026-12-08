@@ -51,7 +51,7 @@ const SHOP_SORTS = ['newest', 'price-asc', 'price-desc']
 
 const BLOG_KEYS = [
   'version', 'claimed', 'title', 'description', 'theme', 'mode', 'accent',
-  'layout', 'width', 'typography', 'hero', 'showTags', 'showReadingTime',
+  'layout', 'width', 'typography', 'hero', 'heroFocus', 'showTags', 'showReadingTime',
   'nav', 'blocks', 'css', 'logo', 'heroImage', 'favicon',
   'portfolio', 'shop',
   'vault',
@@ -64,6 +64,7 @@ const LAYOUTS = ['grid', 'list', 'magazine']
 const WIDTHS = ['narrow', 'comfortable', 'wide']
 const TYPOGRAPHY = ['theme', 'serif', 'sans', 'mono']
 const HEROES = ['cover', 'minimal']
+const HERO_FOCUS = ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right']
 const BLOCK_TYPES = ['hero', 'pinned', 'archive', 'about', 'contact', 'text']
 const BLOCK_LAYOUTS = ['grid', 'list', 'magazine']
 const FIXED_BLOCKS = new Set(['hero', 'pinned', 'archive', 'about', 'contact'])
@@ -554,6 +555,7 @@ export function defaultBlogSettings (account) {
     width: 'comfortable',
     typography: 'theme',
     hero: 'cover',
+    heroFocus: 'center',
     showTags: true,
     showReadingTime: true,
     nav: [],
@@ -622,6 +624,7 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
   const width = enumValue(input.width, WIDTHS, 'width', errors, 'comfortable')
   const typography = enumValue(input.typography, TYPOGRAPHY, 'typography', errors, 'theme')
   const hero = enumValue(input.hero, HEROES, 'hero', errors, 'cover')
+  const heroFocus = enumValue(input.heroFocus, HERO_FOCUS, 'heroFocus', errors, 'center')
   const showTags = input.showTags !== false
   if (input.showTags !== undefined && typeof input.showTags !== 'boolean') errors.push('showTags must be a boolean')
   const showReadingTime = input.showReadingTime !== false
@@ -704,6 +707,7 @@ export function normalizeBlogSettings (input, { account = null } = {}) {
     width,
     typography,
     hero,
+    heroFocus,
     showTags,
     showReadingTime,
     nav,

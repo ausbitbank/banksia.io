@@ -3,6 +3,12 @@
     <status-line v-if="showStatus && status" :status="status" />
 
     <div v-if="showExtras" class="profile-shelf__modules">
+      <nav v-if="links.length" class="skin-links" aria-label="Profile links">
+        <a v-for="link in links" :key="link.href" :href="link.href" class="skin-links__item" target="_blank" rel="noopener noreferrer">
+          <q-icon :name="link.icon" size="14px" aria-hidden="true" />
+          <span>{{ link.label }}</span>
+        </a>
+      </nav>
       <hive-circle v-if="circle.length" :names="circle" :accounts="circleAccounts" />
       <badge-shelf v-if="displayBadges.length" :badges="displayBadges" />
 
@@ -13,6 +19,16 @@
           <span class="skin-post__body">
             <span class="skin-post__title">{{ post.title }}</span>
             <span v-if="post.excerpt" class="skin-post__excerpt">{{ post.excerpt }}</span>
+          </span>
+        </router-link>
+      </article>
+      <article v-if="pinnedPost" class="skin-post" aria-labelledby="skin-pinned-post-title">
+        <h2 id="skin-pinned-post-title" class="skin-shelf__label">Pinned post</h2>
+        <router-link :to="pinnedPost.link" class="skin-post__link" @click="preview && $event.preventDefault()">
+          <img v-if="pinnedPost.cover" :src="pinnedPost.cover" alt="" class="skin-post__cover" loading="lazy" />
+          <span class="skin-post__body">
+            <span class="skin-post__title">{{ pinnedPost.title }}</span>
+            <span v-if="pinnedPost.excerpt" class="skin-post__excerpt">{{ pinnedPost.excerpt }}</span>
           </span>
         </router-link>
       </article>
@@ -45,6 +61,33 @@
   letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
+}
+
+.skin-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.skin-links__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--skin-primary, var(--c-primary)) 28%, var(--skin-border, var(--c-border)));
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--skin-primary, var(--c-primary)) 7%, transparent);
+  color: var(--skin-text, var(--c-text));
+  font-size: var(--fs-2xs);
+  text-decoration: none;
+}
+
+.skin-links__item:hover,
+.skin-links__item:focus-visible {
+  border-color: var(--skin-primary, var(--c-primary));
+  color: var(--skin-primary, var(--c-primary));
+  text-decoration: none;
 }
 
 .skin-post {
@@ -120,7 +163,7 @@ import { resolveProfileBadges } from 'src/services/badges'
 import { fetchAccountPosts, fetchAccounts } from 'src/services/chainData'
 import { postDisplayTitle, postMetadata } from 'src/services/posts'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
-import { isSafeImageUrl } from 'src/themes/schema'
+import { isHttpsImageUrl } from 'src/themes/schema'
 
 function pause () {
   if (typeof window === 'undefined') return Promise.resolve()
@@ -133,7 +176,7 @@ function pause () {
 function firstImage (post) {
   const metadata = postMetadata(post)
   const images = Array.isArray(metadata.image) ? metadata.image : [metadata.image]
-  return images.find(image => isSafeImageUrl(image)) || ''
+  return images.find(image => isHttpsImageUrl(image)) || ''
 }
 
 export default {
@@ -150,6 +193,7 @@ export default {
       circleAccounts: [],
       badges: [],
       post: null,
+      pinnedPost: null,
       controller: null
     }
   },
@@ -160,8 +204,11 @@ export default {
     circle () {
       return Array.isArray(this.theme?.profile?.circle) ? this.theme.profile.circle.slice(0, 6) : []
     },
+    links () {
+      return Array.isArray(this.theme?.profile?.links) ? this.theme.profile.links.slice(0, 5) : []
+    },
     postMode () {
-      return ['latest', 'pinned'].includes(this.theme?.profile?.post) ? this.theme.profile.post : 'none'
+      return ['latest', 'pinned', 'both'].includes(this.theme?.profile?.post) ? this.theme.profile.post : 'none'
     },
     showStatus () {
       return this.preview || this.$appearance.showSkinStatus !== false
@@ -175,7 +222,7 @@ export default {
     hasContent () {
       if (this.showStatus && this.status) return true
       if (!this.showExtras) return false
-      return Boolean(this.circle.length || this.displayBadges.length || this.post)
+      return Boolean(this.links.length || this.circle.length || this.displayBadges.length || this.post || this.pinnedPost)
     },
     author () {
       return this.account?.name || ''
@@ -245,38 +292,65 @@ export default {
         this.circleAccounts = []
       }
     },
+    cardFor (post) {
+      if (!post) return null
+      return {
+        link: '/@' + post.author + '/' + post.permlink,
+        title: postDisplayTitle(post),
+        excerpt: stripHtml(post.body).slice(0, 180),
+        cover: firstImage(post)
+      }
+    },
     async loadPost () {
       this.post = null
+      this.pinnedPost = null
       if (this.postMode === 'none') return
       if (this.preview) {
         // The Studio shows a stand-in so the post-card controls have an effect
         // without fetching (or navigating to) a real post mid-edit.
-        this.post = {
+        const latest = {
           link: '/@' + (this.author || 'you'),
-          title: this.postMode === 'pinned' ? 'A pinned post on your shelf' : 'What I am building this week',
+          title: 'What I am building this week',
           excerpt: 'A short excerpt shows how your type, links and card material read together.',
           cover: ''
         }
+        const pinned = {
+          link: '/@' + (this.author || 'you'),
+          title: 'A pinned post on your shelf',
+          excerpt: 'The pinned card appears alongside the latest post when both are selected.',
+          cover: ''
+        }
+        if (this.postMode === 'pinned') this.post = pinned
+        else if (this.postMode === 'both') {
+          this.post = latest
+          this.pinnedPost = pinned
+        } else this.post = latest
         return
       }
       if (!this.author) return
       try {
-        const limit = this.postMode === 'pinned' ? 20 : 1
+        const limit = this.postMode === 'latest' ? 1 : 20
         const posts = await fetchAccountPosts({ account: this.author, sort: 'blog', limit }, {})
         if (this.controller?.signal.aborted) return
         const rows = Array.isArray(posts) ? posts : []
-        const chosen = this.postMode === 'pinned' && this.pinnedPermlink
-          ? rows.find(row => row?.permlink === this.pinnedPermlink)
-          : rows[0]
-        if (!chosen) return
-        this.post = {
-          link: '/@' + chosen.author + '/' + chosen.permlink,
-          title: postDisplayTitle(chosen),
-          excerpt: stripHtml(chosen.body).slice(0, 180),
-          cover: firstImage(chosen)
+        if (!rows.length) return
+        if (this.postMode === 'pinned') {
+          const chosen = this.pinnedPermlink
+            ? rows.find(row => row?.permlink === this.pinnedPermlink)
+            : rows[0]
+          this.post = this.cardFor(chosen)
+          return
+        }
+        this.post = this.cardFor(rows[0])
+        if (this.postMode === 'both') {
+          const pinned = this.pinnedPermlink
+            ? rows.find(row => row?.permlink === this.pinnedPermlink)
+            : rows[1]
+          if (pinned && pinned.permlink !== rows[0]?.permlink) this.pinnedPost = this.cardFor(pinned)
         }
       } catch {
         this.post = null
+        this.pinnedPost = null
       }
     }
   }

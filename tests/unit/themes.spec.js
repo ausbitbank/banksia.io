@@ -5,6 +5,7 @@ import { highContrastTokens, shapeVarsFor, tokensFor } from '../../src/themes/to
 import {
   MAX_THEME_BYTES,
   THEME_SCHEMA,
+  isHttpsImageUrl,
   isSafeImageUrl,
   parseTheme,
   validateTheme
@@ -225,6 +226,13 @@ describe('theme schema', () => {
     const input = profileTheme()
     input.profile.banner = { layout: 'mosaic', images: ['https://evil.example/a.png'] }
     expect(validateTheme(input).ok).toBe(false)
+
+    expect(isSafeImageUrl('https://files.banksia.io/demos/a/hero.jpg')).toBe(true)
+    expect(isSafeImageUrl('https://steemitimages.com/DQm/cover.png')).toBe(true)
+    expect(isHttpsImageUrl('https://files.banksia.io/demos/a/hero.jpg')).toBe(true)
+    expect(isHttpsImageUrl('https://example.com/own-cover.png')).toBe(true)
+    expect(isHttpsImageUrl('http://example.com/own-cover.png')).toBe(false)
+    expect(isHttpsImageUrl('https://user:pass@example.com/a.png')).toBe(false)
   })
 
   it('validates atmosphere and visual enums', () => {
@@ -234,7 +242,7 @@ describe('theme schema', () => {
     input.profile.banner = { layout: 'mosaic', images: ['https://images.hive.blog/0x0/a.png'] }
     const result = validateTheme(input)
     expect(result.ok).toBe(true)
-    expect(result.theme.profile.atmosphere).toEqual({ source: 'collage', treatment: 'duotone', intensity: 'strong' })
+    expect(result.theme.profile.atmosphere).toEqual({ source: 'collage', treatment: 'duotone', intensity: 'strong', focus: 'center' })
     expect(result.theme.profile.visual.link).toBe('glow')
 
     const bad = profileTheme()
@@ -270,8 +278,8 @@ describe('theme schema', () => {
     expect(tokensFor(result.theme)['--c-bg']).toBe(result.theme.tokens.bg)
   })
 
-  it('validates the latest or pinned post module', () => {
-    for (const value of ['latest', 'pinned', 'none']) {
+  it('validates the latest, pinned or combined post module', () => {
+    for (const value of ['latest', 'pinned', 'both', 'none']) {
       const input = profileTheme()
       input.profile.post = value
       expect(validateTheme(input).theme.profile.post).toBe(value)
@@ -279,6 +287,70 @@ describe('theme schema', () => {
     const input = profileTheme()
     input.profile.post = 'random'
     expect(validateTheme(input).ok).toBe(false)
+  })
+
+  it('validates a bounded set of https profile links', () => {
+    const input = profileTheme()
+    input.profile.links = [
+      { label: 'Website', href: 'https://example.com', icon: 'public' },
+      { label: 'Code', href: 'https://github.com/alice', icon: 'code' },
+      { label: 'Website duplicate', href: 'https://example.com', icon: 'link' }
+    ]
+    const result = validateTheme(input)
+    expect(result.ok).toBe(true)
+    expect(result.theme.profile.links).toEqual([
+      { label: 'Website', href: 'https://example.com', icon: 'public' },
+      { label: 'Code', href: 'https://github.com/alice', icon: 'code' }
+    ])
+
+    const insecure = profileTheme()
+    insecure.profile.links = [{ label: 'Bad', href: 'http://example.com', icon: 'link' }]
+    expect(validateTheme(insecure).ok).toBe(false)
+
+    const tooMany = profileTheme()
+    tooMany.profile.links = Array.from({ length: 6 }, (_, index) => ({ label: 'Link ' + index, href: 'https://example.com/' + index, icon: 'link' }))
+    expect(validateTheme(tooMany).ok).toBe(false)
+  })
+
+  it('accepts designer credit, version and license without changing old themes', () => {
+    const input = profileTheme({ designer: 'banksia-io', version: '1.0.0', license: 'CC BY 4.0' })
+    const result = validateTheme(input)
+    expect(result.ok).toBe(true)
+    expect(result.theme.designer).toBe('banksia-io')
+    expect(result.theme.version).toBe('1.0.0')
+    expect(result.theme.license).toBe('CC BY 4.0')
+
+    const old = validateTheme(profileTheme())
+    expect(old.ok).toBe(true)
+    expect(old.theme.designer).toBe('')
+    expect(old.theme.version).toBe('')
+    expect(old.theme.license).toBe('')
+  })
+
+  it('accepts the curated font and texture values', () => {
+    const input = profileTheme()
+    input.type.body = 'editorial'
+    input.type.display = 'clean'
+    input.effects.texture = 'damask'
+    input.profile.background = 'topography'
+    const result = validateTheme(input)
+    expect(result.ok).toBe(true)
+    expect(result.theme.type.body).toBe('editorial')
+    expect(result.theme.type.display).toBe('clean')
+    expect(result.theme.effects.texture).toBe('damask')
+    expect(result.theme.profile.background).toBe('topography')
+  })
+
+  it('normalises and preserves the atmosphere focal point', () => {
+    const input = profileTheme()
+    input.profile.atmosphere = { source: 'cover', treatment: 'gradient', intensity: 'medium', focus: 'top right' }
+    const result = validateTheme(input)
+    expect(result.ok).toBe(true)
+    expect(result.theme.profile.atmosphere.focus).toBe('top right')
+
+    const bad = profileTheme()
+    bad.profile.atmosphere = { focus: 'diagonal' }
+    expect(validateTheme(bad).ok).toBe(false)
   })
 
   it('rejects a site-scoped theme as an account skin', () => {

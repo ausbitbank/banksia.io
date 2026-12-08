@@ -14,6 +14,7 @@
       alt=""
       class="skin-atmosphere__image"
       :class="'skin-atmosphere__image--' + (index + 1)"
+      :style="{ objectPosition: focus }"
       loading="lazy"
       decoding="async"
       @error="markBroken(image.key)"
@@ -110,7 +111,7 @@
 </style>
 
 <script>
-import { isSafeImageUrl } from 'src/themes/schema'
+import { isHttpsImageUrl } from 'src/themes/schema'
 
 function profileFor (account) {
   if (!account) return {}
@@ -126,7 +127,10 @@ function profileFor (account) {
 }
 
 function resized (url, width) {
-  if (!isSafeImageUrl(url)) return ''
+  // The cover and post images belong to the account being viewed. Allow any
+  // plain HTTPS source here; the schema still constrains theme-authored
+  // collage URLs to the known-host allowlist.
+  if (!isHttpsImageUrl(url)) return ''
   if (/^https:\/\/images\.hive\.blog\/(?:p|u)\//i.test(url)) return url
   if (/^https:\/\/images\.hive\.blog\/\d+x\d+\//i.test(url)) return url
   return 'https://images.hive.blog/' + width + 'x0/' + url
@@ -158,6 +162,12 @@ export default {
       return ['subtle', 'medium', 'strong'].includes(this.atmosphere?.intensity)
         ? this.atmosphere.intensity
         : 'medium'
+    },
+    focus () {
+      const value = String(this.atmosphere?.focus || 'center')
+      return ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right'].includes(value)
+        ? value
+        : 'center'
     },
     images () {
       if (this.source === 'cover') {

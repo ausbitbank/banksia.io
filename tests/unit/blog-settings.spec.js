@@ -45,6 +45,7 @@ describe('blog settings defaults', () => {
       width: 'comfortable',
       typography: 'theme',
       hero: 'cover',
+      heroFocus: 'center',
       showTags: true,
       showReadingTime: true,
       portfolio: { enabled: false, title: 'Portfolio', description: '', layout: 'grid', items: [] },
@@ -83,6 +84,7 @@ describe('normalizeBlogSettings', () => {
       width: 'narrow',
       typography: 'serif',
       hero: 'minimal',
+      heroFocus: 'top right',
       showTags: false,
       showReadingTime: false,
       nav: [{ label: 'Start here', href: '/start' }],
@@ -108,6 +110,7 @@ describe('normalizeBlogSettings', () => {
       width: 'narrow',
       typography: 'serif',
       hero: 'minimal',
+      heroFocus: 'top right',
       showTags: false,
       showReadingTime: false,
       pinned: ['a-post'],
@@ -115,6 +118,12 @@ describe('normalizeBlogSettings', () => {
       community: 'hive-123456',
       customDomain: 'blog.alice.example'
     })
+  })
+
+  it('rejects an unknown hero focal point', () => {
+    const result = normalizeBlogSettings({ version: 1, claimed: true, title: 'x', heroFocus: 'diagonal' }, { account: ACCOUNT })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join(' ')).toContain('heroFocus')
   })
 
   it('warns about unknown fields without rejecting the blog', () => {

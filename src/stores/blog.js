@@ -272,6 +272,9 @@ export const useBlogStore = defineStore('blog', {
     hero () {
       return (this.settings && this.settings.hero) || 'cover'
     },
+    heroFocus () {
+      return (this.settings && this.settings.heroFocus) || 'center'
+    },
     showTags () {
       return !this.settings || this.settings.showTags !== false
     },

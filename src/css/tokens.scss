@@ -352,6 +352,80 @@ html[data-motion='reduced'] *::after {
   opacity: var(--skin-backdrop-opacity, 1);
 }
 
+/* The published texture is app-owned art, layered above the backdrop and
+   below the profile content. It is independent of the backdrop enum so a
+   theme can combine a mesh wash with a fine pattern. */
+.skin-scope::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-position: top left;
+  opacity: var(--skin-texture-opacity, 0.34);
+  mix-blend-mode: soft-light;
+}
+
+.skin-scope[data-skin-texture='hex']::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.22' stroke-width='1'%3E%3Cpath d='M28 0l24 14v28L28 56 4 42V14z'/%3E%3Cpath d='M28 48l24 14v28L28 104 4 90V62z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 96px;
+}
+
+.skin-scope[data-skin-texture='grid']::after {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--skin-text, var(--c-text)) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--skin-text, var(--c-text)) 18%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.skin-scope[data-skin-texture='scanlines']::after {
+  background-image: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--skin-text, var(--c-text)) 18%, transparent) 0 1px, transparent 1px 5px);
+}
+
+.skin-scope[data-skin-texture='grain']::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+}
+
+.skin-scope[data-skin-texture='paper']::after {
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 3px, color-mix(in srgb, var(--skin-text, var(--c-text)) 10%, transparent) 3px, color-mix(in srgb, var(--skin-text, var(--c-text)) 10%, transparent) 4px);
+}
+
+.skin-scope[data-skin-texture='leaves']::after {
+  background-image:
+    radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--skin-primary, var(--c-primary)) 28%, transparent), transparent 34%),
+    radial-gradient(ellipse at 86% 72%, color-mix(in srgb, var(--skin-accent, var(--c-accent)) 24%, transparent), transparent 30%);
+}
+
+.skin-scope[data-skin-texture='aurora']::after {
+  background-image:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--skin-primary, var(--c-primary)) 30%, transparent), transparent 52%),
+    radial-gradient(ellipse at 80% 20%, color-mix(in srgb, var(--skin-accent, var(--c-accent)) 26%, transparent), transparent 48%);
+}
+
+.skin-scope[data-skin-texture='stars']::after {
+  background-image:
+    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--skin-text, var(--c-text)) 45%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle at 72% 34%, color-mix(in srgb, var(--skin-text, var(--c-text)) 35%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle at 42% 78%, color-mix(in srgb, var(--skin-text, var(--c-text)) 40%, transparent) 1px, transparent 1.5px);
+  background-size: 180px 180px, 240px 240px, 320px 320px;
+}
+
+.skin-scope[data-skin-texture='damask']::after {
+  background-image: url('/statics/textures/damask.svg');
+  background-size: 140px 140px;
+}
+
+.skin-scope[data-skin-texture='topography']::after {
+  background-image: url('/statics/textures/topography.svg');
+  background-size: 280px 280px;
+}
+
+.skin-scope[data-skin-texture='circuit']::after {
+  background-image: url('/statics/textures/circuit.svg');
+  background-size: 180px 180px;
+}
+
 .skin-scope[data-skin-background='mesh']::before {
   background:
     radial-gradient(ellipse at 18% 10%, color-mix(in srgb, var(--skin-primary, var(--c-primary)) 20%, transparent), transparent 50%),
@@ -412,6 +486,21 @@ html[data-motion='reduced'] *::after {
   background:
     radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--skin-primary, var(--c-primary)) 16%, transparent), transparent 34%),
     radial-gradient(ellipse at 86% 72%, color-mix(in srgb, var(--skin-accent, var(--c-accent)) 14%, transparent), transparent 30%);
+}
+
+.skin-scope[data-skin-background='damask']::before {
+  background-image: url('/statics/textures/damask.svg');
+  background-size: 140px 140px;
+}
+
+.skin-scope[data-skin-background='topography']::before {
+  background-image: url('/statics/textures/topography.svg');
+  background-size: 280px 280px;
+}
+
+.skin-scope[data-skin-background='circuit']::before {
+  background-image: url('/statics/textures/circuit.svg');
+  background-size: 180px 180px;
 }
 
 .skin-scope[data-skin-motion='drift']::before,
