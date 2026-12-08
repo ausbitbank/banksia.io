@@ -84,6 +84,29 @@ deploy script prints the backup path and matching rollback command:
 Rollback first snapshots the current deployment, so a rollback is reversible.
 Override `REMOTE` and `REMOTE_DIR` for another host.
 
+### DHF ledger refresh
+
+The proposals page reads a committed payout ledger from
+`/var/www/banksia.io/data/dhf-ledger.json`. The production host has Docker but
+no Node, Bun or `psql`, so a small Docker image owns the daily incremental
+refresh:
+
+```bash
+./scripts/install-dhf-ledger-cron.sh
+```
+
+The script installs `~/banksia-ledger` on `$REMOTE`, builds
+`banksia-dhf-ledger:latest`, runs one refresh, and installs a 01:15 daily cron
+with a `flock` guard. It reads the previous snapshot from the live docroot,
+queries only payouts after its watermark, validates the totals and atomically
+replaces the JSON. A no-change run leaves the file untouched. No SPA redeploy is
+needed for a ledger refresh.
+
+- Log: `~/logs/dhf-ledger.log`
+- Manual run: `~/banksia-ledger/run-dhf-ledger.sh`
+- Source and attribution: HafSQL by **@mahdiyari**; the page links the HafSQL
+  docs and the DHF proposal search at `/proposals?search=mahdiyari`.
+
 ## Caching, versions and rollback safety
 
 Activation deliberately keeps the previous builds' content-hashed `/assets/`

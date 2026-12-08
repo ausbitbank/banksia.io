@@ -62,10 +62,32 @@ daily delta is a few hundred payment rows, not the full ~800k history. If there
 are no new payouts or stabilizer returns, the script exits without rewriting the
 snapshot.
 
-A daily cron is enough:
+### Production refresh
 
-```cron
-15 1 * * * cd /srv/banksia && PSQL_BIN=/usr/bin/psql bun run ledger:dhf
+The production host has Docker but no Node, Bun or `psql`, so the daily refresh
+runs in a small `node:24-alpine` + PostgreSQL client image. Install or refresh
+the cron from the repo:
+
+```sh
+./scripts/install-dhf-ledger-cron.sh
+```
+
+That script copies the generator and its pure merge helpers to
+`~/banksia-ledger` on `$REMOTE`, builds `banksia-dhf-ledger:latest`, runs one
+incremental refresh, and installs the 01:15 daily cron. It writes
+`/var/www/banksia.io/data/dhf-ledger.json` atomically through a mounted data
+directory, so no SPA deploy is needed for a ledger refresh.
+
+- Remote job: `~/banksia-ledger`
+- Log: `~/logs/dhf-ledger.log`
+- Cron: `15 1 * * *` with a `flock` guard
+- Manual run: `~/banksia-ledger/run-dhf-ledger.sh`
+
+For a local checkout with `bun` and `psql`, the same generator runs directly:
+
+```sh
+PSQL_BIN=/usr/bin/psql bun run ledger:dhf
+PSQL_BIN=/usr/bin/psql bun run ledger:dhf:full
 ```
 
 Connection defaults to the public HafSQL node (`hafsql_public`); override with
@@ -73,7 +95,7 @@ Connection defaults to the public HafSQL node (`hafsql_public`); override with
 The snapshot is committed so a normal build never depends on the public database.
 The yearly anchors are indexed block ranges; add the next anchor each January.
 The page fetches `/data/dhf-ledger.json` with `cache: 'no-cache'` and the nginx
-default is `Cache-Control: no-cache`, so a deployed snapshot is revalidated.
+default is `Cache-Control: no-cache`, so a redeployed snapshot is revalidated.
 
 ### Credit
 
@@ -87,6 +109,7 @@ header and the methodology footer.
 | Area | Files |
 | --- | --- |
 | Ledger snapshot | `public/data/dhf-ledger.json`, `scripts/generate-dhf-ledger.mjs`, `scripts/lib/dhf-ledger-merge.mjs`, `scripts/lib/dhf-categories.mjs` |
+| Production cron | `scripts/install-dhf-ledger-cron.sh` |
 | Read model | `src/services/dhfLedger.js` |
 | Analytics | `src/components/proposal/ProposalAnalytics.vue` |
 | Pages/cards | `src/pages/proposals.vue`, `src/pages/proposal.vue`, `src/components/proposal.vue` |
@@ -102,6 +125,7 @@ header and the methodology footer.
 - `bunx playwright test --config=playwright.config.js e2e/a11y.spec.js` — **49/49** axe checks passing, including `/proposals`.
 - Functional Chromium lane — **286 passed**; two unrelated specs (Keepsats transfer, moderation preset) flaked under parallel load and passed individually.
 - Incremental rewind test: built a synthetic snapshot at an older watermark, ran the real incremental refresh against HafSQL, and landed exactly on the current full totals (grants, yearly rows, stabilizer flows). A second run reported no new payouts and left the file unchanged.
+- Production: SPA deployed from `origin/master`; the Docker cron was installed with `scripts/install-dhf-ledger-cron.sh` and its first refresh advanced the live ledger to `2026-12-08T01:38:24Z`.
 
 ## Numbers sanity check
 
