@@ -119,6 +119,18 @@ export function removeLocalCommunity (state, community) {
   return { ...clean, communities: clean.communities.filter(item => item !== value) }
 }
 
+/** Union two follow sets, deduped and capped. Used by OPML import. */
+export function mergeLocalSubscriptions (base, incoming, now = Date.now()) {
+  const left = normalizeLocalSubscriptions(base)
+  const right = normalizeLocalSubscriptions(incoming)
+  return {
+    version: LOCAL_SUBSCRIPTIONS_VERSION,
+    tags: uniqueList([...left.tags, ...right.tags], normalizeLocalTag, MAX_LOCAL_TAGS),
+    communities: uniqueList([...left.communities, ...right.communities], normalizeLocalCommunity, MAX_LOCAL_COMMUNITIES),
+    updatedAt: now
+  }
+}
+
 export function toggleLocalTag (state, tag, now = Date.now()) {
   const clean = normalizeLocalSubscriptions(state)
   const value = normalizeLocalTag(tag)

@@ -27,6 +27,9 @@ the canonical implementation history.
 
 The deployed build carries W213 and W214. The newest slices are:
 
+- **W215** adds the front page tab count and memory, OPML import, JSON Feed,
+  feed cursors and a `/front` performance budget. It is in the working tree and
+  not deployed yet.
 - **W214** is Theme System 2: portable `banksia.io/theme-pack@1` packs,
   generated blog skins from a profile manifest, rendered textures, hero focal
   points, designer/version credits, profile links and a latest-plus-pinned shelf.
@@ -44,9 +47,10 @@ The deployed build carries W213 and W214. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W215** (W210 and W211 are
+The next free implementation workstream number is **W216** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
-work, W213 is the front page/local-follow slice and W214 is Theme System 2).
+work, W213 is the front page/local-follow slice, W214 is Theme System 2 and W215
+is the front page polish/JSON Feed slice).
 **W90** remains the separate self-hosted relay implementation; its client-side
 companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)

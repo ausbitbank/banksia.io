@@ -57,14 +57,24 @@ describe('setPageMeta', () => {
     })
   })
 
-  it('adds and removes the RSS discovery link', () => {
-    setPageMeta({ title: 'Tag', rss: '/tag/hive/feed.xml', rssTitle: '#hive' })
-    const link = document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')
-    expect(link?.getAttribute('href')).toBe(BASE_URL + '/tag/hive/feed.xml')
-    expect(link?.getAttribute('title')).toBe('#hive')
+  it('adds and removes the RSS and JSON Feed discovery links', () => {
+    setPageMeta({
+      title: 'Tag',
+      rss: '/tag/hive/feed.xml',
+      rssTitle: '#hive RSS',
+      jsonFeed: '/tag/hive/feed.json',
+      jsonFeedTitle: '#hive JSON'
+    })
+    const rss = document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')
+    const json = document.head.querySelector('link[rel="alternate"][type="application/feed+json"]')
+    expect(rss?.getAttribute('href')).toBe(BASE_URL + '/tag/hive/feed.xml')
+    expect(rss?.getAttribute('title')).toBe('#hive RSS')
+    expect(json?.getAttribute('href')).toBe(BASE_URL + '/tag/hive/feed.json')
+    expect(json?.getAttribute('title')).toBe('#hive JSON')
 
-    setPageMeta({ title: 'No feed' })
+    setPageMeta({ title: 'No feeds' })
     expect(document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')).toBeNull()
+    expect(document.head.querySelector('link[rel="alternate"][type="application/feed+json"]')).toBeNull()
   })
 
   it('applies defaults for missing values', () => {

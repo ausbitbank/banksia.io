@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildFeedRss, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml'
+import { buildFeedJson, buildFeedRss, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml'
 import { createMemoryCache, handle } from '../../deploy/origin/metadata-core.mjs'
 
 function post (author, permlink, overrides = {}) {
@@ -48,6 +48,15 @@ describe('buildFeedRss', () => {
     expect(xml).toContain('Tue, 08 Dec 2026 00:00:00 GMT')
   })
 
+  it('advertises a next page in the Atom namespace', () => {
+    const xml = buildFeedRss({
+      posts: [post('alice', 'one')],
+      nextUrl: 'https://banksia.io/front/feed.xml?start_author=alice&start_permlink=one'
+    })
+    expect(xml).toContain('rel="next"')
+    expect(xml).toContain('start_author=alice&amp;start_permlink=one')
+  })
+
   it('caps items and skips rows without an author or permlink', () => {
     const many = Array.from({ length: FEED_MAX_ITEMS + 10 }, (_, index) => post('a' + index, 'p' + index))
     expect((buildFeedRss({ posts: many, limit: FEED_MAX_ITEMS + 10 }).match(/<item>/g) || []).length).toBe(FEED_MAX_ITEMS)
@@ -57,6 +66,41 @@ describe('buildFeedRss', () => {
       .toBe(FEED_DEFAULT_ITEMS + 5)
     expect((buildFeedRss({ posts: [{ author: 'a' }, { permlink: 'p' }, post('ok', 'p')] }).match(/<item>/g) || []).length)
       .toBe(1)
+  })
+})
+
+describe('buildFeedJson', () => {
+  it('builds JSON Feed 1.1 with authors, tags and dates', () => {
+    const json = JSON.parse(buildFeedJson({
+      title: 'Banksia & friends',
+      link: 'https://banksia.io/front',
+      selfUrl: 'https://banksia.io/front/feed.json',
+      posts: [post('alice', 'one')],
+      baseUrl: 'https://banksia.io'
+    }))
+    expect(json.version).toBe('https://jsonfeed.org/version/1.1')
+    expect(json.title).toBe('Banksia & friends')
+    expect(json.home_page_url).toBe('https://banksia.io/front')
+    expect(json.feed_url).toBe('https://banksia.io/front/feed.json')
+    expect(json.items).toHaveLength(1)
+    expect(json.items[0]).toMatchObject({
+      id: 'https://banksia.io/@alice/one',
+      url: 'https://banksia.io/@alice/one',
+      title: 'A post by alice',
+      authors: [{ name: 'alice', url: 'https://banksia.io/@alice' }],
+      tags: ['hive', 'art']
+    })
+    expect(json.items[0].date_published).toMatch(/^2026-12-01T10:00:00/)
+  })
+
+  it('stays valid when empty and includes next_url', () => {
+    const json = JSON.parse(buildFeedJson({
+      title: 'Empty',
+      posts: [],
+      nextUrl: 'https://banksia.io/front/feed.json?start_author=a&start_permlink=b'
+    }))
+    expect(json.items).toEqual([])
+    expect(json.next_url).toContain('start_author=a')
   })
 })
 
@@ -100,6 +144,36 @@ describe('apex feed routes', () => {
     expect((await response.text())).toContain('<title>Banksia — @alice</title>')
     expect(calls[0].body.method).toBe('bridge.get_account_posts')
     expect(calls[0].body.params).toMatchObject({ account: 'alice', sort: 'posts' })
+  })
+
+  it('serves JSON Feed with the JSON content type and next_url', async () => {
+    const calls = []
+    mockRpc([post('alice', 'one')], calls)
+    const response = await handle(new Request('https://banksia.io/tag/hive/feed.json?limit=1'), {
+      cache: createMemoryCache()
+    })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain('application/feed+json')
+    const json = await response.json()
+    expect(json.version).toBe('https://jsonfeed.org/version/1.1')
+    expect(json.items).toHaveLength(1)
+    expect(json.next_url).toContain('start_author=alice')
+    expect(json.next_url).toContain('start_permlink=one')
+  })
+
+  it('passes an explicit cursor to the bridge call', async () => {
+    const calls = []
+    mockRpc([post('bob', 'two')], calls)
+    const response = await handle(new Request(
+      'https://banksia.io/front/feed.json?limit=1&start_author=alice&start_permlink=one'
+    ), { cache: createMemoryCache() })
+    expect(response.status).toBe(200)
+    expect(calls[0].body.params).toMatchObject({
+      sort: 'created',
+      limit: 1,
+      start_author: 'alice',
+      start_permlink: 'one'
+    })
   })
 
   it('serves the front feed and caches repeat reads', async () => {

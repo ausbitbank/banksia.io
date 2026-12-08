@@ -68,6 +68,7 @@ export function buildFeedRss ({
   description = 'Hive posts from banksia.io.',
   link = BRAND.url,
   selfUrl = '',
+  nextUrl = '',
   posts = [],
   limit = FEED_DEFAULT_ITEMS,
   language = 'en',
@@ -98,6 +99,9 @@ export function buildFeedRss ({
   if (selfUrl) {
     lines.push('    <atom:link href="' + escapeXml(selfUrl) + '" rel="self" type="application/rss+xml" />')
   }
+  if (nextUrl) {
+    lines.push('    <atom:link href="' + escapeXml(nextUrl) + '" rel="next" type="application/rss+xml" />')
+  }
 
   for (const post of rows) {
     const url = postLink(post, base)
@@ -121,4 +125,60 @@ export function buildFeedRss ({
   lines.push('</rss>')
   lines.push('')
   return lines.join('\n')
+}
+
+/**
+ * Build a JSON Feed 1.1 document for the same post list.
+ *
+ * @returns {string} JSON text, always valid even when there are no posts.
+ */
+export function buildFeedJson ({
+  title = 'Banksia',
+  description = 'Hive posts from banksia.io.',
+  link = BRAND.url,
+  selfUrl = '',
+  nextUrl = '',
+  posts = [],
+  limit = FEED_DEFAULT_ITEMS,
+  language = 'en',
+  baseUrl = BRAND.url
+} = {}) {
+  const base = String(baseUrl || BRAND.url).replace(/\/+$/, '')
+  const feedTitle = String(title || '').trim() || 'Banksia'
+  const feedDescription = String(description || '').trim() || 'Hive posts from banksia.io.'
+  const feedLink = String(link || base).trim() || base
+  const count = Math.max(1, Math.min(FEED_MAX_ITEMS, Number(limit) || FEED_DEFAULT_ITEMS))
+  const rows = (Array.isArray(posts) ? posts : [])
+    .filter(post => post && post.author && post.permlink)
+    .slice(0, count)
+
+  const items = rows.map(post => {
+    const url = postLink(post, base)
+    const published = createdTime(post)
+    const item = {
+      id: url || String(post.author) + '/' + String(post.permlink),
+      url,
+      title: feedText(post.title, MAX_TITLE) || String(post.permlink).replaceAll('-', ' '),
+      content_text: feedText(post.body, MAX_DESCRIPTION) || ('A Hive post by @' + post.author + '.'),
+      authors: [{
+        name: String(post.author),
+        url: base + '/@' + encodeURIComponent(String(post.author))
+      }],
+      tags: postCategories(post)
+    }
+    if (published) item.date_published = new Date(published).toISOString()
+    return item
+  })
+
+  const feed = {
+    version: 'https://jsonfeed.org/version/1.1',
+    title: feedTitle,
+    home_page_url: feedLink,
+    feed_url: selfUrl || feedLink,
+    description: feedDescription,
+    language,
+    items
+  }
+  if (nextUrl) feed.next_url = nextUrl
+  return JSON.stringify(feed, null, 2) + '\n'
 }

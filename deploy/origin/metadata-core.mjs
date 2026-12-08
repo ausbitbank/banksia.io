@@ -18,7 +18,7 @@ import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js
 import { readBlogSettings } from '../../src/services/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
-import { buildFeedRss, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml.js'
+import { buildFeedRss, buildFeedJson, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml.js'
 import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blogPostPolicy.js'
 import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
@@ -43,9 +43,10 @@ const BLOCK_PATH = /^\/b\/([0-9]+)\/?$/
 const TX_PATH = /^\/tx\/([0-9a-f]+)\/?$/i
 const PROPOSAL_PATH = /^\/proposals\/([0-9]+)\/?$/
 const RESERVED_SUBPATH = /^\/@[a-z0-9.-]+\/(?:wallet|lightning|delegations|transfers|followers|following|posts|blog|feed|replies|comments|communities|pos|upvotes|downvotes|tip)(?:\/|$)/i
-const TAG_FEED_PATH = /^\/tag\/([a-z0-9_-]{1,64})\/feed\.xml\/?$/i
-const COMMUNITY_FEED_PATH = /^\/c\/(hive-[123][0-9]{4,6})\/feed\.xml\/?$/i
-const ACCOUNT_FEED_PATH = /^\/@([a-z0-9.-]+)\/feed\.xml\/?$/i
+const FRONT_FEED_PATH = /^\/front\/feed\.(xml|json)\/?$/i
+const TAG_FEED_PATH = /^\/tag\/([a-z0-9_-]{1,64})\/feed\.(xml|json)\/?$/i
+const COMMUNITY_FEED_PATH = /^\/c\/(hive-[123][0-9]{4,6})\/feed\.(xml|json)\/?$/i
+const ACCOUNT_FEED_PATH = /^\/@([a-z0-9.-]+)\/feed\.(xml|json)\/?$/i
 const FEED_SORTS = new Set(['created', 'trending', 'hot', 'payout'])
 
 
@@ -1060,11 +1061,11 @@ function feedSort (value) {
   return FEED_SORTS.has(sort) ? sort : 'created'
 }
 
-function feedResponse (xml, tag) {
-  return new Response(xml, {
+function feedResponse (body, contentType, tag) {
+  return new Response(body, {
     status: 200,
     headers: {
-      'content-type': 'application/rss+xml; charset=utf-8',
+      'content-type': contentType,
       'cache-control': 'public, max-age=' + CACHE_SECONDS,
       'x-hive-meta': tag
     }
@@ -1083,14 +1084,29 @@ async function handleFeed (request, { cache } = {}) {
   const url = new URL(request.url)
   let kind = ''
   let value = ''
+  let format = 'xml'
 
-  if (url.pathname === '/front/feed.xml' || url.pathname === '/front/feed.xml/') {
+  const front = url.pathname.match(FRONT_FEED_PATH)
+  if (front) {
     kind = 'front'
+    format = front[1].toLowerCase()
   } else {
     const tag = url.pathname.match(TAG_FEED_PATH)
     const community = !tag && url.pathname.match(COMMUNITY_FEED_PATH)
     const account = !tag && !community && url.pathname.match(ACCOUNT_FEED_PATH)
-    if (tag) { kind = 'tag'; value = tag[1].toLowerCase() } else if (community) { kind = 'community'; value = community[1].toLowerCase() } else if (account) { kind = 'account'; value = account[1].toLowerCase() }
+    if (tag) {
+      kind = 'tag'
+      value = tag[1].toLowerCase()
+      format = tag[2].toLowerCase()
+    } else if (community) {
+      kind = 'community'
+      value = community[1].toLowerCase()
+      format = community[2].toLowerCase()
+    } else if (account) {
+      kind = 'account'
+      value = account[1].toLowerCase()
+      format = account[2].toLowerCase()
+    }
   }
   if (!kind) return null
 
@@ -1102,13 +1118,19 @@ async function handleFeed (request, { cache } = {}) {
 
   const limit = feedLimit(url.searchParams.get('limit'))
   const sort = feedSort(url.searchParams.get('sort'))
+  const startAuthor = String(url.searchParams.get('start_author') || '').trim()
+  const startPermlink = String(url.searchParams.get('start_permlink') || '').trim()
+  const cursor = /^[a-z0-9.-]+$/i.test(startAuthor) && /^[a-z0-9][a-z0-9._-]*$/i.test(startPermlink)
+    ? { start_author: startAuthor, start_permlink: startPermlink }
+    : {}
   const posts = kind === 'account'
-    ? await rpc('bridge.get_account_posts', { sort: 'posts', account: value, observer: null, limit })
+    ? await rpc('bridge.get_account_posts', { sort: 'posts', account: value, observer: null, limit, ...cursor })
     : await rpc('bridge.get_ranked_posts', {
       sort,
       ...(kind === 'front' ? {} : { tag: value }),
       observer: null,
-      limit
+      limit,
+      ...cursor
     })
 
   if (!Array.isArray(posts)) {
@@ -1123,6 +1145,14 @@ async function handleFeed (request, { cache } = {}) {
   }
 
   const selfUrl = APEX_ORIGIN + url.pathname + (url.search || '')
+  const last = posts[posts.length - 1]
+  let nextUrl = ''
+  if (posts.length >= limit && last && last.author && last.permlink) {
+    const next = new URL(url)
+    next.searchParams.set('start_author', last.author)
+    next.searchParams.set('start_permlink', last.permlink)
+    nextUrl = APEX_ORIGIN + next.pathname + (next.search || '')
+  }
   let title = 'Banksia — Front page'
   let description = 'New and trending posts from across Hive, with no account required.'
   let link = APEX_ORIGIN + '/front'
@@ -1142,16 +1172,32 @@ async function handleFeed (request, { cache } = {}) {
     link = APEX_ORIGIN + '/@' + value
   }
 
-  const xml = buildFeedRss({
-    title,
-    description,
-    link,
-    selfUrl,
-    posts,
-    limit,
-    baseUrl: APEX_ORIGIN
-  })
-  const response = feedResponse(xml, 'feed-' + kind)
+  const payload = format === 'json'
+    ? buildFeedJson({
+      title,
+      description,
+      link,
+      selfUrl,
+      nextUrl,
+      posts,
+      limit,
+      baseUrl: APEX_ORIGIN
+    })
+    : buildFeedRss({
+      title,
+      description,
+      link,
+      selfUrl,
+      nextUrl,
+      posts,
+      limit,
+      baseUrl: APEX_ORIGIN
+    })
+  const response = feedResponse(
+    payload,
+    format === 'json' ? 'application/feed+json; charset=utf-8' : 'application/rss+xml; charset=utf-8',
+    'feed-' + format + '-' + kind
+  )
   if (request.method === 'GET') await cacheSet(cache, key, response)
   return request.method === 'HEAD'
     ? new Response(null, { status: 200, headers: response.headers })

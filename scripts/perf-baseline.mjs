@@ -34,10 +34,11 @@ const SETTLE_MS = Number(process.env.PERF_SETTLE_MS) || 4500
 const API_HOSTS = /api\.hive\.blog|api\.openhive\.network|rpc\.mahdiyari\.info|herpc\.dtools\.dev|api\.hive-engine\.com|api\.coingecko\.com|history\.hive-engine\.com|vsc\.techcoderx\.com|indexer\.magi\.milohpr\.com/i
 const IMAGE_HOSTS = /images\.hive\.blog|files\.peakd\.com|images\.ecency\.com|i\.ecency\.com|cdn\.steemitimages\.com|steemitimages\.com|images\.3speak\.tv/i
 const POST = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
-const ROUTES = ['/', '/browse', '/b/1', POST, '/@ausbitbank/wallet', '/market', '/compose', '/search?q=hive']
+const ROUTES = ['/', '/browse', '/front', '/b/1', POST, '/@ausbitbank/wallet', '/market', '/compose', '/search?q=hive']
 const ROUTE_NAMES = {
   '/': 'Home',
   '/browse': 'Browse',
+  '/front': 'Front',
   '/b/1': 'Block 1',
   [POST]: 'Post',
   '/@ausbitbank/wallet': 'Wallet',

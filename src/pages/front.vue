@@ -12,7 +12,8 @@
         </div>
         <div class="front-head__actions">
           <q-btn outline no-caps icon="tune" label="Manage follows" @click="managerOpen = true" />
-          <q-btn flat no-caps icon="rss_feed" label="RSS" aria-label="Open the front page RSS feed" @click="openFeed" />
+          <q-btn flat no-caps icon="rss_feed" label="RSS" aria-label="Open the front page RSS feed" @click="openFeed('xml')" />
+          <q-btn flat no-caps icon="data_object" label="JSON" aria-label="Open the front page JSON feed" @click="openFeed('json')" />
         </div>
       </header>
 
@@ -24,10 +25,12 @@
           class="front-tab"
           :class="{ 'front-tab--active': activeTab === tab.value }"
           :aria-current="activeTab === tab.value ? 'page' : undefined"
+          :aria-label="tab.value === 'mine' && topicCount ? 'My topics, ' + topicCount + ' follows' : undefined"
           @click="selectTab(tab.value)"
         >
           <q-icon :name="tab.icon" size="16px" aria-hidden="true" />
           {{ tab.label }}
+          <span v-if="tab.value === 'mine' && topicCount" class="front-tab__badge" aria-hidden="true">{{ topicCount }}</span>
         </button>
       </nav>
 
@@ -108,10 +111,11 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { fetchAccountSubscriptions } from 'src/services/chainData'
 import { mergeFollowSources } from 'src/services/mergedFeed'
-import { FRONT_FEED_PATH } from 'src/services/feedUrls'
+import { frontFeedPath } from 'src/services/feedUrls'
 import browseContainer from 'components/browseContainer.vue'
 import FollowManager from 'components/front/FollowManager.vue'
 
+const FRONT_TAB_STORAGE_KEY = 'banksia:front-tab'
 const TABS = [
   { value: 'front', label: 'Front', icon: 'dynamic_feed', sort: 'trending' },
   { value: 'mine', label: 'My topics', icon: 'bookmark_border', sort: 'created' },
@@ -157,7 +161,7 @@ export default {
       return this.allSources.length
     },
     activeTab () {
-      const value = String(this.$route.query.tab || 'front')
+      const value = String(this.$route.query.tab || this.readStoredTab() || 'front')
       return TABS.some(tab => tab.value === value) ? value : 'front'
     },
     activeTabLabel () {
@@ -182,12 +186,15 @@ export default {
         this.loadChainCommunities(value)
       }
     },
-    '$route.query.tab' () {
+    '$route.query.tab' (value) {
+      if (TABS.some(tab => tab.value === value)) this.rememberTab(value)
       this.updatePageMeta()
     }
   },
   created () {
     this.store.load()
+    const queryTab = String(this.$route.query.tab || '')
+    if (TABS.some(tab => tab.value === queryTab)) this.rememberTab(queryTab)
   },
   mounted () {
     this.updatePageMeta()
@@ -195,6 +202,7 @@ export default {
   methods: {
     selectTab (value) {
       if (value === this.activeTab) return
+      this.rememberTab(value)
       const query = { ...this.$route.query, tab: value }
       if (value !== 'mine') delete query.sort
       this.$router.replace({ path: '/front', query })
@@ -210,9 +218,23 @@ export default {
         timeout: 2200
       })
     },
-    openFeed () {
+    openFeed (format = 'xml') {
       if (typeof window === 'undefined') return
-      window.open(FRONT_FEED_PATH, '_blank', 'noopener')
+      window.open(frontFeedPath(format), '_blank', 'noopener')
+    },
+    readStoredTab () {
+      try {
+        return String(localStorage.getItem(FRONT_TAB_STORAGE_KEY) || '')
+      } catch {
+        return ''
+      }
+    },
+    rememberTab (value) {
+      try {
+        localStorage.setItem(FRONT_TAB_STORAGE_KEY, value)
+      } catch {
+        // The current route still shows the tab when storage is blocked.
+      }
     },
     async loadChainCommunities (account = this.viewer) {
       if (!account) {
@@ -240,8 +262,10 @@ export default {
         title: titles[tab] || titles.front,
         description: 'A single front page for Hive: every public post, plus the tags and communities you follow in this browser. Read without an account.',
         url: '/front',
-        rss: FRONT_FEED_PATH,
-        rssTitle: 'Banksia front page'
+        rss: frontFeedPath('xml'),
+        rssTitle: 'Banksia front page',
+        jsonFeed: frontFeedPath('json'),
+        jsonFeedTitle: 'Banksia front page'
       })
     }
   }
@@ -335,6 +359,21 @@ export default {
   border-color: color-mix(in srgb, var(--c-link) 45%, transparent);
   background: color-mix(in srgb, var(--c-link) 14%, transparent);
   color: var(--c-link-hover);
+}
+
+.front-tab__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-link) 22%, transparent);
+  color: var(--c-link-hover);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  line-height: 1;
 }
 
 .front-following {

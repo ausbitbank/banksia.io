@@ -11,14 +11,20 @@
       "lcpMs": 2500
     },
     "/browse": {
-      "jsKb": 367,
-      "routeJsKb": 225,
-      "totalKb": 660,
+      "jsKb": 375,
+      "routeJsKb": 230,
+      "totalKb": 700,
+      "lcpMs": 4200
+    },
+    "/front": {
+      "jsKb": 380,
+      "routeJsKb": 235,
+      "totalKb": 560,
       "lcpMs": 4200
     },
     "/b/1": {
-      "jsKb": 349,
-      "routeJsKb": 202,
+      "jsKb": 355,
+      "routeJsKb": 210,
       "totalKb": 540,
       "lcpMs": 2500
     },

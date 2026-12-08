@@ -102,9 +102,9 @@ function setCanonical (href) {
 
 // Feed discovery for the page currently on screen. A route without a feed
 // removes the tag so a reader never sees a link to the previous page's feed.
-function setRssLink (href, title) {
+function setAlternateFeed (type, href, title) {
   if (typeof document === 'undefined' || !document.head) return
-  const selector = 'link[rel="alternate"][type="application/rss+xml"]'
+  const selector = 'link[rel="alternate"][type="' + type + '"]'
   if (!href) {
     const existing = document.head.querySelector(selector)
     if (existing) existing.remove()
@@ -113,7 +113,7 @@ function setRssLink (href, title) {
   const link = upsert(selector, () => {
     const element = document.createElement('link')
     element.setAttribute('rel', 'alternate')
-    element.setAttribute('type', 'application/rss+xml')
+    element.setAttribute('type', type)
     return element
   }, 'href', href)
   if (title) link.setAttribute('title', title)
@@ -211,6 +211,8 @@ export function setPageMeta ({
   section,
   rss,
   rssTitle,
+  jsonFeed,
+  jsonFeedTitle,
   baseUrl = BASE_URL,
   siteName = SITE_NAME
 } = {}) {
@@ -272,7 +274,8 @@ export function setPageMeta ({
   setArticleMeta('article:section', isArticle ? section : null)
 
   setJsonLd(jsonLd)
-  setRssLink(rss ? absoluteUrl(rss, '/', baseUrl) : '', rssTitle)
+  setAlternateFeed('application/rss+xml', rss ? absoluteUrl(rss, '/', baseUrl) : '', rssTitle)
+  setAlternateFeed('application/feed+json', jsonFeed ? absoluteUrl(jsonFeed, '/', baseUrl) : '', jsonFeedTitle)
 
   return { title: pageTitle, description: pageDescription, image: imageUrl, url: canonical, language: pageLanguage }
 }
