@@ -47,10 +47,11 @@ The deployed build carries W213, W214 and W215. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W216** (W210 and W211 are
+The next free implementation workstream number is **W217** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
-work, W213 is the front page/local-follow slice, W214 is Theme System 2 and W215
-is the front page polish/JSON Feed slice).
+work, W213 is the front page/local-follow slice, W214 is Theme System 2, W215
+is the front page polish/JSON Feed slice and W216 is the planned
+core-dev-meeting follow-ups).
 **W90** remains the separate self-hosted relay implementation; its client-side
 companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
@@ -362,6 +363,34 @@ reader-facing chooser; W207 added per-tier encrypted sections. Remaining work:
 
 Record: [`W89`](workstreams/W89-premium-memberships.md). Protocol:
 [`docs/integrations/vault-protocol.md`](integrations/vault-protocol.md).
+
+### 13. Core dev meeting follow-ups — W216
+
+The March–December 2026 core dev meetings surfaced three things worth adopting
+now: lite accounts (`did:lite:` identities that sign second-layer transactions
+and pay no RC), REST variants of the Hive APIs with vote-free responses, and RC
+delegations appearing in account history as a real operation. The same run
+flagged two hardfork changes that will corrupt displayed values if unhandled.
+
+The planned slices are:
+
+- **Lite accounts:** a `lite.*` client with `lite.get_info` probing, native-mode
+  rendering of lite authors, and a guest-comment entry point that does not
+  broadcast until the gateway and claim mechanics are confirmed.
+- **HAF REST adapter:** vote-free post headers and on-demand votes, a hardfork
+  history page, witness vote-change-by-cause, and `hafbe`/`haf-stats` reads
+  behind the existing `api.js` failover.
+- **Hardfork readiness:** recognise the injected `delegate_rc` operation without
+  double counting, and accept HIVE payouts from `ConvertDHFProposal` in the
+  proposals and DHF ledger views.
+
+Everything else in the brief (FYP ranking, HiveSense filters, Magi swap routing,
+the moderation audit trail, Vault envelope alignment
+([brief](research/encrypted-content-standard-alignment.md)), post-quantum memo
+wrapping and the block-explorer parity pages) is optional and unowned.
+
+Record: [`W216`](workstreams/W216-core-dev-follow-ups.md). Research:
+[`docs/research/core-dev-meetings-2026.md`](research/core-dev-meetings-2026.md).
 
 ## Deferred and non-goals
 

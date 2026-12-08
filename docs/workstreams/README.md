@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W215**), use
+Give the workstream the next free number (currently **W216**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -45,8 +45,9 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W216**; **W195** is the
-optional-features exploration brief. **W90** remains the separate
+The next free implementation workstream number is **W217**; **W216** is the
+core-dev-meeting follow-up slice and **W195** is the optional-features
+exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate
@@ -286,3 +287,4 @@ service.
 | [W213-front-page-local-follows](W213-front-page-local-follows.md) | Front page, browser-local tag/community follows and public RSS feeds |
 | [W214-theme-system-2](W214-theme-system-2.md) | Portable theme packs, generated blog skins, textures, focal points, credits, profile links and demo gallery |
 | [W215-front-polish](W215-front-polish.md) | Front page tab memory/count, OPML import, JSON Feed, feed cursors and a `/front` perf budget |
+| [W216-core-dev-follow-ups](W216-core-dev-follow-ups.md) | Planned: lite-account reads and guest path, HAF REST adapter, hardfork readiness for `delegate_rc` and DHF payouts |
