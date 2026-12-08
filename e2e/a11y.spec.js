@@ -235,6 +235,7 @@ test('axe clean: compose unsaved-changes and rename dialogs', async ({ page }) =
   }
   await leave.getByRole('button', { name: 'Stay' }).click()
 
+  await page.locator('.compose-side__tabs').getByRole('button', { name: 'Drafts', exact: true }).click()
   await page.getByRole('button', { name: /^Rename draft/ }).click()
   const rename = page.getByRole('dialog').filter({ hasText: 'Rename draft' })
   await expect(rename).toBeVisible()

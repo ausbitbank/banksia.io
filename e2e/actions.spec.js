@@ -53,6 +53,11 @@ async function mockRecipientLookup (page) {
   }
 }
 
+/** Compose keeps its secondary panels behind a tab rail; open the one a test needs. */
+async function openComposeSide (page, label) {
+  await page.locator('.compose-side__tabs').getByRole('button', { name: label, exact: true }).click()
+}
+
 async function chooseRecipient (page, dialog) {
   const to = dialog.locator('.q-select input').first()
   await to.fill('alice')
@@ -178,6 +183,7 @@ test.describe('action flows', () => {
     await waitForApp(page)
     await expect(page.getByLabel('Post title')).toHaveValue('Old draft title')
 
+    await openComposeSide(page, 'Drafts')
     await page.getByRole('button', { name: 'Rename draft Old draft title' }).click()
     const dialog = page.getByRole('dialog').filter({ hasText: 'Rename draft' })
     await expect(dialog).toBeVisible()
@@ -873,6 +879,7 @@ test.describe('action flows', () => {
     ])
     await page.goto('/compose')
     await waitForApp(page)
+    await openComposeSide(page, 'Drafts')
     await expect(page.locator('.compose-draft__title')).toHaveCount(2)
 
     await page.getByLabel('Search drafts').fill('Second')
@@ -963,6 +970,7 @@ test.describe('action flows', () => {
     await page.getByRole('button', { name: 'Dismiss' }).click()
     await expect(page.getByText('Draft reminder')).toHaveCount(0)
 
+    await openComposeSide(page, 'Drafts')
     await page.getByRole('button', { name: 'Archive draft Archive me' }).dispatchEvent('click')
     await expect(page.locator('.compose-draft__title')).toHaveCount(0)
     await page.getByRole('button', { name: 'Archived' }).click()
@@ -1010,6 +1018,7 @@ test.describe('action flows', () => {
     }])
     await page.goto('/compose')
     await waitForApp(page)
+    await openComposeSide(page, 'Settings')
     await expect(page.getByText('No beneficiaries. You receive 100% of post rewards.')).toBeVisible()
     await page.getByRole('button', { name: 'Use defaults' }).click()
     await expect(page.getByLabel('Beneficiary account 1')).toHaveValue('banksia-io')
@@ -1064,6 +1073,7 @@ test.describe('action flows', () => {
     await waitForApp(page)
     await expect(page.getByLabel('Post title')).toHaveValue('E2E metadata post')
 
+    await openComposeSide(page, 'Settings')
     await page.getByLabel('Short description').fill('A short preview for cards.')
     await page.getByLabel('Display author (optional)').fill('Jane Doe')
     await page.getByText('AI usage disclosure', { exact: true }).click()
@@ -1077,6 +1087,7 @@ test.describe('action flows', () => {
     await expect(page.getByRole('heading', { name: 'Choose a cover image' })).toBeVisible()
     await page.getByRole('button', { name: /Use as cover/ }).last().click()
 
+    await openComposeSide(page, 'Publish')
     await page.getByRole('button', { name: 'Review and publish' }).click()
     await expect(page.getByRole('heading', { name: 'Ready to publish?' })).toBeVisible()
     await page.getByText('Raw json_metadata', { exact: true }).click()
@@ -1124,9 +1135,11 @@ test.describe('action flows', () => {
     await waitForApp(page)
     await expect(page.getByLabel('Post title')).toHaveValue('E2E human post')
 
+    await openComposeSide(page, 'Settings')
     await page.getByText('AI usage disclosure', { exact: true }).click()
     await page.getByLabel('No AI used (100% human)', { exact: true }).check()
 
+    await openComposeSide(page, 'Publish')
     await page.getByRole('button', { name: 'Review and publish' }).click()
     await expect(page.getByRole('heading', { name: 'Ready to publish?' })).toBeVisible()
     await page.getByText('Raw json_metadata', { exact: true }).click()
@@ -1204,6 +1217,7 @@ test.describe('action flows', () => {
     await loginAs(page)
     await page.goto('/compose')
     await waitForApp(page)
+    await openComposeSide(page, 'Settings')
     const select = page.getByLabel('Community or category')
     await select.click()
 
