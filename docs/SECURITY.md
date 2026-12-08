@@ -42,6 +42,10 @@ Notes:
   kept for older Safari.
 - The vhost sets `server_tokens off;` and denies dotfiles (except
   `/.well-known`).
+- In the single-public-IP profile HAProxy owns public 443 and forwards via
+  PROXY protocol v2. Every loopback TLS `listen` includes `proxy_protocol`, so
+  the Cloudflare real-IP restore and the per-IP `limit_req` zones keep working.
+  Direct loopback probes must send the header (`curl --haproxy-protocol`).
 - `style-src 'unsafe-inline'` is required by Vue/Quasar inline styles and by the
   animated background.
 - `img-src https:` is intentionally broad: avatars and post images come from

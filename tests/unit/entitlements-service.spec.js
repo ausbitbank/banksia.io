@@ -257,6 +257,23 @@ describe('entitlement service', () => {
     expect(state.store.value.entitlements['vault_relay:alice']).toBeUndefined()
   })
 
+  it('lets the rightful owner take over an unpaid pending claim', async () => {
+    const state = makeService()
+    await state.service.claim({ kind: 'custom_domain', subject: HOST, account: 'alice' })
+
+    const reclaimed = await state.service.claim({ kind: 'custom_domain', subject: HOST, account: 'bob' })
+    expect(reclaimed).toMatchObject({ subject: HOST, account: 'bob', status: 'pending' })
+    expect(state.store.value.events.some(event => event.type === 'claim-reassigned')).toBe(true)
+  })
+
+  it('keeps a paid claim protected from a takeover', async () => {
+    const state = makeService()
+    await state.service.grant({ kind: 'custom_domain', subject: HOST, account: 'alice' })
+
+    await expect(state.service.claim({ kind: 'custom_domain', subject: HOST, account: 'bob' }))
+      .rejects.toMatchObject({ code: 'subject_taken' })
+  })
+
   it('rejects a product that is not in the plan registry', async () => {
     const state = makeService({
       rows: [paymentRow({ product: 'banksia-io/not-a-plan', kind: 'vault_relay' })]

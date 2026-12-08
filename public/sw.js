@@ -116,6 +116,12 @@ self.addEventListener('fetch', event => {
   // would hide a deploy. The same applies to the generated changelog.
   if (url.pathname === '/version.json' || url.pathname === '/changelog.json') return
 
+  // API responses are dynamic and can be account-scoped or operator-only
+  // (analytics summaries, entitlement status, custom-domain admin views). Keep
+  // them out of the shared offline cache so a later visitor on this browser
+  // cannot read a stale copy.
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return
+
   // Vite writes /assets/* (JS, CSS, and the hashed Material Icons font) with a
   // content hash in the filename, so a URL's bytes never change between
   // deploys. Treat those (and the stable font directory) as immutable:

@@ -7,8 +7,10 @@
 # then loops /path -> /path/ -> /path in the browser. Use this script after
 # changing route shells or the vhost itself.
 #
-# Single-public-IP edge: the repo banksia/files vhosts listen on loopback 443.
-# Installing them before HAProxy is running would take 443 down.
+# Single-public-IP edge: the repo banksia/files vhosts listen on loopback 443
+# with `proxy_protocol`, because HAProxy sends PROXY v2 and owns the public
+# socket. Installing them before HAProxy is running would take 443 down.
+# Local loopback probes need `curl --haproxy-protocol`.
 #
 #   bash scripts/apply-nginx-vhost-remote.sh            # dry run for REMOTE
 #   bash scripts/apply-nginx-vhost-remote.sh --apply    # apply to REMOTE

@@ -36,6 +36,13 @@ function createRateLimiter ({ windowMs = RATE_LIMIT.windowMs, max = RATE_LIMIT.m
   const buckets = new Map()
   return function allow (key) {
     const at = Date.now()
+    // Drop expired buckets once the map grows; otherwise every IP seen since
+    // process start stays in memory forever.
+    if (buckets.size > 10_000) {
+      for (const [entryKey, entry] of buckets) {
+        if (at - entry.start >= windowMs) buckets.delete(entryKey)
+      }
+    }
     const current = buckets.get(key)
     if (!current || at - current.start >= windowMs) {
       buckets.set(key, { start: at, count: 1 })

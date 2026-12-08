@@ -167,7 +167,7 @@ for dir in "$DOCROOT"/*/; do
   [ -d "$dir" ] || continue
   name="$(basename "$dir")"
   case "$name" in assets|statics) continue ;; esac
-  headers="$(curl -ksS -m 10 --noproxy '*' -D - -o /dev/null --resolve "banksia.io:443:127.0.0.1" \
+  headers="$(curl -ksS --haproxy-protocol -m 10 --noproxy '*' -D - -o /dev/null --resolve "banksia.io:443:127.0.0.1" \
     "https://banksia.io/$name" 2>/dev/null || true)"
   status="$(printf '%s\n' "$headers" | awk '/^HTTP\//{ s=$2 } END { print s }')"
   # No local answer (nginx not reachable from this shell): the post-deploy edge

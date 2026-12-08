@@ -17,7 +17,7 @@ customer DNS
         ├── known host / *.banksia.io / no SNI ──► nginx 127.0.0.1:443
         │                                          (all existing certs/vhosts)
         └── any other SNI ───────────────────────► Caddy 127.0.0.1:8444
-                                                     │ on-demand TLS, ask :8785
+                                                     │ PROXY v2 + on-demand TLS, ask :8785
                                                      ▼
                                           nginx 127.0.0.1:8080
                                           (custom-domains.conf)
@@ -40,6 +40,21 @@ existing nginx 443 server block moves to `127.0.0.1:443`; nginx keeps all
 certificates and behavior. Caddy binds `127.0.0.1:8444`. Port 80 stays with
 nginx; its default server redirects unknown hosts to HTTPS. hived/witness P2P
 on `2001` is unaffected.
+
+HAProxy sends **PROXY protocol v2** to both backends. The loopback nginx
+listeners (`banksia.io`, `files.banksia.io`) use `listen ... ssl
+proxy_protocol;` so `$remote_addr` and the Cloudflare real-IP restore still see
+the original peer instead of `127.0.0.1`. Caddy's listener wrapper trusts only
+`127.0.0.1/32`, consumes the header before TLS, and forwards the restored
+address as `X-Real-IP`; the custom-domain nginx vhost keys its rate limit on
+that value (with a loopback fallback), so one noisy customer cannot exhaust a
+shared bucket for every hosted domain. `Caddyfile.direct` deliberately has no
+proxy-protocol wrapper because in that profile Caddy owns the public socket
+itself.
+
+A direct `curl https://127.0.0.1` probe must now send the same header:
+`curl --haproxy-protocol -k https://127.0.0.1/...`. The deploy and host-check
+scripts already do this.
 
 If you later get a dedicated public IP, use `Caddyfile.direct` instead and skip
 the HAProxy splitter.
@@ -81,9 +96,15 @@ the HAProxy splitter.
    sudo haproxy -c -f /etc/haproxy/haproxy.cfg
    sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
    ```
-   Move every existing nginx `listen 443 ssl` to `listen 127.0.0.1:443 ssl` so
-   HAProxy owns the public port, then `sudo nginx -t && sudo systemctl reload
-   nginx`. Start the edge last with `sudo systemctl enable --now caddy haproxy`.
+   Move every existing nginx `listen 443 ssl` to `listen 127.0.0.1:443 ssl
+   proxy_protocol` so HAProxy owns the public port, then `sudo nginx -t && sudo
+   systemctl reload nginx`. Start the edge last with `sudo systemctl enable --now
+   caddy haproxy`.
+
+   The HAProxy `send-proxy-v2` and nginx `proxy_protocol` settings are paired:
+   apply both configs in the same maintenance window. Between the two reloads
+   TLS connections fail (one side sends a PROXY header the other does not
+   expect), so expect a short connection reset rather than a silent fallback.
 4. Configure the ingress IPv4 address and deploy the control plane. Keep the
    values in `.env` (see `.env.example`) so later runs do not need them inline:
    ```bash

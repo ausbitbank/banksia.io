@@ -208,8 +208,19 @@ export function createEntitlementService ({
       const id = entitlementId(plan.kind, name)
       const existing = state.entitlements[id]
       if (existing && existing.account !== owner) {
-        if (!isClosed(existing, at)) {
+        // A public claim can pre-register a subject before any money or admin
+        // action. It must not let one account squat another hostname forever,
+        // so an unpaid, unblocked, unrevoked claim is transferable to a new
+        // account. Paid periods, admin grants and blocks stay protected.
+        const transferable = !timeMs(existing.paidThrough) &&
+          !timeMs(existing.revokedAt) &&
+          existing.source === 'claim' &&
+          existing.gate !== ENTITLEMENT_GATE.BLOCKED
+        if (!isClosed(existing, at) && !transferable) {
           throw new EntitlementServiceError(409, 'subject_taken', 'That subject is already attached to another account.')
+        }
+        if (transferable) {
+          remember(state, 'claim-reassigned', { id, from: existing.account, to: owner })
         }
         delete state.entitlements[id]
       }

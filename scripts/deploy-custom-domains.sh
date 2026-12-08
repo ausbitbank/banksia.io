@@ -24,7 +24,9 @@ cd "$ROOT"
 . "$ROOT/scripts/lib/deploy-env.sh"
 require_remote >/dev/null
 
-REMOTE_DIR="${REMOTE_DIR:-banksia-custom-domains}"
+# Use a dedicated override: the shared `.env` REMOTE_DIR is the SPA docroot and
+# must not be reused as this service's home directory.
+REMOTE_DIR="${CUSTOM_DOMAIN_REMOTE_DIR:-banksia-custom-domains}"
 NETWORK="${CUSTOM_DOMAIN_DOCKER_NETWORK:-banksia-services}"
 PORT="${CUSTOM_DOMAIN_PORT:-8784}"
 ASK_PORT="${CUSTOM_DOMAIN_ASK_PORT:-8785}"
@@ -155,7 +157,7 @@ fi
 echo "==> Checking the public API through nginx"
 if ! ssh "$REMOTE" '
   set -u
-  out=$(curl -ksS --max-time 10 --noproxy "*" \
+  out=$(curl -ksS --haproxy-protocol --max-time 10 --noproxy "*" \
     -D - -o /dev/null -w "\nHTTP_CODE:%{http_code}" \
     "https://127.0.0.1/api/domains/config" \
     -H "Host: banksia.io" -H "accept: application/json") || out=""
