@@ -9,10 +9,11 @@
 
 <script>
 import DOMPurify from 'dompurify'
-import { EMBED_HOSTS } from 'src/utils/embedHosts'
+import { IFRAME_SANDBOX, isAllowedEmbedUrl, isAllowedVideoUrl } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
 import { collectHeadings } from 'src/utils/postHeadings'
+import { trustedHtml } from 'src/utils/trustedHtml'
 import { galleryToken, replaceGalleriesWithTokens } from 'src/utils/gallery'
 import { blockedDomainForUrl, hiveBlogImpersonation } from 'src/services/blockedLinks'
 import {
@@ -156,6 +157,11 @@ export function twitchChannelFromEmbed (src) {
 }
 
 let hooksInstalled = false
+// DOMPurify hooks are global. Only run the post-renderer hooks while this
+// module owns the sanitize call, so community-description sanitisation in
+// `safeRichHtml` cannot pick up the image proxy or blocked-link rules (and
+// vice versa).
+let sanitizeActive = false
 
 /** True when the element has at least one proxy transform URL to rewrite. */
 function hasProxiedCandidate (node) {
@@ -213,6 +219,7 @@ function installPurifyHooks () {
   if (hooksInstalled) return
   hooksInstalled = true
   DOMPurify.addHook('uponSanitizeElement', (node, data) => {
+    if (!sanitizeActive) return
     // render-helper decorates @mentions with a full-size author avatar image.
     // Keep the mention link and text, but drop the image (PeakD does the same).
     if (data.tagName === 'img') {
@@ -225,18 +232,17 @@ function installPurifyHooks () {
 
     if (data.tagName === 'iframe') {
       const src = node.getAttribute('src') || ''
-      try {
-        const url = new URL(src, window.location.origin)
-        if (!['http:', 'https:'].includes(url.protocol) || !EMBED_HOSTS.includes(url.hostname)) {
-          node.remove()
-        }
-      } catch {
-        node.remove()
-      }
+      if (!isAllowedEmbedUrl(src)) node.remove()
     }
   })
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (!sanitizeActive) return
+    if (node.tagName === 'IFRAME') {
+      node.setAttribute('sandbox', IFRAME_SANDBOX)
+      node.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+      node.setAttribute('loading', 'lazy')
+    }
     if (node.tagName === 'IMG' || node.tagName === 'SOURCE') {
       applyImageProxy(node)
     }
@@ -246,6 +252,14 @@ function installPurifyHooks () {
       node.setAttribute('decoding', 'async')
     }
     if (node.tagName === 'A') {
+      // The renderer only reads these on a video link. A crafted post must not
+      // be able to smuggle an arbitrary destination into the click handler or
+      // the "embeds off" link. Iframe players use the host/path allowlist;
+      // direct video files only need a safe https URL.
+      const embed = node.getAttribute('data-embed-src')
+      if (embed && !isAllowedEmbedUrl(embed)) node.removeAttribute('data-embed-src')
+      const video = node.getAttribute('data-video-href')
+      if (video && !isAllowedVideoUrl(video)) node.removeAttribute('data-video-href')
       const href = node.getAttribute('href')
       const blocked = blockedDomainForUrl(href)
       // Text that claims hive.blog while the link opens another host is the
@@ -446,11 +460,17 @@ export default {
             return renderPostBody(prepared.source, false, false)
           })
 
-          const safe = DOMPurify.sanitize(html, {
-            ADD_TAGS: ['iframe'],
-            ADD_ATTR: ['allowfullscreen', 'frameborder', 'data-embed-src', 'data-video-href'],
-            FORBID_TAGS: ['form']
-          })
+          let safe
+          sanitizeActive = true
+          try {
+            safe = DOMPurify.sanitize(html, {
+              ADD_TAGS: ['iframe'],
+              ADD_ATTR: ['allowfullscreen', 'frameborder', 'data-embed-src', 'data-video-href'],
+              FORBID_TAGS: ['form']
+            })
+          } finally {
+            sanitizeActive = false
+          }
           const enhanced = this.embeds
             ? this.enhanceEmbeds(this.deembedTwitchProfiles(safe))
             : this.stripEmbeds(this.deembedTwitchProfiles(safe))
@@ -462,9 +482,9 @@ export default {
             .replace(/<\/h1>/gi, '</h2>')
 
           if (!this.preload) {
-            this.rendered = normalizeHeadings(
+            this.rendered = trustedHtml(normalizeHeadings(
               this.prioritize ? this.prioritizeFirstImage(titled) : titled
-            )
+            ))
             this.loading = false
             this.$nextTick(this.prepareHeadings)
             return
@@ -481,9 +501,9 @@ export default {
             : Promise.resolve([])
           return dimensionsReady.then(() => {
             if (token !== this.renderToken) return
-            this.rendered = normalizeHeadings(
+            this.rendered = trustedHtml(normalizeHeadings(
               this.prioritizeFirstImage(this.applyImageDimensions(titled, sizeMap()))
-            )
+            ))
             this.loading = false
             this.patchImageDimensions()
             this.$nextTick(this.prepareHeadings)
@@ -492,11 +512,11 @@ export default {
         .catch(error => {
           if (token !== this.renderToken) return
           console.error('Failed to load the post renderer', error)
-          this.rendered = '<p>' + String(this.input || '')
+          this.rendered = trustedHtml('<p>' + String(this.input || '')
             .replaceAll('&', '&amp;')
             .replaceAll('<', '&lt;')
             .replaceAll('>', '&gt;')
-            .replaceAll('\n', '<br>') + '</p>'
+            .replaceAll('\n', '<br>') + '</p>')
           this.loading = false
         })
     },
@@ -670,9 +690,15 @@ export default {
       })
       for (const anchor of doc.querySelectorAll('a.markdown-video-link')) {
         const youtube = anchor.getAttribute('data-youtube')
-        const candidate = anchor.getAttribute('href') ||
-          anchor.getAttribute('data-video-href') ||
-          anchor.getAttribute('data-embed-src') ||
+        const embed = anchor.getAttribute('data-embed-src')
+        const video = anchor.getAttribute('data-video-href')
+        // Only follow a provider attribute when it passes its own allowlist.
+        // Otherwise fall back to the author's ordinary href.
+        const provider = embed && this.isAllowedEmbed(embed)
+          ? embed
+          : video && isAllowedVideoUrl(video) ? video : ''
+        const candidate = provider ||
+          anchor.getAttribute('href') ||
           (youtube ? 'https://www.youtube.com/watch?v=' + youtube : '')
         if (!/^https?:\/\//i.test(candidate || '')) {
           anchor.remove()
@@ -719,12 +745,7 @@ export default {
     },
 
     isAllowedEmbed (src) {
-      try {
-        const url = new URL(src, window.location.origin)
-        return ['http:', 'https:'].includes(url.protocol) && EMBED_HOSTS.includes(url.hostname)
-      } catch {
-        return false
-      }
+      return isAllowedEmbedUrl(src)
     },
 
     handleKeydown (event) {
@@ -741,8 +762,10 @@ export default {
 
       const embedSrc = anchor.getAttribute('data-embed-src')
       const videoHref = anchor.getAttribute('data-video-href')
+      if (embedSrc && !this.isAllowedEmbed(embedSrc)) return false
+      if (!embedSrc && videoHref && !isAllowedVideoUrl(videoHref)) return false
       const src = embedSrc || videoHref
-      if (!src || !this.isAllowedEmbed(src)) return false
+      if (!src) return false
       event.preventDefault()
       const wrapper = document.createElement('div')
       wrapper.style.cssText = 'position:relative;padding-top:56.25%;'
@@ -752,6 +775,9 @@ export default {
         media = document.createElement('iframe')
         media.setAttribute('frameborder', '0')
         media.setAttribute('allowfullscreen', '')
+        media.setAttribute('sandbox', IFRAME_SANDBOX)
+        media.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+        media.setAttribute('loading', 'lazy')
         media.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;'
       } else {
         media = document.createElement('video')

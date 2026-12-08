@@ -74,6 +74,69 @@ describe('sanitizeRichHtml', () => {
     expect(vimeo).toContain('allowfullscreen')
   })
 
+  it('removes IPFS frames because the gateway can serve arbitrary HTML', () => {
+    const clean = sanitizeRichHtml(
+      '<iframe src="https://ipfs.io/ipfs/bafyexample"></iframe><p>kept</p>'
+    )
+
+    expect(clean).not.toMatch(/<iframe/i)
+    expect(clean).toContain('<p>kept</p>')
+  })
+
+  it('keeps IPFS images and direct video files outside the frame path', () => {
+    const clean = sanitizeRichHtml(
+      '<img src="https://ipfs.io/ipfs/bafyimage">' +
+      '<video src="https://ipfs.io/ipfs/bafyvideo" controls></video>'
+    )
+
+    expect(clean).toContain('https://ipfs.io/ipfs/bafyimage')
+    expect(clean).toContain('<video')
+    expect(clean).toContain('https://ipfs.io/ipfs/bafyvideo')
+  })
+
+  it('keeps 3Speak audio and DTube players', () => {
+    const audio = sanitizeRichHtml(
+      '<iframe src="https://audio.3speak.tv/play?id=abc&iframe=1&mode=compact"></iframe>'
+    )
+    const dtube = sanitizeRichHtml('<iframe src="https://emb.d.tube/#!/v/alice/video"></iframe>')
+
+    expect(audio).toContain('<iframe')
+    expect(audio).toContain('https://audio.3speak.tv/play')
+    expect(dtube).toContain('<iframe')
+    expect(dtube).toContain('https://emb.d.tube/')
+  })
+
+  it('sandboxes an allowed embed and locks its referrer', () => {
+    const clean = sanitizeRichHtml(
+      '<iframe src="https://www.youtube.com/embed/abc123"></iframe>'
+    )
+
+    expect(clean).toContain('sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"')
+    expect(clean).toContain('referrerpolicy="strict-origin-when-cross-origin"')
+    expect(clean).toContain('loading="lazy"')
+  })
+
+  it('drops renderer-only data attributes from community metadata', () => {
+    const clean = sanitizeRichHtml(
+      '<a href="https://example.com" data-embed-src="https://evil.example/x">x</a>'
+    )
+
+    expect(clean).not.toContain('data-embed-src')
+    expect(clean).not.toContain('evil.example')
+  })
+
+  it.each([
+    '<math><mtext><table><mglyph><style><!--</style><img title="--><img src=x onerror=alert(1)>">',
+    '<svg><p><style><a id="</style><img src=x onerror=alert(1)>">',
+    '<noscript><p title="</noscript><img src=x onerror=alert(1)>">',
+    '<form><math><mtext></form><form><mglyph><style></math><img src onerror=alert(1)>'
+  ])('neutralises mXSS payload %#', (payload) => {
+    const clean = sanitizeRichHtml(payload).toLowerCase()
+
+    expect(clean).not.toContain('onerror')
+    expect(clean).not.toContain('<script')
+  })
+
   it('returns an empty string for empty or non-string input', () => {
     expect(sanitizeRichHtml('')).toBe('')
     expect(sanitizeRichHtml(null)).toBe('')

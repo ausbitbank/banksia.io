@@ -91,7 +91,10 @@ focus and no horizontal overflow.
 - Put shared primitives under `src/components/ui/`, chain reads under
   `src/services/`, and persisted state under the appropriate Pinia store.
 - Sanitize all user-generated content and keep `noopener noreferrer` on external
-  links.
+  links. `bun run lint` rejects new raw-HTML sinks outside the reviewed
+  allowlist in `scripts/check-security-sinks.mjs`.
+- Do not add a new external script, WebSocket relay or iframe host without
+  updating the CSP and `src/utils/embedHosts.js`.
 - Preserve the posting/active authority split. Never widen an action's authority
   or auto-broadcast a queued action.
 - Update the relevant document in `docs/` when behaviour, deployment or the

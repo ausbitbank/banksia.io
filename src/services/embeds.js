@@ -6,6 +6,31 @@
 
 import { isImageUrl, markdownImage, normalizeImageUrl } from '../utils/media'
 import { safeExternalUrl } from '../utils/safeUrl'
+import { embedHostProviderLabel } from '../utils/embedHosts'
+
+// Providers with bespoke URL shapes above. A URL on one of these hosts that did
+// not match its provider rule is not a generic video (for example a YouTube
+// channel page), so the fallback below leaves it alone.
+const SPECIFIC_EMBED_HOSTS = new Set([
+  'youtube.com',
+  'youtu.be',
+  'youtube-nocookie.com',
+  'vimeo.com',
+  'player.vimeo.com',
+  '3speak.tv',
+  'play.3speak.tv',
+  'audio.3speak.tv',
+  'odysee.com',
+  'rumble.com',
+  'bitchute.com',
+  'd.tube',
+  'open.spotify.com',
+  'soundcloud.com',
+  'x.com',
+  'twitter.com',
+  'twitch.tv',
+  'clips.twitch.tv'
+])
 
 function hostOf (url) {
   try {
@@ -141,6 +166,10 @@ export function detectEmbed (value) {
     return { kind: 'video', provider: '3Speak', url, markdown: url }
   }
 
+  if (host === 'audio.3speak.tv') {
+    return { kind: 'audio', provider: '3Speak', url, markdown: url }
+  }
+
   if (host === 'odysee.com') {
     return { kind: 'video', provider: 'Odysee', url, markdown: url }
   }
@@ -178,6 +207,14 @@ export function detectEmbed (value) {
     const embed = twitchEmbed(url)
     if (!embed) return null
     return { kind: 'live', provider: 'Twitch', url, embedUrl: embed, markdown: iframeMarkdown(embed, 'Twitch player') }
+  }
+
+  // Full render-helper parity: any remaining allowlisted player host is a
+  // video URL the renderer can turn into an embed, even when this composer has
+  // no bespoke URL parser for it.
+  if (!SPECIFIC_EMBED_HOSTS.has(host)) {
+    const provider = embedHostProviderLabel(url)
+    if (provider) return { kind: 'video', provider, url, markdown: url }
   }
 
   return null

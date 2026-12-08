@@ -17,24 +17,45 @@ lines intact. `always` makes sure the headers are also sent on error responses.
 ```nginx
 # Deny framing in both the legacy and CSP forms.
 add_header X-Frame-Options "DENY" always;
-add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' https: blob:; connect-src 'self' https: wss: https://cloudflareinsights.com https://*.tradingview.com; manifest-src 'self'; worker-src 'self' blob:; frame-src https://youtube.com https://www.youtube.com https://www.youtube-nocookie.com https://youtu.be https://player.vimeo.com https://vimeo.com https://3speak.tv https://www.3speak.tv https://play.3speak.tv https://odysee.com https://rumble.com https://www.bitchute.com https://d.tube https://ipfs.io https://gateway.ipfs.io https://open.spotify.com https://w.soundcloud.com https://platform.twitter.com https://player.twitch.tv https://s.tradingview.com https://www.tradingview.com; frame-ancestors 'none'; form-action 'self' https:; upgrade-insecure-requests; report-uri /csp-report; report-to csp-endpoint" always;
+add_header X-Permitted-Cross-Domain-Policies "none" always;
+add_header Cross-Origin-Resource-Policy "same-origin" always;
+add_header Origin-Agent-Cluster "?1" always;
+add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-elem 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' https: blob:; connect-src 'self' https: wss://hive-auth.arcange.eu https://cloudflareinsights.com https://*.tradingview.com; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://emb.d.tube https://play.3speak.tv https://3speak.tv https://audio.3speak.tv https://www.loom.com https://open.spotify.com https://w.soundcloud.com https://www.bitchute.com https://bitchute.com https://www.rumble.com https://rumble.com https://www.brighteon.com https://brighteon.com https://www.vimm.tv https://brandnewtube.com https://lbry.tv https://odysee.com https://www.skatehype.com https://skatehype.com https://archive.org https://embed.truvvl.com https://aureal-embed.web.app https://www.aureal-embed.web.app https://*.dapplr.in https://s.tradingview.com https://www.tradingview.com; frame-ancestors 'none'; form-action 'self' https:; upgrade-insecure-requests; report-uri /csp-report; report-to csp-endpoint" always;
+add_header Content-Security-Policy-Report-Only "require-trusted-types-for 'script'; trusted-types dompurify banksia-html; report-uri /csp-report; report-to csp-endpoint" always;
 add_header Report-To '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://banksia.io/csp-report"}]}' always;
 add_header Reporting-Endpoints 'csp-endpoint="https://banksia.io/csp-report"' always;
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-add_header Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), interest-cohort=()" always;
+add_header Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), interest-cohort=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), midi=()" always;
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
 Notes:
 
-- `script-src-attr 'none'` is the load-bearing line: it blocks inline event
-  handlers (`onerror=`, `onclick=`) and `javascript:` navigations. `script-src`
-  still tolerates inline `<script>` elements because Cloudflare injects a
-  per-request bot-detection snippet; the pre-paint theme bootstrap lives in
-  `/statics/boot-theme.js`. Once Cloudflare's inline injection is disabled,
-  drop `'unsafe-inline'` from `script-src` to make the policy fully strict.
+- `script-src` no longer carries `'unsafe-inline'`. `script-src-elem` repeats
+  the same sources so an inline `<script>` is blocked even if a later edit
+  loosens `script-src`. Cloudflare's per-request bot-detection injection must
+  stay off (Rocket Loader is already off; do not enable "Bot Fight Mode" or
+  "JavaScript Detections" while this policy is in place). The pre-paint theme
+  bootstrap is the external `/statics/boot-theme.js`.
+- `script-src-attr 'none'` remains the second load-bearing line: it blocks
+  inline event handlers (`onerror=`, `onclick=`). Removing
+  `'unsafe-inline'` from `script-src` also closes `javascript:` navigations.
+- `Content-Security-Policy-Report-Only` enables Trusted Types in reporting
+  mode. A missed `innerHTML`/`v-html` write is reported instead of being
+  silently allowed. `src/utils/trustedHtml.js` creates the allowlisted
+  `banksia-html` policy for the reviewed v-html bindings, and
+  `sanitizeRichHtml` asks DOMPurify for a `TrustedHTML` result. Once every sink
+  is migrated, move `require-trusted-types-for 'script'` into the enforcing
+  policy.
+- IPFS gateways are deliberately absent from `frame-src`: `/ipfs/<cid>` can
+  serve arbitrary HTML, so an embedded frame could imitate a wallet or login
+  page. IPFS files still work as links, images and direct `<video>` sources
+  (`media-src https:` covers them).
+- 3Speak video embeds use `play.3speak.tv`; 3Speak audio uses
+  `audio.3speak.tv`. Neither depends on an IPFS gateway: the player resolves
+  its own media inside its frame. The 3Speak video link path is unchanged.
 - Violations are posted to `/csp-report` on the origin metadata service. It caps
   bodies at 8 KB and logs one compact JSON line per report; read them with
   `docker logs banksia-metadata` on the origin host. `Report-To` and
@@ -52,14 +73,24 @@ Notes:
   many Hive image hosts (`images.hive.blog`, `files.peakd.com`, Hive-Engine
   token icons, IPFS gateways, ...).
 - `connect-src https:` covers the Hive API nodes, Hive-Engine RPC fallbacks and
-  price APIs. Narrow it to the specific hosts if they are stable.
+  price APIs. Narrow it to the specific hosts if they are stable. The only
+  WebSocket source is `wss://hive-auth.arcange.eu`; do not restore a bare
+  `wss:` because it would let XSS exfiltrate over any relay.
+- `X-Permitted-Cross-Domain-Policies`, `Cross-Origin-Resource-Policy` and
+  `Origin-Agent-Cluster` are cheap isolation headers. CORP is `same-origin` on
+  the app vhosts; `files.banksia.io` keeps its own policy.
 - `form-action 'self' https:` lets a blog's newsletter signup post directly to
   its provider (Buttondown or a custom HTTPS form action). The form posts the
   reader's email to the provider the blog owner configured; no Banksia endpoint
   receives it. Without the `https:` source the browser blocks the submission
   before it leaves the page, which looks like an unresponsive Subscribe button.
-- `frame-src` mirrors the embed allowlist in `src/components/render.vue` and
-  `src/utils/embedHosts.js`.
+- `frame-src` mirrors the embed allowlist in `src/utils/embedHosts.js`. Every
+  allowed iframe also gets the fixed `sandbox` value from that module plus
+  `referrerpolicy` and `loading="lazy"`; the sanitizer rejects any frame whose
+  host is not on the list. The module mirrors the render-helper host **and
+  path** allowlist (including the `.dapplr.in` subdomain rule), so a trusted
+  host pointed at a non-embed route is removed. Direct `<video src>` files use
+  `isAllowedVideoUrl` instead of the player-path rules.
 - The origin currently sends HSTS with `preload`. Only keep it once every
   `banksia.io` and `ausbit.dev` subdomain is HTTPS-only; otherwise drop `preload`
   there first.
@@ -81,6 +112,11 @@ Notes:
   Rewrites, and HSTS (max-age 12 months, include subdomains; preload only when
   ready).
 - **SSL/TLS → Edge Certificates**: set Minimum TLS Version to 1.2.
+- **Speed → Optimization**: keep Rocket Loader **off**.
+- **Security → Bots**: keep Bot Fight Mode and JavaScript Detections **off**.
+  Both can inject a per-request inline `<script>`, which the `script-src` policy
+  now blocks. Cloudflare Web Analytics is the external
+  `static.cloudflareinsights.com/beacon.min.js` script and remains allowed.
 - **Rules → Transform Rules → Modify Response Header**: add the same CSP,
   `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` values
   if Cloudflare terminates the connection and nginx headers are not preserved.
@@ -606,9 +642,8 @@ does not add a fourth signer or an owner-key custody path.
 - The app name in `APP_META` is self-asserted by the protocol, not bound to the
   web origin. Users must check the operation details in the wallet before
   approving. This is a protocol limitation, not a site-specific one.
-- `connect-src` already allows `wss:`; if the policy is narrowed later, add
-  `wss://hive-auth.arcange.eu` explicitly. QR images use a `data:` URI, which
-  `img-src` already allows.
+- `connect-src` allows only `wss://hive-auth.arcange.eu` for WebSockets. QR
+  images use a `data:` URI, which `img-src` already allows.
 
 ## Profile skin safety
 
@@ -659,3 +694,13 @@ Implementation: `src/services/moderationPolicy.js` (pure gate),
   `target="_blank" rel="noopener noreferrer"`.
 - Do not add third-party scripts without updating the CSP and reviewing the
   supply-chain impact.
+- Do not add a new `v-html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`,
+  `document.write` or dynamic-code site. `bun run lint` runs
+  `scripts/check-security-sinks.mjs` against a small reviewed allowlist; a new
+  file needs a sanitizer review and an allowlist entry.
+- Do not add an iframe host to `src/utils/embedHosts.js` unless it is a known
+  player with a fixed embed surface and a matching path pattern. Keep the list
+  in parity with `@ecency/render-helper`; hosts that can serve arbitrary HTML
+  (IPFS gateways, pastebins, general file hosts) must stay out.
+- Keep `connect-src` WebSockets scoped to `wss://hive-auth.arcange.eu`. A bare
+  `wss:` turns any future XSS into a bidirectional exfiltration channel.
