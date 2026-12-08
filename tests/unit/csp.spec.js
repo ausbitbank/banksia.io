@@ -145,7 +145,7 @@ describe('CSP and inline-script discipline', () => {
     const policy = text.match(/Content-Security-Policy-Report-Only "([^"]+)"/)?.[1] || ''
 
     expect(policy).toContain("require-trusted-types-for 'script'")
-    expect(policy).toContain('trusted-types dompurify banksia-html')
+    expect(policy).toContain('trusted-types dompurify banksia-html vue')
   })
 
   it.each([
