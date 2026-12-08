@@ -2310,6 +2310,7 @@
     "add",
     "add_box",
     "add_circle",
+    "add_circle_outline",
     "add_link",
     "add_photo_alternate",
     "admin_panel_settings",

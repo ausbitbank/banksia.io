@@ -222,11 +222,10 @@
           </form>
           <account-login-form
             :initial-username="username"
-            :smartlock-timeout="smartlockTimeout"
             :switch-hint="switchHint"
             :keychain-busy="keychainBusy"
             @login="onLoginRequest"
-            @imported="onSmartlockImported"
+            @open-smartlock="openSmartlockDialog"
           />
           <div class="account-menu__rule" role="presentation" />
           <nav class="account-menu account-menu__guest-footer" aria-label="Join Hive">
@@ -246,11 +245,10 @@
         <account-login-form
           show-cancel
           :initial-username="username"
-          :smartlock-timeout="smartlockTimeout"
           :switch-hint="switchHint"
           :keychain-busy="keychainBusy"
           @login="onLoginRequest"
-          @imported="onSmartlockImported"
+          @open-smartlock="openSmartlockDialog"
           @cancel="cancelAddAccount"
         />
       </template>
@@ -260,6 +258,13 @@
       <settings @hide="settingsDialog = false" />
     </q-dialog>
   </q-btn>
+  <SmartLockImportDialog
+    v-model="smartlockDialog"
+    :initial-username="smartlockUsername"
+    :smartlock-timeout="smartlockTimeout"
+    @imported="onSmartlockImportedFromDialog"
+    @dismissed="reopenLoginMenu"
+  />
   <q-dialog v-model="hiveauthDialog" persistent @before-hide="cancelHiveAuth">
     <q-card class="login-hiveauth-card">
       <q-card-section>
@@ -790,6 +795,7 @@ import { copyToClipboard } from 'quasar'
 import { keychain } from '@hiveio/keychain'
 import settings from 'components/settings.vue'
 import AccountLoginForm from 'components/account/AccountLoginForm.vue'
+import SmartLockImportDialog from 'components/account/SmartLockImportDialog.vue'
 import SavedAccountList from 'components/account/SavedAccountList.vue'
 import { apiGetMedianHistoryPrice, apiGetRecoveryRequest, apiGetRewardFund } from 'src/services/api'
 import { normalizeRecoveryRequest } from 'src/services/accountRecovery'
@@ -832,7 +838,7 @@ function loadVaultPending () {
 export default {
   name: 'userLogin',
   props: [],
-  components: { ProfileAvatar, settings, AccountLoginForm, SavedAccountList },
+  components: { ProfileAvatar, settings, AccountLoginForm, SmartLockImportDialog, SavedAccountList },
   data () {
     return {
       username: '',
@@ -844,6 +850,9 @@ export default {
       addingAccount: false,
       switchHint: '',
       settingsDialog: false,
+      smartlockDialog: false,
+      smartlockUsername: '',
+      smartlockReturnToAdd: false,
       smartlockUnlocked: false,
       unlockTarget: '',
       unlockPassword: '',
@@ -1146,6 +1155,29 @@ export default {
       if (method === 'smartlock') this.checkLoginSmartLock(username)
       else if (method === 'hiveauth') this.checkLoginHiveAuth(username)
       else this.checkLoginKeychain(username)
+    },
+    openSmartlockDialog ({ username } = {}) {
+      this.smartlockUsername = username || ''
+      this.smartlockReturnToAdd = this.addingAccount
+      this.closeMenu()
+      this.smartlockDialog = true
+    },
+    onSmartlockImportedFromDialog (username) {
+      this.smartlockDialog = false
+      this.onSmartlockImported(username)
+    },
+    reopenLoginMenu () {
+      // Return to the account menu after a setup cancel, keeping the username
+      // the reader already typed and the "add another account" context. Wait
+      // for the dialog's focus trap to finish hiding so the popup can take
+      // focus back cleanly.
+      this.username = this.smartlockUsername || this.username
+      const returnToAdd = this.smartlockReturnToAdd
+      this.smartlockReturnToAdd = false
+      setTimeout(() => {
+        if (returnToAdd) this.addingAccount = true
+        this.$refs.menu?.show?.()
+      }, 160)
     },
     onSmartlockImported (username) {
       this.loadSavedLogins()

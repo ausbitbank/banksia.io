@@ -30,44 +30,8 @@
         <q-btn flat no-caps class="login-method__btn" label="Hive Keychain" icon="img:/statics/hive-keychain.svg" :loading="keychainBusy" :disable="keychainBusy" @click="login('keychain')" />
       </q-item>
       <q-item dense class="login-method">
-        <q-btn flat no-caps class="login-method__btn" label="SmartLock (this browser)" icon="lock" :disable="keychainBusy">
-          <q-popup-proxy>
-            <q-card class="q-pa-lg rounded-borders login-smartlock-card">
-              <div class="login-smartlock-card__title">Import keys into SmartLock</div>
-              <p class="login-smartlock-card__hint">
-                Keys are encrypted locally with your unlock password. The posting key stays in memory while unlocked; the active key asks for the password each time it is used.
-              </p>
-              <div class="login-key-guide">
-                <div class="login-key-guide__title">Which key do you need?</div>
-                <div class="login-key-guide__row">
-                  <q-icon name="lock" color="green" size="16px" aria-hidden="true" />
-                  <span><strong>Posting key</strong> — votes, comments, follows and notification read markers. It cannot move funds.</span>
-                </div>
-                <div class="login-key-guide__row">
-                  <q-icon name="lock" color="orange" size="16px" aria-hidden="true" />
-                  <span><strong>Active key</strong> — transfers, power, savings, market orders and witness/authority changes.</span>
-                </div>
-                <div class="login-key-guide__row">
-                  <q-icon name="key" color="primary" size="16px" aria-hidden="true" />
-                  <span><strong>Keychain</strong> keeps keys in the browser extension and asks for approval on each action.</span>
-                </div>
-                <div class="login-key-guide__row">
-                  <q-icon name="smartphone" color="primary" size="16px" aria-hidden="true" />
-                  <span><strong>HiveAuth</strong> keeps keys in your phone wallet and asks you to approve each action there.</span>
-                </div>
-              </div>
-              <q-input v-model="username" label="Username" />
-              <q-input v-model="postkey" label="Posting key (required)" filled type="password" :rules="[val => !!val || 'Field is required']" />
-              <q-input v-model="activekey" label="Active key (optional)" filled type="password" />
-              <q-input v-model="memokey" label="Memo key (optional)" filled type="password" />
-              <q-input v-model="password" label="Unlock password (8+ characters)" filled type="password" :rules="[val => !!val && val.length >= 8 || 'At least 8 characters']" />
-              <div class="login-timeout">
-                <q-icon name="lock_clock" size="15px" aria-hidden="true" />
-                SmartLock auto-locks after {{ smartlockTimeout }} minutes idle. Change this in Settings.
-              </div>
-              <q-btn flat glossy dense no-caps label="Save and log in" icon="save" color="primary" :loading="importing" @click="smartLockImportAccount" />
-            </q-card>
-          </q-popup-proxy>
+        <q-btn flat no-caps class="login-method__btn" label="SmartLock (this browser)" icon="lock" :disable="keychainBusy" @click="openSmartlock">
+          <q-tooltip>Encrypt your posting key in this browser and sign in without an extension.</q-tooltip>
         </q-btn>
       </q-item>
       <q-item dense class="login-method">
@@ -84,31 +48,18 @@
 </template>
 
 <script>
-// SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
-// Keep it out of the login form until the reader actually imports a key.
-let smartlockPromise = null
-function loadSmartlock () {
-  return (smartlockPromise ||= import('components/smartlock/index.js').then(module => module.default))
-}
-
 export default {
   name: 'AccountLoginForm',
   props: {
     initialUsername: { type: String, default: '' },
     showCancel: { type: Boolean, default: false },
-    smartlockTimeout: { type: Number, default: 15 },
     switchHint: { type: String, default: '' },
     keychainBusy: { type: Boolean, default: false }
   },
-  emits: ['login', 'imported', 'cancel'],
+  emits: ['login', 'open-smartlock', 'cancel'],
   data () {
     return {
-      username: this.initialUsername,
-      postkey: '',
-      activekey: '',
-      memokey: '',
-      password: '',
-      importing: false
+      username: this.initialUsername
     }
   },
   computed: {
@@ -130,24 +81,9 @@ export default {
       if (!username) return
       this.$emit('login', { username, method })
     },
-    async smartLockImportAccount () {
-      if (this.importing) return
+    openSmartlock () {
       const username = String(this.username || '').trim().replace(/^@/, '').toLowerCase()
-      this.importing = true
-      try {
-        const smartlock = await loadSmartlock()
-        await smartlock.importAccount(username, this.password, this.postkey, this.activekey, this.memokey)
-        this.$emit('imported', username)
-      } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not import the SmartLock account' })
-      } finally {
-        // Do not leave plaintext WIFs or the unlock password in reactive state.
-        this.password = ''
-        this.postkey = ''
-        this.activekey = ''
-        this.memokey = ''
-        this.importing = false
-      }
+      this.$emit('open-smartlock', { username })
     }
   }
 }
@@ -221,78 +157,4 @@ export default {
   text-align: center;
 }
 
-.login-key-guide {
-  margin: 0 0 0.6rem;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--c-text) 3%, transparent);
-  text-align: left;
-}
-
-.login-key-guide__title {
-  margin-bottom: 0.35rem;
-  color: var(--c-text-soft);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.login-key-guide__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.35rem;
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  line-height: 1.4;
-}
-
-.login-key-guide__row + .login-key-guide__row {
-  margin-top: 0.28rem;
-}
-
-.login-key-guide__row strong {
-  color: var(--c-text-soft);
-  font-weight: 600;
-}
-
-.login-smartlock-card {
-  width: 360px;
-  max-width: 92vw;
-  max-height: min(84vh, 620px);
-  overflow-y: auto;
-}
-
-.login-smartlock-card__title {
-  color: var(--c-text);
-  font-size: var(--fs-base);
-  font-weight: 600;
-  text-align: center;
-}
-
-.login-smartlock-card__hint {
-  margin: 0.35rem 0 0.6rem;
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  line-height: 1.4;
-  text-align: center;
-}
-
-.login-timeout {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  margin: 0.5rem 0 0.6rem;
-  padding: 0 0.3rem;
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-  line-height: 1.35;
-  text-align: center;
-}
-
-@media (max-width: 599px) {
-  .login-key-guide {
-    margin: 0 0 0.5rem;
-  }
-}
 </style>
