@@ -149,8 +149,9 @@ Branch: `improve/phase-2`. This workstream stayed out of W4-owned files
   front-end only requires extending `URL_HOSTS`.
 - URLs are parsed with the browser `URL` API and only explicit `http(s)` hosts in
   the allowlist are accepted; `javascript:`/protocol-relative input is rejected.
-- `accountHeader` owns the page `h1` by default because it is the prominent
-  title on account/wallet/browse pages; post pages override to `div`.
+- `accountHeader` renders a plain `div` by default so each page keeps a single
+  meaningful `h1`; the account root (`/@user`) passes `headingTag="h1"` because
+  the header is the page title there.
 - Mobile browse keeps the existing post-filter popup as a separate button; the
   new `Filters` dialog is for the advanced bridge fields.
 

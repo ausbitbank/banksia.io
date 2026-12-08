@@ -13,7 +13,7 @@
     <template v-else-if="account !== null && account !== undefined && globalProps !== null">
       <profile-skin :account="account" :author="account.name" context="profile">
       <template #default="{ theme }">
-      <account-header :globalProps="globalProps" :account="account" :showBalances="false" />
+      <account-header :account="account" headingTag="h1" />
       <div v-if="profileModeration.primary" class="account-moderation">
         <moderation-notice
           :decision="profileModeration"
@@ -31,24 +31,18 @@
           <q-card-section>
             <div class="account-card__head">
               <div>
-                <div class="account-card__eyebrow">Account overview</div>
-                <h2 class="account-card__title">@{{ account.name }}</h2>
+                <div class="account-card__eyebrow">Account</div>
+                <h2 class="account-card__title">Overview</h2>
               </div>
               <div class="account-overview-actions">
                 <share-menu :title="'@' + account.name + ' on banksia.io'" :path="'/@' + account.name" />
-                <nav class="account-quick-links" aria-label="Account quick links">
-                  <router-link :to="linkWallet(username)">Wallet</router-link>
+                <nav class="account-quick-links" aria-label="More account tools">
                   <router-link :to="'/@' + username + '/lightning'">Lightning</router-link>
                   <router-link :to="'/@' + username + '/delegations'">Delegations</router-link>
-                  <router-link :to="linkBlog(username)">Blog</router-link>
-                  <router-link v-if="canEditAccount" :to="'/settings/blog?account=' + username">Blog settings</router-link>
-                  <a v-else-if="blogSiteClaimed" :href="blogSiteUrl" target="_blank" rel="noopener noreferrer">Blog site</a>
-                  <router-link :to="linkPosts(username)">Posts</router-link>
-                  <router-link :to="linkComments(username)">Comments</router-link>
                   <router-link :to="'/@' + username + '/wrapped/' + wrappedYear">Wrapped</router-link>
                   <router-link :to="'/@' + username + '/vibe'">Vibe card</router-link>
-                  <router-link :to="'/@' + username + '/followers'">Followers</router-link>
-                  <router-link :to="'/@' + username + '/following'">Following</router-link>
+                  <router-link v-if="canEditAccount" :to="'/settings/blog?account=' + username">Blog settings</router-link>
+                  <a v-else-if="blogSiteClaimed" :href="blogSiteUrl" target="_blank" rel="noopener noreferrer">Blog site</a>
                 </nav>
               </div>
             </div>
@@ -1464,12 +1458,6 @@ export default {
     accountLink (username) {
       return '/@' + username
     },
-    linkWallet (username) { return '/@' + username + '/wallet' },
-    linkBlog (username) { return '/@' + username + '/blog' },
-    linkPosts (username) { return '/@' + username + '/posts' },
-    linkComments (username) { return '/@' + username + '/comments' },
-    linkReplies (username) { return '/@' + username + '/replies' },
-    linkFeed (username) { return '/@' + username + '/feed' },
     linkHiveBlog (username) {
       return 'https://hive.blog/@' + username
     },

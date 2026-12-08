@@ -11,7 +11,7 @@
       </div>
     </q-card>
     <template v-else-if="account && globalProps">
-      <account-header :globalProps="globalProps" :account="account" :showBalances="false" headingTag="div" />
+      <account-header :account="account" />
 
       <div class="wallet-shell">
         <wallet-portfolio-header

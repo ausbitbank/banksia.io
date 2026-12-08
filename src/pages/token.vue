@@ -2,7 +2,7 @@
   <q-page class="flex">
     <h1 class="sr-only">{{ token }} on Hive-Engine — price, order book and trades</h1>
     <div class="fit row wrap justify-center items-start content-start">
-      <account-header :globalProps="globalProps" :account="account" :showBalances="false" headingTag="div" v-if="globalProps !== null && account !== null"/>
+      <account-header :account="account" v-if="account" />
       <q-card dense flat bordered class="q-ma-sm q-pa-sm text-center bg-red" v-if="error || !token">
         <div v-if="token"><q-icon name="warning" /> Token {{ token }} doesn't exist</div>
         <div v-else><q-icon name="warning" /> No token was specified.</div>

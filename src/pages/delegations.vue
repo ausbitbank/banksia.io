@@ -1,5 +1,7 @@
 <template>
   <q-page class="delegations-page">
+    <account-header v-if="account !== undefined" :account="account" />
+
     <div class="delegations-wrap">
       <header class="delegations-head">
         <div>
@@ -10,8 +12,6 @@
         </div>
         <div class="delegations-actions">
           <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" :loading="loading" @click="load" />
-          <q-btn flat dense no-caps icon="person" label="Account" :to="'/@' + username" />
-          <q-btn flat dense no-caps icon="account_balance_wallet" label="Wallet" :to="'/@' + username + '/wallet'" />
         </div>
       </header>
 
@@ -190,9 +190,11 @@ import {
   summarizeDelegations
 } from 'src/services/delegations'
 import { formatHp, relativeTime, vestsToHp as vestsToHpValue } from 'src/services/witnesses'
+import AccountHeader from 'components/accountHeader.vue'
 
 export default {
   name: 'DelegationsPage',
+  components: { AccountHeader },
   data () {
     return {
       username: this.$route.params.username || '',
