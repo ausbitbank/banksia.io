@@ -977,6 +977,7 @@ export default {
         { title: 'Posts', icon: 'library_books', to: this.linkPosts(user) },
         { title: 'Communities', icon: 'forum', to: this.linkCommunities(user) },
         { title: 'Replies', icon: 'comment', to: this.linkReplies(user) },
+        { title: 'Saved posts', icon: 'bookmark', to: '/saved' },
         { title: 'Profile', icon: 'perm_identity', to: this.getAccountLink(user) },
         { title: 'Memberships', icon: 'workspace_premium', to: '/subscriptions?account=' + user },
         { title: 'Wallet', icon: 'account_balance', to: this.getWalletLink(user) },

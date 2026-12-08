@@ -130,6 +130,13 @@
           </div>
 
           <q-item-label header class="site-nav__heading">{{ t('nav.explore') }}</q-item-label>
+          <q-item clickable to="/saved">
+            <q-item-section avatar><q-icon name="bookmark" aria-hidden="true" /></q-item-section>
+            <q-item-section>
+              <q-item-label>Saved posts</q-item-label>
+              <q-item-label caption>reading list on this device</q-item-label>
+            </q-item-section>
+          </q-item>
           <q-item
             v-for="link in exploreLinks"
             :key="link.key"
@@ -141,13 +148,6 @@
             <q-item-section>
               <q-item-label>{{ t(link.titleKey) }}</q-item-label>
               <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item clickable to="/saved">
-            <q-item-section avatar><q-icon name="bookmark" aria-hidden="true" /></q-item-section>
-            <q-item-section>
-              <q-item-label>Saved posts</q-item-label>
-              <q-item-label caption>reading list on this device</q-item-label>
             </q-item-section>
           </q-item>
           <q-item-label header class="site-nav__heading">{{ t('nav.tools') }}</q-item-label>
