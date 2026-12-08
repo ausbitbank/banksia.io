@@ -158,6 +158,29 @@ describe('HiveBuzz badges', () => {
     expect(byId['1104']).toMatchObject({ value: 13148, metric: 'payout', unit: 'HP' })
     expect(byId['266']).toMatchObject({ title: 'Power Up Day 2026-01', value: 5, metric: 'tier', unit: 'tier' })
     expect(byId['1001']).toMatchObject({ value: null, metric: '', unit: '' })
+    expect(formatBadgeValue(byId['1001'])).toBe('')
+    expect(describeBadgeValue(byId['1001'])).toBe('')
+  })
+
+  it('does not invent a zero for a personal badge without a count', async () => {
+    vi.stubGlobal('fetch', hivebuzzFetch({
+      badges: [
+        {
+          id: 109,
+          name: 'birthday-10',
+          title: '10 years on the Hive blockchain',
+          type: 'perso',
+          state: 'on',
+          level: 0,
+          url: 'https://hivebuzz.me/badges/birthday-10.png'
+        }
+      ],
+      stats: { level: 1, posts: 311 }
+    }))
+    const badges = await fetchHiveBuzzBadges('alice')
+    expect(badges).toHaveLength(1)
+    expect(badges[0]).toMatchObject({ value: null, metric: '', unit: '' })
+    expect(formatBadgeValue(badges[0])).toBe('')
   })
 
   it('parses and caches the HiveBuzz stats used for counts and the level', async () => {
@@ -313,5 +336,16 @@ describe('profile badge resolution', () => {
     expect(badge).toMatchObject({ value: 5, metric: 'tier', unit: 'tier' })
     expect(isSafeBadgeImage(badge.image)).toBe(true)
     expect(isSafeBadgeImage('https://evil.example/a.png')).toBe(false)
+
+    const blank = normalizeBadge({
+      source: 'hivebuzz',
+      id: '109',
+      title: '10 years on the Hive blockchain',
+      value: null,
+      metric: '',
+      unit: ''
+    })
+    expect(blank.value).toBeNull()
+    expect(formatBadgeValue(blank)).toBe('')
   })
 })

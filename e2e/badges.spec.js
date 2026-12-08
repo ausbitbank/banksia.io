@@ -62,6 +62,7 @@ const SKIN = {
         { source: 'peakd', id: 'badge-069069' },
         { source: 'hivebuzz', id: 'first-post' },
         { source: 'hivebuzz', id: 'upvotes' },
+        { source: 'hivebuzz', id: 'birthday-10' },
         { source: 'peakd', id: 'badge-999999' }
       ]
     },
@@ -118,6 +119,16 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
             level: 0,
             state: 'on',
             url: 'https://hivebuzz.me/@ausbitbank/upvotes.png'
+          },
+          {
+            id: 'birthday-10',
+            name: 'birthday-10',
+            title: '10 years on the Hive blockchain',
+            description_title: '10 years on the Hive blockchain',
+            type: 'perso',
+            level: 0,
+            state: 'on',
+            url: 'https://hivebuzz.me/badges/birthday-10.png'
           },
           { id: 'not-yet', name: 'not-yet', title: 'Not yet', state: 'off', url: 'https://hivebuzz.me/badges/off.png' }
         ])
@@ -218,6 +229,8 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
   await expect(shelf.getByRole('button', { name: /Level 4/ })).toBeVisible()
   const upvotes = shelf.getByRole('button', { name: /Upvotes/ })
   await expect(upvotes).toContainText('90.6K')
+  const birthday = shelf.getByRole('button', { name: /10 years on the Hive blockchain/ })
+  await expect(birthday.locator('.skin-badge-chip__value')).toHaveCount(0)
   await expect(shelf.getByRole('button', { name: /badge-999999/ })).toHaveCount(0)
 
   await shelf.getByRole('button', { name: /NFT Showroom Verified Artist/ }).click()
