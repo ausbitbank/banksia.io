@@ -17,19 +17,12 @@ import { emptyLocalSubscriptions, normalizeLocalSubscriptions } from './localSub
 const TAG_FEED_RE = /^\/tag\/([^/]+)\/feed\.(?:xml|json)$/i
 const COMMUNITY_FEED_RE = /^\/c\/(hive-[123][0-9]{4,6})\/feed\.(?:xml|json)$/i
 
-function decodeXml (value) {
-  return String(value ?? '')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim()
-}
-
 /** Map one OPML `xmlUrl` to a local tag or community follow, or null. */
 export function followFromFeedUrl (value) {
-  const raw = decodeXml(value)
+  // DOMParser already decodes XML entities; the regex fallback reads the raw
+  // attribute. Our feed paths contain no query string, so no entity decoding is
+  // needed (and decoding twice would be a CodeQL double-unescape alert).
+  const raw = String(value ?? '').trim()
   if (!raw) return null
   let url
   try {
