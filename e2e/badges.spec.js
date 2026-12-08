@@ -61,6 +61,7 @@ const SKIN = {
       selected: [
         { source: 'peakd', id: 'badge-069069' },
         { source: 'hivebuzz', id: 'first-post' },
+        { source: 'hivebuzz', id: 'upvotes' },
         { source: 'peakd', id: 'badge-999999' }
       ]
     },
@@ -103,13 +104,31 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
         body: JSON.stringify([
           {
             id: 'first-post',
+            name: 'first-post',
             title: 'First post',
             state: 'on',
             description: '<b>Published</b> your first post',
             url: 'https://hivebuzz.me/badges/first-post.png'
           },
-          { id: 'not-yet', title: 'Not yet', state: 'off', url: 'https://hivebuzz.me/badges/off.png' }
+          {
+            id: 'upvotes',
+            name: 'upvotes',
+            title: 'Upvotes',
+            type: 'activity',
+            level: 0,
+            state: 'on',
+            url: 'https://hivebuzz.me/@ausbitbank/upvotes.png'
+          },
+          { id: 'not-yet', name: 'not-yet', title: 'Not yet', state: 'off', url: 'https://hivebuzz.me/badges/off.png' }
         ])
+      })
+      return
+    }
+    if (url.includes('/api/stats/ausbitbank')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ name: 'ausbitbank', level: 4, upvotes: 90631, posts: 359 })
       })
       return
     }
@@ -196,7 +215,9 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
 
   await expect(shelf.getByRole('button', { name: /NFT Showroom Verified Artist/ })).toBeVisible()
   await expect(shelf.getByRole('button', { name: /First post/ })).toBeVisible()
-  await expect(shelf.getByRole('button', { name: /HiveBuzz level/ })).toBeVisible()
+  await expect(shelf.getByRole('button', { name: /Level 4/ })).toBeVisible()
+  const upvotes = shelf.getByRole('button', { name: /Upvotes/ })
+  await expect(upvotes).toContainText('90.6K')
   await expect(shelf.getByRole('button', { name: /badge-999999/ })).toHaveCount(0)
 
   await shelf.getByRole('button', { name: /NFT Showroom Verified Artist/ }).click()
@@ -205,6 +226,10 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
   await expect(dialog).toContainText('Verified by the NFT Showroom team')
   await expect(dialog).not.toContainText('<b>')
   await expect(dialog.getByRole('link', { name: /View on PeakD/ })).toHaveAttribute('href', 'https://peakd.com/b/badge-069069')
+
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await upvotes.click()
+  await expect(page.getByRole('dialog')).toContainText('90,631 upvotes made on HiveBuzz')
 
   await expect(shelf.locator('.skin-post')).toContainText('Pinned from the E2E shelf')
   expect(relationshipCalls.length).toBeGreaterThan(0)

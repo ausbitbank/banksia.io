@@ -110,6 +110,18 @@ describe('buildVibeCardModel', () => {
     expect(model.badgeOverflow).toBe(1)
     expect(model.footer).toBe('banksia.io/@alice')
   })
+
+  it('adds level context and counts to badge labels', () => {
+    const model = buildVibeCardModel({
+      badges: [
+        { source: 'hivebuzz', title: 'Level 4', metric: 'level', value: 4 },
+        { source: 'hivebuzz', title: 'Upvotes', metric: 'upvotes', value: 90631 },
+        { source: 'hivebuzz', title: 'Rewards', metric: 'payout', value: 13148, unit: 'HP' }
+      ]
+    })
+
+    expect(model.badges).toEqual(['HiveBuzz Level 4', 'Upvotes 90.6K', 'Rewards 13.1K HP'])
+  })
 })
 
 describe('drawVibeCard', () => {
