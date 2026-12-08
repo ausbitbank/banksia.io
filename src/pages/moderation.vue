@@ -75,9 +75,10 @@
           <div>
             <div class="mod-option__label">Blocked phishing links</div>
             <div class="mod-option__hint">
-              {{ blockedLinkSource.caution }} Matching is suffix-based, so every subdomain is included:
-              <strong>{{ blockedLinkDomains.join(', ') }}</strong>. Links are also defanged when an
-              item is shown anyway.
+              {{ blockedLinkSource.caution }} Domain matching is suffix-based, so every subdomain is
+              included: <strong>{{ blockedLinkDomains.join(', ') }}</strong>. Single pages on shared
+              hosts are matched by host and path: <strong>{{ blockedLinkUrls.join(', ') }}</strong>.
+              Links are also defanged when an item is shown anyway.
             </div>
           </div>
         </div>
@@ -898,7 +899,7 @@
 
 <script>
 import { CONTENT_CUSTOM_SURFACES, CONTENT_DISPLAY, CONTENT_SIGNALS } from 'src/services/moderationContent'
-import { BLOCKED_LINK_DOMAINS, BLOCKED_LINK_SOURCE } from 'src/services/blockedLinks'
+import { BLOCKED_LINK_DOMAINS, BLOCKED_LINK_SOURCE, BLOCKED_LINK_URLS } from 'src/services/blockedLinks'
 import { exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
@@ -1009,6 +1010,9 @@ export default {
     },
     blockedLinkDomains () {
       return BLOCKED_LINK_DOMAINS
+    },
+    blockedLinkUrls () {
+      return BLOCKED_LINK_URLS
     },
     safetyFloorStatus () {
       if (safetyFloorState.status === 'ready') {

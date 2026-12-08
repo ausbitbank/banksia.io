@@ -72,6 +72,22 @@ describe('blocked phishing links', () => {
     expect(anchor.className).toContain('markdown-blocked-link')
   })
 
+  it('defangs a phishing page hosted on a shared link service', async () => {
+    const wrapper = await renderText('[Verify your airdrop](https://linktr.ee/hive.blog)')
+    const anchor = wrapper.element.querySelector('a[data-blocked-link]')
+    expect(anchor).toBeTruthy()
+    expect(anchor.getAttribute('data-blocked-link')).toBe('linktr.ee/hive.blog')
+    expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.className).toContain('markdown-blocked-link')
+  })
+
+  it('leaves unrelated pages on the shared host clickable', async () => {
+    const wrapper = await renderText('[Verify elsewhere](https://linktr.ee/someone-else)')
+    const anchor = wrapper.element.querySelector('a')
+    expect(anchor.getAttribute('href')).toBe('https://linktr.ee/someone-else')
+    expect(anchor.hasAttribute('data-blocked-link')).toBe(false)
+  })
+
   it('defangs a link that says hive.blog but opens another host', async () => {
     const wrapper = await renderText('[Verify on hive.blog](https://evil.example/verify)')
     const anchor = wrapper.element.querySelector('a[data-blocked-link]')

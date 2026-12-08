@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import {
   BLOCKED_LINK_DOMAINS,
+  BLOCKED_LINK_URLS,
   blockedDomainForUrl,
   decodeObfuscatedText,
   findBlockedLinks,
   hiveBlogImpersonation,
   isBlockedHostname,
   normalizeBlockedDomain,
-  normalizeBlockedDomains
+  normalizeBlockedDomains,
+  normalizeBlockedUrl,
+  normalizeBlockedUrls
 } from '../../src/services/blockedLinks'
 
 describe('blocked phishing links', () => {
-  it('ships the active campaign domains by default', () => {
+  it('ships the active campaign domains and hosted pages by default', () => {
     expect(BLOCKED_LINK_DOMAINS).toEqual(
-      expect.arrayContaining(['claim-hive.blog', 'get-hive.blog'])
+      expect.arrayContaining([
+        'claim-hive.blog',
+        'get-hive.blog',
+        'hive-rewards.github.io',
+        'airdrop-blurt.blog'
+      ])
+    )
+    expect(BLOCKED_LINK_URLS).toEqual(
+      expect.arrayContaining(['linktr.ee/hive.blog'])
     )
   })
 
@@ -27,6 +38,16 @@ describe('blocked phishing links', () => {
       .toEqual(['claim-hive.blog'])
   })
 
+  it('normalizes a shared-host page target to host and path', () => {
+    expect(normalizeBlockedUrl('https://linktr.ee/hive.blog/')).toBe('linktr.ee/hive.blog')
+    expect(normalizeBlockedUrl('linktr.ee/hive.blog?ref=x#top')).toBe('linktr.ee/hive.blog')
+    expect(normalizeBlockedUrl('*.linktr.ee/hive.blog')).toBe('linktr.ee/hive.blog')
+    expect(normalizeBlockedUrl('linktr.ee')).toBe('')
+    expect(normalizeBlockedUrl('not a url')).toBe('')
+    expect(normalizeBlockedUrls(['linktr.ee/hive.blog', 'LINKTR.EE/hive.blog', 'bad']))
+      .toEqual(['linktr.ee/hive.blog'])
+  })
+
   it('matches the apex and every rotating subdomain, but not lookalikes', () => {
     for (const [host, domain] of [
       ['claim-hive.blog', 'claim-hive.blog'],
@@ -35,7 +56,11 @@ describe('blocked phishing links', () => {
       ['CLAIM-HIVE.BLOG', 'claim-hive.blog'],
       ['get-hive.blog', 'get-hive.blog'],
       ['login.get-hive.blog', 'get-hive.blog'],
-      ['wallet.login.get-hive.blog', 'get-hive.blog']
+      ['wallet.login.get-hive.blog', 'get-hive.blog'],
+      ['hive-rewards.github.io', 'hive-rewards.github.io'],
+      ['portal.hive-rewards.github.io', 'hive-rewards.github.io'],
+      ['airdrop-blurt.blog', 'airdrop-blurt.blog'],
+      ['login.airdrop-blurt.blog', 'airdrop-blurt.blog']
     ]) {
       expect(isBlockedHostname(host)).toBe(domain)
     }
@@ -46,6 +71,11 @@ describe('blocked phishing links', () => {
       'notget-hive.blog',
       'get-hive.blogger.com',
       'get-hive.example.com',
+      'rewards.github.io',
+      'not-hive-rewards.github.io',
+      'hive-rewards.github.io.evil.example',
+      'notairdrop-blurt.blog',
+      'airdrop-blurt.blogger.com',
       'example.com'
     ]) {
       expect(isBlockedHostname(host)).toBe('')
@@ -79,6 +109,30 @@ describe('blocked phishing links', () => {
       .toMatchObject({ domain: 'get-hive.blog', host: 'wallet.login.get-hive.blog' })
   })
 
+  it('finds a single phishing page on a shared host without blocking the host', () => {
+    for (const body of [
+      'https://linktr.ee/hive.blog',
+      'https://linktr.ee/hive.blog/',
+      '[CLAIM AIRDROP](https://linktr.ee/hive.blog?ref=hive)',
+      'Visit linktr.ee/hive.blog.',
+      'linktr[.]ee/hive[.]blog'
+    ]) {
+      expect(findBlockedLinks(body)[0]).toMatchObject({
+        domain: 'linktr.ee/hive.blog',
+        host: expect.stringMatching(/^linktr\.ee\/hive\.blog$/)
+      })
+    }
+    for (const body of [
+      'https://linktr.ee/hive.blogger',
+      'https://linktr.ee/hive.blog.evil',
+      'https://linktr.ee/hive',
+      'https://example.com/hive.blog',
+      'https://linktr.ee/someone-else'
+    ]) {
+      expect(findBlockedLinks(body)).toEqual([])
+    }
+  })
+
   it('ignores empty text and explicitly empty domain lists', () => {
     expect(findBlockedLinks('')).toEqual([])
     expect(findBlockedLinks(null)).toEqual([])
@@ -100,6 +154,12 @@ describe('blocked phishing links', () => {
     expect(blockedDomainForUrl('https://get-hive.blog/verify')).toBe('get-hive.blog')
     expect(blockedDomainForUrl('//claim-hive.blog/verify')).toBe('claim-hive.blog')
     expect(blockedDomainForUrl('claim-hive.blog/verify')).toBe('claim-hive.blog')
+    expect(blockedDomainForUrl('https://hive-rewards.github.io/portal/')).toBe('hive-rewards.github.io')
+    expect(blockedDomainForUrl('https://airdrop-blurt.blog/hmm/limbongzzz.php')).toBe('airdrop-blurt.blog')
+    expect(blockedDomainForUrl('https://linktr.ee/hive.blog')).toBe('linktr.ee/hive.blog')
+    expect(blockedDomainForUrl('https://linktr.ee/hive.blog/')).toBe('linktr.ee/hive.blog')
+    expect(blockedDomainForUrl('https://linktr.ee/hive.blogger')).toBe('')
+    expect(blockedDomainForUrl('https://linktr.ee/someone-else')).toBe('')
     expect(blockedDomainForUrl('https://example.com/verify')).toBe('')
     expect(blockedDomainForUrl('')).toBe('')
   })
