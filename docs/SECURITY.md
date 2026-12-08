@@ -21,7 +21,7 @@ add_header X-Permitted-Cross-Domain-Policies "none" always;
 add_header Cross-Origin-Resource-Policy "same-origin" always;
 add_header Origin-Agent-Cluster "?1" always;
 add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-elem 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' https: blob:; connect-src 'self' https: wss://hive-auth.arcange.eu https://cloudflareinsights.com https://*.tradingview.com; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://emb.d.tube https://play.3speak.tv https://3speak.tv https://audio.3speak.tv https://www.loom.com https://open.spotify.com https://w.soundcloud.com https://www.bitchute.com https://bitchute.com https://www.rumble.com https://rumble.com https://www.brighteon.com https://brighteon.com https://www.vimm.tv https://brandnewtube.com https://lbry.tv https://odysee.com https://www.skatehype.com https://skatehype.com https://archive.org https://embed.truvvl.com https://aureal-embed.web.app https://www.aureal-embed.web.app https://*.dapplr.in https://s.tradingview.com https://www.tradingview.com; frame-ancestors 'none'; form-action 'self' https:; upgrade-insecure-requests; report-uri /csp-report; report-to csp-endpoint" always;
-add_header Content-Security-Policy-Report-Only "require-trusted-types-for 'script'; trusted-types dompurify banksia-html; report-uri /csp-report; report-to csp-endpoint" always;
+add_header Content-Security-Policy-Report-Only "require-trusted-types-for 'script'; trusted-types dompurify banksia-html vue; report-uri /csp-report; report-to csp-endpoint" always;
 add_header Report-To '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://banksia.io/csp-report"}]}' always;
 add_header Reporting-Endpoints 'csp-endpoint="https://banksia.io/csp-report"' always;
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
@@ -46,9 +46,11 @@ Notes:
   mode. A missed `innerHTML`/`v-html` write is reported instead of being
   silently allowed. `src/utils/trustedHtml.js` creates the allowlisted
   `banksia-html` policy for the reviewed v-html bindings, and
-  `sanitizeRichHtml` asks DOMPurify for a `TrustedHTML` result. Once every sink
-  is migrated, move `require-trusted-types-for 'script'` into the enforcing
-  policy.
+  `sanitizeRichHtml` asks DOMPurify for a `TrustedHTML` result. The directive
+  also allows DOMPurify's `dompurify` policy and Vue's internal `vue` policy;
+  removing either would break first paint when Trusted Types is enforced. Once
+  every sink is migrated, move `require-trusted-types-for 'script'` into the
+  enforcing policy.
 - IPFS gateways are deliberately absent from `frame-src`: `/ipfs/<cid>` can
   serve arbitrary HTML, so an embedded frame could imitate a wallet or login
   page. IPFS files still work as links, images and direct `<video>` sources
