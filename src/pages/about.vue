@@ -19,6 +19,16 @@
             target="_blank"
             rel="noopener noreferrer"
           />
+          <q-btn
+            no-caps
+            outline
+            color="primary"
+            icon="img:/statics/discord.svg"
+            label="Join the Discord"
+            :href="brand.discordUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
         </template>
       </page-header>
 
@@ -191,6 +201,38 @@
               </p>
             </q-card-section>
           </q-card>
+        </div>
+      </section>
+
+      <section class="about-section" aria-labelledby="about-community">
+        <h2 id="about-community" class="about-title">Community</h2>
+        <p class="about-source__copy">
+          Questions, setup help, feature ideas and general Hive chat all have a home in the
+          official Banksia Discord. It is the quickest way to reach the maintainer and other
+          people using the app. The
+          <a :href="brand.repoUrl + '/blob/master/CODE_OF_CONDUCT.md'" target="_blank" rel="noopener noreferrer">Code of Conduct</a>
+          applies there too.
+        </p>
+        <div class="about-links">
+          <q-btn
+            no-caps
+            color="primary"
+            icon="img:/statics/discord.svg"
+            label="Join the Banksia Discord"
+            :href="brand.discordUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+          <q-btn
+            no-caps
+            outline
+            color="primary"
+            icon="report_problem"
+            label="Report an issue"
+            :href="brand.issueUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
         </div>
       </section>
 
@@ -489,7 +531,7 @@ export default {
           url: BRAND.url + '/',
           description: BRAND.description,
           license: 'https://unlicense.org/',
-          sameAs: [BRAND.repoUrl]
+          sameAs: [BRAND.repoUrl, BRAND.discordUrl]
         }
       }
     })

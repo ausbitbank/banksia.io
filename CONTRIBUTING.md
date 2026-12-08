@@ -12,6 +12,13 @@ safe to deploy.
 - **Security issues** must not be reported in a public issue. See
   [SECURITY.md](SECURITY.md).
 
+## Community
+
+The official Banksia Discord is at <https://discord.gg/NkpGbtCxaf>. Use it for
+questions, setup help, design discussion and quick feedback on an idea before it
+becomes an issue. Reproducible bugs and scoped feature proposals still belong in
+the GitHub issue tracker so they can be tracked and closed.
+
 ## Development setup
 
 Requirements: [Bun](https://bun.sh) 1.2 or newer and Node.js 24.15+ (LTS),

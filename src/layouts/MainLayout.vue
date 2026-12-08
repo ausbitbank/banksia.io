@@ -226,6 +226,8 @@
           <span aria-hidden="true">·</span>
           <a href="https://github.com/ausbitbank/banksia.io" target="_blank" rel="noopener noreferrer">{{ t('nav.footer.source') }}</a>
           <span aria-hidden="true">·</span>
+          <a :href="discordUrl" target="_blank" rel="noopener noreferrer">Discord</a>
+          <span aria-hidden="true">·</span>
           <router-link to="/privacy">{{ t('nav.footer.privacy') }}</router-link>
           <span aria-hidden="true">·</span>
           <router-link to="/terms">{{ t('nav.footer.terms') }}</router-link>
@@ -587,6 +589,7 @@ import CommandPalette from 'components/CommandPalette.vue'
 import KeyboardShortcuts from 'components/ui/KeyboardShortcuts.vue'
 import ErrorBoundary from 'components/ui/ErrorBoundary.vue'
 import { primaryShortcutLabel } from 'src/config/keyboard'
+import { BRAND } from 'src/config/brand'
 import { useCartStore } from 'src/stores/cart'
 import { t } from 'src/i18n'
 
@@ -740,6 +743,7 @@ export default {
       routeClosedAt: 0,
       settingsOpen: false,
       searchSuggestions: null,
+      discordUrl: BRAND.discordUrl,
       exploreLinks: [
         {
           key: 'home',
@@ -930,6 +934,12 @@ export default {
           caption: 'github.com/ausbitbank/banksia.io',
           icon: 'code',
           link: 'https://github.com/ausbitbank/banksia.io'
+        },
+        {
+          title: 'Banksia Discord',
+          caption: 'discord.gg/NkpGbtCxaf',
+          icon: 'img:/statics/discord.svg',
+          link: 'https://discord.gg/NkpGbtCxaf'
         },
         {
           title: 'Hive Discord',

@@ -108,6 +108,8 @@
         <p class="blog-footer__powered">
           <a :href="apexUrl">Powered by Banksia</a>
           <span aria-hidden="true"> · </span>
+          <a :href="discordUrl" target="_blank" rel="noopener noreferrer">Discord</a>
+          <span aria-hidden="true"> · </span>
           content on the Hive blockchain
         </p>
       </div>
@@ -405,6 +407,7 @@ html[data-blog] body {
 <script>
 import { useBlogStore } from 'src/stores/blog'
 import { BLOG_MAX_CSS_DECODED } from 'src/config/blog'
+import { BRAND } from 'src/config/brand'
 import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
 import { sanitizeBlogCss } from 'src/services/blogSettings'
 import BlogImage from 'src/components/blog/BlogImage.vue'
@@ -417,7 +420,8 @@ export default {
     return {
       customCssEl: null,
       faviconLinks: [],
-      cssRequestId: 0
+      cssRequestId: 0,
+      discordUrl: BRAND.discordUrl
     }
   },
   computed: {
