@@ -40,13 +40,7 @@
     </div>
 
     <template v-else-if="account">
-      <account-header
-        :globalProps="globalProps"
-        :account="account"
-        headingTag="div"
-        :showNavBar="false"
-        :showBalances="false"
-      />
+      <account-header :account="account" />
 
       <div class="tip-shell">
         <header class="tip-hero">

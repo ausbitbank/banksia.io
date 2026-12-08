@@ -1,5 +1,5 @@
 <template>
-  <div class="user-services">
+  <div v-if="hasServices" class="user-services">
     <span v-if="profile.pinned " title="Pinned Post"><a v-if="profile.pinned !== 'none'" :href="returnServiceLink('pinned', profile.pinned)" aria-label="Pinned post"><q-avatar><q-icon name="push_pin" class="hvr" aria-hidden="true" /></q-avatar></a></span>
     <span v-if="profile.email" title="Email"><a :href="returnServiceLink('email', profile.email)" aria-label="Email"><q-avatar><q-icon name="email" class="hvr" aria-hidden="true" /></q-avatar></a></span>
     <span v-if="profile.protonmail" title="Protonmail"><a :href="returnServiceLink('protonmail', profile.protonmail)" aria-label="Protonmail"><q-avatar><q-icon name="img:/statics/protonmail.svg" class="hvr" aria-hidden="true" /></q-avatar></a></span>
@@ -64,6 +64,7 @@
 <script>
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { hasProfileServices } from 'src/utils/profileServices'
 export default {
   name: 'userServices',
   props: ['username'],
@@ -203,6 +204,9 @@ export default {
       if (this.meta) {
         if (this.meta.profile) { return this.meta.profile } else { return null }
       } else { return null }
+    },
+    hasServices: function () {
+      return hasProfileServices(this.profile)
     }
   }
 }

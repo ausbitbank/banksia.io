@@ -3,11 +3,7 @@
     <component :is="skinShell" :account="account" :author="account && account.name" :context="'blog'" :enabled="isAccount">
     <account-header
       v-if="isAccount && account !== undefined"
-      :globalProps="globalProps"
       :account="account"
-      :showBalances="false"
-      :showProfile="false"
-      compact
     />
     <community-header
       v-else-if="isCommunity && account !== undefined"

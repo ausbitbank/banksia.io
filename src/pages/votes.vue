@@ -1,13 +1,7 @@
 <template>
   <q-page class="dv-page">
     <profile-skin :account="account" :author="username" context="profile">
-    <account-header
-      v-if="account !== undefined && globalProps !== null"
-      :globalProps="globalProps"
-      :account="account"
-      :showBalances="false"
-      headingTag="div"
-    />
+    <account-header v-if="account" :account="account" />
 
     <div class="dv-shell">
       <header class="dv-head">

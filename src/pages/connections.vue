@@ -2,10 +2,7 @@
   <q-page class="connections-page">
     <account-header
       v-if="username !== undefined && account !== undefined"
-      :globalProps="globalProps"
       :account="account"
-      :showBalances="false"
-      headingTag="div"
     />
 
     <div class="connections-shell">
