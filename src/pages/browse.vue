@@ -397,13 +397,22 @@ export default {
           : tagLabel
             ? tagFeedPath(this.tag)
             : ''
+      const jsonFeed = this.isAccount
+        ? accountFeedPath(this.accountName, 'json')
+        : this.isCommunity
+          ? communityFeedPath(this.communityName, 'json')
+          : tagLabel
+            ? tagFeedPath(this.tag, 'json')
+            : ''
       setPageMeta({
         title,
         description,
         url: this.$route.path,
         noindex: this.isAccount,
         rss,
-        rssTitle: rss ? title : ''
+        rssTitle: rss ? title : '',
+        jsonFeed,
+        jsonFeedTitle: jsonFeed ? title : ''
       })
     }
   },

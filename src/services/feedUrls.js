@@ -8,19 +8,27 @@ import { BRAND } from '../config/brand'
 
 export const FRONT_FEED_PATH = '/front/feed.xml'
 
-export function tagFeedPath (tag) {
+function feedFile (format) {
+  return format === 'json' ? 'feed.json' : 'feed.xml'
+}
+
+export function frontFeedPath (format = 'xml') {
+  return '/front/' + feedFile(format)
+}
+
+export function tagFeedPath (tag, format = 'xml') {
   const value = String(tag ?? '').trim()
-  return value ? '/tag/' + encodeURIComponent(value) + '/feed.xml' : ''
+  return value ? '/tag/' + encodeURIComponent(value) + '/' + feedFile(format) : ''
 }
 
-export function communityFeedPath (community) {
+export function communityFeedPath (community, format = 'xml') {
   const value = String(community ?? '').trim()
-  return value ? '/c/' + encodeURIComponent(value) + '/feed.xml' : ''
+  return value ? '/c/' + encodeURIComponent(value) + '/' + feedFile(format) : ''
 }
 
-export function accountFeedPath (account) {
+export function accountFeedPath (account, format = 'xml') {
   const value = String(account ?? '').trim().replace(/^@/, '')
-  return value ? '/@' + encodeURIComponent(value) + '/feed.xml' : ''
+  return value ? '/@' + encodeURIComponent(value) + '/' + feedFile(format) : ''
 }
 
 export function absoluteFeedUrl (path, baseUrl = BRAND.url) {

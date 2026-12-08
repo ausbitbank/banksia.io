@@ -87,6 +87,7 @@
         <div class="follow-manager__actions">
           <q-btn flat no-caps icon="download" label="Export JSON" @click="exportJson" />
           <q-btn flat no-caps icon="upload" label="Import JSON" @click="$refs.fileInput.click()" />
+          <q-btn flat no-caps icon="upload_file" label="Import OPML" @click="$refs.opmlInput.click()" />
           <q-btn flat no-caps icon="rss_feed" label="Export OPML" @click="exportOpml" />
           <input
             ref="fileInput"
@@ -95,6 +96,14 @@
             accept="application/json,.json"
             aria-label="Import local follows JSON file"
             @change="importFile"
+          />
+          <input
+            ref="opmlInput"
+            class="follow-manager__file"
+            type="file"
+            accept=".opml,.xml,application/xml,text/xml"
+            aria-label="Import local follows OPML file"
+            @change="importOpmlFile"
           />
         </div>
         <p v-if="message" class="follow-manager__message" role="status">{{ message }}</p>
@@ -120,7 +129,7 @@ import {
   importLocalSubscriptions,
   serializeLocalSubscriptions
 } from 'src/services/localSubscriptions'
-import { buildOpml, opmlFilename } from 'src/services/opml'
+import { buildOpml, importOpml, opmlFilename } from 'src/services/opml'
 
 export default {
   name: 'FollowManager',
@@ -213,6 +222,27 @@ export default {
         this.message = result.skipped
           ? 'Imported ' + (result.state.tags.length + result.state.communities.length) + ' follows; ' + result.skipped + ' rows skipped.'
           : 'Imported ' + (result.state.tags.length + result.state.communities.length) + ' follows.'
+      } catch {
+        this.message = 'Could not read that file.'
+      }
+    },
+    async importOpmlFile (event) {
+      const file = event?.target?.files?.[0]
+      if (event?.target) event.target.value = ''
+      if (!file) return
+      try {
+        const result = importOpml(await file.text())
+        if (result.error) {
+          this.message = result.error
+          return
+        }
+        const before = this.store.count
+        this.store.merge(result.state)
+        const added = this.store.count - before
+        const skipped = result.skipped ? '; ' + result.skipped + ' rows skipped' : ''
+        this.message = added
+          ? 'Imported ' + added + ' new follow' + (added === 1 ? '' : 's') + skipped + '.'
+          : 'No new follows; everything in that file is already here.'
       } catch {
         this.message = 'Could not read that file.'
       }

@@ -166,7 +166,7 @@ The full route-by-route atlas, keyboard map and blog-host routes live in
 | Surface | What you get |
 | --- | --- |
 | `/` | A draggable dashboard with named layouts, presets, rows/masonry tiling and import/export. The public default mixes network status, a live block, prices, trending posts, Hive news, community spotlight, HBD and witnesses. |
-| `/front` | A content-first front page with all-Hive, New, Top and My topics views. Guest follows for tags and communities stay in the browser, and public RSS feeds cover the front page, tags, communities and accounts. |
+| `/front` | A content-first front page with all-Hive, New, Top and My topics views. Guest follows for tags and communities stay in the browser, and public RSS and JSON feeds cover the front page, tags, communities and accounts. |
 | `/blocks`, `/b/:blockNum`, `/tx/:txId` | Live blocks, grouped block operations, transaction detail and raw JSON. |
 | `/@:username` | Account overview, activity filters, authorities, delegation and vote history, followers, Hive Wrapped and profile vibes. |
 | `/compose` | Local-first drafts, history, media, embeds, snippets, templates, reminders, beneficiaries and publishing checks. |

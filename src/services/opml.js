@@ -12,7 +12,100 @@ import {
   communityFeedPath,
   tagFeedPath
 } from './feedUrls'
-import { normalizeLocalSubscriptions } from './localSubscriptions'
+import { emptyLocalSubscriptions, normalizeLocalSubscriptions } from './localSubscriptions'
+
+const TAG_FEED_RE = /^\/tag\/([^/]+)\/feed\.(?:xml|json)$/i
+const COMMUNITY_FEED_RE = /^\/c\/(hive-[123][0-9]{4,6})\/feed\.(?:xml|json)$/i
+
+/** Map one OPML `xmlUrl` to a local tag or community follow, or null. */
+export function followFromFeedUrl (value) {
+  // DOMParser already decodes XML entities; the regex fallback reads the raw
+  // attribute. Our feed paths contain no query string, so no entity decoding is
+  // needed (and decoding twice would be a CodeQL double-unescape alert).
+  const raw = String(value ?? '').trim()
+  if (!raw) return null
+  let url
+  try {
+    url = new URL(raw, BRAND.url)
+  } catch {
+    return null
+  }
+  if (url.origin !== BRAND.url && url.origin !== BRAND.legacyUrl) return null
+  const path = url.pathname.replace(/\/+$/, '')
+  const tag = path.match(TAG_FEED_RE)
+  if (tag) {
+    try {
+      return { type: 'tag', value: decodeURIComponent(tag[1]).toLowerCase() }
+    } catch {
+      return null
+    }
+  }
+  const community = path.match(COMMUNITY_FEED_RE)
+  return community ? { type: 'community', value: community[1].toLowerCase() } : null
+}
+
+function outlineFeedUrls (text) {
+  const urls = []
+  if (typeof DOMParser !== 'undefined') {
+    try {
+      const doc = new DOMParser().parseFromString(text, 'application/xml')
+      if (!doc.querySelector('parsererror')) {
+        for (const node of doc.querySelectorAll('outline')) {
+          const url = node.getAttribute('xmlUrl') || node.getAttribute('xmlurl')
+          if (url) urls.push(url)
+        }
+        return urls
+      }
+    } catch {
+      // Fall through to the tolerant attribute scan.
+    }
+  }
+  for (const match of text.matchAll(/<outline\b[^>]*>/gi)) {
+    const raw = match[0]
+    const double = raw.match(/\bxmlUrl\s*=\s*"([^"]*)"/i)
+    const single = raw.match(/\bxmlUrl\s*=\s*'([^']*)'/i)
+    if (double) urls.push(double[1])
+    else if (single) urls.push(single[1])
+  }
+  return urls
+}
+
+/**
+ * Parse an OPML file into local follows.
+ *
+ * @returns {{ state: object, skipped: number, error: string }}
+ */
+export function importOpml (text) {
+  if (typeof text !== 'string' || !text.trim()) {
+    return { state: emptyLocalSubscriptions(), skipped: 0, error: 'The file is empty.' }
+  }
+  if (!/<opml\b/i.test(text)) {
+    return { state: emptyLocalSubscriptions(), skipped: 0, error: 'This file is not an OPML document.' }
+  }
+  const tags = []
+  const communities = []
+  let skipped = 0
+  for (const xmlUrl of outlineFeedUrls(text)) {
+    const follow = followFromFeedUrl(xmlUrl)
+    if (!follow) {
+      skipped++
+      continue
+    }
+    if (follow.type === 'tag') tags.push(follow.value)
+    else communities.push(follow.value)
+  }
+  const state = normalizeLocalSubscriptions({ tags, communities })
+  const found = state.tags.length + state.communities.length
+  if (!found) {
+    return {
+      state,
+      skipped,
+      error: 'No Banksia tag or community feeds were found in this OPML file.'
+    }
+  }
+  return { state, skipped, error: '' }
+}
+
 
 export function opmlFilename (now = new Date()) {
   const date = now instanceof Date ? now : new Date(now)

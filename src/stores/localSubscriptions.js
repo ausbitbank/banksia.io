@@ -14,6 +14,7 @@ import {
   normalizeLocalCommunity,
   normalizeLocalSubscriptions,
   normalizeLocalTag,
+  mergeLocalSubscriptions,
   readLocalSubscriptions,
   removeLocalCommunity,
   removeLocalTag,
@@ -59,6 +60,9 @@ export const useLocalSubscriptionsStore = defineStore('localSubscriptions', {
     },
     replace (state) {
       return this.persist(normalizeLocalSubscriptions(state))
+    },
+    merge (state) {
+      return this.persist(mergeLocalSubscriptions(payload(this), state))
     },
     persist (state) {
       const next = normalizeLocalSubscriptions(state)

@@ -8,6 +8,7 @@ import {
   importLocalSubscriptions,
   localSubscriptionCount,
   localSubscriptionSources,
+  mergeLocalSubscriptions,
   normalizeLocalCommunity,
   normalizeLocalSubscriptions,
   normalizeLocalTag,
@@ -113,6 +114,17 @@ describe('local subscription mutations', () => {
     const state = addLocalTag(emptyLocalSubscriptions(), 'not a tag', 1000)
     expect(state.tags).toEqual([])
     expect(addLocalCommunity(state, 'alice').communities).toEqual([])
+  })
+
+  it('merges two follow sets without duplicates', () => {
+    const merged = mergeLocalSubscriptions(
+      { tags: ['art', 'hive'], communities: ['hive-123456'] },
+      { tags: ['HIVE', 'music'], communities: ['hive-123456', 'hive-234567'] },
+      5000
+    )
+    expect(merged.tags).toEqual(['art', 'hive', 'music'])
+    expect(merged.communities).toEqual(['hive-123456', 'hive-234567'])
+    expect(merged.updatedAt).toBe(5000)
   })
 })
 

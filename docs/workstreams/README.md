@@ -45,7 +45,7 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W215**; **W195** is the
+The next free implementation workstream number is **W216**; **W195** is the
 optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
@@ -285,3 +285,4 @@ service.
 | [W212-dhf-ledger-insights](W212-dhf-ledger-insights.md) | Actual DHF payout ledger, insights view and honest paid/requested values |
 | [W213-front-page-local-follows](W213-front-page-local-follows.md) | Front page, browser-local tag/community follows and public RSS feeds |
 | [W214-theme-system-2](W214-theme-system-2.md) | Portable theme packs, generated blog skins, textures, focal points, credits, profile links and demo gallery |
+| [W215-front-polish](W215-front-polish.md) | Front page tab memory/count, OPML import, JSON Feed, feed cursors and a `/front` perf budget |

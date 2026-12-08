@@ -14,7 +14,7 @@ the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261208T082501Z-2ac446c21487` (commit `2ac446c2`, 2026-12-08). It carries W213 (front page, local follows and RSS) on top of the merged W214 theme system. |
+| **Production build** | `20261208T101751Z-08dcda30ece1` (commit `08dcda30`, 2026-12-08). It carries W215 (front page polish, OPML import, JSON Feed and feed paging) on top of W213/W214. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and its on-chain listing awaits signature. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |
@@ -25,8 +25,11 @@ the canonical implementation history.
 
 ### Current branch
 
-The deployed build carries W213 and W214. The newest slices are:
+The deployed build carries W213, W214 and W215. The newest slices are:
 
+- **W215** adds the front page tab count and memory, OPML import, JSON Feed,
+  feed cursors and a `/front` performance budget. It is deployed in the build
+  above.
 - **W214** is Theme System 2: portable `banksia.io/theme-pack@1` packs,
   generated blog skins from a profile manifest, rendered textures, hero focal
   points, designer/version credits, profile links and a latest-plus-pinned shelf.
@@ -44,9 +47,10 @@ The deployed build carries W213 and W214. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W215** (W210 and W211 are
+The next free implementation workstream number is **W216** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
-work, W213 is the front page/local-follow slice and W214 is Theme System 2).
+work, W213 is the front page/local-follow slice, W214 is Theme System 2 and W215
+is the front page polish/JSON Feed slice).
 **W90** remains the separate self-hosted relay implementation; its client-side
 companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
