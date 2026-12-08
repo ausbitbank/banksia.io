@@ -57,6 +57,16 @@ describe('setPageMeta', () => {
     })
   })
 
+  it('adds and removes the RSS discovery link', () => {
+    setPageMeta({ title: 'Tag', rss: '/tag/hive/feed.xml', rssTitle: '#hive' })
+    const link = document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')
+    expect(link?.getAttribute('href')).toBe(BASE_URL + '/tag/hive/feed.xml')
+    expect(link?.getAttribute('title')).toBe('#hive')
+
+    setPageMeta({ title: 'No feed' })
+    expect(document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')).toBeNull()
+  })
+
   it('applies defaults for missing values', () => {
     setPageMeta()
 

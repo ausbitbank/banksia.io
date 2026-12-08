@@ -42,6 +42,18 @@
             :label="tagIgnored ? 'Unignore tag' : 'Ignore tag'"
             @click="toggleTagFilter"
           />
+          <local-follow-button type="tag" :value="tag" compact />
+          <q-btn
+            flat
+            dense
+            round
+            icon="rss_feed"
+            :href="tagFeedUrl()"
+            target="_blank"
+            rel="noopener"
+            :aria-label="'Open RSS feed for #' + tag"
+            title="RSS feed"
+          />
         </div>
       </header>
 
@@ -165,8 +177,10 @@
 import { defineAsyncComponent } from 'vue'
 import browseContainer from 'components/browseContainer.vue'
 import accountHeader from 'components/accountHeader.vue'
+import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
 import moderation from 'src/mixins/moderation'
 import { isTagIgnored } from 'src/services/tagFilters'
+import { accountFeedPath, communityFeedPath, tagFeedPath } from 'src/services/feedUrls'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 const NoSkin = {
@@ -230,6 +244,7 @@ export default {
   components: {
     browseContainer,
     accountHeader,
+    LocalFollowButton,
     ProfileSkin,
     NoSkin,
     communityHeader: defineAsyncComponent(() => import('components/communityHeader.vue'))
@@ -348,12 +363,16 @@ export default {
       const style = this.$route.query.style
       return style ? { path, query: { style } } : path
     },
+    tagFeedUrl () {
+      return tagFeedPath(this.tag)
+    },
     updatePageMeta () {
       const section = this.section
       const label = (SORT_LABELS[section] || 'Posts').toLowerCase()
 
       let title
       let description
+      const tagLabel = this.isGlobal && this.tag ? '#' + this.tag : null
 
       if (this.isAccount) {
         title = '@' + this.accountName + "'s Hive " + label
@@ -362,7 +381,6 @@ export default {
         title = this.communityTitle + ' — ' + this.sortLabel + ' Hive posts'
         description = 'Browse ' + label + ' posts in the ' + this.communityTitle + ' Hive community at banksia.io.'
       } else {
-        const tagLabel = this.tag ? '#' + this.tag : null
         title = tagLabel ? this.sortLabel + ' Hive posts in ' + tagLabel : this.sortLabel + ' Hive posts'
         description = tagLabel
           ? 'Browse ' + label + ' Hive posts tagged ' + tagLabel + ' on banksia.io.'
@@ -372,7 +390,21 @@ export default {
       // Account-scoped activity feeds are thin filtered views of the account
       // page. The nginx metadata location sends noindex for the same URLs;
       // keep client-side navigation in agreement.
-      setPageMeta({ title, description, url: this.$route.path, noindex: this.isAccount })
+      const rss = this.isAccount
+        ? accountFeedPath(this.accountName)
+        : this.isCommunity
+          ? communityFeedPath(this.communityName)
+          : tagLabel
+            ? tagFeedPath(this.tag)
+            : ''
+      setPageMeta({
+        title,
+        description,
+        url: this.$route.path,
+        noindex: this.isAccount,
+        rss,
+        rssTitle: rss ? title : ''
+      })
     }
   },
   mounted () {

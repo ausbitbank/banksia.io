@@ -13,6 +13,7 @@
     :data-skin-divider="theme.profile.visual.divider"
     :data-skin-image="theme.profile.visual.image"
     :data-skin-gradient="theme.profile.visual.gradient"
+    :data-skin-texture="theme.effects.texture"
     :data-skin-motion="motion"
     :data-skin-effects="calm ? 'calm' : 'full'"
     :style="skinStyle"
@@ -33,6 +34,10 @@
       <span v-if="theme.remixedFrom" class="skin-badge__note">
         remixed from <router-link :to="'/@' + theme.remixedFrom">@{{ theme.remixedFrom }}</router-link>
       </span>
+      <span v-if="theme.designer && theme.designer !== authorKey" class="skin-badge__note">
+        designed by <router-link :to="'/@' + theme.designer">@{{ theme.designer }}</router-link>
+      </span>
+      <span v-if="theme.version" class="skin-badge__note">v{{ theme.version }}</span>
       <span v-if="authorMismatch" class="skin-badge__note skin-badge__note--warning">
         Theme credits @{{ themeAuthor }}, but the metadata belongs to @{{ authorKey }}.
       </span>
@@ -43,6 +48,7 @@
         Shown by your local override.
       </span>
       <template v-if="!preview">
+        <button type="button" class="skin-badge__action" @click="remixSkin">Remix this skin</button>
         <button type="button" class="skin-badge__action" @click="ignoreSkin">Ignore this skin</button>
         <button type="button" class="skin-badge__action" @click="hideSkins">Hide all skins</button>
         <button
@@ -369,6 +375,16 @@ export default {
         color: 'primary',
         timeout: 3000
       })
+    },
+    remixSkin () {
+      if (!this.theme) return
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('ausbit:theme:remix', JSON.stringify({
+          theme: this.theme,
+          author: this.authorKey || this.theme.author || ''
+        }))
+      }
+      this.$router.push('/settings/skin?remix=1')
     },
     ignoreSkin () {
       if (!this.authorKey) return

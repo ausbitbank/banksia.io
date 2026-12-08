@@ -34,6 +34,7 @@
           alt=""
           class="blog-hero__cover"
           aria-hidden="true"
+          :style="{ objectPosition: blog.heroFocus }"
           :resize-width="1280"
           :resize-widths="[640, 960, 1280]"
           sizes="100vw"

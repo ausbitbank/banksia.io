@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive in één oogopslag',
   'home.tagline': 'Live blokken, markten, bestuur en communityberichten — rechtstreeks van de Hive-blockchain.',
   'home.links.browse': 'Berichten bekijken',
+  'home.links.front': 'Voorpagina',
   'home.links.blogs': 'Blogs',
   'home.links.shorts': 'Korte berichten',
   'home.links.blocks': 'Blokken',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'Home',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Voorpagina',
+  'nav.links.front.caption': 'alles op Hive',
   'nav.links.browse.title': 'Berichten bekijken',
   'nav.links.browse.caption': 'trending, nieuw, hot',
   'nav.links.communities.title': 'Communities',

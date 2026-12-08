@@ -749,6 +749,13 @@ export default {
           to: '/'
         },
         {
+          key: 'front',
+          titleKey: 'nav.links.front.title',
+          captionKey: 'nav.links.front.caption',
+          icon: 'dynamic_feed',
+          to: '/front'
+        },
+        {
           key: 'browse',
           titleKey: 'nav.links.browse.title',
           captionKey: 'nav.links.browse.caption',

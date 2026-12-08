@@ -8,6 +8,7 @@ const ROUTES = [
   '/browse',
   '/created',
   '/trending',
+  '/front',
   '/saved',
   '/blocks',
   '/witnesses',

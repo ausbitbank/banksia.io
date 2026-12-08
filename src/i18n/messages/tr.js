@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive’a bir bakış',
   'home.tagline': 'Canlı bloklar, piyasalar, yönetişim ve topluluk gönderileri — doğrudan Hive blok zincirinden.',
   'home.links.browse': 'Gönderilere göz at',
+  'home.links.front': 'Ana sayfa',
   'home.links.blogs': 'Bloglar',
   'home.links.shorts': 'Kısa gönderiler',
   'home.links.blocks': 'Bloklar',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'Ana sayfa',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Ana sayfa',
+  'nav.links.front.caption': 'Hive üzerindeki her şey',
   'nav.links.browse.title': 'Gönderilere göz at',
   'nav.links.browse.caption': 'trend, yeni, sıcak',
   'nav.links.communities.title': 'Topluluklar',

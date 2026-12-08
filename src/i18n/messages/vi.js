@@ -28,6 +28,7 @@ export default {
   'home.title': 'Tổng quan Hive',
   'home.tagline': 'Khối trực tiếp, thị trường, quản trị và bài viết cộng đồng — đọc trực tiếp từ chuỗi khối Hive.',
   'home.links.browse': 'Duyệt bài viết',
+  'home.links.front': 'Trang đầu',
   'home.links.blogs': 'Blog',
   'home.links.shorts': 'Bài ngắn',
   'home.links.blocks': 'Khối',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'Trang chủ',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Trang đầu',
+  'nav.links.front.caption': 'mọi thứ trên Hive',
   'nav.links.browse.title': 'Duyệt bài viết',
   'nav.links.browse.caption': 'thịnh hành, mới tạo, sôi động',
   'nav.links.communities.title': 'Cộng đồng',

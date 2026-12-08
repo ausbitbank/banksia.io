@@ -441,6 +441,19 @@
                   :disable="!canEdit"
                 />
               </div>
+              <div v-if="form.hero === 'cover'" class="blog-settings__field">
+                <q-select
+                  v-model="form.heroFocus"
+                  :options="heroFocusOptions"
+                  emit-value
+                  map-options
+                  outlined
+                  dense
+                  label="Hero focal point"
+                  hint="Keeps the subject of a wide or portrait image in frame."
+                  :disable="!canEdit"
+                />
+              </div>
               <div class="blog-settings__field">
                 <q-input
                   v-model="form.navText"
@@ -604,6 +617,22 @@
                 :disable="!canEdit"
                 class="blog-settings__css"
               />
+              <q-banner
+                v-if="cssAccessibilityWarnings.length"
+                rounded
+                class="blog-settings__banner blog-settings__banner--warn"
+                role="status"
+              >
+                <template #avatar><q-icon name="warning" /></template>
+                <div class="blog-settings__contrast">
+                  <p class="blog-settings__contrast-title">Accessibility checks</p>
+                  <ul class="blog-settings__contrast-list">
+                    <li v-for="warning in cssAccessibilityWarnings.slice(0, 5)" :key="warning.selector + warning.reason">
+                      <code>{{ warning.selector }}</code>: {{ warning.reason }}
+                    </li>
+                  </ul>
+                </div>
+              </q-banner>
               <q-banner
                 v-if="cssContrastIssues.length || cssUnresolvedCount"
                 rounded
@@ -1674,7 +1703,7 @@ import { NEWSLETTER_PROVIDERS, defaultNewsletterSettings } from 'src/services/ne
 import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
-import { auditBlogCssContrast } from 'src/services/blogCssContrast'
+import { auditBlogCssAccessibility, auditBlogCssContrast } from 'src/services/blogCssContrast'
 import { BLOG_THEMES, blogOgImagePath } from 'src/themes/blogThemes'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import VaultSettings from 'components/blog/VaultSettings.vue'
@@ -1823,6 +1852,7 @@ export default {
         width: 'comfortable',
         typography: 'theme',
         hero: 'cover',
+        heroFocus: 'center',
         showTags: true,
         showReadingTime: true,
         navText: '',
@@ -1972,6 +2002,19 @@ export default {
         { label: 'Minimal', value: 'minimal' }
       ]
     },
+    heroFocusOptions () {
+      return [
+        { label: 'Center', value: 'center' },
+        { label: 'Top', value: 'top' },
+        { label: 'Bottom', value: 'bottom' },
+        { label: 'Left', value: 'left' },
+        { label: 'Right', value: 'right' },
+        { label: 'Top left', value: 'top left' },
+        { label: 'Top right', value: 'top right' },
+        { label: 'Bottom left', value: 'bottom left' },
+        { label: 'Bottom right', value: 'bottom right' }
+      ]
+    },
     blockLayoutOptions () {
       return [
         { label: 'Use the page layout', value: '' },
@@ -2032,6 +2075,9 @@ export default {
     },
     cssContrastIssues () {
       return this.cssContrastWarnings.filter(item => item.kind === 'contrast')
+    },
+    cssAccessibilityWarnings () {
+      return auditBlogCssAccessibility(this.form.css || '')
     },
     cssUnresolvedCount () {
       return this.cssContrastWarnings.filter(item => item.kind === 'unresolved').length
@@ -2178,6 +2224,7 @@ export default {
         width: settings.width || 'comfortable',
         typography: settings.typography || 'theme',
         hero: settings.hero || 'cover',
+        heroFocus: settings.heroFocus || 'center',
         showTags: settings.showTags !== false,
         showReadingTime: settings.showReadingTime !== false,
         navText: (settings.nav || []).map(link => link.label + ' | ' + link.href).join('\n'),
@@ -2231,6 +2278,7 @@ export default {
         width: this.form.width,
         typography: this.form.typography,
         hero: this.form.hero,
+        heroFocus: this.form.heroFocus,
         showTags: this.form.showTags,
         showReadingTime: this.form.showReadingTime,
         nav: parseNavLinks(this.form.navText),
