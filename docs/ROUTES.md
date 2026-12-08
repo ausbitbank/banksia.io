@@ -4,7 +4,7 @@ This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
 Everything listed here is part of the deployed app in production build
-`20261208T101751Z-08dcda30ece1` (commit `08dcda30`, 2026-12-08), unless a row
+`20261208T102625Z-336b3f1f2f80` (commit `336b3f1f`, 2026-12-08), unless a row
 says otherwise. The `/front` route and the public RSS and JSON feeds are
 deployed in that build. A workstream record's `Status` line describes the state
 when it was written; use
