@@ -421,6 +421,21 @@ describe('decideContent', () => {
     expect(decision.primary.evidence.hosts).toEqual(['wallet.login.get-hive.blog'])
   })
 
+  it('collapses a comment that links to a phishing page on a shared host', () => {
+    const decision = decide({
+      surface: 'comment',
+      post: {
+        author_reputation: 60,
+        stats: {},
+        body: '[CLAIM AIRDROP](https://linktr.ee/hive.blog)'
+      }
+    })
+    expect(decision.display).toBe('collapse')
+    expect(decision.primary.layer).toBe(CONTENT_LAYER.BLOCKED_LINK)
+    expect(decision.primary.evidence.domains).toEqual(['linktr.ee/hive.blog'])
+    expect(decision.primary.evidence.hosts).toEqual(['linktr.ee/hive.blog'])
+  })
+
   it('labels a blocked phishing link on a deliberate post visit instead of removing it', () => {
     const decision = decide({
       surface: 'post',
