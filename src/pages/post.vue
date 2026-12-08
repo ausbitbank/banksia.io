@@ -230,7 +230,10 @@
                 <q-skeleton v-if="!displayBody && !vaultMetadata" type="rect" height="220px" />
               </div>
 
-              <footer v-if="postTags.length" class="post-tags" aria-label="Post tags">
+              <!-- The plain-text fallback is shorter than the rich article. Keep the
+                   content below the body out of layout until the rich render lands
+                   so the swap cannot push visible cards down the page (CLS). -->
+              <footer v-if="richBody && postTags.length" class="post-tags" aria-label="Post tags">
                 <span v-for="tag in postTags" :key="tag" class="post-tag-item">
                   <router-link v-if="linkTag(tag)" :to="linkTag(tag)" class="post-tag">#{{ tag }}</router-link>
                   <span v-else class="post-tag" :title="'#' + tag + ' is not a valid Hive tag'">#{{ tag }}</span>
@@ -248,7 +251,7 @@
               </footer>
             </q-card>
 
-            <section class="post-after home-card" aria-labelledby="post-after-title">
+            <section v-if="richBody" class="post-after home-card" aria-labelledby="post-after-title">
               <div class="post-after__head">
                 <div>
                   <div class="home-eyebrow">Before you go</div>
@@ -1631,9 +1634,13 @@ import { vaultPublicBody, vaultSummary } from 'src/services/blogPosts'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
+import render from 'components/render.vue'
 import moderation from 'src/mixins/moderation'
 
-const render = defineAsyncComponent(() => import('components/render.vue'))
+// The renderer component is small; the very large render-helper library it
+// uses is still imported lazily inside the component. Keeping the wrapper
+// synchronous lets the article skeleton reserve space in the same frame as the
+// post header instead of mounting after an async chunk load (a layout shift).
 const comments = defineAsyncComponent(() => import('components/comments.vue'))
 const vote = defineAsyncComponent(() => import('components/vote.vue'))
 const CommentForm = defineAsyncComponent(() => import('components/CommentForm.vue'))
