@@ -17,8 +17,10 @@ import {
   MAX_PLAUSIBLE_DAILY_HBD,
   dailyPayHbd,
   isFunded,
+  isStabilizerProposal,
   paidHbd,
   proposalPhase,
+  requestedHbd,
   toPayHbd,
   voteValueHp
 } from './proposals'
@@ -266,11 +268,23 @@ export function proposalFundingAnalytics (proposals, globalProps, options = {}) 
 
   // Proposal #0 is the funding threshold, not a payment request. Spam requests
   // above the plausible cap are shown as outliers but never summed or ranked.
+  // The stabilizer is a market operation, not a grant: keep it out of grants
+  // unless a caller explicitly asks for it, so every "paid" figure has one
+  // meaning.
   const requestable = []
   let outlierCount = 0
+  let stabilizerActive = 0
+  let dailyStabilizer = 0
   for (const proposal of list) {
     if (Number(proposal?.id) === 0) continue
     const daily = dailyPayHbd(proposal)
+    if (isStabilizerProposal(proposal)) {
+      if (proposalPhase(proposal, now) === 'active') {
+        stabilizerActive += 1
+        dailyStabilizer += daily
+      }
+      continue
+    }
     if (daily > MAX_PLAUSIBLE_DAILY_HBD) outlierCount += 1
     else if (daily > 0) requestable.push(proposal)
   }
@@ -282,10 +296,12 @@ export function proposalFundingAnalytics (proposals, globalProps, options = {}) 
 
   let dailyCommitted = 0
   let dailyRequested = 0
-  let estimatedPaid = 0
+  let projectedPaid = 0
+  let requestedTotalHbd = 0
   let remainingCommitted = 0
 
   for (const proposal of requestable) {
+    requestedTotalHbd += requestedHbd(proposal)
     if (proposalPhase(proposal, now) !== 'active') continue
     const daily = dailyPayHbd(proposal)
     dailyRequested += daily
@@ -295,15 +311,20 @@ export function proposalFundingAnalytics (proposals, globalProps, options = {}) 
     }
   }
 
+  // A nominal payment-window projection, not a settled ledger. The page shows
+  // actual proposal_pay totals from the committed DHF ledger instead.
   for (const proposal of requestable) {
-    estimatedPaid += paidHbd(proposal, now)
+    projectedPaid += paidHbd(proposal, now)
   }
 
   const creators = new Map()
   const receivers = new Map()
   const topics = new Map()
 
-  for (const proposal of requestable) {
+  // Current mix only. Summing daily rates across expired proposal eras produces
+  // meaningless "HBD/day" values (21 Value Plan proposals never ran together).
+  const activeRequestable = requestable.filter(proposal => proposalPhase(proposal, now) === 'active')
+  for (const proposal of activeRequestable) {
     const creator = proposal?.creator || 'unknown'
     const receiver = proposal?.receiver || 'unknown'
     const daily = dailyPayHbd(proposal)
@@ -360,16 +381,24 @@ export function proposalFundingAnalytics (proposals, globalProps, options = {}) 
   return {
     totalProposals: list.length,
     activeCount: active.length,
+    activeGrantCount: activeRequestable.length,
     fundedCount: funded.length,
     expiredCount: expired.length,
     upcomingCount: upcoming.length,
     outlierCount,
+    stabilizerActive,
+    dailyStabilizer,
     creatorCount: creators.size,
     receiverCount: receivers.size,
     dailyCommitted,
     dailyRequested,
     dailyUnfunded: Math.max(0, dailyRequested - dailyCommitted),
-    estimatedPaid,
+    requestedTotalHbd,
+    projectedPaid,
+    // Backwards-compatible alias: older callers used this name for the nominal
+    // payment-window projection. New UI reads `projectedPaid` and prefers the
+    // actual ledger when available.
+    estimatedPaid: projectedPaid,
     remainingCommitted,
     returnVotes,
     returnHp: voteValueHp({ total_votes: returnVotes }, globalProps),

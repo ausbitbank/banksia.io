@@ -213,6 +213,34 @@ describe('proposalFundingAnalytics', () => {
     expect(result.fundedCount).toBe(0)
     expect(result.dailyCommitted).toBe(0)
   })
+
+  it('keeps the stabilizer out of grants, mix and monthly outlook', () => {
+    const result = proposalFundingAnalytics([
+      ...proposals,
+      {
+        id: 4,
+        creator: 'smooth',
+        receiver: 'hbdstabilizer',
+        subject: 'HBD stabilizer',
+        total_votes: 9000,
+        daily_pay: '12000.000 HBD',
+        start_date: '2026-11-01T00:00:00',
+        end_date: '2027-01-01T00:00:00',
+        status: 'active'
+      }
+    ], GLOBAL_PROPS, { now: new Date(NOW), months: 12 })
+
+    expect(result.dailyCommitted).toBeCloseTo(10)
+    expect(result.dailyRequested).toBeCloseTo(15)
+    expect(result.dailyStabilizer).toBeCloseTo(12_000)
+    expect(result.stabilizerActive).toBe(1)
+    expect(result.fundedCount).toBe(1)
+    expect(result.monthlyOutlook[0].daily).toBeCloseTo(10)
+    expect(result.creators.map(row => row.name)).not.toContain('smooth')
+    expect(result.receivers.map(row => row.name)).not.toContain('hbdstabilizer')
+    expect(result.requestedTotalHbd).toBeCloseTo(1269)
+    expect(result.projectedPaid).toBeLessThan(100_000)
+  })
 })
 
 describe('voteOverlap', () => {

@@ -38,28 +38,47 @@
         <span>This is the return proposal. It sets the funding threshold — proposals below its vote level are not funded, and unallocated DHF returns to the DAO.</span>
       </div>
 
+      <div v-if="isOutlier" class="proposal-card__note proposal-card__note--warning">
+        <q-icon name="report_problem" size="16px" aria-hidden="true" />
+        <span>This request is far above any plausible DHF grant. It stays visible but is excluded from totals and paid projections.</span>
+      </div>
+
+      <div v-if="isStabilizer && !isReturnProposal" class="proposal-card__note">
+        <q-icon name="swap_horiz" size="16px" aria-hidden="true" />
+        <span>
+          This is a market operation, not a grant. It returns HBD and HIVE to @hive.fund;
+          see <router-link to="/hbdstabilizer">the stabilizer page</router-link> for the net position.
+        </span>
+      </div>
+
       <div class="proposal-card__stats">
         <template v-if="!isReturnProposal">
           <div class="proposal-stat">
             <span class="proposal-stat__label">Daily pay</span>
-            <span class="proposal-stat__value">{{ formatHbd(dailyPay) }} HBD</span>
+            <span class="proposal-stat__value">{{ isOutlier ? '—' : formatHbd(dailyPay) + ' HBD' }}</span>
           </div>
           <div class="proposal-stat">
-            <span class="proposal-stat__label">Remaining</span>
-            <span class="proposal-stat__value">{{ remainingDays }} days</span>
+            <span class="proposal-stat__label">Requested total</span>
+            <span class="proposal-stat__value">{{ requestedValue }}</span>
           </div>
           <div class="proposal-stat">
-            <span class="proposal-stat__label">Paid so far</span>
-            <span class="proposal-stat__value">{{ formatHbd(paidAmount) }} HBD</span>
+            <span class="proposal-stat__label">{{ paidLabel }}</span>
+            <span class="proposal-stat__value">{{ paidValue }}</span>
+            <span class="proposal-stat__hint">{{ paidHint }}</span>
           </div>
           <div class="proposal-stat">
-            <span class="proposal-stat__label">Still to pay</span>
-            <span class="proposal-stat__value">{{ formatHbd(toPayAmount) }} HBD</span>
+            <span class="proposal-stat__label">Funded days</span>
+            <span class="proposal-stat__value">{{ fundedDaysLabel }}</span>
           </div>
         </template>
         <div v-else class="proposal-stat">
           <span class="proposal-stat__label">Role</span>
           <span class="proposal-stat__value">Funding threshold</span>
+        </div>
+        <div v-if="isReturnProposal" class="proposal-stat">
+          <span class="proposal-stat__label">Returned to fund</span>
+          <span class="proposal-stat__value">{{ hasLedger ? formatCompactHbd(actualPaid) + ' HBD' : '—' }}</span>
+          <span class="proposal-stat__hint">{{ hasLedger ? 'Actual on-chain' : 'Ledger unavailable' }}</span>
         </div>
         <div class="proposal-stat">
           <span class="proposal-stat__label">Vote value</span>
@@ -147,12 +166,18 @@ import {
   daysRemaining,
   paidHbd,
   toPayHbd,
+  proposalPhase,
+  isFunded,
+  isOutlierProposal,
+  isStabilizerProposal,
+  requestedHbd,
   proposalStatus,
   proposalVoteQueueItem,
   formatNumber,
   formatHbd,
   formatHp
 } from 'src/services/proposals'
+import { formatCompactHbd, ledgerTimestampLabel } from 'src/services/dhfLedger'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {
@@ -160,12 +185,72 @@ export default {
   props: {
     p: { type: Object, required: true },
     returnProposalVotes: { type: Number, default: 0 },
-    voted: { type: Boolean, default: false }
+    voted: { type: Boolean, default: false },
+    ledgerAsOf: { type: String, default: '' }
   },
   emits: ['vote'],
   computed: {
     loggedInUser () {
       return this.$hiveStore.user.username
+    },
+    ledgerEntry () {
+      return this.p?._dhf || null
+    },
+    hasLedger () {
+      return Boolean(this.ledgerEntry)
+    },
+    actualPaid () {
+      return this.hasLedger ? Number(this.ledgerEntry.paidHbd) || 0 : null
+    },
+    requestedAmount () {
+      return requestedHbd(this.p)
+    },
+    requestedValue () {
+      return this.isOutlier ? '—' : formatHbd(this.requestedAmount) + ' HBD'
+    },
+    phase () {
+      return proposalPhase(this.p)
+    },
+    isFundedNow () {
+      return this.phase === 'active' && isFunded(this.p, this.returnProposalVotes)
+    },
+    isOutlier () {
+      return isOutlierProposal(this.p)
+    },
+    isStabilizer () {
+      return isStabilizerProposal(this.p)
+    },
+    fundedDays () {
+      if (this.hasLedger) return Number(this.ledgerEntry.fundedDays) || 0
+      if (this.isFundedNow) return this.daysElapsed
+      return 0
+    },
+    daysElapsed () {
+      const total = this.totalDays
+      if (!total) return 0
+      return Math.max(0, total - this.remainingDays)
+    },
+    fundedDaysLabel () {
+      if (this.isOutlier) return '—'
+      return formatNumber(this.fundedDays, 1) + ' of ' + this.totalDays + ' days'
+    },
+    paidLabel () {
+      return this.hasLedger ? 'Paid on-chain' : (this.isFundedNow ? 'Projected paid' : 'Paid on-chain')
+    },
+    paidValue () {
+      if (this.isOutlier) return '—'
+      if (this.hasLedger) return formatHbd(this.actualPaid) + ' HBD'
+      if (this.isFundedNow) return formatHbd(this.paidAmount) + ' HBD'
+      return this.phase === 'upcoming' ? 'Not yet funded' : 'Not funded'
+    },
+    paidHint () {
+      if (this.isOutlier) return 'Unrealistic request'
+      if (this.hasLedger) return this.ledgerDateLabel ? 'Through ' + this.ledgerDateLabel : 'Actual on-chain'
+      if (this.isFundedNow) return 'Projection; ledger unavailable'
+      return this.phase === 'upcoming' ? 'Payment window starts later' : 'Below the funding threshold'
+    },
+    ledgerDateLabel () {
+      return ledgerTimestampLabel(this.ledgerAsOf)
     },
     globalProps () {
       return this.$hiveStore.globalProps
@@ -220,6 +305,7 @@ export default {
     formatNumber,
     formatHbd,
     formatHp,
+    formatCompactHbd,
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },
@@ -361,6 +447,12 @@ export default {
   line-height: 1.45;
 }
 
+.proposal-card__note--warning {
+  border-color: color-mix(in srgb, var(--c-warning) 38%, transparent);
+  background: color-mix(in srgb, var(--c-warning) 8%, transparent);
+  color: var(--c-warning);
+}
+
 .proposal-card__stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -387,7 +479,14 @@ export default {
 .proposal-stat__value {
   font-size: var(--fs-sm);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.proposal-stat__hint {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.3;
 }
 
 .proposal-support {

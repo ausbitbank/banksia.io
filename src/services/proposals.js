@@ -41,6 +41,25 @@ export function dailyPayHbd (proposal) {
   return assetAmount(proposal?.daily_pay)
 }
 
+export function isStabilizerProposal (proposal) {
+  return String(proposal?.receiver || '').toLowerCase() === STABILIZER_RECEIVER
+}
+
+/** Spam proposals can ask for ~1e15 HBD/day; never present those as real money. */
+export function isOutlierProposal (proposal) {
+  // The return proposal deliberately asks for the whole remaining budget; it is
+  // a threshold, not a grant, so it is never an outlier.
+  if (Number(proposal?.id) === 0) return false
+  return dailyPayHbd(proposal) > MAX_PLAUSIBLE_DAILY_HBD
+}
+
+/** Nominal request for the whole payment window: daily rate × days. */
+export function requestedHbd (proposal) {
+  // The return proposal is the threshold, not a grant request.
+  if (Number(proposal?.id) === 0) return 0
+  return dailyPayHbd(proposal) * daysTotal(proposal)
+}
+
 function numericVotes (proposal) {
   const votes = Number(proposal?.total_votes)
   return Number.isFinite(votes) ? votes : 0
@@ -143,14 +162,40 @@ const SORT_KEYS = {
   daily_pay: 'daily',
   newest: 'newest',
   ending: 'ending',
-  ending_soon: 'ending'
+  ending_soon: 'ending',
+  request: 'request',
+  requested: 'request',
+  paid: 'paid'
 }
 
 export function sortProposals (proposals = [], sort = 'votes') {
   const key = SORT_KEYS[sort] || 'votes'
   return [...proposals].sort((a, b) => {
+    // Spam requests stay visible but never outrank real proposals.
+    const aOutlier = isOutlierProposal(a) ? 1 : 0
+    const bOutlier = isOutlierProposal(b) ? 1 : 0
+    if (aOutlier !== bOutlier) return aOutlier - bOutlier
+
+    // The return proposal is a threshold, not a grant; keep it out of money
+    // rankings even though its nominal daily pay is the whole budget.
+    if (key === 'daily' || key === 'request' || key === 'paid') {
+      const aReturn = Number(a?.id) === 0 ? 1 : 0
+      const bReturn = Number(b?.id) === 0 ? 1 : 0
+      if (aReturn !== bReturn) return aReturn - bReturn
+    }
+
     if (key === 'daily') {
       const diff = dailyPayHbd(b) - dailyPayHbd(a)
+      if (diff !== 0) return diff
+      return numericVotes(b) - numericVotes(a)
+    }
+    if (key === 'request') {
+      const diff = requestedHbd(b) - requestedHbd(a)
+      if (diff !== 0) return diff
+      return numericVotes(b) - numericVotes(a)
+    }
+    if (key === 'paid') {
+      const diff = (Number(b?._dhf?.paidHbd) || 0) - (Number(a?._dhf?.paidHbd) || 0)
       if (diff !== 0) return diff
       return numericVotes(b) - numericVotes(a)
     }
@@ -177,7 +222,7 @@ export function sortProposals (proposals = [], sort = 'votes') {
   })
 }
 
-export function filterProposals (proposals = [], { tab = 'all', search = '', votedIds = null, now = new Date() } = {}) {
+export function filterProposals (proposals = [], { tab = 'all', search = '', votedIds = null, receiver = '', receiverSet = null, now = new Date() } = {}) {
   let filtered = proposals
 
   if (tab === 'active' || tab === 'upcoming' || tab === 'expired') {
@@ -186,6 +231,17 @@ export function filterProposals (proposals = [], { tab = 'all', search = '', vot
     if (!votedIds) return []
     const ids = votedIds instanceof Set ? votedIds : new Set(votedIds)
     filtered = filtered.filter(proposal => ids.has(Number(proposal?.id)))
+  }
+
+  const receiverQuery = String(receiver || '').trim().replace(/^@/, '').toLowerCase()
+  if (receiverQuery) {
+    filtered = filtered.filter(proposal => String(proposal?.receiver || '').toLowerCase() === receiverQuery)
+  }
+  if (receiverSet) {
+    const allowed = receiverSet instanceof Set
+      ? receiverSet
+      : new Set((Array.isArray(receiverSet) ? receiverSet : []).map(name => String(name).toLowerCase()))
+    filtered = filtered.filter(proposal => allowed.has(String(proposal?.receiver || '').toLowerCase()))
   }
 
   const query = String(search || '').trim().toLowerCase()
