@@ -14,7 +14,7 @@ the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261208T101751Z-08dcda30ece1` (commit `08dcda30`, 2026-12-08). It carries W215 (front page polish, OPML import, JSON Feed and feed paging) on top of W213/W214. |
+| **Production build** | `20261208T102625Z-336b3f1f2f80` (commit `336b3f1f`, 2026-12-08). It carries W215 (front page polish, OPML import, JSON Feed and feed paging) on top of W213/W214. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and its on-chain listing awaits signature. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |

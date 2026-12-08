@@ -1,7 +1,7 @@
 # W215 — Front page polish, OPML import and JSON Feed
 
 Date: 2026-12-08
-Status: complete and deployed in build `20261208T101751Z-08dcda30ece1`.
+Status: complete and deployed in build `20261208T102625Z-336b3f1f2f80`.
 
 ## Why
 
@@ -71,6 +71,9 @@ None. OPML import is local-only; feeds remain read-only public bridge reads.
 - `bun run perf:check` — passed. The measured Browse and Block 1 sizes had
   drifted just past their old budgets, so those two limits were refreshed
   alongside the new `/front` entry.
+- CodeQL caught the first OPML importer for double-unescaping `xmlUrl`
+  entities. The decode step was removed in `336b3f1f`; the PR then passed all
+  checks and was merged.
 - Live smoke after deploy:
   - `/front/feed.json` is `application/feed+json` and parses as JSON Feed 1.1.
   - `/tag/photography/feed.json` has `next_url` when a full page is returned.
@@ -78,13 +81,15 @@ None. OPML import is local-only; feeds remain read-only public bridge reads.
 
 ## Deployment
 
-Deployed on 2026-12-08 from commit `08dcda30`:
+Deployed on 2026-12-08 from commit `336b3f1f`:
 
 1. `bun run metadata:deploy` — origin service with JSON Feed and cursor routes.
 2. The updated nginx vhost with `.xml`/`.json` feed locations, checked with
    `nginx -t` and activated with `systemctl reload nginx`.
-3. `./scripts/deploy.sh` — SPA build and release.
+3. `./scripts/deploy.sh` — SPA build and release. The first SPA build
+   (`20261208T101751Z-08dcda30ece1`) was redeployed as
+   `20261208T102625Z-336b3f1f2f80` to include the CodeQL fix.
 
-- Build: `20261208T101751Z-08dcda30ece1`
-- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261208T101721Z.tar.gz`
+- Build: `20261208T102625Z-336b3f1f2f80`
+- Backup: `hurgenburgen:~/banksia-backups/banksia.io-20261208T102556Z.tar.gz`
 - Nginx backup: `/etc/nginx/sites-available/banksia.io.bak-20261208-111717`
