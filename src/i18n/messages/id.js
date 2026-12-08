@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive sekilas',
   'home.tagline': 'Blok langsung, pasar, tata kelola, dan kiriman komunitas — dibaca langsung dari blockchain Hive.',
   'home.links.browse': 'Jelajahi kiriman',
+  'home.links.front': 'Halaman depan',
   'home.links.blogs': 'Blog',
   'home.links.shorts': 'Kiriman singkat',
   'home.links.blocks': 'Blok',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'Beranda',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Halaman depan',
+  'nav.links.front.caption': 'semua di Hive',
   'nav.links.browse.title': 'Jelajahi kiriman',
   'nav.links.browse.caption': 'trending, terbaru, populer',
   'nav.links.communities.title': 'Komunitas',

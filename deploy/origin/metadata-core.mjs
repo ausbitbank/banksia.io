@@ -18,6 +18,7 @@ import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js
 import { readBlogSettings } from '../../src/services/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
+import { buildFeedRss, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml.js'
 import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blogPostPolicy.js'
 import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
@@ -42,6 +43,10 @@ const BLOCK_PATH = /^\/b\/([0-9]+)\/?$/
 const TX_PATH = /^\/tx\/([0-9a-f]+)\/?$/i
 const PROPOSAL_PATH = /^\/proposals\/([0-9]+)\/?$/
 const RESERVED_SUBPATH = /^\/@[a-z0-9.-]+\/(?:wallet|lightning|delegations|transfers|followers|following|posts|blog|feed|replies|comments|communities|pos|upvotes|downvotes|tip)(?:\/|$)/i
+const TAG_FEED_PATH = /^\/tag\/([a-z0-9_-]{1,64})\/feed\.xml\/?$/i
+const COMMUNITY_FEED_PATH = /^\/c\/(hive-[123][0-9]{4,6})\/feed\.xml\/?$/i
+const ACCOUNT_FEED_PATH = /^\/@([a-z0-9.-]+)\/feed\.xml\/?$/i
+const FEED_SORTS = new Set(['created', 'trending', 'hot', 'payout'])
 
 
 
@@ -1043,6 +1048,116 @@ async function apexPostMetadata (author, permlink) {
   return postMetadata(post.author, post.permlink, { post, canonical })
 }
 
+function feedLimit (value) {
+  if (value === null || value === undefined || String(value).trim() === '') return FEED_DEFAULT_ITEMS
+  const number = Number(value)
+  if (!Number.isFinite(number)) return FEED_DEFAULT_ITEMS
+  return Math.max(1, Math.min(FEED_MAX_ITEMS, Math.trunc(number)))
+}
+
+function feedSort (value) {
+  const sort = String(value || '').trim().toLowerCase()
+  return FEED_SORTS.has(sort) ? sort : 'created'
+}
+
+function feedResponse (xml, tag) {
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      'content-type': 'application/rss+xml; charset=utf-8',
+      'cache-control': 'public, max-age=' + CACHE_SECONDS,
+      'x-hive-meta': tag
+    }
+  })
+}
+
+/**
+ * Public RSS for the front page, tags, communities and accounts.
+ *
+ * Feeds are read-only and derive from the same bridge calls as the SPA. A
+ * failed RPC returns 503 instead of an empty-but-valid feed, so a reader can
+ * tell "no posts" from "the node is down".
+ */
+async function handleFeed (request, { cache } = {}) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+  const url = new URL(request.url)
+  let kind = ''
+  let value = ''
+
+  if (url.pathname === '/front/feed.xml' || url.pathname === '/front/feed.xml/') {
+    kind = 'front'
+  } else {
+    const tag = url.pathname.match(TAG_FEED_PATH)
+    const community = !tag && url.pathname.match(COMMUNITY_FEED_PATH)
+    const account = !tag && !community && url.pathname.match(ACCOUNT_FEED_PATH)
+    if (tag) { kind = 'tag'; value = tag[1].toLowerCase() } else if (community) { kind = 'community'; value = community[1].toLowerCase() } else if (account) { kind = 'account'; value = account[1].toLowerCase() }
+  }
+  if (!kind) return null
+
+  const key = cacheKey(url)
+  const hit = cacheGet(cache, key)
+  if (hit) return request.method === 'HEAD'
+    ? new Response(null, { status: hit.status, headers: hit.headers })
+    : hit
+
+  const limit = feedLimit(url.searchParams.get('limit'))
+  const sort = feedSort(url.searchParams.get('sort'))
+  const posts = kind === 'account'
+    ? await rpc('bridge.get_account_posts', { sort: 'posts', account: value, observer: null, limit })
+    : await rpc('bridge.get_ranked_posts', {
+      sort,
+      ...(kind === 'front' ? {} : { tag: value }),
+      observer: null,
+      limit
+    })
+
+  if (!Array.isArray(posts)) {
+    return new Response('Feed temporarily unavailable', {
+      status: 503,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-hive-meta': 'feed-error'
+      }
+    })
+  }
+
+  const selfUrl = APEX_ORIGIN + url.pathname + (url.search || '')
+  let title = 'Banksia — Front page'
+  let description = 'New and trending posts from across Hive, with no account required.'
+  let link = APEX_ORIGIN + '/front'
+
+  if (kind === 'tag') {
+    title = 'Banksia — #' + value
+    description = 'New posts tagged #' + value + ' on Hive.'
+    link = APEX_ORIGIN + '/trending/' + encodeURIComponent(value)
+  } else if (kind === 'community') {
+    const communityTitle = posts[0] && posts[0].community_title
+    title = 'Banksia — ' + (communityTitle || value)
+    description = 'New posts in the ' + (communityTitle || value) + ' Hive community.'
+    link = APEX_ORIGIN + '/c/' + value
+  } else if (kind === 'account') {
+    title = 'Banksia — @' + value
+    description = 'Posts by @' + value + ' on Hive.'
+    link = APEX_ORIGIN + '/@' + value
+  }
+
+  const xml = buildFeedRss({
+    title,
+    description,
+    link,
+    selfUrl,
+    posts,
+    limit,
+    baseUrl: APEX_ORIGIN
+  })
+  const response = feedResponse(xml, 'feed-' + kind)
+  if (request.method === 'GET') await cacheSet(cache, key, response)
+  return request.method === 'HEAD'
+    ? new Response(null, { status: 200, headers: response.headers })
+    : response
+}
+
 async function handleApex (request, { shell, cache } = {}) {
   const url = new URL(request.url)
   if (request.method !== 'GET' && request.method !== 'HEAD') return null
@@ -1101,6 +1216,9 @@ export async function handle (request, { shell = '', cache = null, resolveCustom
   if (request.headers.get('x-banksia-custom-domain') === '1') {
     return customDomainPage('unavailable', url)
   }
+
+  const feed = await handleFeed(request, { cache })
+  if (feed) return feed
 
   return handleApex(request, { shell, cache })
 }

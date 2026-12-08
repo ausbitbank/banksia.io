@@ -14,6 +14,9 @@
         </div>
 
         <nav class="home-links" :lang="lang" aria-label="Quick links">
+          <router-link class="home-link" to="/front">
+            <q-icon name="dynamic_feed" size="16px" aria-hidden="true" /> {{ translate('home.links.front') }}
+          </router-link>
           <router-link class="home-link" to="/created">
             <q-icon name="explore" size="16px" aria-hidden="true" /> {{ translate('home.links.browse') }}
           </router-link>

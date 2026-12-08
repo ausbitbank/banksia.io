@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hiveをひと目で',
   'home.tagline': 'ライブブロック、マーケット、ガバナンス、コミュニティ投稿をHiveブロックチェーンから直接表示します。',
   'home.links.browse': '投稿を見る',
+  'home.links.front': 'フロントページ',
   'home.links.blogs': 'ブログ',
   'home.links.shorts': 'ショート投稿',
   'home.links.blocks': 'ブロック',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'ホーム',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'フロントページ',
+  'nav.links.front.caption': 'Hive のすべて',
   'nav.links.browse.title': '投稿を見る',
   'nav.links.browse.caption': 'トレンド、新着、人気',
   'nav.links.communities.title': 'コミュニティ',

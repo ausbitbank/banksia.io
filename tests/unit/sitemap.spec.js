@@ -7,6 +7,7 @@ import { buildSitemap, INDEXABLE_ROUTES, SITEMAP_EXCLUDED } from '../../scripts/
 const EXPECTED = {
   '/': ['daily', '1.0'],
   '/blocks': ['hourly', '0.9'],
+  '/front': ['hourly', '0.9'],
   '/trending': ['hourly', '0.8'],
   '/created': ['hourly', '0.8'],
   '/hot': ['hourly', '0.8'],

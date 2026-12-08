@@ -301,6 +301,7 @@ export default {
     showToolbar: Boolean,
     showTag: String,
     showAccount: String,
+    defaultStyle: { type: String, default: '' },
     moderationSurface: { type: String, default: 'feed' }
   },
   components: {
@@ -320,7 +321,7 @@ export default {
       hasMore: true,
       restoredFeed: false,
       limit: Number(this.$route.query.limit) || this.responseLimit || 20,
-      styleType: normalizeStyle(this.$route.query.style),
+      styleType: normalizeStyle(this.$route.query.style || this.defaultStyle),
       styleOptions: [
         { label: 'Cards', value: 'cards', icon: 'grid_view' },
         { label: 'List', value: 'list', icon: 'view_list' },
@@ -399,7 +400,7 @@ export default {
       this.switchFeed(previousKey)
     },
     '$route.query.style' (value) {
-      const style = normalizeStyle(value)
+      const style = normalizeStyle(value || this.defaultStyle)
       if (style !== this.styleType) this.styleType = style
     },
     styleType (value) {

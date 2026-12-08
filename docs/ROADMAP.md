@@ -14,23 +14,25 @@ the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261207T153027Z-2818b39cff5d` (commit `2818b39c`, 2026-12-07). It contains every record through W210, including the README/route-atlas split and the three Vault reader-key fixes that were previously ahead of production. W211 is open as a documentation/lint-only PR. |
+| **Production build** | `20261208T082501Z-2ac446c21487` (commit `2ac446c2`, 2026-12-08). It carries W213 (front page, local follows and RSS) on top of the merged W214 theme system. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and its on-chain listing awaits signature. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |
 | **Entitlements** | `deploy/entitlements` runs in `shadow` mode behind `/api/entitlements`; the domain plane has not been cut over to authoritative mode. |
 | **Analytics** | `deploy/analytics` v2 is live behind `/api/analytics`. `/analytics` is direct-address only until the 1 HBD / 30-day product is published. |
-| **Origin metadata** | `deploy/origin` replaced the Cloudflare Worker on 2026-11-29. It serves link previews, blog hosts, RSS/sitemap/robots, custom-domain shells and CSP reports on port 8790. |
+| **Origin metadata** | `deploy/origin` replaced the Cloudflare Worker on 2026-11-29. It serves link previews, blog hosts, RSS/sitemap/robots, custom-domain shells, public feeds and CSP reports on port 8790. |
 | **Optional relay** | Self-hostable at <https://github.com/ausbitbank/banksia-vault-relay>. Managed hosting design: [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md). |
 
 ### Current branch
 
-The deployed build is at W210. The newest slices are:
+The deployed build carries W213 and W214. The newest slices are:
 
 - **W214** is Theme System 2: portable `banksia.io/theme-pack@1` packs,
   generated blog skins from a profile manifest, rendered textures, hero focal
   points, designer/version credits, profile links and a latest-plus-pinned shelf.
   It ships with the merge that carries this note.
+- **W213** adds the content-first `/front`, browser-local tag and community
+  follows and public RSS feeds. It is deployed in the build above.
 - **W208** adds a default-on, visible `@hiveio` warning list. It is a label, not
   a mute, writes nothing to the chain and has a local opt-out.
 - **W209** adds portable Markdown galleries to the composer and a read-only
@@ -44,8 +46,9 @@ The deployed build is at W210. The newest slices are:
 
 The next free implementation workstream number is **W215** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
-work and W214 is Theme System 2). **W90** remains the separate self-hosted relay
-implementation; its client-side companion is
+work, W213 is the front page/local-follow slice and W214 is Theme System 2).
+**W90** remains the separate self-hosted relay implementation; its client-side
+companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)
 and ships under W89.
 
@@ -53,8 +56,9 @@ and ships under W89.
 
 - **Explore and search.** Blocks, transactions, accounts, authorities,
   delegations, followers, received/given vote history, Hive Wrapped and profile
-  vibes; unified search with facets, saved searches and HiveSense semantic post
-  search.
+  vibes; a content-first `/front` with browser-local tag and community follows
+  and public RSS feeds; unified search with facets, saved searches and HiveSense
+  semantic post search.
 - **Wallet and markets.** HIVE/HBD/Hive Power, savings, Hive-Engine tokens, Magi
   balances and activity, transfers, tax CSV; the internal market, external
   charts, HBD peg tools, the swap quote surface, Lightning receive/pay/keepsats

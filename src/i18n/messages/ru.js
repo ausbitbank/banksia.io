@@ -28,6 +28,7 @@ export default {
   'home.title': 'Hive с первого взгляда',
   'home.tagline': 'Блоки в реальном времени, рынки, управление и посты сообщества — напрямую из блокчейна Hive.',
   'home.links.browse': 'Смотреть посты',
+  'home.links.front': 'Главная',
   'home.links.blogs': 'Блоги',
   'home.links.shorts': 'Короткие посты',
   'home.links.blocks': 'Блоки',
@@ -98,6 +99,8 @@ export default {
 
   'nav.links.home.title': 'Главная',
   'nav.links.home.caption': 'banksia.io',
+  'nav.links.front.title': 'Главная',
+  'nav.links.front.caption': 'всё на Hive',
   'nav.links.browse.title': 'Смотреть посты',
   'nav.links.browse.caption': 'тренды, новые, горячее',
   'nav.links.communities.title': 'Сообщества',

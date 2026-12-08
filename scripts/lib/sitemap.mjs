@@ -32,6 +32,7 @@ export const SITEMAP_EXCLUDED = new Set([
 const ROUTE_CONFIG = {
   '/': { changefreq: 'daily', priority: 1.0 },
   '/blocks': { changefreq: 'hourly', priority: 0.9 },
+  '/front': { changefreq: 'hourly', priority: 0.9 },
   '/trending': { changefreq: 'hourly', priority: 0.8 },
   '/created': { changefreq: 'hourly', priority: 0.8 },
   '/hot': { changefreq: 'hourly', priority: 0.8 },

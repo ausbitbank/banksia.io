@@ -102,6 +102,7 @@ const routes = [
       { path: 'saved', name: 'saved', component: () => import('pages/saved.vue') },
       { path: 'search/:type(accounts|posts|tags|communities|blocks|transactions|proposals|witnesses)?/:term?', name: 'search', component: () => import('pages/searchGate.vue') },      { path: 'browse/:sortMethod/:tag?', name: 'browse-sorted', component: () => import('pages/browse.vue'), beforeEnter: redirectDiscontinuedSort },
       { path: 'trending/:tag?', name: 'trending', component: () => import('pages/browse.vue'), props: { defaultSort: 'trending' } },
+      { path: 'front', name: 'front', component: () => import('pages/front.vue') },
       { path: 'created/:tag?', name: 'created', component: () => import('pages/browse.vue'), props: { defaultSort: 'created' } },
       { path: 'hot/:tag?', name: 'hot', component: () => import('pages/browse.vue'), props: { defaultSort: 'hot' } },
       { path: 'payout/:tag?', name: 'payout', component: () => import('pages/browse.vue'), props: { defaultSort: 'payout' } },
