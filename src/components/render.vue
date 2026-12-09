@@ -82,6 +82,23 @@ export function bodyImageUrls (source, limit = 4) {
   return urls.slice(0, limit)
 }
 
+// The probe only needs the image's aspect ratio, not its largest pixels.
+// Proxied body images support a `width` transform, so ask the proxy for a
+// display-sized copy instead of dragging the full file through the reader's
+// connection just to read naturalWidth/naturalHeight. The body then loads the
+// same width variant, so the probe's bytes are reused rather than downloaded
+// twice.
+function probeSource (url) {
+  if (!isProxiedImageUrl(url)) return url
+  try {
+    const parsed = new URL(url)
+    if (!parsed.searchParams.has('width')) parsed.searchParams.set('width', '800')
+    return parsed.toString()
+  } catch {
+    return url
+  }
+}
+
 function loadImageSize (url, timeoutMs = 4000) {
   const key = decodedImageUrl(url)
   if (!/^https?:\/\//i.test(key)) return Promise.resolve(null)
@@ -89,9 +106,11 @@ function loadImageSize (url, timeoutMs = 4000) {
   if (imagePending.has(key)) return imagePending.get(key)
   if (typeof Image === 'undefined') return Promise.resolve(null)
 
+  const probe = probeSource(key)
   const promise = new Promise(resolve => {
     const image = new Image()
     let settled = false
+    let retried = false
     const done = () => {
       if (settled) return
       settled = true
@@ -105,8 +124,16 @@ function loadImageSize (url, timeoutMs = 4000) {
     }
     const timer = setTimeout(done, timeoutMs)
     image.onload = done
-    image.onerror = done
-    image.src = key
+    image.onerror = () => {
+      // A proxy that refuses the resize still gets one chance at the original.
+      if (!retried && probe !== key) {
+        retried = true
+        image.src = key
+        return
+      }
+      done()
+    }
+    image.src = probe
   })
   imagePending.set(key, promise)
   return promise
