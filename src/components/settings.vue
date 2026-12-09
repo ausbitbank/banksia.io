@@ -158,6 +158,24 @@
         <p class="settings-section__hint settings-image-proxy__hint">{{ selectedImageProxyHint }}</p>
       </section>
 
+      <section class="settings-section" aria-labelledby="settings-polls-title">
+        <div class="settings-section__head">
+          <q-icon name="how_to_vote" size="18px" color="primary" aria-hidden="true" />
+          <div>
+            <h3 id="settings-polls-title" class="settings-section__title">{{ t('settings.polls.title') }}</h3>
+            <p class="settings-section__hint">{{ t('settings.polls.hint') }}</p>
+          </div>
+        </div>
+        <div class="settings-fields">
+          <q-toggle
+            v-model="pollsRemoteResults"
+            :label="t('settings.polls.remote')"
+            :aria-label="t('settings.polls.remote')"
+            dense
+          />
+        </div>
+      </section>
+
       <section class="settings-section" aria-labelledby="settings-voting-title">
         <div class="settings-section__head">
           <q-icon name="how_to_vote" size="18px" color="primary" aria-hidden="true" />
@@ -651,6 +669,7 @@ export default {
       ahNode: this.$hiveStore.user.settings.ahNode || 'https://api.hive.blog',
       imageProxy: normalizeImageProxyMode(this.$hiveStore.user.settings.imageProxy),
       smartlockSessionMinutes: Number(this.$hiveStore.user.settings.smartlockSessionMinutes) || 15,
+      pollsRemoteResults: this.$hiveStore.user.settings.pollsRemoteResults !== false,
       rememberAccounts: isRememberingAccounts(),
       themeSelectOptions: themeOptions(),
       languageOptions: SUPPORTED_LOCALES
@@ -781,7 +800,8 @@ export default {
         heApiNode,
         magiApiNode,
         imageProxy: normalizeImageProxyMode(this.imageProxy),
-        smartlockSessionMinutes: Number(this.smartlockSessionMinutes) || 15
+        smartlockSessionMinutes: Number(this.smartlockSessionMinutes) || 15,
+        pollsRemoteResults: this.pollsRemoteResults !== false
       }
       this.$hiveStore.updateSettings(settings)
       setHiveNode(settings.apiNode)

@@ -41,6 +41,7 @@ const CUSTOM_JSON_LABELS = {
   community: 'Community',
   notify: 'Notifications',
   rc: 'Delegate RC',
+  polls: 'Poll vote',
   'ssc-mainnet-hive': 'Hive Engine',
   'banksia.vault.reader_key': 'Vault reader key',
   v4vapp_transfer: 'Keepsats',

@@ -58,6 +58,8 @@
 
             <short-form-media :items="media" :author="post.author" linked />
 
+            <PollCard v-if="isPoll" :post="post" :metadata="postMetadata" anchor-id="short-form-poll" compact />
+
             <footer class="sfp-post__foot">
               <vote
                 quick-vote
@@ -175,7 +177,8 @@
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
 import { setPageMeta, stripHtml } from 'src/utils/pageMeta'
-import { postPayoutLabel } from 'src/services/posts'
+import { postMetadata, postPayoutLabel } from 'src/services/posts'
+import { isPollPost } from 'src/services/polls'
 import {
   fetchShortFormPost,
   getShortFormat,
@@ -188,6 +191,7 @@ import { loadShortFormPrefs, markSeen, saveShortFormPrefs } from 'src/services/s
 import DataNotice from 'components/ui/DataNotice.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
+import PollCard from 'components/pollCard.vue'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
 import Vote from 'components/vote.vue'
 import SatsZapButton from 'components/lightning/SatsZapButton.vue'
@@ -209,6 +213,7 @@ export default {
     Reblog,
     SatsZapButton,
     BookmarkButton,
+    PollCard,
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue'))
   },
   props: {
@@ -260,6 +265,12 @@ export default {
     },
     media () {
       return this.post ? shortMedia(this.post) : []
+    },
+    postMetadata () {
+      return postMetadata(this.post)
+    },
+    isPoll () {
+      return isPollPost(this.postMetadata)
     },
     votes () {
       const stats = this.post && this.post.stats
