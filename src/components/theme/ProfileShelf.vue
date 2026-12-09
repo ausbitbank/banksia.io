@@ -10,7 +10,12 @@
         </a>
       </nav>
       <hive-circle v-if="circle.length" :names="circle" :accounts="circleAccounts" />
-      <badge-shelf v-if="displayBadges.length" :badges="displayBadges" />
+      <badge-shelf
+        v-if="displayBadges.length"
+        :badges="displayBadges"
+        :refreshing="badgeRefreshing"
+        @refresh="refreshBadges"
+      />
 
       <article v-if="post" class="skin-post" aria-labelledby="skin-post-title">
         <h2 id="skin-post-title" class="skin-shelf__label">{{ postMode === 'pinned' ? 'Pinned post' : 'Latest post' }}</h2>
@@ -192,6 +197,8 @@ export default {
     return {
       circleAccounts: [],
       badges: [],
+      badgeRefreshing: false,
+      badgeLoadedAt: 0,
       post: null,
       pinnedPost: null,
       controller: null
@@ -249,6 +256,7 @@ export default {
     }
   },
   mounted () {
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility)
     if (this.preview) {
       this.loadPost()
       return
@@ -257,6 +265,7 @@ export default {
   },
   beforeUnmount () {
     this.controller?.abort()
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility)
   },
   methods: {
     async load () {
@@ -266,17 +275,42 @@ export default {
       this.controller = typeof AbortController !== 'undefined' ? new AbortController() : null
       await Promise.allSettled([this.loadCircle(), this.loadPost(), this.loadBadges()])
     },
-    async loadBadges () {
-      this.badges = []
+    async loadBadges (force = false) {
+      if (!force) this.badges = []
       if (this.preview || !this.author || !this.theme) return
       const selected = Array.isArray(this.theme.profile?.badges?.selected) ? this.theme.profile.badges.selected : []
       const showLevel = this.theme.profile?.badges?.showLevel !== false
       if (!selected.length && !showLevel) return
       try {
-        const badges = await resolveProfileBadges(this.theme, this.author, { signal: this.controller?.signal })
-        if (!this.controller?.signal.aborted) this.badges = badges
+        const badges = await resolveProfileBadges(this.theme, this.author, {
+          force,
+          signal: this.controller?.signal
+        })
+        if (!this.controller?.signal.aborted) {
+          this.badges = badges
+          this.badgeLoadedAt = Date.now()
+        }
       } catch {
-        this.badges = []
+        if (!force) this.badges = []
+      }
+    },
+    onVisibility () {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
+      if (this.preview || !this.author || !this.theme || this.badgeRefreshing) return
+      const selected = Array.isArray(this.theme.profile?.badges?.selected) ? this.theme.profile.badges.selected : []
+      const showLevel = this.theme.profile?.badges?.showLevel !== false
+      if (!selected.length && !showLevel) return
+      // Refresh selected PeakD memberships and HiveBuzz counts after a quiet
+      // period. Discovery of new badges stays in the Studio's full scan.
+      if (!this.badgeLoadedAt || Date.now() - this.badgeLoadedAt > 15 * 60 * 1000) this.refreshBadges()
+    },
+    async refreshBadges () {
+      if (this.preview || !this.author || !this.theme) return
+      this.badgeRefreshing = true
+      try {
+        await this.loadBadges(true)
+      } finally {
+        this.badgeRefreshing = false
       }
     },
     async loadCircle () {

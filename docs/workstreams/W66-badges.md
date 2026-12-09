@@ -77,6 +77,26 @@ number and the level badge read as `HiveBuzz level / HiveBuzz`.
 - Studio labels and the level toggle use the same values, so the picker,
   preview and published profile agree.
 
+## Follow-up — unified picker and refresh (2026-12-09)
+
+The Studio now uses one `BadgePicker` for both issuers instead of a single
+multi-select menu:
+
+- PeakD and HiveBuzz are separate sections with their own counts, hints,
+  loading, empty and retry states. PeakD explains that its badges are badge
+  accounts following the profile; HiveBuzz groups the level card with the
+  activity and challenge badges.
+- Every badge is a keyboard-operable selection card with image, title, issuer,
+  count/tier and verification state. Selected badges sort first and the
+  `n / 6 selected` counter is always visible.
+- A search field filters by title, issuer, id or value.
+- `Refresh` bypasses the one-hour cache and re-scans PeakD and HiveBuzz. The
+  Studio also revalidates after the tab has been hidden for 15 minutes, so a
+  newly awarded PeakD badge can appear without a manual refresh.
+- The profile badge dialog has a `Refresh` action. It re-confirms selected
+  PeakD memberships and refreshes HiveBuzz counts/level; new-badge discovery
+  remains a Studio scan because a profile view must not paginate every follower.
+
 ## Verification
 
 - `bun run lint` — clean for the badge files.

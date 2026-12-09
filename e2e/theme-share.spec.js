@@ -208,16 +208,25 @@ test('viewer skin controls persist and reverse', async ({ page }) => {
 test('studio badge picker adds an earned badge to the preview', async ({ page }) => {
   await loginAs(page, 'viewer')
   await mockChain(page)
+  let badgeScans = 0
+  page.on('request', request => {
+    if ((request.postData() || '').includes('condenser_api.get_followers')) badgeScans += 1
+  })
 
   await page.goto('/settings/skin')
   await waitForApp(page)
   await expect(page.locator('.studio-publish')).toBeVisible({ timeout: 20000 })
 
-  const badgeRow = page.locator('.studio-section').filter({ hasText: 'Issued by PeakD or HiveBuzz' }).locator('.q-select')
-  await expect(badgeRow).toBeVisible()
-  await badgeRow.click()
-  await page.locator('.q-menu .q-item').filter({ hasText: 'NFT Showroom Verified Artist' }).click()
-  await page.keyboard.press('Escape')
+  const badgeSection = page.locator('.studio-section').filter({ hasText: 'Issued by PeakD or HiveBuzz' })
+  await expect(badgeSection.getByRole('heading', { name: 'PeakD' })).toBeVisible()
+  const peakdBadge = badgeSection.getByRole('button', { name: /NFT Showroom Verified Artist/ })
+  await expect(peakdBadge).toBeVisible()
+  await peakdBadge.click()
+  await expect(badgeSection.locator('.badge-picker__count')).toContainText('1 / 6 selected')
+
+  const scansBeforeRefresh = badgeScans
+  await badgeSection.getByRole('button', { name: 'Refresh' }).click()
+  await expect.poll(() => badgeScans).toBeGreaterThan(scansBeforeRefresh)
 
   await expect(page.locator('.studio-preview').getByRole('button', { name: /NFT Showroom Verified Artist/ })).toBeVisible()
 })
