@@ -1,22 +1,29 @@
 <template>
   <q-page class="blog-settings">
     <div class="blog-settings__shell">
-      <nav class="blog-settings__crumb" aria-label="Breadcrumb">
-        <router-link to="/">Banksia</router-link>
-        <span aria-hidden="true">/</span>
-        <router-link to="/customise">Customise</router-link>
-        <span aria-hidden="true">/</span>
-        <span>Blog look and settings</span>
-      </nav>
-
-      <header class="blog-settings__head">
-        <h1 class="blog-settings__title">Your blog on banksia.io</h1>
-        <p class="blog-settings__lede">
-          The public reading page at <code>{{ hostLabel || 'yourname.banksia.io' }}</code>.
-          Its look is separate from your site theme and can use your profile skin or one
-          of the built-in blog themes. Claiming is free and takes one wallet approval.
-        </p>
-      </header>
+      <customise-panel-header
+        icon="web"
+        eyebrow="Blog look and settings"
+        scope="Public blog"
+        title="Your blog on banksia.io"
+      >
+        The public reading page at <code>{{ hostLabel || 'yourname.banksia.io' }}</code>.
+        Its look is separate from your site theme and can use your profile skin or one
+        of the built-in blog themes. Claiming is free and takes one wallet approval.
+        <template #actions>
+          <q-btn
+            v-if="account"
+            outline
+            no-caps
+            color="primary"
+            icon="open_in_new"
+            label="Open blog"
+            :href="publicUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+        </template>
+      </customise-panel-header>
 
       <q-card v-if="!accountName" flat bordered class="blog-settings__card">
         <q-card-section>
@@ -44,6 +51,15 @@
       </q-card>
 
       <template v-else>
+        <div class="blog-settings__layout">
+          <nav
+            v-if="account && !loading && !error"
+            class="blog-settings__section-nav"
+            aria-label="Blog settings sections"
+          >
+            <a v-for="section in sectionNav" :key="section.id" :href="'#' + section.id">{{ section.label }}</a>
+          </nav>
+          <div class="blog-settings__content">
         <q-card v-if="loading" flat bordered class="blog-settings__card">
           <q-card-section>
             <q-skeleton type="rect" height="22px" width="40%" />
@@ -75,79 +91,10 @@
                   <a :href="publicUrl" target="_blank" rel="noopener noreferrer">{{ hostLabel }}</a>
                   <template v-if="!claimed && !reservedLabel"> · visible but not indexable until claimed</template>
                 </p>
-                <p class="blog-settings__jump">
-                  Jump to
-                  <a href="#look">Look</a>
-                  <span aria-hidden="true">·</span>
-                  <a href="#content">Content</a>
-                  <span aria-hidden="true">·</span>
-                  <a href="#shop">Shop</a>
-                  <span aria-hidden="true">·</span>
-                  <a href="#membership">Memberships</a>
-                  <span aria-hidden="true">·</span>
-                  <a href="#address">Address</a>
-                </p>
               </div>
-              <q-btn
-                outline
-                no-caps
-                color="primary"
-                icon="open_in_new"
-                label="Open blog"
-                :href="publicUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-              />
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card blog-settings__studio">
-            <q-card-section>
-              <div class="blog-settings__section-head">
-                <div>
-                  <h2 class="blog-settings__section-title">Your studio</h2>
-                  <p class="blog-settings__hint">The three things that make a blog useful: members, a domain and a way to see what is working.</p>
-                </div>
-              </div>
-              <div class="blog-settings__studio-grid">
-                <router-link class="blog-settings__studio-card" :to="'/settings/blog/vault?account=' + accountName">
-                  <q-icon name="group" size="22px" aria-hidden="true" />
-                  <strong>Memberships</strong>
-                  <span>Subscribers, renewals and access updates.</span>
-                  <em class="blog-settings__studio-status">
-                    {{ form.vault.enabled ? form.vault.price + ' ' + vaultCadence : 'Not enabled' }}
-                  </em>
-                </router-link>
-                <router-link class="blog-settings__studio-card" :to="'/analytics?account=' + accountName">
-                  <q-icon name="insights" size="22px" aria-hidden="true" />
-                  <strong>Analytics</strong>
-                  <span>What people read, and where they come from.</span>
-                </router-link>
-                <router-link class="blog-settings__studio-card" :to="'/domains?account=' + accountName">
-                  <q-icon name="language" size="22px" aria-hidden="true" />
-                  <strong>Custom domain</strong>
-                  <span>Serve this blog on a hostname you own.</span>
-                  <em class="blog-settings__studio-status">{{ form.customDomain || 'Not set' }}</em>
-                </router-link>
-                <a class="blog-settings__studio-card" href="#newsletter">
-                  <q-icon name="mail" size="22px" aria-hidden="true" />
-                  <strong>Newsletter</strong>
-                  <span>Email signup through Buttondown or your form.</span>
-                  <em class="blog-settings__studio-status">{{ form.newsletter.enabled ? 'On' : 'Off' }}</em>
-                </a>
-                <router-link class="blog-settings__studio-card" to="/import">
-                  <q-icon name="upload" size="22px" aria-hidden="true" />
-                  <strong>Import</strong>
-                  <span>Bring your posts and clean your email list.</span>
-                </router-link>
-                <router-link class="blog-settings__studio-card" to="/showcase">
-                  <q-icon name="auto_awesome" size="22px" aria-hidden="true" />
-                  <strong>Showcase</strong>
-                  <span>See what other Banksia blogs look like.</span>
-                </router-link>
-              </div>
-            </q-card-section>
-          </q-card>
 
           <q-banner v-if="reservedLabel" rounded class="blog-settings__banner blog-settings__banner--error">
             <template #avatar><q-icon name="warning" /></template>
@@ -236,7 +183,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="identity" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Identity</h2>
               <div class="blog-settings__field">
@@ -375,7 +322,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="branding" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Branding</h2>
               <p class="blog-settings__hint">
@@ -434,7 +381,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="layout" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Layout</h2>
               <div class="blog-settings__field">
@@ -517,7 +464,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="sections" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Page sections</h2>
               <p class="blog-settings__hint">
@@ -1071,6 +1018,54 @@
             </q-card-section>
           </q-card>
 
+          <q-card flat bordered id="tools" class="blog-settings__card">
+            <q-card-section>
+              <div class="blog-settings__section-head">
+                <div>
+                  <h2 class="blog-settings__section-title">Blog tools</h2>
+                  <p class="blog-settings__hint">Memberships, analytics, a custom domain, the newsletter, import and the showcase live here.</p>
+                </div>
+              </div>
+              <div class="blog-settings__studio-grid">
+                <router-link class="blog-settings__studio-card" :to="'/settings/blog/vault?account=' + accountName">
+                  <q-icon name="group" size="22px" aria-hidden="true" />
+                  <strong>Memberships</strong>
+                  <span>Subscribers, renewals and access updates.</span>
+                  <em class="blog-settings__studio-status">
+                    {{ form.vault.enabled ? form.vault.price + ' ' + vaultCadence : 'Not enabled' }}
+                  </em>
+                </router-link>
+                <router-link class="blog-settings__studio-card" :to="'/analytics?account=' + accountName">
+                  <q-icon name="insights" size="22px" aria-hidden="true" />
+                  <strong>Analytics</strong>
+                  <span>What people read, and where they come from.</span>
+                </router-link>
+                <router-link class="blog-settings__studio-card" :to="'/domains?account=' + accountName">
+                  <q-icon name="language" size="22px" aria-hidden="true" />
+                  <strong>Custom domain</strong>
+                  <span>Serve this blog on a hostname you own.</span>
+                  <em class="blog-settings__studio-status">{{ form.customDomain || 'Not set' }}</em>
+                </router-link>
+                <a class="blog-settings__studio-card" href="#newsletter">
+                  <q-icon name="mail" size="22px" aria-hidden="true" />
+                  <strong>Newsletter</strong>
+                  <span>Email signup through Buttondown or your form.</span>
+                  <em class="blog-settings__studio-status">{{ form.newsletter.enabled ? 'On' : 'Off' }}</em>
+                </a>
+                <router-link class="blog-settings__studio-card" to="/import">
+                  <q-icon name="upload" size="22px" aria-hidden="true" />
+                  <strong>Import</strong>
+                  <span>Bring your posts and clean your email list.</span>
+                </router-link>
+                <router-link class="blog-settings__studio-card" to="/showcase">
+                  <q-icon name="auto_awesome" size="22px" aria-hidden="true" />
+                  <strong>Showcase</strong>
+                  <span>See what other Banksia blogs look like.</span>
+                </router-link>
+              </div>
+            </q-card-section>
+          </q-card>
+
           <vault-settings
             v-if="account"
             id="membership"
@@ -1097,6 +1092,8 @@
             and readers can open any post on Banksia to vote, comment or tip.
           </p>
         </template>
+          </div>
+        </div>
 
         <div
           v-if="account"
@@ -1169,9 +1166,66 @@
 }
 
 .blog-settings__shell {
-  max-width: 860px;
+  width: 100%;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 6rem;
+  padding: var(--space-5) var(--space-4) 6rem;
+}
+
+.blog-settings__layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.blog-settings__section-nav {
+  position: sticky;
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+}
+
+.blog-settings__section-nav a {
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.blog-settings__section-nav a:hover,
+.blog-settings__section-nav a:focus-visible {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.blog-settings__content {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .blog-settings__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .blog-settings__section-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .blog-settings__section-nav a {
+    white-space: nowrap;
+  }
 }
 
 .blog-settings__crumb {
@@ -1212,9 +1266,14 @@
 }
 
 .blog-settings__card {
-  margin-bottom: 1rem;
+  margin-bottom: 0.8rem;
   background: var(--c-surface);
-  border-color: var(--c-border);
+  border-color: var(--c-border-subtle);
+}
+
+.blog-settings__card[id],
+.blog-settings__shell :deep(#membership) {
+  scroll-margin-top: 84px;
 }
 
 .blog-settings__section-title {
@@ -1796,6 +1855,7 @@ import { blogLookSource } from 'src/services/designModel'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import VaultSettings from 'components/blog/VaultSettings.vue'
 import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
+import CustomisePanelHeader from 'components/customise/CustomisePanelHeader.vue'
 
 function parseAuthorItems (value) {
   const seen = new Set()
@@ -1912,10 +1972,22 @@ function parseFeaturedItems (value) {
 
 export default {
   name: 'BlogSettings',
-  components: { ImageUploadButton, VaultSettings, BlogDesignPreview },
+  components: { ImageUploadButton, VaultSettings, BlogDesignPreview, CustomisePanelHeader },
   data () {
     return {
       lookup: '',
+      sectionNav: [
+        { id: 'identity', label: 'Basics' },
+        { id: 'look', label: 'Look' },
+        { id: 'branding', label: 'Branding' },
+        { id: 'layout', label: 'Layout' },
+        { id: 'sections', label: 'Sections' },
+        { id: 'shop', label: 'Shop' },
+        { id: 'content', label: 'Content' },
+        { id: 'address', label: 'Address' },
+        { id: 'membership', label: 'Membership' },
+        { id: 'tools', label: 'Tools' }
+      ],
       newsletterProviders: NEWSLETTER_PROVIDERS,
       accountName: '',
       account: null,
