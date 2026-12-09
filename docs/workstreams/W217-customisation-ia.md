@@ -112,6 +112,29 @@ navigation. A follow-up aligned the four tabs:
   library’s dead-end “Use in my blog” actions.
 - Added scroll margins so section-nav jumps clear the fixed app header.
 
+### Demo looks in-app
+
+The curated demo packs on `files.banksia.io/demos` were only links to an
+external gallery. Applying one meant leaving Banksia and retyping the pack URL
+in Skin Studio. The Design library now applies them directly:
+
+- Demo cards open an in-app preview/apply dialog instead of the external
+  gallery. The full gallery is still available as a secondary preview link.
+- The dialog loads the validated pack with `fetchThemePack()` and offers
+  profile, blog or both, depending on what the pack contains.
+- The blog half is reduced to visual fields only: theme, mode, accent, layout,
+  width, typography, hero, hero focus, section blocks, tag/reading-time
+  toggles and the stylesheet. Demo titles, descriptions, navigation, logos,
+  hero images, pinned posts, commerce, membership, domain and claim state never
+  leave the demo account.
+- The profile half is re-attributed to the signed-in account and records the
+  demo author in `remixedFrom`, matching the Skin Studio remix convention.
+- Applying refreshes the account, merges into the current posting metadata and
+  queues one `account_update2` posting-authority operation, then opens the
+  signing queue.
+- Signed-out visitors see the full preview and a sign-in action instead of a
+  dead end.
+
 ## Affected routes and components
 
 - `/customise/appearance`, `/customise/profile`, `/customise/blog`,
@@ -120,16 +143,21 @@ navigation. A follow-up aligned the four tabs:
 - `/claim`, `/blogs`, `/settings`.
 - `src/pages/customise.vue`, `appearance.vue`, `themeWall.vue`, `skinStudio.vue`,
   `blogSettings.vue`, `claim.vue`, `blogs.vue`, `settingsIndex.vue`.
-- `src/components/theme/BlogDesignPreview.vue`.
-- `src/services/designModel.js`, `claimWizard.js`.
+- `src/components/theme/BlogDesignPreview.vue`,
+  `src/components/theme/DemoLookDialog.vue`.
+- `src/services/designModel.js`, `claimWizard.js`, `themeDemoApply.js`.
 - `src/components/settings.vue`, `src/components/CommandPalette.vue`.
 - `src/router/routes.js`.
 
 ## Authority and privacy
 
-- No new on-chain writes. The claim wizard still writes the existing
-  `banksia.io.blog` metadata with the posting key.
-- Blog previews are client-side only. They do not fetch or publish anything.
+- Applying a demo queues the existing `banksia.io` profile/blog metadata write
+  with the posting key. It is one operation, and nothing is published until the
+  author signs it in the queue.
+- Only the pack's visual fields are merged. Demo blog identity and commerce
+  settings are dropped before the operation is built.
+- Blog previews are client-side only. Applying a demo fetches the public demo
+  pack, then composes the operation locally.
 - Custom CSS remains sanitised before preview and storage; the preview uses a
   shadow root as an additional isolation boundary.
 - Site-theme and palette choices remain local to the browser.
@@ -139,8 +167,9 @@ navigation. A follow-up aligned the four tabs:
 - `bun run test` — full unit suite.
 - `bun run lint` — ESLint, theme tokens, ARIA labels, security sinks and docs.
 - `bun run build` — production build.
-- `e2e/customise.spec.js` — tab navigation, blog-settings preview, claim default
-  and design-library blog preview.
+- `e2e/customise.spec.js` — tab navigation, blog-settings preview, claim default,
+  design-library blog preview and the demo apply flow (including axe and a
+  queued operation that keeps the account's blog identity).
 - `e2e/theme-share.spec.js` — Studio Profile/Blog preview, remix and local
   palette preview.
 - `e2e/themes.spec.js` — existing site-theme and profile-skin behaviour.

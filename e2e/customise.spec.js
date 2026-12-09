@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { loginAs, readQueue, runAxe, waitForApp } from './helpers'
 import { mockHiveAccountReads } from './hive-fixtures'
 
 test.use({ serviceWorkers: 'block' })
@@ -98,6 +98,45 @@ function accountWithBlog (name = 'ausbitbank') {
   }
 }
 
+function demoPack () {
+  return {
+    schema: 'banksia.io/theme-pack@1',
+    name: 'Holo Warden',
+    description: 'A deterministic demo look.',
+    author: 'holozing',
+    theme: {
+      ...THEME,
+      id: 'demo-e2e',
+      name: 'Demo E2E',
+      author: 'holozing'
+    },
+    blog: {
+      settings: {
+        version: 1,
+        claimed: true,
+        title: 'Demo blog title',
+        description: 'This identity must not be copied.',
+        theme: 'auto',
+        mode: 'dark',
+        accent: '#63e6ff',
+        layout: 'magazine',
+        width: 'wide',
+        typography: 'serif',
+        hero: 'minimal',
+        heroFocus: 'top',
+        showTags: false,
+        showReadingTime: false,
+        nav: [{ label: 'Demo nav', href: 'https://example.com/' }],
+        logo: 'https://files.banksia.io/demos/holozing/assets/logo.png',
+        heroImage: 'https://files.banksia.io/demos/holozing/assets/hero.png',
+        customDomain: 'demo.example',
+        blocks: [{ type: 'hero', visible: true }]
+      },
+      css: '.blog-shell{--demo-look:1}'
+    }
+  }
+}
+
 test('customise is one tabbed surface for every design target', async ({ page }) => {
   await page.goto('/customise')
   await waitForApp(page)
@@ -185,4 +224,57 @@ test('design library previews a blog look before using it', async ({ page }) => 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Blog look')
   await expect(dialog.locator('.blog-design-preview')).toBeVisible()
+})
+
+test('design library applies a demo look without copying the demo blog identity', async ({ page }) => {
+  await loginAs(page, 'ausbitbank')
+  await mockHiveAccountReads(page, {
+    accountsByName: { ausbitbank: accountWithBlog() }
+  })
+  await page.route('https://files.banksia.io/demos/**/*.pack.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(demoPack())
+  }))
+
+  await page.goto('/customise/library')
+  await waitForApp(page)
+  await page.getByRole('tab', { name: 'Demo skins' }).click()
+  await page.getByRole('button', { name: /Holo Warden/ }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Holo Warden')
+  await expect(dialog).toContainText('Only the design is copied')
+  await expect(dialog.getByText('Your profile skin')).toBeVisible()
+  await expect(dialog.getByText('Your blog look')).toBeVisible()
+  await expect(dialog.locator('.blog-design-preview')).toBeVisible()
+  expect(await runAxe(page)).toEqual([])
+  await dialog.getByRole('button', { name: 'Add to signing queue' }).click()
+
+  await expect.poll(async () => (await readQueue(page))?.items?.length || 0).toBeGreaterThan(0)
+  const item = (await readQueue(page)).items.at(-1)
+  expect(item[0]).toBe('ausbitbank')
+  expect(item[1]).toBe('posting')
+  expect(item[2][0]).toBe('account_update2')
+
+  const metadata = JSON.parse(item[2][1].posting_json_metadata)
+  expect(metadata.profile).toMatchObject({ name: 'Ausbitbank', about: 'A deterministic Hive account.' })
+  expect(metadata['banksia.io'].theme).toMatchObject({ author: 'ausbitbank', remixedFrom: 'holozing', id: 'demo-e2e' })
+  expect(metadata['banksia.io'].blog).toMatchObject({
+    title: 'Ausbitbank writes',
+    description: 'A deterministic account blog used by the E2E suite.',
+    mode: 'dark',
+    layout: 'magazine',
+    width: 'wide',
+    typography: 'serif',
+    hero: 'minimal',
+    heroFocus: 'top',
+    showTags: false,
+    showReadingTime: false,
+    nav: [],
+    logo: '',
+    heroImage: '',
+    customDomain: ''
+  })
+  expect(metadata['banksia.io'].blog.css.startsWith('gz:')).toBe(true)
 })
