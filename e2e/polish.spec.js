@@ -147,6 +147,9 @@ test('post sidebar stacks after the discussion on mobile and aligns on desktop',
   await page.goto(POST_ROUTE)
   await waitForApp(page)
   await expect(page.locator('.post-sidebar')).toBeVisible({ timeout: 30000 })
+  // The rich body and the discussion mount at the next idle slot, after the
+  // sidebar. Measuring without waiting for the lazy render races the browser.
+  await expect(page.locator('#comments')).toBeVisible({ timeout: 30000 })
 
   const mobile = await page.evaluate(() => {
     const rect = selector => document.querySelector(selector).getBoundingClientRect()
