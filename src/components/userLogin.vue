@@ -791,14 +791,13 @@ a.account-menu__name:hover {
 }
 </style>
 <script>
+import { defineAsyncComponent } from 'vue'
 import { copyToClipboard } from 'quasar'
 import { keychain } from '@hiveio/keychain'
-import settings from 'components/settings.vue'
 import AccountLoginForm from 'components/account/AccountLoginForm.vue'
 import SmartLockImportDialog from 'components/account/SmartLockImportDialog.vue'
 import SavedAccountList from 'components/account/SavedAccountList.vue'
 import { apiGetMedianHistoryPrice, apiGetRecoveryRequest, apiGetRewardFund } from 'src/services/api'
-import { normalizeRecoveryRequest } from 'src/services/accountRecovery'
 import { clearAllSessions as clearAllHiveAuthSessions, clearPending, clearSession as clearHiveAuthSession, loadPending, loadSession as loadHiveAuthSession } from 'src/services/hiveauth/session'
 import {
   forgetSavedLogin,
@@ -812,6 +811,9 @@ import { estimateVoteValueUsd, formatRecharge, formatVoteValue, vpRechargeSecond
 import { accountRouteTarget } from 'src/utils/accountRoute'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { isValidAccountName } from 'src/services/hiveNames'
+
+// Settings is a large dialog and is not needed until the menu opens it.
+const settings = defineAsyncComponent(() => import('components/settings.vue'))
 
 // SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
 // Keep it out of the initial shell; the account menu is the first surface that
@@ -1064,6 +1066,7 @@ export default {
       try {
         const raw = await apiGetRecoveryRequest(user)
         if (this.loggedInUser !== user) return
+        const { normalizeRecoveryRequest } = await import('src/services/accountRecovery')
         this.recoveryRequest = normalizeRecoveryRequest(raw)
       } catch {
         if (this.loggedInUser !== user) return
