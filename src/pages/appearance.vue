@@ -8,18 +8,29 @@
         </div>
         <h1 class="theme-title">Make the Hive yours</h1>
         <p class="theme-intro">
-          Pick a site theme for this device. Themes change colour, type, depth and texture,
-          never the layout. Profile skins are chosen by the person whose profile you are visiting.
+          Pick a site theme for this device. It changes Banksia’s chrome and pages, never a
+          blog subdomain or another person’s profile. Blog looks and profile skins are
+          public designs chosen by their owners.
         </p>
-        <q-btn
-          class="theme-wall-link"
-          outline
-          no-caps
-          color="primary"
-          icon="collections"
-          label="Browse the theme wall"
-          to="/themes"
-        />
+        <div class="theme-head__actions">
+          <q-btn
+            class="theme-wall-link"
+            outline
+            no-caps
+            color="primary"
+            icon="collections"
+            label="Open the design library"
+            to="/themes"
+          />
+          <q-btn
+            flat
+            no-caps
+            color="primary"
+            icon="tune"
+            label="Customise hub"
+            to="/customise"
+          />
+        </div>
       </header>
 
       <section class="theme-section" aria-labelledby="theme-site-title">
@@ -111,7 +122,7 @@
           <div class="theme-option">
             <div class="theme-option__text">
               <div class="theme-option__label">Profile skins</div>
-              <div class="theme-option__hint">Let authors style their profile, blog and posts.</div>
+              <div class="theme-option__hint">Let authors style their profile and post pages. A blog follows the owner’s skin only when its blog look is set to use it.</div>
             </div>
             <q-select
               :model-value="$appearance.profileSkins"
@@ -350,6 +361,27 @@
           </div>
         </div>
       </section>
+
+      <section class="theme-section" aria-labelledby="theme-blog-title">
+        <div class="theme-section__head">
+          <div>
+            <h2 id="theme-blog-title" class="theme-section__title">Your blog look</h2>
+            <p class="theme-section__hint">
+              The public reading theme for <code>name.banksia.io</code>. It can use your
+              profile skin or a built-in blog theme, with a live preview before you save.
+            </p>
+          </div>
+          <q-btn
+            v-if="loggedIn"
+            outline
+            no-caps
+            color="primary"
+            icon="web"
+            label="Open blog look"
+            to="/settings/blog#look"
+          />
+        </div>
+      </section>
     </div>
   </q-page>
 </template>
@@ -369,6 +401,13 @@
 
 .theme-head {
   margin-bottom: var(--space-5);
+}
+
+.theme-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
 }
 
 .theme-eyebrow {

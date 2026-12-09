@@ -146,7 +146,7 @@ async function mockChain (page) {
   })
 }
 
-test('wall filters, remix and adopt palette stay local', async ({ page }) => {
+test('wall filters, remix and local palette preview stay local', async ({ page }) => {
   await loginAs(page, 'viewer')
   await mockChain(page)
   await page.goto('/themes')
@@ -170,10 +170,10 @@ test('wall filters, remix and adopt palette stay local', async ({ page }) => {
   await page.goto('/themes')
   await waitForApp(page)
   await page.getByRole('tab', { name: 'Following' }).click()
-  await page.locator('.wall-card--skin').filter({ hasText: '@alice' }).getByRole('button', { name: 'Use palette' }).click()
+  await page.locator('.wall-card--skin').filter({ hasText: '@alice' }).getByRole('button', { name: 'Preview colours' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Alice Neon')
-  await dialog.getByRole('button', { name: 'Use this palette' }).click()
+  await dialog.getByRole('button', { name: 'Use on this device' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'custom')
   const adopted = await page.evaluate(() => JSON.parse(localStorage.getItem('ausbit:appearance') || '{}').customTheme)
   expect(adopted.name).toBe('Alice Neon')
@@ -229,6 +229,11 @@ test('studio badge picker adds an earned badge to the preview', async ({ page })
   await expect.poll(() => badgeScans).toBeGreaterThan(scansBeforeRefresh)
 
   await expect(page.locator('.studio-preview').getByRole('button', { name: /NFT Showroom Verified Artist/ })).toBeVisible()
+
+  await page.locator('.studio-preview__controls').getByRole('button', { name: 'Blog', exact: true }).click()
+  await expect(page.locator('.studio-preview__meta')).toContainText('Blog preview')
+  await expect(page.locator('.studio-preview__blog')).toBeVisible()
+  await expect(page.locator('.studio-preview__blog').getByText('Latest posts')).toBeVisible()
 })
 
 test('theme code export and import preview before apply', async ({ page, context }) => {

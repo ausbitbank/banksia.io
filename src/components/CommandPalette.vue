@@ -521,9 +521,10 @@ export const COMMANDS = [
   // Settings
   { label: 'All settings', category: 'Settings', description: 'Every preference in one place', icon: 'settings', path: '/settings', keywords: 'settings preferences options all configuration account' },
   { label: 'Accounts', category: 'Settings', description: 'Switch between saved Hive accounts on this device', icon: 'switch_account', path: '/accounts', keywords: 'accounts switch login identities saved sign in' },
-  { label: 'Appearance', category: 'Settings', description: 'Themes, comfort options and profile skins', icon: 'palette', path: '/appearance', keywords: 'appearance theme dark light night day preferences contrast motion skins' },
-  { label: 'Theme wall', category: 'Settings', description: 'Browse looks published from the Hive', icon: 'collections', path: '/themes', keywords: 'themes wall looks palettes skins' },
-  { label: 'Skin studio', category: 'Settings', description: 'Build and publish a profile skin', icon: 'brush', path: '/settings/skin', keywords: 'skin studio profile customise design' },
+  { label: 'Customise', category: 'Settings', description: 'Site theme, profile skin and blog look in one place', icon: 'tune', path: '/customise', keywords: 'customise design theme skin blog look appearance' },
+  { label: 'Site appearance', category: 'Settings', description: 'Theme, comfort options and profile-skin visibility for this device', icon: 'palette', path: '/appearance', keywords: 'appearance theme dark light night day preferences contrast motion skins' },
+  { label: 'Design library', category: 'Settings', description: 'Site themes, profile skins and blog looks', icon: 'collections', path: '/themes', keywords: 'themes library wall looks palettes skins blog' },
+  { label: 'Profile skin', category: 'Settings', description: 'Build and publish a public profile skin', icon: 'brush', path: '/settings/skin', keywords: 'skin studio profile customise design' },
   { label: 'Moderation', category: 'Settings', description: 'Local moderation policy and overrides', icon: 'shield', path: '/settings/moderation', keywords: 'moderation muted blocked policy filters' },
   { label: 'Blog settings', category: 'Settings', description: 'Claim or customise your username.banksia.io page', icon: 'web', path: '/settings/blog', keywords: 'blog settings claim domain theme reading page' },
   { label: 'Vault dashboard', category: 'Settings', description: 'Membership payments, grants and reader keys', icon: 'lock', path: '/settings/blog/vault', keywords: 'vault dashboard membership payments grants creator' },
@@ -607,6 +608,7 @@ export default {
       const items = [
         { path: '/compose', label: 'New post', description: 'Draft locally and publish', labelKey: 'palette.personal.newPost.label', descriptionKey: 'palette.personal.newPost.description', icon: 'edit_note', keywords: 'write create compose' },
         { path: '/@' + user, label: 'My profile', description: 'Account overview', labelKey: 'palette.personal.profile.label', descriptionKey: 'palette.personal.profile.description', icon: 'person', keywords: 'me account profile' },
+        { path: '/customise', label: 'Customise my design', description: 'Site theme, profile skin and blog look', icon: 'tune', keywords: 'customise design theme skin blog look' },
         { path: '/@' + user + '/wallet', label: 'My wallet', description: 'Balances and transactions', labelKey: 'palette.personal.wallet.label', descriptionKey: 'palette.personal.wallet.description', icon: 'account_balance_wallet', keywords: 'wallet balances transfers' },
         { path: '/@' + user + '/blog', label: 'My blog', description: 'Posts and reblogs', labelKey: 'palette.personal.blog.label', descriptionKey: 'palette.personal.blog.description', icon: 'menu_book', keywords: 'blog posts' },
         { path: '/@' + user + '/communities', label: 'My communities', description: 'Communities I follow or moderate', labelKey: 'palette.personal.communities.label', descriptionKey: 'palette.personal.communities.description', icon: 'groups', keywords: 'communities subscriptions roles moderator admin' },

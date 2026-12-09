@@ -51,11 +51,14 @@ describe('claim wizard helpers', () => {
     expect(patch.theme).toBe('terminal')
   })
 
-  it('falls back to the default theme for an unknown id', () => {
-    expect(buildClaimPatch({ theme: 'not-a-theme' }).theme).toBe(BLOG_THEMES[0].id)
+  it('uses the profile skin by default and keeps explicit choices', () => {
+    expect(buildClaimPatch({ theme: 'not-a-theme' }).theme).toBe('auto')
+    expect(buildClaimPatch({ theme: 'auto' }).theme).toBe('auto')
+    expect(buildClaimPatch({ theme: 'terminal' }).theme).toBe('terminal')
     expect(defaultClaimTheme({ theme: 'studio' })).toBe('studio')
-    expect(defaultClaimTheme({ theme: 'auto' })).toBe(BLOG_THEMES[0].id)
-    expect(defaultClaimTheme(null)).toBe(BLOG_THEMES[0].id)
+    expect(defaultClaimTheme({ theme: 'auto' })).toBe('auto')
+    expect(defaultClaimTheme(null)).toBe('auto')
+    expect(BLOG_THEMES.length).toBeGreaterThan(0)
   })
 
   it('reads the profile and prefers posting metadata over legacy data', () => {

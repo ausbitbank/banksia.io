@@ -1,0 +1,130 @@
+# W217 — Customisation IA, scopes and blog previews
+
+Date: 2026-12-09
+Status: implemented locally; verification below
+
+## Scope
+
+The theme/skin surface had grown into four separate jobs with overlapping names:
+
+- `/appearance` — the viewer's site theme and comfort settings.
+- `/themes` — a mixed wall of site themes, profile skins, local palette previews
+  and external demos.
+- `/settings/skin` — public profile-skin authoring, plus a generated blog skin.
+- `/settings/blog` — the public blog theme, layout, content, shop and membership
+  settings, with no live preview.
+
+A site theme, a profile skin and a blog look are three different targets. The
+same words were used for all of them, the blog theme could be silently
+overridden by custom CSS, and no page showed what the blog actually looked like
+with unsaved changes.
+
+## The model
+
+| Target | Audience | Stored |
+| --- | --- | --- |
+| Site theme | This device only | Browser appearance store |
+| Profile skin | Public profile and post pages | Hive profile metadata |
+| Blog look | Public `name.banksia.io` blog | Hive blog metadata |
+| Design pack | Portable profile + blog bundle | File / metadata |
+
+`src/services/designModel.js` owns the shared scope labels and explains which
+layer is controlling a blog:
+
+- `auto` + no CSS → profile skin palette/type.
+- `auto` + CSS → profile skin + custom/generated blog CSS.
+- built-in theme + CSS → built-in theme with a visible override warning.
+- no profile skin → Paper fallback.
+
+## What changed
+
+### Navigation and copy
+
+- Added `/customise` as the design hub: **this device**, **public profile**,
+  **public blog**, and the **design library**, with the “which one wins?” model
+  spelled out.
+- Settings index now has a **Design and customisation** group and points at the
+  hub, appearance, library and profile skin.
+- The quick settings panel and command palette gained **Customise**.
+- `/themes` is presented as **Design library** with scope badges:
+  `Site theme · this device`, `Profile skin · public profile`,
+  `Blog look · public blog` and `Design demo · external gallery`.
+- Palette adoption is renamed **Preview colours** / **Use on this device** so it
+  is not mistaken for publishing a skin.
+- Appearance copy now states that site themes never change a blog subdomain or
+  another account’s profile.
+
+### Blog previews
+
+Added `src/components/theme/BlogDesignPreview.vue`, a shadow-DOM preview that:
+
+- renders a sample blog header, hero, post cards and body;
+- uses the same blog tokens, type, radius, mode, width, layout and hero options;
+- applies custom/generated blog CSS inside the shadow root so it cannot leak into
+  the Studio or the rest of the app;
+- never executes user HTML or scripts.
+
+It is used by:
+
+- **Skin Studio** — a Profile/Blog toggle in the preview header; the Blog tab
+  uses the generated blog stylesheet from the current draft.
+- **Blog Settings** — a live preview in the Look section using unsaved form
+  state.
+- **Claim** — the same blog preview replaces the old static mock.
+- **Design library** — a new **Blog looks** tab and preview dialog.
+
+### Blog clarity
+
+- Blog Settings shows whether the look comes from the profile skin, a built-in
+  theme, or custom CSS.
+- When custom CSS exists, the Look section and Custom CSS section show an
+  override warning and a **Clear custom CSS** action.
+- The claim wizard now offers **My profile skin** and defaults to `auto` instead
+  of `paper`, matching `defaultBlogSettings()` and the `/blogs` copy.
+- Blog Settings has clearer Look / Content / Shop / Membership / Address jump
+  links and an explicit “public blog only” hint.
+- Skin Studio copy now says it designs the public profile skin and can generate
+  the matching blog stylesheet; the Blog tab is preview-only until the author
+  applies it.
+
+## Affected routes and components
+
+- `/customise` (new), `/appearance`, `/themes`, `/settings/skin`,
+  `/settings/blog`, `/claim`, `/blogs`, `/settings`.
+- `src/pages/customise.vue`, `appearance.vue`, `themeWall.vue`, `skinStudio.vue`,
+  `blogSettings.vue`, `claim.vue`, `blogs.vue`, `settingsIndex.vue`.
+- `src/components/theme/BlogDesignPreview.vue`.
+- `src/services/designModel.js`, `claimWizard.js`.
+- `src/components/settings.vue`, `src/components/CommandPalette.vue`.
+- `src/router/routes.js`.
+
+## Authority and privacy
+
+- No new on-chain writes. The claim wizard still writes the existing
+  `banksia.io.blog` metadata with the posting key.
+- Blog previews are client-side only. They do not fetch or publish anything.
+- Custom CSS remains sanitised before preview and storage; the preview uses a
+  shadow root as an additional isolation boundary.
+- Site-theme and palette choices remain local to the browser.
+
+## Verification
+
+- `bun run test` — full unit suite.
+- `bun run lint` — ESLint, theme tokens, ARIA labels, security sinks and docs.
+- `bun run build` — production build.
+- `e2e/customise.spec.js` — hub scopes, blog-settings preview, claim default and
+  design-library blog preview.
+- `e2e/theme-share.spec.js` — Studio Profile/Blog preview, remix and local
+  palette preview.
+- `e2e/themes.spec.js` — existing site-theme and profile-skin behaviour.
+
+## Deferred
+
+- Adding `target` to the strict theme schema. Built-in site themes are used as
+  Studio presets and pass through `validateTheme`; a new manifest field needs a
+  schema migration. The scope model lives in `designModel.js` instead.
+- Moving Profile skin and Blog look into a single tabbed route. The hub links to
+  the existing editors, so deep links and the current signing flows stay intact.
+- Splitting Blog Settings into separate routes for Look and Content/commerce.
+  The section anchors and preview make the current page navigable without
+  changing the metadata write path.

@@ -21,29 +21,37 @@
       </section>
 
       <section aria-labelledby="settings-index-look">
-        <h2 id="settings-index-look" class="settings-index-h2">Look and feel</h2>
+        <h2 id="settings-index-look" class="settings-index-h2">Design and customisation</h2>
         <div class="settings-index-grid">
+          <router-link class="settings-tile" to="/customise">
+            <q-icon name="tune" size="22px" class="settings-tile__icon" aria-hidden="true" />
+            <div>
+              <h3 class="settings-tile__title">Customise</h3>
+              <p class="settings-tile__copy">One place for your site theme, profile skin and blog look.</p>
+            </div>
+            <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
+          </router-link>
           <router-link class="settings-tile" to="/appearance">
             <q-icon name="palette" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Appearance</h3>
-              <p class="settings-tile__copy">Site theme, interface language and reading comfort.</p>
+              <h3 class="settings-tile__title">Site appearance</h3>
+              <p class="settings-tile__copy">Theme, interface language and reading comfort for this device.</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/themes">
             <q-icon name="collections" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Theme wall</h3>
-              <p class="settings-tile__copy">Browse every built-in theme and profile skin.</p>
+              <h3 class="settings-tile__title">Design library</h3>
+              <p class="settings-tile__copy">Site themes, profile skins and blog looks with previews.</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/settings/skin">
             <q-icon name="brush" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Skin studio</h3>
-              <p class="settings-tile__copy">Create a profile skin other people see on your account.</p>
+              <h3 class="settings-tile__title">Profile skin</h3>
+              <p class="settings-tile__copy">Create the public design for your profile and posts.</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
@@ -56,8 +64,8 @@
           <router-link class="settings-tile" to="/settings/blog">
             <q-icon name="web" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Blog settings</h3>
-              <p class="settings-tile__copy">Claim username.banksia.io, pick a theme and publish your blog.</p>
+              <h3 class="settings-tile__title">Blog look and settings</h3>
+              <p class="settings-tile__copy">Design the blog look, then manage its content, shop, memberships and domain.</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
