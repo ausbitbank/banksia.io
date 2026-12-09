@@ -20,6 +20,7 @@ const ROUTES = [
   '/compose',
   '/communities',
   '/search',
+  '/customise',
   '/appearance',
   '/themes',
   '/settings/skin',

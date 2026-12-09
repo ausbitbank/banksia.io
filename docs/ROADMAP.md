@@ -27,6 +27,9 @@ the canonical implementation history.
 
 The deployed build carries W213, W214 and W215. The newest slices are:
 
+- **W217** adds the `/customise` design hub, explicit site/profile/blog scopes,
+  live blog previews in Skin Studio, Blog Settings, Claim and the design
+  library, the claim wizard's `auto` default and custom-CSS provenance warnings.
 - **W215** adds the front page tab count and memory, OPML import, JSON Feed,
   feed cursors and a `/front` performance budget. It is deployed in the build
   above.
@@ -47,11 +50,11 @@ The deployed build carries W213, W214 and W215. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W217** (W210 and W211 are
+The next free implementation workstream number is **W218** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
 work, W213 is the front page/local-follow slice, W214 is Theme System 2, W215
-is the front page polish/JSON Feed slice and W216 is the planned
-core-dev-meeting follow-ups).
+is the front page polish/JSON Feed slice, W216 is the planned
+core-dev-meeting follow-ups and W217 is the customisation IA/preview pass).
 **W90** remains the separate self-hosted relay implementation; its client-side
 companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)

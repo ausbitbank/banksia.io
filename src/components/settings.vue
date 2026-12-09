@@ -47,6 +47,15 @@
             outline
             no-caps
             color="primary"
+            icon="tune"
+            label="Customise"
+            to="/customise"
+            v-close-popup
+          />
+          <q-btn
+            outline
+            no-caps
+            color="primary"
             icon="collections"
             :label="t('settings.appearance.browseThemes')"
             to="/themes"

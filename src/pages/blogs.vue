@@ -58,8 +58,8 @@
 
       <section class="blogs-section">
         <div class="blogs-section__head">
-          <h2>{{ themes.length }} reading themes</h2>
-          <p>These are the looks you can choose after claiming, or reuse the profile skin you already published.</p>
+          <h2>{{ themes.length }} reading themes + your profile skin</h2>
+          <p>New blogs start with your published profile skin by default. You can also choose one of the five built-in reading themes, with a live preview of the blog before saving.</p>
         </div>
         <div class="blogs-themes">
           <article
@@ -79,7 +79,7 @@
             <span class="blogs-theme__accent" aria-hidden="true"></span>
           </article>
         </div>
-        <p class="blogs-note">Using “Match my profile skin” keeps the blog and your Hive profile in the same visual language.</p>
+        <p class="blogs-note">“Use my profile skin” matches the blog’s palette and type. Generate the full blog skin from Skin Studio when you want the complete visual language.</p>
       </section>
 
       <section class="blogs-section">

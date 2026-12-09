@@ -7,10 +7,11 @@
             <q-icon name="collections" size="15px" aria-hidden="true" />
             Theme wall
           </div>
-          <h1 class="wall-title">Looks from the Hive</h1>
+          <h1 class="wall-title">Design library</h1>
           <p class="wall-intro">
-            Built-in themes you can apply to this device, plus skins published by accounts
-            you follow. Profile skins are public on-chain metadata.
+            Site themes change Banksia on this device. Profile skins and blog looks are
+            public designs published by Hive accounts. Pick the target before you apply
+            anything.
           </p>
         </div>
         <q-btn flat no-caps icon="palette" label="Appearance" to="/appearance" />
@@ -35,7 +36,8 @@
         align="left"
         aria-label="Theme wall sections"
       >
-        <q-tab name="built-in" label="Built-in themes" icon="invert_colors" />
+        <q-tab name="built-in" label="Site themes" icon="invert_colors" />
+        <q-tab name="blog" label="Blog looks" icon="auto_stories" />
         <q-tab name="demos" label="Demo skins" icon="collections" />
         <q-tab name="following" label="Following" icon="people" />
         <q-tab name="recent" label="Recent" icon="schedule" />
@@ -61,12 +63,13 @@
                 <span v-for="swatch in swatches(theme)" :key="swatch" :style="{ background: swatch }"></span>
               </span>
               <span class="wall-card__body">
+                <span class="wall-card__scope">Site theme · this device</span>
                 <span class="wall-card__name">{{ theme.name }}</span>
                 <span class="wall-card__mode">{{ theme.mode === 'light' ? 'Light' : 'Dark' }} · {{ theme.mood }}</span>
                 <span class="wall-card__mood">{{ theme.description }}</span>
               </span>
               <span class="wall-card__action">
-                {{ theme.id === activeThemeId ? 'Active' : 'Use this theme' }}
+                {{ theme.id === activeThemeId ? 'Active' : 'Use on this device' }}
                 <q-icon :name="theme.id === activeThemeId ? 'check_circle' : 'arrow_forward'" size="15px" aria-hidden="true" />
               </span>
             </button>
@@ -75,6 +78,46 @@
             <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
             <h2>No built-in themes match</h2>
             <p>Clear the filters to see all ten themes.</p>
+          </div>
+        </q-tab-panel>
+
+        <q-tab-panel name="blog">
+          <div class="wall-following__head">
+            <p class="wall-following__hint">
+              {{ filteredBlogThemes.length }} built-in reading themes for an account blog.
+              A blog can also use its owner’s published profile skin.
+            </p>
+            <q-btn flat dense no-caps icon="web" label="Open my blog look" to="/settings/blog#look" />
+          </div>
+          <div v-if="filteredBlogThemes.length" class="wall-grid">
+            <article
+              v-for="theme in filteredBlogThemes"
+              :key="theme.id"
+              class="wall-card wall-card--blog"
+              :style="styleFor(theme)"
+            >
+              <span class="wall-card__swatches" aria-hidden="true">
+                <span v-for="swatch in swatches(theme)" :key="swatch" :style="{ background: swatch }"></span>
+              </span>
+              <span class="wall-card__body">
+                <span class="wall-card__scope">Blog look · public blog</span>
+                <span class="wall-card__name">{{ theme.name }}</span>
+                <span class="wall-card__mode">{{ theme.mode === 'light' ? 'Light' : 'Dark' }} · {{ theme.mood }}</span>
+                <span class="wall-card__mood">{{ theme.description }}</span>
+              </span>
+              <span class="wall-card__actions">
+                <q-btn flat dense no-caps icon="visibility" label="Preview" @click="previewBlogTheme(theme)" />
+                <router-link class="wall-card__action" to="/settings/blog#look">
+                  Use in my blog
+                  <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
+                </router-link>
+              </span>
+            </article>
+          </div>
+          <div v-else class="wall-empty wall-empty--small">
+            <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
+            <h2>No blog looks match</h2>
+            <p>Clear the filters to see all five reading themes.</p>
           </div>
         </q-tab-panel>
 
@@ -99,6 +142,7 @@
                 <span v-for="swatch in demo.palette" :key="swatch" :style="{ background: swatch }"></span>
               </span>
               <span class="wall-card__body">
+                <span class="wall-card__scope">Design demo · external gallery</span>
                 <span class="wall-card__person">
                   <q-avatar size="24px">
                     <q-img :src="demoAvatarUrl(demo.account)" :alt="'Avatar of @' + demo.account" />
@@ -146,6 +190,7 @@
                   <span v-for="swatch in swatches(item.theme)" :key="swatch" :style="{ background: swatch }"></span>
                 </span>
                 <span class="wall-card__body">
+                  <span class="wall-card__scope">Profile skin · public profile</span>
                   <span class="wall-card__person">
                     <q-avatar size="24px">
                       <q-img :src="avatarFor(item.account.name)" :alt="'Avatar of @' + item.account.name" />
@@ -167,7 +212,7 @@
                 <span class="wall-card__actions">
                   <q-btn v-if="isSkinBlocked(item)" flat dense no-caps icon="visibility" label="Show skin" @click="showSkinAnyway(item)" />
                   <q-btn flat dense no-caps icon="tune" label="Remix" @click="remixSkin(item)" />
-                  <q-btn flat dense no-caps icon="palette" label="Use palette" @click="openAdopt(item)" />
+                  <q-btn flat dense no-caps icon="palette" label="Preview colours" @click="openAdopt(item)" />
                   <router-link class="wall-card__action" :to="'/@' + item.account.name">
                     Visit
                     <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
@@ -193,14 +238,15 @@
       <q-dialog v-model="adoptOpen">
         <q-card class="wall-dialog">
           <q-card-section>
-            <div class="wall-eyebrow">Adopt palette</div>
-            <h2 class="wall-dialog__title">Use this palette on this device?</h2>
+            <div class="wall-eyebrow">Site theme · this device</div>
+            <h2 class="wall-dialog__title">Preview these colours on this device?</h2>
             <p class="wall-dialog__text">
-              This previews {{ adoptItem?.theme?.name }} as your site theme. The author's published skin is not changed.
+              Uses {{ adoptItem?.theme?.name }} as your local site theme. The author's published
+              profile skin and blog look are not changed.
             </p>
             <p v-if="adoptWarning" class="wall-dialog__warning" role="status">
               <q-icon name="shield" size="15px" aria-hidden="true" />
-              Your moderation policy hides this author's skin. Adopting the palette is a deliberate local choice; nothing is published.
+              Your moderation policy hides this author's skin. Previewing the palette is a deliberate local choice; nothing is published.
             </p>
             <div v-if="adoptItem" class="wall-adopt-preview" :style="previewVars(adoptItem.theme)">
               <span class="wall-adopt-preview__swatches" aria-hidden="true">
@@ -214,7 +260,28 @@
           </q-card-section>
           <q-card-actions align="right">
             <q-btn flat no-caps label="Cancel" v-close-popup />
-            <q-btn unelevated no-caps color="primary" icon="palette" label="Use this palette" @click="confirmAdopt" />
+            <q-btn unelevated no-caps color="primary" icon="palette" label="Use on this device" @click="confirmAdopt" />
+          </q-card-actions>
+        </q-card>
+      </q-dialog>
+
+      <q-dialog v-model="blogPreviewOpen">
+        <q-card class="wall-dialog wall-blog-dialog">
+          <q-card-section>
+            <div class="wall-eyebrow">Blog look · public blog</div>
+            <h2 class="wall-dialog__title">{{ blogPreviewTheme?.name || 'Blog theme' }}</h2>
+            <p class="wall-dialog__text">{{ blogPreviewTheme?.mood }}</p>
+            <blog-design-preview
+              v-if="blogPreviewTheme"
+              :theme="blogPreviewTheme"
+              title="Your blog"
+              account="yourname"
+              height="420px"
+            />
+          </q-card-section>
+          <q-card-actions align="right">
+            <q-btn flat no-caps label="Close" v-close-popup />
+            <q-btn unelevated no-caps color="primary" icon="web" label="Use in my blog" to="/settings/blog#look" />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -371,6 +438,20 @@
   font-weight: 600;
 }
 
+.wall-card__scope {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 0.1rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--c-text-muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .wall-card__name {
   font-size: var(--fs-sm);
   font-weight: 650;
@@ -510,6 +591,10 @@ a.wall-card {
   background: var(--c-surface);
 }
 
+.wall-blog-dialog {
+  width: min(720px, 96vw);
+}
+
 .wall-dialog__title {
   margin: 0.2rem 0 0.4rem;
   font-size: var(--fs-base);
@@ -582,7 +667,9 @@ import { fetchAccounts, fetchFollowingNames } from 'src/services/chainData'
 import { isCredentialBadge } from 'src/data/badges/credentials'
 import { readAccountTheme } from 'src/themes/account'
 import { THEMES, getTheme } from 'src/themes/registry'
+import { BLOG_THEMES } from 'src/themes/blogThemes'
 import { tokensFor } from 'src/themes/tokens'
+import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
 import { byRecentActivity, isFeaturedSkin } from 'src/themes/wall'
 import { DEMO_INDEX_URL, THEME_DEMOS, demoAvatarUrl, demoGalleryUrl } from 'src/data/themeDemos'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -593,10 +680,11 @@ const EMPTY_SKIN_DECISION = { allowed: true, code: 'allowed', label: '', overrid
 
 export default {
   name: 'ThemeWall',
+  components: { BlogDesignPreview },
   mounted () {
     setPageMeta({
-      title: 'Theme Wall — looks from the Hive',
-      description: 'Built-in Hive themes and profile skins published by accounts you follow on banksia.io.',
+      title: 'Design library — site themes, profile skins and blog looks',
+      description: 'Site themes for this device, profile skins published by Hive accounts, and reading themes for account blogs.',
       url: '/themes'
     })
     this.syncModeration()
@@ -605,6 +693,7 @@ export default {
     return {
       tab: 'built-in',
       builtIn: THEMES,
+      blogThemes: BLOG_THEMES,
       demos: THEME_DEMOS,
       demoIndexUrl: DEMO_INDEX_URL,
       skins: [],
@@ -628,7 +717,9 @@ export default {
       ],
       adoptOpen: false,
       adoptItem: null,
-      adoptWarning: false
+      adoptWarning: false,
+      blogPreviewOpen: false,
+      blogPreviewTheme: null
     }
   },
   computed: {
@@ -645,19 +736,29 @@ export default {
       return useModerationStore()
     },
     viewHint () {
+      if (this.tab === 'blog') return 'Reading themes for an account blog. A blog can also use the owner’s profile skin.'
       if (this.tab === 'recent') return 'Skins from accounts you follow, ordered by their last profile metadata update.'
       if (this.tab === 'featured') return 'Skins from accounts you follow that carry the featured tag or a verified credential badge.'
       return 'Skins published by the accounts you follow.'
     },
     tagOptions () {
       const tags = new Set()
-      for (const theme of [...this.builtIn, ...this.skins.map(item => item.theme)]) {
+      for (const theme of [...this.builtIn, ...this.blogThemes, ...this.skins.map(item => item.theme)]) {
         for (const tag of Array.isArray(theme.tags) ? theme.tags : []) tags.add(tag)
       }
       return [{ label: 'Any tag', value: 'all' }, ...[...tags].sort().map(tag => ({ label: tag, value: tag }))]
     },
     filteredBuiltIn () {
       return this.builtIn.filter(theme => this.matchesFilters(theme, null))
+    },
+    filteredBlogThemes () {
+      const query = this.search.trim().toLowerCase()
+      return this.blogThemes.filter(theme => {
+        if (query && ![theme.name, theme.mood, theme.description].join(' ').toLowerCase().includes(query)) return false
+        if (this.modeFilter !== 'all' && theme.mode !== this.modeFilter) return false
+        if (this.tagFilter !== 'all' && !(theme.tags || []).includes(this.tagFilter)) return false
+        return true
+      })
     },
     filteredSkins () {
       return this.skins.filter(item => this.matchesFilters(item.theme, item.account))
@@ -684,7 +785,7 @@ export default {
   },
   watch: {
     tab (value) {
-      if (!['built-in', 'demos'].includes(value) && this.loggedIn && this.loadedFor !== this.username) {
+      if (!['built-in', 'blog', 'demos'].includes(value) && this.loggedIn && this.loadedFor !== this.username) {
         this.loadFollowing(false)
       }
     },
@@ -750,6 +851,10 @@ export default {
       this.$appearance.setTheme(id)
       this.$q.notify({ message: getTheme(id).name + ' applied.', color: 'primary', timeout: 1600 })
     },
+    previewBlogTheme (theme) {
+      this.blogPreviewTheme = theme
+      this.blogPreviewOpen = true
+    },
     remixSkin (item) {
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem('ausbit:theme:remix', JSON.stringify({
@@ -790,8 +895,8 @@ export default {
       this.adoptOpen = false
       if (result.ok) {
         this.$q.notify({
-          message: 'Palette adopted for this device.',
-          caption: 'Adopted from @' + this.adoptItem.account.name + '. Their published skin is unchanged.',
+          message: 'Site palette updated for this device.',
+          caption: 'Previewed from @' + this.adoptItem.account.name + '. Their published profile and blog are unchanged.',
           color: 'primary',
           timeout: 3200
         })

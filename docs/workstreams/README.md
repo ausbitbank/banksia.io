@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W216**), use
+Give the workstream the next free number (currently **W218**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -288,3 +288,4 @@ service.
 | [W214-theme-system-2](W214-theme-system-2.md) | Portable theme packs, generated blog skins, textures, focal points, credits, profile links and demo gallery |
 | [W215-front-polish](W215-front-polish.md) | Front page tab memory/count, OPML import, JSON Feed, feed cursors and a `/front` perf budget |
 | [W216-core-dev-follow-ups](W216-core-dev-follow-ups.md) | Planned: lite-account reads and guest path, HAF REST adapter, hardfork readiness for `delegate_rc` and DHF payouts |
+| [W217-customisation-ia](W217-customisation-ia.md) | Design hub, explicit site/profile/blog scopes, live blog previews, claim `auto` default and custom-CSS provenance |

@@ -6,7 +6,7 @@
 // long copy, unknown themes) testable without mounting the page.
 
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from './blogHost'
-import { BLOG_THEMES, DEFAULT_BLOG_THEME_ID } from '../themes/blogThemes'
+import { BLOG_THEMES } from '../themes/blogThemes'
 import { parseAccountMetadata, profileFromMetadata } from './accountMetadata'
 
 export const CLAIM_STEPS = Object.freeze([
@@ -57,8 +57,9 @@ export function defaultClaimDescription (account) {
 
 export function defaultClaimTheme (settings) {
   const stored = settings && settings.theme
+  if (stored === 'auto') return 'auto'
   if (stored && BLOG_THEMES.some(theme => theme.id === stored)) return stored
-  return DEFAULT_BLOG_THEME_ID
+  return 'auto'
 }
 
 /**
@@ -66,7 +67,9 @@ export function defaultClaimTheme (settings) {
  * real validation; this keeps the wizard from sending obviously bad values.
  */
 export function buildClaimPatch ({ title, description, theme } = {}) {
-  const chosen = BLOG_THEMES.some(entry => entry.id === theme) ? theme : DEFAULT_BLOG_THEME_ID
+  const chosen = theme === 'auto' || BLOG_THEMES.some(entry => entry.id === theme)
+    ? theme
+    : 'auto'
   return {
     title: String(title || '').trim().slice(0, 80),
     description: String(description || '').trim().slice(0, 240),

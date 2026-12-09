@@ -162,30 +162,16 @@
         </q-card>
 
         <div class="claim-preview-wrap">
-          <div class="claim-preview" :style="previewStyle">
-            <div class="claim-preview__bar">
-              <span></span><span></span><span></span>
-              <em>{{ previewHost }}</em>
-            </div>
-            <div class="claim-preview__hero">
-              <img :src="avatar" alt="" class="claim-preview__avatar" width="52" height="52" />
-              <div>
-                <h3>{{ form.title || defaultTitle }}</h3>
-                <p>{{ form.description || defaultDescription }}</p>
-              </div>
-            </div>
-            <div class="claim-preview__post">
-              <span class="claim-preview__line claim-preview__line--title"></span>
-              <span class="claim-preview__line"></span>
-              <span class="claim-preview__line claim-preview__line--short"></span>
-            </div>
-            <div class="claim-preview__post">
-              <span class="claim-preview__line claim-preview__line--title"></span>
-              <span class="claim-preview__line"></span>
-            </div>
-          </div>
+          <blog-design-preview
+            :theme="previewTheme"
+            :title="previewBlogTitle"
+            :account="account && account.name"
+            :avatar="avatar"
+            height="380px"
+            class="claim-preview"
+          />
           <p class="claim-preview__caption">
-            Live preview of <code>{{ previewHost }}</code> with the selected theme.
+            Live preview of <code>{{ previewHost }}</code> with the selected blog look.
           </p>
         </div>
 
@@ -339,14 +325,16 @@ import {
   normalizeClaimUsername,
   themeSwatches
 } from 'src/services/claimWizard'
-import { BLOG_THEMES } from 'src/themes/blogThemes'
-import { tokensFor } from 'src/themes/tokens'
+import { BLOG_THEMES, resolveBlogTheme } from 'src/themes/blogThemes'
+import { readAccountTheme } from 'src/themes/account'
 import { BRAND } from 'src/config/brand'
+import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 
 export default {
   name: 'ClaimBlog',
+  components: { BlogDesignPreview },
   data () {
     return {
       steps: CLAIM_STEPS,
@@ -362,7 +350,7 @@ export default {
       form: {
         title: '',
         description: '',
-        theme: 'paper'
+        theme: 'auto'
       }
     }
   },
@@ -373,11 +361,28 @@ export default {
     stepIndex () {
       return this.steps.findIndex(item => item.id === this.step)
     },
+    profileTheme () {
+      return this.account ? readAccountTheme(this.account).theme : null
+    },
     themes () {
-      return BLOG_THEMES
+      const fallback = BLOG_THEMES[0]
+      return [
+        {
+          id: 'auto',
+          name: 'My profile skin',
+          mood: this.profileTheme
+            ? 'Use the colours and type from your published profile skin'
+            : 'No profile skin yet; the blog will start on Paper',
+          tokens: this.profileTheme?.tokens || fallback.tokens
+        },
+        ...BLOG_THEMES
+      ]
     },
     selectedTheme () {
-      return BLOG_THEMES.find(theme => theme.id === this.form.theme) || null
+      return this.themes.find(theme => theme.id === this.form.theme) || this.themes[0]
+    },
+    previewTheme () {
+      return resolveBlogTheme({ theme: this.form.theme }, this.profileTheme)
     },
     profile () {
       return claimProfile(this.account)
@@ -418,9 +423,8 @@ export default {
     rssUrl () {
       return this.previewUrl ? this.previewUrl + '/rss.xml' : ''
     },
-    previewStyle () {
-      const theme = this.selectedTheme || BLOG_THEMES[0]
-      return tokensFor(theme, { mode: theme.mode })
+    previewBlogTitle () {
+      return this.form.title || this.defaultTitle || 'Your blog'
     }
   },
   created () {

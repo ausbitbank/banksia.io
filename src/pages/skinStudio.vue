@@ -9,14 +9,14 @@
           </div>
           <h1 class="studio-title">Skin Studio</h1>
           <p class="studio-intro">
-            Design a look for your profile, blog and posts. Every control on the left
-            is applied to the live preview as you change it. When it feels right, it is
-            published as public <code>posting_json_metadata</code> on Hive, signed with
+            Design the public skin for your profile and post pages. Every control on the
+            left updates the live preview, and the Blog tab shows the blog stylesheet
+            generated from the same skin. Nothing is public until you publish it with
             your posting key.
           </p>
         </div>
         <div class="studio-head__actions">
-          <q-btn flat no-caps icon="arrow_back" label="Appearance" to="/appearance" />
+          <q-btn flat no-caps icon="arrow_back" label="Design" to="/customise" />
           <q-btn outline no-caps icon="input" label="Import code" @click="openImport" />
           <q-btn outline no-caps icon="visibility" label="View my profile" :to="'/@' + username" />
         </div>
@@ -28,7 +28,7 @@
         <p>Your skin belongs to your Hive account. Sign in, then come back to this page.</p>
         <div class="studio-empty__actions">
           <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
-          <q-btn flat no-caps label="Back to appearance" to="/appearance" />
+          <q-btn flat no-caps label="Back to design" to="/customise" />
         </div>
       </q-card>
 
@@ -283,7 +283,7 @@
           <section class="studio-section">
             <div class="studio-section__head">
               <h2 class="studio-section__title">Blog site</h2>
-              <span class="studio-section__hint">Generate the matching blog stylesheet from this skin, then apply it to your blog with the posting key.</span>
+              <span class="studio-section__hint">Generate the matching blog stylesheet from this skin, then apply it to your blog with the posting key. The preview header can show the blog before you publish.</span>
             </div>
             <div class="studio-row">
               <q-select v-model="blogWidth" :options="blogWidthOptions" dense outlined emit-value map-options label="Blog width" class="studio-grow" />
@@ -294,6 +294,7 @@
               Generated CSS: {{ Math.round(generatedBlogBytes / 1024) }} KB. The blog keeps its existing content, nav, memberships and custom domain.
             </p>
             <div class="studio-row q-mt-sm">
+              <q-btn flat no-caps icon="visibility" label="Preview blog" @click="previewTarget = 'blog'" />
               <q-btn outline no-caps icon="collections" label="Apply generated blog skin" :loading="blogBusy" :disable="!validation.ok || !username" @click="applyGeneratedBlog" />
               <q-btn v-if="importPack?.blog" unelevated no-caps color="primary" icon="inventory_2" label="Apply pack to my blog" :loading="blogBusy" @click="applyPackBlog" />
               <q-btn v-if="importPack?.blog && importPack?.theme" unelevated no-caps color="primary" icon="publish" label="Publish skin + blog" :loading="blogBusy" :disable="!validation.ok" @click="publishPack" />
@@ -425,6 +426,16 @@
                 @click="previewCollapsed = !previewCollapsed"
               />
               <q-btn-toggle
+                v-model="previewTarget"
+                :options="[{ label: 'Profile', value: 'profile' }, { label: 'Blog', value: 'blog' }]"
+                dense
+                no-caps
+                toggle-color="primary"
+                color="transparent"
+                text-color="grey-6"
+                aria-label="Preview target"
+              />
+              <q-btn-toggle
                 v-if="isBoth"
                 v-model="previewMode"
                 :options="[{ label: 'Dark', value: 'dark' }, { label: 'Light', value: 'light' }]"
@@ -446,6 +457,7 @@
             </div>
           </div>
           <div class="studio-preview__meta">
+            <span class="studio-preview__pill">{{ previewTarget === 'blog' ? 'Blog preview' : 'Profile preview' }}</span>
             <span class="studio-preview__pill">{{ previewModeLabel }}</span>
             <span v-if="isBoth" class="studio-preview__editing">Editing the {{ variantTargetLabel }}</span>
             <span v-if="isDirty" class="studio-preview__dirty">
@@ -462,7 +474,24 @@
             </span>
           </div>
           <div class="studio-preview__body">
+            <blog-design-preview
+              v-if="previewTarget === 'blog'"
+              :theme="previewTheme"
+              :mode="previewMode"
+              :width="blogWidth"
+              :layout="'grid'"
+              :typography="'theme'"
+              :hero="blogHero"
+              :hero-focus="blogFocus"
+              :title="previewBlogTitle"
+              :account="username"
+              :avatar="avatar"
+              :css="generatedBlogCss"
+              height="100%"
+              class="studio-preview__blog"
+            />
             <profile-skin
+              v-else
               :preview-theme="previewTheme"
               :preview-mode="previewMode"
               :account="account"
@@ -1105,6 +1134,13 @@
   background: var(--c-bg);
 }
 
+.studio-preview__blog {
+  min-height: 520px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
 /* The Studio already labels the preview; the authored-page chrome is noise here. */
 .studio-preview__body :deep(.skin-badge) {
   display: none;
@@ -1363,6 +1399,7 @@
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
 import BadgePicker from 'components/theme/BadgePicker.vue'
+import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
 import Atmosphere from 'components/theme/Atmosphere.vue'
 import { fetchAccount, fetchAccountPosts, fetchFollowingNames } from 'src/services/chainData'
 import { openLogin } from 'src/utils/openLogin'
@@ -1528,7 +1565,7 @@ async function averageImageColor (url) {
 
 export default {
   name: 'SkinStudio',
-  components: { ProfileSkin, ProfileShelf, BadgePicker, Atmosphere },
+  components: { ProfileSkin, ProfileShelf, BadgePicker, BlogDesignPreview, Atmosphere },
   data () {
     return {
       username: this.$hiveStore.user.username || '',
@@ -1565,6 +1602,7 @@ export default {
       badgeSourceStatus: { peakd: 'idle', hivebuzz: 'idle' },
       badgeUpdatedAt: 0,
       variantTarget: 'base',
+      previewTarget: 'profile',
       previewMode: 'dark',
       previewExpanded: false,
       previewCollapsed: false,
@@ -1949,6 +1987,9 @@ export default {
     previewTheme () {
       return this.validation.theme || this.draft
     },
+    previewBlogTitle () {
+      return String(this.draft.name || this.username || 'Your blog')
+    },
     size () {
       try {
         return JSON.stringify(this.validation.theme || this.draft).length
@@ -2030,7 +2071,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'Skin Studio — design your Hive profile skin',
-      description: 'Design a palette, backdrop, type, avatar frame, status line and profile shelf for your Hive profile, then publish it with posting authority.',
+      description: 'Design a palette, backdrop, avatar frame, profile shelf and the matching blog skin, with profile and blog previews, then publish with posting authority.',
       url: '/settings/skin'
     })
     this.loadAccount()

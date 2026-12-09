@@ -120,6 +120,7 @@ const routes = [
       { path: 'create/claim', name: 'claim-account', component: () => import('pages/claimAccount.vue') },
       { path: 'create/batch', name: 'batch-create', component: () => import('pages/batchCreate.vue') },
       { path: 'create', name: 'create', component: () => import('pages/create.vue') },
+      { path: 'customise', name: 'customise', component: () => import('pages/customise.vue') },
       { path: 'appearance', name: 'appearance', component: () => import('pages/appearance.vue') },
       { path: 'accounts', name: 'accounts', component: () => import('pages/accounts.vue') },
       { path: 'settings', name: 'settings-index', component: () => import('pages/settingsIndex.vue') },

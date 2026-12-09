@@ -4,16 +4,17 @@
       <nav class="blog-settings__crumb" aria-label="Breadcrumb">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Blog settings</span>
+        <router-link to="/customise">Design</router-link>
+        <span aria-hidden="true">/</span>
+        <span>Blog look and settings</span>
       </nav>
 
       <header class="blog-settings__head">
         <h1 class="blog-settings__title">Your blog on banksia.io</h1>
         <p class="blog-settings__lede">
-          Every Hive account has a clean reading page at
-          <code>{{ hostLabel || 'yourname.banksia.io' }}</code>. Claiming is free
-          and takes one wallet approval. Your keys stay in your wallet or browser,
-          and Banksia never holds them.
+          The public reading page at <code>{{ hostLabel || 'yourname.banksia.io' }}</code>.
+          Its look is separate from your site theme and can use your profile skin or one
+          of the built-in blog themes. Claiming is free and takes one wallet approval.
         </p>
       </header>
 
@@ -80,7 +81,11 @@
                   <span aria-hidden="true">·</span>
                   <a href="#content">Content</a>
                   <span aria-hidden="true">·</span>
+                  <a href="#shop">Shop</a>
+                  <span aria-hidden="true">·</span>
                   <a href="#membership">Memberships</a>
+                  <span aria-hidden="true">·</span>
+                  <a href="#address">Address</a>
                 </p>
               </div>
               <q-btn
@@ -266,6 +271,10 @@
           <q-card id="look" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Look</h2>
+              <p class="blog-settings__hint">
+                Public blog only. Your site theme does not change this page; readers keep
+                their own Banksia theme. The preview below uses unsaved changes.
+              </p>
               <div class="blog-settings__field">
                 <p class="blog-settings__label">Theme</p>
                 <div class="blog-settings__themes" role="radiogroup" aria-label="Blog theme">
@@ -327,6 +336,41 @@
                   class="blog-settings__accent-input"
                 />
                 <q-btn v-if="form.accent" flat dense no-caps label="Clear" @click="form.accent = ''" />
+              </div>
+              <div class="blog-settings__look-preview">
+                <div class="blog-settings__look-preview-head">
+                  <div>
+                    <h3 class="blog-settings__label">Preview</h3>
+                    <p class="blog-settings__hint">{{ blogLook.detail }}</p>
+                  </div>
+                  <q-btn
+                    v-if="form.css"
+                    flat
+                    dense
+                    no-caps
+                    icon="backspace"
+                    label="Clear custom CSS"
+                    @click="confirmClearCustomCss"
+                  />
+                </div>
+                <q-banner v-if="blogLook.warning" rounded class="blog-settings__look-warning">
+                  <template #avatar><q-icon name="warning_amber" aria-hidden="true" /></template>
+                  {{ blogLook.warning }}
+                </q-banner>
+                <blog-design-preview
+                  :theme="previewBlogTheme"
+                  :mode="previewBlogMode"
+                  :width="form.width"
+                  :layout="form.layout"
+                  :typography="form.typography"
+                  :hero="form.hero"
+                  :hero-focus="form.heroFocus"
+                  :title="previewBlogTitle"
+                  :account="accountName"
+                  :avatar="avatar"
+                  :css="form.css"
+                  height="440px"
+                />
               </div>
             </q-card-section>
           </q-card>
@@ -599,11 +643,26 @@
 
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Custom CSS</h2>
+              <div class="blog-settings__section-head">
+                <h2 class="blog-settings__section-title">Custom CSS</h2>
+                <q-btn
+                  v-if="form.css"
+                  flat
+                  dense
+                  no-caps
+                  icon="backspace"
+                  label="Clear custom CSS"
+                  @click="confirmClearCustomCss"
+                />
+              </div>
               <q-banner rounded class="blog-settings__banner">
                 <template #avatar><q-icon name="code" /></template>
                 Only affects this blog subdomain. No JavaScript. Signing always happens on
                 banksia.io. Imports, data: URLs and script-era expressions are removed.
+              </q-banner>
+              <q-banner v-if="blogLook.warning" rounded class="blog-settings__look-warning">
+                <template #avatar><q-icon name="warning_amber" aria-hidden="true" /></template>
+                {{ blogLook.warning }}
               </q-banner>
               <q-input
                 v-model="form.css"
@@ -725,7 +784,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="shop" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Shop</h2>
               <q-toggle v-model="form.shopEnabled" label="Enable the shop page" :disable="!canEdit" />
@@ -903,7 +962,7 @@
             </q-card-section>
           </q-card>
 
-          <q-card flat bordered class="blog-settings__card">
+          <q-card id="address" flat bordered class="blog-settings__card">
             <q-card-section>
               <h2 class="blog-settings__section-title">Address</h2>
               <div class="blog-settings__field">
@@ -1451,6 +1510,33 @@
   opacity: 0.78;
 }
 
+.blog-settings__look-preview {
+  margin-top: 0.35rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.blog-settings__look-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.blog-settings__look-preview-head .blog-settings__hint {
+  margin: 0.1rem 0 0;
+}
+
+.blog-settings__look-warning {
+  margin-bottom: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--c-warning) 10%, transparent);
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+}
+
 @media (max-width: 640px) {
   .blog-settings__themes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1704,9 +1790,12 @@ import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
 import { createBlogSocialCardFile } from 'src/services/blogSocialCard'
 import { auditBlogCssAccessibility, auditBlogCssContrast } from 'src/services/blogCssContrast'
-import { BLOG_THEMES, blogOgImagePath } from 'src/themes/blogThemes'
+import { BLOG_THEMES, blogOgImagePath, resolveBlogTheme } from 'src/themes/blogThemes'
+import { readAccountTheme } from 'src/themes/account'
+import { blogLookSource } from 'src/services/designModel'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import VaultSettings from 'components/blog/VaultSettings.vue'
+import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
 
 function parseAuthorItems (value) {
   const seen = new Set()
@@ -1823,7 +1912,7 @@ function parseFeaturedItems (value) {
 
 export default {
   name: 'BlogSettings',
-  components: { ImageUploadButton, VaultSettings },
+  components: { ImageUploadButton, VaultSettings, BlogDesignPreview },
   data () {
     return {
       lookup: '',
@@ -1940,11 +2029,30 @@ export default {
         ...(posting && typeof posting === 'object' ? posting : {})
       }
     },
+    accountTheme () {
+      return this.account ? readAccountTheme(this.account).theme : null
+    },
+    blogLook () {
+      return blogLookSource({
+        theme: this.form.theme,
+        accent: this.form.accent,
+        css: this.form.css
+      }, this.accountTheme)
+    },
+    previewBlogTheme () {
+      return this.blogLook.theme || resolveBlogTheme({ theme: this.form.theme, accent: this.form.accent }, this.accountTheme)
+    },
+    previewBlogMode () {
+      return this.form.mode === 'light' || this.form.mode === 'dark' ? this.form.mode : ''
+    },
+    previewBlogTitle () {
+      return this.form.title || this.accountProfile.name || this.accountName || 'Your blog'
+    },
     themeChoices () {
       const auto = {
         value: 'auto',
-        label: 'Match my profile skin',
-        caption: 'Use the theme published to your profile',
+        label: 'Use my profile skin',
+        caption: 'Palette and type now; generate the full blog skin in Skin Studio',
         swatches: ['#0d1114', '#e4eaed', '#3e92cc'],
         style: {
           background: 'var(--c-surface-2)',
@@ -2328,6 +2436,20 @@ export default {
       this.queuedMessage = 'Vault operation queued with your posting key.'
       this.$hiveStore.addToQueue([this.accountName, 'posting', operation])
     },
+    confirmClearCustomCss () {
+      if (!this.form.css) return
+      this.$q.dialog({
+        title: 'Clear custom blog CSS?',
+        message: 'This removes the stored stylesheet, including any blog skin generated in Skin Studio. The selected blog theme will show through. Nothing is published until you save.',
+        persistent: true,
+        ok: { label: 'Clear CSS', color: 'negative', noCaps: true },
+        cancel: { label: 'Keep it', noCaps: true }
+      }).onOk(() => {
+        this.form.css = ''
+        this.unreadableCss = ''
+        this.$q.notify({ message: 'Custom CSS cleared. Save to publish the change.', color: 'primary', timeout: 4000 })
+      })
+    },
     async submit () {
       if (!this.canEdit || !this.account) return
       this.errors = []
@@ -2450,8 +2572,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Blog settings — banksia.io',
-        description: 'Claim a free Hive blog at yourname.banksia.io and choose its theme, title and content.',
+        title: 'Blog look and settings — banksia.io',
+        description: 'Design and manage the public reading page at yourname.banksia.io, with a live preview before saving.',
         url: '/settings/blog',
         type: 'website',
         noindex: true
