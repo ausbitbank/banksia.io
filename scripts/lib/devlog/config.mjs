@@ -61,10 +61,10 @@ export const SURFACES = [
   {
     key: 'theme',
     label: 'Themes and profile skins',
-    patterns: ['src/pages/appearance.vue', 'src/pages/themeWall.vue', 'src/pages/skinStudio.vue', 'src/components/theme/', 'src/stores/appearance.js', 'src/services/badges.js'],
+    patterns: ['src/pages/appearance.vue', 'src/pages/themeWall.vue', 'src/pages/skinStudio.vue', 'src/components/theme/', 'src/stores/appearance.js', 'src/services/badges.js', 'src/services/themePack.js', 'src/themes/'],
     routes: ['/appearance', '/themes', '/settings/skin'],
-    docs: ['W63', 'W66', 'W67', 'W67b'],
-    shots: ['appearance', 'theme-wall']
+    docs: ['W63', 'W66', 'W67', 'W67b', 'W214'],
+    shots: ['theme-wall', 'theme-wall-demos', 'skin-studio', 'skin-pack-import', 'skin-blog-site', 'skin-badges', 'profile-skin']
   },
   {
     key: 'home',
@@ -73,6 +73,14 @@ export const SURFACES = [
     routes: ['/'],
     docs: ['W33', 'W37', 'W38', 'W39', 'W40', 'W65', 'W69'],
     shots: ['home', 'home-content-browser', 'widget-library']
+  },
+  {
+    key: 'front',
+    label: 'Front page and local follows',
+    patterns: ['src/pages/front.vue', 'src/components/front/', 'src/components/feed/LocalFollowButton.vue', 'src/services/localSubscriptions.js', 'src/services/mergedFeed.js', 'src/services/opml.js', 'src/services/feedUrls.js', 'src/services/feedXml.js', 'deploy/origin/metadata-core.mjs'],
+    routes: ['/front', '/front?tab=mine', '/trending/photography'],
+    docs: ['W213', 'W215'],
+    shots: ['front', 'front-empty', 'front-follow-manager', 'front-topics', 'front-tag-follow']
   },
   {
     key: 'post',
@@ -274,6 +282,12 @@ export const SECTIONS = [
     promise: 'Lead with the feeling: the front page now shows what this reader cares about. Explain the widget catalogue, saved layouts and the default HiveDevs feed.'
   },
   {
+    key: 'front',
+    title: 'A front page you control',
+    surfaces: ['front'],
+    promise: 'Lead with the reader outcome: one content-first front page, local tag and community follows without an account, and public RSS/JSON feeds that survive the platform. Explain what stays in the browser and what is read from Hive.'
+  },
+  {
     key: 'writing',
     title: 'Reading, writing and owning your words',
     surfaces: ['post', 'compose'],
@@ -369,6 +383,14 @@ This update covers the last few days of dashboard, wallet, search and network wo
 | Wallet | Magi balances |
 | Nodes | Hive, Hive-Engine, Magi |`
 
+const GALLERY_BODY = `## A day at the market
+
+![The early stalls](https://files.banksia.io/docs/screenshots/devlog/2026-12-05/01-home.png)
+
+![The flower stall](https://files.banksia.io/docs/screenshots/devlog/2026-12-05/02-composer-visual.png)
+
+![The long way home](https://files.banksia.io/docs/screenshots/devlog/2026-12-05-part-two/01-reader-listen.png)`
+
 export const SHOT_RECIPES = {
   appearance: {
     route: '/appearance',
@@ -385,6 +407,71 @@ export const SHOT_RECIPES = {
     crop: '1280x1050+80+50',
     alt: 'The theme wall showing built-in palettes with swatches, modes and moods',
     caption: 'The theme wall browses built-in palettes and, when signed in, skins from people you follow.'
+  },
+  'theme-wall-demos': {
+    route: '/themes',
+    waitMs: 7000,
+    actions: [
+      { clickText: 'Demo skins', exact: true },
+      { waitMs: 1400 }
+    ],
+    viewport: { width: 1440, height: 1350 },
+    crop: '1280x1200+80+90',
+    alt: 'The Demo skins tab with complete profile and blog design studies hosted on files.banksia.io',
+    caption: 'Each demo is a complete design study: a profile manifest, a generated blog stylesheet, settings and a preview gallery.'
+  },
+  'skin-studio': {
+    route: '/settings/skin',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 12000,
+    viewport: { width: 1440, height: 1450 },
+    crop: '1360x1250+40+80',
+    alt: 'The Skin Studio with identity, palette, effects controls and a live profile preview',
+    caption: 'Every control updates the live preview; nothing is published until the posting-key operation is approved.'
+  },
+  'skin-pack-import': {
+    route: '/settings/skin',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 12000,
+    actions: [
+      { clickRole: 'button', name: 'Import code', index: 0 },
+      { waitMs: 1000 },
+      { fill: '.studio-import input', value: 'https://files.banksia.io/demos/ausbitbank/ausbitbank.pack.json' },
+      { clickRole: 'button', name: 'Check code', index: 0 },
+      { waitMs: 3500 }
+    ],
+    element: '.studio-import',
+    alt: 'The import dialog previewing a theme pack with palette swatches, mode and pack size',
+    caption: 'A pack can carry a profile theme, blog settings and CSS; the preview runs before anything is applied.'
+  },
+  'skin-blog-site': {
+    route: '/settings/skin',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 12000,
+    actions: [{ scrollToText: 'Blog site', offset: 100 }],
+    viewport: { width: 1440, height: 1200 },
+    crop: '1360x900+40+80',
+    alt: 'The Blog site section of Skin Studio with width, hero and generated CSS controls',
+    caption: 'The same skin generates a matching blog stylesheet, so the profile header and the blog do not drift apart.'
+  },
+  'skin-badges': {
+    route: '/settings/skin',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    waitMs: 14000,
+    actions: [{ scrollToText: 'Badges', offset: 100 }],
+    viewport: { width: 1440, height: 1200 },
+    crop: '1360x900+40+80',
+    alt: 'The unified badge picker with PeakD and HiveBuzz sections, counts, search and refresh',
+    caption: 'One picker covers both issuers; selected badges sort first, and a count or level comes from the issuer.'
+  },
+  'profile-skin': {
+    route: '/@ausbitbank',
+    waitMs: 24000,
+    actions: [{ scrollToText: 'Remix this skin', offset: 220 }],
+    viewport: { width: 1440, height: 1100 },
+    crop: '1280x900+80+90',
+    alt: 'A published profile skin with the Skin by badge, designer credit and Remix this skin action',
+    caption: 'A published skin is public metadata; the badge names the author, designer and version, and remixing seeds a new draft.'
   },
   home: {
     route: '/',
@@ -403,6 +490,70 @@ export const SHOT_RECIPES = {
     crop: '1280x1350+80+50',
     alt: 'The content browser showing trending, account and community post cards',
     caption: 'The content browser is one widget with feed references and card, compact and list views.'
+  },
+  front: {
+    route: '/front',
+    waitForText: "What's moving on Hive",
+    waitMs: 20000,
+    viewport: { width: 1440, height: 1350 },
+    crop: '1280x1160+80+90',
+    alt: 'The Banksia front page with the Front, My topics, New and Top tabs and a ranked post feed',
+    caption: 'The front page reads every public Hive post; the tabs change the ranking, not the data source.'
+  },
+  'front-empty': {
+    route: '/front?tab=mine',
+    waitForText: 'Build your front page',
+    waitMs: 18000,
+    viewport: { width: 1440, height: 1200 },
+    crop: '1280x980+80+90',
+    alt: 'The empty My topics view with suggested tags and the follow manager action',
+    caption: 'A guest can start a reading list without an account, a key or a chain write.'
+  },
+  'front-follow-manager': {
+    route: '/front',
+    waitForText: "What's moving on Hive",
+    waitMs: 18000,
+    localStorage: {
+      localSubscriptions: JSON.stringify({
+        version: 1,
+        tags: ['photography', 'writing', 'hive'],
+        communities: ['hive-167922'],
+        updatedAt: 1765100000000
+      })
+    },
+    actions: [
+      { clickRole: 'button', name: 'Manage follows', index: 0 },
+      { waitMs: 1200 }
+    ],
+    element: '.follow-manager',
+    alt: 'The local follow manager with tag and community chips, JSON import/export and OPML import/export',
+    caption: 'The follow manager exports JSON and OPML and imports an OPML reading list from another feed reader.'
+  },
+  'front-topics': {
+    route: '/front?tab=mine',
+    waitForText: 'Following',
+    waitMs: 22000,
+    localStorage: {
+      localSubscriptions: JSON.stringify({
+        version: 1,
+        tags: ['photography', 'writing', 'hive', 'art'],
+        communities: ['hive-167922'],
+        updatedAt: 1765100000000
+      })
+    },
+    viewport: { width: 1440, height: 1350 },
+    crop: '1280x1180+80+90',
+    alt: 'The My topics view merging followed tags and a community into one feed with a follow count',
+    caption: 'My topics merges the tags and communities followed in this browser, plus the communities the account follows on Hive.'
+  },
+  'front-tag-follow': {
+    route: '/trending/photography',
+    waitForText: '#photography',
+    waitMs: 22000,
+    viewport: { width: 1440, height: 1100 },
+    crop: '1280x820+80+90',
+    alt: 'A tag feed with the local follow control, the RSS action and the first tagged posts',
+    caption: 'Tag and community headers carry the local follow control and a link to the public feed.'
   },
   'dashboard-editor': {
     route: '/',
@@ -477,6 +628,23 @@ export const SHOT_RECIPES = {
     crop: '1280x1100+80+55',
     alt: 'The composer in Visual mode with a rich text toolbar, a heading, a bullet list and a Markdown table shown as a table',
     caption: 'Visual mode edits the same Markdown body through a rich text surface; Markdown stays canonical for publishing.'
+  },
+  'composer-gallery': {
+    route: '/compose',
+    waitMs: 5000,
+    actions: [
+      { fill: 'input[placeholder="A clear, specific title"]', value: 'A day at the market' },
+      { fill: 'textarea.compose-textarea', value: GALLERY_BODY },
+      { waitMs: 1200 },
+      { clickRole: 'button', name: 'Insert gallery', index: 0 },
+      { waitMs: 900 },
+      { clickSelector: '.gallery-dialog__tile', index: 0 },
+      { clickSelector: '.gallery-dialog__tile', index: 1 },
+      { waitMs: 600 }
+    ],
+    element: '.gallery-dialog',
+    alt: 'The Insert gallery dialog with body images, selection order and the insert action',
+    caption: 'The gallery dialog orders body images and inserts ordinary Markdown; other Hive front ends still render the images.'
   },
   search: {
     route: '/search?q={{search}}',
@@ -569,6 +737,22 @@ export const SHOT_RECIPES = {
     element: 'section.prop-analytics',
     alt: 'Proposal funding outlook, monthly commitment and creator, receiver and topic mix',
     caption: 'Funding outlook, monthly commitments and where the money goes by creator, receiver and topic.'
+  },
+  'proposal-insights': {
+    route: '/proposals?view=insights',
+    waitMs: 26000,
+    viewport: { width: 1440, height: 1450 },
+    element: 'section.dhf-insights',
+    alt: 'DHF Insights with actual payouts, funded proposals, top recipients and annual spend',
+    caption: 'Insights reads the committed payout ledger, so a proposal shows what it was actually paid, not a projection.'
+  },
+  swap: {
+    route: '/swap',
+    waitMs: 18000,
+    viewport: { width: 1440, height: 1350 },
+    crop: '1280x1150+80+50',
+    alt: 'The cross-chain swap page with a HIVE to BTC quote, partner cards and the custody note',
+    caption: 'Banksia quotes the swap and links out; the partner holds the funds and completes the exchange.'
   },
   markets: {
     route: '/markets',
