@@ -1,21 +1,13 @@
 <template>
   <q-page class="wall-page">
     <div class="wall-shell">
-      <header class="wall-head">
-        <div>
-          <div class="wall-eyebrow">
-            <q-icon name="collections" size="15px" aria-hidden="true" />
-            Theme wall
-          </div>
-          <h1 class="wall-title">Design library</h1>
-          <p class="wall-intro">
-            Site themes change Banksia on this device. Profile skins and blog looks are
-            public designs published by Hive accounts. Pick the target before you apply
-            anything.
-          </p>
-        </div>
-        <q-btn flat no-caps icon="palette" label="Site appearance" to="/customise/appearance" />
-      </header>
+      <customise-panel-header
+        icon="collections"
+        eyebrow="Design library"
+        scope="Explore"
+        title="Design library"
+        lede="Site themes change Banksia on this device. Profile skins and blog looks are public designs published by Hive accounts. Pick the target before you apply anything."
+      />
 
       <div class="wall-filters">
         <q-input v-model="search" dense outlined clearable label="Search author or theme" class="wall-filters__search">
@@ -85,9 +77,9 @@
           <div class="wall-following__head">
             <p class="wall-following__hint">
               {{ filteredBlogThemes.length }} built-in reading themes for an account blog.
-              A blog can also use its owner’s published profile skin.
+              A blog can also use its owner’s published profile skin. Preview one here,
+              then choose it in the Blog tab.
             </p>
-            <q-btn flat dense no-caps icon="web" label="Open my blog look" to="/customise/blog#look" />
           </div>
           <div v-if="filteredBlogThemes.length" class="wall-grid">
             <article
@@ -107,10 +99,6 @@
               </span>
               <span class="wall-card__actions">
                 <q-btn flat dense no-caps icon="visibility" label="Preview" @click="previewBlogTheme(theme)" />
-                <router-link class="wall-card__action" to="/customise/blog#look">
-                  Use in my blog
-                  <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
-                </router-link>
               </span>
             </article>
           </div>
@@ -281,7 +269,6 @@
           </q-card-section>
           <q-card-actions align="right">
             <q-btn flat no-caps label="Close" v-close-popup />
-            <q-btn unelevated no-caps color="primary" icon="web" label="Use in my blog" to="/customise/blog#look" />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -670,6 +657,7 @@ import { THEMES, getTheme } from 'src/themes/registry'
 import { BLOG_THEMES } from 'src/themes/blogThemes'
 import { tokensFor } from 'src/themes/tokens'
 import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
+import CustomisePanelHeader from 'components/customise/CustomisePanelHeader.vue'
 import { byRecentActivity, isFeaturedSkin } from 'src/themes/wall'
 import { DEMO_INDEX_URL, THEME_DEMOS, demoAvatarUrl, demoGalleryUrl } from 'src/data/themeDemos'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -680,7 +668,7 @@ const EMPTY_SKIN_DECISION = { allowed: true, code: 'allowed', label: '', overrid
 
 export default {
   name: 'ThemeWall',
-  components: { BlogDesignPreview },
+  components: { BlogDesignPreview, CustomisePanelHeader },
   mounted () {
     setPageMeta({
       title: 'Design library — site themes, profile skins and blog looks',

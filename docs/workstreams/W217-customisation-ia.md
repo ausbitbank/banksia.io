@@ -92,6 +92,26 @@ It is used by:
   the matching blog stylesheet; the Blog tab is preview-only until the author
   applies it.
 
+### Integration pass
+
+The first tabbed version still let each old page keep its own header, width and
+navigation. A follow-up aligned the four tabs:
+
+- Added `CustomisePanelHeader` and used it on all four tabs, with a consistent
+  eyebrow, scope pill, title, lede and action row.
+- Standardised the panel width to 1180px and the same page padding.
+- Blog Settings now uses the shared header, a sticky section nav
+  (`Basics`, `Look`, `Branding`, `Layout`, `Sections`, `Shop`, `Content`,
+  `Address`, `Membership`, `Tools`) and a wider content column.
+- Moved the old “Your studio” cards into a `Blog tools` section at the bottom,
+  removed the duplicate jump links and the duplicate “Open blog” button, and
+  kept one “Open blog” action in the panel header.
+- Removed cross-tab links that repeated the tabs themselves: Appearance’s
+  “Your profile skin” and “Your blog look” sections, the Appearance/Library
+  header buttons, the Studio empty-state appearance link and the design
+  library’s dead-end “Use in my blog” actions.
+- Added scroll margins so section-nav jumps clear the fixed app header.
+
 ## Affected routes and components
 
 - `/customise/appearance`, `/customise/profile`, `/customise/blog`,

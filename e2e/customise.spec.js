@@ -185,5 +185,4 @@ test('design library previews a blog look before using it', async ({ page }) => 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Blog look')
   await expect(dialog.locator('.blog-design-preview')).toBeVisible()
-  await expect(dialog.getByRole('link', { name: 'Use in my blog' })).toHaveAttribute('href', '/customise/blog#look')
 })
