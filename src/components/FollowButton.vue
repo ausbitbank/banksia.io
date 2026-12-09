@@ -4,8 +4,7 @@
     class="follow-btn"
     :class="{ 'follow-btn--active': isFollowing }"
     :outline="!isFollowing"
-    :unelevated="isFollowing"
-    :color="isFollowing ? 'grey-6' : 'primary'"
+    :color="isFollowing ? undefined : 'primary'"
     :label="isFollowing ? 'Following' : 'Follow'"
     :loading="busy"
     :dense="compact"
@@ -151,6 +150,14 @@ export default {
 }
 
 .follow-btn--active.q-btn {
-  color: var(--c-text-muted) !important;
+  border: 1px solid color-mix(in srgb, var(--c-text) 18%, transparent);
+  background: color-mix(in srgb, var(--c-text) 5%, transparent);
+  color: var(--c-text-soft) !important;
+}
+
+.follow-btn--active.q-btn:hover {
+  border-color: color-mix(in srgb, var(--c-negative) 45%, transparent);
+  background: color-mix(in srgb, var(--c-negative) 12%, transparent);
+  color: var(--c-negative) !important;
 }
 </style>
