@@ -87,4 +87,8 @@ VERIFY_URL="${VERIFY_URL:-https://banksia.io/}" \
   node scripts/verify-deploy.mjs
 
 echo
+echo "==> Notifying Discord"
+REMOTE="$REMOTE" "$ROOT/scripts/notify-discord-deploy.sh" || echo "warning: Discord deploy notification failed; deploy itself succeeded"
+
+echo
 echo "Deployed $REMOTE_DIR"
