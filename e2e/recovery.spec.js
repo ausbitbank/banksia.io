@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures'
 import { loginAs, runAxe, waitForApp } from './helpers'
+import { mockHiveAccountReads } from './hive-fixtures'
 
 test.describe('account recovery and key safety', () => {
   test('renders the guided recovery console across all tabs', async ({ page }) => {
@@ -162,6 +163,7 @@ test.describe('account recovery and key safety', () => {
 
   test('creates a trustee request link with an owner-proof challenge', async ({ page }) => {
     test.setTimeout(120000)
+    await mockHiveAccountReads(page)
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     await page.getByRole('tab', { name: /Recover/ }).click()
