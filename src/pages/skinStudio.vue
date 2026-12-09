@@ -343,36 +343,19 @@
               <h2 class="studio-section__title">Badges</h2>
               <span class="studio-section__hint">Issued by PeakD or HiveBuzz. Verification is never self-claimed.</span>
             </div>
-            <div class="studio-row">
-              <q-select
-                v-model="selectedBadgeKeys"
-                :options="badgeOptions"
-                multiple
-                use-chips
-                emit-value
-                map-options
-                dense
-                outlined
-                label="Show up to 6 earned badges"
-                class="studio-grow"
-                :loading="badgeLoading"
-              />
-            </div>
-            <div class="studio-row q-mt-sm">
-              <q-toggle
-                :model-value="draft.profile.badges.showLevel"
-                :label="levelToggleLabel"
-                color="primary"
-                @update:model-value="draft.profile.badges.showLevel = $event"
-              />
-            </div>
-            <p v-if="badgeLoading" class="studio-section__hint q-mt-xs">
-              Scanning your PeakD and HiveBuzz badges. Options appear as each source answers.
-            </p>
-            <p v-else-if="badgeSuggestionsEmpty" class="studio-section__hint q-mt-xs">
-              No earned badges were returned.
-              <q-btn flat dense no-caps icon="refresh" label="Try again" class="studio-inline-action" @click="loadBadges(true)" />
-            </p>
+            <badge-picker
+              :badges="earnedBadges"
+              :selected="selectedBadgeKeys"
+              :level-badge="badgeSuggestions.level"
+              :show-level="draft.profile.badges.showLevel"
+              :limit="6"
+              :loading="badgeLoading"
+              :status="badgeSourceStatus"
+              :updated-at="badgeUpdatedAt"
+              @update:selected="selectedBadgeKeys = $event"
+              @update:show-level="draft.profile.badges.showLevel = $event"
+              @refresh="loadBadges(true)"
+            />
           </section>
 
           <section class="studio-section studio-publish">
@@ -1379,10 +1362,11 @@
 <script>
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
+import BadgePicker from 'components/theme/BadgePicker.vue'
 import Atmosphere from 'components/theme/Atmosphere.vue'
 import { fetchAccount, fetchAccountPosts, fetchFollowingNames } from 'src/services/chainData'
 import { openLogin } from 'src/utils/openLogin'
-import { fetchBadgeSuggestions, formatBadgeValue } from 'src/services/badges'
+import { fetchBadgeSuggestions } from 'src/services/badges'
 import { readUploadHistory } from 'src/services/imageHost'
 import { postMetadata } from 'src/services/posts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -1544,7 +1528,7 @@ async function averageImageColor (url) {
 
 export default {
   name: 'SkinStudio',
-  components: { ProfileSkin, ProfileShelf, Atmosphere },
+  components: { ProfileSkin, ProfileShelf, BadgePicker, Atmosphere },
   data () {
     return {
       username: this.$hiveStore.user.username || '',
@@ -1578,7 +1562,8 @@ export default {
       circleLoading: false,
       badgeLoading: false,
       badgeSuggestions: { peakd: [], hivebuzz: [], level: null },
-      savedBadges: [],
+      badgeSourceStatus: { peakd: 'idle', hivebuzz: 'idle' },
+      badgeUpdatedAt: 0,
       variantTarget: 'base',
       previewMode: 'dark',
       previewExpanded: false,
@@ -1818,23 +1803,6 @@ export default {
         ...this.badgeSuggestions.hivebuzz.filter(badge => badge.earned)
       ]
     },
-    badgeOptions () {
-      const options = this.earnedBadges.map(badge => ({
-        label: this.badgeOptionLabel(badge),
-        value: badge.source + ':' + badge.id,
-        caption: badge.source === 'peakd' ? 'PeakD' : 'HiveBuzz'
-      }))
-      const known = new Set(options.map(option => option.value))
-      const fallback = [...this.savedBadges, ...(this.draft.profile.badges?.selected || [])]
-      for (const item of fallback) {
-        const value = item.source + ':' + item.id
-        if (!known.has(value)) {
-          known.add(value)
-          options.push({ label: item.id, value, caption: item.source })
-        }
-      }
-      return options
-    },
     selectedBadgeKeys: {
       get () {
         return (this.draft.profile.badges?.selected || []).map(item => item.source + ':' + item.id)
@@ -1851,13 +1819,6 @@ export default {
         }
         this.draft.profile.badges.selected = selected
       }
-    },
-    badgeSuggestionsEmpty () {
-      return !this.badgeLoading && this.earnedBadges.length === 0
-    },
-    levelToggleLabel () {
-      const level = this.badgeSuggestions.level?.value
-      return level ? `Show HiveBuzz level (Level ${level})` : 'Show HiveBuzz level'
     },
     remixNote () {
       if (!this.draft.remixedFrom) return ''
@@ -2060,8 +2021,9 @@ export default {
     '$hiveStore.user.username' (value) {
       this.username = value || ''
       this.followingNames = []
-      this.savedBadges = []
       this.badgeSuggestions = { peakd: [], hivebuzz: [], level: null }
+      this.badgeSourceStatus = { peakd: 'idle', hivebuzz: 'idle' }
+      this.badgeUpdatedAt = 0
       this.loadAccount()
     }
   },
@@ -2072,9 +2034,11 @@ export default {
       url: '/settings/skin'
     })
     this.loadAccount()
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onStudioVisibility)
   },
   beforeUnmount () {
     this.toggleBodyScroll(false)
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onStudioVisibility)
   },
   methods: {
     signIn () {
@@ -2103,13 +2067,11 @@ export default {
           this.draft.author = this.username
           this.draft.scope = 'profile'
           this.ensureDraftShape()
-          this.savedBadges = clone(existing.profile?.badges?.selected || [])
           this.legacyNote = stored.legacy?.stickers
             ? 'Legacy stickers are no longer displayed; use the Profile Shelf instead.'
             : ''
         } else {
           this.draft = baseDraft(this.username)
-          this.savedBadges = []
           this.legacyNote = ''
         }
         this.setPublished(this.draft)
@@ -2424,27 +2386,40 @@ export default {
       this.circleFilter = value || ''
       update()
     },
-    badgeOptionLabel (badge) {
-      const value = badge.metric === 'level' ? '' : formatBadgeValue(badge, { compact: true })
-      const verified = badge.verified ? ' · Verified' : ''
-      return [badge.title, value, badge.issuer].filter(Boolean).join(' · ') + verified
+    onStudioVisibility () {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
+      if (!this.username || this.badgeLoading) return
+      // A new PeakD badge can be awarded while the Studio stays open. Re-scan
+      // when the tab returns after a quiet period, but never on every focus.
+      if (!this.badgeUpdatedAt || Date.now() - this.badgeUpdatedAt > 15 * 60 * 1000) this.loadBadges(true)
     },
     async loadBadges (force = false) {
       if (!this.username) return
       const name = this.username
       this.badgeLoading = true
+      this.badgeSourceStatus = { peakd: 'loading', hivebuzz: 'loading' }
       try {
         this.badgeSuggestions = await fetchBadgeSuggestions(name, {
           force,
           onUpdate: patch => {
             if (this.username !== name) return
             this.badgeSuggestions = { ...this.badgeSuggestions, ...patch }
+            if (patch.peakd) this.badgeSourceStatus = { ...this.badgeSourceStatus, peakd: 'ready' }
+            if (patch.hivebuzz) this.badgeSourceStatus = { ...this.badgeSourceStatus, hivebuzz: 'ready' }
           }
         })
+        if (this.username === name) {
+          this.badgeSourceStatus = { peakd: 'ready', hivebuzz: 'ready' }
+          this.badgeUpdatedAt = Date.now()
+        }
       } catch {
-        this.badgeSuggestions = { peakd: [], hivebuzz: [], level: null }
+        if (this.username !== name) return
+        this.badgeSourceStatus = { peakd: 'error', hivebuzz: 'error' }
+        if (!this.badgeSuggestions.peakd.length && !this.badgeSuggestions.hivebuzz.length) {
+          this.badgeSuggestions = { peakd: [], hivebuzz: [], level: null }
+        }
       } finally {
-        this.badgeLoading = false
+        if (this.username === name) this.badgeLoading = false
       }
     },
     async loadAtmosphereImages () {
@@ -2645,7 +2620,6 @@ export default {
       // conflict message instead of queueing a duplicate update.
       this.loadedRaw = this.pendingMerged
       this.setPublished(this.validation.theme)
-      this.savedBadges = clone(this.draft.profile.badges?.selected || [])
       this.$q.notify({
         type: 'positive',
         message: 'Skin queued for broadcast.',

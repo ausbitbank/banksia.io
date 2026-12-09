@@ -240,6 +240,11 @@ test('profile shelf renders status, Circle and issuer badges with mocked APIs', 
   await expect(dialog).not.toContainText('<b>')
   await expect(dialog.getByRole('link', { name: /View on PeakD/ })).toHaveAttribute('href', 'https://peakd.com/b/badge-069069')
 
+  const relationshipCallsBeforeRefresh = relationshipCalls.length
+  await dialog.getByRole('button', { name: 'Refresh' }).click()
+  await expect.poll(() => relationshipCalls.length).toBeGreaterThan(relationshipCallsBeforeRefresh)
+  await expect(dialog).toContainText('Verified by NFT Showroom')
+
   await dialog.getByRole('button', { name: 'Close' }).click()
   await upvotes.click()
   await expect(page.getByRole('dialog')).toContainText('90,631 upvotes made on HiveBuzz')

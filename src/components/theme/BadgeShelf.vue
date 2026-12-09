@@ -42,6 +42,15 @@
           <p>{{ active.description }}</p>
         </q-card-section>
         <q-card-actions align="right">
+          <q-btn
+            flat
+            no-caps
+            icon="refresh"
+            label="Refresh"
+            :loading="refreshing"
+            class="skin-badge-dialog__refresh"
+            @click="$emit('refresh')"
+          />
           <a
             v-if="active.url"
             class="skin-badge-dialog__link"
@@ -205,12 +214,27 @@ import { describeBadgeValue, formatBadgeValue, normalizeBadge } from 'src/servic
 export default {
   name: 'BadgeShelf',
   props: {
-    badges: { type: Array, default: () => [] }
+    badges: { type: Array, default: () => [] },
+    refreshing: { type: Boolean, default: false }
   },
+  emits: ['refresh'],
   data () {
     return {
       dialogOpen: false,
       active: null
+    }
+  },
+  watch: {
+    badges (list) {
+      if (!this.active) return
+      const key = this.active.source + ':' + this.active.id
+      const next = (Array.isArray(list) ? list : []).find(badge => badge.source + ':' + badge.id === key)
+      if (next) {
+        this.active = normalizeBadge(next) || next
+      } else {
+        this.dialogOpen = false
+        this.active = null
+      }
     }
   },
   methods: {
