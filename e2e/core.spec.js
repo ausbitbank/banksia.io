@@ -14,9 +14,12 @@ test.describe('navigation and quick wins', () => {
     await card.getByLabel('Username').fill('ausbitbank')
     await expect(card.getByRole('button', { name: 'Hive Keychain' })).toBeVisible({ timeout: 15000 })
     await card.getByRole('button', { name: 'SmartLock (this browser)' }).click()
-    await expect(page.locator('.login-key-guide')).toContainText('Posting key')
-    await expect(page.locator('.login-key-guide')).toContainText('Active key')
-    await expect(page.locator('.login-key-guide')).toContainText('Keychain')
+    const dialog = page.getByRole('dialog', { name: 'Set up SmartLock' })
+    await expect(dialog).toContainText('Posting key')
+    await expect(dialog).toContainText('It cannot move funds')
+    await dialog.getByText('Add active and memo keys').click()
+    await expect(dialog).toContainText('Active key')
+    await expect(dialog).toContainText('Moves funds')
   })
 
   test('shows saved accounts in the guest switcher', async ({ page }) => {
