@@ -82,8 +82,9 @@
           <q-skeleton type="rect" height="240px" class="q-mt-md" />
         </div>
 
-        <div v-else-if="body || vaultLocked" class="post-peek__content">
+        <div v-else-if="body || vaultLocked || isPoll" class="post-peek__content">
           <render v-if="body" :input="body" class="postbody" />
+          <PollCard v-if="isPoll" :post="post" :metadata="postMetadata" anchor-id="peek-poll" compact />
           <div v-if="vaultLocked" class="post-peek__vault">
             <q-icon name="lock" size="18px" aria-hidden="true" />
             <div class="post-peek__vault-copy">
@@ -463,16 +464,19 @@ import FollowButton from 'components/FollowButton.vue'
 import {
   postCommunityTitle,
   postDisplayTitle,
+  postMetadata,
   postPayoutLabel,
   postUserVoteDirection,
   postVotes
 } from 'src/services/posts'
+import { isPollPost } from 'src/services/polls'
 
 export default {
   name: 'PostPeek',
   mixins: [moderation],
   components: {
     render: defineAsyncComponent(() => import('components/render.vue')),
+    PollCard: defineAsyncComponent(() => import('components/pollCard.vue')),
     vote: defineAsyncComponent(() => import('components/vote.vue')),
     votesDialog: defineAsyncComponent(() => import('components/votesDialog.vue')),
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
@@ -527,6 +531,12 @@ export default {
       const raw = this.post.body || ''
       if (raw.includes('<!--banksia:vault-->')) return ''
       return raw
+    },
+    postMetadata () {
+      return postMetadata(this.post)
+    },
+    isPoll () {
+      return isPollPost(this.postMetadata)
     },
     vaultLocked () {
       return Boolean(this.vaultPreview)

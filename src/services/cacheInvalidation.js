@@ -17,6 +17,7 @@ import {
   invalidateWitnessCache
 } from './chainData'
 import { removeSnapshot, removeSnapshotsByPrefix } from './snapshots'
+import { clearPollCache } from './polls'
 
 const EXPECTED_ACCOUNT_FIELDS = [
   'from',
@@ -139,6 +140,7 @@ export function invalidateOperationCaches (operation, { signer = '' } = {}) {
   let followCountsRemoved = 0
   let globalPropsRemoved = 0
   let snapshotsRemoved = 0
+  let pollsRemoved = 0
 
   if (POST_OPERATIONS.has(name)) {
     postsRemoved += invalidatePostCache()
@@ -156,6 +158,10 @@ export function invalidateOperationCaches (operation, { signer = '' } = {}) {
       const actor = data.required_posting_auths?.[0] || signer
       if (actor) invalidateFollowingCache(actor)
     }
+    // Poll votes change the tallies the post card reads from the indexer. The
+    // payload carries the poll transaction id, not the author/permlink, so the
+    // small poll cache is cleared wholesale.
+    if (data?.id === 'polls') pollsRemoved += clearPollCache()
   }
 
   if (WITNESS_OPERATIONS.has(name)) {
@@ -191,6 +197,7 @@ export function invalidateOperationCaches (operation, { signer = '' } = {}) {
     communitiesRemoved,
     followCountsRemoved,
     globalPropsRemoved,
-    snapshotsRemoved
+    snapshotsRemoved,
+    pollsRemoved
   }
 }

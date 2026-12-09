@@ -33,6 +33,12 @@
             <q-icon name="lock" size="12px" aria-hidden="true" />Members
           </span>
         </template>
+        <template v-if="isPoll">
+          <span aria-hidden="true">·</span>
+          <span class="home-post-row__poll">
+            <q-icon name="how_to_vote" size="12px" aria-hidden="true" />Poll
+          </span>
+        </template>
         <template v-if="communityTitle">
           <span aria-hidden="true">·</span>
           <span class="home-post-row__community">{{ communityTitle }}</span>
@@ -151,6 +157,14 @@
   font-weight: 700;
 }
 
+.home-post-row__poll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--c-link-hover);
+  font-weight: 600;
+}
+
 .home-post-row__meta {
   display: flex;
   align-items: center;
@@ -252,6 +266,7 @@ import {
   postPayoutLabel,
   postVotes
 } from 'src/services/posts'
+import { isPollPost } from 'src/services/polls'
 import { vaultSummary } from 'src/utils/vaultSummary'
 
 export default {
@@ -266,6 +281,9 @@ export default {
   computed: {
     membersOnly () {
       return Boolean(vaultSummary(this.post && this.post.json_metadata))
+    },
+    isPoll () {
+      return isPollPost(this.post && this.post.json_metadata)
     },
     bodyExcerpt () {
       if (!this.showBody) return ''
