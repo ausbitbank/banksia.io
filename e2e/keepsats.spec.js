@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures'
 import { loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { mockHiveAccountReads } from './hive-fixtures'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV9W6QAAAABJRU5ErkJggg=='
 const PUBLIC_KEY = 'STM5Q3cRD4aBmm1dSgxQf9y2KtPakZkgT3uEZM2QjHSsNVKivzTFK'
@@ -98,10 +99,15 @@ async function fakeKeychain (page) {
 async function openKeepsats (page) {
   await loginAs(page, 'ausbitbank')
   await fakeKeychain(page)
+  await mockHiveAccountReads(page)
   await page.goto('/@ausbitbank/wallet')
   await waitForApp(page)
+  // The panel is gated on the store hydrating the signed-in user. Wait for the
+  // account menu first so a slow hydration fails with a clear signal, then give
+  // the async wallet panel a wider window under parallel load.
+  await expect(page.locator('button[aria-label="Account menu for ausbitbank"]')).toBeVisible({ timeout: 45000 })
   const panel = page.locator('.keepsats')
-  await expect(panel).toBeVisible({ timeout: 30000 })
+  await expect(panel).toBeVisible({ timeout: 60000 })
   await expect(panel).toContainText('Custodial')
   return panel
 }

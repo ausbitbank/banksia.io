@@ -92,7 +92,17 @@
                   </router-link>
                 </div>
 
-                <div v-if="hasAiDisclosure || hasHumanDisclosure || isPortfolio || isCollection || countdownLabel" class="post-badges">
+                <div v-if="hasAiDisclosure || hasHumanDisclosure || isPortfolio || isCollection || countdownLabel || isPoll" class="post-badges">
+                  <a
+                    v-if="isPoll"
+                    href="#post-poll"
+                    class="post-badge post-badge--poll"
+                    aria-label="Jump to the poll on this post"
+                    @click.prevent="jumpToPoll"
+                  >
+                    <q-icon name="how_to_vote" size="14px" aria-hidden="true" />
+                    Poll
+                  </a>
                   <span v-if="hasAiDisclosure" class="post-badge post-badge--ai" tabindex="0">
                     <q-icon name="smart_toy" size="14px" aria-hidden="true" />
                     AI-assisted
@@ -229,6 +239,10 @@
                 />
                 <q-skeleton v-if="!displayBody && !vaultMetadata" type="rect" height="220px" />
               </div>
+
+              <!-- The poll closes the article: readers finish the post, then vote.
+                   The hero badge links down to this anchor. -->
+              <PollCard v-if="isPoll" :post="post" :metadata="postMeta" anchor-id="post-poll" />
 
               <!-- The plain-text fallback is shorter than the rich article. Keep the
                    content below the body out of layout until the rich render lands
@@ -1008,6 +1022,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.post-badge--poll {
+  border-color: color-mix(in srgb, var(--c-link) 35%, transparent);
+  background: color-mix(in srgb, var(--c-link) 8%, transparent);
+  color: var(--c-link-hover);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.post-badge--poll:hover {
+  border-color: var(--c-link);
+}
+
 .post-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1622,6 +1648,7 @@ import {
 import reblog from 'components/reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
 import { readCrossPostMetadata } from 'src/services/publish'
+import { isPollPost } from 'src/services/polls'
 import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import { fetchAccount, fetchAccountPosts, fetchHiveSenseSimilar, fetchPostContent } from 'src/services/chainData'
 import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
@@ -1635,6 +1662,7 @@ import { contentLanguage as resolveContentLanguage, languageDirection } from 'sr
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import render from 'components/render.vue'
+import PollCard from 'components/pollCard.vue'
 import moderation from 'src/mixins/moderation'
 
 // The renderer component is small; the very large render-helper library it
@@ -1668,6 +1696,7 @@ export default {
     reblog,
     votesDialog,
     ProfileSkin,
+    PollCard,
     VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue')),
     VaultTieredSections: defineAsyncComponent(() => import('components/blog/VaultTieredSections.vue'))
   },
@@ -1807,6 +1836,9 @@ export default {
       if (this.postMeta && this.postMeta.collection === true) return true
       const tags = this.postMeta && this.postMeta.tags
       return Array.isArray(tags) && tags.includes('c-c-c')
+    },
+    isPoll () {
+      return isPollPost(this.postMeta)
     },
     displayAuthor () {
       const value = this.postMeta && this.postMeta.author
@@ -2046,6 +2078,11 @@ export default {
       if (!id) return
       scrollToElement(id, { block: 'start' })
       this.$router.replace({ hash: '#' + id }).catch(() => {})
+    },
+    jumpToPoll () {
+      if (!this.isPoll) return
+      scrollToElement('post-poll', { block: 'start' })
+      this.$router.replace({ hash: '#post-poll' }).catch(() => {})
     },
     postBodyRoot () {
       return this.$el?.querySelector?.('.post-body-section .postbody') || null

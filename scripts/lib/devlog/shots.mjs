@@ -152,6 +152,11 @@ async function captureShot (browser, shot, plan, baseUrl) {
       for (const [key, value] of Object.entries(entries)) sessionStorage.setItem(key, String(value))
     }, shot.sessionStorage)
   }
+  if (shot.localStorage && typeof shot.localStorage === 'object') {
+    await context.addInitScript(entries => {
+      for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, String(value))
+    }, shot.localStorage)
+  }
   const page = await context.newPage()
   page.setDefaultTimeout(30000)
   await page.goto(origin + shot.route, { waitUntil: 'domcontentloaded', timeout: 60000 })

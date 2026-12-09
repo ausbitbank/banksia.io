@@ -1,9 +1,12 @@
 // Curated example skins hosted on the first-party demo asset host.
 //
-// These are design studies, not on-chain recommendations. The Theme Wall links
-// to the rendered gallery and the downloadable pack for each account.
+// These are design studies, not on-chain recommendations. The Design library
+// loads the pack in-app so a signed-in account can apply the look without
+// leaving Banksia.
 
-export const THEME_DEMOS = [
+const BLOG_ONLY_DEMOS = new Set(['banksia-demo', 'banksia-io'])
+
+const DEMO_META = [
   { account: 'holozing', concept: 'Holo Warden', mode: 'dark', tags: 'dark · game · holo · glass', description: 'Chrome creatures, cyan/violet holo light, orbital avatar and glass cards.', palette: ['#63e6ff', '#b388ff', '#ff8a5b', '#6ee7a8'] },
   { account: 'scrobble', concept: 'Afterglow', mode: 'dark', tags: 'dark · music · neon · glow', description: 'Late-night magenta and amber, equalizer rules and ticket-stub cards.', palette: ['#ff4fd8', '#ff8a3d', '#5ee7ff', '#7dffb2'] },
   { account: 'acidyo', concept: 'Cosmic Curator', mode: 'dark', tags: 'dark · space · cat · glass', description: 'Starfield glass, orbit avatar and violet nebula light.', palette: ['#9b7bff', '#6ee7ff', '#ff8ad8', '#7dffb2'] },
@@ -21,12 +24,23 @@ export const THEME_DEMOS = [
   { account: 'ausbitbank', concept: 'Testes', mode: 'dark', tags: 'published · theme + blog · witness · red', description: 'A red/steel witness terminal with a blue/steel profile theme.', palette: ['#ff2d3f', '#9aa7b2', '#809fc6', '#95d0b6'] }
 ]
 
+export const THEME_DEMOS = DEMO_META.map(demo => ({
+  ...demo,
+  profile: !BLOG_ONLY_DEMOS.has(demo.account),
+  blog: true
+}))
+
 export const DEMO_INDEX_URL = 'https://files.banksia.io/demos/index.html?v=5'
 
+export function demoPackUrl (account) {
+  const name = encodeURIComponent(account)
+  return `https://files.banksia.io/demos/${name}/${name}.pack.json`
+}
+
 export function demoGalleryUrl (account) {
-  return `https://files.banksia.io/demos/${account}/index.html`
+  return `https://files.banksia.io/demos/${encodeURIComponent(account)}/index.html`
 }
 
 export function demoAvatarUrl (account) {
-  return `https://files.banksia.io/demos/${account}/assets/avatar.png`
+  return `https://files.banksia.io/demos/${encodeURIComponent(account)}/assets/avatar.png`
 }

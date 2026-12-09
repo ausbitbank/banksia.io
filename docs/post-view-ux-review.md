@@ -151,7 +151,7 @@ engagement or reading loss; **P2** = differentiator / larger investment.
 | S2 | Reply lists are not paginated or collapsible. | P1 | `replies` are rendered in full. A popular snap can produce a very long page. |
 | S3 | No share, bookmark, follow, report or tip. | P1 | The footer has vote, reblog, sats zap, replies, payout, raw post. |
 | S4 | No thread context / parent chain. | P2 | Only a "Part of container" note is shown. A reader cannot walk up the conversation. |
-| S5 | No poll/quote-thread rendering. | P2 | InLeo treats these as core thread features; Hive custom_json polls may appear in the wild. |
+| S5 | Poll rendering. | ~~P2~~ Fixed in W218 | Hive Open Polls posts render a card on the post page, feed, peek and short form. |
 | S6 | Relative age is static. | P2 | `moment.fromNow()` in `ShortFormPost.vue` without a ticking clock. |
 
 ### 3.7 Mobile

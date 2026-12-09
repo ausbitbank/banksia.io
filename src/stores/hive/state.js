@@ -19,7 +19,11 @@ export const DEFAULT_SETTINGS = {
   heApiNode: DEFAULT_HIVE_ENGINE_NODE,
   magiApiNode: DEFAULT_MAGI_NODE,
   imageProxy: DEFAULT_IMAGE_PROXY,
-  smartlockSessionMinutes: 15
+  smartlockSessionMinutes: 15,
+  // Poll results come from a third-party indexer that learns which post (and,
+  // for the voter list, which account) is being read. On by default; the
+  // setting lets a reader keep that lookup off this device.
+  pollsRemoteResults: true
 }
 
 export const QUEUE_STORAGE_KEY = 'queuedActions'

@@ -14,7 +14,7 @@ safe to deploy.
 
 ## Community
 
-The official Banksia Discord is at <https://discord.gg/NkpGbtCxaf>. Use it for
+The official Banksia Discord is at <https://discord.gg/wBVFKaGEuk>. Use it for
 questions, setup help, design discussion and quick feedback on an idea before it
 becomes an issue. Reproducible bugs and scoped feature proposals still belong in
 the GitHub issue tracker so they can be tracked and closed.

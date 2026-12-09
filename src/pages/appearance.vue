@@ -1,29 +1,13 @@
 <template>
   <q-page class="theme-page">
     <div class="theme-shell">
-      <header class="theme-head">
-        <div class="theme-eyebrow">
-          <q-icon name="palette" size="15px" aria-hidden="true" />
-          Appearance
-        </div>
-        <h1 class="theme-title">Make the Hive yours</h1>
-        <p class="theme-intro">
-          Pick a site theme for this device. It changes Banksia’s chrome and pages, never a
-          blog subdomain or another person’s profile. Blog looks and profile skins are
-          public designs chosen by their owners.
-        </p>
-        <div class="theme-head__actions">
-          <q-btn
-            class="theme-wall-link"
-            outline
-            no-caps
-            color="primary"
-            icon="collections"
-            label="Open the design library"
-            to="/customise/library"
-          />
-        </div>
-      </header>
+      <customise-panel-header
+        icon="palette"
+        eyebrow="Site appearance"
+        scope="This device"
+        title="Make the Hive yours"
+        lede="Pick a site theme for this device. It changes Banksia’s chrome and pages, never a blog subdomain or another person’s profile. Blog looks and profile skins are public designs chosen by their owners."
+      />
 
       <section class="theme-section" aria-labelledby="theme-site-title">
         <div class="theme-section__head">
@@ -328,52 +312,6 @@
         </ul>
       </section>
 
-      <section class="theme-section theme-section--profile" aria-labelledby="theme-profile-title">
-        <div class="theme-section__head">
-          <div>
-            <h2 id="theme-profile-title" class="theme-section__title">Your profile skin</h2>
-            <p class="theme-section__hint">
-              Publish a palette, backdrop, avatar frame and nameplate to your Hive account.
-              It is public metadata, like your profile picture.
-            </p>
-          </div>
-          <q-btn
-            v-if="loggedIn"
-            unelevated
-            no-caps
-            color="primary"
-            icon="brush"
-            label="Open Skin Studio"
-            to="/customise/profile"
-          />
-          <div v-else class="theme-signin-hint">
-            <q-icon name="login" size="16px" aria-hidden="true" />
-            <span>Sign in to publish a skin.</span>
-            <q-btn flat dense no-caps color="primary" label="Sign in" @click="signIn" />
-          </div>
-        </div>
-      </section>
-
-      <section class="theme-section" aria-labelledby="theme-blog-title">
-        <div class="theme-section__head">
-          <div>
-            <h2 id="theme-blog-title" class="theme-section__title">Your blog look</h2>
-            <p class="theme-section__hint">
-              The public reading theme for <code>name.banksia.io</code>. It can use your
-              profile skin or a built-in blog theme, with a live preview before you save.
-            </p>
-          </div>
-          <q-btn
-            v-if="loggedIn"
-            outline
-            no-caps
-            color="primary"
-            icon="web"
-            label="Open blog look"
-            to="/customise/blog#look"
-          />
-        </div>
-      </section>
     </div>
   </q-page>
 </template>
@@ -752,11 +690,12 @@
 <script>
 import { THEMES, DEFAULT_THEME_ID } from 'src/themes/registry'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { openLogin } from 'src/utils/openLogin'
 import { useModerationStore } from 'src/stores/moderation'
+import CustomisePanelHeader from 'components/customise/CustomisePanelHeader.vue'
 
 export default {
   name: 'AppearancePage',
+  components: { CustomisePanelHeader },
   mounted () {
     setPageMeta({
       title: 'Site appearance — banksia.io',
@@ -833,9 +772,6 @@ export default {
     }
   },
   methods: {
-    signIn () {
-      openLogin()
-    },
     selectTheme (id) {
       this.$appearance.setTheme(id)
     },

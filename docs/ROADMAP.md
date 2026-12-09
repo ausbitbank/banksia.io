@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 This is the active roadmap. It lists the current state, the work that is still
 open and the principles that constrain it. Delivered work and its verification
@@ -27,6 +27,10 @@ the canonical implementation history.
 
 The deployed build carries W213, W214 and W215. The newest slices are:
 
+- **W218** adds Hive Open Polls: a post-page, feed, peek and short-form card
+  with results, posting-key voting and a composer panel. Both interpretations
+  work (one account one vote and token weighted), and live results are a
+  default-on privacy setting because the indexer sees which post is read.
 - **W217** turns `/customise` into one tabbed design surface, with
   site/profile/blog/library tabs and redirects from the old routes. It adds
   explicit scopes, live blog previews in Skin Studio, Blog Settings, Claim and
@@ -52,11 +56,12 @@ The deployed build carries W213, W214 and W215. The newest slices are:
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
-The next free implementation workstream number is **W218** (W210 and W211 are
+The next free implementation workstream number is **W219** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
 work, W213 is the front page/local-follow slice, W214 is Theme System 2, W215
 is the front page polish/JSON Feed slice, W216 is the planned
-core-dev-meeting follow-ups and W217 is the customisation IA/preview pass).
+core-dev-meeting follow-ups, W217 is the customisation IA/preview pass and W218
+is Hive Open Polls).
 **W90** remains the separate self-hosted relay implementation; its client-side
 companion is
 documented in [`docs/integrations/vault-relay.md`](integrations/vault-relay.md)

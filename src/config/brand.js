@@ -37,7 +37,7 @@ export const BRAND = Object.freeze({
   issueUrl: 'https://github.com/ausbitbank/banksia.io/issues',
   securityUrl: 'https://github.com/ausbitbank/banksia.io/security/advisories/new',
   // Official community chat. Kept here so the app, docs and metadata agree.
-  discordUrl: 'https://discord.gg/NkpGbtCxaf'
+  discordUrl: 'https://discord.gg/wBVFKaGEuk'
 })
 
 export const SITE_NAME = BRAND.name

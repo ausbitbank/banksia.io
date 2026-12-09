@@ -4,6 +4,7 @@ import { test, expect } from './fixtures'
 import { runAxe, waitForApp } from './helpers'
 
 const SW_PATH = resolve(process.cwd(), 'dist/spa/sw.js')
+const VERSION_PATH = resolve(process.cwd(), 'dist/spa/version.json')
 
 test('PWA manifest has install prerequisites and offline assets are published', async ({ page, request }) => {
   const manifest = await request.get('/manifest.webmanifest')
@@ -63,7 +64,8 @@ test('offline navigation is served by the cached app shell', async ({ page }) =>
 
 test('service-worker update notice reloads only after confirmation', async ({ page }) => {
   test.setTimeout(120000)
-  const original = await readFile(SW_PATH, 'utf8')
+  const originalWorker = await readFile(SW_PATH, 'utf8')
+  const originalVersion = await readFile(VERSION_PATH, 'utf8')
   await page.addInitScript(() => {
     try { window.localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch {}
     const loads = Number(sessionStorage.getItem('swUpdateLoads') || 0) + 1
@@ -77,12 +79,31 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
     return Boolean(registration?.active && navigator.serviceWorker.controller)
   }), { timeout: 30000 }).toBe(true)
 
-  await writeFile(SW_PATH, original + '\n// e2e update marker\n', 'utf8')
+  // A changed worker alone is offline-cache housekeeping while this page runs
+  // the deployed build, so it must not prompt.
+  await writeFile(SW_PATH, originalWorker + '\n// e2e update marker\n', 'utf8')
+  const version = JSON.parse(originalVersion)
   try {
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForApp(page)
+    await expect.poll(async () => page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration()
+      return Boolean(registration?.waiting)
+    }), { timeout: 40000 }).toBe(true)
 
     const banner = page.getByRole('status', { name: 'App update' })
+    await page.waitForTimeout(1500)
+    await expect(banner).toHaveCount(0)
+
+    // Now simulate the rest of the deploy: the origin reports a newer build, so
+    // the same waiting worker is a real app update and may prompt.
+    await writeFile(VERSION_PATH, JSON.stringify({
+      ...version,
+      id: 'e2e-20000101T000000Z-stale'
+    }, null, 2) + '\n', 'utf8')
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitForApp(page)
+
     await expect(banner.getByText('A new version of Banksia is ready')).toBeVisible({ timeout: 40000 })
     const loadsBeforeConfirm = await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))
     await page.waitForTimeout(1500)
@@ -102,6 +123,7 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
       return Boolean(registration?.active && !registration.waiting)
     }, null, { timeout: 30000 })
   } finally {
-    await writeFile(SW_PATH, original, 'utf8')
+    await writeFile(SW_PATH, originalWorker, 'utf8')
+    await writeFile(VERSION_PATH, originalVersion, 'utf8')
   }
 })

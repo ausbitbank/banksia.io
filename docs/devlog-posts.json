@@ -1,5 +1,14 @@
 [
   {
+    "slug": "2026-12-09",
+    "title": "A front page you control, a look you can carry",
+    "url": "https://banksia.io/@banksia-io/2026-12-09",
+    "type": "devlog",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-09",
+    "commit": "822e71f"
+  },
+  {
     "slug": "tour-composer-visual",
     "title": "Write in Visual mode",
     "url": "https://banksia.io/@banksia-io/tour-composer-visual",

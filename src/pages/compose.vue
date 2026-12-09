@@ -639,6 +639,11 @@
           :description="draft.body"
           :cover-image="coverImage"
         />
+        <poll-fields
+          v-if="!isEditingComment"
+          v-model="pollFields"
+          :read-only="pollReadOnly"
+        />
         </div>
 
         <div v-show="sideTab === 'settings'" class="compose-side__pane" role="group" aria-label="Post settings">
@@ -4312,6 +4317,7 @@
 import { LocalStorage, copyToClipboard, exportFile } from 'quasar'
 import { defineAsyncComponent } from 'vue'
 import ProductFields from 'src/components/ProductFields.vue'
+import PollFields from 'src/components/PollFields.vue'
 import moment from 'src/utils/time'
 import { signImageUploadChallenge } from 'src/services/imageSigning'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
@@ -4443,6 +4449,14 @@ import {
   readProductFieldsFromMetadata,
   validateProductFields
 } from 'src/services/productDraft'
+import {
+  POLL_CONTENT_TYPE,
+  POLL_METADATA_KEYS,
+  defaultPollFields,
+  normalizePollFields,
+  readPollFieldsFromMetadata,
+  validatePollFields
+} from 'src/services/polls'
 import { isOnline } from 'src/services/connectivity'
 import {
   decryptVaultForEditStatus,
@@ -4553,7 +4567,8 @@ export default {
     DictationPanel: defineAsyncComponent(() => import('components/dictation/DictationPanel.vue')),
     GrammarCheck: defineAsyncComponent(() => import('components/grammar/GrammarCheck.vue')),
     GrammarFixPopover: defineAsyncComponent(() => import('components/grammar/GrammarFixPopover.vue')),
-    ProductFields
+    ProductFields,
+    PollFields
   },
   data () {
     return {
@@ -4833,7 +4848,13 @@ export default {
         return this.draft ? normalizeProductFields(this.draft.product) : defaultProductFields()
       },
       set (value) {
-        if (this.draft) this.draft.product = normalizeProductFields(value)
+        const next = normalizeProductFields(value)
+        // A post can only have one `content_type`. Turning product on turns the
+        // poll panel off so the two overlays cannot both be written.
+        if (next.enabled && this.draft && this.draft.poll && this.draft.poll.enabled) {
+          this.draft.poll = normalizePollFields({ ...this.draft.poll, enabled: false })
+        }
+        if (this.draft) this.draft.product = next
       }
     },
     productValidation () {
@@ -4842,6 +4863,28 @@ export default {
         title: this.draft.title,
         description: this.draft.body
       })
+    },
+    pollFields: {
+      get () {
+        return this.draft ? normalizePollFields(this.draft.poll) : defaultPollFields()
+      },
+      set (value) {
+        const next = normalizePollFields(value)
+        if (next.enabled && this.draft && this.draft.product && this.draft.product.enabled) {
+          this.draft.product = normalizeProductFields({ ...this.draft.product, enabled: false })
+        }
+        if (this.draft) this.draft.poll = next
+      }
+    },
+    pollValidation () {
+      if (!this.draft) return { ok: true, errors: [], warnings: [], value: defaultPollFields() }
+      return validatePollFields(this.draft.poll)
+    },
+    // Published poll metadata is immutable by convention, so an edit shows it
+    // read-only instead of letting the writer silently change its meaning.
+    pollReadOnly () {
+      const meta = this.draft && this.draft.editing && this.draft.editing.previousMetadata
+      return Boolean(meta) && String(meta.content_type || '').toLowerCase() === POLL_CONTENT_TYPE
     },
     vaultDraft () {
       return normalizeVaultDraft(this.draft && this.draft.vault)
@@ -5087,6 +5130,35 @@ export default {
           })
         }
       }
+      if (!this.isProduct && this.pollFields.enabled && !this.pollReadOnly) {
+        const validation = this.pollValidation
+        if (validation.errors.length) {
+          items.push({
+            id: 'poll',
+            label: 'Poll',
+            status: 'error',
+            detail: validation.errors[0]
+          })
+        } else {
+          const definition = validation.value
+          items.push({
+            id: 'poll',
+            label: 'Poll',
+            status: 'ok',
+            detail: definition.choices.filter(choice => String(choice || '').trim()).length +
+              ' choices · ' +
+              (definition.interpretation === 'tokens' ? definition.token + ' weighted' : 'one account, one vote')
+          })
+        }
+        if (validation.warnings.length) {
+          items.push({
+            id: 'pollWarning',
+            label: 'Poll details',
+            status: 'warn',
+            detail: validation.warnings[0]
+          })
+        }
+      }
       if (!this.isEditingComment && this.vaultDraft.enabled) {
         if (!this.vaultConfigured) {
           items.push({
@@ -5208,6 +5280,18 @@ export default {
         })
       }
       if (draft.countdown) rows.push({ label: 'Countdown', value: new Date(draft.countdown).toLocaleString() })
+      if (!this.isProduct && this.pollFields.enabled) {
+        if (this.pollReadOnly) {
+          rows.push({ label: 'Poll', value: 'Published poll · definition unchanged by edits' })
+        } else {
+          const choices = this.pollFields.choices.filter(choice => String(choice || '').trim()).length
+          rows.push({
+            label: 'Poll',
+            value: (this.pollFields.question || 'Untitled poll') + ' · ' + choices + ' choices' +
+              (this.pollFields.interpretation === 'tokens' ? ' · ' + this.pollFields.token + ' weighted' : '')
+          })
+        }
+      }
       if (draft.portfolio) rows.push({ label: 'Portfolio', value: 'Shown' })
       if (draft.collection) rows.push({ label: 'Collection', value: 'Flagged' })
       if (this.isProduct) {
@@ -5246,6 +5330,11 @@ export default {
       if (wasProduct && !this.isProduct) {
         for (const key of PRODUCT_METADATA_KEYS) delete previous[key]
       }
+      // The same for a poll: clearing the panel removes every poll key.
+      const wasPoll = String(previousMetadata && previousMetadata.content_type || '').toLowerCase() === POLL_CONTENT_TYPE
+      if (wasPoll && !this.pollFields.enabled) {
+        for (const key of POLL_METADATA_KEYS) delete previous[key]
+      }
       // Comment edits keep only the app/format marker over preserved keys.
       if (editing && editing.parentAuthor) {
         return JSON.stringify({ ...previous, app: 'banksia.io', format: 'markdown' }, null, 2)
@@ -5260,7 +5349,10 @@ export default {
           : this.vaultSplit.publicBody
         previewSource = { ...this.draft, body: previewBody }
       }
-      const next = buildPostMetadata(previewSource)
+      const next = buildPostMetadata(previewSource, {
+        // Match publish.js: an existing poll definition is not rebuilt.
+        preservePoll: wasPoll && !this.isProduct
+      })
       if (this.vaultDraft.enabled) {
         next.banksia_vault = {
           v: 1,
@@ -7381,6 +7473,7 @@ export default {
         portfolio: false,
         collection: false,
         product: defaultProductFields(),
+        poll: defaultPollFields(),
         vault: { enabled: false, mode: 'section' },
         authorDisplay: '',
         beneficiaries: normalizeBeneficiaries((this.$hiveStore.user.settings.beneficiary || []).map(item => ({
@@ -7446,6 +7539,7 @@ export default {
           collection: metadata.collection === true ||
             tags.map(tag => normalizeTag(tag)).includes(COLLECTION_TAG),
           product: readProductFieldsFromMetadata(metadata),
+          poll: readPollFieldsFromMetadata(metadata),
           vault: metadata.banksia_vault && typeof metadata.banksia_vault === 'object'
             ? {
                 enabled: true,
@@ -7534,6 +7628,7 @@ export default {
         portfolio: draft.portfolio,
         collection: draft.collection,
         product: draft.product,
+        poll: draft.poll,
         vault: draft.vault,
         authorDisplay: draft.authorDisplay,
         scheduledAt: draft.scheduledAt

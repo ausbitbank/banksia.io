@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SW_UPDATE_MESSAGE, isUpdateAvailable, requestSkipWaiting } from '../../src/services/swUpdates'
+import {
+  SW_BEHAVIOR_NONE,
+  SW_BEHAVIOR_PROMPT,
+  SW_BEHAVIOR_SILENT,
+  SW_UPDATE_MESSAGE,
+  isUpdateAvailable,
+  requestSkipWaiting,
+  shouldOfferServiceWorkerNotice,
+  swUpdateBehavior
+} from '../../src/services/swUpdates'
 
 describe('service-worker update prompt', () => {
   it('never prompts on the first install', () => {
@@ -21,5 +30,34 @@ describe('service-worker update prompt', () => {
     expect(requestSkipWaiting(worker)).toBe(true)
     expect(worker.postMessage).toHaveBeenCalledWith(SW_UPDATE_MESSAGE)
     expect(requestSkipWaiting(null)).toBe(false)
+  })
+})
+
+describe('service-worker update policy by surface', () => {
+  it('prompts on the explorer, stays silent on blogs and never installs on custom domains', () => {
+    expect(swUpdateBehavior()).toBe(SW_BEHAVIOR_PROMPT)
+    expect(swUpdateBehavior({ blog: true })).toBe(SW_BEHAVIOR_SILENT)
+    expect(swUpdateBehavior({ customDomain: true })).toBe(SW_BEHAVIOR_NONE)
+    // A custom domain is never a blog surface even if it also looks like one.
+    expect(swUpdateBehavior({ customDomain: true, blog: true })).toBe(SW_BEHAVIOR_NONE)
+  })
+
+  it('does not interrupt a page that already runs the deployed build', () => {
+    expect(shouldOfferServiceWorkerNotice({ buildStatus: 'current' })).toBe(false)
+    expect(shouldOfferServiceWorkerNotice({ buildStatus: 'stale' })).toBe(true)
+    // A failed version read must not swallow a real update.
+    expect(shouldOfferServiceWorkerNotice({ buildStatus: 'error' })).toBe(true)
+    expect(shouldOfferServiceWorkerNotice({ buildStatus: 'unknown' })).toBe(true)
+  })
+
+  it('never offers the notice on a silent or disabled surface', () => {
+    expect(shouldOfferServiceWorkerNotice({
+      behavior: SW_BEHAVIOR_SILENT,
+      buildStatus: 'stale'
+    })).toBe(false)
+    expect(shouldOfferServiceWorkerNotice({
+      behavior: SW_BEHAVIOR_NONE,
+      buildStatus: 'stale'
+    })).toBe(false)
   })
 })
