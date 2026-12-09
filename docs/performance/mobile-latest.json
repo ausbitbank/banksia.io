@@ -1,0 +1,304 @@
+{
+  "generatedAt": "2026-12-09T15:12:36.088Z",
+  "commit": "915a8717",
+  "decision": "2026-12-09-mobile-pwa-polish",
+  "profile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "cpuThrottle": 4,
+    "settleMs": 5000,
+    "network": "local static server, no simulated latency",
+    "firstVisit": "cold context, service worker blocked",
+    "returnVisit": "active service worker, route primed once"
+  },
+  "routes": [
+    {
+      "route": "/",
+      "name": "Home",
+      "firstVisit": {
+        "ttfbMs": 6,
+        "dclMs": 321,
+        "loadMs": 324,
+        "fcpMs": 160,
+        "lcpMs": 160,
+        "lcpElement": {
+          "tag": "P",
+          "id": "",
+          "className": "",
+          "src": "",
+          "text": "A fast, local-first explorer, wallet and creator toolkit for the Hive blockchain: blocks, accounts, "
+        },
+        "cls": 0,
+        "overflow": 0,
+        "initialJsKb": 147.4,
+        "initialCssKb": 41.2,
+        "routeJsKb": 266.8,
+        "jsKb": 414.2,
+        "cssKb": 58.1,
+        "fontKb": 69.5,
+        "imageKb": 1.7,
+        "totalKb": 543.6,
+        "appTotalKb": 543.6,
+        "networkTotalKb": 592.5,
+        "networkAppTotalKb": 592.5,
+        "requests": 203
+      },
+      "returnVisit": {
+        "ttfbMs": 3,
+        "dclMs": 293,
+        "loadMs": 297,
+        "fcpMs": 312,
+        "lcpMs": 312,
+        "lcpElement": {
+          "tag": "P",
+          "id": "",
+          "className": "",
+          "src": "",
+          "text": "A fast, local-first explorer, wallet and creator toolkit for the Hive blockchain: blocks, accounts, "
+        },
+        "cls": 0,
+        "overflow": 0,
+        "initialJsKb": 440,
+        "initialCssKb": 259.3,
+        "routeJsKb": 795,
+        "jsKb": 1235,
+        "cssKb": 349.1,
+        "fontKb": 69.5,
+        "imageKb": 2.8,
+        "totalKb": 1656.4,
+        "appTotalKb": 1656.4,
+        "networkTotalKb": 0.4,
+        "networkAppTotalKb": 0.4,
+        "requests": 203
+      },
+      "guardrails": {
+        "clsOk": true,
+        "clsLimit": 0.1,
+        "overflowOk": true,
+        "transferOk": true,
+        "transferLimitKb": 585
+      }
+    },
+    {
+      "route": "/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more",
+      "name": "Post",
+      "firstVisit": {
+        "ttfbMs": 4,
+        "dclMs": 285,
+        "loadMs": 289,
+        "fcpMs": 304,
+        "lcpMs": 304,
+        "lcpElement": {
+          "tag": "IMG",
+          "id": "lcp-shell",
+          "className": "",
+          "src": "http://127.0.0.1:4192/statics/lcp/post.png",
+          "text": ""
+        },
+        "cls": 0.037,
+        "overflow": 0,
+        "initialJsKb": 147.4,
+        "initialCssKb": 41.2,
+        "routeJsKb": 448.3,
+        "jsKb": 595.6,
+        "cssKb": 59.6,
+        "fontKb": 69.5,
+        "imageKb": 70,
+        "totalKb": 794.7,
+        "appTotalKb": 794.7,
+        "networkTotalKb": 849.2,
+        "networkAppTotalKb": 849.2,
+        "requests": 222
+      },
+      "returnVisit": {
+        "ttfbMs": 3,
+        "dclMs": 218,
+        "loadMs": 219,
+        "fcpMs": 156,
+        "lcpMs": 156,
+        "lcpElement": {
+          "tag": "IMG",
+          "id": "lcp-shell",
+          "className": "",
+          "src": "http://127.0.0.1:4192/statics/lcp/post.png",
+          "text": ""
+        },
+        "cls": 0.037,
+        "overflow": 0,
+        "initialJsKb": 440,
+        "initialCssKb": 259.3,
+        "routeJsKb": 1278.4,
+        "jsKb": 1718.3,
+        "cssKb": 353.2,
+        "fontKb": 69.5,
+        "imageKb": 71.1,
+        "totalKb": 2212.1,
+        "appTotalKb": 2212.1,
+        "networkTotalKb": 0.4,
+        "networkAppTotalKb": 0.4,
+        "requests": 222
+      },
+      "guardrails": {
+        "clsOk": true,
+        "clsLimit": 0.1,
+        "overflowOk": true,
+        "transferOk": true,
+        "transferLimitKb": 800
+      }
+    },
+    {
+      "route": "/@ausbitbank/wallet",
+      "name": "Wallet",
+      "firstVisit": {
+        "ttfbMs": 4,
+        "dclMs": 291,
+        "loadMs": 293,
+        "fcpMs": 160,
+        "lcpMs": 3224,
+        "lcpElement": {
+          "tag": "DIV",
+          "id": "",
+          "className": "col-12 full-width text-center account-header account-header--has-cover",
+          "src": "",
+          "text": "AusBitBank@ausbitbank🗳 Witness 💓 Father ⌨ Developer ☯️ Psychonaut 📈 Trader 👁 Researcher 🔼 Curat"
+        },
+        "cls": 0.067,
+        "overflow": 0,
+        "initialJsKb": 147.4,
+        "initialCssKb": 41.2,
+        "routeJsKb": 261.9,
+        "jsKb": 409.3,
+        "cssKb": 57.5,
+        "fontKb": 69.5,
+        "imageKb": 29.5,
+        "totalKb": 565.9,
+        "appTotalKb": 565.9,
+        "networkTotalKb": 618.1,
+        "networkAppTotalKb": 618.1,
+        "requests": 243
+      },
+      "returnVisit": {
+        "ttfbMs": 3,
+        "dclMs": 217,
+        "loadMs": 219,
+        "fcpMs": 236,
+        "lcpMs": 2248,
+        "lcpElement": {
+          "tag": "DIV",
+          "id": "",
+          "className": "col-12 full-width text-center account-header account-header--has-cover",
+          "src": "",
+          "text": "AusBitBank@ausbitbank🗳 Witness 💓 Father ⌨ Developer ☯️ Psychonaut 📈 Trader 👁 Researcher 🔼 Curat"
+        },
+        "cls": 0.067,
+        "overflow": 0,
+        "initialJsKb": 440,
+        "initialCssKb": 259.3,
+        "routeJsKb": 784.6,
+        "jsKb": 1224.6,
+        "cssKb": 360.5,
+        "fontKb": 69.5,
+        "imageKb": 34.1,
+        "totalKb": 1688.7,
+        "appTotalKb": 1688.7,
+        "networkTotalKb": 0.4,
+        "networkAppTotalKb": 0.4,
+        "requests": 244
+      },
+      "guardrails": {
+        "clsOk": true,
+        "clsLimit": 0.1,
+        "overflowOk": true,
+        "transferOk": true,
+        "transferLimitKb": 720
+      }
+    }
+  ],
+  "journey": {
+    "totalMs": 3757,
+    "postOpenedBy": "link",
+    "steps": {
+      "homeReadyMs": 1576,
+      "postReadyMs": 3382,
+      "signInReadyMs": 3757
+    },
+    "ttfbMs": 3,
+    "dclMs": 316,
+    "loadMs": 320,
+    "fcpMs": 168,
+    "lcpMs": 168,
+    "lcpElement": {
+      "tag": "P",
+      "id": "",
+      "className": "",
+      "src": "",
+      "text": "A fast, local-first explorer, wallet and creator toolkit for the Hive blockchain: blocks, accounts, "
+    },
+    "cls": 0,
+    "overflow": 0,
+    "initialJsKb": 147.4,
+    "initialCssKb": 41.2,
+    "routeJsKb": 517.4,
+    "jsKb": 664.8,
+    "cssKb": 67.8,
+    "fontKb": 69.5,
+    "imageKb": 7.3,
+    "totalKb": 809.5,
+    "appTotalKb": 809.5,
+    "networkTotalKb": 869.2,
+    "networkAppTotalKb": 869.2,
+    "requests": 241
+  },
+  "steps": [
+    {
+      "name": "Home",
+      "metric": "LCP",
+      "metricMs": 160,
+      "lcpMs": 160
+    },
+    {
+      "name": "Post",
+      "metric": "LCP",
+      "metricMs": 304,
+      "lcpMs": 304
+    },
+    {
+      "name": "Wallet",
+      "metric": "LCP",
+      "metricMs": 3224,
+      "lcpMs": 3224
+    },
+    {
+      "name": "Journey: Home -> Post -> Sign in",
+      "metric": "time to sign-in",
+      "metricMs": 3757,
+      "lcpMs": 168,
+      "totalMs": 3757
+    }
+  ],
+  "verdict": {
+    "outcome": "reject",
+    "reason": "No route LCP or journey step exceeds the 4,000 ms Web Vitals poor threshold.",
+    "worst": {
+      "name": "Journey: Home -> Post -> Sign in",
+      "metric": "time to sign-in",
+      "metricMs": 3757,
+      "lcpMs": 168,
+      "totalMs": 3757
+    },
+    "next": {
+      "name": "Wallet",
+      "metric": "LCP",
+      "metricMs": 3224,
+      "lcpMs": 3224
+    }
+  },
+  "guardrails": {
+    "cls": true,
+    "overflow": true,
+    "transfer": true,
+    "desktopBudgets": "docs/performance/budgets.json (unchanged)"
+  }
+}

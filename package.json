@@ -51,6 +51,7 @@
     "e2e:install": "node scripts/install-obscura.mjs",
     "perf": "node scripts/perf-baseline.mjs",
     "perf:check": "node scripts/perf-baseline.mjs --check",
+    "perf:mobile": "node scripts/perf-mobile.mjs",
     "prerender": "node scripts/prerender.mjs",
     "nginx:ips": "node scripts/refresh-cloudflare-ips.mjs",
     "cf:blog-dns": "node scripts/cloudflare-blog-dns.mjs",
