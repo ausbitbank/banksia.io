@@ -87,6 +87,9 @@
         </span>
         <span v-if="isPortfolio" class="post-card__badge" title="Shown in the author's portfolio">Portfolio</span>
         <span v-if="isCollection" class="post-card__badge" title="Collection of posts">Collection</span>
+        <span v-if="isPoll" class="post-card__badge post-card__badge--poll" title="Includes a Hive poll">
+          <q-icon name="how_to_vote" size="12px" aria-hidden="true" />Poll
+        </span>
         <span v-if="countdownLabel" class="post-card__badge post-card__badge--countdown">
           <q-icon name="timer" size="12px" aria-hidden="true" />{{ countdownLabel }}
         </span>
@@ -407,6 +410,17 @@
   text-transform: none;
 }
 
+.post-card__badge--poll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  background: color-mix(in srgb, var(--c-link) 12%, transparent);
+  color: var(--c-link-hover);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .post-card__reply-to {
   color: var(--c-text-faint);
 }
@@ -681,6 +695,7 @@ import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import moderation from 'src/mixins/moderation'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { localVoteFor, openPostPeek } from 'src/services/postPeek'
+import { isPollPost } from 'src/services/polls'
 import { vaultSummary } from 'src/utils/vaultSummary'
 import BookmarkButton from 'components/BookmarkButton.vue'
 
@@ -734,6 +749,9 @@ export default {
     },
     isVideo () {
       return postIsThreeSpeakVideo(this.post)
+    },
+    isPoll () {
+      return isPollPost(this.postMeta)
     },
     aiToolLabels () {
       return postAiToolLabels(this.post)

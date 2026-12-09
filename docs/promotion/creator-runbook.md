@@ -399,7 +399,7 @@ or a dedicated email) and send these there. Do not send passphrases, private
 keys, recovery files or vault exports.
 
 For Banksia platform issues rather than reader access, ask in the official
-Banksia Discord: <https://discord.gg/NkpGbtCxaf>.
+Banksia Discord: <https://discord.gg/wBVFKaGEuk>.
 
 ## Support boundaries and safety
 

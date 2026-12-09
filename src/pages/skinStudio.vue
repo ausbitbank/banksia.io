@@ -1,25 +1,18 @@
 <template>
   <q-page class="studio-page">
     <div class="studio-shell">
-      <header class="studio-head">
-        <div>
-          <div class="studio-eyebrow">
-            <q-icon name="brush" size="15px" aria-hidden="true" />
-            Profile skin
-          </div>
-          <h1 class="studio-title">Skin Studio</h1>
-          <p class="studio-intro">
-            Design the public skin for your profile and post pages. Every control on the
-            left updates the live preview, and the Blog tab shows the blog stylesheet
-            generated from the same skin. Nothing is public until you publish it with
-            your posting key.
-          </p>
-        </div>
-        <div class="studio-head__actions">
+      <customise-panel-header
+        icon="brush"
+        eyebrow="Profile skin"
+        scope="Public profile"
+        title="Skin Studio"
+        lede="Design the public skin for your profile and post pages. Every control on the left updates the live preview, and the Blog preview tab shows the blog stylesheet generated from the same skin. Nothing is public until you publish it with your posting key."
+      >
+        <template #actions>
           <q-btn outline no-caps icon="input" label="Import code" @click="openImport" />
-          <q-btn outline no-caps icon="visibility" label="View my profile" :to="'/@' + username" />
-        </div>
-      </header>
+          <q-btn v-if="username" outline no-caps icon="visibility" label="View my profile" :to="'/@' + username" />
+        </template>
+      </customise-panel-header>
 
       <q-card v-if="!username" flat bordered class="studio-empty">
         <q-icon name="login" size="2rem" color="primary" aria-hidden="true" />
@@ -27,7 +20,6 @@
         <p>Your skin belongs to your Hive account. Sign in, then come back to this page.</p>
         <div class="studio-empty__actions">
           <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
-          <q-btn flat no-caps label="Site appearance" to="/customise/appearance" />
         </div>
       </q-card>
 
@@ -630,7 +622,7 @@
 
 .studio-shell {
   width: 100%;
-  max-width: 1380px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-6);
 }
@@ -1399,6 +1391,7 @@ import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileShelf from 'components/theme/ProfileShelf.vue'
 import BadgePicker from 'components/theme/BadgePicker.vue'
 import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
+import CustomisePanelHeader from 'components/customise/CustomisePanelHeader.vue'
 import Atmosphere from 'components/theme/Atmosphere.vue'
 import { fetchAccount, fetchAccountPosts, fetchFollowingNames } from 'src/services/chainData'
 import { openLogin } from 'src/utils/openLogin'
@@ -1564,7 +1557,7 @@ async function averageImageColor (url) {
 
 export default {
   name: 'SkinStudio',
-  components: { ProfileSkin, ProfileShelf, BadgePicker, BlogDesignPreview, Atmosphere },
+  components: { ProfileSkin, ProfileShelf, BadgePicker, BlogDesignPreview, CustomisePanelHeader, Atmosphere },
   data () {
     return {
       username: this.$hiveStore.user.username || '',

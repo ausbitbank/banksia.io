@@ -937,9 +937,9 @@ export default {
         },
         {
           title: 'Banksia Discord',
-          caption: 'discord.gg/NkpGbtCxaf',
+          caption: 'discord.gg/wBVFKaGEuk',
           icon: 'img:/statics/discord.svg',
-          link: 'https://discord.gg/NkpGbtCxaf'
+          link: 'https://discord.gg/wBVFKaGEuk'
         },
         {
           title: 'Hive Discord',

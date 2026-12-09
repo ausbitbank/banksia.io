@@ -9,6 +9,7 @@ import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { sanitizeTag } from '../utils/hiveTag'
 import { safeExternalUrl } from '../utils/safeUrl'
 import { normalizeProductFields } from './productDraft'
+import { normalizePollFields } from './polls'
 
 export const DRAFT_STORAGE_KEY = 'composeDrafts'
 export const DRAFT_EXPORT_TYPE = 'hive-drafts'
@@ -284,6 +285,7 @@ export function normalizeDraft (raw, now = Date.now()) {
     portfolio: source.portfolio === true,
     collection: source.collection === true,
     product: normalizeProductFields(source.product),
+    poll: normalizePollFields(source.poll),
     // Members-only state only; the premium plaintext lives in the local body.
     vault: normalizeVaultFields(source.vault),
     authorDisplay: normalizeAuthorDisplay(source.authorDisplay),
@@ -451,6 +453,8 @@ function snapshotFields (draft) {
     countdown: draft.countdown,
     portfolio: draft.portfolio,
     collection: draft.collection,
+    product: draft.product,
+    poll: draft.poll,
     vault: draft.vault,
     authorDisplay: draft.authorDisplay,
     scheduledAt: draft.scheduledAt

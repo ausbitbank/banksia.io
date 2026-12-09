@@ -34,6 +34,7 @@ import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { collectImageUrls, deriveDescription, extractBodyImages, extractMentionedUsers, normalizeImageUrl } from '../utils/media'
 import { coverIssueDetail } from './imageHealth'
 import { PRODUCT_CONTENT_TYPE, PRODUCT_METADATA_KEYS, buildProductMetadata } from './productDraft'
+import { POLL_CONTENT_TYPE, POLL_METADATA_KEYS, buildPollMetadata } from './polls'
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 // Kept as a literal so this module does not pull the crypto stack into every
@@ -200,7 +201,7 @@ export function readCrossPostMetadata (metadata) {
 }
 
 /** Metadata for a post, including tags, media and optional interoperability flags. */
-export function buildPostMetadata (draft, { vaultMetadata } = {}) {
+export function buildPostMetadata (draft, { vaultMetadata, preservePoll = false } = {}) {
   const source = draft && typeof draft === 'object' ? draft : {}
   const hasVault = vaultMetadata !== undefined && vaultMetadata !== null &&
     typeof vaultMetadata === 'object' && !Array.isArray(vaultMetadata)
@@ -271,7 +272,8 @@ export function buildPostMetadata (draft, { vaultMetadata } = {}) {
   // only when the writer set them, and product images are a fallback when the
   // post itself has no cover or body image.
   const product = buildProductMetadata(source.product)
-  if (Object.keys(product).length) {
+  const isProduct = Object.keys(product).length > 0
+  if (isProduct) {
     const productTags = product.tags
     const productImages = product.image
     delete product.tags
@@ -280,6 +282,15 @@ export function buildPostMetadata (draft, { vaultMetadata } = {}) {
     if (Array.isArray(productTags) && productTags.length) metadata.tags = productTags
     if (Array.isArray(productImages) && productImages.length && !metadata.image) {
       metadata.image = productImages
+    }
+  } else {
+    // A poll is the other `content_type` this composer can write. A post can
+    // only be one, so the product branch above wins if both panels are on.
+    // An existing poll is immutable by convention: on edit the original keys
+    // survive from `previousMetadata` instead of being rebuilt.
+    if (!preservePoll) {
+      const poll = buildPollMetadata(source.poll)
+      if (Object.keys(poll).length) Object.assign(metadata, poll)
     }
   }
 
@@ -361,13 +372,28 @@ export function buildPostOperation ({ username, draft, permlink, now = new Date(
   if (wasProduct && !(draft && draft.product && draft.product.enabled)) {
     for (const key of PRODUCT_METADATA_KEYS) delete previous[key]
   }
+  // The same rule for polls: metadata is immutable by convention, so turning
+  // the poll panel off must erase every poll key rather than leave a stale
+  // definition that other clients would keep rendering.
+  const wasPoll = String(previousMetadata && previousMetadata.content_type || '').toLowerCase() === POLL_CONTENT_TYPE
+  // A product has its own `content_type`, so converting an existing poll to a
+  // product must drop the stale poll keys as well as a deliberate "off".
+  const draftProductOn = Boolean(draft && draft.product && draft.product.enabled)
+  if (wasPoll && (!(draft && draft.poll && draft.poll.enabled) || draftProductOn)) {
+    for (const key of POLL_METADATA_KEYS) delete previous[key]
+  }
   // The composer owns the language of top-level posts. Choosing Auto clears a
   // language written earlier; comments keep whatever another client stored.
   if (!isComment && draft && Object.prototype.hasOwnProperty.call(draft, 'language') &&
     !normalizeLanguageTag(draft.language)) {
     delete previous.language
   }
-  const next = isComment ? null : buildPostMetadata(draft, { vaultMetadata })
+  const next = isComment ? null : buildPostMetadata(draft, {
+    vaultMetadata,
+    // A published poll definition is immutable: an ordinary edit keeps the
+    // original metadata rather than rewriting it from the read-only panel.
+    preservePoll: wasPoll && !draftProductOn
+  })
   // Keep an existing cover when the draft has no images of its own, unless the
   // editor loaded and cleared them.
   if (next && !next.image && Array.isArray(previousMetadata?.image) && previousMetadata.image.length) {

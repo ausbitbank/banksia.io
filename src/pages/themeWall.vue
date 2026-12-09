@@ -1,21 +1,13 @@
 <template>
   <q-page class="wall-page">
     <div class="wall-shell">
-      <header class="wall-head">
-        <div>
-          <div class="wall-eyebrow">
-            <q-icon name="collections" size="15px" aria-hidden="true" />
-            Theme wall
-          </div>
-          <h1 class="wall-title">Design library</h1>
-          <p class="wall-intro">
-            Site themes change Banksia on this device. Profile skins and blog looks are
-            public designs published by Hive accounts. Pick the target before you apply
-            anything.
-          </p>
-        </div>
-        <q-btn flat no-caps icon="palette" label="Site appearance" to="/customise/appearance" />
-      </header>
+      <customise-panel-header
+        icon="collections"
+        eyebrow="Design library"
+        scope="Explore"
+        title="Design library"
+        lede="Site themes change Banksia on this device. Profile skins and blog looks are public designs published by Hive accounts. Demo looks can be applied to your own account without leaving this page."
+      />
 
       <div class="wall-filters">
         <q-input v-model="search" dense outlined clearable label="Search author or theme" class="wall-filters__search">
@@ -85,9 +77,9 @@
           <div class="wall-following__head">
             <p class="wall-following__hint">
               {{ filteredBlogThemes.length }} built-in reading themes for an account blog.
-              A blog can also use its owner’s published profile skin.
+              A blog can also use its owner’s published profile skin. Preview one here,
+              then choose it in the Blog tab.
             </p>
-            <q-btn flat dense no-caps icon="web" label="Open my blog look" to="/customise/blog#look" />
           </div>
           <div v-if="filteredBlogThemes.length" class="wall-grid">
             <article
@@ -107,10 +99,6 @@
               </span>
               <span class="wall-card__actions">
                 <q-btn flat dense no-caps icon="visibility" label="Preview" @click="previewBlogTheme(theme)" />
-                <router-link class="wall-card__action" to="/customise/blog#look">
-                  Use in my blog
-                  <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
-                </router-link>
               </span>
             </article>
           </div>
@@ -124,25 +112,25 @@
         <q-tab-panel name="demos">
           <div class="wall-following__head">
             <p class="wall-following__hint">
-              {{ demos.length }} complete profile + blog design studies, hosted on files.banksia.io.
-              Each one includes a downloadable manifest, blog stylesheet, settings and preview gallery.
+              {{ filteredDemos.length }} complete {{ filteredDemos.length === 1 ? 'design study' : 'design studies' }}
+              you can apply from here. Only the look is copied — your name, avatar, posts and blog
+              identity stay yours. Applying adds one update to your signing queue.
             </p>
-            <q-btn flat dense no-caps icon="open_in_new" label="Open the full gallery" :href="demoIndexUrl" target="_blank" rel="noopener noreferrer" />
+            <q-btn flat dense no-caps icon="open_in_new" label="Preview the full gallery" :href="demoIndexUrl" target="_blank" rel="noopener noreferrer" />
           </div>
-          <div class="wall-grid">
-            <a
-              v-for="demo in demos"
+          <div v-if="filteredDemos.length" class="wall-grid">
+            <button
+              v-for="demo in filteredDemos"
               :key="demo.account"
+              type="button"
               class="wall-card wall-card--demo"
-              :href="demoGalleryUrl(demo.account)"
-              target="_blank"
-              rel="noopener noreferrer"
+              @click="openDemo(demo)"
             >
               <span class="wall-card__swatches" aria-hidden="true">
                 <span v-for="swatch in demo.palette" :key="swatch" :style="{ background: swatch }"></span>
               </span>
               <span class="wall-card__body">
-                <span class="wall-card__scope">Design demo · external gallery</span>
+                <span class="wall-card__scope">{{ demo.profile ? 'Profile skin + blog look' : 'Blog look' }} · demo</span>
                 <span class="wall-card__person">
                   <q-avatar size="24px">
                     <q-img :src="demoAvatarUrl(demo.account)" :alt="'Avatar of @' + demo.account" />
@@ -154,10 +142,15 @@
                 <span class="wall-card__mood">{{ demo.description }}</span>
               </span>
               <span class="wall-card__action">
-                Open demo
-                <q-icon name="open_in_new" size="15px" aria-hidden="true" />
+                Apply this look
+                <q-icon name="auto_fix_high" size="15px" aria-hidden="true" />
               </span>
-            </a>
+            </button>
+          </div>
+          <div v-else class="wall-empty wall-empty--small">
+            <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
+            <h2>No demos match</h2>
+            <p>Clear the filters to see all curated demo looks.</p>
           </div>
         </q-tab-panel>
 
@@ -281,10 +274,11 @@
           </q-card-section>
           <q-card-actions align="right">
             <q-btn flat no-caps label="Close" v-close-popup />
-            <q-btn unelevated no-caps color="primary" icon="web" label="Use in my blog" to="/customise/blog#look" />
           </q-card-actions>
         </q-card>
       </q-dialog>
+
+      <demo-look-dialog v-model="demoOpen" :demo="demoSelected" />
     </div>
   </q-page>
 </template>
@@ -670,8 +664,10 @@ import { THEMES, getTheme } from 'src/themes/registry'
 import { BLOG_THEMES } from 'src/themes/blogThemes'
 import { tokensFor } from 'src/themes/tokens'
 import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
+import CustomisePanelHeader from 'components/customise/CustomisePanelHeader.vue'
+import DemoLookDialog from 'components/theme/DemoLookDialog.vue'
 import { byRecentActivity, isFeaturedSkin } from 'src/themes/wall'
-import { DEMO_INDEX_URL, THEME_DEMOS, demoAvatarUrl, demoGalleryUrl } from 'src/data/themeDemos'
+import { DEMO_INDEX_URL, THEME_DEMOS, demoAvatarUrl } from 'src/data/themeDemos'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
@@ -680,7 +676,7 @@ const EMPTY_SKIN_DECISION = { allowed: true, code: 'allowed', label: '', overrid
 
 export default {
   name: 'ThemeWall',
-  components: { BlogDesignPreview },
+  components: { BlogDesignPreview, CustomisePanelHeader, DemoLookDialog },
   mounted () {
     setPageMeta({
       title: 'Design library — site themes, profile skins and blog looks',
@@ -719,7 +715,9 @@ export default {
       adoptItem: null,
       adoptWarning: false,
       blogPreviewOpen: false,
-      blogPreviewTheme: null
+      blogPreviewTheme: null,
+      demoOpen: false,
+      demoSelected: null
     }
   },
   computed: {
@@ -737,6 +735,7 @@ export default {
     },
     viewHint () {
       if (this.tab === 'blog') return 'Reading themes for an account blog. A blog can also use the owner’s profile skin.'
+      if (this.tab === 'demos') return 'Curated demo looks. Applying one copies the design only and queues a single signing update.'
       if (this.tab === 'recent') return 'Skins from accounts you follow, ordered by their last profile metadata update.'
       if (this.tab === 'featured') return 'Skins from accounts you follow that carry the featured tag or a verified credential badge.'
       return 'Skins published by the accounts you follow.'
@@ -745,6 +744,12 @@ export default {
       const tags = new Set()
       for (const theme of [...this.builtIn, ...this.blogThemes, ...this.skins.map(item => item.theme)]) {
         for (const tag of Array.isArray(theme.tags) ? theme.tags : []) tags.add(tag)
+      }
+      for (const demo of this.demos) {
+        for (const tag of String(demo.tags || '').split('·')) {
+          const clean = tag.trim()
+          if (clean) tags.add(clean)
+        }
       }
       return [{ label: 'Any tag', value: 'all' }, ...[...tags].sort().map(tag => ({ label: tag, value: tag }))]
     },
@@ -757,6 +762,16 @@ export default {
         if (query && ![theme.name, theme.mood, theme.description].join(' ').toLowerCase().includes(query)) return false
         if (this.modeFilter !== 'all' && theme.mode !== this.modeFilter) return false
         if (this.tagFilter !== 'all' && !(theme.tags || []).includes(this.tagFilter)) return false
+        return true
+      })
+    },
+    filteredDemos () {
+      const query = this.search.trim().toLowerCase()
+      return this.demos.filter(demo => {
+        if (query && ![demo.concept, demo.account, demo.description, demo.tags].join(' ').toLowerCase().includes(query)) return false
+        if (this.modeFilter !== 'all' && demo.mode !== this.modeFilter) return false
+        const tags = String(demo.tags || '').split('·').map(tag => tag.trim())
+        if (this.tagFilter !== 'all' && !tags.includes(this.tagFilter)) return false
         return true
       })
     },
@@ -798,7 +813,10 @@ export default {
   },
   methods: {
     demoAvatarUrl,
-    demoGalleryUrl,
+    openDemo (demo) {
+      this.demoSelected = demo
+      this.demoOpen = true
+    },
     styleFor (theme) {
       const tokens = tokensFor(theme)
       return {
