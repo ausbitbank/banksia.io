@@ -7,7 +7,7 @@
 
 export const BLOG_DOMAIN = 'banksia.io'
 export const BLOG_APEX_URL = 'https://banksia.io'
-export const BLOG_SETTINGS_PATH = '/settings/blog'
+export const BLOG_SETTINGS_PATH = '/customise/blog'
 export const BLOG_SCHEMA_VERSION = 1
 
 // The blog object shares the 16 KB posting-metadata budget with the profile and

@@ -149,7 +149,7 @@ async function mockChain (page) {
 test('wall filters, remix and local palette preview stay local', async ({ page }) => {
   await loginAs(page, 'viewer')
   await mockChain(page)
-  await page.goto('/themes')
+  await page.goto('/customise/library')
   await waitForApp(page)
 
   await page.getByRole('tab', { name: 'Following' }).click()
@@ -163,11 +163,11 @@ test('wall filters, remix and local palette preview stay local', async ({ page }
   await expect(aliceCard).toBeVisible()
 
   await aliceCard.getByRole('button', { name: 'Remix' }).click()
-  await expect(page).toHaveURL(/\/settings\/skin\?remix=1/)
+  await expect(page).toHaveURL(/\/customise\/profile\?remix=1/)
   await expect(page.locator('.studio-remix')).toContainText('Remix of @alice')
   await expect(page.locator('.studio-remix')).toContainText('not yet published')
 
-  await page.goto('/themes')
+  await page.goto('/customise/library')
   await waitForApp(page)
   await page.getByRole('tab', { name: 'Following' }).click()
   await page.locator('.wall-card--skin').filter({ hasText: '@alice' }).getByRole('button', { name: 'Preview colours' }).click()
@@ -181,7 +181,7 @@ test('wall filters, remix and local palette preview stay local', async ({ page }
 })
 
 test('viewer skin controls persist and reverse', async ({ page }) => {
-  await page.goto('/appearance')
+  await page.goto('/customise/appearance')
   await waitForApp(page)
 
   const status = page.getByLabel('Show profile status lines')
@@ -213,7 +213,7 @@ test('studio badge picker adds an earned badge to the preview', async ({ page })
     if ((request.postData() || '').includes('condenser_api.get_followers')) badgeScans += 1
   })
 
-  await page.goto('/settings/skin')
+  await page.goto('/customise/profile')
   await waitForApp(page)
   await expect(page.locator('.studio-publish')).toBeVisible({ timeout: 20000 })
 
@@ -240,7 +240,7 @@ test('theme code export and import preview before apply', async ({ page, context
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await loginAs(page, 'viewer')
   await mockChain(page)
-  await page.goto('/settings/skin')
+  await page.goto('/customise/profile')
   await waitForApp(page)
   await expect(page.locator('.studio-publish')).toBeVisible({ timeout: 20000 })
   await page.waitForTimeout(300)

@@ -58,7 +58,7 @@
             color="primary"
             icon="collections"
             :label="t('settings.appearance.browseThemes')"
-            to="/themes"
+            to="/customise/library"
             v-close-popup
           />
           <q-btn
@@ -67,7 +67,7 @@
             no-caps
             icon="tune"
             :label="t('settings.appearance.options')"
-            to="/appearance"
+            to="/customise/appearance"
             v-close-popup
           />
           <q-btn
@@ -85,7 +85,7 @@
             no-caps
             icon="palette"
             :label="t('settings.appearance.skinSafety')"
-            to="/appearance#skin-safety"
+            to="/customise/appearance#skin-safety"
             v-close-popup
           />
         </div>
@@ -135,7 +135,7 @@
           color="primary"
           icon="web"
           :label="t('settings.blog.open')"
-          to="/settings/blog"
+          to="/customise/blog"
           v-close-popup
         />
       </section>

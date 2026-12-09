@@ -27,9 +27,11 @@ the canonical implementation history.
 
 The deployed build carries W213, W214 and W215. The newest slices are:
 
-- **W217** adds the `/customise` design hub, explicit site/profile/blog scopes,
-  live blog previews in Skin Studio, Blog Settings, Claim and the design
-  library, the claim wizard's `auto` default and custom-CSS provenance warnings.
+- **W217** turns `/customise` into one tabbed design surface, with
+  site/profile/blog/library tabs and redirects from the old routes. It adds
+  explicit scopes, live blog previews in Skin Studio, Blog Settings, Claim and
+  the design library, the claim wizard's `auto` default and custom-CSS
+  provenance warnings.
 - **W215** adds the front page tab count and memory, OPML import, JSON Feed,
   feed cursors and a `/front` performance budget. It is deployed in the build
   above.

@@ -384,7 +384,7 @@ export default {
           author: this.authorKey || this.theme.author || ''
         }))
       }
-      this.$router.push('/settings/skin?remix=1')
+      this.$router.push('/customise/profile?remix=1')
     },
     ignoreSkin () {
       if (!this.authorKey) return

@@ -14,7 +14,7 @@
             anything.
           </p>
         </div>
-        <q-btn flat no-caps icon="palette" label="Appearance" to="/appearance" />
+        <q-btn flat no-caps icon="palette" label="Site appearance" to="/customise/appearance" />
       </header>
 
       <div class="wall-filters">
@@ -87,7 +87,7 @@
               {{ filteredBlogThemes.length }} built-in reading themes for an account blog.
               A blog can also use its owner’s published profile skin.
             </p>
-            <q-btn flat dense no-caps icon="web" label="Open my blog look" to="/settings/blog#look" />
+            <q-btn flat dense no-caps icon="web" label="Open my blog look" to="/customise/blog#look" />
           </div>
           <div v-if="filteredBlogThemes.length" class="wall-grid">
             <article
@@ -107,7 +107,7 @@
               </span>
               <span class="wall-card__actions">
                 <q-btn flat dense no-caps icon="visibility" label="Preview" @click="previewBlogTheme(theme)" />
-                <router-link class="wall-card__action" to="/settings/blog#look">
+                <router-link class="wall-card__action" to="/customise/blog#look">
                   Use in my blog
                   <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
                 </router-link>
@@ -229,7 +229,7 @@
                 carry the <code>featured</code> tag or a verified credential badge.
               </p>
               <p v-else>When someone you follow publishes a skin that matches this view, it will appear here.</p>
-              <q-btn unelevated no-caps color="primary" icon="brush" label="Open Skin Studio" to="/settings/skin" />
+              <q-btn unelevated no-caps color="primary" icon="brush" label="Open Skin Studio" to="/customise/profile" />
             </div>
           </div>
         </q-tab-panel>
@@ -281,7 +281,7 @@
           </q-card-section>
           <q-card-actions align="right">
             <q-btn flat no-caps label="Close" v-close-popup />
-            <q-btn unelevated no-caps color="primary" icon="web" label="Use in my blog" to="/settings/blog#look" />
+            <q-btn unelevated no-caps color="primary" icon="web" label="Use in my blog" to="/customise/blog#look" />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -685,7 +685,7 @@ export default {
     setPageMeta({
       title: 'Design library — site themes, profile skins and blog looks',
       description: 'Site themes for this device, profile skins published by Hive accounts, and reading themes for account blogs.',
-      url: '/themes'
+      url: '/customise/library'
     })
     this.syncModeration()
   },
@@ -862,7 +862,7 @@ export default {
           author: item.account.name
         }))
       }
-      this.$router.push('/settings/skin?remix=1')
+      this.$router.push('/customise/profile?remix=1')
     },
     skinDecisionFor (item) {
       if (!item || !item.account) return EMPTY_SKIN_DECISION

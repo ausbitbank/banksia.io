@@ -47,7 +47,7 @@ const SKIN = {
 }
 
 test('appearance switches to Hive Light and persists after reload', async ({ page }) => {
-  await page.goto('/appearance')
+  await page.goto('/customise/appearance')
   await waitForApp(page)
   await page.locator('.theme-card').filter({ hasText: 'Hive Light' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'hive-light')
@@ -119,7 +119,7 @@ test('a published profile skin is scoped and can be hidden', async ({ page }) =>
   const ignored = await page.evaluate(() => JSON.parse(localStorage.getItem('ausbit:appearance') || '{}').ignoredSkinAuthors)
   expect(ignored).toContain('ausbitbank')
 
-  await page.goto('/appearance')
+  await page.goto('/customise/appearance')
   await waitForApp(page)
   await page.getByRole('button', { name: 'Show skins by @ausbitbank again' }).click()
   await page.goto('/@ausbitbank')

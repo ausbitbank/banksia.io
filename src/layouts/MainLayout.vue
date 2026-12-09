@@ -164,7 +164,7 @@
               <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
-          <q-item v-if="loggedInUser" clickable :to="'/settings/blog?account=' + loggedInUser">
+          <q-item v-if="loggedInUser" clickable :to="'/customise/blog?account=' + loggedInUser">
             <q-item-section avatar><q-icon name="web" aria-hidden="true" /></q-item-section>
             <q-item-section>
               <q-item-label>{{ t('nav.myBlog') }}</q-item-label>
@@ -836,14 +836,14 @@ export default {
           titleKey: 'nav.links.appearance.title',
           captionKey: 'nav.links.appearance.caption',
           icon: 'palette',
-          to: '/appearance'
+          to: '/customise/appearance'
         },
         {
           key: 'themes',
           titleKey: 'nav.links.themes.title',
           captionKey: 'nav.links.themes.caption',
           icon: 'collections',
-          to: '/themes'
+          to: '/customise/library'
         },
         {
           key: 'lightning',

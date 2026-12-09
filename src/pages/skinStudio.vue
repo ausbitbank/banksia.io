@@ -16,7 +16,6 @@
           </p>
         </div>
         <div class="studio-head__actions">
-          <q-btn flat no-caps icon="arrow_back" label="Design" to="/customise" />
           <q-btn outline no-caps icon="input" label="Import code" @click="openImport" />
           <q-btn outline no-caps icon="visibility" label="View my profile" :to="'/@' + username" />
         </div>
@@ -28,7 +27,7 @@
         <p>Your skin belongs to your Hive account. Sign in, then come back to this page.</p>
         <div class="studio-empty__actions">
           <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
-          <q-btn flat no-caps label="Back to design" to="/customise" />
+          <q-btn flat no-caps label="Site appearance" to="/customise/appearance" />
         </div>
       </q-card>
 
@@ -2035,6 +2034,12 @@ export default {
     }
   },
   watch: {
+    '$route.query' (query) {
+      // The Customise shell keeps this page alive across tabs. Re-read remix
+      // and pack links when the query changes after the first mount.
+      if (query?.remix) this.consumeRemix()
+      if (query?.pack || query?.theme || query?.import) this.consumeImportLink()
+    },
     previewExpanded (value) {
       if (value) this.previewCollapsed = false
       this.toggleBodyScroll(value)
@@ -2072,7 +2077,7 @@ export default {
     setPageMeta({
       title: 'Skin Studio — design your Hive profile skin',
       description: 'Design a palette, backdrop, avatar frame, profile shelf and the matching blog skin, with profile and blog previews, then publish with posting authority.',
-      url: '/settings/skin'
+      url: '/customise/profile'
     })
     this.loadAccount()
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onStudioVisibility)

@@ -466,7 +466,7 @@
             <p v-else-if="!vaultAccountReady" class="compose-hint" role="status">Loading your membership settings…</p>
             <div v-else-if="!vaultConfigured" class="compose-vault__setup">
               <p class="compose-hint">You have not set up memberships for this blog yet.</p>
-              <q-btn outline no-caps color="primary" icon="settings" label="Set up memberships" to="/settings/blog" />
+              <q-btn outline no-caps color="primary" icon="settings" label="Set up memberships" to="/customise/blog" />
               <span v-if="vaultSettingsInfo.error" class="compose-hint"> {{ vaultSettingsInfo.error }}</span>
             </div>
             <template v-else>
@@ -594,7 +594,7 @@
                 </details>
                 <p v-else class="compose-hint">
                   Want a Superfan bonus section?
-                  <router-link to="/settings/blog">Add a higher tier in blog settings</router-link>.
+                  <router-link to="/customise/blog">Add a higher tier in blog settings</router-link>.
                 </p>
 
                 <q-btn

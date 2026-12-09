@@ -131,15 +131,15 @@ describe('command palette catalog', () => {
 
   it('matches synonym keywords so hidden pages stay discoverable', () => {
     expect(rankCommands(COMMANDS, 'dhf').map(command => command.path)).toContain('/proposals')
-    expect(rankCommands(COMMANDS, 'preferences').map(command => command.path)).toContain('/appearance')
+    expect(rankCommands(COMMANDS, 'preferences').map(command => command.path)).toContain('/customise/appearance')
     expect(rankCommands(COMMANDS, 'microblog').map(command => command.path)).toContain('/shorts')
-    expect(rankCommands(COMMANDS, 'night').map(command => command.path)).toContain('/appearance')
+    expect(rankCommands(COMMANDS, 'night').map(command => command.path)).toContain('/customise/appearance')
   })
 
   it('matches multi-word queries against any word order', () => {
     expect(rankCommands(COMMANDS, 'keys join').map(command => command.path)).toContain('/join/keys')
     expect(rankCommands(COMMANDS, 'stabilizer hbd').map(command => command.path)).toContain('/hbdstabilizer')
-    expect(rankCommands(COMMANDS, 'wall theme').map(command => command.path)).toContain('/themes')
+    expect(rankCommands(COMMANDS, 'wall theme').map(command => command.path)).toContain('/customise/library')
   })
 
   it('matches word prefixes, not arbitrary substrings', () => {

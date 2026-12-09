@@ -40,13 +40,18 @@ layer is controlling a blog:
 
 ### Navigation and copy
 
-- Added `/customise` as the design hub: **this device**, **public profile**,
-  **public blog**, and the **design library**, with the “which one wins?” model
-  spelled out.
+- `/customise` is the single tabbed design surface, not a hub that links out.
+  Its tabs are **Site appearance**, **Profile skin**, **Blog look and settings**
+  and **Design library**.
+- The legacy design routes redirect into the matching tab:
+  `/appearance` → `/customise/appearance`, `/settings/skin` →
+  `/customise/profile`, `/settings/blog` → `/customise/blog`, `/themes` →
+  `/customise/library`. The tabs keep each editor alive so switching tabs does
+  not discard unsaved Studio or Blog Settings changes.
 - Settings index now has a **Design and customisation** group and points at the
-  hub, appearance, library and profile skin.
+  tabs directly.
 - The quick settings panel and command palette gained **Customise**.
-- `/themes` is presented as **Design library** with scope badges:
+- `/customise/library` is presented as **Design library** with scope badges:
   `Site theme · this device`, `Profile skin · public profile`,
   `Blog look · public blog` and `Design demo · external gallery`.
 - Palette adoption is renamed **Preview colours** / **Use on this device** so it
@@ -89,8 +94,10 @@ It is used by:
 
 ## Affected routes and components
 
-- `/customise` (new), `/appearance`, `/themes`, `/settings/skin`,
-  `/settings/blog`, `/claim`, `/blogs`, `/settings`.
+- `/customise/appearance`, `/customise/profile`, `/customise/blog`,
+  `/customise/library` (new canonical routes), plus redirects from
+  `/appearance`, `/themes`, `/settings/skin`, `/settings/blog`.
+- `/claim`, `/blogs`, `/settings`.
 - `src/pages/customise.vue`, `appearance.vue`, `themeWall.vue`, `skinStudio.vue`,
   `blogSettings.vue`, `claim.vue`, `blogs.vue`, `settingsIndex.vue`.
 - `src/components/theme/BlogDesignPreview.vue`.
@@ -112,8 +119,8 @@ It is used by:
 - `bun run test` — full unit suite.
 - `bun run lint` — ESLint, theme tokens, ARIA labels, security sinks and docs.
 - `bun run build` — production build.
-- `e2e/customise.spec.js` — hub scopes, blog-settings preview, claim default and
-  design-library blog preview.
+- `e2e/customise.spec.js` — tab navigation, blog-settings preview, claim default
+  and design-library blog preview.
 - `e2e/theme-share.spec.js` — Studio Profile/Blog preview, remix and local
   palette preview.
 - `e2e/themes.spec.js` — existing site-theme and profile-skin behaviour.
@@ -123,8 +130,6 @@ It is used by:
 - Adding `target` to the strict theme schema. Built-in site themes are used as
   Studio presets and pass through `validateTheme`; a new manifest field needs a
   schema migration. The scope model lives in `designModel.js` instead.
-- Moving Profile skin and Blog look into a single tabbed route. The hub links to
-  the existing editors, so deep links and the current signing flows stay intact.
 - Splitting Blog Settings into separate routes for Look and Content/commerce.
   The section anchors and preview make the current page navigable without
   changing the metadata write path.

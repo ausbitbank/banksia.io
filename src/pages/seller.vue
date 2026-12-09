@@ -27,7 +27,7 @@
       <template v-else>
         <div class="seller-actions">
           <q-btn unelevated no-caps color="primary" icon="add" label="Add a product" to="/compose" />
-          <q-btn outline no-caps color="primary" icon="tune" label="Shop settings" to="/settings/blog" />
+          <q-btn outline no-caps color="primary" icon="tune" label="Shop settings" to="/customise/blog" />
           <q-btn
             outline
             no-caps
