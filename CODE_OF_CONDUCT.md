@@ -51,7 +51,7 @@ decisions when appropriate.
 ## Scope
 
 This Code of Conduct applies within all community spaces, including the
-[official Banksia Discord](https://discord.gg/NkpGbtCxaf), GitHub issues and
+[official Banksia Discord](https://discord.gg/wBVFKaGEuk), GitHub issues and
 pull requests, and also applies when an individual is officially representing
 the community in public spaces.
 Examples of representing our community include using an official email address,
@@ -62,7 +62,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the project maintainer at **ausbitbank@gmail.com**, or to a
-moderator in the [official Banksia Discord](https://discord.gg/NkpGbtCxaf). All
+moderator in the [official Banksia Discord](https://discord.gg/wBVFKaGEuk). All
 complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

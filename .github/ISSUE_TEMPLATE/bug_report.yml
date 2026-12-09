@@ -10,7 +10,7 @@ body:
         private data from screenshots and logs. Security issues belong in the
         private process described in [SECURITY.md](https://github.com/ausbitbank/banksia.io/blob/master/SECURITY.md), not here.
         For quick questions or setup help, use the
-        [Banksia Discord](https://discord.gg/NkpGbtCxaf) instead.
+        [Banksia Discord](https://discord.gg/wBVFKaGEuk) instead.
   - type: textarea
     id: summary
     attributes:
