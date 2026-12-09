@@ -20,15 +20,7 @@
             color="primary"
             icon="collections"
             label="Open the design library"
-            to="/themes"
-          />
-          <q-btn
-            flat
-            no-caps
-            color="primary"
-            icon="tune"
-            label="Customise hub"
-            to="/customise"
+            to="/customise/library"
           />
         </div>
       </header>
@@ -352,7 +344,7 @@
             color="primary"
             icon="brush"
             label="Open Skin Studio"
-            to="/settings/skin"
+            to="/customise/profile"
           />
           <div v-else class="theme-signin-hint">
             <q-icon name="login" size="16px" aria-hidden="true" />
@@ -378,7 +370,7 @@
             color="primary"
             icon="web"
             label="Open blog look"
-            to="/settings/blog#look"
+            to="/customise/blog#look"
           />
         </div>
       </section>
@@ -767,9 +759,9 @@ export default {
   name: 'AppearancePage',
   mounted () {
     setPageMeta({
-      title: 'Appearance — themes and profile skins — banksia.io',
-      description: 'Choose a site theme, follow your system appearance, and control profile skins, motion and contrast on banksia.io.',
-      url: '/appearance'
+      title: 'Site appearance — banksia.io',
+      description: 'Choose a site theme for this device, follow your system appearance, and control profile skins, motion and contrast on banksia.io.',
+      url: '/customise/appearance'
     })
     this.syncModeration()
   },

@@ -41,7 +41,7 @@
                   <router-link :to="'/@' + username + '/delegations'">Delegations</router-link>
                   <router-link :to="'/@' + username + '/wrapped/' + wrappedYear">Wrapped</router-link>
                   <router-link :to="'/@' + username + '/vibe'">Vibe card</router-link>
-                  <router-link v-if="canEditAccount" :to="'/settings/blog?account=' + username">Blog settings</router-link>
+                  <router-link v-if="canEditAccount" :to="'/customise/blog?account=' + username">Blog settings</router-link>
                   <a v-else-if="blogSiteClaimed" :href="blogSiteUrl" target="_blank" rel="noopener noreferrer">Blog site</a>
                 </nav>
               </div>

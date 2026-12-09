@@ -2,7 +2,7 @@
   <q-page class="vault-page">
     <div class="vault-shell">
       <nav class="vault-crumb" aria-label="Breadcrumb">
-        <router-link to="/settings/blog">Blog settings</router-link>
+        <router-link to="/customise/blog">Blog settings</router-link>
         <span aria-hidden="true">/</span>
         <span>Vault</span>
       </nav>
@@ -23,7 +23,7 @@
         <p>Sign in to see your members, approve access and share your membership page.</p>
         <div class="vault-state__actions">
           <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
-          <q-btn outline no-caps color="primary" label="Set up a blog" to="/settings/blog" />
+          <q-btn outline no-caps color="primary" label="Set up a blog" to="/customise/blog" />
         </div>
       </div>
 
@@ -2307,7 +2307,7 @@ export default {
       return Boolean(this.loggedInUser && this.loggedInUser === this.accountName)
     },
     setupPath () {
-      return '/settings/blog' + (this.accountName ? '?account=' + this.accountName : '')
+      return '/customise/blog' + (this.accountName ? '?account=' + this.accountName : '')
     },
     membershipPagePath () {
       const product = this.vaultSettings && this.vaultSettings.product

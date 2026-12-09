@@ -311,7 +311,7 @@ test('blog settings are discoverable from the account menu', async ({ page }) =>
   await page.getByRole('button', { name: /Account menu/ }).click()
   const link = page.getByRole('link', { name: 'Blog settings', exact: true })
   await expect(link).toBeVisible()
-  await expect(link).toHaveAttribute('href', '/settings/blog?account=ausbitbank')
+  await expect(link).toHaveAttribute('href', '/customise/blog?account=ausbitbank')
 })
 
 test('/settings/blog decodes a compressed stylesheet for editing', async ({ page }) => {
@@ -319,7 +319,7 @@ test('/settings/blog decodes a compressed stylesheet for editing', async ({ page
     css: encodedCss('.blog-shell .demo { color: rgb(7, 8, 9); }')
   })
   await mockHive(page, { account })
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__title')).toBeVisible()
   await expect(page.locator('.blog-settings__css textarea')).toHaveValue('.blog-shell .demo { color: rgb(7, 8, 9); }')
   await axeAtBothWidths(page, 'compressed CSS editor')
@@ -328,7 +328,7 @@ test('/settings/blog decodes a compressed stylesheet for editing', async ({ page
 test('blog settings compress custom CSS before queueing', async ({ page }) => {
   await loginAs(page, 'alice')
   await mockHive(page)
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__title')).toBeVisible()
   const css = '.blog-shell { color: rgb(9, 9, 9); }\n'.repeat(20)
   await page.locator('.blog-settings__css textarea').fill(css)
@@ -349,7 +349,7 @@ test('blog settings warns when custom CSS fails contrast', async ({ page }) => {
     css: encodedCss('.blog-post__action--primary{color:#ffffff;background:#ff2d4f}')
   })
   await mockHive(page, { account })
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   const warning = page.locator('.blog-settings__banner--warn')
   await expect(warning).toBeVisible()
   await expect(warning).toContainText('below WCAG AA')
@@ -361,7 +361,7 @@ test('blog settings warns when custom CSS fails contrast', async ({ page }) => {
 test('claiming stays a preview until the queued action is approved', async ({ page }) => {
   await loginAs(page, 'alice')
   await mockHive(page, { account: UNCLAIMED_ACCOUNT })
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__badge')).toHaveText('Preview')
   await page.getByRole('button', { name: 'Claim this blog' }).click()
   await expect(page.locator('.blog-settings__banner--ok')).toBeVisible()
@@ -373,7 +373,7 @@ test('claiming stays a preview until the queued action is approved', async ({ pa
 
 test('blog settings accepts an @-prefixed account lookup', async ({ page }) => {
   await mockHive(page)
-  await page.goto('/settings/blog', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog', { waitUntil: 'domcontentloaded' })
   await page.locator('.blog-settings__row input').fill('@alice')
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page).toHaveURL(/account=alice/)
@@ -384,7 +384,7 @@ test('blog settings accepts an @-prefixed account lookup', async ({ page }) => {
 test('blog settings accepts pasted post links for pinned posts', async ({ page }) => {
   await loginAs(page, 'alice')
   await mockHive(page)
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   const pinned = page.locator('.q-field', { hasText: 'Pinned post links' }).locator('input')
   await pinned.fill('https://banksia.io/@alice/a-post, https://peakd.com/hive-123/@alice/another-post')
   await page.getByRole('button', { name: 'Save changes' }).click()
@@ -397,7 +397,7 @@ test('blog settings accepts pasted post links for pinned posts', async ({ page }
 test('blog settings shows when there are unsaved changes', async ({ page }) => {
   await loginAs(page, 'alice')
   await mockHive(page)
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__savebar')).toContainText('Changes are saved when you press Save.')
   await page.locator('.blog-settings__field textarea').first().fill('A new description that has not been saved.')
   await expect(page.locator('.blog-settings__savebar')).toContainText('Unsaved changes')
@@ -406,7 +406,7 @@ test('blog settings shows when there are unsaved changes', async ({ page }) => {
 test('blog settings queue hidden posts and tags', async ({ page }) => {
   await loginAs(page, 'alice')
   await mockHive(page)
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__title')).toBeVisible()
   await page.getByLabel('Hide specific posts').fill('another-post\nbob/guest-post')
   await page.getByLabel('Hide posts with tags').fill('Garden, #spam')
@@ -422,7 +422,7 @@ test('blog settings queue hidden posts and tags', async ({ page }) => {
 
 test('/settings/blog social card layout is accessible', async ({ page }) => {
   await mockHive(page)
-  await page.goto('/settings/blog?account=alice', { waitUntil: 'domcontentloaded' })
+  await page.goto('/customise/blog?account=alice', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.blog-settings__title')).toBeVisible()
   await expect(page.locator('.blog-settings__og')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Generate social card' })).toBeVisible()
@@ -430,7 +430,7 @@ test('/settings/blog social card layout is accessible', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Custom CSS' })).toBeVisible()
   await expect(page.getByRole('radiogroup', { name: 'Blog theme' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sign in to edit' })).toBeVisible()
-  await axeAtBothWidths(page, '/settings/blog')
+  await axeAtBothWidths(page, '/customise/blog')
 })
 
 test('an unclaimed blog preview points the owner to the claim page', async ({ page }) => {

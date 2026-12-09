@@ -31,7 +31,7 @@
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
-          <router-link class="settings-tile" to="/appearance">
+          <router-link class="settings-tile" to="/customise/appearance">
             <q-icon name="palette" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
               <h3 class="settings-tile__title">Site appearance</h3>
@@ -39,7 +39,7 @@
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
-          <router-link class="settings-tile" to="/themes">
+          <router-link class="settings-tile" to="/customise/library">
             <q-icon name="collections" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
               <h3 class="settings-tile__title">Design library</h3>
@@ -47,7 +47,7 @@
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
-          <router-link class="settings-tile" to="/settings/skin">
+          <router-link class="settings-tile" to="/customise/profile">
             <q-icon name="brush" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
               <h3 class="settings-tile__title">Profile skin</h3>
@@ -61,7 +61,7 @@
       <section aria-labelledby="settings-index-account">
         <h2 id="settings-index-account" class="settings-index-h2">Your account</h2>
         <div class="settings-index-grid">
-          <router-link class="settings-tile" to="/settings/blog">
+          <router-link class="settings-tile" to="/customise/blog">
             <q-icon name="web" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
               <h3 class="settings-tile__title">Blog look and settings</h3>

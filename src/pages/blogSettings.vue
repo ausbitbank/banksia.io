@@ -4,7 +4,7 @@
       <nav class="blog-settings__crumb" aria-label="Breadcrumb">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <router-link to="/customise">Design</router-link>
+        <router-link to="/customise">Customise</router-link>
         <span aria-hidden="true">/</span>
         <span>Blog look and settings</span>
       </nav>
@@ -2240,7 +2240,7 @@ export default {
     openAccount () {
       const name = String(this.lookup || '').trim().toLowerCase().replace(/^@+/, '')
       if (!name) return
-      this.$router.push({ path: '/settings/blog', query: { account: name } })
+      this.$router.push({ path: '/customise/blog', query: { account: name } })
     },
     signIn () {
       openLogin()
@@ -2574,7 +2574,7 @@ export default {
       setPageMeta({
         title: 'Blog look and settings — banksia.io',
         description: 'Design and manage the public reading page at yourname.banksia.io, with a live preview before saving.',
-        url: '/settings/blog',
+        url: '/customise/blog',
         type: 'website',
         noindex: true
       })

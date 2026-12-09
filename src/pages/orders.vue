@@ -201,7 +201,7 @@
                 A sale appears after someone sends you a transfer whose memo
                 contains one of your Hive Open Market product references.
               </p>
-              <q-btn flat no-caps color="primary" label="Read shop settings" to="/settings/blog" />
+              <q-btn flat no-caps color="primary" label="Read shop settings" to="/customise/blog" />
             </div>
 
             <ul v-else class="orders-list">

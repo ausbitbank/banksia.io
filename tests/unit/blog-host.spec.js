@@ -133,8 +133,8 @@ describe('blog URLs', () => {
   })
 
   it('builds the apex settings URL', () => {
-    expect(blogSettingsUrl('alice')).toBe('https://banksia.io/settings/blog?account=alice')
-    expect(blogSettingsUrl('')).toBe('https://banksia.io/settings/blog')
+    expect(blogSettingsUrl('alice')).toBe('https://banksia.io/customise/blog?account=alice')
+    expect(blogSettingsUrl('')).toBe('https://banksia.io/customise/blog')
   })
 })
 

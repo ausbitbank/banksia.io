@@ -98,19 +98,46 @@ function accountWithBlog (name = 'ausbitbank') {
   }
 }
 
-test('customise hub names the three design scopes', async ({ page }) => {
+test('customise is one tabbed surface for every design target', async ({ page }) => {
   await page.goto('/customise')
   await waitForApp(page)
 
-  await expect(page.getByRole('heading', { name: 'Customise Banksia' })).toBeVisible()
-  await expect(page.locator('.customise-scope--site').first()).toHaveText('This device')
-  await expect(page.locator('.customise-scope--profile').first()).toHaveText('Public profile')
-  await expect(page.locator('.customise-scope--blog').first()).toHaveText('Public blog')
+  await expect(page).toHaveURL(/\/customise\/appearance$/)
+  await expect(page.getByRole('tab', { name: 'Site appearance' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Profile skin' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Blog look and settings' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Design library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Make the Hive yours' })).toBeVisible()
 
-  await expect(page.getByRole('link', { name: /My appearance/ })).toHaveAttribute('href', '/appearance')
-  await expect(page.getByRole('link', { name: /My profile skin/ })).toHaveAttribute('href', '/settings/skin')
-  await expect(page.getByRole('link', { name: /My blog look/ })).toHaveAttribute('href', '/settings/blog#look')
-  await expect(page.getByRole('link', { name: /Design library/ })).toHaveAttribute('href', '/themes')
+  await page.getByRole('tab', { name: 'Profile skin' }).click()
+  await expect(page).toHaveURL(/\/customise\/profile$/)
+  await expect(page.getByRole('heading', { name: 'Skin Studio' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Blog look and settings' }).click()
+  await expect(page).toHaveURL(/\/customise\/blog$/)
+  await expect(page.getByRole('heading', { name: 'Your blog on banksia.io' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Design library' }).click()
+  await expect(page).toHaveURL(/\/customise\/library$/)
+  await expect(page.getByRole('heading', { name: 'Design library' })).toBeVisible()
+})
+
+test('legacy design URLs redirect into the Customise tabs', async ({ page }) => {
+  await page.goto('/appearance')
+  await waitForApp(page)
+  await expect(page).toHaveURL(/\/customise\/appearance$/)
+
+  await page.goto('/settings/skin')
+  await waitForApp(page)
+  await expect(page).toHaveURL(/\/customise\/profile$/)
+
+  await page.goto('/themes')
+  await waitForApp(page)
+  await expect(page).toHaveURL(/\/customise\/library$/)
+
+  await page.goto('/settings/blog')
+  await waitForApp(page)
+  await expect(page).toHaveURL(/\/customise\/blog$/)
 })
 
 test('blog settings previews the public blog and its profile-skin source', async ({ page }) => {
@@ -119,7 +146,7 @@ test('blog settings previews the public blog and its profile-skin source', async
     accountsByName: { ausbitbank: accountWithBlog() }
   })
 
-  await page.goto('/settings/blog?account=ausbitbank')
+  await page.goto('/customise/blog?account=ausbitbank')
   await waitForApp(page)
   await expect(page.locator('#look')).toBeVisible()
 
@@ -148,7 +175,7 @@ test('claim wizard defaults to the published profile skin', async ({ page }) => 
 })
 
 test('design library previews a blog look before using it', async ({ page }) => {
-  await page.goto('/themes')
+  await page.goto('/customise/library')
   await waitForApp(page)
 
   await page.getByRole('tab', { name: 'Blog looks' }).click()
@@ -158,5 +185,5 @@ test('design library previews a blog look before using it', async ({ page }) => 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Blog look')
   await expect(dialog.locator('.blog-design-preview')).toBeVisible()
-  await expect(dialog.getByRole('link', { name: 'Use in my blog' })).toHaveAttribute('href', '/settings/blog#look')
+  await expect(dialog.getByRole('link', { name: 'Use in my blog' })).toHaveAttribute('href', '/customise/blog#look')
 })

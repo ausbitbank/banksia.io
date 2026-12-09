@@ -412,7 +412,7 @@ export default {
       return String(this.previewUrl || '').replace(/^https?:\/\//, '')
     },
     settingsUrl () {
-      return this.account ? '/settings/blog?account=' + this.account.name : '/settings/blog'
+      return this.account ? '/customise/blog?account=' + this.account.name : '/customise/blog'
     },
     domainsUrl () {
       return this.account ? '/domains?account=' + this.account.name : '/domains'

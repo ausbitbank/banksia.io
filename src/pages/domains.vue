@@ -524,7 +524,7 @@ export default {
       return this.requestedAccount ? blogBaseUrl(this.requestedAccount) : ''
     },
     settingsUrl () {
-      return '/settings/blog?account=' + encodeURIComponent(this.requestedAccount)
+      return '/customise/blog?account=' + encodeURIComponent(this.requestedAccount)
     },
     currentDomain () {
       return String(this.settings && this.settings.customDomain || '').toLowerCase()
