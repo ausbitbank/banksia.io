@@ -50,6 +50,14 @@ const AI_USAGE_MARKER = /\*\*AI usage:\*\*/i
 
 const POSTS = [
   {
+    slug: '2026-12-09',
+    permlink: '2026-12-09',
+    file: 'docs/blog/2026-12-09.md',
+    tags: ['hive-139531', 'banksia', 'devlog', 'vault', 'themes'],
+    users: ['hiveuprss'],
+    aiTools: DEFAULT_AI_TOOLS
+  },
+  {
     slug: 'tour-composer-visual',
     permlink: 'tour-composer-visual',
     file: 'docs/blog/tour-composer-visual.md',

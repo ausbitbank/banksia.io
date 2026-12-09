@@ -85,6 +85,8 @@ const SCOPE_TO_SURFACE = {
 
 export const SURFACE_TAGS = {
   home: 'dashboard',
+  front: 'feeds',
+  theme: 'themes',
   post: 'writing',
   compose: 'writing',
   search: 'search',
