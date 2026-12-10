@@ -36,6 +36,18 @@
         <q-separator vertical class="q-mx-xs" />
         <q-btn flat dense round size="sm" icon="link" aria-label="Insert link" title="Insert link" @click="wrapSelection('[', '](https://)', 'link text')" />
         <q-btn flat dense round size="sm" icon="image" aria-label="Insert image URL" title="Insert image URL" @click="wrapSelection('![', '](https://)', 'image description')" />
+        <q-btn
+          v-if="gifEnabled"
+          flat
+          dense
+          round
+          size="sm"
+          type="button"
+          icon="gif_box"
+          aria-label="Search and insert a GIF"
+          title="Search and insert a GIF"
+          @click="openGifPicker"
+        />
         <image-upload-button ref="imageUpload" @before-pick="captureSelection" @insert="insertUploadedImages" />
         <q-btn flat dense round size="sm" icon="code" aria-label="Inline code" title="Inline code" @click="wrapSelection('`', '`', 'code')" />
         <span class="comment-form__count" :title="body.length + ' characters'">{{ body.length }}</span>
@@ -84,6 +96,8 @@
         @click="submit"
       />
     </footer>
+
+    <gif-picker v-if="gifEnabled" v-model="gifOpen" @select="insertGif" />
   </form>
 </template>
 
@@ -240,15 +254,19 @@
 </style>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import render from 'components/render.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import { commentPermlink, commentQueueItem } from 'src/services/comments'
+import { gifSearchEnabled } from 'src/services/gifSearch'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
 
+const GifPicker = defineAsyncComponent(() => import('components/GifPicker.vue'))
+
 export default {
   name: 'commentForm',
-  components: { render, ImageUploadButton },
+  components: { render, ImageUploadButton, GifPicker },
   props: {
     parentAuthor: { type: String, required: true },
     parentPermlink: { type: String, required: true },
@@ -272,7 +290,9 @@ export default {
       body: this.mode === 'edit' ? String(this.initialBody || '') : '',
       preview: false,
       submitting: false,
-      savedSelection: null
+      savedSelection: null,
+      gifOpen: false,
+      gifEnabled: gifSearchEnabled()
     }
   },
   computed: {
@@ -351,6 +371,24 @@ export default {
         textarea.focus()
         textarea.setSelectionRange(result.cursor, result.cursor)
       })
+    },
+    openGifPicker () {
+      this.captureSelection()
+      this.gifOpen = true
+    },
+    insertGif (gif) {
+      if (!gif?.url) return
+      const selection = this.savedSelection || { start: this.body.length, end: this.body.length }
+      const result = insertImageMarkdown(this.body, [{ url: gif.url, alt: gif.alt || 'GIF' }], selection)
+      this.body = result.body
+      this.savedSelection = { start: result.cursor, end: result.cursor }
+      this.$nextTick(() => {
+        const textarea = this.$refs.textarea
+        if (!textarea) return
+        textarea.focus()
+        textarea.setSelectionRange(result.cursor, result.cursor)
+      })
+      this.gifOpen = false
     },
     onImagePaste (event) {
       const files = imageFilesFromTransfer(event.clipboardData)

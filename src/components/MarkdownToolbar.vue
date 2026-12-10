@@ -37,6 +37,17 @@
     <q-btn flat dense round size="sm" icon="link" aria-label="Insert link" title="Insert link (Ctrl+K)" @click="openLink" />
     <q-btn flat dense round size="sm" icon="add_photo_alternate" aria-label="Upload image" title="Upload image" @click="$emit('upload')" />
     <q-btn flat dense round size="sm" icon="image" aria-label="Insert image URL" title="Insert image URL" @click="openImage" />
+    <q-btn
+      v-if="gifEnabled"
+      flat
+      dense
+      round
+      size="sm"
+      icon="gif_box"
+      aria-label="Search and insert a GIF"
+      title="Search and insert a GIF"
+      @click="gifOpen = true"
+    />
     <q-btn flat dense round size="sm" icon="format_align_center" aria-label="Center image or text" title="Center image or text" @click="emitAction('center')" />
     <q-btn flat dense round size="sm" icon="video_library" aria-label="Insert media embed" title="Insert video, audio or social embed" @click="openMedia" />
     <q-btn flat dense round size="sm" icon="grid_view" aria-label="Insert gallery" title="Insert image gallery" @click="openGallery" />
@@ -160,6 +171,8 @@
     :images="galleryImages"
     @insert="insertGallery"
   />
+
+  <gif-picker v-if="gifEnabled" v-model="gifOpen" @select="insertGif" />
 </template>
 
 <style scoped>
@@ -276,14 +289,16 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { gifSearchEnabled } from 'src/services/gifSearch'
 import { safeExternalUrl } from 'src/utils/safeUrl'
 import { detectEmbed } from 'src/services/embeds'
 
 const GalleryDialog = defineAsyncComponent(() => import('components/GalleryDialog.vue'))
+const GifPicker = defineAsyncComponent(() => import('components/GifPicker.vue'))
 
 export default {
   name: 'MarkdownToolbar',
-  components: { GalleryDialog },
+  components: { GalleryDialog, GifPicker },
   props: {
     galleryImages: { type: Array, default: () => [] }
   },
@@ -302,6 +317,8 @@ export default {
       tableRows: 3,
       tableColumns: 3,
       galleryOpen: false,
+      gifOpen: false,
+      gifEnabled: gifSearchEnabled(),
       mediaOpen: false,
       mediaUrl: '',
       mediaError: '',
@@ -364,6 +381,11 @@ export default {
       if (!Array.isArray(images) || images.length < 2) return
       this.$emit('action', { type: 'gallery', images })
       this.galleryOpen = false
+    },
+    insertGif (gif) {
+      if (!gif?.url) return
+      this.$emit('action', { type: 'image', alt: gif.alt || 'GIF', url: gif.url })
+      this.gifOpen = false
     },
     openMedia () {
       this.mediaUrl = ''
