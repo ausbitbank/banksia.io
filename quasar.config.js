@@ -25,6 +25,12 @@ export default defineConfig(() => ({
     define: {
       __HIVE_BUILD_COMMIT__: JSON.stringify(gitShortSha())
     },
+    // Quasar exposes QCLI_* to the client by default. The app documents VITE_*
+    // build-time values (Giphy, swap partners), so expose both. Only public
+    // values that may ship in the bundle belong here.
+    env: {
+      clientPrefix: ['VITE_', 'QCLI_']
+    },
     // The app is written with the Vue Options API; Quasar disables it by default in v3.
     vueOptionsAPI: true,
     target: {

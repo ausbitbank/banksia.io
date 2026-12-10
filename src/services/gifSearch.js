@@ -10,16 +10,11 @@ const DEFAULT_LIMIT = 24
 const MAX_LIMIT = 50
 const CACHE_TTL_MS = 5 * 60 * 1000
 
-function envValue (name) {
-  try {
-    return String(import.meta.env?.[name] ?? '').trim()
-  } catch {
-    return ''
-  }
-}
-
+// Vite statically replaces import.meta.env.VITE_* at build time. Dynamic
+// access such as import.meta.env[name] is not replaced, so it would be
+// undefined in the production bundle and the GIF button would stay hidden.
 export function giphyApiKey () {
-  return envValue('VITE_GIPHY_API_KEY')
+  return String(import.meta.env.VITE_GIPHY_API_KEY ?? '').trim()
 }
 
 export function gifSearchEnabled () {
@@ -27,7 +22,7 @@ export function gifSearchEnabled () {
 }
 
 export function gifRating () {
-  const rating = envValue('VITE_GIPHY_RATING').toLowerCase()
+  const rating = String(import.meta.env.VITE_GIPHY_RATING ?? '').toLowerCase()
   return ['g', 'pg', 'pg-13', 'r'].includes(rating) ? rating : 'pg-13'
 }
 
