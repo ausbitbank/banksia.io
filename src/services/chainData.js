@@ -629,11 +629,12 @@ export function fetchCommunitySubscribers (name, { last = '', limit = 100, force
   const pageLimit = Math.max(1, Math.min(100, Number(limit) || 100))
   const key = 'community:' + community + ':subscribers:' + (last || '') + ':' + pageLimit
   return loadCached(key, async () => {
-    const rows = await bridgeRequest('list_subscribers', {
-      community,
-      last: last || '',
-      limit: pageLimit
-    })
+    // Hivemind rejects `last: ''` with an assert_exception; an empty cursor
+    // means the first page, so omit the argument instead of sending a blank
+    // account name.
+    const params = { community, limit: pageLimit }
+    if (last) params.last = last
+    const rows = await bridgeRequest('list_subscribers', params)
     return Array.isArray(rows) ? rows.filter(row => Array.isArray(row) && row[0]) : []
   }, {
     ttl: CACHE_TTL.communities,
