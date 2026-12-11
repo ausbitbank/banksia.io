@@ -16,7 +16,7 @@ import {
   CONTENT_SIGNALS,
   DEFAULT_CONTENT_CUSTOM
 } from './moderationContent'
-import { normalizeIgnoredTags } from './tagFilters'
+import { normalizeIgnoredTags } from '../tagFilters'
 
 export const MODERATION_VERSION = 2
 export const MODERATION_STORAGE_PREFIX = 'hive:moderation:v1:'

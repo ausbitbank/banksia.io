@@ -315,7 +315,7 @@ import {
   safetySourceFollowType,
   safetySummary
 } from 'src/services/account/accountSafety'
-import { fetchModerationListNames } from 'src/services/moderationData'
+import { fetchModerationListNames } from 'src/services/moderation/moderationData'
 
 export default {
   name: 'WidgetAccountSafety',

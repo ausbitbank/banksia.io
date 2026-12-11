@@ -8,7 +8,7 @@
 import { reactive } from 'vue'
 import { bridgeRequest } from './api'
 import { loadCached } from './cache'
-import { normalizeName } from './moderationPolicy'
+import { normalizeName } from './moderation/moderationPolicy'
 
 export const DEFAULT_BLACKLIST_MAX = 10000
 export const DEFAULT_BLACKLIST_TTL_MS = 5 * 60 * 1000

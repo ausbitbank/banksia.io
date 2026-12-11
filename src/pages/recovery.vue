@@ -379,7 +379,7 @@ import {
 import { authorityRisk } from 'src/services/authority'
 import { authorityFingerprint, authorityPublicKeys, authorityCardSummary } from 'src/services/authorityFingerprint'
 import { DEFAULT_SAFETY_SOURCES, safetySourceFollowType, safetySummary } from 'src/services/account/accountSafety'
-import { fetchModerationListNames } from 'src/services/moderationData'
+import { fetchModerationListNames } from 'src/services/moderation/moderationData'
 import { exportFile } from 'quasar'
 import {
   loadKnownRecoveryChanges,

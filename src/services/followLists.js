@@ -6,7 +6,7 @@
 // individual mute/follow.
 
 import { followOperation } from './followOps'
-import { normalizeName } from './moderationPolicy'
+import { normalizeName } from './moderation/moderationPolicy'
 
 export const LIST_TYPES = {
   mute: {
