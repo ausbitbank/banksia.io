@@ -898,7 +898,7 @@
 </style>
 
 <script>
-import { CONTENT_CUSTOM_SURFACES, CONTENT_DISPLAY, CONTENT_SIGNALS } from 'src/services/moderationContent'
+import { CONTENT_CUSTOM_SURFACES, CONTENT_DISPLAY, CONTENT_SIGNALS } from 'src/services/moderation/moderationContent'
 import { BLOCKED_LINK_DOMAINS, BLOCKED_LINK_SOURCE, BLOCKED_LINK_URLS } from 'src/services/blockedLinks'
 import { exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -909,8 +909,8 @@ import {
   isValidListOwner,
   listMemberCount
 } from 'src/services/followLists'
-import { DISCOVERY_GROUP_LABELS, DISCOVERY_LISTS } from 'src/services/moderationLists'
-import { fetchModerationListEntries } from 'src/services/moderationData'
+import { DISCOVERY_GROUP_LABELS, DISCOVERY_LISTS } from 'src/services/moderation/moderationLists'
+import { fetchModerationListEntries } from 'src/services/moderation/moderationData'
 import { normalizeIgnoredTag } from 'src/services/tagFilters'
 import {
   SAFETY_FLOOR_SOURCE,

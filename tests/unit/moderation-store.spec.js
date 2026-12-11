@@ -5,12 +5,12 @@ const mocks = vi.hoisted(() => ({
   fetchViewerModerationContext: vi.fn()
 }))
 
-vi.mock('../../src/services/moderationData', () => ({
+vi.mock('../../src/services/moderation/moderationData', () => ({
   fetchViewerModerationContext: mocks.fetchViewerModerationContext
 }))
 
 const { useModerationStore } = await import('../../src/stores/moderation')
-const { moderationStorageKey } = await import('../../src/services/moderationSettings')
+const { moderationStorageKey } = await import('../../src/services/moderation/moderationSettings')
 const { resetSafetyFloorState, safetyFloorState } = await import('../../src/services/safetyFloor')
 
 function context (overrides = {}) {

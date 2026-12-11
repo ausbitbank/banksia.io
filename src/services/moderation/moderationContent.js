@@ -12,9 +12,9 @@ import {
   normalizeList,
   normalizeName
 } from './moderationPolicy'
-import { normalizeVotes, voteDirection } from './voteBreakdown'
-import { COMMUNITY_MUTE_REASON_LABELS } from './community/communityModeration'
-import { BLOCKED_LINK_SOURCE, findBlockedLinks } from './blockedLinks'
+import { normalizeVotes, voteDirection } from '../voteBreakdown'
+import { COMMUNITY_MUTE_REASON_LABELS } from '../community/communityModeration'
+import { BLOCKED_LINK_SOURCE, findBlockedLinks } from '../blockedLinks'
 
 // ---------------------------------------------------------------------------
 // Content decisions (W73 Phase 1)

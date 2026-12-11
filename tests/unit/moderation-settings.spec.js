@@ -11,7 +11,7 @@ import {
   scopeFor,
   serializeModerationExport,
   writeModerationPolicy
-} from '../../src/services/moderationSettings'
+} from '../../src/services/moderation/moderationSettings'
 
 function memoryStorage (initial = {}) {
   const values = new Map(Object.entries(initial))

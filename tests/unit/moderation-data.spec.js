@@ -25,7 +25,7 @@ const {
   fetchViewerModerationContext,
   MODERATION_LIST_MAX,
   moderationListCacheKey
-} = await import('../../src/services/moderationData')
+} = await import('../../src/services/moderation/moderationData')
 
 beforeEach(() => {
   mocks.bridgeRequest.mockReset()

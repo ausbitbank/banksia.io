@@ -17,7 +17,8 @@ ENV NODE_ENV=production \
     CUSTOM_DOMAIN_STORE=/var/lib/banksia-custom-domains/domains.json \
     CUSTOM_DOMAIN_GRACE_HOURS=24 \
     CUSTOM_DOMAIN_CUTOFF_DAYS=7 \
-    CUSTOM_DOMAIN_RETAIN_DAYS=30
+    CUSTOM_DOMAIN_RETAIN_DAYS=30 \
+    CACHE_MAX_BYTES=33554432
 
 COPY metadata-server.mjs ./metadata-server.mjs
 
