@@ -31,6 +31,8 @@ const HIVE_RPCS = [
 ]
 const APEX_ORIGIN = 'https://banksia.io'
 const FETCH_TIMEOUT_MS = 2500
+// Keep the whole endpoint-fallback loop under nginx's 8 s proxy_read_timeout.
+const RPC_BUDGET_MS = 6000
 const CACHE_SECONDS = 300
 // Misses and errors are cached briefly so a crawler walking unknown paths (or
 // random `/@name` URLs) cannot repeat the same Hive RPC lookups on every hit.
@@ -53,9 +55,12 @@ const FEED_SORTS = new Set(['created', 'trending', 'hot', 'payout'])
 
 
 async function rpc (method, params) {
+  const deadline = Date.now() + RPC_BUDGET_MS
   for (const endpoint of HIVE_RPCS) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) break
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+    const timer = setTimeout(() => controller.abort(), Math.min(FETCH_TIMEOUT_MS, remaining))
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -93,7 +98,8 @@ function stripMarkdown (value, length = 160) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/[#*_>`]/g, '')
+    .replace(/(^|[\s(])[_*]([^_*\n]+)[_*](?=[\s).,!?:;]|$)/g, '$1$2')
+    .replace(/[#*`>]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
   if (text.length <= length) return text
@@ -568,13 +574,30 @@ async function blogMetadata (url, tenant) {
   })
 }
 
+async function settleLimited (jobs, limit) {
+  const results = new Array(jobs.length)
+  let next = 0
+  const workers = Array.from({ length: Math.min(limit, jobs.length) }, async () => {
+    while (next < jobs.length) {
+      const index = next++
+      try {
+        results[index] = { status: 'fulfilled', value: await jobs[index]() }
+      } catch (error) {
+        results[index] = { status: 'rejected', reason: error }
+      }
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
 async function blogPostRows (tenant, settings, limit = 20) {
   const accounts = [tenant.account, ...(Array.isArray(settings.authors) ? settings.authors : [])]
   const unique = [...new Set(accounts.filter(Boolean))]
   // The feed only needs the newest page, but a sitemap should describe the
   // whole visible archive. Hive's bridge caps a page at 100 rows.
   const perAccount = Math.max(1, Math.min(100, Number(limit) || 20))
-  const requests = unique.map(name => rpc('bridge.get_account_posts', {
+  const jobs = unique.map(name => () => rpc('bridge.get_account_posts', {
     sort: 'posts',
     account: name,
     observer: null,
@@ -587,7 +610,7 @@ async function blogPostRows (tenant, settings, limit = 20) {
   // silently absent from the crawler surfaces.
   const community = String(settings.community || '').trim().toLowerCase()
   if (community) {
-    requests.push(rpc('bridge.get_ranked_posts', {
+    jobs.push(() => rpc('bridge.get_ranked_posts', {
       sort: 'created',
       tag: community,
       observer: null,
@@ -596,7 +619,9 @@ async function blogPostRows (tenant, settings, limit = 20) {
       start_permlink: null
     }))
   }
-  const batches = await Promise.allSettled(requests)
+  // A blog can list many authors; cap concurrent bridge reads instead of
+  // firing them all at once.
+  const batches = await settleLimited(jobs, 4)
   return batches
     .filter(batch => batch.status === 'fulfilled' && Array.isArray(batch.value))
     .flatMap(batch => batch.value)
@@ -807,7 +832,7 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
   }
 
   try {
-    const meta = await blogMetadata(url, tenant)
+    const meta = await cacheCoalesce(cache, key + '|meta', () => blogMetadata(url, tenant))
     if (!meta) {
       if (tenant.custom) return customBlogShellResponse(shell, tenant, url)
       return negativeShellResponse(cache, key, shell, 'blog-miss', request.method, url)
@@ -913,6 +938,7 @@ export function rewriteHead (html, meta) {
  */
 export function createMemoryCache ({ max = 2000, maxBytes = 32 * 1024 * 1024, ttlMs = CACHE_SECONDS * 1000 } = {}) {
   const entries = new Map()
+  const pending = new Map()
   const encoder = new TextEncoder()
   let bytes = 0
   const drop = (key) => {
@@ -954,6 +980,15 @@ export function createMemoryCache ({ max = 2000, maxBytes = 32 * 1024 * 1024, tt
         drop(oldest)
       }
     },
+    // Share one in-flight producer between concurrent misses for the same key.
+    // Callers still build and cache their own Response, so this coalesces the
+    // expensive Hive lookups without sharing a Response body.
+    coalesce (key, producer) {
+      if (pending.has(key)) return pending.get(key)
+      const task = Promise.resolve().then(producer).finally(() => pending.delete(key))
+      pending.set(key, task)
+      return task
+    },
     get size () {
       return entries.size
     },
@@ -969,6 +1004,10 @@ function cacheKey (url) {
 
 function cacheGet (cache, key) {
   return cache ? cache.get(key) : null
+}
+
+function cacheCoalesce (cache, key, producer) {
+  return cache && typeof cache.coalesce === 'function' ? cache.coalesce(key, producer) : producer()
 }
 
 async function cacheSet (cache, key, response, ttl) {
@@ -1197,6 +1236,18 @@ async function handleFeed (request, { cache } = {}) {
     link = APEX_ORIGIN + '/@' + value
   }
 
+  const contentType = format === 'json'
+    ? 'application/feed+json; charset=utf-8'
+    : 'application/rss+xml; charset=utf-8'
+  const tag = 'feed-' + format + '-' + kind
+  // HEAD only needs the headers. Do not build the feed body just to discard it.
+  if (request.method === 'HEAD') {
+    return new Response(null, {
+      status: 200,
+      headers: { 'content-type': contentType, 'cache-control': 'public, max-age=' + CACHE_SECONDS, 'x-hive-meta': tag }
+    })
+  }
+
   const payload = format === 'json'
     ? buildFeedJson({
       title,
@@ -1218,15 +1269,9 @@ async function handleFeed (request, { cache } = {}) {
       limit,
       baseUrl: APEX_ORIGIN
     })
-  const response = feedResponse(
-    payload,
-    format === 'json' ? 'application/feed+json; charset=utf-8' : 'application/rss+xml; charset=utf-8',
-    'feed-' + format + '-' + kind
-  )
-  if (request.method === 'GET') await cacheSet(cache, key, response)
-  return request.method === 'HEAD'
-    ? new Response(null, { status: 200, headers: response.headers })
-    : response
+  const response = feedResponse(payload, contentType, tag)
+  await cacheSet(cache, key, response)
+  return response
 }
 
 async function handleApex (request, { shell, cache } = {}) {
@@ -1245,15 +1290,15 @@ async function handleApex (request, { shell, cache } = {}) {
   if (hit) return hit
 
   try {
-    const meta = post
-      ? await apexPostMetadata(post[1], post[2])
+    const meta = await cacheCoalesce(cache, key + '|meta', () => post
+      ? apexPostMetadata(post[1], post[2])
       : account
-        ? await accountMetadata(account[1])
+        ? accountMetadata(account[1])
         : block
-          ? await blockMetadata(block[1])
+          ? blockMetadata(block[1])
           : tx
-            ? await transactionMetadata(tx[1])
-            : await proposalMetadata(proposal[1])
+            ? transactionMetadata(tx[1])
+            : proposalMetadata(proposal[1]))
     if (!meta) {
       return negativeShellResponse(cache, key, shell, 'miss', request.method, url)
     }

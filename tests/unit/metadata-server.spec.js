@@ -244,6 +244,24 @@ describe('origin metadata service', () => {
     expect(calls.rpc).toBe(2)
   })
 
+  it('coalesces concurrent producers for the same key', async () => {
+    let calls = 0
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    const cache = createMemoryCache()
+    const producer = async () => {
+      calls += 1
+      await gate
+      return { ok: true }
+    }
+    const first = cache.coalesce('same-key', producer)
+    const second = cache.coalesce('same-key', producer)
+    release()
+    expect(await first).toEqual({ ok: true })
+    expect(await second).toEqual({ ok: true })
+    expect(calls).toBe(1)
+  })
+
   it('evicts by bytes as well as entry count', () => {
     const cache = createMemoryCache({ max: 10, maxBytes: 10 })
     cache.set('a', { status: 200, headers: {}, body: '12345' })
@@ -272,6 +290,14 @@ describe('origin metadata service', () => {
     cache.set('a', { status: 200, headers: {}, body: '1234567890' })
     expect(cache.size).toBe(1)
     expect(cache.bytes).toBe(10)
+  })
+
+  it('keeps underscores inside words in titles', async () => {
+    stubApexNetwork({ post: { ...POST, title: 'snake_case and _emphasis_' } })
+    const response = await handle(previewRequest('Twitterbot/1.0'), { shell: ORIGIN_HTML })
+    const html = await response.text()
+    expect(html).toContain('snake_case and emphasis')
+    expect(html).not.toContain('snakecase')
   })
 
   it('handles Fediverse preview fetchers that do not send text/html either', async () => {
