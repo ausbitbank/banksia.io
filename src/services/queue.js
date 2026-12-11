@@ -1,8 +1,9 @@
 // Pure helpers for the signing queue UI.
 //
-// Queue items stay in the existing `[owner, keyType, operation]` shape so every
-// caller can keep using addToQueue. Per-item metadata (status, errors, timing)
-// is kept in a parallel `queueMeta` array and persisted alongside the queue.
+// Queue actions stay in the existing `[owner, keyType, operation]` shape so
+// every caller can keep using addToQueue. The store keeps each action and its
+// metadata together in `queueEntries`; these helpers still accept a meta array
+// for callers that only have the derived view.
 
 export const QUEUE_STATUS = {
   PENDING: 'pending',

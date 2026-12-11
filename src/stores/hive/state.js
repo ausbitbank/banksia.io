@@ -143,7 +143,7 @@ function isValidMetaEntry (entry) {
  * have no metadata, so aligned pending entries are synthesised for them.
  */
 export function restoreQueueState (currentUsername) {
-  const empty = { queue: [], meta: [] }
+  const empty = { entries: [], queue: [], meta: [] }
   const owner = String(currentUsername || '').trim().toLowerCase()
   const ownKey = queueStorageKey(owner)
   let readKey = ownKey
@@ -165,7 +165,8 @@ export function restoreQueueState (currentUsername) {
     if (!stored) return empty
 
     const savedAt = Number(stored.savedAt)
-    const items = stored.items
+    const storedEntries = Array.isArray(stored.entries) ? stored.entries : null
+    const items = storedEntries ? storedEntries.map(entry => entry && entry.action) : stored.items
     if (!Array.isArray(items) || !Number.isFinite(savedAt) || Date.now() - savedAt > QUEUE_TTL_MS) {
       LocalStorage.remove(readKey)
       return empty
@@ -184,7 +185,9 @@ export function restoreQueueState (currentUsername) {
       if (validItems.length === 0) return empty
     }
 
-    const storedMeta = Array.isArray(stored.meta) ? stored.meta : []
+    const storedMeta = storedEntries
+      ? storedEntries.map(entry => entry && entry.meta)
+      : (Array.isArray(stored.meta) ? stored.meta : [])
     const alignedMeta = validItems.map((_, index) => {
       const entry = storedMeta[index]
       const normalized = isValidMetaEntry(entry) ? normalizeQueueMetaEntry(entry) : normalizeQueueMetaEntry(null)
@@ -200,14 +203,16 @@ export function restoreQueueState (currentUsername) {
       return normalized
     })
 
+    const entries = validItems.map((action, index) => ({ action, meta: alignedMeta[index] }))
+
     if (migratedFromLegacy) {
       try {
-        LocalStorage.set(ownKey, { savedAt, owner, items: validItems, meta: alignedMeta })
+        LocalStorage.set(ownKey, { savedAt, owner, entries })
         LocalStorage.remove(QUEUE_STORAGE_KEY)
       } catch {}
     }
 
-    return { queue: validItems, meta: alignedMeta }
+    return { entries, queue: validItems, meta: alignedMeta }
   } catch {
     // Corrupt or unavailable storage should never prevent the store loading.
     bestEffort(() => LocalStorage.remove(readKey))
@@ -224,21 +229,22 @@ export function restoreQueue (currentUsername) {
  * fails (quota/private mode) so the caller can warn that the in-memory queue
  * will not survive a reload.
  */
-export function persistQueue (queue, meta, owner = '') {
-  const ownerName = String(owner || (Array.isArray(queue) ? queue[0]?.[0] : '') || '').trim().toLowerCase()
+export function persistQueueEntries (entries, owner = '') {
+  const list = Array.isArray(entries) ? entries : []
+  const ownerName = String(owner || (list[0] && list[0].action && list[0].action[0]) || '').trim().toLowerCase()
   const key = queueStorageKey(ownerName)
   try {
-    if (!Array.isArray(queue) || queue.length === 0) {
+    if (list.length === 0) {
       LocalStorage.remove(key)
       return true
     }
     const payload = {
       savedAt: Date.now(),
       owner: ownerName || null,
-      items: queue
-    }
-    if (Array.isArray(meta)) {
-      payload.meta = normalizeQueueMeta(queue, meta)
+      entries: list.map(entry => ({
+        action: entry.action,
+        meta: normalizeQueueMetaEntry(entry.meta)
+      }))
     }
     LocalStorage.set(key, payload)
 
@@ -260,6 +266,13 @@ export function persistQueue (queue, meta, owner = '') {
   }
 }
 
+/** Compatibility wrapper for legacy callers that still pass parallel arrays. */
+export function persistQueue (queue, meta, owner = '') {
+  const actions = Array.isArray(queue) ? queue : []
+  const metas = normalizeQueueMeta(actions, Array.isArray(meta) ? meta : [])
+  return persistQueueEntries(actions.map((action, index) => ({ action, meta: metas[index] })), owner)
+}
+
 export default function () {
   const username = SessionStorage.getItem('loggedInUser') || null
   const restored = restoreQueueState(username)
@@ -278,8 +291,7 @@ export default function () {
       notificationsLastRead: readScopedSession('notificationsLastRead', username, null),
       settings: readSettingsFor(username)
     },
-    queue: restored.queue,
-    queueMeta: restored.meta,
+    queueEntries: restored.entries,
     queueRestored: activeQueueCount > 0,
     restoredQueueCount: activeQueueCount,
     // Recovery mode is a session flag. It pauses automatic queue sending while
