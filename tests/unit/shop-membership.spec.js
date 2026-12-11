@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { parseProductMetadata } from '../../src/services/blogShop'
-import { buildCheckoutOperations, validateCheckout } from '../../src/services/shopCart'
+import { buildCheckoutOperations, validateCheckout } from '../../src/services/shop/shopCart'
 import {
   isMembershipProduct,
   membershipFromProduct,
   membershipSubscribeUrl
-} from '../../src/services/shopMembership'
+} from '../../src/services/shop/shopMembership'
 
 function productPost (metadata = {}) {
   return {

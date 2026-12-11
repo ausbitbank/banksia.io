@@ -7,7 +7,7 @@ import {
   reviewMetadata,
   reviewPermlink,
   verifyReviewPayment
-} from '../../src/services/shopReviews'
+} from '../../src/services/shop/shopReviews'
 
 const MEMO = '{"product":"alice/managed-hosting","quantity":1}'
 

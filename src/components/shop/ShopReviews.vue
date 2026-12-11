@@ -65,9 +65,9 @@
 
 <script>
 import { BLOG_APEX_URL } from 'src/config/blog'
-import { fetchAccountOrderHistory } from 'src/services/shopHistory'
-import { aggregateReviews, reviewFromPost, verifyReviewPayment } from 'src/services/shopReviews'
-import { formatOrderDate } from 'src/services/shopOrders'
+import { fetchAccountOrderHistory } from 'src/services/shop/shopHistory'
+import { aggregateReviews, reviewFromPost, verifyReviewPayment } from 'src/services/shop/shopReviews'
+import { formatOrderDate } from 'src/services/shop/shopOrders'
 import { useHiveStore } from 'src/stores/hive'
 import Render from 'components/render.vue'
 

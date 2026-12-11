@@ -533,8 +533,8 @@ import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchAccounts, fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
 import { parseProductMetadata } from 'src/services/blogShop'
-import { formatCommitment } from 'src/services/shopFormat'
-import { buildSellerTrust } from 'src/services/shopSeller'
+import { formatCommitment } from 'src/services/shop/shopFormat'
+import { buildSellerTrust } from 'src/services/shop/shopSeller'
 import {
   clampExecutions,
   maxSubscriptionExecutions,
@@ -543,7 +543,7 @@ import {
   subscriptionExecutionOptions,
   totalsByTicker,
   validateCheckout
-} from 'src/services/shopCart'
+} from 'src/services/shop/shopCart'
 import { useCartStore } from 'src/stores/cart'
 
 export default {

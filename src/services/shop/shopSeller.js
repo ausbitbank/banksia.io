@@ -4,7 +4,7 @@
 // loaded by the product page. They do not call a reputation service, score
 // buyers, or claim buyer protection. The panel is context, not a guarantee.
 
-import { formatBlogDate } from './blogPosts'
+import { formatBlogDate } from '../blogPosts'
 
 function parseTime (value) {
   const text = String(value || '').trim()

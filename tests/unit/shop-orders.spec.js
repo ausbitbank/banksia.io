@@ -14,7 +14,7 @@ import {
   productKey,
   productRefLabel,
   subscriptionFromRecurrent
-} from '../../src/services/shopOrders'
+} from '../../src/services/shop/shopOrders'
 
 const MEMO = '{"product":"alice/managed-hosting","quantity":1}'
 const ZERO_TXID = '0000000000000000000000000000000000000000'

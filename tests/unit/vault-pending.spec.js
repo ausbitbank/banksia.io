@@ -69,7 +69,7 @@ vi.mock('../../src/services/vault/vaultProduct', () => ({
   deriveVaultPlan: vi.fn(() => state.plan)
 }))
 
-vi.mock('../../src/services/shopOrders', () => ({
+vi.mock('../../src/services/shop/shopOrders', () => ({
   parseProductRef: vi.fn(() => state.ref)
 }))
 
@@ -126,7 +126,7 @@ describe('getPendingGrantCount', () => {
 
   it('returns 0 when the product reference or product is missing', async () => {
     const { getPendingGrantCount } = await load()
-    const { parseProductRef } = await import('../../src/services/shopOrders')
+    const { parseProductRef } = await import('../../src/services/shop/shopOrders')
     const { parseVaultProduct } = await import('../../src/services/vault/vaultProduct')
 
     state.ref = null

@@ -15,7 +15,7 @@ import {
   normalizeCartItem,
   persistCartItems,
   readCartItems
-} from 'src/services/shopItems.js'
+} from 'src/services/shop/shopItems.js'
 
 // Re-export the shared cart-line helpers so every existing import keeps
 // working and the store stays the public entry point for the cart shape.
