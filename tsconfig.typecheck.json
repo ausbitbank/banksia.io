@@ -16,6 +16,8 @@
     ]
   },
   "include": [
-    "src/utils/**/*.js"
+    "src/utils/**/*.js",
+    "src/services/queue.js",
+    "src/services/queueAuthority.js"
   ]
 }
