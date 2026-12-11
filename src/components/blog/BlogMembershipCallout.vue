@@ -49,7 +49,7 @@
 
 <script>
 import { BLOG_APEX_URL } from 'src/config/blog'
-import { vaultPlanList } from 'src/services/vaultSettings'
+import { vaultPlanList } from 'src/services/vault/vaultSettings'
 
 const DEFAULT_BENEFITS = [
   'Every members-only post',

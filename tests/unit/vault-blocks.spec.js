@@ -5,7 +5,7 @@ import {
   readVaultBlocks,
   unblockVaultAccount,
   writeVaultBlocks
-} from '../../src/services/vaultBlocks'
+} from '../../src/services/vault/vaultBlocks'
 
 function memoryStorage () {
   const map = new Map()

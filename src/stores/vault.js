@@ -20,8 +20,8 @@ import {
   unlockWithGrant,
   vaultStatusMessage,
   verifyBulletin
-} from 'src/services/vaultUnlock'
-import { decryptVaultForEditStatus } from 'src/services/vaultCompose'
+} from 'src/services/vault/vaultUnlock'
+import { decryptVaultForEditStatus } from 'src/services/vault/vaultCompose'
 import {
   forgetReaderKey as forgetStoredReaderKey,
   getReaderKey,
@@ -29,7 +29,7 @@ import {
   exportReaderKeyRecovery,
   importReaderKeyRecovery,
   listReaderKeys
-} from 'src/services/vaultReaderKey'
+} from 'src/services/vault/vaultReaderKey'
 
 const DEFAULT_POLL_TIMEOUT_MS = 120000
 const DEFAULT_POLL_INTERVAL_MS = 5000

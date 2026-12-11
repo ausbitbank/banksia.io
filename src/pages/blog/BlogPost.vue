@@ -736,11 +736,11 @@ export default {
         { requiresApex, mayAutoUnlock },
         { useVaultStore }
       ] = await Promise.all([
-        import('src/services/vaultPayload'),
+        import('src/services/vault/vaultPayload'),
         import('src/services/chainData'),
-        import('src/services/vaultSettings'),
-        import('src/services/vaultProduct'),
-        import('src/services/vaultUnlock'),
+        import('src/services/vault/vaultSettings'),
+        import('src/services/vault/vaultProduct'),
+        import('src/services/vault/vaultUnlock'),
         import('src/stores/vault')
       ])
       if (requestId !== this.requestId) return
@@ -790,7 +790,7 @@ export default {
       // The blog owner holds the content key in their creator vault. Show an
       // owner preview instead of asking them to subscribe to themselves.
       if (this.isPostOwner) {
-        const { getCreatorVault } = await import('src/services/vaultSession')
+        const { getCreatorVault } = await import('src/services/vault/vaultSession')
         const vault = getCreatorVault(this.readerAccount)
         if (!vault) {
           this.vaultStateData = {
@@ -868,7 +868,7 @@ export default {
       try {
         const [{ useVaultStore }, { requestReaderDevice }, { fetchAccount }] = await Promise.all([
           import('src/stores/vault'),
-          import('src/services/vaultDevices'),
+          import('src/services/vault/vaultDevices'),
           import('src/services/chainData')
         ])
         const store = useVaultStore()

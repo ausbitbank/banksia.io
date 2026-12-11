@@ -25,7 +25,7 @@ import {
   shardCountForEntries,
   shardIndexForRkt,
   subscriberRows
-} from '../../src/services/vaultBulletin'
+} from '../../src/services/vault/vaultBulletin'
 import {
   base64UrlEncode,
   generateReaderKeyPair,
@@ -33,15 +33,15 @@ import {
   randomKey,
   readerKeyThumbprint,
   unwrapRingKey
-} from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultCrypto'
 import {
   buildBulletinSigningPayload,
   buildGrantHeader,
   parseBulletin,
   verifyGrant
-} from '../../src/services/vaultGrant'
-import { buildVaultMemo } from '../../src/services/vaultPayments'
-import { deriveVaultPlan } from '../../src/services/vaultProduct'
+} from '../../src/services/vault/vaultGrant'
+import { buildVaultMemo } from '../../src/services/vault/vaultPayments'
+import { deriveVaultPlan } from '../../src/services/vault/vaultProduct'
 
 const BLOG = 'alice'
 const PERIOD = '2026-11'

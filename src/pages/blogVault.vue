@@ -2099,27 +2099,27 @@ import { csvCell } from 'src/utils/csv'
 import { fetchAccount, fetchAccountHistoryFiltered, fetchAccountPosts, fetchAccounts, fetchPostContent } from 'src/services/chainData'
 import { hive } from 'src/services/hive'
 import { readBlogSettings, updateBlog } from 'src/services/blogSettings'
-import { readVaultSettings, vaultIsConfigured, vaultPlanList } from 'src/services/vaultSettings'
+import { readVaultSettings, vaultIsConfigured, vaultPlanList } from 'src/services/vault/vaultSettings'
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { deleteCommentQueueItem } from 'src/services/comments'
-import { planVaultCleanup } from 'src/services/vaultCleanup'
-import { blockVaultAccount, readVaultBlocks, unblockVaultAccount } from 'src/services/vaultBlocks'
-import { markVaultActivityRead, readVaultActivity, recordVaultActivity } from 'src/services/vaultActivity'
+import { planVaultCleanup } from 'src/services/vault/vaultCleanup'
+import { blockVaultAccount, readVaultBlocks, unblockVaultAccount } from 'src/services/vault/vaultBlocks'
+import { markVaultActivityRead, readVaultActivity, recordVaultActivity } from 'src/services/vault/vaultActivity'
 import {
   requestVaultNotificationPermission,
   showVaultNotification,
   vaultNotificationPermission,
   vaultNotificationsSupported
-} from 'src/services/vaultAlerts'
+} from 'src/services/vault/vaultAlerts'
 import {
   clearVaultDismissals,
   dismissVaultPayment,
   dismissVaultPaymentsBefore,
   readVaultDismissals
-} from 'src/services/vaultDismissals'
+} from 'src/services/vault/vaultDismissals'
 import { formatOrderDate, parseProductRef } from 'src/services/shopOrders'
-import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
-import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vaultPayments'
+import { deriveVaultPlan, parseVaultProduct } from 'src/services/vault/vaultProduct'
+import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vault/vaultPayments'
 import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
 import {
   AUTO_ISSUE_BATCH_OPTIONS,
@@ -2129,16 +2129,16 @@ import {
   shouldAutoIssue,
   writeAutoIssueBatch,
   writeAutoIssuePreference
-} from 'src/services/vaultAutoIssue'
-import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, newMembersThisPeriod, nextStepFor, pendingWaitSummary } from 'src/services/vaultDashboard'
+} from 'src/services/vault/vaultAutoIssue'
+import { autoIssueStatus, deliveryStatusFor, memberAccessCounts, newMembersThisPeriod, nextStepFor, pendingWaitSummary } from 'src/services/vault/vaultDashboard'
 import {
   VAULT_RELAY_DEFAULT_PORTAL,
   VAULT_RELAY_INTEGRATION_URL,
   VAULT_RELAY_OPS_URL,
   VAULT_RELAY_REPO_URL
 } from 'src/config/relay'
-import { parseRelayAccountStatus, parseRelayProvider, relayHealthSummary } from 'src/services/vaultRelayProvider'
-import { relayOperatorCommands } from 'src/services/vaultRelaySetup'
+import { parseRelayAccountStatus, parseRelayProvider, relayHealthSummary } from 'src/services/vault/vaultRelayProvider'
+import { relayOperatorCommands } from 'src/services/vault/vaultRelaySetup'
 import {
   BULLETIN_MAX_BYTES,
   BULLETIN_MAX_ENTRIES,
@@ -2154,14 +2154,14 @@ import {
   planShardUpdates,
   shardCountForEntries,
   subscriberRows
-} from 'src/services/vaultBulletin'
-import { buildBulletinSigningPayload, bulletinPermlink, parseBulletin } from 'src/services/vaultGrant'
-import { readerKeyThumbprint, sha256Hex } from 'src/services/vaultCrypto'
-import { readReaderDevices, readRevokedReaderDevices } from 'src/services/vaultDevices'
-import { loadBulletinEntries, verifyBulletin } from 'src/services/vaultUnlock'
-import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vaultSigning'
-import { getCreatorVault, lockCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vaultSession'
-import { exportCreatorVault, importCreatorVault, rotatePeriod, saveCreatorVault } from 'src/services/vaultKeys'
+} from 'src/services/vault/vaultBulletin'
+import { buildBulletinSigningPayload, bulletinPermlink, parseBulletin } from 'src/services/vault/vaultGrant'
+import { readerKeyThumbprint, sha256Hex } from 'src/services/vault/vaultCrypto'
+import { readReaderDevices, readRevokedReaderDevices } from 'src/services/vault/vaultDevices'
+import { loadBulletinEntries, verifyBulletin } from 'src/services/vault/vaultUnlock'
+import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vault/vaultSigning'
+import { getCreatorVault, lockCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vault/vaultSession'
+import { exportCreatorVault, importCreatorVault, rotatePeriod, saveCreatorVault } from 'src/services/vault/vaultKeys'
 import {
   normalizePortalUrl,
   readRelayState,
@@ -2171,8 +2171,8 @@ import {
   relayServiceStatus,
   syncRelayBundle,
   writeRelayState
-} from 'src/services/vaultRelaySync'
-import { parseVaultMetadata } from 'src/services/vaultPayload'
+} from 'src/services/vault/vaultRelaySync'
+import { parseVaultMetadata } from 'src/services/vault/vaultPayload'
 import {
   buildRelayCertificate,
   createRelayBundle,
@@ -2181,7 +2181,7 @@ import {
   relayCertificateStatus,
   signRelayCertificate,
   verifyRelayCertificate
-} from 'src/services/vaultRelay'
+} from 'src/services/vault/vaultRelay'
 
 const PENDING_WINDOW_MS = 24 * 60 * 60 * 1000
 
@@ -4061,7 +4061,7 @@ export default {
           '. Approve all posting operations in your signing queue.'
         // The menu badge caches for a minute; clear it so the next open reads
         // the new state instead of the pre-issue count.
-        import('src/services/vaultPending')
+        import('src/services/vault/vaultPending')
           .then(module => module.clearPendingGrantCache(this.accountName))
           .catch(() => {})
         this.recordActivity({

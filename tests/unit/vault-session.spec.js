@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   createCreatorVault,
   saveCreatorVault
-} from '../../src/services/vaultKeys'
+} from '../../src/services/vault/vaultKeys'
 import {
   creatorContentKey,
   creatorVaultExists,
@@ -13,7 +13,7 @@ import {
   lockCreatorVault,
   setCreatorVaultSession,
   unlockCreatorVault
-} from '../../src/services/vaultSession'
+} from '../../src/services/vault/vaultSession'
 
 function memoryStorage () {
   const map = new Map()

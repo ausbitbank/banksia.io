@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRcAccount } from '../../src/services/vaultPreflight'
+import { parseRcAccount } from '../../src/services/vault/vaultPreflight'
 
 function payload (current, max, last) {
   return {

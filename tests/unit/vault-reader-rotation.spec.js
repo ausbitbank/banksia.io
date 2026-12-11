@@ -8,7 +8,7 @@ import {
   getPendingReaderKey,
   getReaderKey,
   promotePendingReaderKey
-} from '../../src/services/vaultReaderKey'
+} from '../../src/services/vault/vaultReaderKey'
 
 const BLOG = 'rotation-a'
 const ACCOUNT = 'alice'

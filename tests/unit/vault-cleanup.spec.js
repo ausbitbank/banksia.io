@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planVaultCleanup } from '../../src/services/vaultCleanup'
+import { planVaultCleanup } from '../../src/services/vault/vaultCleanup'
 
 const BLOG = 'alice'
 const RELAY = 'alice-relay'

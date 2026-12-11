@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildVaultReceiptHtml, receiptFileName } from '../../src/services/vaultReceipts'
+import { buildVaultReceiptHtml, receiptFileName } from '../../src/services/vault/vaultReceipts'
 
 describe('vault receipts', () => {
   it('builds a self-contained receipt with public payment fields', () => {

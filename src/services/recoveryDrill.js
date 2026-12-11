@@ -6,7 +6,7 @@
 // authority. No private key is requested, transmitted or stored.
 
 import { validateAccountName } from './hiveNames'
-import { verifyVaultPayload } from './vaultSigning'
+import { verifyVaultPayload } from './vault/vaultSigning'
 
 export const RECOVERY_DRILL_VERSION = 1
 const NONCE_RE = /^[a-f0-9]{8,64}$/

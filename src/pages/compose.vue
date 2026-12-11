@@ -4471,16 +4471,16 @@ import {
   vaultMarkerIndex,
   vaultMatchesBulletin,
   vaultMetadataForEdit
-} from 'src/services/vaultCompose'
-import { insertVaultMarker, joinVaultBody, MAX_BODY_BYTES, removeVaultMarker, VAULT_MARKER } from 'src/services/vaultPayload'
+} from 'src/services/vault/vaultCompose'
+import { insertVaultMarker, joinVaultBody, MAX_BODY_BYTES, removeVaultMarker, VAULT_MARKER } from 'src/services/vault/vaultPayload'
 import {
   currentVaultKid,
   getCreatorVault,
   isCreatorVaultUnlocked,
   setCreatorVaultSession,
   unlockCreatorVault
-} from 'src/services/vaultSession'
-import { readVaultSettings, vaultPlanList } from 'src/services/vaultSettings'
+} from 'src/services/vault/vaultSession'
+import { readVaultSettings, vaultPlanList } from 'src/services/vault/vaultSettings'
 import { SUPPORTED_LOCALES } from 'src/i18n'
 import { normalizeLanguageTag } from 'src/utils/contentLanguage'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -4495,11 +4495,11 @@ let vaultToolsPromise = null
 function loadVaultTools () {
   if (!vaultToolsPromise) {
     vaultToolsPromise = Promise.all([
-      import('src/services/vaultUnlock'),
-      import('src/services/vaultKeys'),
-      import('src/services/vaultRelay'),
-      import('src/services/vaultRelayProvider'),
-      import('src/services/vaultRelaySync')
+      import('src/services/vault/vaultUnlock'),
+      import('src/services/vault/vaultKeys'),
+      import('src/services/vault/vaultRelay'),
+      import('src/services/vault/vaultRelayProvider'),
+      import('src/services/vault/vaultRelaySync')
     ]).then(([unlock, keys, relay, provider, relaySync]) => ({
       loadVaultParts: unlock.loadVaultParts,
       resolveBulletin: unlock.resolveBulletin,

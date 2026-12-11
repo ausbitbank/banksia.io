@@ -3,7 +3,7 @@ import {
   BULLETIN_SIG_PREFIX,
   GRANT_SIG_PREFIX,
   sha256Hex
-} from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultCrypto'
 import {
   buildBulletinSigningPayload,
   buildGrantHeader,
@@ -18,7 +18,7 @@ import {
   signDelegation,
   verifyDelegation,
   verifyGrant
-} from '../../src/services/vaultGrant'
+} from '../../src/services/vault/vaultGrant'
 
 const RKT = 'a1b2c3d4e5f6a7b8'
 const BLOG = 'alice'

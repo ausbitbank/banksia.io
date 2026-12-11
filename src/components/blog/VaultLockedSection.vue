@@ -58,7 +58,7 @@
 <script>
 import Render from 'components/render.vue'
 import VaultPaywall, { grantAccessLabel } from './VaultPaywall.vue'
-import { watermarkLabel } from 'src/services/vaultUnlock'
+import { watermarkLabel } from 'src/services/vault/vaultUnlock'
 
 export default {
   name: 'VaultLockedSection',

@@ -10,7 +10,7 @@
 
 import { parseTimestampMs } from 'src/utils/primitives'
 
-import { relayHealthSummary, relayStatusFresh } from './vaultRelayProvider'
+import { relayHealthSummary, relayStatusFresh } from './vault/vaultRelayProvider'
 
 // Cover the longest HOM recurrence (365 days) plus a grace margin.
 export const RELAY_OPERATOR_HISTORY_DAYS = 400

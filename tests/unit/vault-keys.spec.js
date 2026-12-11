@@ -6,7 +6,7 @@ import {
   generateReaderKeyPair,
   importReaderPrivateKey,
   readerKeyThumbprint
-} from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultCrypto'
 import {
   READER_RECOVERY_TYPE,
   VAULT_STORAGE_PREFIX,
@@ -23,7 +23,7 @@ import {
   rotatePeriod,
   saveCreatorVault,
   vaultNeedsPeriodRotation
-} from '../../src/services/vaultKeys'
+} from '../../src/services/vault/vaultKeys'
 
 const PASS = 'correct horse battery staple'
 const FIXED_NOW = new Date('2026-11-15T10:00:00Z')

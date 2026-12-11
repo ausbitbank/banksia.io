@@ -29,7 +29,7 @@ import {
   unwrapRingKey,
   wrapRingKey,
   exportContentKey
-} from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultCrypto'
 
 const HEADER = {
   blog: 'alice',

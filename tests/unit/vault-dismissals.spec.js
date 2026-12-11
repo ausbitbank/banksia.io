@@ -5,7 +5,7 @@ import {
   dismissVaultPaymentsBefore,
   isVaultPaymentDismissed,
   readVaultDismissals
-} from '../../src/services/vaultDismissals'
+} from '../../src/services/vault/vaultDismissals'
 
 function memoryStorage () {
   const map = new Map()

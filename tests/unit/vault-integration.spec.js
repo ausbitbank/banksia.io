@@ -5,7 +5,7 @@ import {
   buildVaultBulletinOperation,
   readerRegistryOperation,
   subscriberRows
-} from '../../src/services/vaultBulletin'
+} from '../../src/services/vault/vaultBulletin'
 import {
   canonicalJson,
   encryptPayload,
@@ -14,12 +14,12 @@ import {
   readerKeyThumbprint,
   sealKeyring,
   wrapRingKey
-} from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultCrypto'
 import {
   buildBulletinSigningPayload,
   buildGrantHeader,
   parseBulletin
-} from '../../src/services/vaultGrant'
+} from '../../src/services/vault/vaultGrant'
 import {
   MAX_BODY_BYTES,
   MAX_PLAINTEXT_BYTES,
@@ -32,9 +32,9 @@ import {
   estimateCiphertextLength,
   joinVaultBody,
   splitVaultBody
-} from '../../src/services/vaultPayload'
-import { prepareVaultPublish } from '../../src/services/vaultCompose'
-import { unlockWithGrant } from '../../src/services/vaultUnlock'
+} from '../../src/services/vault/vaultPayload'
+import { prepareVaultPublish } from '../../src/services/vault/vaultCompose'
+import { unlockWithGrant } from '../../src/services/vault/vaultUnlock'
 import { isBlogPost } from '../../src/services/blogPosts'
 import { buildBlogOperation, claimBlog } from '../../src/services/blogSettings'
 import { buildPostOperation } from '../../src/services/publish'
@@ -46,13 +46,13 @@ import {
   buildVaultMemo,
   parseVaultMemo,
   verifyVaultPayment
-} from '../../src/services/vaultPayments'
+} from '../../src/services/vault/vaultPayments'
 import {
   buildVaultContainerOperation,
   buildVaultProductMetadata,
   buildVaultProductOperation,
   deriveVaultPlan
-} from '../../src/services/vaultProduct'
+} from '../../src/services/vault/vaultProduct'
 
 const BLOG = 'alice'
 const PERIOD = '2026-11'

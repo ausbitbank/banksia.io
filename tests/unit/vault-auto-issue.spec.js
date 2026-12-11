@@ -7,7 +7,7 @@ import {
   shouldAutoIssue,
   writeAutoIssueBatch,
   writeAutoIssuePreference
-} from '../../src/services/vaultAutoIssue'
+} from '../../src/services/vault/vaultAutoIssue'
 
 function storage () {
   const map = new Map()

@@ -11,9 +11,9 @@
 // for the price — the caller passes a plan derived from the HOM product post.
 
 import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
-import { VAULT_DEFAULT_EXECUTIONS, VAULT_DEFAULT_RECURRENCE } from '../config/blog'
-import { isValidHiveAccountName } from './blogHost'
-import { parseProductRef, productKey } from './shopOrders'
+import { VAULT_DEFAULT_EXECUTIONS, VAULT_DEFAULT_RECURRENCE } from '../../config/blog'
+import { isValidHiveAccountName } from '../blogHost'
+import { parseProductRef, productKey } from '../shopOrders'
 import { formatVaultPrice } from './vaultSettings'
 
 const AMOUNT_RE = /^(\d+\.\d{3}) (HBD|HIVE)$/

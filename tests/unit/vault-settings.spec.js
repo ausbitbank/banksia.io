@@ -20,7 +20,7 @@ import {
   vaultPlanProductRef,
   vaultPriceValue,
   vaultProductRef
-} from '../../src/services/vaultSettings'
+} from '../../src/services/vault/vaultSettings'
 
 const NOW = '2026-11-27T12:00:00.000Z'
 

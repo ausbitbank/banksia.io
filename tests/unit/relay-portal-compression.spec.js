@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createRelayBundle } from '../../src/services/vaultRelay'
-import { base64UrlEncode, randomBytes } from '../../src/services/vaultCrypto'
-import { sealPassphraseEnvelope } from '../../src/services/vaultEnvelope'
+import { createRelayBundle } from '../../src/services/vault/vaultRelay'
+import { base64UrlEncode, randomBytes } from '../../src/services/vault/vaultCrypto'
+import { sealPassphraseEnvelope } from '../../src/services/vault/vaultEnvelope'
 import { openRelayBundle, validateBundleEnvelope } from '../../deploy/relay-portal/lib.mjs'
 
 const BLOG = 'alice'

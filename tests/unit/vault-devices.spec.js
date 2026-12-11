@@ -10,7 +10,7 @@ import {
   removeReaderDevice,
   requestReaderDevice,
   requestReaderDeviceRemoval
-} from '../../src/services/vaultDevices'
+} from '../../src/services/vault/vaultDevices'
 
 const BLOG = 'ausbit.vsc'
 const ACCOUNT = 'ausbitclank'

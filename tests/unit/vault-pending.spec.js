@@ -59,12 +59,12 @@ vi.mock('../../src/services/accountHistory', () => ({
   vaultHistorySince: vi.fn(() => 0)
 }))
 
-vi.mock('../../src/services/vaultSettings', () => ({
+vi.mock('../../src/services/vault/vaultSettings', () => ({
   readVaultSettings: vi.fn(() => ({ settings: state.vault })),
   vaultIsConfigured: vi.fn(settings => Boolean(settings && settings.enabled))
 }))
 
-vi.mock('../../src/services/vaultProduct', () => ({
+vi.mock('../../src/services/vault/vaultProduct', () => ({
   parseVaultProduct: vi.fn(() => state.product),
   deriveVaultPlan: vi.fn(() => state.plan)
 }))
@@ -73,11 +73,11 @@ vi.mock('../../src/services/shopOrders', () => ({
   parseProductRef: vi.fn(() => state.ref)
 }))
 
-vi.mock('../../src/services/vaultBulletin', () => ({
+vi.mock('../../src/services/vault/vaultBulletin', () => ({
   subscriberRows: vi.fn(() => state.rows)
 }))
 
-vi.mock('../../src/services/vaultUnlock', () => ({
+vi.mock('../../src/services/vault/vaultUnlock', () => ({
   resolveBulletin: vi.fn(async ({ allowRelay } = {}) => (
     allowRelay || !state.staleBulletin ? state.resolved : { bulletin: state.staleBulletin }
   )),
@@ -91,7 +91,7 @@ vi.mock('../../src/services/vaultUnlock', () => ({
   ))
 }))
 
-vi.mock('../../src/services/vaultCrypto', () => ({
+vi.mock('../../src/services/vault/vaultCrypto', () => ({
   readerKeyThumbprint: vi.fn(async key => state.thumbprint(key))
 }))
 
@@ -99,7 +99,7 @@ const NOW = Date.parse('2026-11-28T00:00:00Z')
 const DAY = 24 * 60 * 60 * 1000
 
 async function load () {
-  return import('../../src/services/vaultPending')
+  return import('../../src/services/vault/vaultPending')
 }
 
 beforeEach(async () => {
@@ -127,7 +127,7 @@ describe('getPendingGrantCount', () => {
   it('returns 0 when the product reference or product is missing', async () => {
     const { getPendingGrantCount } = await load()
     const { parseProductRef } = await import('../../src/services/shopOrders')
-    const { parseVaultProduct } = await import('../../src/services/vaultProduct')
+    const { parseVaultProduct } = await import('../../src/services/vault/vaultProduct')
 
     state.ref = null
     expect(await getPendingGrantCount('alice', { now: NOW })).toBe(0)

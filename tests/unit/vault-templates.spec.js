@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyVaultTemplate, vaultTemplate, vaultTemplates } from '../../src/services/vaultTemplates'
-import { defaultVaultSettings, normalizeVaultSettings, vaultPlanList } from '../../src/services/vaultSettings'
+import { applyVaultTemplate, vaultTemplate, vaultTemplates } from '../../src/services/vault/vaultTemplates'
+import { defaultVaultSettings, normalizeVaultSettings, vaultPlanList } from '../../src/services/vault/vaultSettings'
 
 const NOW = '2026-12-06T12:00:00.000Z'
 

@@ -21,8 +21,8 @@ import {
   stripVaultMetadata,
   validateVaultMetadata,
   vaultMetadataSize
-} from '../../src/services/vaultPayload'
-import { encryptPayload, base64UrlDecode, base64UrlEncode, randomKey, decryptPayload } from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultPayload'
+import { encryptPayload, base64UrlDecode, base64UrlEncode, randomKey, decryptPayload } from '../../src/services/vault/vaultCrypto'
 
 const HEADER = {
   blog: 'alice',

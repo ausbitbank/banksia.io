@@ -259,7 +259,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { useHiveStore } from 'src/stores/hive'
-import { buildRelayProviderProductOperation } from 'src/services/vaultRelayProvider'
+import { buildRelayProviderProductOperation } from 'src/services/vault/vaultRelayProvider'
 import { VAULT_RELAY_REPO_URL } from 'src/config/relay'
 
 export default {

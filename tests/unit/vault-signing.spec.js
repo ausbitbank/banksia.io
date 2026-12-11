@@ -4,7 +4,7 @@ import {
   postingPublicKeys,
   verifyVaultPayload,
   verifyVaultPayloadForAccount
-} from '../../src/services/vaultSigning'
+} from '../../src/services/vault/vaultSigning'
 
 function newKey () {
   const privateKey = PrivateKey.from(globalThis.crypto.getRandomValues(new Uint8Array(32)))

@@ -2310,10 +2310,10 @@ export default {
         { requiresApex, mayAutoUnlock },
         { useVaultStore }
       ] = await Promise.all([
-        import('src/services/vaultPayload'),
-        import('src/services/vaultSettings'),
-        import('src/services/vaultProduct'),
-        import('src/services/vaultUnlock'),
+        import('src/services/vault/vaultPayload'),
+        import('src/services/vault/vaultSettings'),
+        import('src/services/vault/vaultProduct'),
+        import('src/services/vault/vaultUnlock'),
         import('src/stores/vault')
       ])
       if (requestId !== this.vaultRequestId) return
@@ -2365,7 +2365,7 @@ export default {
       const store = useVaultStore()
       this.vaultStoreRef = store
       if (this.isPostOwner) {
-        const { getCreatorVault } = await import('src/services/vaultSession')
+        const { getCreatorVault } = await import('src/services/vault/vaultSession')
         const vault = getCreatorVault(this.readerAccount)
         if (!vault) {
           this.vaultStateData = {
@@ -2440,7 +2440,7 @@ export default {
       try {
         const [{ useVaultStore }, { requestReaderDevice }] = await Promise.all([
           import('src/stores/vault'),
-          import('src/services/vaultDevices')
+          import('src/services/vault/vaultDevices')
         ])
         const store = useVaultStore()
         this.vaultStoreRef = store

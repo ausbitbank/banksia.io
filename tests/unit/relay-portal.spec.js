@@ -17,7 +17,7 @@ import {
   writeConfigFile,
   writeFileAtomic
 } from '../../deploy/relay-portal/lib.mjs'
-import { createRelayBundle } from '../../src/services/vaultRelay'
+import { createRelayBundle } from '../../src/services/vault/vaultRelay'
 import { auditTenants, processRequest } from '../../deploy/relay-portal/worker.mjs'
 import { createPortalServer, ensurePortalDirs } from '../../deploy/relay-portal/server.mjs'
 

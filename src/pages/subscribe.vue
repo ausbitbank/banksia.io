@@ -710,24 +710,24 @@ import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchAccount, fetchPostContent } from 'src/services/chainData'
 import { isValidHiveAccountName } from 'src/services/blogHost'
 import { parseProductRef } from 'src/services/shopOrders'
-import { deriveVaultPlan, parseVaultProduct } from 'src/services/vaultProduct'
+import { deriveVaultPlan, parseVaultProduct } from 'src/services/vault/vaultProduct'
 import {
   buildOneTimeTransferOperation,
   buildRecurrentTransferOperation,
   buildVaultMemo,
   vaultRecurrenceLabel,
   vaultRecurrencePhrase
-} from 'src/services/vaultPayments'
-import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/vaultCrypto'
-import { bulletinFromReplies } from 'src/services/vaultBulletin'
+} from 'src/services/vault/vaultPayments'
+import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/vault/vaultCrypto'
+import { bulletinFromReplies } from 'src/services/vault/vaultBulletin'
 import { hive } from 'src/services/hive'
-import { parseRcAccount } from 'src/services/vaultPreflight'
+import { parseRcAccount } from 'src/services/vault/vaultPreflight'
 import {
   requestVaultNotificationPermission,
   showVaultNotification,
   vaultNotificationPermission,
   vaultNotificationsSupported
-} from 'src/services/vaultAlerts'
+} from 'src/services/vault/vaultAlerts'
 
 const POLL_INTERVAL_MS = 5000
 const POLL_SLOW_INTERVAL_MS = 30000
@@ -740,8 +740,8 @@ const RETURN_BASE = 'https://banksia.invalid'
 // The reader-key module is owned by the reader agent. `import.meta.glob` keeps
 // this page buildable before that file lands, and loads it automatically once
 // it exists.
-const READER_KEY_MODULES = import.meta.glob('../services/vaultReaderKey.js')
-const UNLOCK_MODULES = import.meta.glob('../services/vaultUnlock.js')
+const READER_KEY_MODULES = import.meta.glob('../services/vault/vaultReaderKey.js')
+const UNLOCK_MODULES = import.meta.glob('../services/vault/vaultUnlock.js')
 
 async function loadOptionalModule (modules, path) {
   const loader = modules[path]
@@ -1129,7 +1129,7 @@ export default {
         return
       }
       try {
-        const keyModule = await loadOptionalModule(READER_KEY_MODULES, '../services/vaultReaderKey.js')
+        const keyModule = await loadOptionalModule(READER_KEY_MODULES, '../services/vault/vaultReaderKey.js')
         const [existing, transfers, accountData, rcPayload] = await Promise.all([
           keyModule && typeof keyModule.getReaderKey === 'function'
             ? keyModule.getReaderKey(plan.author, account).catch(() => null)
@@ -1196,7 +1196,7 @@ export default {
       this.keyError = ''
       this.keyLoading = true
       try {
-        const module = await loadOptionalModule(READER_KEY_MODULES, '../services/vaultReaderKey.js')
+        const module = await loadOptionalModule(READER_KEY_MODULES, '../services/vault/vaultReaderKey.js')
         if (!module || typeof module.ensureReaderKey !== 'function') {
           throw new Error('The reader key module is not available in this build.')
         }
@@ -1379,7 +1379,7 @@ export default {
     },
     /** Merge v1 parts or the reader's v2 shard before looking for the grant. */
     async entriesViaUnlockModule (bulletin, rkt) {
-      const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vaultUnlock.js')
+      const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vault/vaultUnlock.js')
       if (!module || typeof module.loadBulletinEntries !== 'function') return bulletin
       try {
         return await module.loadBulletinEntries({
@@ -1391,14 +1391,14 @@ export default {
       }
     },
     async verifyViaUnlockModule (bulletin) {
-      const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vaultUnlock.js')
+      const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vault/vaultUnlock.js')
       if (!module || typeof module.verifyBulletin !== 'function') return false
       const result = await module.verifyBulletin({ bulletin, allowDelegation: true })
       return Boolean(result && result.ok)
     },
     async resolveViaUnlockModule () {
       try {
-        const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vaultUnlock.js')
+        const module = await loadOptionalModule(UNLOCK_MODULES, '../services/vault/vaultUnlock.js')
         if (!module || typeof module.resolveBulletin !== 'function') return null
         const resolved = await module.resolveBulletin({
           blog: this.plan.author,

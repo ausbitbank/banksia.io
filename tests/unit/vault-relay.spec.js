@@ -11,17 +11,17 @@ import {
   signRelayCertificate,
   verifyDelegatedBulletin,
   verifyRelayCertificate
-} from '../../src/services/vaultRelay'
+} from '../../src/services/vault/vaultRelay'
 import {
   buildVaultBulletinBundle,
   buildVaultShardedBulletin,
   planShardUpdates,
   shardCountForEntries
-} from '../../src/services/vaultBulletin'
-import { buildBulletinSigningPayload } from '../../src/services/vaultGrant'
-import { base64UrlEncode, openKeyring, randomBytes } from '../../src/services/vaultCrypto'
-import { clearVaultBulletinCache, loadBulletinEntries, resolveBulletin, verifyBulletin } from '../../src/services/vaultUnlock'
-import { verifyVaultPayloadForAccount } from '../../src/services/vaultSigning'
+} from '../../src/services/vault/vaultBulletin'
+import { buildBulletinSigningPayload } from '../../src/services/vault/vaultGrant'
+import { base64UrlEncode, openKeyring, randomBytes } from '../../src/services/vault/vaultCrypto'
+import { clearVaultBulletinCache, loadBulletinEntries, resolveBulletin, verifyBulletin } from '../../src/services/vault/vaultUnlock'
+import { verifyVaultPayloadForAccount } from '../../src/services/vault/vaultSigning'
 
 const BLOG = 'alice'
 const RELAY = 'alice-relay'

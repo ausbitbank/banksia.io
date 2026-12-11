@@ -7,7 +7,7 @@
 // multi-part encryption glue. It never renders or stores plaintext.
 
 import { isPlainObject } from 'src/utils/primitives'
-import { COMPRESSION_GZIP, DEFAULT_DECOMPRESSED_LIMIT } from './compression'
+import { COMPRESSION_GZIP, DEFAULT_DECOMPRESSED_LIMIT } from '../compression'
 import {
   CONTENT_AAD_PREFIX,
   VAULT_ALG,
@@ -18,7 +18,7 @@ import {
   sha256Base64Url
 } from './vaultCrypto'
 
-import { VAULT_MARKER } from '../utils/vaultMarker'
+import { VAULT_MARKER } from '../../utils/vaultMarker'
 export { VAULT_MARKER }
 export const INLINE_CIPHERTEXT_MAX = 40000
 export const MAX_PLAINTEXT_INLINE = 30000

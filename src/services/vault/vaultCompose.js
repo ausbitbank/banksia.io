@@ -8,7 +8,7 @@
 //
 // This module never persists plaintext, keys or the passphrase.
 
-import { maybeGzipBytes } from './compression'
+import { maybeGzipBytes } from '../compression'
 import {
   CHUNK_PLAINTEXT_BYTES,
   INLINE_CIPHERTEXT_MAX,
