@@ -123,7 +123,7 @@ a.dw-network__value:hover {
 import { fetchAccount, fetchFeedHistory, fetchGlobalProps, fetchMedianHistoryPrice } from 'src/services/chainData'
 import { formatCount, medianPrice } from 'src/services/network'
 import { hbdCondition } from 'src/services/hbdPeg'
-import { networkStats } from 'src/services/dashboardWidgets'
+import { networkStats } from 'src/services/dashboard/dashboardWidgets'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
 

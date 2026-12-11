@@ -242,8 +242,8 @@
 </style>
 
 <script>
-import { widgetCatalogue } from 'src/services/dashboardEditing'
-import { MAX_WIDGETS } from 'src/services/dashboardLayout'
+import { widgetCatalogue } from 'src/services/dashboard/dashboardEditing'
+import { MAX_WIDGETS } from 'src/services/dashboard/dashboardLayout'
 
 export default {
   name: 'AddWidgetDrawer',

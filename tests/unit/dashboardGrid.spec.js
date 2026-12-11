@@ -7,8 +7,8 @@ import {
   isDragGesture,
   moveTargetFor,
   toRect
-} from '../../src/services/dashboardGrid'
-import { moveWidget, buildLayout, widgetMeta, WIDGET_WIDTHS, GRID_COLUMNS, packRows } from '../../src/services/dashboardLayout'
+} from '../../src/services/dashboard/dashboardGrid'
+import { moveWidget, buildLayout, widgetMeta, WIDGET_WIDTHS, GRID_COLUMNS, packRows } from '../../src/services/dashboard/dashboardLayout'
 
 // Rects use the DOMRect shape so the same code path as the browser is tested.
 function rect (left, top, width, height) {

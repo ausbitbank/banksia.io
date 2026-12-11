@@ -11,14 +11,14 @@ import {
   saveDashboard as saveStoredDashboard,
   saveNamedLayout,
   shouldShowSetupPrompt
-} from '../../services/dashboardPrefs'
+} from '../../services/dashboard/dashboardPrefs'
 import {
   createWidgetId,
   defaultSettingsFor,
   isDefaultLayout,
   normaliseLayout,
   widgetMeta
-} from '../../services/dashboardLayout'
+} from '../../services/dashboard/dashboardLayout'
 
 function getStorage () {
   try {

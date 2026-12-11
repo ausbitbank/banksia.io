@@ -13,10 +13,10 @@ import {
   relativeTime,
   topTwentyCutoffHp,
   witnessVotesHp
-} from './witness/witnesses'
-import { buildPortfolio, formatUsd, tidyAmount } from './wallet'
-import { hbdDebtRatio, parseAsset, participationRate, participationStatus } from './network'
-import { notificationCategory, notificationPath, plainNotificationMessage } from './notifications'
+} from '../witness/witnesses'
+import { buildPortfolio, formatUsd, tidyAmount } from '../wallet'
+import { hbdDebtRatio, parseAsset, participationRate, participationStatus } from '../network'
+import { notificationCategory, notificationPath, plainNotificationMessage } from '../notifications'
 
 /** A price pair from `getHivePrices()`, with a safe default. */
 function price (prices, id) {

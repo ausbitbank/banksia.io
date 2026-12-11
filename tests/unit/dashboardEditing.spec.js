@@ -9,8 +9,8 @@ import {
   sanitiseWidgetSettings,
   settingsFieldsFor,
   widgetCatalogue
-} from '../../src/services/dashboardEditing'
-import { DEFAULT_LAYOUT, LOGGED_IN_STARTER_LAYOUT, buildLayout, isDefaultLayout } from '../../src/services/dashboardLayout'
+} from '../../src/services/dashboard/dashboardEditing'
+import { DEFAULT_LAYOUT, LOGGED_IN_STARTER_LAYOUT, buildLayout, isDefaultLayout } from '../../src/services/dashboard/dashboardLayout'
 
 function defaultLayout () {
   return buildLayout(DEFAULT_LAYOUT)

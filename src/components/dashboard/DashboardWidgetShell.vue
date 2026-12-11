@@ -273,7 +273,7 @@
 </style>
 
 <script>
-import { WIDGET_WIDTHS, widthChoicesFor } from 'src/services/dashboardLayout'
+import { WIDGET_WIDTHS, widthChoicesFor } from 'src/services/dashboard/dashboardLayout'
 
 export default {
   name: 'DashboardWidgetShell',

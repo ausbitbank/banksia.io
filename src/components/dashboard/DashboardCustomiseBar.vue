@@ -434,7 +434,7 @@
 </style>
 
 <script>
-import { DASHBOARD_PRESETS, serialiseLayout, parseLayoutText, widgetMeta } from 'src/services/dashboardLayout'
+import { DASHBOARD_PRESETS, serialiseLayout, parseLayoutText, widgetMeta } from 'src/services/dashboard/dashboardLayout'
 
 export default {
   name: 'DashboardCustomiseBar',

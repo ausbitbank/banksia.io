@@ -5,7 +5,7 @@ import {
   notificationRows,
   voteHealthSummary,
   walletWidgetSummary
-} from '../../src/services/dashboardWidgets'
+} from '../../src/services/dashboard/dashboardWidgets'
 
 const GLOBAL_PROPS = {
   total_vesting_fund_hive: '1000000.000 HIVE',
