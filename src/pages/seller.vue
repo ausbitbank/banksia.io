@@ -489,8 +489,8 @@ import { openLogin } from 'src/utils/openLogin'
 import { BLOG_APEX_URL } from 'src/config/blog'
 import { blogBaseUrl } from 'src/services/blogHost'
 import { listProducts } from 'src/services/hiveMarket'
-import { loadAccountOrders, summarizeOrders } from 'src/services/shopHistory'
-import { formatOrderDate, formatRecurrence, productKey } from 'src/services/shopOrders'
+import { loadAccountOrders, summarizeOrders } from 'src/services/shop/shopHistory'
+import { formatOrderDate, formatRecurrence, productKey } from 'src/services/shop/shopOrders'
 
 const PRODUCT_LIMIT = 50
 const SALES_PAGES = 2

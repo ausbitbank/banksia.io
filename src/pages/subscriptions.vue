@@ -702,7 +702,7 @@ import { fetchAccount, fetchAccountHistoryFiltered } from 'src/services/chainDat
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
 import { hive } from 'src/services/hive'
 import { isValidHiveAccountName } from 'src/services/blogHost'
-import { formatOrderDate, formatRecurrence } from 'src/services/shopOrders'
+import { formatOrderDate, formatRecurrence } from 'src/services/shop/shopOrders'
 import {
   buildCancelOperation,
   nextPaymentDate,

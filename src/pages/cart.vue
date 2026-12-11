@@ -517,9 +517,9 @@ import {
   parseProductMetadata,
   productTotalLabel
 } from 'src/services/blogShop'
-import { recurrenceLabel } from 'src/services/shopFormat'
-import { checkoutUrl, parseCheckoutItems, totalsByTicker } from 'src/services/shopCart'
-import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
+import { recurrenceLabel } from 'src/services/shop/shopFormat'
+import { checkoutUrl, parseCheckoutItems, totalsByTicker } from 'src/services/shop/shopCart'
+import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'
 import { MAX_CART_QUANTITY, useCartStore } from 'src/stores/cart'
 import { BLOG_MAX_CART_ITEMS } from 'src/config/blog'
 

@@ -14,7 +14,7 @@
 
 import { normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 
-import { isValidHiveAccountName } from './blogHost.js'
+import { isValidHiveAccountName } from '../blogHost.js'
 import { formatRecurrence } from './shopFormat.js'
 
 export { formatRecurrence }

@@ -14,7 +14,7 @@ import {
   subscriptionExecutionOptions,
   totalsByTicker,
   validateCheckout
-} from '../../src/services/shopCart'
+} from '../../src/services/shop/shopCart'
 import {
   CART_STORAGE_KEY,
   readCartItems,

@@ -819,9 +819,9 @@ import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { BLOG_APEX_URL } from 'src/config/blog'
 import { fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
-import { loadAccountOrders, summarizeOrders } from 'src/services/shopHistory'
-import { buildShopReceiptHtml, ordersExportFileName, ordersToCsv, shopReceiptFileName } from 'src/services/shopReceipts'
-import { buildShopRenewalReminder, shopReminderFileName } from 'src/services/shopReminders'
+import { loadAccountOrders, summarizeOrders } from 'src/services/shop/shopHistory'
+import { buildShopReceiptHtml, ordersExportFileName, ordersToCsv, shopReceiptFileName } from 'src/services/shop/shopReceipts'
+import { buildShopRenewalReminder, shopReminderFileName } from 'src/services/shop/shopReminders'
 import {
   buildCancelOperation,
   formatOrderDate,
@@ -829,7 +829,7 @@ import {
   productKey,
   productRefLabel,
   subscriptionFromRecurrent
-} from 'src/services/shopOrders'
+} from 'src/services/shop/shopOrders'
 
 const HISTORY_LIMIT = 1000
 const HISTORY_PAGES = 3

@@ -5,7 +5,7 @@ import {
   productLastUpdate,
   sellerAgeDays,
   sellerAgeLabel
-} from '../../src/services/shopSeller'
+} from '../../src/services/shop/shopSeller'
 
 const NOW = Date.parse('2026-11-28T00:00:00Z')
 

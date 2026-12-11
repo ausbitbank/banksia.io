@@ -4,11 +4,11 @@ import {
   ordersExportFileName,
   ordersToCsv,
   shopReceiptFileName
-} from '../../src/services/shopReceipts'
+} from '../../src/services/shop/shopReceipts'
 import {
   buildShopRenewalReminder,
   shopReminderFileName
-} from '../../src/services/shopReminders'
+} from '../../src/services/shop/shopReminders'
 
 const ORDER = {
   kind: 'purchase',
