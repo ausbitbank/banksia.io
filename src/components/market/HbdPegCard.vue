@@ -41,7 +41,7 @@
 </template>
 
 <script>
-import { formatSignedPercent } from 'src/services/market'
+import { formatSignedPercent } from 'src/services/market/market'
 import { formatUsd } from 'src/services/home'
 
 function pegRow (key, label, peg) {

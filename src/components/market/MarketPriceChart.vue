@@ -184,7 +184,7 @@ import {
   formatAmount,
   formatPrice,
   tradeCandles
-} from 'src/services/market'
+} from 'src/services/market/market'
 
 let chartId = 0
 

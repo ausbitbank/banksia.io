@@ -360,7 +360,7 @@ import {
   sanitizeDecimal,
   tradeRange,
   validateTicket
-} from 'src/services/market'
+} from 'src/services/market/market'
 import { defineAsyncComponent } from 'vue'
 
 // The advanced builders, receipt and price ladder are only needed after the

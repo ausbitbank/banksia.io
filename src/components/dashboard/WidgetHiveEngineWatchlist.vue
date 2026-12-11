@@ -272,7 +272,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { useSignedInUsername } from 'src/composables/useAccountWidget'
 import { getHiveEngine } from 'src/services/hiveEngine'
 import { hiveEngineWatchlistSummary } from 'src/services/hiveEngineWatchlist'
-import { formatAmount, formatPrice, formatSignedPercent, formatVolume } from 'src/services/market'
+import { formatAmount, formatPrice, formatSignedPercent, formatVolume } from 'src/services/market/market'
 
 const MAX_SYMBOLS = 8
 

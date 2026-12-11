@@ -51,7 +51,7 @@
 </template>
 
 <script>
-import { formatPrice } from 'src/services/market'
+import { formatPrice } from 'src/services/market/market'
 
 export default {
   name: 'MarketPriceLadder',

@@ -72,7 +72,7 @@ import {
   orderPlan,
   parseAssetAmount,
   sanitizeDecimal
-} from 'src/services/market'
+} from 'src/services/market/market'
 import MarketExpiryPicker from 'components/market/MarketExpiryPicker.vue'
 
 export default {

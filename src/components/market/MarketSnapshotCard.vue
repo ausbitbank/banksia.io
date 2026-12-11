@@ -71,7 +71,7 @@ import {
   formatPrice,
   formatSignedPercent,
   formatVolume
-} from 'src/services/market'
+} from 'src/services/market/market'
 import { changeClass as marketChangeClass, formatUsd } from 'src/services/home'
 
 export default {

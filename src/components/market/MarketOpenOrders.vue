@@ -119,7 +119,7 @@
 
 <script>
 import moment from 'src/utils/time'
-import { formatAmount, formatPrice, premiumPercent } from 'src/services/market'
+import { formatAmount, formatPrice, premiumPercent } from 'src/services/market/market'
 
 export default {
   name: 'MarketOpenOrders',

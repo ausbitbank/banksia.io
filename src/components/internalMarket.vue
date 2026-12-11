@@ -197,7 +197,7 @@ import {
   parseAssetAmount,
   premiumPercent,
   tradeRange
-} from 'src/services/market'
+} from 'src/services/market/market'
 
 const EMPTY_BOOK = { asks: [], bids: [] }
 

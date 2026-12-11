@@ -92,7 +92,7 @@ import {
   formatPrice,
   numberOrNull,
   wallKey
-} from 'src/services/market'
+} from 'src/services/market/market'
 
 const STORAGE_KEY = 'hive.market.priceAlerts.v2'
 const LEGACY_KEY = 'hive.market.priceAlerts.v1'

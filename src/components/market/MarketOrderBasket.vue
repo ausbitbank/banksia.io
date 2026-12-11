@@ -56,7 +56,7 @@ import {
   parseAssetAmount,
   roundAmount,
   sanitizeDecimal
-} from 'src/services/market'
+} from 'src/services/market/market'
 import MarketExpiryPicker from 'components/market/MarketExpiryPicker.vue'
 
 let rowId = 0
