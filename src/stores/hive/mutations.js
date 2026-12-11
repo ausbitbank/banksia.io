@@ -9,7 +9,7 @@ import {
   endRecoveryMode as clearRecoveryModeFlag,
   readRecoveryMode,
   startRecoveryMode as writeRecoveryModeFlag
-} from '../../services/recoveryMode'
+} from '../../services/recovery/recoveryMode'
 
 function sessionKeyFor (state, base) {
   return scopedSessionKey(base, state.user?.username || '')

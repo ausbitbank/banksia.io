@@ -88,7 +88,7 @@ import { describeAuthority, shortKey } from 'src/services/accountRecovery'
 import {
   buildRecoveryChallenge,
   verifyRecoveryChallenge
-} from 'src/services/recoveryDrill'
+} from 'src/services/recovery/recoveryDrill'
 
 export default {
   name: 'RecoveryDrillCard',

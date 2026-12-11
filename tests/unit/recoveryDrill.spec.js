@@ -4,7 +4,7 @@ import {
   recoveryChallengeAgeMinutes,
   recoveryChallengeKeys,
   verifyRecoveryChallenge
-} from '../../src/services/recoveryDrill'
+} from '../../src/services/recovery/recoveryDrill'
 
 function authority (key) {
   return { weight_threshold: 1, key_auths: [[key, 1]], account_auths: [] }

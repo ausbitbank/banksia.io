@@ -6,7 +6,7 @@ import {
   recoveryCardTrusteeLink,
   renderRecoveryCardHtml,
   renderRecoveryCardQr
-} from '../../src/services/recoveryCard'
+} from '../../src/services/recovery/recoveryCard'
 
 const ACCOUNT = {
   name: 'alice',

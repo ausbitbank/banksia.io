@@ -6,7 +6,7 @@
 // threshold. Multisig increases theft resistance but also increases the chance
 // that a lost key or an unavailable guardian locks the account forever.
 
-import { validateAuthority, MAX_AUTHORITY_MEMBERS } from './recoveryOperations'
+import { validateAuthority, MAX_AUTHORITY_MEMBERS } from './recovery/recoveryOperations'
 import { normalisePublicKeyList } from './keyTools'
 
 export const OWNER_TEMPLATES = [

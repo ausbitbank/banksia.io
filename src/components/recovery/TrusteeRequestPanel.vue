@@ -203,8 +203,8 @@
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
 import AuthorityEditor from 'src/components/recovery/AuthorityEditor.vue'
-import { cloneAuthority } from 'src/services/recoveryOperations'
-import { buildRequestAccountRecovery, buildCancelRecoveryRequest } from 'src/services/recoveryOperations'
+import { cloneAuthority } from 'src/services/recovery/recoveryOperations'
+import { buildRequestAccountRecovery, buildCancelRecoveryRequest } from 'src/services/recovery/recoveryOperations'
 import {
   buildRecoveryRequestLink,
   buildRecoveryRequestPacket,
@@ -212,8 +212,8 @@ import {
   recoveryPacketCode,
   recoveryPacketExpired,
   recoveryRequestChallenge
-} from 'src/services/recoveryPacket'
-import { verifyRecoveryPacketProof } from 'src/services/recoveryPacketProof'
+} from 'src/services/recovery/recoveryPacket'
+import { verifyRecoveryPacketProof } from 'src/services/recovery/recoveryPacketProof'
 import { describeAuthority } from 'src/services/accountRecovery'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 

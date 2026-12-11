@@ -74,7 +74,7 @@
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
 import { createAccountKeySet, createRandomKeypair } from 'src/services/keyTools'
-import { authorityFromPublicKey } from 'src/services/recoveryOperations'
+import { authorityFromPublicKey } from 'src/services/recovery/recoveryOperations'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
 
 export default {

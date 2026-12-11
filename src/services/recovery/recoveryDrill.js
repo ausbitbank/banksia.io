@@ -5,8 +5,8 @@
 // the signature and compares it with the current or a previous owner
 // authority. No private key is requested, transmitted or stored.
 
-import { validateAccountName } from './hiveNames'
-import { verifyVaultPayload } from './vault/vaultSigning'
+import { validateAccountName } from '../hiveNames'
+import { verifyVaultPayload } from '../vault/vaultSigning'
 
 export const RECOVERY_DRILL_VERSION = 1
 const NONCE_RE = /^[a-f0-9]{8,64}$/

@@ -5,7 +5,7 @@ import {
   recoveryModeSendDecision,
   recoveryModeSummary,
   startRecoveryMode
-} from '../../src/services/recoveryMode'
+} from '../../src/services/recovery/recoveryMode'
 
 function memoryStorage () {
   const values = new Map()

@@ -13,7 +13,7 @@ import {
   buildWithdrawVestingCancel,
   signatureSummary,
   validateAuthority
-} from '../../src/services/recoveryOperations'
+} from '../../src/services/recovery/recoveryOperations'
 
 const KEY_A = 'STM6LLegbAgLAy28EHrffBVuANFWcFgmqRMW13wBmTExqFE9SCkg4'
 const KEY_B = 'STM7uwP8TNxSvZZKkVmnAC26iKo9wthwfzS6vax2Uh2AkqQuCQfRh'

@@ -6,7 +6,7 @@
 
 import { createPassword, generateKeys, generateRandomKeypair, toPublicKey } from './hiveTx'
 import { validateAccountName } from './hiveNames'
-import { HIVE_PUBLIC_KEY_RE, DISABLED_WITNESS_SIGNING_KEY } from './recoveryOperations'
+import { HIVE_PUBLIC_KEY_RE, DISABLED_WITNESS_SIGNING_KEY } from './recovery/recoveryOperations'
 import { normalizeAuthority } from './authority'
 
 function accountName (value) {

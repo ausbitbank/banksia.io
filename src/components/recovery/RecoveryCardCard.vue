@@ -57,7 +57,7 @@ import {
   recoveryCardQrPayload,
   renderRecoveryCardHtml,
   renderRecoveryCardQr
-} from 'src/services/recoveryCard'
+} from 'src/services/recovery/recoveryCard'
 
 export default {
   name: 'RecoveryCardCard',

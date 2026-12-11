@@ -5,8 +5,8 @@
 // key. QR codes are rendered in the browser with the local `uqr` dependency;
 // the payload is never sent to a QR service.
 
-import { authorityCardSummary } from './authorityFingerprint'
-import { validateAccountName } from './hiveNames'
+import { authorityCardSummary } from '../authorityFingerprint'
+import { validateAccountName } from '../hiveNames'
 
 export const RECOVERY_CARD_VERSION = 1
 

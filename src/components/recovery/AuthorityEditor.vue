@@ -53,7 +53,7 @@
 </template>
 
 <script>
-import { cloneAuthority, validateAuthority } from 'src/services/recoveryOperations'
+import { cloneAuthority, validateAuthority } from 'src/services/recovery/recoveryOperations'
 import { shortKey } from 'src/services/accountRecovery'
 import { validateAccountName } from 'src/services/hiveNames'
 

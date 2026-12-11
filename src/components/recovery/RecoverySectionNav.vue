@@ -36,7 +36,7 @@
 </template>
 
 <script>
-import { RECOVERY_CONSOLE_TABS, recoveryModeLabel } from 'src/services/recoveryConsole'
+import { RECOVERY_CONSOLE_TABS, recoveryModeLabel } from 'src/services/recovery/recoveryConsole'
 
 export default {
   name: 'RecoverySectionNav',
