@@ -33,11 +33,11 @@ function gapSequence (error) {
 
 async function readHistoryPage (account, cursor, limit) {
   try {
-    return await apiGetAccountHistoryFiltered(account, cursor, limit, '1', null)
+    return await apiGetAccountHistoryFiltered(account, { from: cursor, limit, low: '1' })
   } catch (error) {
     const sequence = gapSequence(error)
     if (sequence === null) throw error
-    return apiGetAccountHistoryFiltered(account, sequence, limit, '1', null)
+    return apiGetAccountHistoryFiltered(account, { from: sequence, limit, low: '1' })
   }
 }
 

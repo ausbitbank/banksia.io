@@ -519,14 +519,6 @@ export function minimumScore (nodes) {
   return healthy.length ? Math.min(...healthy.map(node => Number(node.beacon.score))) : null
 }
 
-export function formatPercent (value, digits = 0) {
-  if (value === null || value === undefined || value === '') return '—'
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  return number.toFixed(digits) + '%'
-}
-
-
 export function formatCount (value, digits = 0) {
   const number = Number(value)
   if (!Number.isFinite(number)) return '—'

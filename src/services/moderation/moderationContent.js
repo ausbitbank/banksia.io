@@ -12,7 +12,8 @@ import {
   normalizeList,
   normalizeName
 } from './moderationPolicy'
-import { normalizeVotes, voteDirection } from '../voteBreakdown'
+import { normalizeVotes } from '../voteBreakdown'
+import { voteDirection } from '../../utils/vote'
 import { COMMUNITY_MUTE_REASON_LABELS } from '../community/communityModeration'
 import { BLOCKED_LINK_SOURCE, findBlockedLinks } from '../blockedLinks'
 

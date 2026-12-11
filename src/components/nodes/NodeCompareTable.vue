@@ -67,7 +67,7 @@
               </span>
               <span v-else class="node-compare__muted">—</span>
             </td>
-            <td class="num">{{ node.beacon ? formatPercent(node.beacon.uptime) : '—' }}</td>
+            <td class="num">{{ node.beacon ? formatPercent(node.beacon.uptime, { digits: 0 }) : '—' }}</td>
             <td class="num">{{ node.beacon ? formatApps(node.beacon) : '—' }}</td>
             <td class="node-compare__features">
               <template v-if="node.beacon">
@@ -270,12 +270,12 @@
 </style>
 
 <script>
+import { formatPercent } from 'src/utils/format'
 import {
   beaconStatus,
   formatCount,
   formatHeadAge,
   formatLatency,
-  formatPercent,
   featureLabel,
   headAge,
   nodeStatus,

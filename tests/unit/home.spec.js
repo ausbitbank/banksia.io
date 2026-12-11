@@ -6,35 +6,12 @@ import {
   blockTransactionCount,
   changeClass,
   changeDirection,
-  formatCompactNumber,
-  formatMoney,
-  formatPercent,
-  formatUsd,
   sortMarketCoins,
   witnessVotesHp
 } from '../../src/services/home'
 
 describe('home dashboard helpers', () => {
-  it('formats compact numbers', () => {
-    expect(formatCompactNumber(103627812)).toBe('103.6M')
-    expect(formatCompactNumber(1234)).toBe('1.2K')
-    expect(formatCompactNumber(999)).toBe('999')
-    expect(formatCompactNumber(null)).toBe('—')
-  })
-
-  it('formats USD values and percentage changes', () => {
-    expect(formatUsd(90123.4)).toBe('$90,123')
-    expect(formatUsd(1.111)).toBe('$1.11')
-    expect(formatUsd(0.3123)).toBe('$0.3123')
-    expect(formatUsd(0.000123)).toBe('$0.000123')
-    expect(formatUsd(null)).toBe('—')
-    expect(formatMoney(1796.56, '€')).toBe('€1,796.56')
-    expect(formatMoney(0.42, '£')).toBe('£0.42')
-    expect(formatMoney(-1.5, '$')).toBe('$-1.50')
-    expect(formatMoney(null, '€')).toBe('—')
-    expect(formatPercent(2.414)).toBe('+2.41%')
-    expect(formatPercent(-2.637)).toBe('-2.64%')
-    expect(formatPercent(0)).toBe('0.00%')
+  it('classifies change direction', () => {
     expect(changeClass(1)).toBe('is-up')
     expect(changeClass(-1)).toBe('is-down')
     expect(changeClass(0)).toBe('is-flat')

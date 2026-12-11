@@ -71,11 +71,7 @@ export function formatHp (value, digits = 0) {
   }) + ' HP'
 }
 
-export function formatPercent (value, digits = 1) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  return number.toFixed(digits) + '%'
-}
+export { formatPercent } from '../../utils/format'
 
 export function relativeTime (timestamp, now = Date.now()) {
   if (!timestamp) return 'never'

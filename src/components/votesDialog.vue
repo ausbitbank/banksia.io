@@ -137,7 +137,8 @@ import { formatReputation } from 'src/services/comments'
 import { downvoteContext } from 'src/services/downvote/downvotes'
 import { fetchActiveVotes } from 'src/services/account/accountDownvotes'
 import { hiveAvatarUrl } from 'src/utils/avatar'
-import { normalizeVotes, voteDirection } from 'src/services/voteBreakdown'
+import { normalizeVotes } from 'src/services/voteBreakdown'
+import { voteDirection } from 'src/utils/vote'
 
 export default {
   name: 'votesDialog',

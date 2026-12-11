@@ -21,9 +21,9 @@ import {
   postDisplayTitle,
   postMetadata,
   postPayoutValue,
-  postVotes,
-  voteDirection
+  postVotes
 } from './posts'
+import { voteDirection } from '../utils/vote'
 import { parseAmount, vestsToHp } from './witness/witnesses'
 
 export const WRAPPED_POSTS_PAGE_SIZE = 20

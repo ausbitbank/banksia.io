@@ -4,10 +4,9 @@ import {
   hasProfileMetadata,
   isNewAccount,
   metadataEditMode,
-  onboardingSponsor,
-  parseMetadataObject,
-  profileFromMetadata
+  onboardingSponsor
 } from '../../src/services/account/accountOnboarding'
+import { parseAccountMetadata, profileFromMetadata } from '../../src/services/account/accountMetadata'
 
 describe('account onboarding metadata', () => {
   it('builds small, valid creation metadata with sponsor attribution', () => {
@@ -45,7 +44,7 @@ describe('account onboarding metadata', () => {
     expect(hasProfileMetadata(raw)).toBe(true)
     expect(hasProfileMetadata('')).toBe(false)
     expect(hasProfileMetadata('{bad json')).toBe(false)
-    expect(parseMetadataObject('null')).toEqual({})
+    expect(parseAccountMetadata('null').value).toEqual({})
   })
 
   it('maps profile deep links to the correct metadata editor', () => {

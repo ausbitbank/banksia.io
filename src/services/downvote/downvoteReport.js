@@ -2,13 +2,7 @@
 // be tested without a browser download.
 
 import { csvCell } from '../../utils/csv'
-
-export function formatUsd (value, { approximate = false } = {}) {
-  const number = Number(value)
-  if (!Number.isFinite(number) || number <= 0) return '—'
-  const money = '$' + number.toFixed(2)
-  return approximate ? '≈ ' + money : money
-}
+import { formatUsd } from '../../utils/format'
 
 function rowNote (notes, row) {
   return notes?.[rowKey(row)] || null
@@ -214,7 +208,7 @@ export function buildDownvoteReport ({
         isoTime(row),
         '@' + row.voter,
         (Number(row.weight) / 100).toFixed(1) + '%',
-        row.effective ? formatUsd(row.impactUsd, { approximate: row.impactConfidence !== 'exact' }) : '—',
+        row.effective ? formatUsd(row.impactUsd, { approximate: row.impactConfidence !== 'exact', zeroAsDash: true }) : '—',
         sourceLabel(row),
         Number.isFinite(Number(row.postAgeHours)) ? Number(row.postAgeHours).toFixed(1) + 'h' : '—',
         row.afterPayout ? 'after payout' : (row.payoutState || '—'),

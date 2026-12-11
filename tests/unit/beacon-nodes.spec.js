@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatPercent } from '../../src/utils/format'
 import {
   attachBeacon,
   beaconEntryFor,
@@ -10,7 +11,6 @@ import {
   featureMatrix,
   filterNodes,
   formatHeadAge,
-  formatPercent,
   headAge,
   minimumScore,
   parseBeaconNodes,
@@ -190,7 +190,7 @@ describe('head age and formatting', () => {
     expect(formatHeadAge(9)).toBe('9s ago')
     expect(formatHeadAge(125)).toBe('2m ago')
     expect(formatHeadAge(null)).toBe('—')
-    expect(formatPercent(98.4)).toBe('98%')
+    expect(formatPercent(98.4, { digits: 0 })).toBe('98%')
     expect(formatPercent(null)).toBe('—')
   })
 })

@@ -105,7 +105,7 @@ import {
   formatConversionRate,
   roundAmount
 } from 'src/services/market/market'
-import { formatUsd } from 'src/services/home'
+import { formatPriceUsd } from 'src/utils/format'
 
 export default {
   name: 'HbdConversionCalculator',
@@ -154,7 +154,7 @@ export default {
     outputUsdLabel () {
       const usd = Number(this.outputUnit === 'HBD' ? this.hbdUsd : this.hiveUsd)
       if (!Number.isFinite(usd) || !this.quote.valid) return '—'
-      return '≈ ' + formatUsd(this.quote.output * usd)
+      return '≈ ' + formatPriceUsd(this.quote.output * usd)
     },
     rateLabel () {
       return formatConversionRate(this.direction, this.activePrice)

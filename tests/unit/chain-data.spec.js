@@ -76,7 +76,7 @@ describe('chain data cache', () => {
     await data.fetchAccountHistoryFiltered('alice', { low, high: 0 })
 
     expect(apiGetAccountHistoryFiltered).toHaveBeenCalledWith(
-      'alice', -1, 1000, low, null
+      'alice', { from: -1, limit: 1000, low, high: null }
     )
   })
 
@@ -266,10 +266,10 @@ describe('reward history window', () => {
     expect(result.truncated).toBe(false)
     expect(result.complete).toBe(true)
     expect(apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(
-      1, 'alice', -1, 1000, expect.any(String), expect.any(String), { signal: null }
+      1, 'alice', { from: -1, limit: 1000, low: expect.any(String), high: expect.any(String), signal: null }
     )
     expect(apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(
-      2, 'alice', 4999, 1000, expect.any(String), expect.any(String), { signal: null }
+      2, 'alice', { from: 4999, limit: 1000, low: expect.any(String), high: expect.any(String), signal: null }
     )
   })
 
@@ -294,7 +294,7 @@ describe('reward history window', () => {
     const [low, high] = makeBitMaskFilter([operations.curation_reward])
     expect(result.rows).toHaveLength(1)
     expect(apiGetAccountHistoryFiltered).toHaveBeenCalledWith(
-      'alice', -1, 1000, low, high, { signal: null }
+      'alice', { from: -1, limit: 1000, low, high, signal: null }
     )
   })
 
@@ -360,7 +360,7 @@ describe('reward history window', () => {
 
     expect(result.rows).toHaveLength(5)
     expect(apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(
-      2, 'alice', 42, 1000, expect.any(String), expect.any(String), { signal: null }
+      2, 'alice', { from: 42, limit: 1000, low: expect.any(String), high: expect.any(String), signal: null }
     )
   })
 })

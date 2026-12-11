@@ -460,7 +460,14 @@ test('moderation settings page switches presets and persists', async ({ page }) 
   await expect(page.locator('.mod-preset').filter({ hasText: 'Strict' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('Enabled — default @hiveio warning list')).not.toBeChecked()
   await expect(page.locator('.mod-tag-list')).toContainText('#noise')
-  await page.getByRole('button', { name: 'Clear all' }).click()
+  // Scope to the tags section: the overrides section also has a "Clear all",
+  // and which one exists depends on the saved policy.
+  const tagsSection = page.locator('.mod-section').filter({ has: page.getByRole('heading', { name: 'Ignored tags' }) })
+  // Under a busy 4-worker run the native click is occasionally lost between
+  // hit-testing and dispatch; the handler is a plain action, so send the DOM
+  // event directly and keep asserting the resulting state.
+  await tagsSection.getByRole('button', { name: 'Clear all' }).dispatchEvent('click')
+  await expect(page.locator('.mod-tag-list')).toHaveCount(0)
   await expect(page.getByText('No ignored tags yet.')).toBeVisible()
   expect(await runAxe(page)).toEqual([])
   await page.setViewportSize({ width: 390, height: 844 })

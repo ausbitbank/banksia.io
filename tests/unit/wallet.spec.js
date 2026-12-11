@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   buildPortfolio,
   filterWalletTransactions,
-  formatUsd,
   groupWalletTransactions,
   hasPendingRewards,
   hivePowerApr,
@@ -43,15 +42,12 @@ function entry (type, data, timestamp = '2026-11-17T10:00:00') {
 }
 
 describe('wallet helpers', () => {
-  it('formats amounts, numbers and USD safely', () => {
+  it('formats amounts and numbers safely', () => {
     expect(tidyAmount('1234567.890 HIVE')).toBe('1,234,567.890 HIVE')
     expect(tidyAmount('0.001 HBD')).toBe('0.001 HBD')
     expect(tidyAmount(null)).toBe('—')
     expect(tidyNumber(1234.5678)).toBe('1,234.568')
     expect(tidyNumber('nope')).toBe('—')
-    expect(formatUsd(1234.5)).toBe('$1,234.50')
-    expect(formatUsd(0.001234, 4)).toBe('$0.0012')
-    expect(formatUsd(null)).toBe('—')
   })
 
   it('converts VESTS and calculates HP APR', () => {

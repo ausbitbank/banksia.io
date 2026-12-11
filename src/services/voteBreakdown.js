@@ -11,19 +11,6 @@ function finiteNumber (value) {
   return Number.isFinite(number) ? number : null
 }
 
-/**
- * Direction of a vote. `rshares` is authoritative when non-zero; `percent` is
- * the fallback because bridge-only rows sometimes omit rshares.
- */
-export function voteDirection (vote) {
-  if (!vote || typeof vote !== 'object') return 0
-  const rshares = finiteNumber(vote.rshares)
-  if (rshares) return Math.sign(rshares)
-  const percent = finiteNumber(vote.percent)
-  if (percent) return Math.sign(percent)
-  return 0
-}
-
 /** Coerce one raw vote row into the shape the dialog renders. */
 export function normalizeVote (vote) {
   if (!vote || typeof vote !== 'object') return null

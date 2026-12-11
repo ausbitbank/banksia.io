@@ -72,7 +72,8 @@ import {
   formatSignedPercent,
   formatVolume
 } from 'src/services/market/market'
-import { changeClass as marketChangeClass, formatUsd } from 'src/services/home'
+import { changeClass as marketChangeClass } from 'src/services/home'
+import { formatPriceUsd } from 'src/utils/format'
 
 export default {
   name: 'MarketSnapshotCard',
@@ -90,10 +91,10 @@ export default {
       return Number.isFinite(price) && price > 0 ? price : null
     },
     hiveUsdLabel () {
-      if (this.hiveUsd !== null) return formatUsd(this.hiveUsd)
+      if (this.hiveUsd !== null) return formatPriceUsd(this.hiveUsd)
       // The internal market quotes HBD per HIVE; with HBD near $1 it is a
       // useful fallback while the external price request is unavailable.
-      if (this.stats?.mid) return '≈ ' + formatUsd(this.stats.mid)
+      if (this.stats?.mid) return '≈ ' + formatPriceUsd(this.stats.mid)
       return '—'
     },
     change () {
@@ -109,8 +110,8 @@ export default {
     },
     hbdUsdLabel () {
       const price = Number(this.prices?.hive_dollar?.usd)
-      if (Number.isFinite(price) && price > 0) return formatUsd(price)
-      if (this.peg?.primary?.price) return formatUsd(this.peg.primary.price)
+      if (Number.isFinite(price) && price > 0) return formatPriceUsd(price)
+      if (this.peg?.primary?.price) return formatPriceUsd(this.peg.primary.price)
       return '—'
     },
     internalPriceLabel () {

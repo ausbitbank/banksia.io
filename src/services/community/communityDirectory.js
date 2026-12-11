@@ -51,14 +51,6 @@ export function isHiveCommunityName (value) {
   return isCommunityName(value)
 }
 
-export function communityTypeLabel (record) {
-  return identityTypeLabel(record?.type_id ?? record?.type)
-}
-
-export function communityTypeKey (record) {
-  return identityTypeKey(record?.type_id ?? record?.type)
-}
-
 function createdAt (value) {
   if (!value) return 0
   const text = String(value).trim().replace(' ', 'T')
@@ -70,7 +62,7 @@ function createdAt (value) {
 export function buildDirectoryCard (record, index = 0) {
   if (!record || typeof record.name !== 'string' || !record.name) return null
   const name = record.name
-  const type = communityTypeKey(record)
+  const type = identityTypeKey(record?.type_id ?? record?.type)
   const context = record.context && typeof record.context === 'object' ? record.context : null
   const role = String(context?.role || '').trim().toLowerCase()
   const subscribed = Boolean(context?.subscribed)
@@ -85,7 +77,7 @@ export function buildDirectoryCard (record, index = 0) {
     subscribed,
     context,
     type,
-    typeLabel: communityTypeLabel(record),
+    typeLabel: identityTypeLabel(record?.type_id ?? record?.type),
     subscribers: communityNumber(record.subscribers),
     authors: communityNumber(record.num_authors),
     pendingRewards: communityNumber(record.sum_pending),
