@@ -82,11 +82,9 @@ describe('queue persistence', () => {
       persistQueue(items)
 
       expect(localSet).toHaveBeenCalledTimes(1)
-      expect(localStore.get(queueStorageKey('alice'))).toEqual({
-        savedAt: NOW.getTime(),
-        owner: 'alice',
-        items
-      })
+      const stored = localStore.get(queueStorageKey('alice'))
+      expect(stored).toMatchObject({ savedAt: NOW.getTime(), owner: 'alice' })
+      expect(stored.entries.map(entry => entry.action)).toEqual(items)
     })
 
     it('removes the key for empty or non-array queues', () => {
@@ -121,12 +119,10 @@ describe('queue persistence', () => {
 
       persistQueue(items, meta)
 
-      expect(localStore.get(queueStorageKey('alice'))).toEqual({
-        savedAt: NOW.getTime(),
-        owner: 'alice',
-        items,
-        meta
-      })
+      const stored = localStore.get(queueStorageKey('alice'))
+      expect(stored).toMatchObject({ savedAt: NOW.getTime(), owner: 'alice' })
+      expect(stored.entries.map(entry => entry.action)).toEqual(items)
+      expect(stored.entries.map(entry => entry.meta)).toMatchObject(meta)
     })
   })
 
@@ -144,8 +140,7 @@ describe('queue persistence', () => {
           unreadNotificationCount: 3,
           notificationsLastRead: '2026-11-17T11:00:00.000Z'
         },
-        queue: [validItem('alice')],
-        queueMeta: [{ status: 'pending', error: '', txId: '', addedAt: 1, updatedAt: 1 }],
+        queueEntries: [{ action: validItem('alice'), meta: { status: 'pending', error: '', txId: '', addedAt: 1, updatedAt: 1 } }],
         queueRestored: true,
         recoveryMode: { active: false }
       }
@@ -153,7 +148,7 @@ describe('queue persistence', () => {
       updateLoggedInUser.call(state, 'bob')
 
       expect(state.user.username).toBe('bob')
-      expect(state.queue).toEqual([validItem('bob')])
+      expect(state.queueEntries.map(entry => entry.action)).toEqual([validItem('bob')])
       expect(state.queueRestored).toBe(true)
       expect(localStore.has(queueStorageKey('alice'))).toBe(true)
       expect(state.user.notifications).toEqual([])
@@ -166,7 +161,7 @@ describe('queue persistence', () => {
       const listener = vi.fn()
       window.addEventListener(QUEUE_STORAGE_FAILED_EVENT, listener)
       localSet.mockImplementationOnce(() => { throw new Error('quota exceeded') })
-      const state = { user: { username: 'alice' }, queue: [], queueMeta: [] }
+      const state = { user: { username: 'alice' }, queueEntries: [] }
 
       try {
         addToQueue.call(state, validItem('alice'))
@@ -175,9 +170,8 @@ describe('queue persistence', () => {
       }
 
       expect(listener).toHaveBeenCalledTimes(1)
-      expect(state.queue).toHaveLength(1)
-      expect(state.queueMeta).toHaveLength(1)
-      expect(state.queue[0]).toEqual(validItem('alice'))
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].action).toEqual(validItem('alice'))
     })
   })
 
@@ -360,10 +354,9 @@ describe('queue persistence', () => {
 
       expect(restoreQueue('alice')).toEqual([validItem('alice')])
       expect(localStore.has(QUEUE_STORAGE_KEY)).toBe(false)
-      expect(localStore.get(queueStorageKey('alice'))).toMatchObject({
-        owner: 'alice',
-        items: [validItem('alice')]
-      })
+      const stored = localStore.get(queueStorageKey('alice'))
+      expect(stored).toMatchObject({ owner: 'alice' })
+      expect(stored.entries.map(entry => entry.action)).toEqual([validItem('alice')])
     })
   })
 })

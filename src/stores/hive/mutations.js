@@ -1,6 +1,6 @@
 import { LocalStorage, SessionStorage } from 'quasar'
-import { persistQueue, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
-import { createQueueMeta, normalizeQueueAction, normalizeQueueMeta, QUEUE_STATUS } from '../../services/queue'
+import { persistQueueEntries, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
+import { createQueueMeta, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue'
 import { queueAuthorityError } from '../../services/queueAuthority'
 import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
 import { resetTelemetry } from '../../services/telemetry'
@@ -15,10 +15,6 @@ function sessionKeyFor (state, base) {
   return scopedSessionKey(base, state.user?.username || '')
 }
 
-function ensureQueueMeta (state) {
-  if (!Array.isArray(state.queueMeta)) state.queueMeta = []
-  return state.queueMeta
-}
 
 export function updateLoggedInUser (username) {
   const previous = this.user.username
@@ -31,8 +27,7 @@ export function updateLoggedInUser (username) {
     // Queues are stored per owner, so restore the incoming account's pending
     // actions instead of deleting both accounts' work.
     const restored = restoreQueueState(username || '')
-    this.queue = restored.queue
-    this.queueMeta = restored.meta
+    this.queueEntries = restored.entries
     this.queueRestored = restored.meta.some(entry => entry.status !== 'sent')
   }
   if (previous !== username) {
@@ -161,96 +156,77 @@ export function addToQueue (newItem, options = {}) {
     meta.error = authorityError
     meta.updatedAt = Date.now()
   }
-  this.queue.push(normalized)
-  ensureQueueMeta(this).push(meta)
+  this.queueEntries.push({ action: normalized, meta })
   // Only the initial add warns: every later status update would repeat it.
-  if (persistQueue(this.queue, this.queueMeta, this.user?.username || '') === false) {
+  if (persistQueueEntries(this.queueEntries, this.user?.username || '') === false) {
     notifyQueueStorageFailed()
   }
   return normalized
 }
 
 export function removeFromQueue (itemToRemove) {
-  const index = this.queue.indexOf(itemToRemove)
+  const index = this.queueEntries.findIndex(entry => entry.action === itemToRemove)
   if (index === -1) return
-  this.queue.splice(index, 1)
-  ensureQueueMeta(this).splice(index, 1)
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  this.queueEntries.splice(index, 1)
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function removeQueueItemAt (index) {
-  if (index < 0 || index >= this.queue.length) return
-  this.queue.splice(index, 1)
-  ensureQueueMeta(this).splice(index, 1)
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  if (index < 0 || index >= this.queueEntries.length) return
+  this.queueEntries.splice(index, 1)
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function setQueueStatus (index, status, error = '') {
-  if (index < 0 || index >= this.queue.length) return
-  const meta = ensureQueueMeta(this)
-  const current = normalizeQueueMeta(this.queue, meta)[index]
+  if (index < 0 || index >= this.queueEntries.length) return
+  const entry = this.queueEntries[index]
+  const current = normalizeQueueMetaEntry(entry.meta)
   const updatedAt = Date.now()
-  meta[index] = {
+  entry.meta = {
     ...current,
     status,
     error: typeof error === 'string' ? error : '',
     updatedAt,
-    // The attempt time is the anchor for reconciling a failed active
-    // broadcast against account history. Mark the item as attempted at the
-    // same moment so a later failure is reconciled instead of blindly retried.
     ...(status === QUEUE_STATUS.BROADCASTING ? { attemptedAt: updatedAt, attempted: true } : {})
   }
-  meta.splice(0, meta.length, ...normalizeQueueMeta(this.queue, meta))
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function setQueueTxId (index, txId) {
-  if (index < 0 || index >= this.queue.length) return
-  const meta = ensureQueueMeta(this)
-  const current = normalizeQueueMeta(this.queue, meta)[index]
-  meta[index] = { ...current, txId: txId || '', updatedAt: Date.now() }
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  if (index < 0 || index >= this.queueEntries.length) return
+  const entry = this.queueEntries[index]
+  entry.meta = { ...normalizeQueueMetaEntry(entry.meta), txId: txId || '', updatedAt: Date.now() }
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function resetFailedQueueStatuses () {
-  const meta = ensureQueueMeta(this)
-  const normalized = normalizeQueueMeta(this.queue, meta)
-  normalized.forEach((entry, index) => {
-    const action = this.queue[index]
+  this.queueEntries.forEach(entry => {
+    const action = entry.action
     const active = Array.isArray(action) && action[1] === 'active'
     // Retrying an active-key action can double-spend if the first broadcast was
     // accepted but the response was lost. Leave active failures for an explicit
     // per-item retry; send-all only resumes posting failures.
-    if (entry.status === QUEUE_STATUS.FAILED && !active) {
-      entry.status = QUEUE_STATUS.PENDING
-      entry.error = ''
-      entry.updatedAt = Date.now()
+    if (entry.meta.status === QUEUE_STATUS.FAILED && !active) {
+      entry.meta = { ...entry.meta, status: QUEUE_STATUS.PENDING, error: '', updatedAt: Date.now() }
     }
   })
-  meta.splice(0, meta.length, ...normalized)
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function clearCompletedQueue () {
-  const meta = ensureQueueMeta(this)
-  const normalized = normalizeQueueMeta(this.queue, meta)
-  const keep = []
-  const keepMeta = []
-  this.queue.forEach((item, index) => {
-    if (normalized[index].status !== QUEUE_STATUS.SENT) {
-      keep.push(item)
-      keepMeta.push(normalized[index])
-    }
-  })
-  this.queue = keep
-  this.queueMeta = keepMeta
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  this.queueEntries = this.queueEntries.filter(entry => entry.meta.status !== QUEUE_STATUS.SENT)
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function clearQueue () {
-  this.queue = []
-  this.queueMeta = []
-  persistQueue(this.queue, this.queueMeta, this.user?.username || '')
+  this.queueEntries = []
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
+}
+
+/** Re-normalise stored metadata after an external queue change. */
+export function refreshQueueMeta () {
+  this.queueEntries.forEach(entry => { entry.meta = normalizeQueueMetaEntry(entry.meta) })
+  persistQueueEntries(this.queueEntries, this.user?.username || '')
 }
 
 export function acknowledgeQueueRestored () {

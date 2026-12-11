@@ -378,7 +378,7 @@ export default {
       return value ? moment.utc(value).fromNow() : 'just now'
     },
     refreshQueueMeta () {
-      this.$hiveStore.queueMeta = normalizeQueueMeta(this.queue, this.queueMeta)
+      this.$hiveStore.refreshQueueMeta()
       this.$q.notify({ message: 'Queue status refreshed.', color: 'primary', icon: 'refresh', timeout: 1500 })
     },
     clearBroadcastTimer () {

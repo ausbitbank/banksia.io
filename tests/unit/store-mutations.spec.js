@@ -36,8 +36,7 @@ import {
 function makeState () {
   return {
     user: { settings: {} },
-    queue: [],
-    queueMeta: [],
+    queueEntries: [],
     accounts: {},
     followCounts: {}
   }
@@ -71,7 +70,7 @@ describe('hive store mutations', () => {
       addToQueue.call(state, first)
       addToQueue.call(state, second)
 
-      expect(state.queue).toEqual([first, second])
+      expect(state.queueEntries.map(entry => entry.action)).toEqual([first, second])
     })
 
     it('removeFromQueue removes only the matching item reference', () => {
@@ -79,27 +78,27 @@ describe('hive store mutations', () => {
       const keep = { type: 'vote', id: 1 }
       const remove = { type: 'vote', id: 2 }
       const equalButDistinct = { type: 'vote', id: 2 }
-      state.queue = [keep, remove]
+      state.queueEntries = [{ action: keep }, { action: remove }]
 
       removeFromQueue.call(state, equalButDistinct)
 
-      expect(state.queue).toEqual([keep, remove])
+      expect(state.queueEntries.map(entry => entry.action)).toEqual([keep, remove])
 
       removeFromQueue.call(state, remove)
 
-      expect(state.queue).toEqual([keep])
-      expect(state.queue).not.toContain(remove)
+      expect(state.queueEntries.map(entry => entry.action)).toEqual([keep])
+      expect(state.queueEntries.map(entry => entry.action)).not.toContain(remove)
     })
 
     it('clearQueue replaces the queue with a new empty array', () => {
       const state = makeState()
-      const original = [{ type: 'vote' }]
-      state.queue = original
+      const original = [{ action: { type: 'vote' } }]
+      state.queueEntries = original
 
       clearQueue.call(state)
 
-      expect(state.queue).toEqual([])
-      expect(state.queue).not.toBe(original)
+      expect(state.queueEntries).toEqual([])
+      expect(state.queueEntries).not.toBe(original)
       expect(original).toHaveLength(1)
     })
 
@@ -108,9 +107,9 @@ describe('hive store mutations', () => {
 
       addToQueue.call(state, ['alice', 'posting', ['vote', {}]])
 
-      expect(state.queue).toHaveLength(1)
-      expect(state.queueMeta).toHaveLength(1)
-      expect(state.queueMeta[0]).toMatchObject({ status: 'pending', error: '' })
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].meta).toMatchObject({ status: 'pending', error: '' })
     })
 
     it('fails closed when the declared key does not match the operation', () => {
@@ -118,9 +117,9 @@ describe('hive store mutations', () => {
 
       addToQueue.call(state, ['alice', 'posting', ['transfer', {}]])
 
-      expect(state.queue).toHaveLength(1)
-      expect(state.queueMeta[0].status).toBe('failed')
-      expect(state.queueMeta[0].error).toContain('needs the active key')
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].meta.status).toBe('failed')
+      expect(state.queueEntries[0].meta.error).toContain('needs the active key')
     })
 
     it('updates, retries and clears item statuses', () => {
@@ -130,17 +129,17 @@ describe('hive store mutations', () => {
       setQueueStatus.call(state, 0, 'sent')
       setQueueStatus.call(state, 1, 'failed', 'Rejected')
 
-      expect(state.queueMeta[0].status).toBe('sent')
-      expect(state.queueMeta[1].status).toBe('failed')
+      expect(state.queueEntries[0].meta.status).toBe('sent')
+      expect(state.queueEntries[1].meta.status).toBe('failed')
 
       resetFailedQueueStatuses.call(state)
-      expect(state.queueMeta[1].status).toBe('failed')
-      expect(state.queueMeta[1].error).toBe('Rejected')
+      expect(state.queueEntries[1].meta.status).toBe('failed')
+      expect(state.queueEntries[1].meta.error).toBe('Rejected')
 
       clearCompletedQueue.call(state)
-      expect(state.queue).toHaveLength(1)
-      expect(state.queueMeta).toHaveLength(1)
-      expect(state.queue[0][1]).toBe('active')
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].action[1]).toBe('active')
     })
 
     it('records when a broadcast attempt starts so failures can be reconciled', () => {
@@ -148,17 +147,17 @@ describe('hive store mutations', () => {
       addToQueue.call(state, ['alice', 'active', ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }]])
 
       setQueueStatus.call(state, 0, 'broadcasting')
-      const attemptedAt = state.queueMeta[0].attemptedAt
+      const attemptedAt = state.queueEntries[0].meta.attemptedAt
       expect(Number.isFinite(attemptedAt)).toBe(true)
       expect(attemptedAt).toBeGreaterThan(0)
 
       setQueueStatus.call(state, 0, 'failed', 'Connection closed.')
-      expect(state.queueMeta[0].status).toBe('failed')
-      expect(state.queueMeta[0].attemptedAt).toBe(attemptedAt)
+      expect(state.queueEntries[0].meta.status).toBe('failed')
+      expect(state.queueEntries[0].meta.attemptedAt).toBe(attemptedAt)
 
       // A later retry attempt replaces the anchor.
       setQueueStatus.call(state, 0, 'broadcasting')
-      expect(state.queueMeta[0].attemptedAt).toBeGreaterThanOrEqual(attemptedAt)
+      expect(state.queueEntries[0].meta.attemptedAt).toBeGreaterThanOrEqual(attemptedAt)
     })
 
     it('retries posting failures but leaves active failures for manual review', () => {
@@ -169,8 +168,8 @@ describe('hive store mutations', () => {
       setQueueStatus.call(state, 1, 'failed', 'Rejected active')
 
       resetFailedQueueStatuses.call(state)
-      expect(state.queueMeta[0]).toMatchObject({ status: 'pending', error: '' })
-      expect(state.queueMeta[1]).toMatchObject({ status: 'failed', error: 'Rejected active' })
+      expect(state.queueEntries[0].meta).toMatchObject({ status: 'pending', error: '' })
+      expect(state.queueEntries[1].meta).toMatchObject({ status: 'failed', error: 'Rejected active' })
     })
 
     it('removes an item and its status together', () => {
@@ -180,9 +179,9 @@ describe('hive store mutations', () => {
 
       removeQueueItemAt.call(state, 0)
 
-      expect(state.queue).toHaveLength(1)
-      expect(state.queueMeta).toHaveLength(1)
-      expect(state.queue[0][1]).toBe('active')
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].action[1]).toBe('active')
     })
   })
 
