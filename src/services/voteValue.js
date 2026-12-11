@@ -9,7 +9,7 @@
 // rshares use micro-VESTS, so the manabar value below has to be scaled by 1e6
 // before applying the 2% spend.
 
-import { accountEffectiveVests, parseAmount } from './witnesses'
+import { accountEffectiveVests, parseAmount } from './witness/witnesses'
 import { medianPrice } from './network'
 
 /** Regeneration is 20% of the bar per day (100% in five days). */

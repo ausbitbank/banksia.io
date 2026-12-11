@@ -10,7 +10,7 @@ vi.mock('../../src/services/api', () => ({ rpcRequest, getApiConfig }))
 vi.mock('../../src/services/chainData', () => ({ fetchAccounts }))
 
 async function witnessVoters () {
-  return import('../../src/services/witnessVoters')
+  return import('../../src/services/witness/witnessVoters')
 }
 
 describe('fetchWitnessVoters', () => {

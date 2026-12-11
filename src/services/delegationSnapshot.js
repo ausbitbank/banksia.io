@@ -14,7 +14,7 @@
 // This module intentionally has no Vue imports and no timers.
 
 import { delegationVests, summarizeDelegations } from './delegations'
-import { accountEffectiveVests, formatHp, vestsToHp } from './witnesses'
+import { accountEffectiveVests, formatHp, vestsToHp } from './witness/witnesses'
 
 const DEFAULT_LIMIT = 5
 

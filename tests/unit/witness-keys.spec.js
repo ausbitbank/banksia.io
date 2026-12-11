@@ -6,7 +6,7 @@ import {
   saveSavedKeys,
   saveSigningKeyLabel,
   shortSigningKey
-} from '../../src/services/witnessKeys'
+} from '../../src/services/witness/witnessKeys'
 
 const KEY_A = 'STM6LLegbAgLAy28EHrffBVuANFWcFgmqRMW13wBmTExqFE9SCkg4'
 const KEY_B = 'STM7QFGqS2ZzUN1YwaD4uiGE1qyvz3NqdpXc9aF6nUNqTKR9vHm3X'

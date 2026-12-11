@@ -357,7 +357,7 @@ import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { accountVitalsSummary } from 'src/services/account/accountVitals'
 import { fetchMedianHistoryPrice } from 'src/services/chainData'
 import { pollWhileVisible } from 'src/services/polling'
-import { formatHp } from 'src/services/witnesses'
+import { formatHp } from 'src/services/witness/witnesses'
 
 export default {
   name: 'WidgetAccountVitals',

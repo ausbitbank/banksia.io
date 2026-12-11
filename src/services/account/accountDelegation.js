@@ -12,7 +12,7 @@
 // than a partially-applied bundle. Nothing is broadcast automatically.
 
 import { isValidHiveAccountName } from '../blog/blogHost'
-import { parseAmount } from '../witnesses'
+import { parseAmount } from '../witness/witnesses'
 
 /** UI default: 5 billion RC is enough for a new account to transact. */
 export const DEFAULT_RC_DELEGATION = 5_000_000_000

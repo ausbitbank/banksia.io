@@ -306,7 +306,7 @@ import {
   witnessStatus,
   witnessVoteQueueItem,
   MAX_WITNESS_VOTES
-} from 'src/services/witnesses'
+} from 'src/services/witness/witnesses'
 
 export default {
   name: 'Witnesses',

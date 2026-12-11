@@ -157,8 +157,8 @@
 import {
   fetchWitnessVoterSample,
   voterSegments
-} from 'src/services/witnessVoters'
-import { formatHp, formatPercent } from 'src/services/witnesses'
+} from 'src/services/witness/witnessVoters'
+import { formatHp, formatPercent } from 'src/services/witness/witnesses'
 
 const SAMPLE_OPTIONS = [
   { label: '250 accounts', value: 250 },

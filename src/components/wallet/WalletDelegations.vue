@@ -452,7 +452,7 @@ import {
   listOutgoingDelegations,
   summarizeDelegations
 } from 'src/services/delegations'
-import { accountEffectiveVests, parseAmount, relativeTime, vestsToHp } from 'src/services/witnesses'
+import { accountEffectiveVests, parseAmount, relativeTime, vestsToHp } from 'src/services/witness/witnesses'
 import { tidyNumber } from 'src/services/wallet'
 
 export default {

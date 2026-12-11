@@ -12,9 +12,9 @@ import {
   witnessPropsComparison,
   witnessRankInfo,
   witnessVersionStatus
-} from '../../src/services/witnessControl'
-import { DISABLED_SIGNING_KEY } from '../../src/services/witnesses'
-import { feedStatus } from '../../src/services/witnessFeed'
+} from '../../src/services/witness/witnessControl'
+import { DISABLED_SIGNING_KEY } from '../../src/services/witness/witnesses'
+import { feedStatus } from '../../src/services/witness/witnessFeed'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000000000.000000 VESTS',

@@ -6,7 +6,7 @@
 // that limitation instead of implying the list is exhaustive for all time.
 
 import { rpcRequest } from './api'
-import { parseAmount, vestsToHp } from './witnesses'
+import { parseAmount, vestsToHp } from './witness/witnesses'
 import moment from '../utils/time'
 
 const DEFAULT_HISTORY_LIMIT = 1000

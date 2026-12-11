@@ -206,7 +206,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchAccountPosts } from 'src/services/chainData'
 import { newsDigestSummary, normaliseNewsAccounts } from 'src/services/newsDigest'
 import { tidyNumber } from 'src/services/wallet'
-import { relativeTime } from 'src/services/witnesses'
+import { relativeTime } from 'src/services/witness/witnesses'
 
 const FEED_LIMIT = 3
 

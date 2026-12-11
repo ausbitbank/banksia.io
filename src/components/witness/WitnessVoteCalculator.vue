@@ -227,7 +227,7 @@ import {
   formatHp,
   topTwentyCutoffHp,
   voteImpact
-} from 'src/services/witnesses'
+} from 'src/services/witness/witnesses'
 
 export default {
   name: 'WitnessVoteCalculator',

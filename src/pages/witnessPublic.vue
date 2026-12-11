@@ -453,8 +453,8 @@ import {
   fetchWitnessByAccount,
   fetchWitnessSnapshot
 } from 'src/services/chainData'
-import { fetchWitnessSchedule } from 'src/services/witnessData'
-import { fetchWitnessVoters } from 'src/services/witnessVoters'
+import { fetchWitnessSchedule } from 'src/services/witness/witnessData'
+import { fetchWitnessVoters } from 'src/services/witness/witnessVoters'
 import {
   DISABLED_SIGNING_KEY,
   formatHp,
@@ -462,13 +462,13 @@ import {
   witnessHealth,
   witnessVoteQueueItem,
   witnessVotesHp
-} from 'src/services/witnesses'
-import { feedRateLabel, feedStatus, medianHbdPerHive } from 'src/services/witnessFeed'
+} from 'src/services/witness/witnesses'
+import { feedRateLabel, feedStatus, medianHbdPerHive } from 'src/services/witness/witnessFeed'
 import {
   witnessProductionSummary,
   witnessRankInfo,
   witnessVersionStatus
-} from 'src/services/witnessControl'
+} from 'src/services/witness/witnessControl'
 import { parseAccountMetadata, profileFromMetadata } from 'src/services/account/accountMetadata'
 
 export default {

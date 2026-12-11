@@ -189,7 +189,7 @@ import {
   resolveInboundDelegations,
   summarizeDelegations
 } from 'src/services/delegations'
-import { formatHp, relativeTime, vestsToHp as vestsToHpValue } from 'src/services/witnesses'
+import { formatHp, relativeTime, vestsToHp as vestsToHpValue } from 'src/services/witness/witnesses'
 import AccountHeader from 'components/accountHeader.vue'
 
 export default {

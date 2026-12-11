@@ -11,7 +11,7 @@ import {
   hbdPerHive,
   medianHbdPerHive,
   validateFeedHbdPerHive
-} from '../../src/services/witnessFeed'
+} from '../../src/services/witness/witnessFeed'
 
 const WITNESS = {
   owner: 'alice',

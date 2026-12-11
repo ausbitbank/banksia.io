@@ -360,7 +360,7 @@ import {
   relativeTime,
   versionMatches,
   witnessVotesHp
-} from 'src/services/witnesses'
+} from 'src/services/witness/witnesses'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {

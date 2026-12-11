@@ -7,7 +7,7 @@
 // This module intentionally has no Vue imports and no timers.
 
 import { downvotePowerPercent, estimateVoteValueUsd, formatRecharge, vpRechargeSeconds } from '../voteValue'
-import { formatHp, parseAmount, vestsToHp } from '../witnesses'
+import { formatHp, parseAmount, vestsToHp } from '../witness/witnesses'
 import { medianPrice } from '../network'
 
 // Protocol approximations used by `components/rc.vue`. Hive does not expose a

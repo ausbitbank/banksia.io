@@ -2586,7 +2586,7 @@ import {
   fetchWitnessByAccount,
   fetchWitnessSnapshot
 } from 'src/services/chainData'
-import { fetchRcStats, fetchWitnessSchedule } from 'src/services/witnessData'
+import { fetchRcStats, fetchWitnessSchedule } from 'src/services/witness/witnessData'
 import {
   DISABLED_SIGNING_KEY,
   buildWitnessUpdate,
@@ -2599,7 +2599,7 @@ import {
   vestsToHp,
   witnessUpdateQueueItem,
   witnessVotesHp
-} from 'src/services/witnesses'
+} from 'src/services/witness/witnesses'
 import {
   buildFeedPublish,
   feedDeviationPercent,
@@ -2611,24 +2611,24 @@ import {
   medianHbdPerHive,
   validateFeedHbdPerHive,
   witnessFeedRate
-} from 'src/services/witnessFeed'
+} from 'src/services/witness/witnessFeed'
 import {
   producerRewardsCsv,
   summarizeProducerRewards,
   earningsNet
-} from 'src/services/witnessEarnings'
+} from 'src/services/witness/witnessEarnings'
 import {
   DEFAULT_WITNESS_PREFERENCES,
   loadWitnessPreferences,
   saveWitnessPreferences
-} from 'src/services/witnessPreferences'
+} from 'src/services/witness/witnessPreferences'
 import {
   loadMonitorHistory,
   monitorSinceLastVisit,
   monitorTrend,
   recordMonitorSnapshot,
   snapshotWitnessState
-} from 'src/services/witnessMonitorHistory'
+} from 'src/services/witness/witnessMonitorHistory'
 import {
   formFromMedianProps,
   governanceExpiry,
@@ -2639,14 +2639,14 @@ import {
   witnessPropsComparison,
   witnessRankInfo,
   witnessVersionStatus
-} from 'src/services/witnessControl'
+} from 'src/services/witness/witnessControl'
 import {
   addSavedKey,
   loadSavedKeys,
   removeSavedKey,
   saveSavedKeys,
   shortSigningKey
-} from 'src/services/witnessKeys'
+} from 'src/services/witness/witnessKeys'
 import {
   getVoterVoteIds,
   isFunded,
@@ -2666,7 +2666,7 @@ import {
 import { getHivePrices } from 'src/services/prices'
 import { probeHiveNodeFull } from 'src/services/hive'
 import { buildPortfolio, formatUsd, tidyAmount } from 'src/services/wallet'
-import { fetchWitnessVoters } from 'src/services/witnessVoters'
+import { fetchWitnessVoters } from 'src/services/witness/witnessVoters'
 
 function cloneForm (form) {
   return JSON.parse(JSON.stringify(form))

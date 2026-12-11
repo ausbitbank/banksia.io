@@ -6,11 +6,11 @@
 // builds HP and age bands. The UI labels the sample size; this is not a claim
 // about every voter.
 
-import { getApiConfig, rpcRequest } from './api'
-import { HIVE_API_NODES } from './hiveNodes'
-import { fetchAccounts } from './chainData'
+import { getApiConfig, rpcRequest } from '../api'
+import { HIVE_API_NODES } from '../hiveNodes'
+import { fetchAccounts } from '../chainData'
 import { accountEffectiveVests, vestsToHp } from './witnesses'
-import moment from '../utils/time'
+import moment from '../../utils/time'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
