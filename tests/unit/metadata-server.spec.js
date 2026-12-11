@@ -244,6 +244,36 @@ describe('origin metadata service', () => {
     expect(calls.rpc).toBe(2)
   })
 
+  it('evicts by bytes as well as entry count', () => {
+    const cache = createMemoryCache({ max: 10, maxBytes: 10 })
+    cache.set('a', { status: 200, headers: {}, body: '12345' })
+    cache.set('b', { status: 200, headers: {}, body: '12345' })
+    expect(cache.size).toBe(2)
+    expect(cache.bytes).toBe(10)
+
+    cache.set('c', { status: 200, headers: {}, body: '12345' })
+    expect(cache.size).toBe(2)
+    expect(cache.bytes).toBe(10)
+    expect(cache.get('a')).toBeNull()
+    expect(cache.get('b')).not.toBeNull()
+    expect(cache.get('c')).not.toBeNull()
+  })
+
+  it('does not cache a body larger than the byte budget', () => {
+    const cache = createMemoryCache({ maxBytes: 4 })
+    cache.set('big', { status: 200, headers: {}, body: '12345' })
+    expect(cache.size).toBe(0)
+    expect(cache.bytes).toBe(0)
+  })
+
+  it('replaces an entry without double-counting its bytes', () => {
+    const cache = createMemoryCache({ maxBytes: 100 })
+    cache.set('a', { status: 200, headers: {}, body: '12345' })
+    cache.set('a', { status: 200, headers: {}, body: '1234567890' })
+    expect(cache.size).toBe(1)
+    expect(cache.bytes).toBe(10)
+  })
+
   it('handles Fediverse preview fetchers that do not send text/html either', async () => {
     const calls = stubNetwork()
     const response = await handle(previewRequest('http.rb/5.1.1 (Mastodon/4.2.0; +https://mastodon.social/)'), { shell: ORIGIN_HTML })

@@ -60,6 +60,7 @@ ssh "$REMOTE" "set -e
     -e CUSTOM_DOMAIN_GRACE_HOURS=${CUSTOM_DOMAIN_GRACE_HOURS:-24} \
     -e CUSTOM_DOMAIN_CUTOFF_DAYS=${CUSTOM_DOMAIN_CUTOFF_DAYS:-7} \
     -e CUSTOM_DOMAIN_RETAIN_DAYS=${CUSTOM_DOMAIN_RETAIN_DAYS:-30} \
+    -e CACHE_MAX_BYTES=${CACHE_MAX_BYTES:-33554432} \
     -v /var/www/banksia.io:/var/www/banksia.io:ro \
     -v ~/banksia-custom-domains/data:/var/lib/banksia-custom-domains:ro \
     banksia-metadata:local >/dev/null
