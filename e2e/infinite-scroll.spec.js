@@ -194,7 +194,7 @@ test('browse appends the next page automatically at the end of the list', async 
 
   const settledCalls = rankedCalls().length
   await scrollToEnd(page)
-  await page.waitForTimeout(750)
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   expect(rankedCalls().length).toBe(settledCalls)
   expect(await page.locator('.infinite-scroll__loading').count()).toBe(0)
   await expect(posts.first()).toBeVisible()
@@ -255,12 +255,11 @@ test('notifications panel pages inside its own scroll area', async ({ page }) =>
   // element rather than the window.
   const scroller = page.locator('.notifications-scroll .q-scrollarea__container')
   await scroller.hover()
-  for (let step = 0; step < 8; step++) {
+  await expect.poll(async () => {
     await page.mouse.wheel(0, 500)
-    await page.waitForTimeout(200)
-  }
+    return rows.count()
+  }, { timeout: 25000 }).toBe(total)
 
-  await expect.poll(() => rows.count(), { timeout: 25000 }).toBe(total)
   await expect(page.locator('.notifications-end')).toBeVisible()
 })
 
@@ -311,10 +310,10 @@ test('connections loads the next page of accounts when scrolled', async ({ page 
 
   // Walk to the bottom of the list with the wheel only; every page arrives
   // without a single click on the fallback button.
-  for (let step = 0; step < 20; step++) {
+  await expect.poll(async () => {
     await page.mouse.wheel(0, 1500)
-    await page.waitForTimeout(200)
-  }
+    return cards.count()
+  }, { timeout: 25000 }).toBeGreaterThan(limit)
 
   await expect(page.locator('.infinite-scroll__more')).toHaveCount(0, { timeout: 25000 })
   // The list holds every loaded account rather than only the current page.
@@ -333,12 +332,11 @@ test('comments keep loading as the thread is scrolled', async ({ page }) => {
   await expect.poll(() => comments.count(), { timeout: 25000 }).toBe(COMMENT_PAGE)
 
   await page.locator('#comments').scrollIntoViewIfNeeded()
-  for (let step = 0; step < 12; step++) {
+  await expect.poll(async () => {
     await page.mouse.wheel(0, 900)
-    await page.waitForTimeout(250)
-  }
+    return comments.count()
+  }, { timeout: 25000 }).toBe(COMMENT_COUNT)
 
-  await expect.poll(() => comments.count(), { timeout: 25000 }).toBe(COMMENT_COUNT)
   await expect(page.locator('.comments__progress')).toContainText('of ' + COMMENT_COUNT)
   await expect(page.locator('#comments .infinite-scroll__more')).toBeHidden()
 })

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers.js'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp, waitForSettledPage } from './helpers.js'
 import { mockHiveAccountReads, mockProposalReads } from './hive-fixtures.js'
 
 // Keep the production service worker from answering mocked reads.
@@ -64,7 +64,6 @@ async function chooseRecipient (page, dialog) {
   // The suggestion list depends on a live account lookup. Pressing Enter uses
   // the select's add-unique mode, so the queued action still exercises the
   // same recipient even when a public API node is slow or rate-limited.
-  await page.waitForTimeout(400)
   await to.press('Enter')
   await expect(to).toHaveValue('alice')
 }
@@ -489,7 +488,7 @@ test.describe('action flows', () => {
 
     for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)
-      await page.waitForTimeout(500)
+      await waitForSettledPage(page)
       const layout = await page.evaluate(() => {
         const box = document.querySelector('.compose-media-dialog').getBoundingClientRect()
         return {
@@ -741,7 +740,7 @@ test.describe('action flows', () => {
     await visual.click()
     await page.keyboard.press('Control+End')
     await page.getByRole('button', { name: 'Task list' }).click()
-    await page.waitForTimeout(150)
+    await expect(visual).toBeFocused()
     await page.keyboard.type('todo')
     await page.getByRole('button', { name: 'Write', exact: true }).click()
 
@@ -1257,7 +1256,7 @@ test.describe('action flows', () => {
 
     for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)
-      await page.waitForTimeout(400)
+      await waitForSettledPage(page)
       const overflow = await page.evaluate(() =>
         document.documentElement.scrollWidth - document.documentElement.clientWidth
       )

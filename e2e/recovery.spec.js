@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, runAxe, waitForApp } from './helpers.js'
+import { loginAs, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 import { mockHiveAccountReads } from './hive-fixtures.js'
 
 test.describe('account recovery and key safety', () => {
@@ -126,7 +126,7 @@ test.describe('account recovery and key safety', () => {
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     await expect(page.getByRole('heading', { level: 1, name: /Account recovery & key safety/i })).toBeVisible({ timeout: 30000 })
-    await page.waitForTimeout(1500)
+    await waitForSettledPage(page)
     const overflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth
@@ -136,7 +136,7 @@ test.describe('account recovery and key safety', () => {
 
     for (const tab of ['Review', 'Recover', 'Harden']) {
       await page.getByRole('tab', { name: new RegExp(tab) }).click()
-      await page.waitForTimeout(400)
+      await waitForSettledPage(page)
       const tabOverflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth

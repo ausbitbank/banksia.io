@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { runAxe, waitForApp } from './helpers.js'
+import { runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 test.describe('W25 governance and community intelligence', () => {
   test('witness analytics render concentration, feeds and missed blocks', async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe('W25 governance and community intelligence', () => {
     for (const route of routes) {
       await page.goto(route, { waitUntil: 'domcontentloaded' })
       await waitForApp(page)
-      await page.waitForTimeout(2500)
+      await waitForSettledPage(page)
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth

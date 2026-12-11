@@ -39,6 +39,8 @@ async function measureRoute (browser, route) {
   await page.goto(route, { waitUntil: 'domcontentloaded', timeout: 90000 })
   await page.waitForFunction(() => Boolean(document.querySelector('#q-app')?.__vue_app__), null, { timeout: 60000 })
   await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 90000 })
+  // LCP needs a quiet observation window after first paint. This is a
+  // measurement window, not a race, so it stays a fixed wait.
   await page.waitForTimeout(6000)
 
   const metrics = await page.evaluate(() => {

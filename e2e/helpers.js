@@ -30,6 +30,27 @@ export async function waitForApp (page) {
   await page.waitForFunction(() => Boolean(document.querySelector('#q-app')?.__vue_app__), null, { timeout: 20000 })
 }
 
+/**
+ * Wait until the layout has stopped moving: best-effort network quiet, web
+ * fonts, finite CSS transitions/animations and a final frame. Replaces fixed
+ * sleeps before axe scans and overflow measurements.
+ */
+export async function waitForSettledPage (page) {
+  await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
+  await page.evaluate(async () => {
+    await document.fonts?.ready
+    const animations = (document.getAnimations?.() || []).filter(animation => {
+      const timing = animation.effect?.getComputedTiming?.()
+      return timing && Number.isFinite(timing.endTime)
+    })
+    await Promise.allSettled(animations.map(animation => Promise.race([
+      animation.finished,
+      new Promise(resolve => setTimeout(resolve, 1500))
+    ])))
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+}
+
 export async function loginAs (page, username = 'ausbitbank', loginType = 'keychain') {
   await page.addInitScript(({ username, loginType }) => {
     try { localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch { void 0 }

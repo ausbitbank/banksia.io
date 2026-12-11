@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { hiveRouteMatcher, waitForApp } from './helpers.js'
+import { hiveRouteMatcher, waitForApp, waitForSettledPage } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -270,7 +270,7 @@ test('post pages do not request badges or the shelf', async ({ page }) => {
 
   await page.goto('/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more')
   await waitForApp(page)
-  await page.waitForTimeout(1500)
+  await waitForSettledPage(page)
   await expect(page.locator('.profile-shelf')).toHaveCount(0)
   expect(badgeRequests).toBe(0)
 })

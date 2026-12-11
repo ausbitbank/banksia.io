@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { test, expect } from './fixtures.js'
-import { runAxe, waitForApp } from './helpers.js'
+import { runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 const SW_PATH = resolve(process.cwd(), 'dist/spa/sw.js')
 const VERSION_PATH = resolve(process.cwd(), 'dist/spa/version.json')
@@ -49,7 +49,7 @@ test('offline navigation is served by the cached app shell', async ({ page }) =>
   await waitForApp(page)
   await page.goto('/blocks')
   await waitForApp(page)
-  await page.waitForTimeout(1000)
+  await waitForSettledPage(page)
 
   await page.context().setOffline(true)
   try {
@@ -92,7 +92,7 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
     }), { timeout: 40000 }).toBe(true)
 
     const banner = page.getByRole('status', { name: 'App update' })
-    await page.waitForTimeout(1500)
+    await waitForSettledPage(page)
     await expect(banner).toHaveCount(0)
 
     // Now simulate the rest of the deploy: the origin reports a newer build, so
@@ -106,10 +106,10 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
 
     await expect(banner.getByText('A new version of Banksia is ready')).toBeVisible({ timeout: 40000 })
     const loadsBeforeConfirm = await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))
-    await page.waitForTimeout(1500)
+    await waitForSettledPage(page)
     expect(await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))).toBe(loadsBeforeConfirm)
     await expect(banner).toBeVisible()
-    await page.waitForTimeout(500)
+    await waitForSettledPage(page)
     expect(await runAxe(page)).toEqual([])
 
     await banner.getByRole('button', { name: 'Reload now' }).click()
