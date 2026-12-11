@@ -5,6 +5,8 @@
 // change the authority checks: an owner-only operation still fails closed and
 // an operation still needs the key type its on-chain permission requires.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const RECOVERY_MODE_KEY_PREFIX = 'banksiaRecoveryMode:'
 export const RECOVERY_MODE_NOTE_MAX = 200
 
@@ -14,6 +16,7 @@ function storageTarget (storage) {
     if (typeof sessionStorage !== 'undefined') return sessionStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }

@@ -6,6 +6,7 @@
 // and writes only public data; there is no server and no key material.
 
 import { normalizeAuthority } from './authority'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const WATCHLIST_AUTHORITY_STORAGE_KEY = 'banksiaWatchlistAuthorities'
 export const WATCHLIST_PERMISSIONS = ['owner', 'active', 'posting', 'memo']
@@ -16,6 +17,7 @@ function storageTarget (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -147,6 +149,7 @@ export function recordWatchlistSnapshots (records = [], storage, { now = Date.no
       store[name] = snapshotAuthorityState(record, now)
     } catch {
       // A malformed record simply does not get a snapshot.
+      ignoreError()
     }
   }
   return writeStore(target, store)

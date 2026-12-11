@@ -3,6 +3,7 @@
 // Only public keys are stored. They never leave the browser and are useful when
 // one operator runs several nodes with different block-signing keys.
 import { validateSigningKey } from './witnesses'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const WITNESS_KEYS_STORAGE_KEY = 'witnessSigningKeys'
 export const MAX_SAVED_KEYS = 20
@@ -14,6 +15,7 @@ function storageTarget (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }

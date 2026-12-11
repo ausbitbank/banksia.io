@@ -26,6 +26,7 @@ import {
   readerKeyThumbprint
 } from './vaultCrypto'
 import { exportReaderRecovery, importReaderRecovery } from './vaultKeys'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const READER_KEY_DB = 'banksia-vault'
 export const READER_KEY_STORE = 'reader-keys'
@@ -249,6 +250,7 @@ export async function getReaderKey (blog, account = '') {
     if (isRecord(stored)) return remember(stored)
   } catch {
     // Fall through to the legacy store and the memory-only answer.
+    ignoreError()
   }
 
   let legacy
@@ -336,6 +338,7 @@ export async function listReaderKeys () {
     }
   } catch {
     // The account store and memory still work.
+    ignoreError()
   }
   try {
     for (const row of await idbGetAllAccount()) {
@@ -344,6 +347,7 @@ export async function listReaderKeys () {
     }
   } catch {
     // The legacy store and memory still work.
+    ignoreError()
   }
   for (const [id, row] of memory) records.set(id, row)
   return [...records.values()].sort((left, right) => {

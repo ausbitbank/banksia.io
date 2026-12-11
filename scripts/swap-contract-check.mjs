@@ -26,6 +26,7 @@ import {
   providerFeePct,
   providerSupportsPair
 } from '../src/config/swap.js'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ORIGIN = process.env.SWAP_ORIGIN || BRAND.url
 const TIMEOUT_MS = 15000
@@ -84,6 +85,7 @@ async function request (url, { method = 'GET', headers = {}, body } = {}) {
     json = text ? JSON.parse(text) : null
   } catch {
     // Keep the raw body for the failure message.
+    ignoreError()
   }
   return { response, text, json }
 }

@@ -67,7 +67,7 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
   const originalWorker = await readFile(SW_PATH, 'utf8')
   const originalVersion = await readFile(VERSION_PATH, 'utf8')
   await page.addInitScript(() => {
-    try { window.localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch {}
+    try { window.localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch { void 0 }
     const loads = Number(sessionStorage.getItem('swUpdateLoads') || 0) + 1
     sessionStorage.setItem('swUpdateLoads', String(loads))
   })

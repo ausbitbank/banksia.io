@@ -6,6 +6,8 @@
 // names a retired engine, across every Cache Storage bucket, and repair a saved
 // provider preference that still points at the retired engine.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const RETIRED_TTS_IDS = Object.freeze(['kokoro-q8', 'supertonic-3'])
 
 // Pocket TTS 100M English was removed because the 18M English model sounds
@@ -43,6 +45,7 @@ export async function purgeRetiredTtsCaches (cacheStorage = globalThis.caches) {
       }
     } catch {
       // A cache can disappear while the app is starting; skip it.
+      ignoreError()
     }
   }
   return removed

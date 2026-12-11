@@ -1,3 +1,5 @@
+import { ignoreError } from 'src/utils/bestEffort'
+
 function redirectDiscontinuedSort (to) {
   if (String(to.params.sortMethod || '').toLowerCase() !== 'promoted') return true
   if (to.name === 'community-sorted') {
@@ -16,7 +18,7 @@ function signedInProfile () {
     const raw = sessionStorage.getItem('loggedInUser') || ''
     const username = String(raw).replace(/^__q_strn\|/, '').trim().toLowerCase()
     if (/^[a-z][a-z0-9.-]{2,15}$/.test(username)) return '/@' + username
-  } catch {}
+  } catch { ignoreError() }
   return { name: 'start' }
 }
 

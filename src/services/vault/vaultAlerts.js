@@ -5,6 +5,8 @@
 // dashboard, and a notification is shown while a Banksia tab is open. Nothing
 // is sent to a server.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export function vaultNotificationsSupported () {
   try {
     return typeof window !== 'undefined' && typeof window.Notification === 'function'
@@ -53,6 +55,7 @@ export function showVaultNotification (title, body, { tag = '', href = '' } = {}
         if (safeHref) window.location.assign(safeHref)
       } catch {
         // The notification still dismisses.
+        ignoreError()
       }
     }
     return true

@@ -5,6 +5,8 @@
 // their timestamp so the UI can label stale data instead of pretending it is
 // live. Signing never reads from these snapshots.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const SNAPSHOT_PREFIX = 'hive:snapshot:'
 export const DEFAULT_SNAPSHOT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const MAX_SNAPSHOT_BYTES = 512 * 1024
@@ -15,6 +17,7 @@ function getStorage (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -94,6 +97,7 @@ export function removeSnapshotsByPrefix (prefix, { storage } = {}) {
     }
   } catch {
     // Storage enumeration can throw in hardened privacy modes.
+    ignoreError()
   }
   return removed
 }
@@ -122,6 +126,7 @@ export function pruneSnapshots ({ storage, now = Date.now(), ttlMs = DEFAULT_SNA
     }
   } catch {
     // Storage enumeration can throw in hardened privacy modes.
+    ignoreError()
   }
   return removed
 }

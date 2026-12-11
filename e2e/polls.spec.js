@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, hiveRouteMatcher, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, waitForApp } from './helpers'
 
 // Network-mocked like the Vault specs: the post and the poll indexer are fixed,
 // so the card's order, badge and hidden-results rule are deterministic.
@@ -71,7 +71,7 @@ async function mockHive (page) {
       let body = {}
       try {
         body = request.postDataJSON() || {}
-      } catch {}
+      } catch { ignoreError() }
       const params = Array.isArray(body.params) ? body.params : []
       let result
       switch (body.method) {

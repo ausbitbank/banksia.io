@@ -6,6 +6,8 @@
 // the tab is visible (the page already shows the banner), when permission is
 // denied, or when the user has not opted in.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const SECURITY_NOTIFICATION_STORAGE_KEY = 'banksiaSecurityAlerts'
 export const MAX_SECURITY_ALERTS = 20
 
@@ -15,6 +17,7 @@ function storageTarget (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -254,6 +257,7 @@ export function deliverSecurityNotification (alert, {
         notification.close()
       } catch {
         // Focus is best-effort.
+        ignoreError()
       }
     }
     return true

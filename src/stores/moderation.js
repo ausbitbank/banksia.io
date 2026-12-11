@@ -25,6 +25,7 @@ import {
   normalizeIgnoredTag,
   normalizeIgnoredTags
 } from 'src/services/tagFilters'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const MODERATION_CONTEXT_KEY_PREFIX = 'hive:moderation:context:v1:'
 export const MODERATION_CONTEXT_TTL_MS = 10 * 60 * 1000
@@ -55,6 +56,7 @@ function session () {
     if (typeof sessionStorage !== 'undefined') return sessionStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -209,6 +211,7 @@ function writeSnapshot (scope, context) {
     }))
   } catch {
     // Quota/private mode: the in-memory snapshot still works.
+    ignoreError()
   }
 }
 
@@ -219,6 +222,7 @@ function clearSnapshot (scope) {
     store.removeItem(contextKey(scope))
   } catch {
     // Ignore.
+    ignoreError()
   }
 }
 

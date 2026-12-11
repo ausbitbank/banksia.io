@@ -15,6 +15,7 @@ import {
   normalizeIgnoredTag,
   normalizeIgnoredTags
 } from 'src/services/tagFilters'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const GUEST_KEY = 'hive:moderation:v1:guest'
 
@@ -61,6 +62,7 @@ function writeGuestPolicy (policy) {
     localStorage.setItem(GUEST_KEY, JSON.stringify(policy))
   } catch {
     // In-memory state still applies.
+    ignoreError()
   }
   return policy
 }

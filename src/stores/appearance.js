@@ -8,6 +8,7 @@ import { defineStore } from 'pinia'
 import { getTheme, DEFAULT_THEME_ID } from 'src/themes/registry'
 import { validateTheme } from 'src/themes/schema'
 import { quasarVarsFor, themeModeOf, tokensFor } from 'src/themes/tokens'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const APPEARANCE_STORAGE_KEY = 'ausbit:appearance'
 export const APPEARANCE_BOOT_KEY = 'ausbit:appearance:boot'
@@ -50,6 +51,7 @@ function storage () {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -95,6 +97,7 @@ function persist (state) {
     }))
   } catch {
     // Quota or private mode. The in-memory state still works.
+    ignoreError()
   }
 }
 
@@ -111,6 +114,7 @@ function writeBootCache (theme) {
     }))
   } catch {
     // Ignore.
+    ignoreError()
   }
 }
 

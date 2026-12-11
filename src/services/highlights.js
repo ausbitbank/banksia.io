@@ -5,6 +5,7 @@
 // the selected text kept as a verification/fallback anchor.
 
 import { reactive } from 'vue'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const STORAGE_PREFIX = 'banksia.highlights.v1:'
 const MAX_HIGHLIGHTS = 200
@@ -63,6 +64,7 @@ function writeScope (scope, items) {
     localStorage.setItem(storageKey(scope), JSON.stringify(items.slice(0, MAX_HIGHLIGHTS)))
   } catch {
     // Keep the in-memory highlights usable when storage is full or blocked.
+    ignoreError()
   }
 }
 
@@ -197,6 +199,7 @@ export function wrapRange (root, start, end, id) {
       wrapped += 1
     } catch {
       // A browser may refuse a boundary inside an unusual inline element.
+      ignoreError()
     }
   }
   return wrapped

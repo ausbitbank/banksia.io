@@ -1,4 +1,4 @@
-import { bestEffort } from 'src/utils/bestEffort'
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { LocalStorage, SessionStorage } from 'quasar'
 import { normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE } from '../../services/hive/hiveNodes'
@@ -90,7 +90,7 @@ function migrateBeneficiaryDefault (settings, username) {
     // Mark only after the migrated settings are stored, so an unavailable
     // storage write is retried on the next read instead of silently skipped.
     markBeneficiaryDefaultMigrated(username)
-  } catch {}
+  } catch { ignoreError() }
   return next
 }
 
@@ -119,7 +119,7 @@ function readScopedSession (base, username, fallback) {
       SessionStorage.remove(base)
       return legacy
     }
-  } catch {}
+  } catch { ignoreError() }
   return fallback
 }
 
@@ -209,7 +209,7 @@ export function restoreQueueState (currentUsername) {
       try {
         LocalStorage.set(ownKey, { savedAt, owner, entries })
         LocalStorage.remove(QUEUE_STORAGE_KEY)
-      } catch {}
+      } catch { ignoreError() }
     }
 
     return { entries, queue: validItems, meta: alignedMeta }
@@ -256,7 +256,7 @@ export function persistQueueEntries (entries, owner = '') {
         if (legacy && String(legacy.owner || '').trim().toLowerCase() === ownerName) {
           LocalStorage.remove(QUEUE_STORAGE_KEY)
         }
-      } catch {}
+      } catch { ignoreError() }
     }
     return true
   } catch {

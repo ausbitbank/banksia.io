@@ -4,6 +4,7 @@
 // label shown to anyone else.
 
 import { LocalStorage } from 'quasar'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const KEY_PREFIX = 'banksia:downvote-watchlist:v1:'
 export const MAX_WATCHED = 200
@@ -26,6 +27,7 @@ function persist (scope, list) {
     LocalStorage.set(keyFor(scope), JSON.stringify(list))
   } catch {
     // Leave the in-memory list usable when storage is unavailable.
+    ignoreError()
   }
 }
 

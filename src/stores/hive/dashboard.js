@@ -19,12 +19,14 @@ import {
   normaliseLayout,
   widgetMeta
 } from '../../services/dashboard/dashboardLayout'
+import { ignoreError } from 'src/utils/bestEffort'
 
 function getStorage () {
   try {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or a blocked storage implementation.
+    ignoreError()
   }
   return null
 }

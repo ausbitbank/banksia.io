@@ -13,6 +13,7 @@ import {
   tagFeedPath
 } from './feedUrls'
 import { emptyLocalSubscriptions, normalizeLocalSubscriptions } from './localSubscriptions'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const TAG_FEED_RE = /^\/tag\/([^/]+)\/feed\.(?:xml|json)$/i
 const COMMUNITY_FEED_RE = /^\/c\/(hive-[123][0-9]{4,6})\/feed\.(?:xml|json)$/i
@@ -58,6 +59,7 @@ function outlineFeedUrls (text) {
       }
     } catch {
       // Fall through to the tolerant attribute scan.
+      ignoreError()
     }
   }
   for (const match of text.matchAll(/<outline\b[^>]*>/gi)) {

@@ -7,6 +7,7 @@
 import { reactive } from 'vue'
 import { TTS_PROVIDER_IDS } from './tts/registry'
 import { migrateLegacyPocketPrefs } from './tts/retiredEngines'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const STORAGE_KEY = 'banksia.reader.v1'
 
@@ -102,6 +103,7 @@ function writeStored () {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readerPrefs }))
   } catch {
     // The in-memory preference still applies.
+    ignoreError()
   }
 }
 

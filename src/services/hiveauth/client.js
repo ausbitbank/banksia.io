@@ -1,4 +1,4 @@
-import { bestEffort } from 'src/utils/bestEffort'
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { BRAND } from '../../config/brand'
 import { validateAccountName } from '../hive/hiveNames'
 import {
@@ -158,12 +158,12 @@ async function readError (message, authKey, command) {
       try {
         const decrypted = await decryptPayload(raw, authKey)
         if (decrypted) return decrypted
-      } catch {}
+      } catch { ignoreError() }
     }
     return raw
   }
   if (raw && typeof raw === 'object') {
-    try { return JSON.stringify(raw) } catch {}
+    try { return JSON.stringify(raw) } catch { ignoreError() }
   }
   if (command === 'sign_nack') return 'The transaction was rejected in your wallet.'
   if (command === 'challenge_nack') return 'The signature request was rejected in your wallet.'
@@ -240,7 +240,7 @@ function sendAuthRequest ({
           remainingMs: Math.max(0, deadline - Date.now()),
           ...extra
         })
-      } catch {}
+      } catch { ignoreError() }
     }
 
     function finish (handler, value) {
@@ -392,7 +392,7 @@ function sendAuthRequest ({
             try {
               const result = onWait({ uuid, expire: deadline, key: authKey, account })
               if (result?.catch) result.catch(() => {})
-            } catch {}
+            } catch { ignoreError() }
           }
           return
         }

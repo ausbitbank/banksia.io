@@ -8,6 +8,8 @@
 // Snapshots are deliberately bounded (30 entries, at most one every six hours)
 // and stored locally. A missing/full localStorage must never break a page.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const HISTORY_KEY = 'hive.governance.history.v1'
 export const MAX_SNAPSHOTS = 30
 export const SNAPSHOT_INTERVAL_MS = 6 * 60 * 60 * 1000
@@ -73,6 +75,7 @@ export function saveHistory (history, storage = null) {
     store.setItem(HISTORY_KEY, JSON.stringify(normalized))
   } catch {
     // Quota or private-mode failures leave the in-memory history usable.
+    ignoreError()
   }
   return normalized
 }
@@ -118,6 +121,7 @@ export function clearHistory (storage = null) {
     store.removeItem(HISTORY_KEY)
   } catch {
     // Ignore storage failures.
+    ignoreError()
   }
 }
 

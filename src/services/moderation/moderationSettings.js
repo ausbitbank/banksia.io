@@ -17,6 +17,7 @@ import {
   DEFAULT_CONTENT_CUSTOM
 } from './moderationContent'
 import { normalizeIgnoredTags } from '../tagFilters'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const MODERATION_VERSION = 2
 export const MODERATION_STORAGE_PREFIX = 'hive:moderation:v1:'
@@ -77,6 +78,7 @@ function storageRef (input) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }

@@ -7,6 +7,7 @@
 import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
 
 import { safeExternalUrl } from '../utils/safeUrl'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const IMAGE_HOST = 'https://images.hive.blog'
 export const IMAGE_SIGNING_CHALLENGE = 'ImageSigningChallenge'
@@ -376,6 +377,7 @@ export async function uploadImage ({
     data = await response.json()
   } catch {
     // Non-JSON error pages still produce the HTTP status below.
+    ignoreError()
   }
 
   if (!response.ok) throw errorFromResponse(response.status, data)

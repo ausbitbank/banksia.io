@@ -21,7 +21,7 @@ test.beforeEach(async ({ context, page }) => {
   const dismissAnalytics = () => {
     try {
       window.localStorage.setItem('banksia.analyticsConsent.v1', 'denied')
-    } catch {}
+    } catch { void 0 }
   }
   await context.addInitScript(dismissAnalytics)
   // The context script covers new pages; the page script makes sure the page

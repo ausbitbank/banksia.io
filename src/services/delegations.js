@@ -8,6 +8,7 @@
 import { rpcRequest } from './api'
 import { parseAmount, vestsToHp } from './witness/witnesses'
 import moment from '../utils/time'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const DEFAULT_HISTORY_LIMIT = 1000
 
@@ -191,6 +192,7 @@ export async function resolveInboundDelegations (account, events, options = {}) 
         }
       } catch {
         // One dead lookup must not hide the rest of the inbound list.
+        ignoreError()
       }
     }
   }

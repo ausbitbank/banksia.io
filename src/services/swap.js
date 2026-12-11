@@ -12,6 +12,7 @@
 
 import { buildQuoteRequest, providerFeePct, providerSupportsPair, swapEnv } from '../config/swap'
 import { getHivePrices } from './prices'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const PRICE_TTL = 60 * 1000
 const PRICE_TIMEOUT = 6000
@@ -91,6 +92,7 @@ async function fallbackPrices () {
     value.hbd.usd = usdOf(prices?.hive_dollar)
   } catch {
     // Keep the nulls; the page shows the partner rate instead.
+    ignoreError()
   }
   return value
 }

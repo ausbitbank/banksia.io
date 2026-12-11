@@ -1,5 +1,6 @@
 import sjcl from 'sjcl'
 import base58 from 'bs58'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -75,7 +76,7 @@ function parseStoredRecord (secured) {
   let text = original
   try {
     text = decoder.decode(base58.decode(original))
-  } catch {}
+  } catch { ignoreError() }
 
   let parsed
   try {

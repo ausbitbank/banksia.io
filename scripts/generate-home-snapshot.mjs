@@ -24,6 +24,7 @@ import {
   serialiseSnapshot,
   trimBlock
 } from './lib/home-snapshot.mjs'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const DIST = resolve(process.cwd(), 'dist/spa')
 const INDEX = resolve(DIST, 'index.html')
@@ -82,6 +83,7 @@ async function rpc (method, params = []) {
       if (data?.error) continue
     } catch {
       // Try the next node.
+      ignoreError()
     }
   }
   return null

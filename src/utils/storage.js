@@ -5,6 +5,8 @@
 // helpers probe both shapes. Storage failures must never break the UI: they are
 // reported as null/false and callers decide whether to care.
 
+import { ignoreError } from './bestEffort'
+
 export function storageGet (storage, key) {
   if (!storage) return null
   try {
@@ -71,5 +73,6 @@ export function storageRemove (storage, key) {
     else if (typeof storage.removeItem === 'function') storage.removeItem(key)
   } catch {
     // A failed cleanup is never worth interrupting the caller.
+    ignoreError()
   }
 }

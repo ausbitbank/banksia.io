@@ -9,6 +9,7 @@
 // This list never contains key material, payment amounts or reader keys.
 
 import { normalizeAccountName } from 'src/utils/primitives'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const PREFIX = 'banksia_vault_blocks:'
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
@@ -65,6 +66,7 @@ export function writeVaultBlocks (account, accounts, storage = null) {
     else target.removeItem(key)
   } catch {
     // A failed write leaves the in-memory list usable but not persistent.
+    ignoreError()
   }
   return list
 }
