@@ -21,7 +21,7 @@ import {
   offerUpdate,
   updateNotice
 } from 'src/services/updateNotice'
-import { readInjectedBlogTenant, resolveAppBlogHost } from 'src/services/blogHost'
+import { readInjectedBlogTenant, resolveAppBlogHost } from 'src/services/blog/blogHost'
 import { loadDeployedBuild } from 'src/services/buildInfo'
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000

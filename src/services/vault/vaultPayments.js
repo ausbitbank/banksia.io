@@ -12,7 +12,7 @@
 
 import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import { VAULT_DEFAULT_EXECUTIONS, VAULT_DEFAULT_RECURRENCE } from '../../config/blog'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 import { parseProductRef, productKey } from '../shop/shopOrders'
 import { formatVaultPrice } from './vaultSettings'
 

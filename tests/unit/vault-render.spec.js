@@ -40,7 +40,7 @@ import {
   getReaderKey,
   importReaderKeyRecovery
 } from '../../src/services/vault/vaultReaderKey'
-import { isBlogPost, isVaultHiddenPost } from '../../src/services/blogPosts'
+import { isBlogPost, isVaultHiddenPost } from '../../src/services/blog/blogPosts'
 import { useVaultStore } from '../../src/stores/vault'
 import VaultLockedSection from '../../src/components/blog/VaultLockedSection.vue'
 import VaultTieredSections from '../../src/components/blog/VaultTieredSections.vue'

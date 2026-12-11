@@ -11,7 +11,7 @@
 // individually, so a failed creation leaves an obvious failed delegation rather
 // than a partially-applied bundle. Nothing is broadcast automatically.
 
-import { isValidHiveAccountName } from './blogHost'
+import { isValidHiveAccountName } from './blog/blogHost'
 import { parseAmount } from './witnesses'
 
 /** UI default: 5 billion RC is enough for a new account to transact. */

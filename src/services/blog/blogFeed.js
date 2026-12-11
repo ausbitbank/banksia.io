@@ -4,7 +4,7 @@
 // Worker. Keep it free of browser APIs so the edge can build a feed without a
 // separate implementation.
 
-import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
+import { stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
 import { blogPostPathFor } from './blogHost'
 import { isBlogPostVisible } from './blogVisibility'
 

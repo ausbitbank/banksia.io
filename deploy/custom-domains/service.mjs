@@ -20,8 +20,8 @@ import {
   parseCustomDomainProduct,
   parseCustomDomainProductRef
 } from '../../src/services/customDomains.js'
-import { isValidHiveAccountName } from '../../src/services/blogHost.js'
-import { readBlogSettings } from '../../src/services/blogSettings.js'
+import { isValidHiveAccountName } from '../../src/services/blog/blogHost.js'
+import { readBlogSettings } from '../../src/services/blog/blogSettings.js'
 import {
   applyCustomDomainPayment,
   newCustomDomainClaim,

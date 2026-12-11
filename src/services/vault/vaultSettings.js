@@ -26,7 +26,7 @@ import {
 } from '../../config/blog'
 import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../../config/brand'
 import { parseAccountMetadata } from '../accountMetadata'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 
 const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
 const PRICE_RE = /^\d+\.\d{3} HBD$/

@@ -6,7 +6,7 @@
 
 import { bestEffort } from 'src/utils/bestEffort'
 
-import { isValidHiveAccountName } from './blogHost.js'
+import { isValidHiveAccountName } from './blog/blogHost.js'
 
 export const ANALYTICS_CONSENT_KEY = 'banksia.analyticsConsent.v1'
 const SESSION_KEY = 'banksia.analyticsSession.v1'

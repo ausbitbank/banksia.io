@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBlogSocialCardModel, drawBlogSocialCard, wrapTextLines } from '../../src/services/blogSocialCard'
+import { buildBlogSocialCardModel, drawBlogSocialCard, wrapTextLines } from '../../src/services/blog/blogSocialCard'
 
 describe('blog social card model', () => {
   it('uses the Paper theme by default', () => {

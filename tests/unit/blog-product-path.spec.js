@@ -4,7 +4,7 @@ import {
   isProductAuthor,
   isProductPermlink,
   parseProductRoute
-} from '../../src/services/blogProductPath'
+} from '../../src/services/blog/blogProductPath'
 
 describe('blog product paths', () => {
   it('builds owner, third-party and malformed shop URLs', () => {

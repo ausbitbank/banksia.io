@@ -487,7 +487,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { BLOG_APEX_URL } from 'src/config/blog'
-import { blogBaseUrl } from 'src/services/blogHost'
+import { blogBaseUrl } from 'src/services/blog/blogHost'
 import { listProducts } from 'src/services/hiveMarket'
 import { loadAccountOrders, summarizeOrders } from 'src/services/shop/shopHistory'
 import { formatOrderDate, formatRecurrence, productKey } from 'src/services/shop/shopOrders'

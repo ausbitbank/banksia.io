@@ -4,13 +4,13 @@
 // explorer) so the blog can make editorial choices about covers, excerpts and
 // ordering without changing browse cards.
 
-import { stripHtml } from '../utils/safeHtml'
-import { firstMarkdownImageUrl, stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
+import { stripHtml } from '../../utils/safeHtml'
+import { firstMarkdownImageUrl, stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
 import { blogPostPathFor as hostBlogPostPathFor } from './blogHost'
-import { isVaultContainer } from './vault/vaultProduct'
-import { VAULT_MARKER } from '../utils/vaultMarker'
+import { isVaultContainer } from '../vault/vaultProduct'
+import { VAULT_MARKER } from '../../utils/vaultMarker'
 
-export { vaultSummary } from '../utils/vaultSummary'
+export { vaultSummary } from '../../utils/vaultSummary'
 import {
   postCommentCount,
   postDisplayTitle,
@@ -19,7 +19,7 @@ import {
   postPayoutValue,
   postTags,
   postVotes
-} from './posts'
+} from '../posts'
 
 function rawMetadata (post) {
   const value = post && post.json_metadata

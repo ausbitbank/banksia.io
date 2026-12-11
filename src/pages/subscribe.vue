@@ -708,7 +708,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchAccount, fetchPostContent } from 'src/services/chainData'
-import { isValidHiveAccountName } from 'src/services/blogHost'
+import { isValidHiveAccountName } from 'src/services/blog/blogHost'
 import { parseProductRef } from 'src/services/shop/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vault/vaultProduct'
 import {

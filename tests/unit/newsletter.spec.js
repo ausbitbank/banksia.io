@@ -4,7 +4,7 @@ import {
   newsletterActionUrl,
   normalizeNewsletterSettings
 } from '../../src/services/newsletter'
-import { normalizeBlogSettings } from '../../src/services/blogSettings'
+import { normalizeBlogSettings } from '../../src/services/blog/blogSettings'
 
 describe('newsletter settings', () => {
   it('defaults to off with sane copy', () => {

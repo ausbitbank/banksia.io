@@ -11,8 +11,8 @@ import {
   removeBlogMetadata,
   sanitizeBlogCss,
   updateBlog
-} from '../../src/services/blogSettings'
-import { encodeBlogCss } from '../../src/services/blogCss'
+} from '../../src/services/blog/blogSettings'
+import { encodeBlogCss } from '../../src/services/blog/blogCss'
 
 const THEME = { id: 'paper', name: 'Paper', mode: 'light' }
 

@@ -18,4 +18,4 @@ export {
   productJsonLd,
   productTotalLabel,
   purchaseMemo
-} from './hiveMarket'
+} from '../hiveMarket'

@@ -15,7 +15,7 @@ import {
   SHOP_MIN_RECURRENCE_HOURS
 } from 'src/config/blog'
 import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
-import { blogPostImage } from './blogPosts'
+import { blogPostImage } from './blog/blogPosts'
 import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from './chainData'
 import { parseEntitlementProduct } from './entitlements.js'
 import { postMetadata } from './posts'

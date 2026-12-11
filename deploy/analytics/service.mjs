@@ -21,7 +21,7 @@ import { readNewLines } from './logs.mjs'
 import { parseAnalyticsLine } from './parse.mjs'
 import { readStore as readDomainStore } from '../custom-domains/store.mjs'
 import { createEntitlementResolver } from '../entitlements/store.mjs'
-import { isValidHiveAccountName } from '../../src/services/blogHost.js'
+import { isValidHiveAccountName } from '../../src/services/blog/blogHost.js'
 
 const HOUR_MS = 60 * 60 * 1000
 

@@ -3,7 +3,7 @@ import {
   isBlogPostHidden,
   isBlogPostVisible,
   postVisibilityTags
-} from '../../src/services/blogVisibility'
+} from '../../src/services/blog/blogVisibility'
 
 function post (overrides = {}) {
   return {

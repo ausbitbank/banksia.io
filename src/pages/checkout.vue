@@ -532,7 +532,7 @@ import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchAccounts, fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
-import { parseProductMetadata } from 'src/services/blogShop'
+import { parseProductMetadata } from 'src/services/blog/blogShop'
 import { formatCommitment } from 'src/services/shop/shopFormat'
 import { buildSellerTrust } from 'src/services/shop/shopSeller'
 import {

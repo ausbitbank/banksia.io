@@ -4,8 +4,8 @@
 // shows every https image it can find: the metadata image, Markdown images and
 // inline HTML images. Duplicates are removed and the list is capped.
 
-import { extractMarkdownImages } from '../utils/media'
-import { postMetadata } from './posts'
+import { extractMarkdownImages } from '../../utils/media'
+import { postMetadata } from '../posts'
 
 const MAX_IMAGES = 12
 

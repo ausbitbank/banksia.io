@@ -13,7 +13,7 @@
 </template>
 
 <script>
-import { blogImageSrcset, blogImageUrl } from 'src/services/blogImages'
+import { blogImageSrcset, blogImageUrl } from 'src/services/blog/blogImages'
 
 /**
  * A blog <img> that asks the selected image proxy for a display-sized copy and

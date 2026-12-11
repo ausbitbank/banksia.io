@@ -555,7 +555,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blogHost'
+import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blog/blogHost'
 import { BLOG_THEMES } from 'src/themes/blogThemes'
 
 export default {

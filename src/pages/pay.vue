@@ -323,12 +323,12 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchPostContent } from 'src/services/chainData'
-import { blogBaseUrl, isValidHiveAccountName } from 'src/services/blogHost'
+import { blogBaseUrl, isValidHiveAccountName } from 'src/services/blog/blogHost'
 import {
   isPurchasable,
   isSupportedProduct,
   parseProductMetadata
-} from 'src/services/blogShop'
+} from 'src/services/blog/blogShop'
 import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shop/shopCart'
 import { formatRecurrence } from 'src/services/shop/shopFormat'
 import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'

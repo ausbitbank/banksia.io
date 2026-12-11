@@ -408,8 +408,8 @@ html[data-blog] body {
 import { useBlogStore } from 'src/stores/blog'
 import { BLOG_MAX_CSS_DECODED } from 'src/config/blog'
 import { BRAND } from 'src/config/brand'
-import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blogCss'
-import { sanitizeBlogCss } from 'src/services/blogSettings'
+import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blog/blogCss'
+import { sanitizeBlogCss } from 'src/services/blog/blogSettings'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 import BlogNewsletter from 'src/components/blog/BlogNewsletter.vue'
 

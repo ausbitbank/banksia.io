@@ -18,7 +18,7 @@ import {
   sortBlogPosts,
   vaultPublicBody,
   vaultSummary
-} from '../../src/services/blogPosts'
+} from '../../src/services/blog/blogPosts'
 
 function post (overrides = {}) {
   return {

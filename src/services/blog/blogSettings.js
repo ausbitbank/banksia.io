@@ -22,18 +22,18 @@ import {
   BLOG_MAX_SHOP_FEATURED,
   BLOG_MAX_SHOP_TAGS,
   BLOG_SCHEMA_VERSION
-} from '../config/blog'
+} from '../../config/blog'
 import { isEncodedBlogCss, isValidEncodedBlogCss } from './blogCss'
-import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../config/brand'
-import { isHexColor } from '../themes/color'
+import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../../config/brand'
+import { isHexColor } from '../../themes/color'
 import {
   MAX_ACCOUNT_METADATA_BYTES,
   buildPostingMetadataOperation,
   parseAccountMetadata
-} from './accountMetadata'
+} from '../accountMetadata'
 import { isHostname, isValidHiveAccountName, normalizeHostname } from './blogHost'
-import { defaultNewsletterSettings, normalizeNewsletterSettings } from './newsletter'
-import { defaultVaultSettings, normalizeVaultSettings } from './vault/vaultSettings'
+import { defaultNewsletterSettings, normalizeNewsletterSettings } from '../newsletter'
+import { defaultVaultSettings, normalizeVaultSettings } from '../vault/vaultSettings'
 
 
 export { THEME_NAMESPACE as BLOG_NAMESPACE }

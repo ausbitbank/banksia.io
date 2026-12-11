@@ -11,7 +11,7 @@
 // The same helper is imported by the SPA and by the origin metadata service,
 // so the browser and the server always agree on which account a host serves.
 
-import { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH, RESERVED_BLOG_LABELS } from '../config/blog.js'
+import { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH, RESERVED_BLOG_LABELS } from '../../config/blog.js'
 
 export { BLOG_APEX_URL, BLOG_DOMAIN, BLOG_SETTINGS_PATH }
 

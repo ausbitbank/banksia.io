@@ -3,7 +3,7 @@ import { buildThemePack, parseThemePack, validateThemePack, THEME_PACK_SCHEMA } 
 import { buildThemePackOperation, buildBlogSkinOperation } from '../../src/services/themePack'
 import { generateBlogSkinCss, generatedBlogSettings } from '../../src/themes/blogSkin'
 import { getTheme } from '../../src/themes/registry'
-import { normalizeBlogSettings, sanitizeBlogCss } from '../../src/services/blogSettings'
+import { normalizeBlogSettings, sanitizeBlogCss } from '../../src/services/blog/blogSettings'
 import { THEME_SCHEMA } from '../../src/themes/schema'
 
 function profileTheme () {

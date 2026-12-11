@@ -183,7 +183,7 @@ import {
   hasReviewed,
   reviewFromPost
 } from 'src/services/shop/shopReviews'
-import { blogBaseUrl } from 'src/services/blogHost'
+import { blogBaseUrl } from 'src/services/blog/blogHost'
 import { useHiveStore } from 'src/stores/hive'
 
 export default {

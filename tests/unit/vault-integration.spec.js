@@ -35,8 +35,8 @@ import {
 } from '../../src/services/vault/vaultPayload'
 import { prepareVaultPublish } from '../../src/services/vault/vaultCompose'
 import { unlockWithGrant } from '../../src/services/vault/vaultUnlock'
-import { isBlogPost } from '../../src/services/blogPosts'
-import { buildBlogOperation, claimBlog } from '../../src/services/blogSettings'
+import { isBlogPost } from '../../src/services/blog/blogPosts'
+import { buildBlogOperation, claimBlog } from '../../src/services/blog/blogSettings'
 import { buildPostOperation } from '../../src/services/publish'
 import {
   VAULT_CANCEL_MATCHING,

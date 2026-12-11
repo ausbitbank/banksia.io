@@ -213,7 +213,7 @@
 </style>
 
 <script>
-import { blogPostExcerpt, blogPostImage, blogPostPathFor, blogPostReadingMinutes, blogPostTags, blogPostTitle, formatBlogDate, vaultSummary } from 'src/services/blogPosts'
+import { blogPostExcerpt, blogPostImage, blogPostPathFor, blogPostReadingMinutes, blogPostTags, blogPostTitle, formatBlogDate, vaultSummary } from 'src/services/blog/blogPosts'
 import { useBlogStore } from 'src/stores/blog'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 

@@ -109,7 +109,7 @@ export const SURFACES = [
   {
     key: 'communities',
     label: 'Communities',
-    patterns: ['src/pages/communities.vue', 'src/pages/communityIndex.vue', 'src/components/community', 'src/services/community.js'],
+    patterns: ['src/pages/communities.vue', 'src/pages/communityIndex.vue', 'src/components/community', 'src/services/community/community.js'],
     routes: ['/@{{account}}/communities', '/communities', '/c/hive-139531'],
     docs: ['W29', 'W34', 'W38', 'W62', 'W64'],
     shots: ['community-directory']
@@ -149,7 +149,7 @@ export const SURFACES = [
   {
     key: 'shop',
     label: 'Blog shop and orders',
-    patterns: ['src/pages/cart.vue', 'src/pages/checkout.vue', 'src/pages/orders.vue', 'src/pages/pay.vue', 'src/pages/blog/BlogShop.vue', 'src/pages/blog/BlogProduct.vue', 'src/pages/blog/BlogPortfolio.vue', 'src/components/ProductFields.vue', 'src/services/shop', 'src/services/blogShop.js', 'src/services/productDraft.js'],
+    patterns: ['src/pages/cart.vue', 'src/pages/checkout.vue', 'src/pages/orders.vue', 'src/pages/pay.vue', 'src/pages/blog/BlogShop.vue', 'src/pages/blog/BlogProduct.vue', 'src/pages/blog/BlogPortfolio.vue', 'src/components/ProductFields.vue', 'src/services/shop', 'src/services/blog/blogShop.js', 'src/services/productDraft.js'],
     routes: ['/cart', '/checkout', '/orders', '/pay'],
     docs: ['W88', 'W87', 'W91', 'W92', 'W114', 'W99'],
     shots: ['shop-product', 'cart', 'orders']

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flaggedPortfolioPosts, isPortfolioPost, portfolioImages, portfolioPostTags } from '../../src/services/blogPortfolio'
+import { flaggedPortfolioPosts, isPortfolioPost, portfolioImages, portfolioPostTags } from '../../src/services/blog/blogPortfolio'
 
 const POST = {
   author: 'alice',

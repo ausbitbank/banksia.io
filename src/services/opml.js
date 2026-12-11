@@ -6,7 +6,7 @@
 // without an account.
 
 import { BRAND } from '../config/brand'
-import { escapeXml } from './blogFeed'
+import { escapeXml } from './blog/blogFeed'
 import {
   absoluteFeedUrl,
   communityFeedPath,
