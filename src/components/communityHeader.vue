@@ -239,18 +239,18 @@ import { sanitizeRichHtml } from 'src/utils/safeRichHtml'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { previewImageUrl } from 'src/utils/postPreview'
 import { fetchCommunitySubscribers } from 'src/services/chainData'
-import { communityAvatarUrl, communityCoverUrl } from 'src/services/communityAssets'
-import { communityTheme, parseCommunitySettings } from 'src/services/communitySettings'
-import { communityTypeLabel } from 'src/services/communityIdentity'
+import { communityAvatarUrl, communityCoverUrl } from 'src/services/community/communityAssets'
+import { communityTheme, parseCommunitySettings } from 'src/services/community/communitySettings'
+import { communityTypeLabel } from 'src/services/community/communityIdentity'
 import {
   canModerateCommunity,
   canPostInCommunity,
   communityRoleLabel
-} from 'src/services/communityRoles'
+} from 'src/services/community/communityRoles'
 import {
   subscribeCommunityOperation,
   unsubscribeCommunityOperation
-} from 'src/services/communityOps'
+} from 'src/services/community/communityOps'
 import CommunityInsights from 'components/community/CommunityInsights.vue'
 import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
 import { communityFeedPath } from 'src/services/feedUrls'

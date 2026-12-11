@@ -7,12 +7,12 @@
 
 import { numberFrom } from 'src/utils/primitives'
 
-import { bridgeRequest } from './api'
-import { postPayoutValue } from './posts'
+import { bridgeRequest } from '../api'
+import { postPayoutValue } from '../posts'
 import { communityTypeKey, communityTypeLabel } from './communityIdentity'
 import { parseCommunitySettings } from './communitySettings'
-import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
-import moment from '../utils/time'
+import { stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
+import moment from '../../utils/time'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

@@ -67,7 +67,7 @@
 </template>
 
 <script>
-import { communityAvatarUrl } from 'src/services/communityAssets'
+import { communityAvatarUrl } from 'src/services/community/communityAssets'
 export default {
   name: 'CommunityCard',
   props: {
@@ -102,7 +102,7 @@ export default {
       if (!this.loggedInUser || this.joinedPending) return
       this.joinedPending = true
       try {
-        const { subscribeCommunityOperation } = await import('src/services/communityOps')
+        const { subscribeCommunityOperation } = await import('src/services/community/communityOps')
         const operation = subscribeCommunityOperation(this.loggedInUser, this.card.name)
         this.$hiveStore.addToQueue([this.loggedInUser, 'posting', operation])
         this.$q.notify({

@@ -8,7 +8,7 @@ import {
   rankDirectoryCards,
   sortDirectoryCards,
   summarizeDirectory
-} from '../../src/services/communityDirectory'
+} from '../../src/services/community/communityDirectory'
 
 const RECORDS = [
   {

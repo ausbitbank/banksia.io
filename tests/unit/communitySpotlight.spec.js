@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { communitySpotlightSummary, utcDayOfYear } from '../../src/services/communitySpotlight'
+import { communitySpotlightSummary, utcDayOfYear } from '../../src/services/community/communitySpotlight'
 
 const COMMUNITIES = [
   {

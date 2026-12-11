@@ -16,7 +16,7 @@ import {
   unsubscribeCommunityOperation,
   updateCommunityPropsOperation,
   validateCommunityProps
-} from '../../src/services/communityOps'
+} from '../../src/services/community/communityOps'
 
 const COMMUNITY = 'hive-174578'
 const ACTOR = 'alice'

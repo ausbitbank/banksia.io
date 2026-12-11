@@ -8,7 +8,7 @@
 
 import { BRAND } from '../config/brand'
 import { isValidTag } from '../utils/hiveTag'
-import { isCommunityName, normalizeCommunityName } from './communityIdentity'
+import { isCommunityName, normalizeCommunityName } from './community/communityIdentity'
 
 export const LOCAL_SUBSCRIPTIONS_STORAGE_KEY = 'localSubscriptions'
 export const LOCAL_SUBSCRIPTIONS_EXPORT_TYPE = 'hive-local-subscriptions'

@@ -42,7 +42,7 @@ export async function fetchMyCommunitiesFeed (feed, { limit = 6, observer = '', 
       posts: result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : []
     }
   })
-  const { mergeCommunityFeeds } = await import('./community')
+  const { mergeCommunityFeeds } = await import('./community/community')
   const posts = mergeCommunityFeeds(feeds, { limit, includePinned: false })
   if (!posts.length && settled.every(result => result.status === 'rejected')) {
     throw settled[0].reason

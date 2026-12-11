@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { communityModerationContext } from '../../src/services/communityModeration'
+import { communityModerationContext } from '../../src/services/community/communityModeration'
 
 function post (overrides = {}) {
   return {

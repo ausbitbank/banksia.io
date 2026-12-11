@@ -220,8 +220,8 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { apiListCommunities } from 'src/services/api'
-import { buildDirectoryCards } from 'src/services/communityDirectory'
-import { communitySpotlightSummary } from 'src/services/communitySpotlight'
+import { buildDirectoryCards } from 'src/services/community/communityDirectory'
+import { communitySpotlightSummary } from 'src/services/community/communitySpotlight'
 import { tidyNumber } from 'src/services/wallet'
 
 export default {

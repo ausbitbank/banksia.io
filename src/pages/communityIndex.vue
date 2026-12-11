@@ -308,8 +308,8 @@ import {
   isHiveCommunityName,
   sortDirectoryCards,
   summarizeDirectory
-} from 'src/services/communityDirectory'
-import { isPartialCommunityName } from 'src/services/communityIdentity'
+} from 'src/services/community/communityDirectory'
+import { isPartialCommunityName } from 'src/services/community/communityIdentity'
 import {
   fetchCommunity,
   fetchCommunityDirectoryPage,

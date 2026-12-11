@@ -181,8 +181,8 @@
 </template>
 
 <script>
-import { communityInsights, fetchCommunityInsightData } from 'src/services/community'
-import { communityModerationContext } from 'src/services/communityModeration'
+import { communityInsights, fetchCommunityInsightData } from 'src/services/community/community'
+import { communityModerationContext } from 'src/services/community/communityModeration'
 
 export default {
   name: 'CommunityInsights',

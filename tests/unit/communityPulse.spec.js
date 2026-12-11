@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { communityPulseSummary } from '../../src/services/communityPulse'
+import { communityPulseSummary } from '../../src/services/community/communityPulse'
 
 const COMMUNITY = {
   name: 'hive-139531',

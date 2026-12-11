@@ -12,7 +12,7 @@ import {
   notificationActor,
   notificationTimestamp,
   notificationTypeLabel
-} from './notifications'
+} from '../notifications'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

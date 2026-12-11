@@ -321,7 +321,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchCommunity } from 'src/services/chainData'
-import { communityGrowthSummary } from 'src/services/communityGrowth'
+import { communityGrowthSummary } from 'src/services/community/communityGrowth'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 
 const BASELINE_PREFIX = 'community:growth:'

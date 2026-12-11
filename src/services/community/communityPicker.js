@@ -5,7 +5,7 @@
 // records so the composer can show a title, avatar and subscriber count without
 // treating a free-form tag as a community.
 
-import { normalizeTag } from './drafts'
+import { normalizeTag } from '../drafts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { communityTypeKey, communityTypeLabel, isCommunityName } from './communityIdentity'
 import { canPostInCommunity, communityRoleLabel } from './communityRoles'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { communityGrowthSummary } from '../../src/services/communityGrowth'
+import { communityGrowthSummary } from '../../src/services/community/communityGrowth'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = 1_800_000_000_000
