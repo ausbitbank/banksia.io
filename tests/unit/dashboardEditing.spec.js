@@ -5,14 +5,12 @@ import {
   draftChanges,
   draftWidgets,
   isConfigurableWidget,
-  isDefaultDraft,
   isDirtyDraft,
   sanitiseWidgetSettings,
   settingsFieldsFor,
-  widthChoices,
   widgetCatalogue
 } from '../../src/services/dashboardEditing'
-import { DEFAULT_LAYOUT, LOGGED_IN_STARTER_LAYOUT, buildLayout } from '../../src/services/dashboardLayout'
+import { DEFAULT_LAYOUT, LOGGED_IN_STARTER_LAYOUT, buildLayout, isDefaultLayout } from '../../src/services/dashboardLayout'
 
 function defaultLayout () {
   return buildLayout(DEFAULT_LAYOUT)
@@ -80,12 +78,6 @@ describe('add-widget catalogue', () => {
     expect(addWidgetToLayout(layout, 'nope')).toBe(layout)
   })
 
-  it('lists widths from the widget minimum upwards', () => {
-    expect(widthChoices('block')).toEqual(['quarter', 'third', 'half', 'twoThirds', 'full'])
-    expect(widthChoices('posts')).toEqual(['half', 'twoThirds', 'full'])
-    expect(widthChoices('notifications')).toEqual(['third', 'half', 'twoThirds', 'full'])
-    expect(widthChoices('nope')).toEqual([])
-  })
 })
 
 describe('edit-mode drafts', () => {
@@ -110,9 +102,9 @@ describe('edit-mode drafts', () => {
 
   it('treats a reset draft as the built-in default', () => {
     const layout = defaultLayout()
-    expect(isDefaultDraft(draftWidgets(layout))).toBe(true)
+    expect(isDefaultLayout(draftWidgets(layout))).toBe(true)
     const customised = draftWidgets(layout).filter(widget => widget.type !== 'posts')
-    expect(isDefaultDraft(customised)).toBe(false)
+    expect(isDefaultLayout(customised)).toBe(false)
   })
 
   it('summarises what changed for the bar', () => {

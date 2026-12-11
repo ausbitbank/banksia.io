@@ -197,5 +197,3 @@ export function governanceWatchSummary ({
     hasProposals: list.length > 0
   }
 }
-
-export default governanceWatchSummary

@@ -177,5 +177,3 @@ export function magiNetworkSummary ({
     statusLabel: statusLabelFor(status, nodeInfo)
   }
 }
-
-export default magiNetworkSummary

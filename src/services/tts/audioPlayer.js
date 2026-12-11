@@ -7,6 +7,8 @@
 // Once the buffer reaches minLead (or the provider calls flush), chunks are
 // scheduled back-to-back and the player reports the first audible start.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 const FADE_SECONDS = 0.006
 
 export class TtsAudioPlayer {
@@ -79,7 +81,7 @@ export class TtsAudioPlayer {
 
   async _schedule (context, pcm, meta = null) {
     if (context.state === 'suspended') {
-      try { await context.resume() } catch {}
+      await bestEffort(() => context.resume())
     }
     const samples = new Float32Array(pcm)
     const fade = Math.min(Math.max(1, Math.round(FADE_SECONDS * this.sampleRate)), samples.length)
@@ -213,7 +215,7 @@ export class TtsAudioPlayer {
     this._stopProgress()
     this._segments.clear()
     for (const source of this._sources) {
-      try { source.stop() } catch {}
+      bestEffort(() => source.stop())
     }
     this._sources.clear()
     if (this._context && this._context.state !== 'closed') {

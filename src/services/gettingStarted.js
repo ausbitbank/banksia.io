@@ -71,5 +71,3 @@ export function gettingStartedSummary ({ account = null, followCount = null } = 
     hasProfile: profile
   }
 }
-
-export default gettingStartedSummary

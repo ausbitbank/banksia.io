@@ -10,13 +10,11 @@ import {
   canAddWidget,
   defaultSettingsFor,
   insertWidget,
-  isDefaultLayout,
   moveWidget,
   removeWidget,
   setWidgetWidth,
   updateWidgetSettings,
   widgetMeta,
-  widthChoicesFor
 } from './dashboardLayout'
 import { HOME_MARKET_CURRENCIES, MAX_HOME_MARKET_COINS } from './homeMarket'
 import { SAFETY_SOURCES } from './accountSafety'
@@ -77,9 +75,6 @@ export function addWidgetToLayout (layout, type, { afterId = null, settings = {}
 }
 
 /** Width tokens a widget type may use, in WIDGET_WIDTHS order. */
-export function widthChoices (type) {
-  return widthChoicesFor(type)
-}
 
 /**
  * Draft semantics for the bar: edit mode works on a copy of the layout so the
@@ -91,15 +86,24 @@ export function draftWidgets (layout) {
   return (Array.isArray(layout) ? layout : []).map(widget => ({ ...widget, settings: { ...widget.settings } }))
 }
 
-export function isDirtyDraft (draft, original) {
-  const shape = list => (Array.isArray(list) ? list : []).map(widget => JSON.stringify({
+/** Stable comparison key for a widget; shared by dirty and change tracking. */
+function widgetKey (widget) {
+  return JSON.stringify({
     id: widget.id,
     type: widget.type,
     width: widget.width,
     settings: widget.settings
-  }))
-  const a = shape(draft)
-  const b = shape(original)
+  })
+}
+
+/** Settings-only key, for change counts that ignore position and size. */
+function settingsKey (settings) {
+  return JSON.stringify(settings ?? {})
+}
+
+export function isDirtyDraft (draft, original) {
+  const a = (Array.isArray(draft) ? draft : []).map(widgetKey)
+  const b = (Array.isArray(original) ? original : []).map(widgetKey)
   return a.length !== b.length || a.some((entry, index) => entry !== b[index])
 }
 
@@ -108,9 +112,6 @@ export function isDirtyDraft (draft, original) {
  * default". Resetting to the default is not a customisation, so the page can
  * keep showing the setup prompt and use the original shell.
  */
-export function isDefaultDraft (draft) {
-  return isDefaultLayout(draft)
-}
 
 /**
  * Count of changes for the bar's summary line:
@@ -135,7 +136,7 @@ export function draftChanges (draft, original) {
       continue
     }
     if (previous.width !== widget.width) resized += 1
-    if (JSON.stringify(previous.settings) !== JSON.stringify(widget.settings)) configured += 1
+    if (settingsKey(previous.settings) !== settingsKey(widget.settings)) configured += 1
   }
   for (const widget of before) {
     if (!afterIds.has(widget.id)) removed += 1

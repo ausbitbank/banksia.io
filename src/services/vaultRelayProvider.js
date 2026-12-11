@@ -6,6 +6,7 @@
 // certificate and bundle flow stays unchanged: the provider listing only tells
 // a creator which account to authorise and how to hand over the bundle.
 
+import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { isValidHiveAccountName } from './blogHost'
 import { normalizeProduct } from './hiveMarket'
 import { formatVaultPrice, vaultPriceValue } from './vaultSettings'
@@ -29,13 +30,6 @@ const V1_KEYS = [
   'region', 'features', 'onboarding', 'max_blogs', 'status'
 ]
 
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
 function metadataOf (post) {
   if (!post) return {}
   if (typeof post === 'string') {
@@ -46,10 +40,6 @@ function metadataOf (post) {
     try { return JSON.parse(post.json_metadata) } catch { return {} }
   }
   return {}
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
 }
 
 function httpsUrl (value) {
@@ -106,7 +96,7 @@ export function parseRelayProvider (postOrMetadata) {
   for (const key of Object.keys(extension)) {
     if (!allowed.includes(key)) return null
   }
-  const relayAccount = normalizeAccount(extension.relay_account)
+  const relayAccount = normalizeAccountName(extension.relay_account)
   if (!isValidHiveAccountName(relayAccount) || relayAccount === product.author) return null
   const legacyPortal = version === 1 ? httpsUrl(extension.upload_url) : ''
   const onboarding = version === 1
@@ -162,7 +152,7 @@ export function relayProviderAuthorizePath (provider, blog = '') {
   if (!provider || !provider.relay || !provider.relay.relayAccount) return ''
   const portal = relayProviderPortal(provider)
   if (!portal) return ''
-  const owner = normalizeAccount(blog) || normalizeAccount(provider.author)
+  const owner = normalizeAccountName(blog) || normalizeAccountName(provider.author)
   if (!isValidHiveAccountName(owner)) return ''
   const reference = provider.author + '/' + provider.permlink
   return '/settings/blog/vault?account=' + encodeURIComponent(owner) +
@@ -200,8 +190,8 @@ export function buildRelayProviderProductOperation ({
   relayAccount = '',
   status = 1
 } = {}) {
-  const owner = normalizeAccount(account)
-  const relay = normalizeAccount(relayAccount)
+  const owner = normalizeAccountName(account)
+  const relay = normalizeAccountName(relayAccount)
   const slug = String(permlink || '').trim().toLowerCase()
   if (!isValidHiveAccountName(owner) || !isValidHiveAccountName(relay) || owner === relay) return null
   if (!PERMLINK_RE.test(slug)) return null
@@ -286,7 +276,7 @@ export function parseRelayAccountStatus (account) {
   if (!isPlainObject(banksia) || !isPlainObject(banksia.vault_relay)) return null
   const status = banksia.vault_relay
   if (status.v !== 1 || status.service !== 'banksia-vault-relay') return null
-  if (normalizeAccount(status.relay_account) !== normalizeAccount(account.name)) return null
+  if (normalizeAccountName(status.relay_account) !== normalizeAccountName(account.name)) return null
   const updated = Date.parse(String(status.updated_at || ''))
   const started = Date.parse(String(status.started_at || ''))
   if (!Number.isFinite(updated)) return null
@@ -295,7 +285,7 @@ export function parseRelayAccountStatus (account) {
   const relays = Array.isArray(status.relays) ? status.relays : []
   return {
     v: 1,
-    relayAccount: normalizeAccount(status.relay_account),
+    relayAccount: normalizeAccountName(status.relay_account),
     portal: typeof status.portal === 'string' ? status.portal : '',
     version: String(status.version || ''),
     startedAt: Number.isFinite(started) ? new Date(started).toISOString() : '',

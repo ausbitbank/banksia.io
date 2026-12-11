@@ -4,6 +4,8 @@
 // community, tags, presentation metadata and reward defaults. It deliberately
 // does not store the draft id, cross-post attribution or edit identity.
 
+import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
+
 import { normalizeDraft } from './drafts'
 
 export const TEMPLATE_STORAGE_PREFIX = 'composeTemplates:'
@@ -111,40 +113,6 @@ export function removeTemplateById (templates, id) {
 function storageKey (owner) {
   const account = String(owner || '').trim().toLowerCase()
   return TEMPLATE_STORAGE_PREFIX + (ACCOUNT_RE.test(account) ? account : 'guest')
-}
-
-function storageGet (storage, key) {
-  if (!storage) return null
-  if (typeof storage.getItem === 'function') return storage.getItem(key)
-  if (typeof storage.get === 'function') return storage.get(key)
-  return null
-}
-
-function storageSet (storage, key, value) {
-  if (!storage) return false
-  try {
-    if (typeof storage.set === 'function') {
-      storage.set(key, value)
-      return true
-    }
-    if (typeof storage.setItem === 'function') {
-      storage.setItem(key, JSON.stringify(value))
-      return true
-    }
-  } catch {
-    return false
-  }
-  return false
-}
-
-function storageRemove (storage, key) {
-  if (!storage) return
-  try {
-    if (typeof storage.remove === 'function') storage.remove(key)
-    else if (typeof storage.removeItem === 'function') storage.removeItem(key)
-  } catch {
-    // Templates are a convenience; storage failure should not block editing.
-  }
 }
 
 function parse (raw, now) {

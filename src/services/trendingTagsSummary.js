@@ -4,12 +4,7 @@
 // this helper only normalises the numbers and caps the list. It is kept free of
 // Vue imports so the widget and its tests share the same derivation.
 
-function numberFrom (value) {
-  if (value === null || value === undefined) return 0
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-  const parsed = parseFloat(String(value).replace(/,/g, ''))
-  return Number.isFinite(parsed) ? parsed : 0
-}
+import { numberFrom } from 'src/utils/primitives'
 
 function countFrom (value) {
   const number = Math.floor(numberFrom(value))

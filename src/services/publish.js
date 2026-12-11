@@ -40,7 +40,7 @@ const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 // Kept as a literal so this module does not pull the crypto stack into every
 // page that imports publish.js. `vaultPayload.VAULT_MARKER` is the canonical
 // definition; both must stay identical.
-const VAULT_BODY_MARKER = '<!--banksia:vault-->'
+import { VAULT_MARKER } from '../utils/vaultMarker'
 
 /* json_metadata keys this app owns. On edit they are replaced from the draft
  * so clearing an option removes the old value instead of leaving it behind. */
@@ -208,7 +208,7 @@ export function buildPostMetadata (draft, { vaultMetadata, preservePoll = false 
   // The marker is transport, not prose: never let it (or anything after it)
   // reach a description, image list or mention list.
   const rawBody = String(source.body || '')
-  const markerIndex = rawBody.indexOf(VAULT_BODY_MARKER)
+  const markerIndex = rawBody.indexOf(VAULT_MARKER)
   const metadataBody = hasVault
     ? (markerIndex === -1 ? rawBody : rawBody.slice(0, markerIndex))
     : source.body
@@ -307,7 +307,7 @@ export function buildPostMetadata (draft, { vaultMetadata, preservePoll = false 
 function vaultPublicBodyForPublish (body, vaultMetadata, draft) {
   if (!vaultMetadata || typeof vaultMetadata !== 'object' || Array.isArray(vaultMetadata)) return body
   const source = String(body || '')
-  const marker = '<!--banksia:vault-->'
+  const marker = VAULT_MARKER
   const index = source.indexOf(marker)
   if (index !== -1) return source.slice(0, index + marker.length)
   // A whole-post payload normally has an empty public body. On an edit the

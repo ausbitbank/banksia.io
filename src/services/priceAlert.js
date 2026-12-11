@@ -94,5 +94,3 @@ export function priceAlertSummary ({
     computedAt: Number.isFinite(Number(now)) ? Number(now) : Date.now()
   }
 }
-
-export default priceAlertSummary

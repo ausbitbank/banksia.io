@@ -114,5 +114,3 @@ export function witnessRoundSummary ({
     updatedAt: Number.isFinite(stamp) ? stamp : Date.now()
   }
 }
-
-export default witnessRoundSummary

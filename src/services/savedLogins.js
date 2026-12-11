@@ -4,6 +4,8 @@
 // used and timestamps. Keys stay with Keychain, HiveAuth or the encrypted
 // SmartLock locker; nothing here can sign.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { LocalStorage } from 'quasar'
 import { isValidAccountName } from './hiveNames'
 
@@ -129,7 +131,7 @@ export function readSavedLogins () {
     records = records.concat(legacy.records)
     write(dedupe(records))
     records = dedupe(records)
-    try { LocalStorage.remove(LEGACY_SAVED_USERS_KEY) } catch {}
+    bestEffort(() => LocalStorage.remove(LEGACY_SAVED_USERS_KEY))
   } else {
     records = dedupe(records)
   }

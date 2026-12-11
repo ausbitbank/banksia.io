@@ -18,8 +18,8 @@
 // store directly; they never call Hive and never hold a key.
 
 import http from 'node:http'
-import { timingSafeEqual } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
+import { isAdmin } from '../shared/adminAuth.mjs'
 import { createConfig } from './config.mjs'
 import { createStore } from './store.mjs'
 import { createPlanRegistry } from './plans.mjs'
@@ -96,20 +96,6 @@ function sendJson (res, status, value) {
     'referrer-policy': 'no-referrer'
   })
   res.end(body)
-}
-
-function safeEqual (actual, expected) {
-  const a = Buffer.from(String(actual || ''))
-  const b = Buffer.from(String(expected || ''))
-  if (a.length !== b.length) return false
-  return timingSafeEqual(a, b)
-}
-
-function isAdmin (req, token) {
-  if (!token) return false
-  const header = String(req.headers.authorization || '')
-  const match = header.match(/^Bearer[ \t]+(\S+)$/i)
-  return Boolean(match) && safeEqual(match[1], token)
 }
 
 export function createApiServer ({ config, service, logger }) {

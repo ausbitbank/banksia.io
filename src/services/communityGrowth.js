@@ -139,5 +139,3 @@ export function communityGrowthSummary ({
     daysTrackedLabel: daysLabel(isNew, daysTracked)
   }
 }
-
-export default communityGrowthSummary

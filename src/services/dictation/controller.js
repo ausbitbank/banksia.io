@@ -6,6 +6,8 @@
 // mic without ending the session, and nothing is inserted until a subscriber
 // handles the segment.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { reactive } from 'vue'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 import { prepareAsr, transcribeAudio, disposeAsr } from './asrClient'
@@ -170,7 +172,7 @@ export class DictationController {
     this.stop()
     const removed = await this.modelManager.remove(this.manifest)
     this._asrWarm = false
-    try { this.asr.dispose?.() } catch {}
+    bestEffort(() => this.asr.dispose?.())
     await this.refreshInstalled()
     return removed
   }
@@ -330,7 +332,7 @@ export class DictationController {
       this.state.progressText = 'Paused. The microphone is off.'
     }
     this.state.level = 0
-    try { await this._vad?.pause?.() } catch {}
+    await bestEffort(() => this._vad?.pause?.())
     return true
   }
 
@@ -376,7 +378,7 @@ export class DictationController {
     session.stopped = true
     session.queue.length = 0
     this._session = null
-    try { this._vad?.pause?.() } catch {}
+    bestEffort(() => this._vad?.pause?.())
     const result = session.oneShot
       ? null
       : { text: this.state.transcript, segments: [...this.state.segments] }
@@ -391,8 +393,8 @@ export class DictationController {
     const vad = this._vad
     this._vad = null
     this._vadPromise = null
-    try { vad?.destroy?.() } catch {}
-    try { this.asr.dispose?.() } catch {}
+    bestEffort(() => vad?.destroy?.())
+    bestEffort(() => this.asr.dispose?.())
   }
 
   _emitSegment (text, session) {
@@ -434,7 +436,7 @@ export class DictationController {
       // Submit a long, pause-free utterance so it is transcribed in chunks.
       // The VAD stops itself when paused, so the drain loop restarts it.
       session.needsRestart = true
-      try { this._vad?.pause?.() } catch {}
+      bestEffort(() => this._vad?.pause?.())
     }, MAX_UTTERANCE_MS)
   }
 
@@ -605,7 +607,7 @@ export class DictationController {
     this.state.level = 0
     this.state.status = 'idle'
     this.state.progressText = ''
-    try { this._vad?.pause?.() } catch {}
+    bestEffort(() => this._vad?.pause?.())
     resolve?.(result)
   }
 
@@ -625,8 +627,8 @@ export class DictationController {
     const vad = this._vad
     this._vad = null
     this._vadPromise = null
-    try { vad?.pause?.() } catch {}
-    try { vad?.destroy?.() } catch {}
+    bestEffort(() => vad?.pause?.())
+    bestEffort(() => vad?.destroy?.())
     const message = messageFor(error)
     this.state.status = 'error'
     this.state.error = message

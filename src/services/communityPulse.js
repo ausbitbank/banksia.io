@@ -4,6 +4,8 @@
 // subscriptions plus their records) and the top ranked post. All parsing and
 // labelling lives here so it can be tested without a node.
 
+import { numberFrom } from 'src/utils/primitives'
+
 import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from './posts'
 import { cleanCommunityText, communityRoleWeight } from './community'
 
@@ -13,13 +15,6 @@ const ROLE_LABELS = {
   mod: 'Moderator',
   member: 'Member',
   guest: 'Guest'
-}
-
-function numberFrom (value) {
-  if (value === null || value === undefined) return 0
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-  const parsed = parseFloat(String(value).replace(/,/g, ''))
-  return Number.isFinite(parsed) ? parsed : 0
 }
 
 export function communityRoleLabel (role, guestTitle = '') {
@@ -127,5 +122,3 @@ export function communityPulseSummary ({
     communities: cards
   }
 }
-
-export default communityPulseSummary

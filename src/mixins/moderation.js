@@ -8,7 +8,7 @@
 import { ref } from 'vue'
 import { decideContent } from 'src/services/moderationContent'
 import { normalizeName } from 'src/services/moderationPolicy'
-import { loadModerationStore } from 'src/services/moderationStoreLoader'
+import { loadModerationStore } from 'src/composables/moderationStoreLoader'
 import { safetyFloorState } from 'src/services/safetyFloor'
 import { defaultBlacklistState } from 'src/services/defaultBlacklist'
 import {

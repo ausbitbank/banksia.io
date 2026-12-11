@@ -1,4 +1,4 @@
-import { postMetadata } from '../services/posts'
+import { postMetadata } from './hiveMetadata'
 
 export const AI_TOOL_LABELS = {
   media_generation: 'AI-generated media',

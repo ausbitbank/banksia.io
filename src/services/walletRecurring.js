@@ -14,6 +14,7 @@
 // Everything here is pure so the wallet component stays layout-only and the
 // heuristics can be unit tested without mounting Quasar.
 
+import { isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import { isV4vappTransfer } from './lightning'
 import {
   parseAmount,
@@ -32,23 +33,6 @@ const MAX_INTERVAL_HOURS = 24 * 400
 const DEFAULT_MIN_PAYMENTS = 3
 const DEFAULT_TOLERANCE = 0.35
 const ENDED_WINDOW_MS = 90 * DAY_MS
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value)
-}
-
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(time) ? time : 0
-}
 
 function positiveAmount (value) {
   const amount = parseAmount(value)
@@ -154,9 +138,9 @@ function cleanMemoLabel (memo) {
  */
 export function normalizeRecurrentTransfer (row, username) {
   if (!isPlainObject(row)) return null
-  const user = normalizeAccount(username)
-  const from = normalizeAccount(row.from)
-  const to = normalizeAccount(row.to)
+  const user = normalizeAccountName(username)
+  const from = normalizeAccountName(row.from)
+  const to = normalizeAccountName(row.to)
   if (!user || !from || !to || from === to) return null
   const direction = from === user ? 'out' : to === user ? 'in' : ''
   if (!direction) return null
@@ -175,7 +159,7 @@ export function normalizeRecurrentTransfer (row, username) {
   const counterparty = direction === 'out' ? to : from
   const descriptor = memoDescriptor(memo, counterparty)
   const trigger = typeof row.trigger_date === 'string' ? row.trigger_date : ''
-  const nextExecution = trigger && timestampMs(trigger) ? trigger : ''
+  const nextExecution = trigger && parseTimestampMs(trigger) ? trigger : ''
 
   return {
     id: 'scheduled:' + from + ':' + to + ':' + pairId + ':' + recurrenceHours + ':' + amount.label,
@@ -215,7 +199,7 @@ function historyRecord (entry) {
     type: String(tx.op[0] || ''),
     data,
     timestamp: tx.timestamp || '',
-    ms: timestampMs(tx.timestamp),
+    ms: parseTimestampMs(tx.timestamp),
     trxid: tx.trx_id || ''
   }
 }
@@ -299,7 +283,7 @@ export function detectRecurringPayments (entries, {
   tolerance = DEFAULT_TOLERANCE,
   endedWindowMs = ENDED_WINDOW_MS
 } = {}) {
-  const user = normalizeAccount(username)
+  const user = normalizeAccountName(username)
   if (!user) return []
   const groups = new Map()
 
@@ -309,8 +293,8 @@ export function detectRecurringPayments (entries, {
     if (record.type !== 'transfer' && record.type !== 'fill_recurrent_transfer') continue
     const data = record.data
     if (isV4vappTransfer(data)) continue
-    const from = normalizeAccount(data.from)
-    const to = normalizeAccount(data.to)
+    const from = normalizeAccountName(data.from)
+    const to = normalizeAccountName(data.to)
     if (!from || !to || from === to) continue
     const direction = from === user ? 'out' : to === user ? 'in' : ''
     if (!direction) continue
@@ -377,10 +361,10 @@ export function detectRecurringPayments (entries, {
 
   return detected.sort((a, b) => {
     if (a.active !== b.active) return a.active ? -1 : 1
-    const nextA = timestampMs(a.nextExecution)
-    const nextB = timestampMs(b.nextExecution)
+    const nextA = parseTimestampMs(a.nextExecution)
+    const nextB = parseTimestampMs(b.nextExecution)
     if (nextA !== nextB) return nextA - nextB
-    return timestampMs(b.lastPayment) - timestampMs(a.lastPayment)
+    return parseTimestampMs(b.lastPayment) - parseTimestampMs(a.lastPayment)
   })
 }
 
@@ -408,7 +392,7 @@ function nextPayment (items) {
   let best = null
   for (const item of items) {
     if (!item.active) continue
-    const time = timestampMs(item.nextExecution)
+    const time = parseTimestampMs(item.nextExecution)
     if (!time) continue
     if (!best || time < best.time) best = { item, time }
   }
@@ -432,7 +416,7 @@ export function buildRecurringReport ({
   tolerance = DEFAULT_TOLERANCE,
   endedWindowMs = ENDED_WINDOW_MS
 } = {}) {
-  const user = normalizeAccount(username)
+  const user = normalizeAccountName(username)
   const scheduled = []
   const seen = new Set()
   for (const row of Array.isArray(openTransfers) ? openTransfers : []) {
@@ -453,11 +437,11 @@ export function buildRecurringReport ({
   const items = [...scheduled, ...detected].sort((a, b) => {
     if (a.source !== b.source) return a.source === 'scheduled' ? -1 : 1
     if (a.active !== b.active) return a.active ? -1 : 1
-    const nextA = timestampMs(a.nextExecution)
-    const nextB = timestampMs(b.nextExecution)
+    const nextA = parseTimestampMs(a.nextExecution)
+    const nextB = parseTimestampMs(b.nextExecution)
     if (nextA && nextB && nextA !== nextB) return nextA - nextB
     if (nextA !== nextB) return nextA ? -1 : 1
-    return timestampMs(b.lastPayment) - timestampMs(a.lastPayment)
+    return parseTimestampMs(b.lastPayment) - parseTimestampMs(a.lastPayment)
   })
 
   return {
@@ -486,9 +470,9 @@ export function buildRecurringReport ({
 export function recurringCancelOperation (item, username) {
   if (!isPlainObject(item)) return null
   if (item.source !== 'scheduled' || item.direction !== 'out') return null
-  const user = normalizeAccount(username)
-  if (!user || normalizeAccount(item.from) !== user) return null
-  const to = normalizeAccount(item.to)
+  const user = normalizeAccountName(username)
+  if (!user || normalizeAccountName(item.from) !== user) return null
+  const to = normalizeAccountName(item.to)
   if (!to) return null
 
   const amount = parseAmount(item.amount)

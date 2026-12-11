@@ -5,8 +5,10 @@
 // JSON container, never executable code. Every field is validated before the
 // Studio is allowed to preview or publish it.
 
+import { isPlainObject } from 'src/utils/primitives'
 import { BLOG_MAX_CSS_DECODED } from '../config/blog'
 import { isSafeImageUrl, validateTheme } from './schema'
+
 
 export const THEME_PACK_SCHEMA = 'banksia.io/theme-pack@1'
 export const MAX_THEME_PACK_BYTES = 120000
@@ -17,13 +19,6 @@ const MAX_DEPTH = 6
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const BIDI_RE = /[\u202a-\u202e\u2066-\u2069]/
-
-function isPlainObject (value) {
-  return value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
 
 function depthOf (value, depth = 0) {
   if (value === null || typeof value !== 'object') return depth

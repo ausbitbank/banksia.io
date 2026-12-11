@@ -4,6 +4,8 @@
 // The widget filters those entries by operation family, then reuses the queue
 // labels and summaries so its wording matches the account page.
 
+import { parseTimestampMs } from 'src/utils/primitives'
+
 import { operationLabel, operationSummary } from './queue'
 
 export const OPERATION_FILTERS = [
@@ -103,13 +105,6 @@ export function filterOperations (entries, { filters = [], jsonIds = [] } = {}) 
     })
 }
 
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(time) ? time : 0
-}
-
 /**
  * Newest-first slice for the widget. `get_account_history` returns a page in
  * ascending order, so taking the first N rows before reversing shows the
@@ -120,7 +115,7 @@ export function latestOperations (entries, { limit = 8 } = {}) {
   return (Array.isArray(entries) ? entries : [])
     .slice()
     .sort((a, b) => (
-      timestampMs(b?.timestamp) - timestampMs(a?.timestamp) ||
+      parseTimestampMs(b?.timestamp) - parseTimestampMs(a?.timestamp) ||
       (Number(b?.block) || 0) - (Number(a?.block) || 0) ||
       (Number(b?.index) || 0) - (Number(a?.index) || 0)
     ))

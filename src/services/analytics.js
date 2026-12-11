@@ -45,11 +45,11 @@ async function request (path, {
   }
 }
 
-export async function fetchAnalyticsConfig (options) {
+export function fetchAnalyticsConfig (options) {
   return request('/config', options)
 }
 
-export async function fetchAnalyticsStatus ({ account } = {}, options) {
+export function fetchAnalyticsStatus ({ account } = {}, options) {
   return request('/status?account=' + encodeURIComponent(account || ''), options)
 }
 
@@ -60,11 +60,11 @@ export async function fetchAnalyticsSummary ({ account, days } = {}, options) {
   return body.summary
 }
 
-export async function fetchOperatorChallenge ({ account } = {}, options) {
+export function fetchOperatorChallenge ({ account } = {}, options) {
   return request('/operator/challenge?account=' + encodeURIComponent(account || ''), options)
 }
 
-export async function unlockOperator ({ account, days, challenge, signature } = {}, options) {
+export function unlockOperator ({ account, days, challenge, signature } = {}, options) {
   return request('/operator', {
     ...options,
     method: 'POST',

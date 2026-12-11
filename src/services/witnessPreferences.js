@@ -4,6 +4,8 @@
 // keys and are scoped per account so one operator's cost or node URL does not
 // appear under another account.
 
+import { readStoredJson, storageSetJson } from 'src/utils/storage'
+
 export const WITNESS_PREFERENCES_PREFIX = 'hive.witness.preferences.v1:'
 export const DEFAULT_WITNESS_PREFERENCES = {
   feedTargetHours: 4,
@@ -60,24 +62,16 @@ export function normalizeWitnessPreferences (preferences) {
 export function loadWitnessPreferences (account, storage = null) {
   const store = storageOrNull(storage)
   if (!store) return { ...DEFAULT_WITNESS_PREFERENCES }
-  try {
-    const raw = store.getItem(preferencesStorageKey(account))
-    if (!raw) return { ...DEFAULT_WITNESS_PREFERENCES }
-    return normalizeWitnessPreferences(typeof raw === 'string' ? JSON.parse(raw) : raw)
-  } catch {
-    return { ...DEFAULT_WITNESS_PREFERENCES }
-  }
+  const stored = readStoredJson(store, preferencesStorageKey(account), null)
+  return stored ? normalizeWitnessPreferences(stored) : { ...DEFAULT_WITNESS_PREFERENCES }
 }
 
 export function saveWitnessPreferences (account, preferences, storage = null) {
   const store = storageOrNull(storage)
   const normalized = normalizeWitnessPreferences(preferences)
   if (!store) return normalized
-  try {
-    store.setItem(preferencesStorageKey(account), JSON.stringify(normalized))
-  } catch {
-    // Quota/private-mode failures leave the in-memory preferences usable.
-  }
+  // Quota/private-mode failures leave the in-memory preferences usable.
+  storageSetJson(store, preferencesStorageKey(account), normalized)
   return normalized
 }
 

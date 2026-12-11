@@ -3,6 +3,8 @@
 // Snippets are plain text blocks. They never contain keys and are stored per
 // account in the browser, alongside the local drafts.
 
+import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
+
 export const SNIPPET_STORAGE_PREFIX = 'composeSnippets:'
 export const SNIPPET_VERSION = 1
 export const MAX_SNIPPETS = 40
@@ -68,40 +70,6 @@ export function removeSnippetById (snippets, id) {
 function storageKey (owner) {
   const account = String(owner || '').trim().toLowerCase()
   return SNIPPET_STORAGE_PREFIX + (ACCOUNT_RE.test(account) ? account : 'guest')
-}
-
-function storageGet (storage, key) {
-  if (!storage) return null
-  if (typeof storage.getItem === 'function') return storage.getItem(key)
-  if (typeof storage.get === 'function') return storage.get(key)
-  return null
-}
-
-function storageSet (storage, key, value) {
-  if (!storage) return false
-  try {
-    if (typeof storage.set === 'function') {
-      storage.set(key, value)
-      return true
-    }
-    if (typeof storage.setItem === 'function') {
-      storage.setItem(key, JSON.stringify(value))
-      return true
-    }
-  } catch {
-    return false
-  }
-  return false
-}
-
-function storageRemove (storage, key) {
-  if (!storage) return
-  try {
-    if (typeof storage.remove === 'function') storage.remove(key)
-    else if (typeof storage.removeItem === 'function') storage.removeItem(key)
-  } catch {
-    // A convenience store should never block writing.
-  }
 }
 
 function parse (raw) {

@@ -10,6 +10,7 @@
 // passphrase envelope. A recovered reader key can unwrap future bulletins; the
 // creator can always re-issue a grant instead.
 
+import { isPlainObject } from 'src/utils/primitives'
 import {
   VaultCryptoError,
   base64UrlDecode,
@@ -32,15 +33,6 @@ const RECOVERY_AAD_PREFIX = 'banksia.vault.recovery.v1'
 const AES_KEY_BYTES = 32
 const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const PERIOD_RE = /^\d{4}-\d{2}$/
-
-function isPlainObject (value) {
-  if (!value || typeof value !== 'object') return false
-  if (Object.prototype.toString.call(value) !== '[object Object]') return false
-  const proto = Object.getPrototypeOf(value)
-  // Cross-realm plain objects: proto is that realm's Object.prototype, whose
-  // own prototype is null. Class instances have a deeper chain.
-  return proto === null || Object.getPrototypeOf(proto) === null
-}
 
 function normalizeAccount (account) {
   const name = String(account || '').trim().toLowerCase()

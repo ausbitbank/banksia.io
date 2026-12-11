@@ -5,6 +5,8 @@
 // source. All aggregation is pure and defensive: bridge responses vary between
 // nodes and a missing payout field should degrade to zero, not NaN.
 
+import { numberFrom } from 'src/utils/primitives'
+
 import { bridgeRequest } from './api'
 import { postPayoutValue } from './posts'
 import { communityTypeKey, communityTypeLabel } from './communityIdentity'
@@ -13,13 +15,6 @@ import { stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import moment from '../utils/time'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-function numberFrom (value) {
-  if (value === null || value === undefined) return 0
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-  const parsed = parseFloat(String(value).replace(/,/g, ''))
-  return Number.isFinite(parsed) ? parsed : 0
-}
 
 function postPayout (post) {
   // Bridge rows carry a numeric `payout`; condenser-style rows report the

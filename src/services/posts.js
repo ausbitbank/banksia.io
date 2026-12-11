@@ -1,19 +1,9 @@
 // Pure helpers for post previews and browse listings.
 import { stripHtml } from '../utils/safeHtml'
+import { postMetadata } from '../utils/hiveMetadata'
 import { formatReputation } from './comments'
 
-/** Parse `json_metadata`, which may be an object (bridge) or a string (condenser). */
-export function postMetadata (post) {
-  const metadata = post && post.json_metadata
-  if (!metadata) return {}
-  if (typeof metadata === 'object') return metadata
-  try {
-    const parsed = JSON.parse(metadata)
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
-  }
-}
+export { postMetadata }
 
 /** Best available display title, including comment/reply fallbacks. */
 export function postDisplayTitle (post) {

@@ -6,12 +6,10 @@
 // Entries contain account names and amounts already public on chain; no keys or
 // plaintext are stored.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 const PREFIX = 'banksia_vault_activity:'
 const MAX_EVENTS = 50
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function storageOf (storage) {
   if (storage) return storage
@@ -23,7 +21,7 @@ function storageOf (storage) {
 }
 
 function keyFor (account) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   return /^[a-z][a-z0-9.-]{2,15}$/.test(name) ? PREFIX + name : ''
 }
 

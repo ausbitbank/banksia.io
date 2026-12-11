@@ -77,5 +77,3 @@ export function hiveEngineWatchlistSummary ({ metrics = [], balances = [], symbo
     requestedSymbols
   }
 }
-
-export default hiveEngineWatchlistSummary

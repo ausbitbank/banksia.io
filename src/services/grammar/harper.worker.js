@@ -5,6 +5,8 @@
 // /statics/harper and is fetched only after the writer turns grammar checking
 // on. Text is linted in this worker and never leaves the device.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { LocalLinter, createBinaryModuleFromUrl } from 'harper.js'
 import { HIVE_WORDS } from './hiveWords'
 import { serializeHarperLints } from './serialize'
@@ -49,7 +51,7 @@ self.onmessage = async event => {
     if (type === 'init') await ensureLinter()
     else if (type === 'lint') await lint({ id, text })
     else if (type === 'dispose') {
-      try { await linter?.dispose?.() } catch {}
+      await bestEffort(() => linter?.dispose?.())
       linter = null
       setupPromise = null
       post({ type: 'disposed' })

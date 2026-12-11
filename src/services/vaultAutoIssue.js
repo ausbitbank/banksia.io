@@ -8,14 +8,12 @@
 // This module is deliberately pure. The dashboard owns the timer and signing;
 // these helpers only decide whether a tick should run and persist the opt-in.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 export const AUTO_ISSUE_INTERVAL_MS = 30 * 1000
 export const AUTO_ISSUE_BATCH_OPTIONS = [30, 60, 120]
 const STORAGE_PREFIX = 'banksia_vault_auto_issue:'
 const BATCH_PREFIX = 'banksia_vault_auto_issue_batch:'
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function defaultStorage () {
   try {
@@ -27,7 +25,7 @@ function defaultStorage () {
 
 /** Opt-in defaults to true: the creator already unlocked the vault to be here. */
 export function readAutoIssuePreference (account, storage = defaultStorage()) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name || !storage) return true
   try {
     const value = storage.getItem(STORAGE_PREFIX + name)
@@ -38,7 +36,7 @@ export function readAutoIssuePreference (account, storage = defaultStorage()) {
 }
 
 export function writeAutoIssuePreference (account, enabled, storage = defaultStorage()) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name || !storage) return
   try {
     storage.setItem(STORAGE_PREFIX + name, enabled ? 'true' : 'false')
@@ -50,7 +48,7 @@ export function writeAutoIssuePreference (account, enabled, storage = defaultSto
 
 /** Batch window in seconds; defaults to the original 30 seconds. */
 export function readAutoIssueBatch (account, storage = defaultStorage()) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name || !storage) return 30
   try {
     const value = Number(storage.getItem(BATCH_PREFIX + name))
@@ -61,7 +59,7 @@ export function readAutoIssueBatch (account, storage = defaultStorage()) {
 }
 
 export function writeAutoIssueBatch (account, seconds, storage = defaultStorage()) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   const value = Number(seconds)
   if (!name || !storage || !AUTO_ISSUE_BATCH_OPTIONS.includes(value)) return
   try {
@@ -105,7 +103,7 @@ export function shouldAutoIssue ({
 
 /** True when the queue has an unsent Vault bulletin for this account. */
 export function hasQueuedVaultBulletin (queue, meta, account) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name || !Array.isArray(queue)) return false
   for (let index = 0; index < queue.length; index++) {
     const item = queue[index]

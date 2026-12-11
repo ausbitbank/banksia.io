@@ -6,6 +6,8 @@
 // The protocol is intentionally opt-in and separate from HOM core: other HOM
 // clients can ignore the replies or show them as ordinary comments.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 import { isValidHiveAccountName } from './blogHost'
 import { collectOrders, productKey } from './shopOrders'
 
@@ -17,10 +19,6 @@ export const SHOP_REVIEW_MAX_BODY = 2000
 export const SHOP_REVIEW_MAX_REVIEWS = 100
 
 const TXID_RE = /^[a-zA-Z0-9:]+$/
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 export function reviewPermlink (purchaseTx) {
   const text = String(purchaseTx || '').trim().toLowerCase()
@@ -58,7 +56,7 @@ export function buildReviewOperation ({
   body = '',
   created = new Date().toISOString()
 } = {}) {
-  const account = normalizeAccount(author)
+  const account = normalizeAccountName(author)
   const parent = productKey(product)
   const [parentAuthor, parentPermlink] = parent.split('/')
   const permlink = reviewPermlink(purchaseTx)
@@ -100,7 +98,7 @@ export function reviewFromPost (post) {
   if (!key || !TXID_RE.test(tx)) return null
   if (!Number.isInteger(score) || score < SHOP_REVIEW_MIN_RATING || score > SHOP_REVIEW_MAX_RATING) return null
   return {
-    author: normalizeAccount(post.author),
+    author: normalizeAccountName(post.author),
     permlink: String(post.permlink),
     product: key,
     purchaseTx: tx,
@@ -118,7 +116,7 @@ export function reviewFromPost (post) {
  */
 export function verifyReviewPayment (review, rows, account = '') {
   if (!review || !Array.isArray(rows)) return { verified: false, order: null }
-  const who = normalizeAccount(account || review.author)
+  const who = normalizeAccountName(account || review.author)
   const orders = collectOrders(rows, who).purchases
   const order = orders.find(entry =>
     productKey(entry) === productKey(review.product) &&
@@ -147,10 +145,10 @@ export function aggregateReviews (reviews) {
 
 /** One review per purchase transaction, and one review per author/product. */
 export function hasReviewed (reviews, { author, purchaseTx } = {}) {
-  const who = normalizeAccount(author)
+  const who = normalizeAccountName(author)
   const tx = String(purchaseTx || '')
   if (!who || !tx) return false
   return (Array.isArray(reviews) ? reviews : []).some(review =>
-    normalizeAccount(review.author) === who && review.purchaseTx === tx
+    normalizeAccountName(review.author) === who && review.purchaseTx === tx
   )
 }

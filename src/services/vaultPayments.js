@@ -10,6 +10,7 @@
 // compared exactly; verification never throws and never trusts blog settings
 // for the price — the caller passes a plan derived from the HOM product post.
 
+import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import { VAULT_DEFAULT_EXECUTIONS, VAULT_DEFAULT_RECURRENCE } from '../config/blog'
 import { isValidHiveAccountName } from './blogHost'
 import { parseProductRef, productKey } from './shopOrders'
@@ -36,35 +37,6 @@ export const VAULT_CANCEL_MATCHING = Object.freeze({
   tested: false,
   note: 'The UI only offers a cancel when find_recurrent_transfers returns an open plan and carries its pair_id into extensions. Multi-pair cancellation still needs a testnet confirmation before promising it.'
 })
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function byteLength (value) {
-  try {
-    const text = typeof value === 'string' ? value : JSON.stringify(value)
-    if (typeof text !== 'string') return 0
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length
-    return text.length
-  } catch {
-    return 0
-  }
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(time) ? time : 0
-}
 
 function cleanPlan (value) {
   if (typeof value !== 'string') return 'member'
@@ -118,7 +90,7 @@ export function buildVaultMemo ({ product, plan = 'member', readerKey, sub, gift
   if (!SUB_RE.test(subId)) return null
   let gift = null
   if (giftFor !== null && giftFor !== undefined && giftFor !== '') {
-    const name = normalizeAccount(giftFor)
+    const name = normalizeAccountName(giftFor)
     if (!isValidHiveAccountName(name)) return null
     gift = name
   }
@@ -163,7 +135,7 @@ export function parseVaultMemo (memo) {
   if (!SUB_RE.test(sub)) return null
   let giftFor = null
   if (banksia.gift_for !== undefined && banksia.gift_for !== null && banksia.gift_for !== '') {
-    const name = normalizeAccount(banksia.gift_for)
+    const name = normalizeAccountName(banksia.gift_for)
     if (!isValidHiveAccountName(name)) return null
     giftFor = name
   }
@@ -181,8 +153,8 @@ export function parseVaultMemo (memo) {
 }
 
 function transferParties (from, to) {
-  const sender = normalizeAccount(from)
-  const recipient = normalizeAccount(to)
+  const sender = normalizeAccountName(from)
+  const recipient = normalizeAccountName(to)
   if (!isValidHiveAccountName(sender) || !isValidHiveAccountName(recipient)) return null
   return { sender, recipient }
 }
@@ -347,7 +319,7 @@ function planProductRef (plan) {
 function planDetails (plan) {
   if (!isPlainObject(plan)) return null
   if (plan.currency !== undefined && String(plan.currency).toUpperCase() !== 'HBD') return null
-  const author = normalizeAccount(plan.author || plan.recipient || plan.to)
+  const author = normalizeAccountName(plan.author || plan.recipient || plan.to)
   if (!isValidHiveAccountName(author)) return null
   const product = planProductRef(plan)
   if (!product) return null
@@ -411,8 +383,8 @@ function emptyResult (record) {
 function failureSummary (record) {
   const body = record && Array.isArray(record.op) && isPlainObject(record.op[1]) ? record.op[1] : null
   return {
-    from: normalizeAccount(body && body.from),
-    to: normalizeAccount(body && body.to),
+    from: normalizeAccountName(body && body.from),
+    to: normalizeAccountName(body && body.to),
     amount: body && typeof body.amount === 'string' ? body.amount : ''
   }
 }
@@ -462,8 +434,8 @@ export function verifyVaultPayment (rowOrOp, plan, options = {}) {
     const details = planDetails(plan)
     if (!details) return failed('plan', 'Plan needs a valid author, HBD amount, product reference and recurrence')
 
-    const from = normalizeAccount(body.from)
-    const to = normalizeAccount(body.to)
+    const from = normalizeAccountName(body.from)
+    const to = normalizeAccountName(body.to)
     if (!isValidHiveAccountName(from)) return failed('from', 'Payment sender must be a valid Hive account')
     if (to !== details.author) {
       return failed('recipient', 'Payment recipient @' + (to || '?') + ' does not match @' + details.author)
@@ -497,7 +469,7 @@ export function verifyVaultPayment (rowOrOp, plan, options = {}) {
       return failed('duplicate', 'This transaction has already been used for a grant')
     }
 
-    const time = timestampMs(record.timestamp)
+    const time = parseTimestampMs(record.timestamp)
     if (!time) return failed('timestamp', 'Payment timestamp is missing or invalid')
     if (time - now > FUTURE_SKEW_MS) return failed('future', 'Payment timestamp is in the future')
     if (name === 'transfer' && now - time > TRANSFER_WINDOW_MS) {
@@ -542,13 +514,13 @@ export function periodFor (date) {
     ? date.getTime()
     : typeof date === 'number'
         ? date
-        : timestampMs(date)
+        : parseTimestampMs(date)
   return Number.isFinite(time) && time ? new Date(time).toISOString().slice(0, 7) : ''
 }
 
 /** ISO timestamp `recurrenceHours` after a chain timestamp; '' when invalid. */
 export function nextPaymentDate (timestamp, recurrenceHours) {
-  const time = timestampMs(timestamp)
+  const time = parseTimestampMs(timestamp)
   const hours = Number(recurrenceHours)
   if (!time || !Number.isFinite(hours) || hours <= 0) return ''
   return new Date(time + hours * 60 * 60 * 1000).toISOString()
@@ -570,7 +542,7 @@ function subscriberFrom (payment, plan, now) {
     (plan && (Number(plan.recurrence) || Number(plan.recurrenceHours))) ||
     0
   const next = nextPaymentDate(payment.timestamp, recurrence)
-  const last = timestampMs(payment.timestamp)
+  const last = parseTimestampMs(payment.timestamp)
   return {
     account: payment.from,
     readerKey: payment.readerKey,
@@ -596,7 +568,7 @@ function subscriberFrom (payment, plan, now) {
  */
 function looksLikeVaultIntent (body, plan, author) {
   if (!isPlainObject(body)) return false
-  if (author && normalizeAccount(body.to) !== author) return false
+  if (author && normalizeAccountName(body.to) !== author) return false
   const memo = typeof body.memo === 'string' ? body.memo : ''
   if (!memo.trim()) return false
   if (parseVaultMemo(memo)) return true
@@ -622,10 +594,10 @@ function looksLikeVaultIntent (body, plan, author) {
 export function collectVaultPayments (history, plan, { now = Date.now(), limit = Number.POSITIVE_INFINITY } = {}) {
   const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const source = Array.isArray(history) ? history : []
-  const author = normalizeAccount(plan && (plan.author || plan.recipient || plan.to))
+  const author = normalizeAccountName(plan && (plan.author || plan.recipient || plan.to))
   const ordered = source.slice().sort((a, b) => {
-    const ta = timestampMs(Array.isArray(a) && isPlainObject(a[1]) ? a[1].timestamp : a && a.timestamp)
-    const tb = timestampMs(Array.isArray(b) && isPlainObject(b[1]) ? b[1].timestamp : b && b.timestamp)
+    const ta = parseTimestampMs(Array.isArray(a) && isPlainObject(a[1]) ? a[1].timestamp : a && a.timestamp)
+    const tb = parseTimestampMs(Array.isArray(b) && isPlainObject(b[1]) ? b[1].timestamp : b && b.timestamp)
     return tb - ta
   }).slice(0, Math.max(0, limit))
 
@@ -642,12 +614,12 @@ export function collectVaultPayments (history, plan, { now = Date.now(), limit =
     const body = isPlainObject(record.op[1]) ? record.op[1] : null
     // The creator's own outgoing transfers are refunds, payouts or tests. They
     // are never a membership payment and must not appear as unapplied rows.
-    if (author && normalizeAccount(body && body.from) === author) continue
+    if (author && normalizeAccountName(body && body.from) === author) continue
     const result = verifyVaultPayment(row, plan, { now: nowMs, seenTxIds: seen })
     if (!result.ok) {
       if (result.code === 'duplicate') duplicates.push(result)
       else if (name === 'failed_recurrent_transfer'
-        ? (!author || normalizeAccount(body && body.to) === author)
+        ? (!author || normalizeAccountName(body && body.to) === author)
         : looksLikeVaultIntent(body, plan, author)) invalid.push(result)
       continue
     }
@@ -662,7 +634,7 @@ export function collectVaultPayments (history, plan, { now = Date.now(), limit =
   const latestByReader = new Map()
   for (const payment of payments) {
     if (payment.giftFor) continue
-    const identity = payment.readerKey + '|' + normalizeAccount(payment.from)
+    const identity = payment.readerKey + '|' + normalizeAccountName(payment.from)
     if (!latestByReader.has(identity)) latestByReader.set(identity, payment)
   }
   const subscribers = []
@@ -689,8 +661,8 @@ export function summarizeSubscribers (subscribers, { now = Date.now() } = {}) {
   const currencies = new Set()
   for (const subscriber of list) {
     if (!isPlainObject(subscriber)) continue
-    const next = timestampMs(subscriber.nextPayment)
-    const accessUntil = timestampMs(subscriber.expires || subscriber.accessUntil)
+    const next = parseTimestampMs(subscriber.nextPayment)
+    const accessUntil = parseTimestampMs(subscriber.expires || subscriber.accessUntil)
     const entitled = subscriber.active === true || accessUntil > nowMs || next > nowMs
     if (!entitled) {
       expired++

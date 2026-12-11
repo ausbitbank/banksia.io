@@ -4,6 +4,8 @@
 // the four streaming graphs on WASM and streams 24 kHz PCM back to the page.
 // Post text never leaves this worker.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import * as ort from 'onnxruntime-web/wasm'
 import { Tokenizer } from '@huggingface/tokenizers'
 import { wasmThreadCount } from '../../../utils/ttsAcceleration'
@@ -519,10 +521,10 @@ self.onmessage = async event => {
       disposed = true
       stopped = true
       mimiWorker?.postMessage({ type: 'dispose' })
-      setTimeout(() => { try { mimiWorker?.terminate() } catch {} }, 50)
+      setTimeout(() => { bestEffort(() => mimiWorker?.terminate()) }, 50)
       mimiWorker = null
       for (const session of Object.values(sessions)) {
-        try { await session.release?.() } catch {}
+        await bestEffort(() => session.release?.())
       }
       sessions = {}
       ready = false

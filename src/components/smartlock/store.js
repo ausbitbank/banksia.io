@@ -167,11 +167,11 @@ export function hasUnlocked (timeoutMs = DEFAULT_SESSION_TIMEOUT_MS) {
   return Object.keys(unlocked).some(username => isUnlocked(username, timeoutMs))
 }
 
-export async function getMemo (username, password) {
+export function readMemoKey (username, password) {
   return getAccountKey(username, 'memo', password)
 }
 
-export async function getActive (username, password) {
+export function readActiveKey (username, password) {
   return getAccountKey(username, 'active', password)
 }
 

@@ -105,5 +105,3 @@ export function nodeHealthSummary ({ health = [], globalProps = null, engine = n
     magi: probeStatus(magi)
   }
 }
-
-export default nodeHealthSummary

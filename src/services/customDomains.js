@@ -10,6 +10,9 @@
 //   2. the hostname resolves to the Banksia custom-domain ingress; and
 //   3. a payment from the blog account names the same hostname in its HOM memo.
 
+import { metadataOf, postOf, tagList } from 'src/utils/hiveMetadata'
+
+import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import {
   CUSTOM_DOMAIN_ANNUAL_PRICE,
   CUSTOM_DOMAIN_CNAME_TARGET,
@@ -39,38 +42,8 @@ const EXECUTIONS_MAX = 120
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function byteLength (value) {
-  try {
-    const text = typeof value === 'string' ? value : JSON.stringify(value)
-    if (typeof text !== 'string') return 0
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length
-    return text.length
-  } catch {
-    return 0
-  }
-}
-
-function timeMs (value) {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const parsed = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
 function iso (value) {
-  const time = timeMs(value)
+  const time = parseTimestampMs(value)
   return time ? new Date(time).toISOString() : ''
 }
 
@@ -165,51 +138,6 @@ function productRefOf (value) {
   return parseCustomDomainProductRef(value)
 }
 
-function metadataOf (value) {
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value)
-      return isPlainObject(parsed) ? parsed : null
-    } catch {
-      return null
-    }
-  }
-  if (!isPlainObject(value)) return null
-  if (isPlainObject(value.post) && value.post.json_metadata !== undefined) return metadataOf(value.post)
-  if (value.json_metadata !== undefined) {
-    const meta = value.json_metadata
-    if (typeof meta === 'string') {
-      try {
-        const parsed = JSON.parse(meta)
-        return isPlainObject(parsed) ? parsed : null
-      } catch {
-        return null
-      }
-    }
-    return isPlainObject(meta) ? meta : null
-  }
-  return value
-}
-
-function postOf (value) {
-  if (isPlainObject(value) && isPlainObject(value.post)) return value.post
-  return isPlainObject(value) ? value : {}
-}
-
-function tagList (value) {
-  if (!Array.isArray(value)) return []
-  const seen = new Set()
-  const tags = []
-  for (const item of value) {
-    if (typeof item !== 'string') continue
-    const tag = item.trim()
-    if (!tag || seen.has(tag)) continue
-    seen.add(tag)
-    tags.push(tag)
-    if (tags.length >= 6) break
-  }
-  return tags
-}
 
 /**
  * Parse a Hive Open Market product as a Banksia custom-domain plan.
@@ -249,7 +177,7 @@ export function parseCustomDomainProduct (postOrMetadata) {
   }
 
   const post = postOf(postOrMetadata)
-  const author = normalizeAccount(post.author)
+  const author = normalizeAccountName(post.author)
   const permlink = typeof post.permlink === 'string' ? post.permlink.trim() : ''
   if (!isValidHiveAccountName(author) || !permlink) return null
 
@@ -465,7 +393,7 @@ export function buildCustomDomainProductOperation ({
   status = 1,
   cnameTarget = CUSTOM_DOMAIN_CNAME_TARGET
 } = {}) {
-  const owner = normalizeAccount(account)
+  const owner = normalizeAccountName(account)
   const slug = String(permlink || '').trim().toLowerCase()
   if (!isValidHiveAccountName(owner)) return null
   if (!parseCustomDomainProductRef(owner + '/' + slug)) return null
@@ -496,7 +424,7 @@ export function buildCustomDomainProductOperation ({
  */
 export function buildCustomDomainMemo ({ product, blog, host, plan = CUSTOM_DOMAIN_PLAN } = {}) {
   const ref = productRefOf(product)
-  const account = normalizeAccount(blog)
+  const account = normalizeAccountName(blog)
   const name = normalizeCustomHost(host)
   if (!ref || !isValidHiveAccountName(account) || !name) return null
   const memo = JSON.stringify({
@@ -527,7 +455,7 @@ export function parseCustomDomainMemo (memo) {
   const extension = parsed.banksia
   if (!ref || !isPlainObject(extension)) return null
   if (extension.v !== 1 || extension.kind !== 'custom_domain') return null
-  const blog = normalizeAccount(extension.blog)
+  const blog = normalizeAccountName(extension.blog)
   const host = normalizeCustomHost(extension.host)
   if (!isValidHiveAccountName(blog) || !host) return null
   if (normalizeHostname(extension.host) !== host) return null
@@ -545,8 +473,8 @@ export function parseCustomDomainMemo (memo) {
 
 /** Find the open recurring plan for one custom-domain claim. */
 export function customDomainRecurringPlan (rows, { seller, account, host } = {}) {
-  const sellerName = normalizeAccount(seller)
-  const accountName = normalizeAccount(account)
+  const sellerName = normalizeAccountName(seller)
+  const accountName = normalizeAccountName(account)
   const hostName = normalizeCustomHost(host)
   if (!sellerName || !accountName || !hostName || !Array.isArray(rows)) return null
   for (const row of rows) {
@@ -621,11 +549,11 @@ export function buildCustomDomainPaymentOperations ({
 } = {}) {
   const plan = asCustomDomainPlan(product)
   if (!plan || plan.status !== 1) return []
-  const from = normalizeAccount(buyer)
-  const account = normalizeAccount(blog)
+  const from = normalizeAccountName(buyer)
+  const account = normalizeAccountName(blog)
   const name = normalizeCustomHost(host)
   if (!isValidHiveAccountName(from) || from !== account || !name) return []
-  if (plan.author !== normalizeAccount(seller)) return []
+  if (plan.author !== normalizeAccountName(seller)) return []
 
   const memo = buildCustomDomainMemo({
     product: plan.product,
@@ -700,7 +628,7 @@ export function projectCustomDomainPaidThrough (claim, {
   periods = 1,
   now = Date.now()
 } = {}) {
-  const end = timeMs(claim && claim.paidThrough)
+  const end = parseTimestampMs(claim && claim.paidThrough)
   const hours = Number(recurrenceHours)
   const count = Math.floor(Number(periods))
   if (!end || !Number.isFinite(hours) || hours <= 0) return null
@@ -722,11 +650,11 @@ export function customDomainLifecycle (claim, now = Date.now(), {
   cutoffDays = CUSTOM_DOMAIN_CUTOFF_DAYS,
   retainDays = CUSTOM_DOMAIN_RETAIN_DAYS
 } = {}) {
-  const releasedAt = timeMs(claim && claim.releasedAt)
+  const releasedAt = parseTimestampMs(claim && claim.releasedAt)
   if (releasedAt) {
     return {
       status: CUSTOM_DOMAIN_STATUS.RELEASED,
-      paidThrough: timeMs(claim && claim.paidThrough),
+      paidThrough: parseTimestampMs(claim && claim.paidThrough),
       degradedAt: 0,
       cutoffAt: 0,
       retainUntil: 0,
@@ -734,7 +662,7 @@ export function customDomainLifecycle (claim, now = Date.now(), {
     }
   }
 
-  const paidThrough = timeMs(claim && claim.paidThrough)
+  const paidThrough = parseTimestampMs(claim && claim.paidThrough)
   if (!paidThrough) {
     return {
       status: CUSTOM_DOMAIN_STATUS.PENDING,
@@ -809,7 +737,7 @@ export function customDomainDnsInstructions (host, {
 } = {}) {
   const name = normalizeCustomHost(host)
   if (!name) return null
-  const owner = normalizeAccount(account)
+  const owner = normalizeAccountName(account)
   const target = normalizeHostname(cnameTarget)
   const ipv4 = Array.isArray(ingressIpv4) ? ingressIpv4.filter(Boolean) : []
   const ipv6 = Array.isArray(ingressIpv6) ? ingressIpv6.filter(Boolean) : []
@@ -854,7 +782,7 @@ export function customDomainDnsMatches ({
   ingressIpv6 = []
 } = {}) {
   const target = normalizeHostname(cnameTarget)
-  const owner = normalizeAccount(account)
+  const owner = normalizeAccountName(account)
   const expectedV4 = new Set((Array.isArray(ingressIpv4) ? ingressIpv4 : []).map(normalizeIp).filter(Boolean))
   const expectedV6 = new Set((Array.isArray(ingressIpv6) ? ingressIpv6 : []).map(normalizeIp).filter(Boolean))
   const cnameOk = Boolean(target) && (Array.isArray(cname) ? cname : [])

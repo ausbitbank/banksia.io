@@ -5,6 +5,8 @@
 // backwards until they reach the requested time window, run out of rows, or hit
 // a page cap. The helper is injectable so it can be tested without a Hive node.
 
+import { normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
+
 const DEFAULT_PAGE_LIMIT = 1000
 const DEFAULT_PAGES = 10
 // A safety valve, not a product limit: the scan still stops at `since`, the end
@@ -21,24 +23,13 @@ export const VAULT_HISTORY_FILTER = Object.freeze({
   high: 2 ** 19 + 2 ** 20
 })
 
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(time) ? time : 0
-}
-
 function rowIndex (row) {
   const index = Number(Array.isArray(row) ? row[0] : NaN)
   return Number.isInteger(index) ? index : null
 }
 
 function rowTime (row) {
-  return Array.isArray(row) && row[1] ? timestampMs(row[1].timestamp) : 0
+  return Array.isArray(row) && row[1] ? parseTimestampMs(row[1].timestamp) : 0
 }
 
 /**
@@ -62,12 +53,12 @@ export async function collectAccountHistory ({
   from = -1,
   force = true
 } = {}) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   const pageCount = Math.max(1, Math.min(MAX_PAGES, Number(pages) || DEFAULT_PAGES))
   const pageSize = Math.max(1, Math.min(1000, Number(limit) || DEFAULT_PAGE_LIMIT))
   const sinceMs = since instanceof Date
     ? since.getTime()
-    : (typeof since === 'number' ? since : timestampMs(since))
+    : (typeof since === 'number' ? since : parseTimestampMs(since))
   if (!name || typeof fetchPage !== 'function') {
     return { rows: [], pages: 0, scanned: 0, complete: true, truncated: false, oldestIndex: null, newestIndex: null }
   }
@@ -148,7 +139,7 @@ export async function collectHistorySinceIndex ({
   limit = 100,
   force = true
 } = {}) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   const after = Number.isFinite(Number(afterIndex)) ? Number(afterIndex) : 0
   const pageCount = Math.max(1, Math.min(10, Number(pages) || 3))
   const pageSize = Math.max(1, Math.min(1000, Number(limit) || 100))

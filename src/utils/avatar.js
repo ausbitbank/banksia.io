@@ -6,6 +6,7 @@
 
 import { safeJsonParse } from './safeHtml'
 import { safeExternalUrl } from './safeUrl'
+// Settings-aware URL builder: the reader's proxy choice lives in the service.
 import { resizeImageUrl } from '../services/imageProxy'
 
 const AVATAR_ROOT = 'https://images.hive.blog/u/'

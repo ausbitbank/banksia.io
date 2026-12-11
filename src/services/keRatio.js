@@ -15,17 +15,12 @@
 // truncated; the summary then reports the covered span and extrapolates the
 // window totals from it instead of pretending minutes are a year.
 
+import { roundTo } from 'src/utils/primitives'
+
 import { accountEffectiveVests, parseAmount, vestsToHp } from './witnesses'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const MIN_COVERAGE_DAYS = 1 / 24
-
-function round (value, digits = 6) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return 0
-  const factor = Math.pow(10, digits)
-  return Math.round(number * factor) / factor
-}
 
 function timestamp (value) {
   const text = String(value || '').trim()
@@ -144,9 +139,9 @@ function collectRewards ({ history = [], windowStart = 0, globalProps = null } =
 
   for (const bucket of Object.values(buckets)) {
     bucket.hp = vestsToHp(bucket.vests, globalProps)
-    bucket.hive = round(bucket.hive + bucket.hp, 6)
-    bucket.vests = round(bucket.vests, 6)
-    bucket.hbd = round(bucket.hbd, 6)
+    bucket.hive = roundTo(bucket.hive + bucket.hp, 6)
+    bucket.vests = roundTo(bucket.vests, 6)
+    bucket.hbd = roundTo(bucket.hbd, 6)
   }
 
   return { buckets, oldestAt, newestAt, counted }
@@ -214,11 +209,11 @@ export function keRatioSummary ({
 
   const sources = Object.entries(buckets)
     .map(([id, bucket]) => {
-      const hive = round(bucket.hive * scale, 6)
-      const hbd = round(bucket.hbd * scale, 6)
-      const hp = round(bucket.hp * scale, 6)
+      const hive = roundTo(bucket.hive * scale, 6)
+      const hbd = roundTo(bucket.hbd * scale, 6)
+      const hp = roundTo(bucket.hp * scale, 6)
       const scaled = { hive, hbd }
-      const usd = round(hive * hiveUsd + hbd * hbdUsd, 2)
+      const usd = roundTo(hive * hiveUsd + hbd * hbdUsd, 2)
       return {
         id,
         label: SOURCE_LABELS[id] || id,
@@ -226,23 +221,23 @@ export function keRatioSummary ({
         hbd,
         hp,
         usd,
-        hiveValue: round(sourceValue(scaled, hiveUsd, hbdUsd), 6),
+        hiveValue: roundTo(sourceValue(scaled, hiveUsd, hbdUsd), 6),
         estimated
       }
     })
     .filter(source => source.hiveValue > 0 || source.hbd > 0)
 
-  const totalHiveValue = round(sources.reduce((sum, source) => sum + source.hiveValue, 0), 6)
+  const totalHiveValue = roundTo(sources.reduce((sum, source) => sum + source.hiveValue, 0), 6)
   const observedHiveValue = scale > 0 ? totalHiveValue / scale : totalHiveValue
   const observedRatio = stakedHp > 0 ? (observedHiveValue / stakedHp) * 100 : null
   const annualised = observedRatio === null
     ? null
-    : round(observedRatio * (365 / coveredDays), 2)
-  const ratio = stakedHp > 0 ? round((totalHiveValue / stakedHp) * 100, 4) : null
+    : roundTo(observedRatio * (365 / coveredDays), 2)
+  const ratio = stakedHp > 0 ? roundTo((totalHiveValue / stakedHp) * 100, 4) : null
 
   const included = sources.map(source => source.label)
   const span = counted > 0
-    ? 'Rewards span ' + round((newestAt - oldestAt) / DAY_MS, 1) + ' days.'
+    ? 'Rewards span ' + roundTo((newestAt - oldestAt) / DAY_MS, 1) + ' days.'
     : ''
 
   const limitations = [
@@ -250,7 +245,7 @@ export function keRatioSummary ({
       (included.length ? included.join(', ') + '.' : 'none found in this window.'),
     estimated
       ? 'Reward history was capped before the window start, so the figures are estimated from the last ' +
-        round(coveredDays, 1) + ' of ' + days + ' days' +
+        roundTo(coveredDays, 1) + ' of ' + days + ' days' +
         (span ? ' (' + span + ')' : '') + '.'
       : truncated
         ? 'Reward history was capped, so the ratio may cover less than the selected window.'
@@ -270,10 +265,10 @@ export function keRatioSummary ({
     truncated,
     estimated,
     countedOperations: counted,
-    coverageDays: round(coveredDays, 2),
-    coveragePercent: round((coveredDays / days) * 100, 1),
-    stakedHp: round(stakedHp, 3),
-    effectiveHp: round(effectiveHp, 3),
+    coverageDays: roundTo(coveredDays, 2),
+    coveragePercent: roundTo((coveredDays / days) * 100, 1),
+    stakedHp: roundTo(stakedHp, 3),
+    effectiveHp: roundTo(effectiveHp, 3),
     totalHiveValue,
     ratio,
     ratioLabel: ratio === null ? '—' : ratio.toFixed(2) + '%',
@@ -286,5 +281,3 @@ export function keRatioSummary ({
     limitations
   }
 }
-
-export default keRatioSummary

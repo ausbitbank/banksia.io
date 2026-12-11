@@ -1,6 +1,8 @@
 // Pocket TTS 18M provider wrapper. The worker owns ONNX inference; this file
 // only moves messages and exposes the common provider surface.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { TTS_ERRORS, TtsError } from '../errors'
 import { modelFileUrl } from '../modelManifests'
 import { ttsProvider } from '../registry'
@@ -152,7 +154,7 @@ export class PocketProvider {
     this.stop()
     try { this._worker?.postMessage({ type: 'dispose' }) } catch {}
     setTimeout(() => {
-      try { this._worker?.terminate() } catch {}
+      bestEffort(() => this._worker?.terminate())
     }, 50)
     this._worker = null
     this._onAudio = null

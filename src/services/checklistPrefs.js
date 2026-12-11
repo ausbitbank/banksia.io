@@ -3,6 +3,8 @@
 // These are UI preferences, not draft data. Errors are never dismissible, and
 // restoring the list is always available from the checklist panel.
 
+import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
+
 export const DISMISSED_WARNINGS_PREFIX = 'composeDismissedWarnings:'
 export const MAX_DISMISSED_WARNINGS = 40
 
@@ -13,40 +15,6 @@ function ownerKey (owner) {
 
 export function dismissedWarningsKey (owner = null) {
   return DISMISSED_WARNINGS_PREFIX + ownerKey(owner)
-}
-
-function storageGet (storage, key) {
-  if (!storage) return null
-  if (typeof storage.getItem === 'function') return storage.getItem(key)
-  if (typeof storage.get === 'function') return storage.get(key)
-  return null
-}
-
-function storageSet (storage, key, value) {
-  if (!storage) return false
-  try {
-    if (typeof storage.set === 'function') {
-      storage.set(key, value)
-      return true
-    }
-    if (typeof storage.setItem === 'function') {
-      storage.setItem(key, JSON.stringify(value))
-      return true
-    }
-  } catch {
-    return false
-  }
-  return false
-}
-
-function storageRemove (storage, key) {
-  if (!storage) return
-  try {
-    if (typeof storage.remove === 'function') storage.remove(key)
-    else if (typeof storage.removeItem === 'function') storage.removeItem(key)
-  } catch {
-    // A failed preference write must not block the composer.
-  }
 }
 
 function normalizeKeys (values) {

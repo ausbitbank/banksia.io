@@ -5,12 +5,10 @@
 // verifiable, but the creator no longer sees it. Dismissals are per blog and
 // stored in this browser only.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 const PREFIX = 'banksia_vault_dismissed:'
 const TXID_RE = /^[A-Za-z0-9:_-]{4,128}$/
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function storageOf (storage) {
   if (storage) return storage
@@ -22,7 +20,7 @@ function storageOf (storage) {
 }
 
 function keyFor (account) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   return /^[a-z][a-z0-9.-]{2,15}$/.test(name) ? PREFIX + name : ''
 }
 

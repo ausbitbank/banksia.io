@@ -6,17 +6,12 @@
 //
 // History timestamps are chain timestamps without a zone suffix; they are UTC.
 
+import { roundTo } from 'src/utils/primitives'
+
 import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from './posts'
 import { accountEffectiveVests, parseAmount, vestsToHp } from './witnesses'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-function round (value, digits = 6) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return 0
-  const factor = Math.pow(10, digits)
-  return Math.round(number * factor) / factor
-}
 
 /** Chain timestamps ("2026-11-18T10:00:00") are UTC even without a suffix. */
 function timestamp (value) {
@@ -66,9 +61,9 @@ function postRow (post, payoutHbd) {
     title: postDisplayTitle(post),
     permlink: String(post?.permlink || ''),
     author: String(post?.author || ''),
-    payoutHbd: round(payoutHbd),
+    payoutHbd: roundTo(payoutHbd),
     // HBD is USD-pegged, so without a feed the HBD figure is the best estimate.
-    payoutUsd: round(payoutHbd),
+    payoutUsd: roundTo(payoutHbd),
     votes: postVotes(post),
     comments: postCommentCount(post),
     created: post?.created || null
@@ -117,7 +112,7 @@ function rewardTotals (history, { windowStart, globalProps }) {
   // Curation rewards are paid in VESTS; express the HIVE value of those HP.
   rewards.curationHive = rewards.curationHp
 
-  for (const key of Object.keys(rewards)) rewards[key] = round(rewards[key])
+  for (const key of Object.keys(rewards)) rewards[key] = roundTo(rewards[key])
 
   return rewards
 }
@@ -150,14 +145,14 @@ export function creatorStatsSummary ({
   const hbdUsd = priceUsd(prices, 'hive_dollar') || (hiveUsd > 0 ? 1 : 0)
 
   const rewards = rewardTotals(history, { windowStart, globalProps })
-  const rewardsUsd = round(
+  const rewardsUsd = roundTo(
     rewards.authorHive * hiveUsd +
     rewards.authorHbd * hbdUsd +
     rewards.authorHp * hiveUsd +
     rewards.curationHive * hiveUsd +
     rewards.commentHbd * hbdUsd
   )
-  const rewardsHive = round(
+  const rewardsHive = roundTo(
     hiveUsd > 0
       ? rewardsUsd / hiveUsd
       : rewards.authorHive + rewards.authorHp + rewards.curationHive + rewards.authorHbd + rewards.commentHbd
@@ -172,7 +167,7 @@ export function creatorStatsSummary ({
     .filter(pendingPost)
     .map(post => postRow(post, pendingPayout(post)))
     .sort((a, b) => b.payoutHbd - a.payoutHbd || a.title.localeCompare(b.title))
-  const pendingHbd = round(pendingPosts.reduce((sum, post) => sum + post.payoutHbd, 0))
+  const pendingHbd = roundTo(pendingPosts.reduce((sum, post) => sum + post.payoutHbd, 0))
 
   const counts = {
     posts: inWindow.length,
@@ -196,7 +191,7 @@ export function creatorStatsSummary ({
 
   const hp = vestsToHp(accountEffectiveVests(account), globalProps)
   const curationApr = hp > 0
-    ? round((rewards.curationHive * (365 / days) / hp) * 100, 2)
+    ? roundTo((rewards.curationHive * (365 / days) / hp) * 100, 2)
     : null
   const curationAprLabel = curationApr === null
     ? ''
@@ -214,7 +209,7 @@ export function creatorStatsSummary ({
     pending: {
       count: pendingPosts.length,
       hbd: pendingHbd,
-      usd: round(pendingHbd * hbdUsd),
+      usd: roundTo(pendingHbd * hbdUsd),
       posts: pendingPosts
     },
     counts,
@@ -233,5 +228,3 @@ export function creatorStatsSummary ({
     )
   }
 }
-
-export default creatorStatsSummary

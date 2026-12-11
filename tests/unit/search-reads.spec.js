@@ -50,10 +50,13 @@ vi.mock('../../src/services/chainData', () => ({
   fetchAccountPosts: vi.fn(async () => failIf('authorPosts', state.authorPosts)),
   fetchBlockHeader: vi.fn(async () => failIf('block', state.block)),
   fetchCommunitySearch: vi.fn(async () => failIf('communities', state.communities)),
-  fetchHiveSenseAuthors: vi.fn(async () => failIf('semanticAuthors', state.semanticAuthors)),
-  fetchHiveSenseSearch: vi.fn(async () => failIf('semantic', state.semantic)),
   fetchPostSearch: vi.fn(async () => failIf('posts', state.posts)),
   fetchWitnessesByVote: vi.fn(async () => failIf('witnesses', state.witnesses))
+}))
+
+vi.mock('../../src/services/hiveSenseSearch', () => ({
+  fetchHiveSenseAuthors: vi.fn(async () => failIf('semanticAuthors', state.semanticAuthors)),
+  fetchHiveSenseSearch: vi.fn(async () => failIf('semantic', state.semantic))
 }))
 
 vi.mock('../../src/services/proposals', () => ({

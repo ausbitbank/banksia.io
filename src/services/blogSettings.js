@@ -8,6 +8,7 @@
 // Every write is a read-merge-write of the whole metadata object. A blog write
 // therefore preserves the profile, the theme and any other app's keys.
 
+import { isPlainObject } from 'src/utils/primitives'
 import {
   BLOG_MAX_AUTHORS,
   BLOG_MAX_BLOCKS,
@@ -33,6 +34,7 @@ import {
 import { isHostname, isValidHiveAccountName, normalizeHostname } from './blogHost'
 import { defaultNewsletterSettings, normalizeNewsletterSettings } from './newsletter'
 import { defaultVaultSettings, normalizeVaultSettings } from './vaultSettings'
+
 
 export { THEME_NAMESPACE as BLOG_NAMESPACE }
 
@@ -134,13 +136,6 @@ export function defaultBlogBlocks () {
     { type: 'pinned', visible: true },
     { type: 'archive', visible: true }
   ]
-}
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
 }
 
 function clone (value) {

@@ -10,6 +10,7 @@
 // on the next write. The object must stay small (~500 bytes) because the blog
 // object shares a 12 KB budget with CSS and blocks.
 
+import { byteLength, isPlainObject } from 'src/utils/primitives'
 import {
   VAULT_ALLOWED_ARCHIVE,
   VAULT_DEFAULT_CONTAINER,
@@ -55,24 +56,6 @@ const WIF_RE = /^(?:5[HJK][1-9A-HJ-NP-Za-km-z]{49}|[KL][1-9A-HJ-NP-Za-km-z]{50,5
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const BIDI_RE = /[\u202a-\u202e\u2066-\u2069]/
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function byteLength (value) {
-  try {
-    const text = JSON.stringify(value)
-    if (typeof text !== 'string') return 0
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length
-    return text.length
-  } catch {
-    return 0
-  }
-}
 
 function isoNow (now) {
   if (now === null || now === undefined) return new Date().toISOString()

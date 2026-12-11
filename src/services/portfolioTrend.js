@@ -139,5 +139,3 @@ export function portfolioTrendSummary ({
       : '—'
   }
 }
-
-export default portfolioTrendSummary

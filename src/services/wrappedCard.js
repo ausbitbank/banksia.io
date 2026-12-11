@@ -237,5 +237,3 @@ export function createWrappedCardBlob (input) {
 
 // Kept for callers that want measured wrapping in future card variants.
 export { wrapTextLines }
-
-export default buildWrappedCardModel

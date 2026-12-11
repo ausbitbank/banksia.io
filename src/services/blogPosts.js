@@ -8,6 +8,7 @@ import { stripHtml } from '../utils/safeHtml'
 import { firstMarkdownImageUrl, stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import { blogPostPathFor as hostBlogPostPathFor } from './blogHost'
 import { isVaultContainer } from './vaultProduct'
+import { VAULT_MARKER } from '../utils/vaultMarker'
 
 export { vaultSummary } from '../utils/vaultSummary'
 import {
@@ -182,7 +183,7 @@ export function sortBlogPosts (posts, pinned = []) {
 /** Public teaser before the raw lock marker, without importing the crypto chunk. */
 export function vaultPublicBody (body, mode = 'section') {
   const source = typeof body === 'string' ? body : ''
-  const marker = '<!--banksia:vault-->'
+  const marker = VAULT_MARKER
   const index = source.indexOf(marker)
   if (mode === 'post' && index === -1) return ''
   return index === -1 ? source : source.slice(0, index)

@@ -3,6 +3,8 @@
 // This deliberately uses only the wallet rows already loaded in the browser.
 // There is no global zap index; the card labels it as a local, loaded-rows view.
 
+import { parseTimestampMs } from 'src/utils/primitives'
+
 import { isV4vappTransfer, parseV4vappMemo } from './lightning'
 import { parseKeepsatsCustomJson } from './keepsats'
 import {
@@ -14,12 +16,6 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Chain timestamps are UTC even without a suffix; unknown values return 0. */
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const parsed = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(parsed) ? parsed : 0
-}
 
 export function lightningReceivedStats (entries = [], username = '', { now = Date.now(), windowDays = 7 } = {}) {
   let count = 0
@@ -59,7 +55,7 @@ export function lightningReceivedStats (entries = [], username = '', { now = Dat
     sats += amount
     const at = String(tx?.timestamp || '')
     if (at > latest) latest = at
-    const atMs = timestampMs(at)
+    const atMs = parseTimestampMs(at)
     if (atMs >= windowStart) {
       windowCount += 1
       windowSats += amount

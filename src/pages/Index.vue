@@ -259,6 +259,7 @@ import {
   buildLayout,
   moveWidget,
   normaliseLayout,
+  isDefaultLayout,
   optimiseLayout,
   removeWidget,
   stepWidgetWidth
@@ -268,7 +269,6 @@ import {
   availableWidgetCount,
   draftChanges,
   draftWidgets,
-  isDefaultDraft,
   isDirtyDraft,
   updateWidgetSettings
 } from 'src/services/dashboardEditing'
@@ -401,7 +401,7 @@ export default {
     saveDraft () {
       const customised = this.draftTiling !== 'masonry' ||
         Boolean(this.draftLayoutId) ||
-        !isDefaultDraft(this.draft)
+        !isDefaultLayout(this.draft)
       this.$hiveStore.applyDashboardWidgets(this.draft, {
         customised,
         tiling: this.draftTiling,

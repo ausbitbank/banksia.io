@@ -1,5 +1,7 @@
 // Cached read models for chain data used across pages and the store.
 
+import { parseTimestampMs } from 'src/utils/primitives'
+
 import { apiCache, clearCache, invalidateCache, loadCached } from './cache'
 import {
   apiBlockHeader,
@@ -25,7 +27,6 @@ import {
   bridgeRequest
 } from './api'
 import { searchReadKey } from './unifiedSearch'
-import { fetchSimilarPosts, resolveHiveSenseHosts, searchHiveSenseAuthors, searchHiveSensePosts } from './hiveSense'
 import { makeBitMaskFilter, operations as operationIds } from './hiveOperations'
 import { isValidTag } from '../utils/hiveTag'
 
@@ -416,16 +417,9 @@ const KE_REWARD_OPERATION_IDS = [
 // the post it came from without paging through author and witness rewards.
 const CURATION_REWARD_OPERATION_IDS = [operationIds.curation_reward]
 
-function historyTimestamp (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const parsed = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
 function historyEntryTimestamp (entry) {
   const transaction = Array.isArray(entry) ? entry[1] : entry
-  return historyTimestamp(transaction?.timestamp)
+  return parseTimestampMs(transaction?.timestamp)
 }
 
 function gapSequence (error) {
@@ -994,55 +988,4 @@ export function fetchBlockHeader (blockNum, { force = false } = {}) {
     ttl: CACHE_TTL.blockHeader,
     force
   })
-}
-
-export function invalidateSearchCache () {
-  return invalidateCache('search:')
-}
-
-// --- HiveSense semantic search --------------------------------------------
-//
-// These reads degrade to an empty list when the service is unreachable so the
-// caller keeps whatever local keyword results it already has.
-
-async function hiveSenseHosts () {
-  try {
-    return await resolveHiveSenseHosts()
-  } catch {
-    return undefined
-  }
-}
-
-/** Semantic post results for a free-text query, in HiveSense relevance order. */
-export function fetchHiveSenseSearch (query, { limit = 20, truncate = 400, observer = '', fromBlock = '', toBlock = '', force = false } = {}) {
-  const text = String(query || '').trim().toLowerCase()
-  if (text.length < 2) return Promise.resolve({ ok: false, posts: [], error: 'Query too short' })
-  const key = 'search:hivesense:' + text + ':' + limit + ':' + truncate + ':' + observer + ':' + fromBlock + ':' + toBlock
-  return loadCached(key, async () => {
-    const hosts = await hiveSenseHosts()
-    return searchHiveSensePosts(text, { limit, truncate, observer, fromBlock, toBlock, hosts })
-  }, { ttl: CACHE_TTL.searchPosts, force })
-}
-
-/** Posts semantically similar to one post. */
-export function fetchHiveSenseSimilar (author, permlink, { limit = 8, truncate = 400, observer = '', force = false } = {}) {
-  const name = String(author || '').trim().toLowerCase().replace(/^@/, '')
-  const slug = String(permlink || '').trim()
-  if (!name || !slug) return Promise.resolve({ ok: false, posts: [], error: 'Missing post' })
-  const key = 'hivesense:similar:' + name + '/' + slug + ':' + limit + ':' + truncate + ':' + observer
-  return loadCached(key, async () => {
-    const hosts = await hiveSenseHosts()
-    return fetchSimilarPosts(name, slug, { limit, truncate, observer, hosts })
-  }, { ttl: CACHE_TTL.searchPosts, force })
-}
-
-/** Accounts who write about a topic, for the search expertise hint. */
-export function fetchHiveSenseAuthors (topic, { limit = 6, observer = '', force = false } = {}) {
-  const text = String(topic || '').trim().toLowerCase()
-  if (text.length < 2) return Promise.resolve({ ok: false, authors: [], error: 'Topic too short' })
-  const key = 'search:hivesense:authors:' + text + ':' + limit + ':' + observer
-  return loadCached(key, async () => {
-    const hosts = await hiveSenseHosts()
-    return searchHiveSenseAuthors(text, { limit, observer, hosts })
-  }, { ttl: CACHE_TTL.searchPosts, force })
 }

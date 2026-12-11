@@ -60,18 +60,6 @@ export const CONTENT_LAYER = {
   CONTEXT_UNAVAILABLE: 'context-unavailable'
 }
 
-const BALANCED_RULES = {
-  safetyFloor: 'collapse',
-  mute: 'collapse',
-  listMute: 'collapse',
-  blacklist: 'label',
-  community: 'collapse',
-  reputation: 'collapse',
-  downvotes: 'label',
-  nsfw: 'collapse',
-  followOnly: 'show'
-}
-
 const OPEN_RULES = {
   safetyFloor: 'collapse',
   mute: 'label',
@@ -84,27 +72,24 @@ const OPEN_RULES = {
   followOnly: 'show'
 }
 
-const STRICT_RULES = {
-  safetyFloor: 'collapse',
+const BALANCED_RULES = {
+  ...OPEN_RULES,
   mute: 'collapse',
   listMute: 'collapse',
-  blacklist: 'label',
   community: 'collapse',
   reputation: 'collapse',
-  downvotes: 'collapse',
-  nsfw: 'collapse',
-  followOnly: 'show'
+  nsfw: 'collapse'
+}
+
+const STRICT_RULES = {
+  ...BALANCED_RULES,
+  downvotes: 'collapse'
 }
 
 const FOLLOW_ONLY_RULES = {
-  ...BALANCED_RULES,
+  ...OPEN_RULES,
   mute: 'collapse',
   listMute: 'collapse',
-  blacklist: 'label',
-  community: 'label',
-  reputation: 'label',
-  downvotes: 'label',
-  nsfw: 'label',
   followOnly: 'collapse'
 }
 

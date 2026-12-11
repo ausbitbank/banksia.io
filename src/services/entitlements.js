@@ -9,6 +9,9 @@
 // memo names the same product, kind, subject and paying account, and the amount
 // covers the product price.
 
+import { metadataOf, postOf, tagList } from 'src/utils/hiveMetadata'
+
+import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import { formatHbdAmount } from './hiveAmounts.js'
 import { isValidHiveAccountName } from './blogHost.js'
 
@@ -51,86 +54,11 @@ export const ENTITLEMENT_STATUS_LABELS = Object.freeze({
   revoked: 'Revoked'
 })
 
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function normalizeAccountName (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function byteLength (value) {
-  try {
-    const text = typeof value === 'string' ? value : JSON.stringify(value)
-    if (typeof text !== 'string') return 0
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length
-    return text.length
-  } catch {
-    return 0
-  }
-}
-
-function timeMs (value) {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const parsed = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
 function iso (value) {
-  const time = timeMs(value)
+  const time = parseTimestampMs(value)
   return time ? new Date(time).toISOString() : ''
 }
 
-function metadataOf (value) {
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value)
-      return isPlainObject(parsed) ? parsed : null
-    } catch {
-      return null
-    }
-  }
-  if (!isPlainObject(value)) return null
-  if (isPlainObject(value.post) && value.post.json_metadata !== undefined) return metadataOf(value.post)
-  if (value.json_metadata !== undefined) {
-    const meta = value.json_metadata
-    if (typeof meta === 'string') {
-      try {
-        const parsed = JSON.parse(meta)
-        return isPlainObject(parsed) ? parsed : null
-      } catch {
-        return null
-      }
-    }
-    return isPlainObject(meta) ? meta : null
-  }
-  return value
-}
-
-function postOf (value) {
-  if (isPlainObject(value) && isPlainObject(value.post)) return value.post
-  return isPlainObject(value) ? value : {}
-}
-
-function tagList (value) {
-  if (!Array.isArray(value)) return []
-  const seen = new Set()
-  const tags = []
-  for (const item of value) {
-    if (typeof item !== 'string') continue
-    const tag = item.trim()
-    if (!tag || seen.has(tag)) continue
-    seen.add(tag)
-    tags.push(tag)
-    if (tags.length >= 6) break
-  }
-  return tags
-}
 
 /** Lowercase a plan kind (`custom_domain`, `vault_relay`, …). */
 export function normalizeEntitlementKind (value) {
@@ -444,11 +372,11 @@ export function entitlementLifecycle (entitlement, now = Date.now(), {
   cutoffDays = 7,
   retainDays = 30
 } = {}) {
-  const revokedAt = timeMs(entitlement && entitlement.revokedAt)
+  const revokedAt = parseTimestampMs(entitlement && entitlement.revokedAt)
   if (revokedAt) {
     return {
       status: ENTITLEMENT_STATUS.REVOKED,
-      paidThrough: timeMs(entitlement && entitlement.paidThrough),
+      paidThrough: parseTimestampMs(entitlement && entitlement.paidThrough),
       degradedAt: 0,
       cutoffAt: 0,
       retainUntil: 0,
@@ -456,7 +384,7 @@ export function entitlementLifecycle (entitlement, now = Date.now(), {
     }
   }
 
-  const paidThrough = timeMs(entitlement && entitlement.paidThrough)
+  const paidThrough = parseTimestampMs(entitlement && entitlement.paidThrough)
   if (!paidThrough) {
     return {
       status: ENTITLEMENT_STATUS.PENDING,

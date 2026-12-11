@@ -95,5 +95,3 @@ export function accountWatchlistSummary ({ accounts = [], records = {}, globalPr
     hasData: found > 0
   }
 }
-
-export default accountWatchlistSummary

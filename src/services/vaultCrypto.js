@@ -8,6 +8,7 @@
 // API and no new dependency. Callers receive typed `VaultCryptoError`s so the UI
 // can render a safe error without ever exposing partial plaintext.
 
+import { isPlainObject } from 'src/utils/primitives'
 import {
   COMPRESSION_GZIP,
   CompressionError,
@@ -46,15 +47,6 @@ export class VaultCryptoError extends Error {
     this.code = code
     if (options && options.cause !== undefined) this.cause = options.cause
   }
-}
-
-function isPlainObject (value) {
-  if (!value || typeof value !== 'object') return false
-  if (Object.prototype.toString.call(value) !== '[object Object]') return false
-  const proto = Object.getPrototypeOf(value)
-  // Cross-realm plain objects: proto is that realm's Object.prototype, whose
-  // own prototype is null. Class instances have a deeper chain.
-  return proto === null || Object.getPrototypeOf(proto) === null
 }
 
 function isCryptoKey (value) {

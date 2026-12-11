@@ -12,6 +12,8 @@
 // `condenser_api.get_account_history` and `condenser_api.find_recurrent_transfers`.
 // Amounts are chain strings and are never recomputed from URL or client state.
 
+import { normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
+
 import { isValidHiveAccountName } from './blogHost.js'
 import { formatRecurrence } from './shopFormat.js'
 
@@ -51,10 +53,6 @@ function isVaultMemo (memo) {
   }
 }
 
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
 /** Parse one `author/permlink` product reference, or return null. */
 export function parseProductRef (value) {
   if (typeof value !== 'string') return null
@@ -62,7 +60,7 @@ export function parseProductRef (value) {
   const slash = text.indexOf('/')
   if (slash < 1 || slash === text.length - 1) return null
   if (text.indexOf('/', slash + 1) !== -1) return null
-  const author = normalizeAccount(text.slice(0, slash))
+  const author = normalizeAccountName(text.slice(0, slash))
   const permlink = text.slice(slash + 1)
   if (!isValidHiveAccountName(author) || !PERMLINK_RE.test(permlink)) return null
   return { author, permlink }
@@ -132,20 +130,13 @@ function nonNegativeInteger (value) {
   return Math.max(0, Math.trunc(number))
 }
 
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(time) ? time : 0
-}
-
 function newestFirst (a, b) {
-  return timestampMs(b.timestamp) - timestampMs(a.timestamp) || String(b.id).localeCompare(String(a.id))
+  return parseTimestampMs(b.timestamp) - parseTimestampMs(a.timestamp) || String(b.id).localeCompare(String(a.id))
 }
 
 /** Format a chain timestamp for display; '' when absent or invalid. */
 export function formatOrderDate (value, { locale = 'en' } = {}) {
-  const time = timestampMs(value)
+  const time = parseTimestampMs(value)
   if (!time) return ''
   try {
     return new Intl.DateTimeFormat(locale, {
@@ -178,7 +169,7 @@ function rowIndex (row) {
  */
 export function orderFromHistoryRow (row, account) {
   if (!Array.isArray(row) || row.length < 2) return null
-  const accountName = normalizeAccount(account)
+  const accountName = normalizeAccountName(account)
   const index = rowIndex(row)
   if (!accountName || index === null) return null
 
@@ -189,8 +180,8 @@ export function orderFromHistoryRow (row, account) {
   const body = opBody && typeof opBody === 'object' ? opBody : null
   if (!body) return null
 
-  const from = normalizeAccount(body.from)
-  const to = normalizeAccount(body.to)
+  const from = normalizeAccountName(body.from)
+  const to = normalizeAccountName(body.to)
   if (!from || !to) return null
 
   let direction
@@ -363,8 +354,8 @@ export function findCoveredProductPurchase (rows, account, product) {
  */
 export function subscriptionFromRecurrent (row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return null
-  const from = normalizeAccount(row.from)
-  const to = normalizeAccount(row.to)
+  const from = normalizeAccountName(row.from)
+  const to = normalizeAccountName(row.to)
   if (!isValidHiveAccountName(from) || !isValidHiveAccountName(to)) return null
 
   const amount = parseAmount(row.amount)
@@ -408,9 +399,9 @@ export function subscriptionFromRecurrent (row) {
  */
 export function buildCancelOperation (subscription, username) {
   if (!subscription || typeof subscription !== 'object') return null
-  const from = normalizeAccount(subscription.from)
-  const to = normalizeAccount(subscription.to)
-  const name = normalizeAccount(username)
+  const from = normalizeAccountName(subscription.from)
+  const to = normalizeAccountName(subscription.to)
+  const name = normalizeAccountName(username)
   if (!name || name !== from) return null
   if (!isValidHiveAccountName(from) || !isValidHiveAccountName(to)) return null
 

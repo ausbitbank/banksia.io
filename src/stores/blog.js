@@ -5,6 +5,8 @@
 // community). It never writes directly: claim and save actions queue normal
 // posting-key `account_update2` operations for the existing signing stack.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { defineStore } from 'pinia'
 import { LocalStorage } from 'quasar'
 import { BLOG_APEX_URL } from 'src/config/blog'
@@ -572,7 +574,7 @@ export const useBlogStore = defineStore('blog', {
       // Wait for it so a contributor/community post is not rejected against an
       // empty settings object.
       if (!this.settings && this.loadPromise) {
-        try { await this.loadPromise } catch {}
+        await bestEffort(() => this.loadPromise)
       }
       const authorName = String(author || this.accountName).toLowerCase()
       const cached = this.posts.find(post =>

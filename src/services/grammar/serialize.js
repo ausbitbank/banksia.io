@@ -4,6 +4,8 @@
 // selection and JS string slicing count UTF-16 code units. These helpers do the
 // conversion once per lint and free the WASM objects afterwards.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 /** Build a code-point-index -> UTF-16-index lookup for one string. */
 export function createCodePointIndex (text) {
   const offsets = [0]
@@ -86,11 +88,11 @@ export function serializeHarperLints (lints, text) {
         suggestions
       })
     } finally {
-      try { span?.free?.() } catch {}
+      bestEffort(() => span?.free?.())
       for (const suggestion of suggestionObjects) {
-        try { suggestion.free?.() } catch {}
+        bestEffort(() => suggestion.free?.())
       }
-      try { lint.free?.() } catch {}
+      bestEffort(() => lint.free?.())
     }
   }
 

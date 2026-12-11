@@ -6,6 +6,7 @@
 // (`parts`). This module owns the marker, the metadata schema, size policy and
 // multi-part encryption glue. It never renders or stores plaintext.
 
+import { isPlainObject } from 'src/utils/primitives'
 import { COMPRESSION_GZIP, DEFAULT_DECOMPRESSED_LIMIT } from './compression'
 import {
   CONTENT_AAD_PREFIX,
@@ -17,7 +18,8 @@ import {
   sha256Base64Url
 } from './vaultCrypto'
 
-export const VAULT_MARKER = '<!--banksia:vault-->'
+import { VAULT_MARKER } from '../utils/vaultMarker'
+export { VAULT_MARKER }
 export const INLINE_CIPHERTEXT_MAX = 40000
 export const MAX_PLAINTEXT_INLINE = 30000
 export const MAX_BODY_BYTES = 65535
@@ -46,15 +48,6 @@ const HASH_HEX_RE = /^sha256:[0-9a-f]{64}$/
 const BASE64URL_RE = /^[A-Za-z0-9_-]+$/
 export const MAX_SECTIONS = 12
 export const MAX_SECTION_TITLE = 80
-
-function isPlainObject (value) {
-  if (!value || typeof value !== 'object') return false
-  if (Object.prototype.toString.call(value) !== '[object Object]') return false
-  const proto = Object.getPrototypeOf(value)
-  // Cross-realm plain objects: proto is that realm's Object.prototype, whose
-  // own prototype is null. Class instances have a deeper chain.
-  return proto === null || Object.getPrototypeOf(proto) === null
-}
 
 function asString (value) {
   return typeof value === 'string' ? value : (value === undefined || value === null ? '' : String(value))

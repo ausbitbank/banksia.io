@@ -4,6 +4,8 @@
 // the page keeps scrolling and voting. The main thread receives 24 kHz PCM
 // chunks and schedules them with Web Audio. No post text leaves this worker.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import * as ort from 'onnxruntime-web/wasm'
 import { createSentencePiece } from '../sentencepiece'
 import { parseVoiceBin } from './pocketVoice'
@@ -353,7 +355,7 @@ self.onmessage = async event => {
       disposed = true
       stopped = true
       for (const session of Object.values(sessions)) {
-        try { await session.release?.() } catch {}
+        await bestEffort(() => session.release?.())
       }
       sessions = {}
       ready = false

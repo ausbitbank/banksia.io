@@ -444,6 +444,7 @@
 </style>
 
 <script>
+import { VAULT_MARKER } from 'src/utils/vaultMarker'
 import { vaultSummary } from 'src/utils/vaultSummary'
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
@@ -529,7 +530,7 @@ export default {
       // marker. Never render the raw seed body before the split is resolved.
       if (this.vaultPreview) return this.publicBody
       const raw = this.post.body || ''
-      if (raw.includes('<!--banksia:vault-->')) return ''
+      if (raw.includes(VAULT_MARKER)) return ''
       return raw
     },
     postMetadata () {

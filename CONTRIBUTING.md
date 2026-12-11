@@ -104,6 +104,9 @@ focus and no horizontal overflow.
   updating the CSP and `src/utils/embedHosts.js`.
 - Preserve the posting/active authority split. Never widen an action's authority
   or auto-broadcast a queued action.
+- Service failure contract: optional reads return `null` or an empty value;
+  operations that cannot complete throw. Vault operations throw typed errors with
+  a stable `code`. Do not mix both strategies inside one operation.
 - Update the relevant document in `docs/` when behaviour, deployment or the
   security model changes. Substantial work gets a `docs/workstreams/W*.md`
   record with scope, verification and known limits.

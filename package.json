@@ -98,7 +98,6 @@
     "hive-tx": "^7.5.0",
     "linkify-it": "^6.1.0",
     "onnxruntime-web": "1.31.1",
-    "phonemizer": "1.2.1",
     "pinia": "^4.1.0",
     "quasar": "^2.36.0",
     "sjcl": "^1.0.9",

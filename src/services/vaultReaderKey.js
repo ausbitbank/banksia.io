@@ -14,6 +14,8 @@
 // this origin is open, exactly like a non-extractable IndexedDB key; the export
 // is the deliberate recovery path.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 import {
   VaultCryptoError,
   exportReaderPrivateJwk,
@@ -47,12 +49,8 @@ function normalizeBlog (value) {
   return blog
 }
 
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
 function recordId (blog, account) {
-  return blog + ACCOUNT_SEPARATOR + normalizeAccount(account)
+  return blog + ACCOUNT_SEPARATOR + normalizeAccountName(account)
 }
 
 function idFor (record) {
@@ -242,7 +240,7 @@ export async function getReaderKey (blog, account = '') {
   } catch {
     return null
   }
-  const wanted = normalizeAccount(account)
+  const wanted = normalizeAccountName(account)
   const id = recordId(name, wanted)
   if (memory.has(id)) return memory.get(id)
 
@@ -260,7 +258,7 @@ export async function getReaderKey (blog, account = '') {
     legacy = null
   }
   if (isRecord(legacy)) {
-    const owner = normalizeAccount(legacy.account)
+    const owner = normalizeAccountName(legacy.account)
     if (wanted) {
       if (owner === wanted || !owner) {
         // Adopt the v1 key for this account once; the private key is unchanged
@@ -277,11 +275,11 @@ export async function getReaderKey (blog, account = '') {
 
   if (!wanted) {
     const rows = (await idbGetAllAccount()).filter(record =>
-      isRecord(record) && normalizeAccount(record.blog) === name
+      isRecord(record) && normalizeAccountName(record.blog) === name
     )
     const newest = newestRecord(rows)
     if (newest) return remember(newest)
-    const memoryRows = [...memory.values()].filter(record => normalizeAccount(record.blog) === name)
+    const memoryRows = [...memory.values()].filter(record => normalizeAccountName(record.blog) === name)
     return remember(newestRecord(memoryRows))
   }
 
@@ -300,7 +298,7 @@ export async function getReaderKey (blog, account = '') {
  */
 export async function ensureReaderKey (blog, { now = Date.now(), account = '' } = {}) {
   const name = normalizeBlog(blog)
-  const readerAccount = normalizeAccount(account)
+  const readerAccount = normalizeAccountName(account)
   const existing = readerAccount
     ? await getReaderKey(name, readerAccount)
     : await getReaderKey(name)
@@ -366,7 +364,7 @@ export async function forgetReaderKey (blog, account = '') {
   } catch {
     return false
   }
-  const wanted = normalizeAccount(account)
+  const wanted = normalizeAccountName(account)
   if (wanted) {
     const id = recordId(name, wanted)
     const had = memory.delete(id)
@@ -374,7 +372,7 @@ export async function forgetReaderKey (blog, account = '') {
     let legacyRemoved = false
     try {
       const legacy = await idbGetLegacy(name)
-      if (isRecord(legacy) && normalizeAccount(legacy.account) === wanted) {
+      if (isRecord(legacy) && normalizeAccountName(legacy.account) === wanted) {
         legacyRemoved = await idbDeleteLegacy(name)
       }
     } catch {
@@ -385,7 +383,7 @@ export async function forgetReaderKey (blog, account = '') {
 
   let had = false
   for (const [id, record] of memory) {
-    if (normalizeAccount(record.blog) === name) {
+    if (normalizeAccountName(record.blog) === name) {
       memory.delete(id)
       had = true
     }
@@ -393,7 +391,7 @@ export async function forgetReaderKey (blog, account = '') {
   let removed = false
   try {
     for (const row of await idbGetAllAccount()) {
-      if (!isRecord(row) || normalizeAccount(row.blog) !== name) continue
+      if (!isRecord(row) || normalizeAccountName(row.blog) !== name) continue
       if (await idbDeleteAccount(idFor(row))) removed = true
     }
   } catch {
@@ -554,7 +552,7 @@ export async function exportReaderKeyRecovery (blog, passphrase, { account = '' 
   const record = await getReaderKey(blog, account)
   if (!record) throw new Error('No reader key is stored on this device for @' + normalizeBlog(blog) + '.')
   const privateJwk = await exportReaderPrivateJwk(record.privateKey)
-  const readerAccount = normalizeAccount(account) || record.account || record.blog
+  const readerAccount = normalizeAccountName(account) || record.account || record.blog
   return exportReaderRecovery({
     account: readerAccount,
     blog: record.blog,
@@ -600,7 +598,7 @@ export async function importReaderKeyRecovery (blog, textOrObject, passphrase) {
   }
   const rkt = await readerKeyThumbprint(publicKeyB64)
 
-  const account = normalizeAccount(payload.account)
+  const account = normalizeAccountName(payload.account)
   const record = {
     id: recordId(name, account),
     blog: name,

@@ -5,6 +5,8 @@
 // small read/write helpers, so the filtering rules can be tested with a fake
 // storage object.
 
+import { readStoredJson, storageRemove, storageSetJson } from 'src/utils/storage'
+
 import { SHORT_FORM_FORMATS } from './shortForm'
 
 export const SHORT_FORM_PREFS_VERSION = 1
@@ -100,37 +102,18 @@ function browserStorage () {
 }
 
 export function readShortFormPrefs (storage = browserStorage(), key = SHORT_FORM_PREFS_KEY) {
-  if (!storage || typeof storage.getItem !== 'function') return defaultShortFormPrefs()
-  try {
-    const raw = storage.getItem(key)
-    if (!raw) return defaultShortFormPrefs()
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
-    return normalizeShortFormPrefs(parsed)
-  } catch {
-    return defaultShortFormPrefs()
-  }
+  return normalizeShortFormPrefs(readStoredJson(storage, key, defaultShortFormPrefs()))
 }
 
 export function writeShortFormPrefs (prefs, storage = browserStorage(), key = SHORT_FORM_PREFS_KEY) {
   const normalised = normalizeShortFormPrefs(prefs)
-  if (storage && typeof storage.setItem === 'function') {
-    try {
-      storage.setItem(key, JSON.stringify(normalised))
-    } catch {
-      // A full or disabled localStorage must not break reading.
-    }
-  }
+  // A full or disabled localStorage must not break reading.
+  storageSetJson(storage, key, normalised)
   return normalised
 }
 
 export function resetShortFormPrefs (storage = browserStorage(), key = SHORT_FORM_PREFS_KEY) {
-  if (storage && typeof storage.removeItem === 'function') {
-    try {
-      storage.removeItem(key)
-    } catch {
-      // Ignore.
-    }
-  }
+  storageRemove(storage, key)
   return defaultShortFormPrefs()
 }
 

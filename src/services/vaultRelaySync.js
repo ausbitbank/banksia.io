@@ -8,6 +8,8 @@
 // Everything here is pure apart from the injected storage and fetch, so the
 // network flow can be tested without a Hive node or a relay portal.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 import { createRelayBundle, randomPassphrase } from './vaultRelay'
 
 export const RELAY_STATE_PREFIX = 'banksia_vault_relay:'
@@ -19,10 +21,6 @@ const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const PRODUCT_RE = /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/
 const HBD_RE = /^(\d+\.\d{3}) HBD$/
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function storageOf (storage) {
   if (storage) return storage
@@ -69,7 +67,7 @@ function defaultState () {
 function cleanState (value) {
   const base = defaultState()
   if (!value || typeof value !== 'object') return base
-  const relayAccount = normalizeAccount(value.relayAccount)
+  const relayAccount = normalizeAccountName(value.relayAccount)
   const portalUrl = normalizePortalUrl(value.portalUrl)
   const uploadedPeriod = PERIOD_RE.test(String(value.uploadedPeriod || ''))
     ? String(value.uploadedPeriod)
@@ -110,13 +108,13 @@ export function normalizePortalUrl (value) {
 }
 
 export function relayStateKey (account) {
-  return RELAY_STATE_PREFIX + normalizeAccount(account)
+  return RELAY_STATE_PREFIX + normalizeAccountName(account)
 }
 
 /** Per-device relay connection state. Never contains keys or passphrases. */
 export function readRelayState (account, storage = null) {
   const target = storageOf(storage)
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!target || !ACCOUNT_RE.test(name)) return defaultState()
   try {
     const raw = target.getItem(relayStateKey(name))
@@ -130,7 +128,7 @@ export function readRelayState (account, storage = null) {
 /** Merge a patch into the stored state and return the result. */
 export function writeRelayState (account, patch = {}, storage = null) {
   const target = storageOf(storage)
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   const next = cleanState({ ...readRelayState(name, target), ...(patch || {}) })
   if (!target || !ACCOUNT_RE.test(name)) return next
   try {
@@ -143,7 +141,7 @@ export function writeRelayState (account, patch = {}, storage = null) {
 
 export function clearRelayState (account, storage = null) {
   const target = storageOf(storage)
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!target || !ACCOUNT_RE.test(name)) return
   try {
     target.removeItem(relayStateKey(name))
@@ -262,7 +260,7 @@ async function requestJson (fetchImpl, url, init, timeoutMs) {
  */
 export async function claimRelayUpload ({ portalUrl, blog, fetchImpl = null, timeoutMs = RELAY_UPLOAD_TIMEOUT_MS } = {}) {
   const portal = normalizePortalUrl(portalUrl)
-  const name = normalizeAccount(blog)
+  const name = normalizeAccountName(blog)
   const request = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null)
   if (!portal || !ACCOUNT_RE.test(name)) {
     return { ok: false, reason: 'portal', message: 'Choose a valid relay upload URL.' }
@@ -366,8 +364,8 @@ export async function syncRelayBundle ({
   fetchImpl = null,
   now = new Date()
 } = {}) {
-  const owner = normalizeAccount(blog)
-  const relay = normalizeAccount(relayAccount)
+  const owner = normalizeAccountName(blog)
+  const relay = normalizeAccountName(relayAccount)
   const portal = normalizePortalUrl(portalUrl)
   if (!ACCOUNT_RE.test(owner) || !ACCOUNT_RE.test(relay)) {
     return { ok: false, reason: 'input', message: 'A blog and relay account are required.' }
@@ -453,8 +451,8 @@ export function relayPaymentSummary (rows, {
   expectedAmount = '',
   now = Date.now()
 } = {}) {
-  const owner = normalizeAccount(blog)
-  const payee = normalizeAccount(provider)
+  const owner = normalizeAccountName(blog)
+  const payee = normalizeAccountName(provider)
   const ref = String(product || '').trim().toLowerCase()
   const expected = typeof expectedAmount === 'string' ? expectedAmount.match(HBD_RE) : null
   if (!ACCOUNT_RE.test(owner) || !ACCOUNT_RE.test(payee)) return null
@@ -466,7 +464,7 @@ export function relayPaymentSummary (rows, {
     const [name, body] = record.op
     if (!['transfer', 'recurrent_transfer', 'fill_recurrent_transfer'].includes(name)) continue
     if (!body || typeof body !== 'object') continue
-    if (normalizeAccount(body.from) !== owner || normalizeAccount(body.to) !== payee) continue
+    if (normalizeAccountName(body.from) !== owner || normalizeAccountName(body.to) !== payee) continue
     const amount = typeof body.amount === 'string' ? body.amount.match(HBD_RE) : null
     if (!amount || Number(amount[1]) <= 0) continue
     if (ref) {
