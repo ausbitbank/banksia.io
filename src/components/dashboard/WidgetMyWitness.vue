@@ -170,7 +170,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchWitnessesByVote } from 'src/services/chainData'
 import { formatHp } from 'src/services/witness/witnesses'
-import { myWitnessPosition } from 'src/services/dashboardWidgets'
+import { myWitnessPosition } from 'src/services/dashboard/dashboardWidgets'
 
 export default {
   name: 'WidgetMyWitness',

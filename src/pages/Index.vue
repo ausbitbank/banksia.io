@@ -263,7 +263,7 @@ import {
   optimiseLayout,
   removeWidget,
   stepWidgetWidth
-} from 'src/services/dashboardLayout'
+} from 'src/services/dashboard/dashboardLayout'
 import {
   addWidgetToLayout,
   availableWidgetCount,
@@ -271,7 +271,7 @@ import {
   draftWidgets,
   isDirtyDraft,
   updateWidgetSettings
-} from 'src/services/dashboardEditing'
+} from 'src/services/dashboard/dashboardEditing'
 import { setPageMeta, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { localeTag, t } from 'src/i18n'
 import { pruneSnapshots } from 'src/services/snapshots'

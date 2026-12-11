@@ -31,7 +31,7 @@ import {
   widthChoicesFor,
   DEFAULT_LAYOUT,
   LOGGED_IN_STARTER_LAYOUT
-} from '../../src/services/dashboardLayout'
+} from '../../src/services/dashboard/dashboardLayout'
 
 function layoutOf (...types) {
   return buildLayout(types.map(type => ({ type, width: widgetMeta(type).defaultWidth, settings: {} })))

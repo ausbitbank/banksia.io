@@ -340,13 +340,13 @@ const WidgetAccountWatchlist = defineAsyncComponent(() => import('components/das
 const WidgetPriceAlert = defineAsyncComponent(() => import('components/dashboard/WidgetPriceAlert.vue'))
 const WidgetFollowerGrowth = defineAsyncComponent(() => import('components/dashboard/WidgetFollowerGrowth.vue'))
 
-import { GRID_COLUMNS, WIDGET_WIDTHS, packRows, widgetMeta } from 'src/services/dashboardLayout'
+import { GRID_COLUMNS, WIDGET_WIDTHS, packRows, widgetMeta } from 'src/services/dashboard/dashboardLayout'
 import {
   dropTargetFor,
   insertIndexFor,
   isDragGesture,
   moveTargetFor
-} from 'src/services/dashboardGrid'
+} from 'src/services/dashboard/dashboardGrid'
 
 const SPANS = new Map(WIDGET_WIDTHS.map(entry => [entry.value, entry.columns]))
 

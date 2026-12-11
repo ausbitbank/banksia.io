@@ -211,7 +211,7 @@
 <script>
 import { fetchAccount, fetchGlobalProps } from 'src/services/chainData'
 import { getHivePrices } from 'src/services/prices'
-import { networkStats, price } from 'src/services/dashboardWidgets'
+import { networkStats, price } from 'src/services/dashboard/dashboardWidgets'
 import { formatCount } from 'src/services/network'
 import { pollWhileVisible } from 'src/services/polling'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'

@@ -199,7 +199,7 @@
 
 <script>
 import { ACCOUNT_FEED_SORTS, FEED_REFERENCE_PLACEHOLDER } from 'src/services/feedReference'
-import { POST_SOURCE_MODE_OPTIONS, POST_SOURCE_OPTIONS } from 'src/services/dashboardEditing'
+import { POST_SOURCE_MODE_OPTIONS, POST_SOURCE_OPTIONS } from 'src/services/dashboard/dashboardEditing'
 
 const MODE_VALUES = new Set(POST_SOURCE_MODE_OPTIONS.map(option => option.value))
 const NETWORK_FEEDS = POST_SOURCE_OPTIONS.filter(option => option.value !== 'myCommunities')

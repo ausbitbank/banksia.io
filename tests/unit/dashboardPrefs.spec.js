@@ -21,8 +21,8 @@ import {
   saveNamedLayout,
   setupPromptKey,
   shouldShowSetupPrompt
-} from '../../src/services/dashboardPrefs'
-import { buildLayout, normaliseWidget, widgetMeta } from '../../src/services/dashboardLayout'
+} from '../../src/services/dashboard/dashboardPrefs'
+import { buildLayout, normaliseWidget, widgetMeta } from '../../src/services/dashboard/dashboardLayout'
 
 function memoryStorage (initial = {}) {
   const data = new Map(Object.entries(initial))

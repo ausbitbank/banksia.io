@@ -139,7 +139,7 @@
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { notifyAccountNotifications } from 'src/services/notifications'
-import { notificationRows } from 'src/services/dashboardWidgets'
+import { notificationRows } from 'src/services/dashboard/dashboardWidgets'
 
 const ICONS = {
   votes: 'thumb_up',

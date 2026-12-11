@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import dashboardState, { loadDashboard } from '../../src/stores/hive/dashboard'
-import { saveDashboard, setupPromptKey } from '../../src/services/dashboardPrefs'
-import { buildLayout } from '../../src/services/dashboardLayout'
+import { saveDashboard, setupPromptKey } from '../../src/services/dashboard/dashboardPrefs'
+import { buildLayout } from '../../src/services/dashboard/dashboardLayout'
 
 // The initial store state is built once at boot, before any mutation runs. A
 // restored session never calls `loadDashboard`, so these tests pin the values
