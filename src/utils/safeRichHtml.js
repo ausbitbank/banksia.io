@@ -27,9 +27,10 @@ function installIframeGuard () {
     if (!sanitizeActive) return
     if (data.tagName !== 'iframe') return
 
-    const src = node.getAttribute('src') || ''
+    const element = /** @type {Element} */ (node)
+    const src = element.getAttribute('src') || ''
     // Only absolute https player URLs with the expected path shape pass.
-    if (!isAllowedEmbedUrl(src)) node.remove()
+    if (!isAllowedEmbedUrl(src)) element.remove()
   })
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {

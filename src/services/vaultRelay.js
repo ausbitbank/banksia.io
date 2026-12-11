@@ -4,6 +4,7 @@
 // delegated-bulletin verification and encrypted relay-bundle export. The
 // self-sovereign v1 path does not import any relay behaviour.
 
+import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import {
   VaultCryptoError,
   base64UrlDecode,
@@ -27,17 +28,6 @@ const SIG_RE = /^[0-9a-fA-F]{130}$/
 const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const TIER_RE = /^[a-z][a-z0-9_-]{0,31}$/
 const PBKDF2_ITERATIONS = 310000
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function iso (value) {
   const time = value instanceof Date ? value.getTime() : Date.parse(String(value || ''))
@@ -125,8 +115,8 @@ export async function relayCertificateHash (cert) {
 export function parseRelayCertificate (value) {
   if (!isPlainObject(value)) return null
   if (value.v !== 1 || value.id !== RELAY_CERT_ID) return null
-  const blog = normalizeAccount(value.blog)
-  const delegateAccount = normalizeAccount(value.delegate_account)
+  const blog = normalizeAccountName(value.blog)
+  const delegateAccount = normalizeAccountName(value.delegate_account)
   if (!HIVE_ACCOUNT_RE.test(blog) || !HIVE_ACCOUNT_RE.test(delegateAccount)) return null
   if (typeof value.delegate !== 'string' || !STM_RE.test(value.delegate.trim())) return null
   if (!Array.isArray(value.scope) || !value.scope.includes('grant') || !value.scope.includes('bulletin')) return null
@@ -183,8 +173,8 @@ export function buildRelayCertificate ({
   days = 365,
   nonce
 } = {}) {
-  const owner = normalizeAccount(blog)
-  const relay = normalizeAccount(delegateAccount)
+  const owner = normalizeAccountName(blog)
+  const relay = normalizeAccountName(delegateAccount)
   if (!HIVE_ACCOUNT_RE.test(owner) || !HIVE_ACCOUNT_RE.test(relay)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'A valid blog and relay account are required.')
   }
@@ -236,9 +226,9 @@ export async function verifyRelayCertificate ({
 } = {}) {
   const parsed = parseRelayCertificate(cert)
   if (!parsed) return { ok: false, reason: 'malformed-certificate' }
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!HIVE_ACCOUNT_RE.test(owner) || parsed.blog !== owner) return { ok: false, reason: 'wrong-blog' }
-  if (relayAccount && parsed.delegate_account !== normalizeAccount(relayAccount)) {
+  if (relayAccount && parsed.delegate_account !== normalizeAccountName(relayAccount)) {
     return { ok: false, reason: 'wrong-delegate-account' }
   }
   if (relayPublicKey && parsed.delegate !== relayPublicKey) return { ok: false, reason: 'wrong-delegate-key' }
@@ -290,7 +280,7 @@ export async function verifyDelegatedBulletin ({
 } = {}) {
   if (!isPlainObject(bulletin)) return { ok: false, reason: 'bulletin' }
   if (!isPlainObject(certificate)) return { ok: false, reason: 'certificate' }
-  const signer = normalizeAccount(bulletin.signer)
+  const signer = normalizeAccountName(bulletin.signer)
   if (!HIVE_ACCOUNT_RE.test(signer) || signer !== certificate.delegate_account) {
     return { ok: false, reason: 'signer' }
   }
@@ -336,7 +326,7 @@ export async function verifyDelegatedBulletin ({
 }
 
 export function relayBundleAad (blog, relayAccount) {
-  return RELAY_BUNDLE_AAD_PREFIX + '|' + normalizeAccount(blog) + '|' + normalizeAccount(relayAccount)
+  return RELAY_BUNDLE_AAD_PREFIX + '|' + normalizeAccountName(blog) + '|' + normalizeAccountName(relayAccount)
 }
 
 /**
@@ -358,8 +348,8 @@ export async function createRelayBundle ({
   now = new Date(),
   iterations = PBKDF2_ITERATIONS
 } = {}) {
-  const owner = normalizeAccount(blog)
-  const relay = normalizeAccount(relayAccount)
+  const owner = normalizeAccountName(blog)
+  const relay = normalizeAccountName(relayAccount)
   if (!HIVE_ACCOUNT_RE.test(owner) || !HIVE_ACCOUNT_RE.test(relay)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'A valid blog and relay account are required.')
   }
@@ -436,7 +426,7 @@ export async function openRelayBundle ({ bundle, passphrase, blog, relayAccount 
   if (!isPlainObject(value) || value.v !== 1 || value.type !== RELAY_BUNDLE_TYPE) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'This is not a banksia.vault.relay@1 bundle.')
   }
-  if (value.blog !== normalizeAccount(blog) || value.relay_account !== normalizeAccount(relayAccount)) {
+  if (value.blog !== normalizeAccountName(blog) || value.relay_account !== normalizeAccountName(relayAccount)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle belongs to a different blog or relay account.')
   }
   const payload = await openPassphraseEnvelope(
@@ -457,7 +447,7 @@ export async function openRelayBundle ({ bundle, passphrase, blog, relayAccount 
 export function relayCertificateStatus (cert, { now = Date.now(), relayAccount = '' } = {}) {
   const parsed = parseRelayCertificate(cert)
   if (!parsed) return { state: 'none', valid: false, expiresAt: '', reason: 'not-configured' }
-  if (relayAccount && parsed.delegate_account !== normalizeAccount(relayAccount)) {
+  if (relayAccount && parsed.delegate_account !== normalizeAccountName(relayAccount)) {
     return { state: 'mismatch', valid: false, expiresAt: parsed.notAfter, reason: 'relay-account-mismatch' }
   }
   if (now < Date.parse(parsed.notBefore)) {
@@ -471,12 +461,12 @@ export function relayCertificateStatus (cert, { now = Date.now(), relayAccount =
 
 /** Latest delegated bulletin in a reply list, newest period then seq. */
 export function latestDelegatedBulletin (replies, { blog, relayAccount = '' } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   let best = null
   for (const reply of Array.isArray(replies) ? replies : []) {
     if (!reply || typeof reply !== 'object') continue
-    const author = normalizeAccount(reply.author)
-    if (author !== owner && (!relayAccount || author !== normalizeAccount(relayAccount))) continue
+    const author = normalizeAccountName(reply.author)
+    if (author !== owner && (!relayAccount || author !== normalizeAccountName(relayAccount))) continue
     let metadata = reply.json_metadata
     if (typeof metadata === 'string') {
       try { metadata = JSON.parse(metadata) } catch { continue }
@@ -484,7 +474,7 @@ export function latestDelegatedBulletin (replies, { blog, relayAccount = '' } = 
     const bulletin = isPlainObject(metadata) && isPlainObject(metadata.banksia_vault_bulletin)
       ? metadata.banksia_vault_bulletin
       : null
-    if (!bulletin || (bulletin.v !== 1 && bulletin.v !== 2) || normalizeAccount(bulletin.blog) !== owner) continue
+    if (!bulletin || (bulletin.v !== 1 && bulletin.v !== 2) || normalizeAccountName(bulletin.blog) !== owner) continue
     if (!isPlainObject(bulletin.delegation)) continue
     if (!best || String(bulletin.period) > String(best.period) ||
       (bulletin.period === best.period && Number(bulletin.seq) > Number(best.seq))) {

@@ -275,5 +275,3 @@ export function hbdPegSummary ({
     computedAt: condition.computedAt
   }
 }
-
-export default hbdPegSummary

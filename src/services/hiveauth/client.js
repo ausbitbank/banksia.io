@@ -1,3 +1,4 @@
+import { bestEffort } from 'src/utils/bestEffort'
 import { BRAND } from '../../config/brand'
 import { validateAccountName } from '../hiveNames'
 import {
@@ -115,7 +116,7 @@ function openSocket (signal) {
       socket.onerror = null
       socket.onclose = null
       if (!keepSocket) {
-        try { socket.close() } catch {}
+        bestEffort(() => socket.close())
       }
       handler(value)
     }
@@ -193,7 +194,7 @@ function parseAuthAck (authKey) {
  * immediately instead of waiting for a close event or the next backoff tick.
  * The pending uuid is kept in sessionStorage so a reload can resume a login.
  */
-function runRequest ({
+function sendAuthRequest ({
   command,
   account,
   data,
@@ -260,7 +261,7 @@ function runRequest ({
         socket.onmessage = null
         socket.onerror = null
         socket.onclose = null
-        try { socket.close() } catch {}
+        bestEffort(() => socket.close())
         socket = null
       }
       handler(value)
@@ -294,7 +295,7 @@ function runRequest ({
       }, delay)
     }
 
-    function handleClose () {
+    function onSocketClose () {
       socket = null
       if (settled) return
       scheduleReconnect()
@@ -327,7 +328,7 @@ function runRequest ({
         socket.onmessage = null
         socket.onerror = null
         socket.onclose = null
-        try { socket.close() } catch {}
+        bestEffort(() => socket.close())
         socket = null
       }
       reconnectAttempt += 1
@@ -342,7 +343,7 @@ function runRequest ({
       wakeTarget.addEventListener('online', wakeReconnect)
     }
 
-    async function handleMessage (event) {
+    async function onSocketMessage (event) {
       if (settled) return
       const message = parseMessage(event.data)
       if (!message) return
@@ -424,14 +425,14 @@ function runRequest ({
         const connection = await openSocket(signal)
         connecting = false
         if (settled) {
-          try { connection.socket.close() } catch {}
+          bestEffort(() => connection.socket.close())
           return
         }
         socket = connection.socket
         reconnectAttempt = 0
         socket.onerror = () => {}
-        socket.onclose = handleClose
-        socket.onmessage = handleMessage
+        socket.onclose = onSocketClose
+        socket.onmessage = onSocketMessage
         if (uuid) {
           socket.send(JSON.stringify({ cmd: 'attach_req', uuid }))
           return
@@ -486,7 +487,7 @@ export async function authenticate (account, { signal, onPayload, onStatus, chal
   }
   const data = await encryptPayload(JSON.stringify(authData), authKey)
 
-  const result = await runRequest({
+  const result = await sendAuthRequest({
     command: 'auth_req',
     account,
     data,
@@ -531,7 +532,7 @@ export async function resumeAuthentication (account, { signal, onStatus } = {}) 
     return null
   }
   const authKey = pending.key
-  const result = await runRequest({
+  const result = await sendAuthRequest({
     command: 'auth_req',
     account,
     data: null,
@@ -594,7 +595,7 @@ export async function broadcast (account, keyType, operations, { signal, onStatu
     nonce: nextNonce()
   }), session.key)
 
-  return runRequest({
+  return sendAuthRequest({
     command: 'sign_req',
     account,
     data,
@@ -636,7 +637,7 @@ export async function signChallenge (account, { keyType = 'posting', challenge, 
     challenge
   }), session.key)
 
-  return runRequest({
+  return sendAuthRequest({
     command: 'challenge_req',
     account,
     data,

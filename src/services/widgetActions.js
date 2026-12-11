@@ -172,12 +172,3 @@ export function operationLabel (operation) {
   const name = Array.isArray(operation) ? String(operation[0] || '') : ''
   return name ? name.replace(/_/g, ' ') : 'operation'
 }
-
-export default {
-  claimRewardsAction,
-  claimInterestAction,
-  cancelPowerdownAction,
-  cancelSavingsWithdrawalAction,
-  cancelOrderAction,
-  operationLabel
-}

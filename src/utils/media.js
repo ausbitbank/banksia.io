@@ -128,7 +128,9 @@ export function markdownImage ({ alt = 'image', url = '' } = {}) {
  * paragraph in every Markdown renderer. Returns the new body plus the cursor
  * offset after the inserted block.
  */
-export function insertImageMarkdown (body, images, { start, end } = {}) {
+/** @param {string} body @param {Array<{url: string, alt?: string}>} images @param {{ start?: number, end?: number }} [selection] */
+export function insertImageMarkdown (body, images, selection = {}) {
+  const { start, end } = selection
   const text = String(body || '')
   const list = Array.isArray(images) ? images.filter(image => image && image.url) : []
   if (!list.length) {

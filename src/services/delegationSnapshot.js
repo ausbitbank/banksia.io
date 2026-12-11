@@ -97,5 +97,3 @@ export function delegationSnapshotSummary ({
     hasData: Boolean(accountName || outgoingShaped.length > 0 || incomingShaped.length > 0)
   }
 }
-
-export default delegationSnapshotSummary

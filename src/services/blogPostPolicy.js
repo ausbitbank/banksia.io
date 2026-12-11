@@ -10,13 +10,11 @@
 // Contributor posts on someone else's blog keep the apex canonical because a
 // post can appear in several blogs; there is no single blog URL to prefer.
 
+import { isPlainObject } from 'src/utils/primitives'
 import { blogBaseUrl, blogPostPathFor } from './blogHost'
 import { readBlogSettings } from './blogSettings'
 import { isBlogPostVisible } from './blogVisibility'
 
-function isPlainObject (value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
 
 /** Parse `json_metadata` from a bridge object or a condenser string. */
 export function blogPostMetadata (post) {

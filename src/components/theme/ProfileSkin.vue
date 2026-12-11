@@ -115,7 +115,7 @@
 import { defineAsyncComponent, h } from 'vue'
 import Atmosphere from 'components/theme/Atmosphere.vue'
 import { readAccountTheme } from 'src/themes/account'
-import { loadModerationStore } from 'src/services/moderationStoreLoader'
+import { loadModerationStore } from 'src/composables/moderationStoreLoader'
 import { quasarVarsFor, shapeVarsFor, tokensFor } from 'src/themes/tokens'
 
 function normalizeAuthor (value) {

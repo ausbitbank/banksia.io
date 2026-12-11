@@ -4,8 +4,10 @@
 // never CSS. Unknown keys are errors rather than silently ignored, so a typo
 // is visible in the Skin Studio and a future field cannot sneak through.
 
+import { isPlainObject } from 'src/utils/primitives'
 import { contrast, isHexColor } from './color'
 import { THEME_SCHEMA, LEGACY_THEME_SCHEMA } from '../config/brand'
+
 
 export { THEME_SCHEMA }
 export const THEME_SCHEMAS = Object.freeze([THEME_SCHEMA, LEGACY_THEME_SCHEMA])
@@ -95,13 +97,6 @@ const URL_RE = /(?:https?:\/\/|www\.)\S+/i
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const BIDI_RE = /[\u202a-\u202e\u2066-\u2069]/
-
-function isPlainObject (value) {
-  return value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
 
 function checkKeys (value, allowed, path, errors) {
   if (!isPlainObject(value)) {

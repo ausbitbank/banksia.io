@@ -160,12 +160,8 @@ export function readingMinutes (text) {
   return words ? Math.max(1, Math.ceil(words / 220)) : 0
 }
 
-/** UTF-8 byte length, used for the Hive 65,535-byte body limit. */
-export function byteLength (text) {
-  const value = String(text ?? '')
-  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(value).length
-  return encodeURIComponent(value).replace(/%[A-F\d]{2}/g, 'x').length
-}
+// UTF-8 byte length, used for the Hive 65,535-byte body limit.
+export { byteLength } from './primitives'
 
 /**
  * Headings in a Markdown document, for the composer outline.

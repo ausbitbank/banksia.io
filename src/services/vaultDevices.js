@@ -15,6 +15,7 @@
 // Writes use the reader's posting key through `account_update2`. The helpers
 // merge into the latest metadata so a profile or blog object is preserved.
 
+import { byteLength, isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import {
   MAX_ACCOUNT_METADATA_BYTES,
   buildPostingMetadataOperation,
@@ -29,29 +30,8 @@ export const VAULT_REVOKED_MAX_KEYS = 32
 
 const READER_KEY_RE = /^p256:[A-Za-z0-9_-]{40,120}$/
 
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
 function clone (value) {
   return JSON.parse(JSON.stringify(value))
-}
-
-function byteLength (value) {
-  try {
-    const text = typeof value === 'string' ? value : JSON.stringify(value)
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(String(text)).length
-    return String(text).length
-  } catch {
-    return 0
-  }
 }
 
 function normalizeKeys (value, limit = VAULT_DEVICE_MAX_KEYS) {
@@ -93,7 +73,7 @@ function revokedMap (value) {
  * and malformed entries are ignored; no private material is ever present.
  */
 export function readReaderDevices (metadata, blog) {
-  const name = normalizeAccount(blog)
+  const name = normalizeAccountName(blog)
   if (!name) return []
   const parsed = parseAccountMetadata(metadata)
   if (!parsed.ok) return []
@@ -109,7 +89,7 @@ export function readReaderDevices (metadata, blog) {
  * retire even that key. Issuers exclude these keys from the next bulletin.
  */
 export function readRevokedReaderDevices (metadata, blog) {
-  const name = normalizeAccount(blog)
+  const name = normalizeAccountName(blog)
   if (!name) return []
   const parsed = parseAccountMetadata(metadata)
   if (!parsed.ok) return []
@@ -155,8 +135,8 @@ function finish (root, account, { changed }) {
  *   text: string, operation: array|null, bytes: number }}
  */
 export function mergeReaderDevice ({ account, metadata, blog, readerKey } = {}) {
-  const name = normalizeAccount(account)
-  const blogName = normalizeAccount(blog)
+  const name = normalizeAccountName(account)
+  const blogName = normalizeAccountName(blog)
   const key = typeof readerKey === 'string' ? readerKey.trim() : ''
   if (!isValidHiveAccountName(name)) {
     return { ok: false, changed: false, error: 'A valid Hive account is required.', metadata: null, text: '', operation: null, bytes: 0 }
@@ -202,8 +182,8 @@ export function mergeReaderDevice ({ account, metadata, blog, readerKey } = {}) 
 
 /** Remove a device key while preserving the rest of the metadata. */
 export function removeReaderDevice ({ account, metadata, blog, readerKey } = {}) {
-  const name = normalizeAccount(account)
-  const blogName = normalizeAccount(blog)
+  const name = normalizeAccountName(account)
+  const blogName = normalizeAccountName(blog)
   const key = typeof readerKey === 'string' ? readerKey.trim() : ''
   if (!isValidHiveAccountName(name) || !isValidHiveAccountName(blogName) || !key) {
     return { ok: false, changed: false, error: 'A valid account, blog and reader key are required.', metadata: null, text: '', operation: null, bytes: 0 }
@@ -251,7 +231,7 @@ async function requestAgainstLatest ({ account, blog, readerKey, fetchAccount, m
   }
   let accountData
   try {
-    accountData = await fetchAccount(normalizeAccount(account), { force: true })
+    accountData = await fetchAccount(normalizeAccountName(account), { force: true })
   } catch {
     accountData = null
   }
@@ -287,7 +267,7 @@ export async function requestReaderDeviceRemoval ({ account, blog, readerKey, fe
 
 /** `account_update2` for a metadata object built above. Posting authority. */
 export function buildReaderDeviceOperation (account, metadata) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!isValidHiveAccountName(name) || !isPlainObject(metadata)) return null
   const text = JSON.stringify(metadata)
   if (byteLength(text) > MAX_ACCOUNT_METADATA_BYTES) return null

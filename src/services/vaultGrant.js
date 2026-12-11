@@ -13,6 +13,7 @@
 // when a keyring is present. Because the keyring object is also signed verbatim,
 // swapping the keyring (or any entry) invalidates the signature.
 
+import { isPlainObject } from 'src/utils/primitives'
 import {
   BULLETIN_SIG_PREFIX,
   BULLETIN_SIG_PREFIX_V2,
@@ -31,15 +32,6 @@ const THUMBPRINT_RE = /^[0-9a-f]{16}$/
 const BULLETIN_PERMLINK_RE = /^vault-(\d{4}-\d{2})-(\d+)(?:-\d+)?$/
 // 1024 stays accepted for manifests published before the 512-shard cap.
 const SHARD_COUNTS = new Set([8, 16, 32, 64, 128, 256, 512, 1024])
-
-function isPlainObject (value) {
-  if (!value || typeof value !== 'object') return false
-  if (Object.prototype.toString.call(value) !== '[object Object]') return false
-  const proto = Object.getPrototypeOf(value)
-  // Cross-realm plain objects: proto is that realm's Object.prototype, whose
-  // own prototype is null. Class instances have a deeper chain.
-  return proto === null || Object.getPrototypeOf(proto) === null
-}
 
 function requireString (value, label) {
   if (typeof value !== 'string' || !value.trim()) {

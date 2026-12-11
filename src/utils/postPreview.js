@@ -7,6 +7,7 @@
 
 import { safeJsonParse } from './safeHtml'
 import { firstMarkdownImageUrl, stripMarkdownImages, stripMarkdownLinks } from './media'
+// Settings-aware URL builder: the reader's proxy choice lives in the service.
 import { resizeImageUrl } from '../services/imageProxy'
 
 const IMAGE_EXTENSION = /\.(?:tiff?|jpe?g|gif|png|svg|ico|heic|webp|arw)(?:[?#][^\s)"'<>]*)?/i

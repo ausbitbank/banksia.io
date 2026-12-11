@@ -5,7 +5,7 @@ import ProfileSkin from '../../src/components/theme/ProfileSkin.vue'
 
 const mocks = vi.hoisted(() => ({ store: null }))
 
-vi.mock('../../src/services/moderationStoreLoader', () => ({
+vi.mock('../../src/composables/moderationStoreLoader', () => ({
   loadModerationStore: () => Promise.resolve(mocks.store)
 }))
 

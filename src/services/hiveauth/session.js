@@ -7,6 +7,8 @@
 // A small in-memory fallback keeps the current tab working when sessionStorage
 // is unavailable or full (private mode, quota). It is never shared between tabs.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 export const SESSION_PREFIX = 'hiveauth:session:'
 export const PENDING_KEY = 'hiveauth:pending'
 
@@ -31,9 +33,7 @@ function keyFor (account) {
 function removeStored (account) {
   const store = storage()
   if (!store) return
-  try {
-    store.removeItem(keyFor(account))
-  } catch {}
+  bestEffort(() => store.removeItem(keyFor(account)))
 }
 
 function isSession (value, account) {
@@ -195,9 +195,7 @@ export function clearPending (uuid) {
 function removePendingStored () {
   const store = storage()
   if (!store) return
-  try {
-    store.removeItem(PENDING_KEY)
-  } catch {}
+  bestEffort(() => store.removeItem(PENDING_KEY))
 }
 
 export function clearAllSessions () {

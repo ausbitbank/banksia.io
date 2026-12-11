@@ -5,6 +5,8 @@
 // start after utterance.onstart, handle Chrome's cancel()->speak() race, and
 // never claim to be reading when the browser did not start.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { TTS_ERRORS, TtsError, isAbortError } from '../errors'
 import { selectSpeechVoice, speechPlan, speechUnavailableReason } from 'src/utils/speech'
 
@@ -192,11 +194,11 @@ export class SystemSpeechProvider {
           : 'The browser could not play the speech voice. Check your system voice and volume.')
       }
 
-      this._active = { stop: () => { try { synth.cancel() } catch {}; finish() } }
+      this._active = { stop: () => { bestEffort(() => synth.cancel()); finish() } }
 
       timeoutTimer = setTimeout(() => {
         if (settled || this._started) return
-        try { synth.cancel() } catch {}
+        bestEffort(() => synth.cancel())
         fail('The browser did not start the voice. Check that a system voice is installed and the tab is not muted.')
       }, 2500)
 
@@ -227,7 +229,7 @@ export class SystemSpeechProvider {
     this._stopped = true
     this._active?.stop()
     if (supported()) {
-      try { window.speechSynthesis.cancel() } catch {}
+      bestEffort(() => window.speechSynthesis.cancel())
     }
   }
 

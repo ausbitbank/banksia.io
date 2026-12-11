@@ -16,7 +16,7 @@
 // the question "may I issue a certificate?" is never exposed through nginx.
 
 import http from 'node:http'
-import { timingSafeEqual } from 'node:crypto'
+import { isAdmin } from '../shared/adminAuth.mjs'
 import { createConfig } from './config.mjs'
 import { createStore } from './store.mjs'
 import { createHiveClient } from './hive.mjs'
@@ -109,20 +109,6 @@ function sendText (res, status, text) {
     'x-content-type-options': 'nosniff'
   })
   res.end(text)
-}
-
-function safeEqual (actual, expected) {
-  const a = Buffer.from(String(actual || ''))
-  const b = Buffer.from(String(expected || ''))
-  if (a.length !== b.length) return false
-  return timingSafeEqual(a, b)
-}
-
-function isAdmin (req, token) {
-  if (!token) return false
-  const header = String(req.headers.authorization || '')
-  const match = header.match(/^Bearer[ \t]+(\S+)$/i)
-  return Boolean(match) && safeEqual(match[1], token)
 }
 
 function createApiServer ({ config, service, logger }) {

@@ -225,5 +225,3 @@ export function accountVitalsSummary ({
     hasAccount: Boolean(account)
   }
 }
-
-export default accountVitalsSummary

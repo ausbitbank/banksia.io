@@ -452,5 +452,3 @@ export async function fetchWrappedSummary (accountName, year, {
     })
   }
 }
-
-export default buildWrappedSummary

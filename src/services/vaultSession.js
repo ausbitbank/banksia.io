@@ -8,14 +8,12 @@
 // Keeping this tiny module separate lets the composer and the creator dashboard
 // share one unlocked vault without either owning the other's component state.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 import { clearPassphraseKeyCache } from './vaultEnvelope'
 import { loadCreatorVault, hasCreatorVault } from './vaultKeys'
 
 let session = null // { account, vault }
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 /** Current content-key id in `YYYY-MM` form. */
 export function currentVaultKid (now = new Date()) {
@@ -32,7 +30,7 @@ export function currentVaultKid (now = new Date()) {
  * responsible for collecting the passphrase; it is never retained here.
  */
 export async function unlockCreatorVault (account, passphrase, { storage = null } = {}) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name) throw new Error('A Hive account is required to unlock the vault.')
   if (!passphrase) throw new Error('The vault passphrase is required.')
   const options = storage ? { storage } : {}
@@ -44,7 +42,7 @@ export async function unlockCreatorVault (account, passphrase, { storage = null 
 
 /** Adopt an already-decrypted vault (used right after generation/import). */
 export function setCreatorVaultSession (account, vault) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name || !vault) return null
   session = { account: name, vault }
   return vault
@@ -52,7 +50,7 @@ export function setCreatorVaultSession (account, vault) {
 
 /** The unlocked vault for this account, or null. */
 export function getCreatorVault (account) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!session || session.account !== name) return null
   return session.vault
 }
@@ -64,7 +62,7 @@ export function isCreatorVaultUnlocked (account) {
 
 /** True when an encrypted vault exists on this device. */
 export function creatorVaultExists (account, storage = null) {
-  return hasCreatorVault(normalizeAccount(account), storage || undefined)
+  return hasCreatorVault(normalizeAccountName(account), storage || undefined)
 }
 
 /** Raw base64url content key for a kid, or '' when the vault lacks it. */

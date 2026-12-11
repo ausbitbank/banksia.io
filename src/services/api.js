@@ -18,6 +18,37 @@ export const DEFAULT_API_RETRY_DELAY_MS = 100
 export const NODE_COOLDOWN_BASE_MS = 15000
 export const NODE_COOLDOWN_MAX_MS = 5 * 60 * 1000
 
+const HIVE_RPC = Object.freeze({
+  getKeyReferences: 'account_by_key_api.get_key_references',
+  broadcastTransaction: 'condenser_api.broadcast_transaction',
+  findRecurrentTransfers: 'condenser_api.find_recurrent_transfers',
+  getAccountHistory: 'condenser_api.get_account_history',
+  getAccounts: 'condenser_api.get_accounts',
+  getActiveVotes: 'condenser_api.get_active_votes',
+  getBlockHeader: 'condenser_api.get_block_header',
+  getContent: 'condenser_api.get_content',
+  getCurrentMedianHistoryPrice: 'condenser_api.get_current_median_history_price',
+  getDynamicGlobalProperties: 'condenser_api.get_dynamic_global_properties',
+  getFeedHistory: 'condenser_api.get_feed_history',
+  getFollowCount: 'condenser_api.get_follow_count',
+  getFollowers: 'condenser_api.get_followers',
+  getFollowing: 'condenser_api.get_following',
+  getOpenOrders: 'condenser_api.get_open_orders',
+  getOwnerHistory: 'condenser_api.get_owner_history',
+  getRecoveryRequest: 'condenser_api.get_recovery_request',
+  getRewardFund: 'condenser_api.get_reward_fund',
+  getSavingsWithdrawFrom: 'condenser_api.get_savings_withdraw_from',
+  getTicker: 'condenser_api.get_ticker',
+  getTransaction: 'condenser_api.get_transaction',
+  getWithdrawRoutes: 'condenser_api.get_withdraw_routes',
+  getWitnessByAccount: 'condenser_api.get_witness_by_account',
+  getWitnessesByVote: 'condenser_api.get_witnesses_by_vote',
+  lookupAccounts: 'condenser_api.lookup_accounts',
+  findAccountRecoveryRequests: 'database_api.find_account_recovery_requests',
+  findChangeRecoveryAccountRequests: 'database_api.find_change_recovery_account_requests',
+  findDeclineVotingRightsRequests: 'database_api.find_decline_voting_rights_requests',
+})
+
 export class HiveApiError extends Error {
   constructor (message, { method, node, code = null, attempts = 0, cause = null } = {}) {
     super(message)
@@ -239,6 +270,19 @@ async function requestNode (node, method, params, { timeoutMs, signal, cache }) 
  * the number of configured nodes. Failed nodes cool down briefly so a dead
  * endpoint does not slow every subsequent read.
  */
+/**
+ * Transport options accepted by every API wrapper.
+ *
+ * @typedef {Object} RpcOptions
+ * @property {string} [node] Preferred node for this call.
+ * @property {string[]} [nodes] Fallback nodes for this call.
+ * @property {number} [timeoutMs] Per-attempt timeout.
+ * @property {number} [retries] Retries after the first attempt.
+ * @property {number} [retryDelayMs] Delay between retries.
+ * @property {AbortSignal} [signal] Cancels the request and stops retries.
+ * @property {object} [cache] Cache adapter used by chain reads.
+ */
+
 export async function rpcRequest (method, params = [], options = {}) {
   if (typeof method !== 'string' || !method) throw new HiveApiError('A JSON-RPC method is required', { method })
   const signal = options.signal
@@ -356,119 +400,126 @@ export async function rpcRequest (method, params = [], options = {}) {
   })
 }
 
+// -- Condenser/bridge read wrappers -----------------------------------------
+//
+// Each wrapper names one RPC and normalises its argument order, defaults and
+// array shapes. Method strings live in HIVE_RPC so the whole read surface is
+// visible in one place, while call sites keep an app-level vocabulary instead
+// of spreading raw RPC strings across components.
+
 export function apiGetAccounts (names, options = {}) {
-  return rpcRequest('condenser_api.get_accounts', [Array.isArray(names) ? names : [names]], options)
+  return rpcRequest(HIVE_RPC.getAccounts, [Array.isArray(names) ? names : [names]], options)
 }
 
 export function apiGetGlobalProps (options = {}) {
-  return rpcRequest('condenser_api.get_dynamic_global_properties', [], options)
+  return rpcRequest(HIVE_RPC.getDynamicGlobalProperties, [], options)
 }
 
 export function apiGetWitnessesByVote (limit = 200, options = {}) {
-  return rpcRequest('condenser_api.get_witnesses_by_vote', ['', limit], options)
+  return rpcRequest(HIVE_RPC.getWitnessesByVote, ['', limit], options)
 }
 
 export function apiGetWitnessByAccount (account, options = {}) {
-  return rpcRequest('condenser_api.get_witness_by_account', [account], options)
+  return rpcRequest(HIVE_RPC.getWitnessByAccount, [account], options)
 }
 
 export function apiGetFollowCount (account, options = {}) {
-  return rpcRequest('condenser_api.get_follow_count', [account], options)
+  return rpcRequest(HIVE_RPC.getFollowCount, [account], options)
 }
 
 export function apiGetAccountHistory (account, from = -1, limit = 100, options = {}) {
-  return rpcRequest('condenser_api.get_account_history', [account, from, limit], options)
+  return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, limit], options)
 }
 
 export function apiGetAccountHistoryFiltered (account, from = -1, limit = 100, low = null, high = null, options = {}) {
-  return rpcRequest('condenser_api.get_account_history', [account, from, limit, low, high], options)
+  return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, limit, low, high], options)
 }
 
 export function apiGetActiveVotes (author, permlink, options = {}) {
-  return rpcRequest('condenser_api.get_active_votes', [author, permlink], options)
+  return rpcRequest(HIVE_RPC.getActiveVotes, [author, permlink], options)
 }
 
 export function apiGetContent (author, permlink, options = {}) {
-  return rpcRequest('condenser_api.get_content', [author, permlink], options)
+  return rpcRequest(HIVE_RPC.getContent, [author, permlink], options)
 }
 
 export function apiGetFollowers (account, start = '', limit = 100, options = {}) {
-  return rpcRequest('condenser_api.get_followers', [account, start, 'blog', limit], options)
+  return rpcRequest(HIVE_RPC.getFollowers, [account, start, 'blog', limit], options)
 }
 
 export function apiGetFollowing (account, start = '', limit = 100, options = {}) {
-  return rpcRequest('condenser_api.get_following', [account, start, 'blog', limit], options)
+  return rpcRequest(HIVE_RPC.getFollowing, [account, start, 'blog', limit], options)
 }
 
 export function apiGetMedianHistoryPrice (options = {}) {
-  return rpcRequest('condenser_api.get_current_median_history_price', [], options)
+  return rpcRequest(HIVE_RPC.getCurrentMedianHistoryPrice, [], options)
 }
 
 export function apiGetFeedHistory (options = {}) {
-  return rpcRequest('condenser_api.get_feed_history', [], options)
+  return rpcRequest(HIVE_RPC.getFeedHistory, [], options)
 }
 
 export function apiGetRewardFund (name = 'post', options = {}) {
-  return rpcRequest('condenser_api.get_reward_fund', [name], options)
+  return rpcRequest(HIVE_RPC.getRewardFund, [name], options)
 }
 
 export function apiGetTicker (options = {}) {
-  return rpcRequest('condenser_api.get_ticker', [], options)
+  return rpcRequest(HIVE_RPC.getTicker, [], options)
 }
 
 export function apiGetOpenOrders (account, options = {}) {
-  return rpcRequest('condenser_api.get_open_orders', [account], options)
+  return rpcRequest(HIVE_RPC.getOpenOrders, [account], options)
 }
 
 export function apiBroadcastTransaction (transaction, options = {}) {
   // Never retry a signed broadcast: a lost response is not evidence the
   // transaction was rejected, and a second identical transaction can be
   // reported as a duplicate. The caller reconciles by transaction id.
-  return rpcRequest('condenser_api.broadcast_transaction', [transaction], { ...options, retries: 0 })
+  return rpcRequest(HIVE_RPC.broadcastTransaction, [transaction], { ...options, retries: 0 })
 }
 
 export function apiGetWithdrawRoutes (account, options = {}) {
-  return rpcRequest('condenser_api.get_withdraw_routes', [String(account || '').trim()], options)
+  return rpcRequest(HIVE_RPC.getWithdrawRoutes, [String(account || '').trim()], options)
 }
 
 export function apiGetTransaction (trxId, options = {}) {
-  return rpcRequest('condenser_api.get_transaction', [String(trxId || '').trim()], options)
+  return rpcRequest(HIVE_RPC.getTransaction, [String(trxId || '').trim()], options)
 }
 
 export function apiGetSavingsWithdrawFrom (account, options = {}) {
-  return rpcRequest('condenser_api.get_savings_withdraw_from', [account], options)
+  return rpcRequest(HIVE_RPC.getSavingsWithdrawFrom, [account], options)
 }
 
 export function apiGetOwnerHistory (account, options = {}) {
-  return rpcRequest('condenser_api.get_owner_history', [account], options)
+  return rpcRequest(HIVE_RPC.getOwnerHistory, [account], options)
 }
 
 export function apiGetRecoveryRequest (account, options = {}) {
-  return rpcRequest('condenser_api.get_recovery_request', [account], options)
+  return rpcRequest(HIVE_RPC.getRecoveryRequest, [account], options)
 }
 
 export function apiFindChangeRecoveryAccountRequests (accounts, options = {}) {
   const names = (Array.isArray(accounts) ? accounts : [accounts]).filter(Boolean)
-  return rpcRequest('database_api.find_change_recovery_account_requests', { accounts: names }, options)
+  return rpcRequest(HIVE_RPC.findChangeRecoveryAccountRequests, { accounts: names }, options)
 }
 
 export function apiFindAccountRecoveryRequests (accounts, options = {}) {
   const names = (Array.isArray(accounts) ? accounts : [accounts]).filter(Boolean)
-  return rpcRequest('database_api.find_account_recovery_requests', { accounts: names }, options)
+  return rpcRequest(HIVE_RPC.findAccountRecoveryRequests, { accounts: names }, options)
 }
 
 export function apiFindDeclineVotingRightsRequests (accounts, options = {}) {
   const names = (Array.isArray(accounts) ? accounts : [accounts]).filter(Boolean)
-  return rpcRequest('database_api.find_decline_voting_rights_requests', { accounts: names }, options)
+  return rpcRequest(HIVE_RPC.findDeclineVotingRightsRequests, { accounts: names }, options)
 }
 
 export function apiFindRecurrentTransfers (account, options = {}) {
-  return rpcRequest('condenser_api.find_recurrent_transfers', [account], options)
+  return rpcRequest(HIVE_RPC.findRecurrentTransfers, [account], options)
 }
 
 export function apiGetKeyReferences (keys, options = {}) {
   const list = (Array.isArray(keys) ? keys : [keys]).filter(Boolean)
-  return rpcRequest('account_by_key_api.get_key_references', { keys: list }, options)
+  return rpcRequest(HIVE_RPC.getKeyReferences, { keys: list }, options)
 }
 
 export function bridgeRequest (method, params = {}, options = {}) {
@@ -489,7 +540,7 @@ export function bridgeRequest (method, params = {}, options = {}) {
  * in `searchReads.js`, not here.
  */
 export function apiLookupAccounts (lowerBound, limit = 10, options = {}) {
-  return rpcRequest('condenser_api.lookup_accounts', [String(lowerBound || '').toLowerCase(), Math.min(1000, Math.max(1, limit))], options)
+  return rpcRequest(HIVE_RPC.lookupAccounts, [String(lowerBound || '').toLowerCase(), Math.min(1000, Math.max(1, limit))], options)
 }
 
 /** Ranked posts for a tag, community or global sort. */
@@ -507,5 +558,5 @@ export function apiListAllSubscriptions (params, options = {}) {
 }
 
 export function apiBlockHeader (blockNum, options = {}) {
-  return rpcRequest('condenser_api.get_block_header', [Number(blockNum)], options)
+  return rpcRequest(HIVE_RPC.getBlockHeader, [Number(blockNum)], options)
 }

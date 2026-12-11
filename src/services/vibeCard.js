@@ -426,5 +426,3 @@ export async function fetchVibeTopPosts (account, {
   }
   return vibeTopPosts(posts)
 }
-
-export default buildVibeCardModel

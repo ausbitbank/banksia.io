@@ -8,6 +8,7 @@
 // Nothing in this module persists plaintext or keys. The Pinia store keeps the
 // result in memory for the life of the page.
 
+import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { normalizeHostname, resolveBlogHost } from './blogHost'
 import { COMPRESSION_GZIP } from './compression'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from './chainData'
@@ -49,19 +50,8 @@ const bulletinCache = new Map()
 const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
 function normalizeBlog (value) {
-  const blog = normalizeAccount(value)
+  const blog = normalizeAccountName(value)
   return HIVE_ACCOUNT_RE.test(blog) ? blog : ''
 }
 
@@ -103,13 +93,13 @@ async function defaultReplies (blog, container) {
 function parsePostBulletin (post, blog, pointer, { allowRelay = false } = {}) {
   if (!post || typeof post !== 'object') return null
   if (!post.author || !post.permlink) return null
-  const author = normalizeAccount(post.author)
-  if (pointer && normalizeAccount(pointer.author) !== blog) return null
+  const author = normalizeAccountName(post.author)
+  if (pointer && normalizeAccountName(pointer.author) !== blog) return null
   const bulletin = parseBulletin(post.json_metadata)
   if (!bulletin) return null
   if (normalizeBlog(bulletin.blog) !== blog) return null
   if (author === blog) {
-    if (normalizeAccount(bulletin.signer) !== blog) return null
+    if (normalizeAccountName(bulletin.signer) !== blog) return null
     return {
       bulletin,
       pointer: pointer || { author: post.author, permlink: post.permlink },
@@ -122,7 +112,7 @@ function parsePostBulletin (post, blog, pointer, { allowRelay = false } = {}) {
   // only the blog account may author a bulletin.
   if (!allowRelay) return null
   if (!HIVE_ACCOUNT_RE.test(author)) return null
-  if (normalizeAccount(bulletin.signer) !== author) return null
+  if (normalizeAccountName(bulletin.signer) !== author) return null
   if (!isPlainObject(bulletin.delegation)) return null
   return {
     bulletin,
@@ -195,7 +185,7 @@ export async function resolveBulletin ({
   const pointer = settings && isPlainObject(settings.bulletin) ? settings.bulletin : null
 
   const candidates = []
-  const candidateId = candidate => normalizeAccount(candidate.pointer && candidate.pointer.author) + '/' +
+  const candidateId = candidate => normalizeAccountName(candidate.pointer && candidate.pointer.author) + '/' +
     String(candidate.pointer && candidate.pointer.permlink || '')
   const isNewer = (candidate, existing) => {
     if (candidate.bulletin.period !== existing.bulletin.period) {
@@ -306,7 +296,7 @@ export async function verifyBulletin ({
     return { ok: false, reason: 'delegation-unsupported' }
   }
 
-  const signer = normalizeAccount(bulletin.signer || blog)
+  const signer = normalizeAccountName(bulletin.signer || blog)
   if (!HIVE_ACCOUNT_RE.test(signer)) return { ok: false, reason: 'bulletin' }
 
   let account
@@ -910,7 +900,7 @@ export async function loadBulletinEntries ({
 }
 
 /** Visible watermark for unlocked content: `Licensed to @reader · YYYY-MM`. */export function watermarkLabel (account, period) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   const label = name ? 'Licensed to @' + name : 'Licensed to member'
   return period ? label + ' · ' + String(period) : label
 }
@@ -997,9 +987,9 @@ export function requiresApex (blogHost = null) {
  * "Restore access" action, which is a deliberate local request.
  */
 export function mayAutoUnlock ({ readerAccount = '', keyAccount = '' } = {}) {
-  const reader = normalizeAccount(readerAccount)
+  const reader = normalizeAccountName(readerAccount)
   if (!reader) return false
-  const owner = normalizeAccount(keyAccount)
+  const owner = normalizeAccountName(keyAccount)
   if (owner && owner !== reader) return false
   return true
 }

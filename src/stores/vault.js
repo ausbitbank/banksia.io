@@ -8,6 +8,8 @@
 // after the reader subscribes or imports a recovery file; otherwise the post
 // stays behind the paywall.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 import { defineStore } from 'pinia'
 import {
   findGrantEntry,
@@ -40,12 +42,8 @@ function normalizeBlog (value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase()
 }
 
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
 function readerKeyId (blog, account) {
-  return normalizeBlog(blog) + '\u0000' + normalizeAccount(account)
+  return normalizeBlog(blog) + '\u0000' + normalizeAccountName(account)
 }
 
 function postKey (blog, permlink) {
@@ -109,7 +107,7 @@ export const useVaultStore = defineStore('vault', {
     async ensureReaderKey (blog, options = {}) {
       const name = normalizeBlog(blog)
       if (!name) throw new Error('A blog account is required for a reader key.')
-      const account = normalizeAccount(options && options.account)
+      const account = normalizeAccountName(options && options.account)
       const id = readerKeyId(name, account)
       const existing = this.readerKeys[id] || await getReaderKey(name, account)
       if (existing) {

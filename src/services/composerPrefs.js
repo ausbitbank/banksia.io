@@ -3,6 +3,8 @@
 // The values are UI conveniences, not draft or chain data. They are stored per
 // account and capped so the list stays useful.
 
+import { storageGet, storageSetJson as storageSet } from 'src/utils/storage'
+
 import { normalizeTag } from './drafts'
 
 export const RECENT_PREFIX = 'composeRecent:'
@@ -14,30 +16,6 @@ function ownerKey (owner) {
 
 function storageKey (kind, owner) {
   return RECENT_PREFIX + String(kind || 'values') + ':' + ownerKey(owner)
-}
-
-function storageGet (storage, key) {
-  if (!storage) return null
-  if (typeof storage.getItem === 'function') return storage.getItem(key)
-  if (typeof storage.get === 'function') return storage.get(key)
-  return null
-}
-
-function storageSet (storage, key, value) {
-  if (!storage) return false
-  try {
-    if (typeof storage.set === 'function') {
-      storage.set(key, value)
-      return true
-    }
-    if (typeof storage.setItem === 'function') {
-      storage.setItem(key, JSON.stringify(value))
-      return true
-    }
-  } catch {
-    return false
-  }
-  return false
 }
 
 function parseValues (raw) {

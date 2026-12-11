@@ -208,5 +208,3 @@ export function walletActionsSummary ({
       interest.amount > 0.01
   }
 }
-
-export default walletActionsSummary

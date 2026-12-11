@@ -7,6 +7,8 @@
 // Phase 1 extends this document with presets, lists and content overrides.
 // W71 only needs the skin rules and per-author skin overrides.
 
+import { readStoredJson, storageRemove, storageSetJson } from 'src/utils/storage'
+
 import { MODERATION_PRESETS, normalizeName } from './moderationPolicy'
 import {
   CONTENT_CUSTOM_SURFACES,
@@ -199,35 +201,20 @@ export function normalizeModerationPolicy (value) {
 export function readModerationPolicy (scope, { storage = null } = {}) {
   const store = storageRef(storage)
   if (!store) return defaultModerationPolicy()
-  try {
-    const raw = store.getItem(moderationStorageKey(scope))
-    if (!raw) return defaultModerationPolicy()
-    return normalizeModerationPolicy(JSON.parse(raw))
-  } catch {
-    return defaultModerationPolicy()
-  }
+  return normalizeModerationPolicy(readStoredJson(store, moderationStorageKey(scope), defaultModerationPolicy()))
 }
 
 export function writeModerationPolicy (scope, policy, { storage = null } = {}) {
   const store = storageRef(storage)
   if (!store) return false
-  try {
-    store.setItem(moderationStorageKey(scope), JSON.stringify(normalizeModerationPolicy(policy)))
-    return true
-  } catch {
-    return false
-  }
+  return storageSetJson(store, moderationStorageKey(scope), normalizeModerationPolicy(policy))
 }
 
 export function clearModerationPolicy (scope, { storage = null } = {}) {
   const store = storageRef(storage)
   if (!store) return false
-  try {
-    store.removeItem(moderationStorageKey(scope))
-    return true
-  } catch {
-    return false
-  }
+  storageRemove(store, moderationStorageKey(scope))
+  return true
 }
 
 export const MODERATION_EXPORT_TYPE = 'hive-moderation-policy'

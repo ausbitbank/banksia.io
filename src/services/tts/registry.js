@@ -3,6 +3,10 @@
 // This module is metadata only. Provider implementations, workers and model
 // files are loaded lazily after the reader chooses an engine. Keeping the
 // imports out of this file is what keeps the post page's first load cheap.
+//
+// The `load` edges to providers are dynamic on purpose: providers read this
+// catalogue for their voices/qualities, and a static import would pull every
+// engine (and its worker) into the first chunk.
 
 export const TTS_PROVIDERS = Object.freeze([
   Object.freeze({

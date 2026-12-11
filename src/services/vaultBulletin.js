@@ -11,6 +11,7 @@
 // key through `vaultGrant.signGrant`, and queues one `comment` under the hidden
 // container. The reader side only needs the published bulletin.
 
+import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import {
   VAULT_WRAP_ALG,
   base64UrlDecode,
@@ -53,35 +54,6 @@ const GRACE_MS = DAY_MS
 const ONE_TIME_GRACE_MS = 31 * DAY_MS
 const PENDING_WINDOW_MS = DAY_MS
 const P256_RE = /^p256:[A-Za-z0-9_-]{40,120}$/
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function timestampMs (value) {
-  const text = String(value || '').trim()
-  if (!text) return 0
-  const time = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z')
-  return Number.isFinite(time) ? time : 0
-}
-
-function byteLength (value) {
-  try {
-    const text = typeof value === 'string' ? value : JSON.stringify(value)
-    if (typeof text !== 'string') return 0
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length
-    return text.length
-  } catch {
-    return 0
-  }
-}
 
 function codedError (code, message) {
   const error = new Error(message)
@@ -204,7 +176,7 @@ export function expandShardEntry (tuple) {
 
 /** Build one v2 shard object from reader entries. */
 export function buildBulletinShard ({ blog, period, shard, rev, entries } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   const index = Math.trunc(Number(shard))
   const revision = Math.trunc(Number(rev))
   if (!isValidHiveAccountName(owner) || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(String(period || ''))) return null
@@ -235,7 +207,7 @@ export async function shardHash (shard) {
  * content hash. The caller publishes only `changed` shards plus the manifest.
  */
 export async function planShardUpdates ({ blog, period, shardCount, entries, existingShards = [], shardAlg } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!isValidHiveAccountName(owner) || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(String(period || ''))) {
     throw codedError('BULLETIN_BAD_BLOG', 'A valid blog and period are required for shards.')
   }
@@ -309,7 +281,7 @@ export function parseShard (jsonMetadata) {
     if (!isPlainObject(root)) return null
     const raw = isPlainObject(root.banksia_vault_shard) ? root.banksia_vault_shard : root
     if (!isPlainObject(raw) || raw.v !== BULLETIN_V2_VERSION) return null
-    if (!isValidHiveAccountName(normalizeAccount(raw.blog))) return null
+    if (!isValidHiveAccountName(normalizeAccountName(raw.blog))) return null
     if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(String(raw.period || ''))) return null
     if (!Number.isInteger(raw.shard) || raw.shard < 0) return null
     if (!Number.isInteger(raw.rev) || raw.rev < 1) return null
@@ -355,7 +327,7 @@ function seenSet (value) {
  */
 export function grantExpiry (payment, plan, { now: _now = Date.now() } = {}) {
   if (!isPlainObject(payment)) return ''
-  const time = timestampMs(payment.timestamp || payment.lastPayment)
+  const time = parseTimestampMs(payment.timestamp || payment.lastPayment)
   if (!time) return ''
   const recurrence = planRecurrence(plan, payment)
   if (!recurrence) {
@@ -367,12 +339,12 @@ export function grantExpiry (payment, plan, { now: _now = Date.now() } = {}) {
 }
 
 function rowFromPayment (payment, plan, now) {
-  const last = timestampMs(payment.timestamp)
+  const last = parseTimestampMs(payment.timestamp)
   const recurrence = planRecurrence(plan, payment)
   const oneTime = payment.type === 'transfer'
   const nextPayment = oneTime ? '' : nextPaymentDate(payment.timestamp, recurrence)
   const expires = grantExpiry(payment, plan, { now })
-  const expiryMs = timestampMs(expires)
+  const expiryMs = parseTimestampMs(expires)
   return {
     account: payment.from,
     readerKey: payment.readerKey,
@@ -404,19 +376,19 @@ function rowFromPayment (payment, plan, now) {
 export function subscriberRows (history, plan, { now = Date.now(), seenTxIds = null } = {}) {
   const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const seen = seenSet(seenTxIds)
-  const author = normalizeAccount(plan && (plan.author || plan.recipient || plan.to))
+  const author = normalizeAccountName(plan && (plan.author || plan.recipient || plan.to))
   const result = collectVaultPayments(history, plan, { now: nowMs })
   const latest = new Map()
 
   for (const payment of result.payments) {
     if (!payment || payment.giftFor) continue
-    if (author && normalizeAccount(payment.from) === author) continue
+    if (author && normalizeAccountName(payment.from) === author) continue
     if (seen && payment.txid && seen.has(payment.txid)) continue
     const key = payment.readerKey
-      ? 'key:' + payment.readerKey + ':account:' + normalizeAccount(payment.from)
-      : 'account:' + normalizeAccount(payment.from) + ':' + (payment.sub || '')
+      ? 'key:' + payment.readerKey + ':account:' + normalizeAccountName(payment.from)
+      : 'account:' + normalizeAccountName(payment.from) + ':' + (payment.sub || '')
     const existing = latest.get(key)
-    if (!existing || timestampMs(payment.timestamp) > timestampMs(existing.timestamp)) {
+    if (!existing || parseTimestampMs(payment.timestamp) > parseTimestampMs(existing.timestamp)) {
       latest.set(key, payment)
     }
   }
@@ -426,7 +398,7 @@ export function subscriberRows (history, plan, { now = Date.now(), seenTxIds = n
     if (!planProduct(plan)) continue
     rows.push(rowFromPayment(payment, plan, nowMs))
   }
-  return rows.sort((a, b) => timestampMs(b.lastPayment) - timestampMs(a.lastPayment))
+  return rows.sort((a, b) => parseTimestampMs(b.lastPayment) - parseTimestampMs(a.lastPayment))
 }
 
 /**
@@ -458,7 +430,7 @@ export async function buildBulletinEntries ({
   compact = false,
   existingEntries = []
 } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!isValidHiveAccountName(owner)) throw codedError('BULLETIN_BAD_BLOG', 'A valid blog account is required.')
   if (typeof period !== 'string' || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(period)) {
     throw codedError('BULLETIN_BAD_PERIOD', 'The period must be YYYY-MM with a real month.')
@@ -569,13 +541,13 @@ export async function buildVaultBulletin ({
   delegation = null,
   signAdapter
 } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!isValidHiveAccountName(owner)) throw codedError('BULLETIN_BAD_BLOG', 'A valid blog account is required.')
   if (!Number.isInteger(Number(seq)) || Number(seq) < 1) {
     throw codedError('BULLETIN_BAD_SEQ', 'The bulletin sequence must be a positive integer.')
   }
   if (!isPlainObject(keyring)) throw codedError('BULLETIN_BAD_KEYRING', 'The keyring must be an object.')
-  const signingAccount = normalizeAccount(signer || owner)
+  const signingAccount = normalizeAccountName(signer || owner)
   if (!isValidHiveAccountName(signingAccount)) throw codedError('BULLETIN_BAD_SIGNER', 'The bulletin signer is invalid.')
 
   const sealed = await sealKeyring(keyring, ringKey, { blog: owner, period })
@@ -621,13 +593,13 @@ export async function buildVaultBulletinBundle ({
   compact = false,
   ringId = ''
 } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!isValidHiveAccountName(owner)) throw codedError('BULLETIN_BAD_BLOG', 'A valid blog account is required.')
   if (!Number.isInteger(Number(seq)) || Number(seq) < 1) {
     throw codedError('BULLETIN_BAD_SEQ', 'The bulletin sequence must be a positive integer.')
   }
   if (!isPlainObject(keyring)) throw codedError('BULLETIN_BAD_KEYRING', 'The keyring must be an object.')
-  const signingAccount = normalizeAccount(signer || owner)
+  const signingAccount = normalizeAccountName(signer || owner)
   if (!isValidHiveAccountName(signingAccount)) throw codedError('BULLETIN_BAD_SIGNER', 'The bulletin signer is invalid.')
   const list = Array.isArray(entries) ? entries : []
   const sealedFull = await sealKeyring(keyring, ringKey, { blog: owner, period })
@@ -740,7 +712,7 @@ export async function buildVaultShardedBulletin ({
   ringId = '',
   shardAlg
 } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!isValidHiveAccountName(owner)) throw codedError('BULLETIN_BAD_BLOG', 'A valid blog account is required.')
   if (!Number.isInteger(Number(seq)) || Number(seq) < 1) {
     throw codedError('BULLETIN_BAD_SEQ', 'The bulletin sequence must be a positive integer.')
@@ -753,7 +725,7 @@ export async function buildVaultShardedBulletin ({
   const alg = shardAlg === undefined
     ? (count > BULLETIN_SHARD_ALG_WIDE_FROM ? BULLETIN_SHARD_ALG_WIDE : BULLETIN_SHARD_ALG_LEGACY)
     : (Number(shardAlg) === BULLETIN_SHARD_ALG_WIDE ? BULLETIN_SHARD_ALG_WIDE : BULLETIN_SHARD_ALG_LEGACY)
-  const signingAccount = normalizeAccount(signer || owner)
+  const signingAccount = normalizeAccountName(signer || owner)
   if (!isValidHiveAccountName(signingAccount)) throw codedError('BULLETIN_BAD_SIGNER', 'The bulletin signer is invalid.')
   const descriptors = (Array.isArray(shards) ? shards : []).map(descriptor => {
     if (!Array.isArray(descriptor) || descriptor.length < 3) {
@@ -796,14 +768,14 @@ export async function buildVaultShardedBulletin ({
 /** `comment` operation for one bulletin part (manifest holds its hash). */
 export function buildVaultBulletinPartOperation ({ part, author, containerAuthor, containerPermlink } = {}) {
   if (!isPlainObject(part)) return null
-  const owner = normalizeAccount(author || part.blog)
+  const owner = normalizeAccountName(author || part.blog)
   const container = String(containerPermlink || '').trim().toLowerCase()
   if (!isValidHiveAccountName(owner) || !/^[a-z0-9][a-z0-9._-]{0,255}$/.test(container)) return null
   const seq = Number(part.seq)
   const number = Number(part.part)
   if (!Number.isInteger(seq) || seq < 1 || !Number.isInteger(number) || number < 1) return null
   return ['comment', {
-    parent_author: normalizeAccount(containerAuthor || owner),
+    parent_author: normalizeAccountName(containerAuthor || owner),
     parent_permlink: container,
     author: owner,
     permlink: bulletinPermlink(part.period, seq, number),
@@ -819,12 +791,12 @@ export function buildVaultBulletinPartOperation ({ part, author, containerAuthor
 /** `comment` operation for one v2 grant shard. */
 export function buildVaultShardOperation ({ shard, author, containerAuthor, containerPermlink } = {}) {
   if (!isPlainObject(shard)) return null
-  const owner = normalizeAccount(author || shard.blog)
+  const owner = normalizeAccountName(author || shard.blog)
   const container = String(containerPermlink || '').trim().toLowerCase()
   const permlink = shardPermlink(shard.period, shard.shard, shard.rev)
   if (!isValidHiveAccountName(owner) || !/^[a-z0-9][a-z0-9._-]{0,255}$/.test(container) || !permlink) return null
   return ['comment', {
-    parent_author: normalizeAccount(containerAuthor || owner),
+    parent_author: normalizeAccountName(containerAuthor || owner),
     parent_permlink: container,
     author: owner,
     permlink,
@@ -845,7 +817,7 @@ export function buildVaultBulletinOperation ({
   permlink: requestedPermlink = ''
 } = {}) {
   if (!isPlainObject(bulletin)) return null
-  const author = normalizeAccount(containerAuthor || bulletin.blog)
+  const author = normalizeAccountName(containerAuthor || bulletin.blog)
   const parent = String(containerPermlink || '').trim().toLowerCase()
   if (!isValidHiveAccountName(author) || !/^[a-z0-9][a-z0-9._-]{0,255}$/.test(parent)) return null
   if (typeof bulletin.period !== 'string' || !/^\d{4}-\d{2}$/.test(bulletin.period)) return null
@@ -858,7 +830,7 @@ export function buildVaultBulletinOperation ({
   return ['comment', {
     parent_author: author,
     parent_permlink: parent,
-    author: normalizeAccount(bulletin.signer || bulletin.blog),
+    author: normalizeAccountName(bulletin.signer || bulletin.blog),
     permlink,
     title: '',
     body: 'Vault grant bulletin.',
@@ -932,7 +904,7 @@ export function isBulletinTooLarge (bulletin, max = BULLETIN_MAX_BYTES) {
  * dropped rather than published.
  */
 export function buildReaderRegistry ({ blog, keys = [], revoked = [] } = {}) {
-  const owner = normalizeAccount(blog)
+  const owner = normalizeAccountName(blog)
   if (!isValidHiveAccountName(owner)) return null
   const normalizedKeys = []
   for (const entry of Array.isArray(keys) ? keys : []) {
@@ -959,7 +931,7 @@ export function buildReaderRegistry ({ blog, keys = [], revoked = [] } = {}) {
 
 /** `custom_json` operation for the reader key registry. Posting authority. */
 export function readerRegistryOperation ({ account, registry } = {}) {
-  const owner = normalizeAccount(account)
+  const owner = normalizeAccountName(account)
   if (!isValidHiveAccountName(owner) || !isPlainObject(registry)) return null
   return ['custom_json', {
     required_auths: [],
@@ -989,7 +961,6 @@ export async function pendingGrants ({ bulletin, subscriber, tier = 'member', no
   const entry = entries.find(item => isPlainObject(item) && item.rkt === rkt &&
     (String(item.tier || '').trim() || 'member') === wantedTier)
   if (!entry) return true
-  const expires = timestampMs(entry.expires)
+  const expires = parseTimestampMs(entry.expires)
   return !expires || expires <= nowMs + PENDING_WINDOW_MS
 }
-

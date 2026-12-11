@@ -119,5 +119,3 @@ export function followerGrowthSummary ({
     daysTrackedLabel: daysLabel(isNew, daysTracked)
   }
 }
-
-export default followerGrowthSummary

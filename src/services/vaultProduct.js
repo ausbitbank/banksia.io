@@ -10,6 +10,9 @@
 // subscription products tagged `membership` or `vault` are accepted too, so a
 // creator can enable Vault against a product published by another HOM client.
 
+import { metadataOf, tagList } from 'src/utils/hiveMetadata'
+
+import { isPlainObject } from 'src/utils/primitives'
 import {
   VAULT_ALLOWED_ARCHIVE,
   VAULT_DEFAULT_CONTAINER,
@@ -29,13 +32,6 @@ const STATUSES = [1, 2, 3]
 const CATEGORY = 'membership'
 const PRODUCT_TAGS = ['membership', 'vault']
 const MAX_BODY = 4000
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
 
 function normalizeAccount (value) {
   const raw = typeof value === 'string' ? value : String(value && value.name || '')
@@ -76,48 +72,7 @@ function effectivePost (value) {
 }
 
 /** Unwrap `json_metadata` (string or object) from a post, or accept metadata. */
-function metadataOf (value) {
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value)
-      return isPlainObject(parsed) ? parsed : null
-    } catch {
-      return null
-    }
-  }
-  if (!isPlainObject(value)) return null
-  if (isPlainObject(value.post) && value.post.json_metadata !== undefined) {
-    return metadataOf(value.post)
-  }
-  if (value.json_metadata !== undefined) {
-    const meta = value.json_metadata
-    if (typeof meta === 'string') {
-      try {
-        const parsed = JSON.parse(meta)
-        return isPlainObject(parsed) ? parsed : null
-      } catch {
-        return null
-      }
-    }
-    return isPlainObject(meta) ? meta : null
-  }
-  return value
-}
 
-function tagList (value) {
-  if (!Array.isArray(value)) return []
-  const seen = new Set()
-  const tags = []
-  for (const item of value) {
-    if (typeof item !== 'string') continue
-    const tag = item.trim()
-    if (!tag || tag.startsWith('hive-') || seen.has(tag)) continue
-    seen.add(tag)
-    tags.push(tag)
-    if (tags.length >= 6) break
-  }
-  return tags
-}
 
 function hasSubscription (value) {
   return value === 1 || value === true || String(value) === '1'
@@ -356,7 +311,7 @@ export function parseVaultProduct (postOrMetadata) {
     return null
   }
 
-  const tags = tagList(meta.tags)
+  const tags = tagList(meta.tags, { dropHiveTags: true })
   const extension = meta.banksia_vault_product
   if (extension !== undefined && extension !== null && !isPlainObject(extension)) return null
 

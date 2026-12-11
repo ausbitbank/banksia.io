@@ -4,6 +4,8 @@
 // behind a small pure API so autosave, export/import and tests share the same
 // normalisation and quota handling.
 
+import { storageGet, storageRemove, storageSetRaw as storageSet } from 'src/utils/storage'
+
 import { byteLength, readingMinutes, wordCount } from '../utils/markdownEditor'
 import { normalizeLanguageTag } from '../utils/contentLanguage'
 import { sanitizeTag } from '../utils/hiveTag'
@@ -615,32 +617,6 @@ export function upsertDraft (drafts, draft, now = Date.now()) {
 
 export function removeDraftById (drafts, id) {
   return (Array.isArray(drafts) ? drafts : []).filter(draft => draft.id !== id)
-}
-
-function storageGet (storage, key) {
-  if (!storage) return null
-  if (typeof storage.getItem === 'function') return storage.getItem(key)
-  if (typeof storage.get === 'function') return storage.get(key)
-  return null
-}
-
-function storageSet (storage, key, value) {
-  if (!storage) return false
-  if (typeof storage.set === 'function') {
-    storage.set(key, value)
-    return true
-  }
-  if (typeof storage.setItem === 'function') {
-    storage.setItem(key, value)
-    return true
-  }
-  return false
-}
-
-function storageRemove (storage, key) {
-  if (!storage) return
-  if (typeof storage.remove === 'function') return storage.remove(key)
-  if (typeof storage.removeItem === 'function') return storage.removeItem(key)
 }
 
 function parseStored (stored) {

@@ -4,6 +4,8 @@
 // sha256("ImageSigningChallenge" + file). The signature is produced by
 // Keychain, SmartLock or HiveAuth; this module never sees a private key.
 
+import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
+
 import { safeExternalUrl } from '../utils/safeUrl'
 
 export const IMAGE_HOST = 'https://images.hive.blog'
@@ -386,40 +388,6 @@ export async function uploadImage ({
 function historyKey (owner) {
   const account = String(owner || '').trim().toLowerCase()
   return UPLOAD_HISTORY_PREFIX + (ACCOUNT_RE.test(account) ? account : 'guest')
-}
-
-function storageGet (storage, key) {
-  if (!storage) return null
-  if (typeof storage.getItem === 'function') return storage.getItem(key)
-  if (typeof storage.get === 'function') return storage.get(key)
-  return null
-}
-
-function storageSet (storage, key, value) {
-  if (!storage) return false
-  try {
-    if (typeof storage.set === 'function') {
-      storage.set(key, value)
-      return true
-    }
-    if (typeof storage.setItem === 'function') {
-      storage.setItem(key, JSON.stringify(value))
-      return true
-    }
-  } catch {
-    return false
-  }
-  return false
-}
-
-function storageRemove (storage, key) {
-  if (!storage) return
-  try {
-    if (typeof storage.remove === 'function') storage.remove(key)
-    else if (typeof storage.removeItem === 'function') storage.removeItem(key)
-  } catch {
-    // Ignore storage failures; history is a convenience, not a draft.
-  }
 }
 
 function parseHistory (raw) {

@@ -13,21 +13,11 @@
 //
 // It is deliberately pure. The dashboard and relay own the signing and queue.
 
+import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { shardPermlink } from './vaultBulletin'
 
 const PERIOD_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const PERMLINK_RE = /^[a-z0-9][a-z0-9._-]{0,255}$/
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
-
-function isPlainObject (value) {
-  return Boolean(value) &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-}
 
 function parseMetadata (reply) {
   let root = reply && reply.json_metadata
@@ -71,8 +61,8 @@ export function planVaultCleanup ({
   minAgeMs = 0,
   now = Date.now()
 } = {}) {
-  const owner = normalizeAccount(blog)
-  const deleter = normalizeAccount(signer)
+  const owner = normalizeAccountName(blog)
+  const deleter = normalizeAccountName(signer)
   const activePeriod = String(period || '').trim()
   const currentSeq = Number(current && current.seq)
   if (!owner || !deleter || !PERIOD_RE.test(activePeriod) ||
@@ -114,7 +104,7 @@ export function planVaultCleanup ({
 
   for (const reply of Array.isArray(replies) ? replies : []) {
     if (!isPlainObject(reply)) continue
-    if (normalizeAccount(reply.author) !== deleter) continue
+    if (normalizeAccountName(reply.author) !== deleter) continue
     const permlink = String(reply.permlink || '').trim().toLowerCase()
     if (!PERMLINK_RE.test(permlink)) continue
     if (reply.deleted === true) continue
@@ -131,7 +121,7 @@ export function planVaultCleanup ({
     if (!meta) continue
 
     const bulletin = meta.banksia_vault_bulletin
-    if (isPlainObject(bulletin) && normalizeAccount(bulletin.blog) === owner) {
+    if (isPlainObject(bulletin) && normalizeAccountName(bulletin.blog) === owner) {
       if (String(bulletin.period || '') !== activePeriod) continue
       const seq = Number(bulletin.seq)
       if (Number.isInteger(seq) && seq < currentSeq) {
@@ -141,7 +131,7 @@ export function planVaultCleanup ({
     }
 
     const part = meta.banksia_vault_bulletin_part
-    if (isPlainObject(part) && normalizeAccount(part.blog) === owner) {
+    if (isPlainObject(part) && normalizeAccountName(part.blog) === owner) {
       if (String(part.period || '') !== activePeriod) continue
       const seq = Number(part.seq)
       if (Number.isInteger(seq) && seq < currentSeq) {
@@ -151,7 +141,7 @@ export function planVaultCleanup ({
     }
 
     const shard = meta.banksia_vault_shard
-    if (isPlainObject(shard) && normalizeAccount(shard.blog) === owner) {
+    if (isPlainObject(shard) && normalizeAccountName(shard.blog) === owner) {
       if (String(shard.period || '') !== activePeriod) continue
       push(reply, 'shard', 'unreferenced shard revision')
     }

@@ -5,6 +5,8 @@
 // evicted file fails closed instead of silently fetching from the network.
 // Audio is transferred into the worker, transcribed, and never persisted.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { env, pipeline } from '@huggingface/transformers'
 
 let transcriber = null
@@ -83,7 +85,7 @@ self.onmessage = async event => {
     if (type === 'init') await init(payload)
     else if (type === 'transcribe') await transcribe({ ...payload, id })
     else if (type === 'dispose') {
-      try { await transcriber?.dispose?.() } catch {}
+      await bestEffort(() => transcriber?.dispose?.())
       transcriber = null
       post({ type: 'disposed' })
       self.close()

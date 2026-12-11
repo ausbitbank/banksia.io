@@ -18,6 +18,7 @@ function normalizeLanguage (value, fallback = 'en') {
   return normalizeLanguageTag(value) || fallback
 }
 
+/** @param {string} value @param {string} fallback @param {string} [baseUrl] */
 function absoluteUrl (value, fallback, baseUrl = BASE_URL) {
   const base = baseUrl || BASE_URL
   try {
@@ -174,7 +175,7 @@ function removeCanonical () {
 // Add, replace or (when called with no object) remove the page JSON-LD block.
 export function setJsonLd (jsonLd) {
   if (typeof document === 'undefined' || !document.head) return null
-  const existing = document.getElementById(JSON_LD_ID)
+  const existing = /** @type {HTMLScriptElement|null} */ (document.getElementById(JSON_LD_ID))
 
   if (!jsonLd) {
     if (existing) existing.remove()
@@ -193,7 +194,34 @@ export function setJsonLd (jsonLd) {
 // normalised to absolute URLs against `baseUrl` (the current origin by
 // default). Pass `noindex` for thin or not-found pages: they get a robots
 // noindex tag and no canonical.
-export function setPageMeta ({
+/**
+ * @typedef {Object} PageMeta
+ * @property {string} [title]
+ * @property {string} [description]
+ * @property {string} [image]
+ * @property {string} [imageAlt]
+ * @property {number} [imageWidth]
+ * @property {number} [imageHeight]
+ * @property {string} [url]
+ * @property {string} [type]
+ * @property {string|null} [language]
+ * @property {object|null} [jsonLd]
+ * @property {boolean} [noindex]
+ * @property {string} [publishedTime]
+ * @property {string} [modifiedTime]
+ * @property {string} [authorUrl]
+ * @property {string} [section]
+ * @property {string} [rss]
+ * @property {string} [rssTitle]
+ * @property {string} [jsonFeed]
+ * @property {string} [jsonFeedTitle]
+ * @property {string} [baseUrl]
+ * @property {string} [siteName]
+ */
+
+/** @param {PageMeta} [meta] */
+export function setPageMeta (meta = {}) {
+  const {
   title,
   description,
   image,
@@ -215,7 +243,7 @@ export function setPageMeta ({
   jsonFeedTitle,
   baseUrl = BASE_URL,
   siteName = SITE_NAME
-} = {}) {
+} = meta
   if (typeof document === 'undefined' || !document.head) return null
 
   const pageTitle = stripHtml(title, 120) || SITE_NAME

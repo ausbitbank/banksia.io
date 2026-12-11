@@ -1,6 +1,8 @@
 // Main-thread client for the Harper grammar worker. The worker and its WASM
 // binary are created only after the writer enables grammar checking.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 let nextId = 1
 
 function defaultWorkerFactory () {
@@ -130,7 +132,7 @@ export class GrammarController {
     if (!worker) return
     try { worker.postMessage({ type: 'dispose' }) } catch {}
     setTimeout(() => {
-      try { worker.terminate() } catch {}
+      bestEffort(() => worker.terminate())
     }, 50)
   }
 }

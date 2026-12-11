@@ -4,6 +4,8 @@
 // batched, sent to our own /api/analytics/collect endpoint, and never include an
 // account name, a cookie or a third-party identifier.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { isValidHiveAccountName } from './blogHost.js'
 
 export const ANALYTICS_CONSENT_KEY = 'banksia.analyticsConsent.v1'
@@ -58,9 +60,7 @@ export function setAnalyticsConsent (value) {
   const decision = value === 'denied' ? 'denied' : 'granted'
   const store = localStore()
   if (store) {
-    try {
-      store.setItem(ANALYTICS_CONSENT_KEY, decision)
-    } catch {}
+    bestEffort(() => store.setItem(ANALYTICS_CONSENT_KEY, decision))
   }
   if (decision === 'denied') {
     queue = []
@@ -93,9 +93,7 @@ export function analyticsSessionId () {
   }
   session = newSessionId()
   if (store) {
-    try {
-      store.setItem(SESSION_KEY, session)
-    } catch {}
+    bestEffort(() => store.setItem(SESSION_KEY, session))
   }
   return session
 }

@@ -5,6 +5,8 @@
 // persistent playback bar and stop the reading session on navigation without
 // importing the controller into the post chunk.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { reactive, watch } from 'vue'
 
 let activeController = null
@@ -41,9 +43,7 @@ export function resumeTtsFollow () {
 }
 
 export function stopActiveTts () {
-  try {
-    activeController?.stop()
-  } catch {}
+  bestEffort(() => activeController?.stop())
   resumeTtsFollow()
 }
 

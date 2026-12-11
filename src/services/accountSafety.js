@@ -143,5 +143,3 @@ export function safetySummary ({ account = '', reads = [] } = {}) {
     limitation: 'A warning is informational only. This widget never hides, downvotes or blocks an account, and no match is not a safety guarantee.'
   }
 }
-
-export default safetySummary

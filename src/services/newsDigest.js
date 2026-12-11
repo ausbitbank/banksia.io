@@ -101,5 +101,3 @@ export function newsDigestSummary ({ accounts = [], feeds = [], limit = 6 } = {}
     partial: failures.length > 0
   }
 }
-
-export default newsDigestSummary

@@ -9,14 +9,12 @@
 // posting key through `account_update2`. The legacy `json_metadata` field is
 // still shown so accounts can fix it, but writing it needs the active key.
 
+import { isPlainObject } from 'src/utils/primitives'
+
 export const MAX_ACCOUNT_METADATA_BYTES = 16000
 
 /** Profile schema marker Hivemind expects inside `posting_json_metadata.profile`. */
 export const PROFILE_METADATA_VERSION = 2
-
-function isPlainObject (value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
 
 function clone (value) {
   return JSON.parse(JSON.stringify(value))

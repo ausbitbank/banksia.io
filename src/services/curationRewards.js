@@ -6,6 +6,8 @@
 // share of its active votes. They are explicitly approximate: beneficiaries,
 // the reward curve and later votes all change the final payout.
 
+import { roundTo } from 'src/utils/primitives'
+
 import { accountEffectiveVests, parseAmount, vestsToHp } from './witnesses'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -15,13 +17,6 @@ export const CURATION_SHARE = 0.5
 
 /** Hive pays a post out seven days after it is created. */
 const PAYOUT_WINDOW_MS = 7 * DAY_MS
-
-function round (value, digits = 6) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return 0
-  const factor = Math.pow(10, digits)
-  return Math.round(number * factor) / factor
-}
 
 /** Chain timestamps ("2026-11-18T10:00:00") are UTC even without a suffix. */
 function timestamp (value) {
@@ -77,9 +72,9 @@ export function normalizeCurationReward (entry, { globalProps = null, hiveUsd = 
     author,
     permlink,
     target: author + '/' + permlink,
-    rewardVests: round(rewardVests),
-    rewardHp: round(rewardHp),
-    rewardUsd: round(rewardHp * rate),
+    rewardVests: roundTo(rewardVests),
+    rewardHp: roundTo(rewardHp),
+    rewardUsd: roundTo(rewardHp * rate),
     timestamp: op.timestamp,
     trxId: transaction?.trx_id || '',
     block: transaction?.block ?? null
@@ -105,9 +100,9 @@ export function summarizeCurationRewards (rewards, { hiveUsd = 0 } = {}) {
   return {
     count: rows.length,
     posts: targets.size,
-    rewardVests: round(rewardVests),
-    rewardHp: round(rewardHp),
-    rewardUsd: round(rewardUsd)
+    rewardVests: roundTo(rewardVests),
+    rewardHp: roundTo(rewardHp),
+    rewardUsd: roundTo(rewardUsd)
   }
 }
 
@@ -179,10 +174,10 @@ export function estimatePendingCuration (post, {
 
   const rate = Number(hiveUsd) > 0 ? Number(hiveUsd) : 0
   return {
-    pendingHbd: round(pendingHbd),
-    share: round(share),
-    estimateUsd: round(estimateUsd),
-    estimateHp: round(rate > 0 ? estimateUsd / rate : 0),
+    pendingHbd: roundTo(pendingHbd),
+    share: roundTo(share),
+    estimateUsd: roundTo(estimateUsd),
+    estimateHp: roundTo(rate > 0 ? estimateUsd / rate : 0),
     ownRshares,
     totalRshares
   }
@@ -221,14 +216,14 @@ export function buildCurationTimeline (rewards, { days = 30, now = Date.now() } 
 
   const list = [...buckets.values()].map(bucket => ({
     ...bucket,
-    hp: round(bucket.hp),
-    usd: round(bucket.usd)
+    hp: roundTo(bucket.hp),
+    usd: roundTo(bucket.usd)
   }))
   return {
     buckets: list,
     maxHp: list.reduce((max, bucket) => Math.max(max, bucket.hp), 0),
-    totalHp: round(list.reduce((sum, bucket) => sum + bucket.hp, 0)),
-    totalUsd: round(list.reduce((sum, bucket) => sum + bucket.usd, 0)),
+    totalHp: roundTo(list.reduce((sum, bucket) => sum + bucket.hp, 0)),
+    totalUsd: roundTo(list.reduce((sum, bucket) => sum + bucket.usd, 0)),
     totalCount: list.reduce((sum, bucket) => sum + bucket.count, 0)
   }
 }
@@ -273,9 +268,9 @@ export function buildCurationTracker ({
       finalizedByTarget.set(row.target, { ...row, count: 1 })
       continue
     }
-    current.rewardVests = round(current.rewardVests + row.rewardVests)
-    current.rewardHp = round(current.rewardHp + row.rewardHp)
-    current.rewardUsd = round(current.rewardUsd + row.rewardUsd)
+    current.rewardVests = roundTo(current.rewardVests + row.rewardVests)
+    current.rewardHp = roundTo(current.rewardHp + row.rewardHp)
+    current.rewardUsd = roundTo(current.rewardUsd + row.rewardUsd)
     current.count += 1
     if (row.timestamp > current.timestamp) current.timestamp = row.timestamp
   }
@@ -331,9 +326,9 @@ export function buildCurationTracker ({
     candidates: candidateTargets.size,
     sampled: pendingRows.length,
     complete: pendingRows.length >= candidateTargets.size,
-    pendingHbd: round(pendingRows.reduce((sum, row) => sum + row.pendingHbd, 0)),
-    estimateHp: round(pendingRows.reduce((sum, row) => sum + row.estimateHp, 0)),
-    estimateUsd: round(pendingRows.reduce((sum, row) => sum + row.estimateUsd, 0)),
+    pendingHbd: roundTo(pendingRows.reduce((sum, row) => sum + row.pendingHbd, 0)),
+    estimateHp: roundTo(pendingRows.reduce((sum, row) => sum + row.estimateHp, 0)),
+    estimateUsd: roundTo(pendingRows.reduce((sum, row) => sum + row.estimateUsd, 0)),
     rows: pendingRows
   }
 
@@ -365,7 +360,7 @@ export function buildCurationTracker ({
 
   const effectiveHp = vestsToHp(accountEffectiveVests(account), globalProps)
   const apr = effectiveHp > 0 && finalized.rewardHp > 0
-    ? round((finalized.rewardHp * (365 / days) / effectiveHp) * 100, 2)
+    ? roundTo((finalized.rewardHp * (365 / days) / effectiveHp) * 100, 2)
     : null
 
   return {
@@ -373,8 +368,8 @@ export function buildCurationTracker ({
     rewards: normalized,
     finalized,
     pending,
-    totalHp: round(finalized.rewardHp + pending.estimateHp),
-    totalUsd: round(finalized.rewardUsd + pending.estimateUsd),
+    totalHp: roundTo(finalized.rewardHp + pending.estimateHp),
+    totalUsd: roundTo(finalized.rewardUsd + pending.estimateUsd),
     topPosts,
     timeline: buildCurationTimeline(normalized, { days, now: nowMs }),
     apr,

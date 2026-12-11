@@ -1,3 +1,4 @@
+import { bestEffort } from 'src/utils/bestEffort'
 import { LocalStorage, SessionStorage } from 'quasar'
 import { normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE } from '../../services/hiveNodes'
@@ -54,9 +55,7 @@ function hasMigratedBeneficiaryDefault (username) {
 }
 
 function markBeneficiaryDefaultMigrated (username) {
-  try {
-    LocalStorage.set(beneficiaryMigrationKey(username), true)
-  } catch {}
+  bestEffort(() => LocalStorage.set(beneficiaryMigrationKey(username), true))
 }
 
 function isLegacyDefaultBeneficiary (beneficiary) {
@@ -211,7 +210,7 @@ export function restoreQueueState (currentUsername) {
     return { queue: validItems, meta: alignedMeta }
   } catch {
     // Corrupt or unavailable storage should never prevent the store loading.
-    try { LocalStorage.remove(readKey) } catch {}
+    bestEffort(() => LocalStorage.remove(readKey))
     return empty
   }
 }

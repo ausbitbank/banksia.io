@@ -167,5 +167,3 @@ export function governanceVoteReminder (account, { now = Date.now(), storage = n
 
   return { ...EMPTY_REMINDER }
 }
-
-export default governanceVoteReminder

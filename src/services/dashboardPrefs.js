@@ -13,6 +13,8 @@
 // layout instead of breaking the page. Pure and storage-injected so it can be
 // unit tested like `homeMarket.js`.
 
+import { readStoredJson as readJson, storageSetJson as writeJson } from 'src/utils/storage'
+
 import {
   DEFAULT_LAYOUT,
   LOGGED_IN_STARTER_LAYOUT,
@@ -53,27 +55,6 @@ function getStorage (storage) {
     // Private mode or a blocked storage implementation.
   }
   return null
-}
-
-function readJson (target, key) {
-  if (!target) return null
-  try {
-    const raw = target.getItem(key)
-    if (!raw) return null
-    return JSON.parse(raw)
-  } catch {
-    return null
-  }
-}
-
-function writeJson (target, key, value) {
-  if (!target) return false
-  try {
-    target.setItem(key, JSON.stringify(value))
-    return true
-  } catch {
-    return false
-  }
 }
 
 /** Trim and bound a user-entered layout name. */

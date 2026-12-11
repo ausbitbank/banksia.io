@@ -150,5 +150,3 @@ export function needsAttentionSummary ({
     wallet
   }
 }
-
-export default needsAttentionSummary

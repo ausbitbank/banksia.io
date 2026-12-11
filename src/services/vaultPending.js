@@ -6,6 +6,8 @@
 // are included so a delegated grant is never reported as pending. Results are
 // cached briefly so opening the menu repeatedly does not hammer Hive.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 import { fetchAccount, fetchAccountHistoryFiltered, fetchPostContent } from './chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from './accountHistory'
 import { readVaultSettings, vaultIsConfigured } from './vaultSettings'
@@ -19,10 +21,6 @@ const CACHE_MS = 60 * 1000
 const STALE_MS = 10 * 60 * 1000
 const PENDING_WINDOW_MS = 24 * 60 * 60 * 1000
 const cache = new Map()
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function remember (name, count, now) {
   cache.set(name, { at: now, count })
@@ -45,7 +43,7 @@ function lastKnown (name, now) {
  * badge must never break the account menu.
  */
 export async function getPendingGrantCount (account, { force = false, now = Date.now() } = {}) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (!name) return 0
   const cached = cache.get(name)
   if (!force && cached && now - cached.at < CACHE_MS) return cached.count
@@ -122,7 +120,7 @@ export async function getPendingGrantCount (account, { force = false, now = Date
 }
 
 export function clearPendingGrantCache (account = null) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   if (name) cache.delete(name)
   else cache.clear()
 }

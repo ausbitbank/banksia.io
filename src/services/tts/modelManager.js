@@ -4,6 +4,8 @@
 // download, and every file is cached only after its SHA-256 hash matches the
 // pinned manifest. A cancelled or failed download removes its partial files.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { sha256 } from '@noble/hashes/sha2.js'
 import { TTS_ERRORS, TtsError } from './errors'
 import { manifestTotalBytes, modelFileUrl } from './modelManifests'
@@ -306,8 +308,8 @@ export class TtsModelManager {
               emit(entry, entry.bytes, 'storing')
               await withCacheTimeout(abortable(cachePromise, fileController.signal), entry)
             } catch (error) {
-              try { await reader.cancel() } catch {}
-              try { await cachePromise } catch {}
+              await bestEffort(() => reader.cancel())
+              await bestEffort(() => cachePromise)
               throw error
             }
 

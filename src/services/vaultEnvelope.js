@@ -8,6 +8,7 @@
 // This module is deliberately independent of any one storage key so the creator
 // vault and the relay bundle use the exact same format and limits.
 
+import { isPlainObject } from 'src/utils/primitives'
 import {
   COMPRESSION_GZIP,
   CompressionError,
@@ -50,13 +51,6 @@ function subtle () {
   const api = globalThis.crypto && globalThis.crypto.subtle
   if (!api) throw new VaultCryptoError('VAULT_UNAVAILABLE', 'WebCrypto is not available in this environment.')
   return api
-}
-
-function isPlainObject (value) {
-  if (!value || typeof value !== 'object') return false
-  if (Object.prototype.toString.call(value) !== '[object Object]') return false
-  const proto = Object.getPrototypeOf(value)
-  return proto === null || Object.getPrototypeOf(proto) === null
 }
 
 function decodeBase64Url (value, label) {

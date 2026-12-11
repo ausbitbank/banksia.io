@@ -8,13 +8,11 @@
 //
 // This list never contains key material, payment amounts or reader keys.
 
+import { normalizeAccountName } from 'src/utils/primitives'
+
 const PREFIX = 'banksia_vault_blocks:'
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const MAX_ACCOUNTS = 1000
-
-function normalizeAccount (value) {
-  return String(value || '').trim().replace(/^@/, '').toLowerCase()
-}
 
 function storageOf (storage) {
   if (storage) return storage
@@ -26,7 +24,7 @@ function storageOf (storage) {
 }
 
 function keyFor (account) {
-  const name = normalizeAccount(account)
+  const name = normalizeAccountName(account)
   return ACCOUNT_RE.test(name) ? PREFIX + name : ''
 }
 
@@ -34,7 +32,7 @@ function clean (value) {
   const seen = new Set()
   const list = []
   for (const item of Array.isArray(value) ? value : []) {
-    const name = normalizeAccount(item)
+    const name = normalizeAccountName(item)
     if (!ACCOUNT_RE.test(name) || seen.has(name)) continue
     seen.add(name)
     list.push(name)
@@ -72,7 +70,7 @@ export function writeVaultBlocks (account, accounts, storage = null) {
 }
 
 export function blockVaultAccount (account, member, storage = null) {
-  const name = normalizeAccount(member)
+  const name = normalizeAccountName(member)
   if (!ACCOUNT_RE.test(name)) return readVaultBlocks(account, storage)
   const list = readVaultBlocks(account, storage)
   if (!list.includes(name)) list.push(name)
@@ -80,11 +78,11 @@ export function blockVaultAccount (account, member, storage = null) {
 }
 
 export function unblockVaultAccount (account, member, storage = null) {
-  const name = normalizeAccount(member)
+  const name = normalizeAccountName(member)
   const list = readVaultBlocks(account, storage).filter(item => item !== name)
   return writeVaultBlocks(account, list, storage)
 }
 
 export function isVaultAccountBlocked (account, member, storage = null) {
-  return readVaultBlocks(account, storage).includes(normalizeAccount(member))
+  return readVaultBlocks(account, storage).includes(normalizeAccountName(member))
 }

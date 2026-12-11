@@ -55,5 +55,3 @@ export function followOperation (follower, following, relationship = {}, changes
     }]
   ]
 }
-
-export default followOperation

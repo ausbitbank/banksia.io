@@ -28,11 +28,10 @@ import {
   fetchAccounts,
   fetchBlockHeader,
   fetchCommunitySearch,
-  fetchHiveSenseAuthors,
-  fetchHiveSenseSearch,
   fetchPostSearch,
   fetchWitnessesByVote
 } from './chainData'
+import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from './hiveSenseSearch'
 import { listProposals } from './proposals'
 
 export { hasActiveFilters } from './unifiedSearch'

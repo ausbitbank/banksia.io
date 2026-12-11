@@ -1,6 +1,8 @@
 // Main-thread client for the Moonshine worker. The worker is created lazily on
 // the first dictation request and kept warm for subsequent utterances.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 let worker = null
 let configKey = ''
 let ready = false
@@ -138,6 +140,6 @@ export function disposeAsr () {
   if (!current) return
   try { current.postMessage({ type: 'dispose' }) } catch {}
   setTimeout(() => {
-    try { current.terminate() } catch {}
+    bestEffort(() => current.terminate())
   }, 50)
 }

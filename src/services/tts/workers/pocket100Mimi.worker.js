@@ -5,6 +5,8 @@
 // generation on another CPU core, which keeps 100M playback ahead of real time
 // on ordinary multi-core machines.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import * as ort from 'onnxruntime-web/wasm'
 
 const CACHE_FALLBACK = 'banksia-tts-pocket-100m-v1'
@@ -117,7 +119,7 @@ self.onmessage = async event => {
     } else if (type === 'dispose') {
       disposed = true
       stopped = true
-      try { await session?.release?.() } catch {}
+      await bestEffort(() => session?.release?.())
       session = null
       state = {}
       post({ type: 'disposed' })

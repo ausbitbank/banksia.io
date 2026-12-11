@@ -6,6 +6,8 @@
 // model. The current state is reactive because ReaderTools and the engine
 // picker are separate components.
 
+import { bestEffort } from 'src/utils/bestEffort'
+
 import { reactive } from 'vue'
 import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
 import { normalizeSpeechText, speechUnavailableReason, wordRangeAt } from 'src/utils/speech'
@@ -506,7 +508,7 @@ export class TtsController {
   }
 
   _disposeProvider () {
-    try { this._provider?.dispose?.() } catch {}
+    bestEffort(() => this._provider?.dispose?.())
     this._provider = null
     this._providerKey = ''
     this.state.providerLoaded = false
@@ -549,7 +551,7 @@ export class TtsController {
       const instance = new Provider()
       await instance.init()
       if (this._providerLoadKey() !== key) {
-        try { instance.dispose?.() } catch {}
+        bestEffort(() => instance.dispose?.())
         return null
       }
       this._provider = instance
@@ -575,7 +577,7 @@ export class TtsController {
       }
     })
     if (this._providerLoadKey() !== key) {
-      try { instance.dispose?.() } catch {}
+      bestEffort(() => instance.dispose?.())
       return null
     }
     this._provider = instance
@@ -796,7 +798,7 @@ export class TtsController {
     this._token += 1
     this._abort?.abort()
     this._abort = null
-    try { this._provider?.stop?.() } catch {}
+    bestEffort(() => this._provider?.stop?.())
     this._player?.stop()
     this._player = null
     if (this.state.status !== 'unavailable') {
