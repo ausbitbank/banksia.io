@@ -26,6 +26,10 @@ const resolveCustomHost = createHostResolver({
 
 const cache = createMemoryCache({
   max: Number(process.env.CACHE_MAX || 2000),
+  // Bound by bytes as well as entry count. A crawler walking unknown paths can
+  // fill the cache with ~47 KB shells long before 2000 entries; the previous
+  // entry-only limit let the heap reach the V8 ceiling and OOM the process.
+  maxBytes: Number(process.env.CACHE_MAX_BYTES || 32 * 1024 * 1024),
   ttlMs: Number(process.env.CACHE_TTL_MS || 300_000)
 })
 
@@ -127,7 +131,7 @@ async function onRequest (req, res) {
   }
 
   if (url.pathname === '/health') {
-    const body = JSON.stringify({ ok: true, uptime: Math.round(process.uptime()), cache: cache.size })
+    const body = JSON.stringify({ ok: true, uptime: Math.round(process.uptime()), cache: cache.size, cacheBytes: cache.bytes })
     res.statusCode = 200
     res.setHeader('content-type', 'application/json; charset=utf-8')
     res.setHeader('cache-control', 'no-store')

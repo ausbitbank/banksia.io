@@ -72,6 +72,10 @@ additional sudo rights.
 ## Cache and failure behaviour
 
 - rewritten HTML, RSS, sitemap and robots are cached in-process for 5 minutes;
+- the in-process cache is bounded by both entry count (`CACHE_MAX`, default
+  2000) and bytes (`CACHE_MAX_BYTES`, default 32 MiB). The byte limit matters:
+  a crawler walking unknown paths fills the cache with full HTML shells, and an
+  entry-only limit can exhaust the Node heap;
 - nginx also caches 200 responses for 5 minutes with `proxy_cache_lock` and
   stale-on-error;
 - a Hive RPC timeout (2.5 s) or a missing post returns the untouched shell with
@@ -122,6 +126,8 @@ ssh "$REMOTE" 'tail -f /var/log/nginx/banksia.blog.access.log'
 
 CSP reports are one compact JSON line each in the container log. Metadata
 requests log host, path, status, `x-hive-meta` tag and duration.
+
+The `/health` payload includes both `cache` (entries) and `cacheBytes`.
 
 ## Tests
 

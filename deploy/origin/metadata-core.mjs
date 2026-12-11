@@ -68,6 +68,7 @@ async function rpc (method, params) {
         signal: controller.signal
       })
       if (!response.ok) {
+        await response.body?.cancel?.()
         continue
       }
       const json = await response.json()
@@ -356,6 +357,9 @@ function tagged (response, value) {
 async function blogTenant (url, resolveCustomHost = null) {
   const resolved = resolveBlogHost(url.hostname)
   if (resolved.mode === 'blog') return resolved
+  // Known apex hosts (and reserved labels) are never custom domains, so skip
+  // the registry stat on every banksia.io request.
+  if (resolved.mode === 'apex' && resolved.reason !== 'unknown-host') return null
   if (typeof resolveCustomHost !== 'function') return null
   let custom
   try {
@@ -785,7 +789,7 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
     if (!access.serveBlog) return customDomainPage(tenant.status, url)
   }
 
-  const key = cacheKey(url) + (tenant.custom ? '|custom|' + tenant.status : '')
+  const key = cacheKey(url) + (tenant.custom ? '|custom|' + tenant.status + '|' + tenant.account : '')
 
   if (url.pathname === '/rss.xml' || url.pathname === '/rss') {
     return cachedResponse(cache, key, () => blogRss(url, tenant))
@@ -819,7 +823,7 @@ async function handleBlog (request, tenant, { shell, cache } = {}) {
       ? 'blog-custom' + (tenant.status === 'degraded' ? '-degraded' : '')
       : 'blog'
     const response = htmlResponse(html, tag, { cacheable: request.method === 'GET' })
-    if (request.method === 'GET') cacheSet(cache, key, response)
+    if (request.method === 'GET') await cacheSet(cache, key, response)
     return response
   } catch {
     if (tenant.custom) return customBlogShellResponse(shell, tenant, url)
@@ -907,14 +911,22 @@ export function rewriteHead (html, meta) {
  * The former edge Worker used `caches.default`; at the origin a Map is enough
  * because every request is served by this one process.
  */
-export function createMemoryCache ({ max = 2000, ttlMs = CACHE_SECONDS * 1000 } = {}) {
+export function createMemoryCache ({ max = 2000, maxBytes = 32 * 1024 * 1024, ttlMs = CACHE_SECONDS * 1000 } = {}) {
   const entries = new Map()
+  const encoder = new TextEncoder()
+  let bytes = 0
+  const drop = (key) => {
+    const item = entries.get(key)
+    if (!item) return
+    bytes -= item.bytes || 0
+    entries.delete(key)
+  }
   return {
     get (key) {
       const item = entries.get(key)
       if (!item) return null
       if (item.expires <= Date.now()) {
-        entries.delete(key)
+        drop(key)
         return null
       }
       // Refresh insertion order so the eviction below is LRU, not FIFO.
@@ -928,12 +940,25 @@ export function createMemoryCache ({ max = 2000, ttlMs = CACHE_SECONDS * 1000 } 
     },
     set (key, responseEntry, ttl = ttlMs) {
       if (!key) return
-      entries.delete(key)
-      entries.set(key, { ...responseEntry, expires: Date.now() + ttl })
-      while (entries.size > max) entries.delete(entries.keys().next().value)
+      drop(key)
+      const entry = { ...responseEntry, expires: Date.now() + ttl }
+      entry.bytes = typeof entry.body === 'string' ? encoder.encode(entry.body).length : 0
+      // A single response larger than the whole budget is not worth evicting
+      // the cache for; skip it and let nginx's disk cache carry that page.
+      if (maxBytes > 0 && entry.bytes > maxBytes) return
+      entries.set(key, entry)
+      bytes += entry.bytes
+      while (entries.size > max || (maxBytes > 0 && bytes > maxBytes)) {
+        const oldest = entries.keys().next().value
+        if (oldest === undefined) break
+        drop(oldest)
+      }
     },
     get size () {
       return entries.size
+    },
+    get bytes () {
+      return bytes
     }
   }
 }
