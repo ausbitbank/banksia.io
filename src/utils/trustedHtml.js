@@ -11,10 +11,12 @@ let policy = null
 
 export function trustedHtml (value) {
   const html = String(value ?? '')
-  if (typeof window === 'undefined' || !window.trustedTypes) return html
+  if (typeof window === 'undefined') return html
+  const trustedTypes = /** @type {any} */ (window).trustedTypes
+  if (!trustedTypes) return html
   if (!policy) {
     try {
-      policy = window.trustedTypes.createPolicy(TRUSTED_HTML_POLICY, {
+      policy = trustedTypes.createPolicy(TRUSTED_HTML_POLICY, {
         createHTML: input => String(input ?? '')
       })
     } catch {

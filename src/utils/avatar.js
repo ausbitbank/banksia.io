@@ -42,6 +42,7 @@ export function accountProfile (account) {
  * image proxy first, which keeps avatars at 64/128/512px when the proxy can
  * fetch it and falls back to the source URL when it cannot.
  */
+/** @param {{ profile_image?: string }|null} profile @param {string} user @param {'small'|'medium'|'large'} [size] */
 export function avatarCandidates (profile, user, size = 'small') {
   const service = hiveAvatarUrl(user, size)
   const raw = safeExternalUrl(profile && profile.profile_image)
@@ -59,6 +60,7 @@ export function avatarCandidates (profile, user, size = 'small') {
 }
 
 /** The preferred avatar URL, without the error fallbacks. */
+/** @param {{ profile_image?: string }|null} profile @param {string} user @param {'small'|'medium'|'large'} [size] */
 export function profileAvatarUrl (profile, user, size = 'small') {
   return avatarCandidates(profile, user, size)[0]
 }

@@ -53,6 +53,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Typecheck shared helpers
+        run: bun run typecheck
+
       - name: Unit tests
         run: bun run test
 
