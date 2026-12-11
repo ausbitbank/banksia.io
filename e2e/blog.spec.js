@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { test, expect } from './fixtures.js'
-import { loginAs, readQueue, runAxe } from './helpers.js'
+import { loginAs, readQueue, runAxe, waitForSettledPage } from './helpers.js'
 
 function encodedCss (css) {
   return 'gz:' + gzipSync(Buffer.from(css)).toString('base64')
@@ -241,7 +241,7 @@ async function mockHive (page, { account = ACCOUNT, profile = PROFILE, posts = P
 async function axeAtBothWidths (page, label) {
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(400)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, label + ' at ' + viewport.width + 'px').toEqual([])
   }

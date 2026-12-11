@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, readQueue, runAxe, seedDrafts, waitForApp } from './helpers.js'
+import { loginAs, readQueue, runAxe, seedDrafts, waitForApp, waitForSettledPage } from './helpers.js'
 import {
   encryptPayload,
   generateReaderKeyPair,
@@ -465,7 +465,7 @@ async function clickMemberAction (page, action, account = 'bob') {
 async function axeAtBothWidths (page, label) {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(400)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, label + ' at ' + viewport.width + 'px').toEqual([])
   }

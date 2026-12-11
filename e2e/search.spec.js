@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { HIVE_API_HOSTS, runAxe, waitForApp } from './helpers.js'
+import { HIVE_API_HOSTS, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 const HIVE_API_ORIGINS = new Set(HIVE_API_HOSTS.map(host => new URL(host).origin))
 
@@ -94,7 +94,7 @@ test.describe('unified search and discovery', () => {
 
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 })
-      await page.waitForTimeout(200)
+      await waitForSettledPage(page)
       expect(await runAxe(page, { context: '.result-list' }), width + 'px').toEqual([])
     }
 

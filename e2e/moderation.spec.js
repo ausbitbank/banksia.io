@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { hiveRouteMatcher, loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
+import { hiveRouteMatcher, loginAs, readQueue, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -380,7 +380,7 @@ test('blocked skin notice is axe clean at desktop and mobile widths', async ({ p
     await page.goto('/@ausbitbank')
     await waitForApp(page)
     await expect(page.locator('.skin-blocked')).toBeVisible({ timeout: 20000 })
-    await page.waitForTimeout(600)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, 'blocked skin at ' + viewport.width + 'px').toEqual([])
   }

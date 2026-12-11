@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { runAxe, waitForApp } from './helpers.js'
+import { runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -48,7 +48,7 @@ test('compose loads no dictation or grammar model assets before opt-in', async (
   page.on('request', request => requests.push(request.url()))
   await page.setViewportSize({ width: 1440, height: 1000 })
   await openCompose(page)
-  await page.waitForTimeout(800)
+  await waitForSettledPage(page)
 
   expect(requests.filter(isForbiddenModelRequest)).toEqual([])
 })

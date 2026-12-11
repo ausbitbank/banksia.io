@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { installMockRelay, openHiveAuthLogin } from './hiveauth-mock.js'
-import { loginAs, readDrafts, runAxe, waitForApp } from './helpers.js'
+import { loginAs, readDrafts, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
 const ROUTES = [
@@ -58,7 +58,7 @@ for (const route of ROUTES) {
       // header and a page title that both render h1 is the regression this
       // guards (the account header takes headingTag="div" on subpages).
       await expect(page.locator('h1'), route + ' has exactly one h1').toHaveCount(1)
-      await page.waitForTimeout(3500)
+      await waitForSettledPage(page)
       const violations = await runAxe(page)
       expect(violations, route + ' at ' + viewport.width + 'px').toEqual([])
     }
@@ -74,7 +74,7 @@ test('axe clean: home with reduced motion', async ({ page }) => {
     await waitForApp(page)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 25000 })
     await expect(page.locator('h1'), 'reduced motion home has exactly one h1').toHaveCount(1)
-    await page.waitForTimeout(3500)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, 'reduced motion home at ' + viewport.width + 'px').toEqual([])
   }
@@ -110,7 +110,7 @@ for (const theme of THEME_MATRIX) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme.id)
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 25000 })
         await expect(page.locator('h1'), route + ' has exactly one h1').toHaveCount(1)
-        await page.waitForTimeout(3500)
+        await waitForSettledPage(page)
         const violations = await runAxe(page)
         expect(violations, theme.id + ' ' + route + ' at ' + viewport.width + 'px').toEqual([])
       }
@@ -126,7 +126,7 @@ test('axe clean: settings popup', async ({ page }) => {
     await waitForApp(page)
     await page.getByRole('button', { name: 'Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Settings' }).first()).toBeVisible({ timeout: 20000 })
-    await page.waitForTimeout(700)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, 'settings popup at ' + viewport.width + 'px').toEqual([])
   }
@@ -149,7 +149,7 @@ test('axe clean: custom dashboard templates', async ({ page }) => {
     await applyTemplate(label)
     for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)
-      await page.waitForTimeout(3500)
+      await waitForSettledPage(page)
       const violations = await runAxe(page)
       expect(violations, label + ' template at ' + viewport.width + 'px').toEqual([])
     }
@@ -164,7 +164,7 @@ test('axe clean: HiveAuth login dialog', async ({ page }) => {
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(500)
+    await waitForSettledPage(page)
     const violations = await runAxe(page, { context: '.login-hiveauth-card' })
     expect(violations, 'HiveAuth dialog at ' + viewport.width + 'px').toEqual([])
   }
@@ -181,7 +181,7 @@ test('axe clean: compose visual editor', async ({ page }) => {
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, viewport.width + 'px overflow').toBe(0)
     const violations = await runAxe(page)
@@ -203,7 +203,7 @@ test('axe clean: compose gallery dialog', async ({ page }) => {
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     const violations = await runAxe(page, { context: '.gallery-dialog' })
     expect(violations, viewport.width + 'px axe').toEqual([])
   }
@@ -231,7 +231,7 @@ test('axe clean: compose unsaved-changes and rename dialogs', async ({ page }) =
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, 'unsaved-changes dialog at ' + viewport.width + 'px').toEqual([])
   }
@@ -243,7 +243,7 @@ test('axe clean: compose unsaved-changes and rename dialogs', async ({ page }) =
   await expect(rename).toBeVisible()
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, 'rename dialog at ' + viewport.width + 'px').toEqual([])
   }

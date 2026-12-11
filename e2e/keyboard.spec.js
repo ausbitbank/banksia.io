@@ -8,7 +8,7 @@ async function ready (page) {
   await waitForApp(page)
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
   // Give Vue one commit to attach the global keyboard listeners.
-  await page.waitForTimeout(250)
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
 
 test('the skip link moves focus into the page', async ({ page }) => {

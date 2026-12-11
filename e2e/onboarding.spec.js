@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, runAxe, waitForApp } from './helpers.js'
+import { loginAs, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 // Keep the production service worker from answering the live home reads.
 test.use({ serviceWorkers: 'block' })
@@ -35,7 +35,7 @@ test('a guest sees a short Hive explainer and can dismiss it', async ({ page }) 
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     const violations = await runAxe(page, { context: '.guest-welcome' })
     expect(violations, 'guest welcome at ' + viewport.width + 'px').toEqual([])
   }
@@ -87,7 +87,7 @@ test('the home onboarding follows the saved language choice', async ({ page }) =
 
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     expect(await runAxe(page), 'Spanish home at ' + viewport.width + 'px').toEqual([])
   }
 

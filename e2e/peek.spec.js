@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, waitForApp } from './helpers.js'
+import { loginAs, waitForApp, waitForSettledPage } from './helpers.js'
 
 async function gotoFeedWithCards (page) {
   await page.goto('/created', { waitUntil: 'domcontentloaded' })
@@ -21,7 +21,6 @@ test('quick look opens the post without leaving the feed and closes cleanly', as
   await card.locator('.post-card__peek').click()
   const peek = page.locator('.post-peek')
   await expect(peek).toBeVisible({ timeout: 15000 })
-  await page.waitForTimeout(400)
   await expect(peek.locator('.post-peek__title')).toContainText(title.slice(0, 16))
   await expect(peek.locator('.post-peek__body')).toBeVisible()
   await expect(peek.locator('.post-peek__foot')).toContainText('Open full post')
@@ -43,7 +42,8 @@ test('clicking outside the quick look dismisses it', async ({ page }) => {
   await card.locator('.post-card__peek').click()
   const peek = page.locator('.post-peek')
   await expect(peek).toBeVisible({ timeout: 15000 })
-  await page.waitForTimeout(400)
+  // Let the sheet finish sliding in before sampling a click point beside it.
+  await waitForSettledPage(page)
 
   // Pick a spot in the feed beside the sheet that no link or control owns, so
   // the click can only be the "click outside" dismissal.
@@ -77,7 +77,6 @@ test('a feed link still navigates after an outside click', async ({ page }) => {
   await card.locator('.post-card__peek').click()
   const peek = page.locator('.post-peek')
   await expect(peek).toBeVisible({ timeout: 15000 })
-  await page.waitForTimeout(400)
 
   await card.locator('.post-card__title a').click()
   await expect(page).toHaveURL(new RegExp(href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))
@@ -92,7 +91,6 @@ test('browser Back closes the quick look and leaves the feed in place', async ({
   await card.locator('.post-card__peek').click()
   const peek = page.locator('.post-peek')
   await expect(peek).toBeVisible({ timeout: 15000 })
-  await page.waitForTimeout(400)
   await expect(page).toHaveURL(/[?&]peek=/)
 
   await page.goBack()
@@ -129,7 +127,6 @@ test('a vote queued in the quick look updates the source card', async ({ page })
   await card.locator('.post-card__peek').click()
   const peek = page.locator('.post-peek')
   await expect(peek).toBeVisible({ timeout: 15000 })
-  await page.waitForTimeout(400)
 
   await expect(peek.locator('.vote-control')).toBeVisible({ timeout: 30000 })
   await peek.locator('.vote-control__btn--up').first().click()
@@ -149,7 +146,6 @@ test('quick look exposes voting and the vote breakdown', async ({ page }) => {
   await card.locator('.post-card__peek').click()
   const peek = page.locator('.post-peek')
   await expect(peek).toBeVisible({ timeout: 15000 })
-  await page.waitForTimeout(400)
 
   await expect(peek.locator('.vote-control')).toBeVisible({ timeout: 30000 })
   await peek.locator('.post-peek__stat', { hasText: 'vote' }).click()

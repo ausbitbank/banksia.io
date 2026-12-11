@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { runAxe, waitForApp } from './helpers.js'
+import { runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -123,7 +123,6 @@ test('closing the reader menu does not stop playback', async ({ page }) => {
   await page.locator('.post-hero__title').click()
   await expect(page.locator('.reader-menu')).toHaveCount(0)
   await expect(page.locator('.reader-playback')).toBeVisible()
-  await page.waitForTimeout(500)
   await page.locator('.reader-tools__trigger').click()
   await expect(page.locator('.reader-menu')).toBeVisible()
   await expect(page.locator('.reader-menu__status')).toContainText('Reading aloud')
@@ -189,7 +188,7 @@ test('opening a post and the reader never requests a model or provider chunk', a
   page.on('request', request => requests.push(request.url()))
   await page.setViewportSize({ width: 1440, height: 1000 })
   await openReader(page)
-  await page.waitForTimeout(1200)
+  await waitForSettledPage(page)
 
   const forbidden = requests.filter(isForbiddenModelRequest)
   expect(forbidden).toEqual([])

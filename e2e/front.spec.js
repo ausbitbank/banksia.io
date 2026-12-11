@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { mockRankedPosts, runAxe, waitForApp } from './helpers.js'
+import { mockRankedPosts, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -100,7 +100,7 @@ test('front page is axe clean at desktop and mobile widths', async ({ page }) =>
     await waitForApp(page)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('h1')).toHaveCount(1)
-    await page.waitForTimeout(600)
+    await waitForSettledPage(page)
     const violations = await runAxe(page)
     expect(violations, 'front at ' + viewport.width + 'px').toEqual([])
   }

@@ -243,12 +243,14 @@ test('theme code export and import preview before apply', async ({ page, context
   await page.goto('/customise/profile')
   await waitForApp(page)
   await expect(page.locator('.studio-publish')).toBeVisible({ timeout: 20000 })
-  await page.waitForTimeout(300)
-
-  await page.getByRole('button', { name: 'Copy theme code' }).click()
-  await page.waitForTimeout(250)
+  const copy = page.getByRole('button', { name: 'Copy theme code' })
+  await expect(copy).toBeEnabled({ timeout: 20000 })
+  await copy.click()
+  await expect.poll(
+    () => page.evaluate(() => navigator.clipboard.readText()),
+    { timeout: 5000 }
+  ).toMatch(/^hive-theme:1:/)
   const code = await page.evaluate(() => navigator.clipboard.readText())
-  expect(code.startsWith('hive-theme:1:')).toBe(true)
 
   await page.getByRole('button', { name: 'Import code' }).click()
   const dialog = page.getByRole('dialog')

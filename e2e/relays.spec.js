@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, readQueue, runAxe } from './helpers.js'
+import { loginAs, readQueue, runAxe, waitForSettledPage } from './helpers.js'
 import { buildRelayProviderProductOperation } from '../src/services/vault/vaultRelayProvider.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -142,7 +142,7 @@ async function mockHive (page, { noTag = false } = {}) {
 async function axeAtBothWidths (page, label) {
   for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
-    await page.waitForTimeout(300)
+    await waitForSettledPage(page)
     expect(await runAxe(page), label + ' at ' + viewport.width + 'px').toEqual([])
   }
 }

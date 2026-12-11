@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, runAxe, waitForApp } from './helpers.js'
+import { loginAs, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 import { mockHiveAccountReads } from './hive-fixtures.js'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
@@ -691,7 +691,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)
-      await page.waitForTimeout(500)
+      await waitForSettledPage(page)
       expect(await runAxe(page), 'watchlist alert at ' + viewport.width + 'px').toEqual([])
     }
 

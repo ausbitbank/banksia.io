@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
+import { loginAs, readQueue, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 import { buildCustomDomainProductOperation } from '../src/services/customDomains.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -171,7 +171,7 @@ test('a blog owner can declare and verify a custom domain', async ({ page }) => 
   // hovered buttons with a currentColor overlay, which takes the label below
   // the 4.5:1 contrast threshold; scan the resting page instead of a hover.
   await page.mouse.move(0, 0)
-  await page.waitForTimeout(400)
+  await waitForSettledPage(page)
 
   const violations = await runAxe(page)
   expect(violations).toEqual([])
