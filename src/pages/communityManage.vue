@@ -438,14 +438,14 @@ import {
   invalidateCommunityCache
 } from 'src/services/chainData'
 import { broadcastOperations, isValidWif, toPublicKey } from 'src/services/hiveTx'
-import { communityAvatarUrl } from 'src/services/communityAssets'
-import { communityTypeLabel, COMMUNITY_TYPES } from 'src/services/communityIdentity'
+import { communityAvatarUrl } from 'src/services/community/communityAssets'
+import { communityTypeLabel, COMMUNITY_TYPES } from 'src/services/community/communityIdentity'
 import {
   canAdminCommunity,
   canAssignCommunityRole,
   canModerateCommunity,
   communityRoleLabel
-} from 'src/services/communityRoles'
+} from 'src/services/community/communityRoles'
 import {
   COMMUNITY_LANGUAGES,
   muteCommunityPostOperation,
@@ -456,17 +456,17 @@ import {
   unpinCommunityPostOperation,
   updateCommunityPropsOperation,
   validateCommunityProps
-} from 'src/services/communityOps'
+} from 'src/services/community/communityOps'
 import {
   mergeCommunitySettings,
   parseCommunitySettings
-} from 'src/services/communitySettings'
+} from 'src/services/community/communitySettings'
 import {
   notificationPath as safeNotificationPath,
   notifyAccountNotifications,
   plainNotificationMessage
 } from 'src/services/notifications'
-import { moderationAnalyticsReport } from 'src/services/communityModerationAnalytics'
+import { moderationAnalyticsReport } from 'src/services/community/communityModerationAnalytics'
 
 const ROLE_ORDER = ['owner', 'admin', 'mod', 'member', 'muted']
 

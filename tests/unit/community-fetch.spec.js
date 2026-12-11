@@ -5,7 +5,7 @@ const { bridgeRequest } = vi.hoisted(() => ({ bridgeRequest: vi.fn() }))
 vi.mock('../../src/services/api', () => ({ bridgeRequest }))
 
 async function community () {
-  return import('../../src/services/community')
+  return import('../../src/services/community/community')
 }
 
 function post (index) {

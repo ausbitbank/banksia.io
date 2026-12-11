@@ -5,7 +5,7 @@
 // composer and the management console all emit exactly the same shape and
 // enforce the same limits Hivemind does.
 
-import { safeExternalUrl } from '../utils/safeUrl'
+import { safeExternalUrl } from '../../utils/safeUrl'
 import {
   communityTypeKey,
   isCommunityName,

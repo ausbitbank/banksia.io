@@ -350,7 +350,7 @@ import {
   fetchCommunityInfoBatch,
   fetchRankedPosts
 } from 'src/services/chainData'
-import { communityPulseSummary } from 'src/services/communityPulse'
+import { communityPulseSummary } from 'src/services/community/communityPulse'
 import { tidyNumber } from 'src/services/wallet'
 
 /** The default layout's community; the footer calls out when this is used. */

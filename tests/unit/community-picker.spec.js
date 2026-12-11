@@ -9,7 +9,7 @@ import {
   isOutsideSubscriptions,
   normalizeSubscriptionRows,
   subscribedCommunityNames
-} from '../../src/services/communityPicker'
+} from '../../src/services/community/communityPicker'
 
 const subscriptions = [
   ['hive-174578', 'OCD', 'member', ''],

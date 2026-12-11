@@ -4,12 +4,12 @@ import {
   communityView,
   mergeCommunitySettings,
   parseCommunitySettings
-} from '../../src/services/communitySettings'
+} from '../../src/services/community/communitySettings'
 import {
   communityAvatarUrl,
   communityCoverUrl,
   safeCommunityAsset
-} from '../../src/services/communityAssets'
+} from '../../src/services/community/communityAssets'
 
 describe('community settings', () => {
   it('parses objects and stringified values defensively', () => {

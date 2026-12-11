@@ -13,7 +13,7 @@ import {
   normalizeName
 } from './moderationPolicy'
 import { normalizeVotes, voteDirection } from './voteBreakdown'
-import { COMMUNITY_MUTE_REASON_LABELS } from './communityModeration'
+import { COMMUNITY_MUTE_REASON_LABELS } from './community/communityModeration'
 import { BLOCKED_LINK_SOURCE, findBlockedLinks } from './blockedLinks'
 
 // ---------------------------------------------------------------------------

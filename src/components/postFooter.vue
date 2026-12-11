@@ -167,7 +167,7 @@
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
 import { deleteCommentQueueItem } from 'src/services/comments'
-import { isCommunityName } from 'src/services/communityIdentity'
+import { isCommunityName } from 'src/services/community/communityIdentity'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 export default {
@@ -276,7 +276,7 @@ export default {
       if (!this.loggedInUser || !this.communityName) return
       this.flagBusy = true
       try {
-        const { flagCommunityPostOperation } = await import('src/services/communityOps')
+        const { flagCommunityPostOperation } = await import('src/services/community/communityOps')
         const operation = flagCommunityPostOperation(
           this.loggedInUser,
           this.communityName,

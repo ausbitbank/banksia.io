@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { communityInsights } from '../../src/services/community'
+import { communityInsights } from '../../src/services/community/community'
 
 const NOW = Date.parse('2026-11-18T12:00:00Z')
 

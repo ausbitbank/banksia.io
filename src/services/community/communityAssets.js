@@ -4,9 +4,9 @@
 // parse/merge settings (dashboard widgets, insights) do not pull in image
 // preview and avatar helpers.
 
-import { safeExternalUrl } from '../utils/safeUrl'
-import { previewImageUrl } from '../utils/postPreview'
-import { hiveAvatarUrl } from '../utils/avatar'
+import { safeExternalUrl } from '../../utils/safeUrl'
+import { previewImageUrl } from '../../utils/postPreview'
+import { hiveAvatarUrl } from '../../utils/avatar'
 import { parseCommunitySettings, settingsFor } from './communitySettings'
 
 export function safeCommunityAsset (value, width = 0) {

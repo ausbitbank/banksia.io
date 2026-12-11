@@ -4334,8 +4334,8 @@ import {
   communitySubscriptionWarning,
   filterCommunityOptions,
   normalizeSubscriptionRows
-} from 'src/services/communityPicker'
-import { isCommunityName } from 'src/services/communityIdentity'
+} from 'src/services/community/communityPicker'
+import { isCommunityName } from 'src/services/community/communityIdentity'
 import { readRecentValues, rememberRecentValue } from 'src/services/composerPrefs'
 import { suggestTopics } from 'src/services/composerSuggestions'
 import {

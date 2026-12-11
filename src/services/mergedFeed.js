@@ -9,7 +9,7 @@
 import { fetchRankedPosts } from './chainData'
 import { postPayoutValue } from './posts'
 import { isValidTag } from '../utils/hiveTag'
-import { isCommunityName, normalizeCommunityName } from './communityIdentity'
+import { isCommunityName, normalizeCommunityName } from './community/communityIdentity'
 
 export const MAX_MERGE_SOURCES = 10
 export const MAX_MERGE_LIMIT = 50

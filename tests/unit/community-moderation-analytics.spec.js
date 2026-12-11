@@ -3,7 +3,7 @@ import {
   moderationActivitySummary,
   mutedAuthorSummary,
   moderationAnalyticsReport
-} from '../../src/services/communityModerationAnalytics'
+} from '../../src/services/community/communityModerationAnalytics'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 

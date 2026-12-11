@@ -5,8 +5,8 @@ import {
   communityCreationChecklist,
   generateCommunityName,
   validateCommunityCreationDraft
-} from '../../src/services/communityCreate'
-import { communityOperationBody } from '../../src/services/communityOps'
+} from '../../src/services/community/communityCreate'
+import { communityOperationBody } from '../../src/services/community/communityOps'
 
 describe('generateCommunityName', () => {
   it('builds a valid hive-[123] name with five extra digits', () => {

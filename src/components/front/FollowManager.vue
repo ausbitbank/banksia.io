@@ -124,7 +124,7 @@
 
 <script>
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
-import { isCommunityName } from 'src/services/communityIdentity'
+import { isCommunityName } from 'src/services/community/communityIdentity'
 import {
   importLocalSubscriptions,
   serializeLocalSubscriptions

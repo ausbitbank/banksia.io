@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCommunityCards, communityRoleWeight, mergeCommunityFeeds } from '../../src/services/community'
+import { buildCommunityCards, communityRoleWeight, mergeCommunityFeeds } from '../../src/services/community/community'
 
 const SUBSCRIPTIONS = [
   { name: 'hive-140217', title: 'Hive Gaming', role: 'guest', guestTitle: '' },
