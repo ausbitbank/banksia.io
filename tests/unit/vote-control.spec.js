@@ -196,6 +196,30 @@ describe('vote control', () => {
     expect(store.queue[0][2][1].weight).toBe(-10000)
   })
 
+  it('sends the composer-selected weight instead of the saved default', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    // The fixture keeps the saved default at 100%; the composer selection is 50%.
+    const wrapper = mountVote(store)
+
+    await wrapper.find('.vote-control__btn--up').trigger('click')
+    await nextTick()
+    expect(wrapper.find('.vote-control__composer-value').text()).toBe('100%')
+
+    await wrapper.find('.vote-control__range').setValue('50')
+    await nextTick()
+    expect(wrapper.find('.vote-control__composer-value').text()).toBe('50%')
+
+    await wrapper.find('.vote-control__confirm').trigger('click')
+    await nextTick()
+
+    // The queued operation carries 50% (basis points), not the saved 100%.
+    expect(store.queue[0][2][1].weight).toBe(5000)
+    expect(wrapper.emitted('Voted').at(-1)).toEqual([50])
+    // The confirmation message reports the weight that was actually sent.
+    expect(wrapper.find('.vote-control__sent-value').text()).toBe('50%')
+  })
+
   it('can be cancelled back to the buttons', async () => {
     setActivePinia(createPinia())
     const store = reactive(useHiveStore())
