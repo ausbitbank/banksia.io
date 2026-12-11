@@ -25,6 +25,7 @@ const PORT = 4188
 const ROUTES = PRERENDER_ROUTES
 const DIST = resolve(process.cwd(), 'dist/spa')
 import { BRAND } from '../src/config/brand.js'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const DEFAULT_TITLE = BRAND.name + ' — Hive block explorer'
 const DEFAULT_DESCRIPTION = 'A block explorer and toolkit for the Hive blockchain: blocks, accounts, posts, witnesses, proposals, HBD, markets and API nodes.'
@@ -48,7 +49,7 @@ async function waitForServer () {
     try {
       const response = await fetch('http://127.0.0.1:' + PORT + '/')
       if (response.ok) return true
-    } catch {}
+    } catch { ignoreError() }
     await new Promise(resolve => setTimeout(resolve, 250))
   }
   return false

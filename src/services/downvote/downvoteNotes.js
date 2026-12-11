@@ -5,6 +5,7 @@
 // account (guests get their own bucket).
 
 import { LocalStorage } from 'quasar'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const NOTE_TAGS = [
   'no reason given',
@@ -76,6 +77,7 @@ function persist (scope, notes) {
     LocalStorage.set(keyFor(scope), JSON.stringify(notes))
   } catch {
     // Quota/private-mode failures leave the in-memory copy usable.
+    ignoreError()
   }
 }
 

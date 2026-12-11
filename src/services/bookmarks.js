@@ -5,6 +5,7 @@
 // exposed through one reactive snapshot so every card and page updates at once.
 
 import { reactive } from 'vue'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const STORAGE_PREFIX = 'banksia.bookmarks.v1:'
 const MAX_BOOKMARKS = 500
@@ -98,6 +99,7 @@ function writeScope (scope, items) {
     localStorage.setItem(storageKey(scope), JSON.stringify(items.slice(0, MAX_BOOKMARKS)))
   } catch {
     // A full or blocked store still leaves the in-memory list usable.
+    ignoreError()
   }
 }
 

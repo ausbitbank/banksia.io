@@ -9,17 +9,21 @@
 // with the VITE_SWAP_* variables below. Without a key the page still links out
 // and shows a labelled estimate instead of a live partner quote.
 
+import { ignoreError } from '../utils/bestEffort.js'
+
 export function swapEnv (name) {
   try {
     const value = import.meta.env?.[name]
     if (value !== undefined && value !== null && value !== '') return String(value)
   } catch {
     // import.meta.env is absent outside a Vite build (for example a Node script).
+    ignoreError()
   }
   try {
     if (typeof process !== 'undefined' && process.env?.[name]) return String(process.env[name])
   } catch {
     // No process global in the browser.
+    ignoreError()
   }
   return ''
 }

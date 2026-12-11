@@ -41,6 +41,7 @@ import {
 import { hive } from '../hive/hive'
 import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
 import { relayCertificateFromAccount, verifyDelegatedBulletin } from './vaultRelay'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const DEFAULT_VAULT_CONTAINER = 'banksia-vault'
 export const BULLETIN_CACHE_MS = 5 * 60 * 1000
@@ -219,6 +220,7 @@ export async function resolveBulletin ({
       addCandidate(parsePostBulletin(post, name, { author: pointer.author, permlink: pointer.permlink }, { allowRelay }))
     } catch {
       // The container replies below are the fallback.
+      ignoreError()
     }
   }
 
@@ -228,6 +230,7 @@ export async function resolveBulletin ({
     if (Array.isArray(list)) replies = list
   } catch {
     // Keep the pointer candidate when the container replies are unavailable.
+    ignoreError()
   }
   for (const reply of replies) {
     addCandidate(parsePostBulletin(reply, name, null, { allowRelay }))

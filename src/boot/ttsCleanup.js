@@ -9,6 +9,7 @@ import {
   clearRetiredTtsPrefs,
   purgeRetiredTtsCaches
 } from 'src/services/tts/retiredEngines'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const PURGE_MARKER = 'banksia.tts.retiredPurged.v3'
 
@@ -26,6 +27,6 @@ export default defineBoot(() => {
   purgeRetiredTtsCaches()
     .catch(() => 0)
     .finally(() => {
-      try { window.localStorage.setItem(PURGE_MARKER, '1') } catch {}
+      try { window.localStorage.setItem(PURGE_MARKER, '1') } catch { ignoreError() }
     })
 })

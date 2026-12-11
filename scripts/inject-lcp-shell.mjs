@@ -5,6 +5,7 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const DIST = resolve(process.cwd(), 'dist/spa')
 const INDEX = resolve(DIST, 'index.html')
@@ -29,6 +30,7 @@ async function rpc (method, params) {
       if (data?.result) return data.result
     } catch {
       // Try the next node.
+      ignoreError()
     }
   }
   return null

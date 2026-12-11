@@ -3,6 +3,7 @@ import { watch } from 'vue'
 import { defineBoot } from '#q-app'
 import { useHiveStore } from 'src/stores/hive'
 import { DEFAULT_SETTINGS } from 'src/stores/hive/state'
+import { ignoreError } from 'src/utils/bestEffort'
 
 let smartlockPromise = null
 function loadSmartlock () {
@@ -67,7 +68,7 @@ export default defineBoot(({ app }) => {
         })
       }
       if (started && !smartlock.hasUnlocked(timeoutMs())) stop()
-    } catch {}
+    } catch { ignoreError() }
   }
   const onVisibility = () => {
     if (document.visibilityState === 'visible') lockNow()

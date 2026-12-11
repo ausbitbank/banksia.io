@@ -7,6 +7,7 @@
 import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
 
 import { normalizeDraft } from './drafts'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const TEMPLATE_STORAGE_PREFIX = 'composeTemplates:'
 export const TEMPLATE_VERSION = 1
@@ -126,6 +127,7 @@ function parse (raw, now) {
       list = Array.isArray(parsed?.items) ? parsed.items : []
     } catch {
       // Keep the empty default.
+      ignoreError()
     }
   }
   return list.map(item => normalizeTemplate(item, now)).filter(templateHasContent)

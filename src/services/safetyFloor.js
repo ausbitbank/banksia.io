@@ -9,6 +9,7 @@ import { reactive } from 'vue'
 import { bridgeRequest } from './api'
 import { loadCached } from './cache'
 import { normalizeName } from './moderation/moderationPolicy'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const SAFETY_FLOOR_MAX = 10000
 export const SAFETY_FLOOR_TTL_MS = 5 * 60 * 1000
@@ -49,6 +50,7 @@ function storage () {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -166,6 +168,7 @@ export function resetSafetyFloorState () {
       store.removeItem(SAFETY_FLOOR_STORAGE_KEY)
     } catch {
       // Private mode or blocked storage.
+      ignoreError()
     }
   }
 }

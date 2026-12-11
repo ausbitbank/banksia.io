@@ -4,6 +4,8 @@
 // settings save from the existing settings panel, which rebuilds the settings
 // object from known fields.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const NODE_HISTORY_KEY = 'nodeLatencyHistory'
 export const NODE_PREFS_KEY = 'nodeMonitorPrefs'
 export const MAX_SAMPLES = 24
@@ -15,6 +17,7 @@ function getStorage (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or a blocked storage implementation.
+    ignoreError()
   }
   return null
 }

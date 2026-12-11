@@ -5,8 +5,7 @@
 // community). It never writes directly: claim and save actions queue normal
 // posting-key `account_update2` operations for the existing signing stack.
 
-import { bestEffort } from 'src/utils/bestEffort'
-
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { defineStore } from 'pinia'
 import { LocalStorage } from 'quasar'
 import { BLOG_APEX_URL } from 'src/config/blog'
@@ -380,6 +379,7 @@ export const useBlogStore = defineStore('blog', {
         else LocalStorage.set(BLOG_MODE_KEY, next)
       } catch {
         // Private mode or blocked storage; the in-memory preference still works.
+        ignoreError()
       }
     },
 

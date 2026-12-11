@@ -7,6 +7,8 @@
 // a rejected import looks like that case, and whether a single automatic reload
 // is still safe (rather than an endless reload loop).
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const STALE_BUNDLE_RELOAD_KEY = 'hive:stale-bundle-reload-at'
 
 // One automatic reload per minute. Deploys are not frequent enough for a
@@ -53,5 +55,6 @@ export function rememberReload (storage, now = Date.now()) {
   } catch {
     // Private mode or blocked storage: the reload still works, it just cannot
     // be de-duplicated across the navigation.
+    ignoreError()
   }
 }

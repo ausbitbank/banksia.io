@@ -6,6 +6,7 @@
 // stored in this browser only.
 
 import { normalizeAccountName } from 'src/utils/primitives'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const PREFIX = 'banksia_vault_dismissed:'
 const TXID_RE = /^[A-Za-z0-9:_-]{4,128}$/
@@ -63,6 +64,7 @@ export function writeVaultDismissals (account, value, storage = null) {
     else target.removeItem(key)
   } catch {
     // A failed write leaves the in-memory state usable.
+    ignoreError()
   }
   return cleaned
 }

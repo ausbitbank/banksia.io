@@ -4,8 +4,7 @@
 // the four streaming graphs on WASM and streams 24 kHz PCM back to the page.
 // Post text never leaves this worker.
 
-import { bestEffort } from 'src/utils/bestEffort'
-
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import * as ort from 'onnxruntime-web/wasm'
 import { Tokenizer } from '@huggingface/tokenizers'
 import { wasmThreadCount } from '../../../utils/ttsAcceleration'
@@ -419,6 +418,7 @@ async function init (payload) {
       supported = ids.length > 0 && !ids.includes(0)
     } catch {
       // Keep the byte fallback for characters the tokenizer cannot inspect.
+      ignoreError()
     }
     supportCache.set(char, supported)
     return supported

@@ -12,7 +12,7 @@
 // `route.fallback()`, so block, market, feed, community and post reads keep
 // their normal live behaviour in other tests.
 
-import { HIVE_API_HOSTS, hiveRouteMatcher } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError } from './helpers'
 
 const STM_KEY = 'STM6fixtureKeyForDeterministicE2ETests000000000000000000000'
 const OTHER_KEY = 'STM6fixtureKeyForDeterministicE2ETests111111111111111111111'
@@ -131,7 +131,7 @@ export async function mockProposalReads (page, proposal = DEFAULT_PROPOSAL) {
   for (const host of HIVE_API_HOSTS) {
     await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
-      try { payload = route.request().postDataJSON() || {} } catch {}
+      try { payload = route.request().postDataJSON() || {} } catch { ignoreError() }
       if (!String(payload.method || '').startsWith('database_api.')) return route.fallback()
       const result = payload.method === 'database_api.list_proposal_votes'
         ? { proposal_votes: [], total_votes: 0 }
@@ -222,7 +222,7 @@ export async function mockHiveAccountReads (page, {
   for (const host of HIVE_API_HOSTS) {
     await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
-      try { payload = route.request().postDataJSON() || {} } catch {}
+      try { payload = route.request().postDataJSON() || {} } catch { ignoreError() }
       const method = payload.method || ''
       const params = payload.params
       let result
@@ -241,7 +241,7 @@ export async function mockHiveAccountReads (page, {
           }
           const record = accountFor(name)
           let metadata = {}
-          try { metadata = JSON.parse(record.posting_json_metadata || '{}') } catch {}
+          try { metadata = JSON.parse(record.posting_json_metadata || '{}') } catch { ignoreError() }
           result = {
             id: record.id,
             name,

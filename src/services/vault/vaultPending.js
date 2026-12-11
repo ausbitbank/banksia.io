@@ -16,6 +16,7 @@ import { parseProductRef } from '../shop/shopOrders'
 import { subscriberRows } from './vaultBulletin'
 import { loadBulletinEntries, resolveBulletin, verifyBulletin } from './vaultUnlock'
 import { readerKeyThumbprint } from './vaultCrypto'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const CACHE_MS = 60 * 1000
 const STALE_MS = 10 * 60 * 1000
@@ -86,6 +87,7 @@ export async function getPendingGrantCount (account, { force = false, now = Date
         rkts.push(await readerKeyThumbprint(row.readerKey))
       } catch {
         // A malformed key is counted as pending by the loop below.
+        ignoreError()
       }
     }
 

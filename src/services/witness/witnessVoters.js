@@ -11,6 +11,7 @@ import { HIVE_API_NODES } from '../hive/hiveNodes'
 import { fetchAccounts } from '../chainData'
 import { accountEffectiveVests, vestsToHp } from './witnesses'
 import moment from '../../utils/time'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -60,6 +61,7 @@ async function requestWitnessVotes (params, options) {
       if (Array.isArray(fallback?.votes)) return fallback.votes
     } catch {
       // Try the next known node.
+      ignoreError()
     }
   }
   return []

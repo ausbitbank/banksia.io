@@ -5,6 +5,8 @@
 // startup cycle. It keeps bounded in-memory samples: enough for a session-level
 // reliability view without growing into an unbounded log.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const TELEMETRY_MAX_EVENTS = 250
 export const TELEMETRY_MAX_LATENCIES = 1000
 
@@ -74,6 +76,7 @@ function pushEvent (event) {
       listener(event)
     } catch {
       // A telemetry observer must never break a network request.
+      ignoreError()
     }
   }
 }

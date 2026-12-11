@@ -9,6 +9,7 @@ import { reactive } from 'vue'
 import { bridgeRequest } from './api'
 import { loadCached } from './cache'
 import { normalizeName } from './moderation/moderationPolicy'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const DEFAULT_BLACKLIST_MAX = 10000
 export const DEFAULT_BLACKLIST_TTL_MS = 5 * 60 * 1000
@@ -46,6 +47,7 @@ function storage () {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }
@@ -163,6 +165,7 @@ export function resetDefaultBlacklistState () {
       store.removeItem(DEFAULT_BLACKLIST_STORAGE_KEY)
     } catch {
       // Private mode or blocked storage.
+      ignoreError()
     }
   }
 }

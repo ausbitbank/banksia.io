@@ -7,6 +7,7 @@
 // time since an automatic update was applied.
 
 import { reactive } from 'vue'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const BUILD_VERSION_URL = '/version.json'
 export const CHANGELOG_URL = '/changelog.json'
@@ -212,6 +213,7 @@ export async function checkForUpdates () {
       await registration?.update()
     } catch {
       // An offline tab still gets the version.json result above.
+      ignoreError()
     }
   }
 

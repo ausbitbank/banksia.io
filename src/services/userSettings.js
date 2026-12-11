@@ -5,6 +5,7 @@
 // adopted once by the first account that reads it and then removed.
 
 import { LocalStorage, SessionStorage } from 'quasar'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const SETTINGS_PREFIX = 'settings:'
 
@@ -36,6 +37,6 @@ export function readStoredSettings (username = currentUsername()) {
       LocalStorage.remove('settings')
       return legacy
     }
-  } catch {}
+  } catch { ignoreError() }
   return null
 }

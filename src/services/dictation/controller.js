@@ -6,8 +6,7 @@
 // mic without ending the session, and nothing is inserted until a subscriber
 // handles the segment.
 
-import { bestEffort } from 'src/utils/bestEffort'
-
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { reactive } from 'vue'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 import { prepareAsr, transcribeAudio, disposeAsr } from './asrClient'
@@ -186,6 +185,7 @@ export class DictationController {
       await this.modelManager.remove(DICTATION_MODEL_LEGACY)
     } catch {
       // Storage may be unavailable; the Base model is already installed.
+      ignoreError()
     }
   }
 

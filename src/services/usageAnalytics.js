@@ -4,8 +4,7 @@
 // batched, sent to our own /api/analytics/collect endpoint, and never include an
 // account name, a cookie or a third-party identifier.
 
-import { bestEffort } from 'src/utils/bestEffort'
-
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { isValidHiveAccountName } from './blog/blogHost.js'
 
 export const ANALYTICS_CONSENT_KEY = 'banksia.analyticsConsent.v1'
@@ -75,7 +74,7 @@ function newSessionId () {
     if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
       return globalThis.crypto.randomUUID()
     }
-  } catch {}
+  } catch { ignoreError() }
   return 's_' + Math.random().toString(36).slice(2) + Date.now().toString(36)
 }
 
@@ -89,7 +88,7 @@ export function analyticsSessionId () {
         session = existing
         return session
       }
-    } catch {}
+    } catch { ignoreError() }
   }
   session = newSessionId()
   if (store) {
@@ -266,7 +265,7 @@ export function flushAnalytics ({ beacon = false } = {}) {
         keepalive: true
       }).catch(() => {})
     }
-  } catch {}
+  } catch { ignoreError() }
   if (queue.length) schedule()
   return true
 }

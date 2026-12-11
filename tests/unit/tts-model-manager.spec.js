@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { TtsModelManager, ttsDownloadProgressLabel } from '../../src/services/tts/modelManager'
+import { ignoreError } from '../../src/utils/bestEffort'
 
 function hex (bytes) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
@@ -147,7 +148,7 @@ describe('TTS model manager', () => {
       cacheStorage: caches,
       fetchImpl: async (url, { signal }) => {
         signal.addEventListener('abort', () => {
-          try { streamController.close() } catch {}
+          try { streamController.close() } catch { ignoreError() }
         })
         return new Response(stream)
       }

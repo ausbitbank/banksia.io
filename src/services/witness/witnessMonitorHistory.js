@@ -5,6 +5,8 @@
 // show "since your last visit" deltas and a short trend without a backend.
 // Snapshots are capped and written at most once every six hours.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const MONITOR_HISTORY_PREFIX = 'hive.witness.monitor.v1:'
 export const MAX_MONITOR_SNAPSHOTS = 30
 export const MONITOR_INTERVAL_MS = 6 * 60 * 60 * 1000
@@ -78,6 +80,7 @@ export function saveMonitorHistory (account, history, storage = null) {
     store.setItem(monitorStorageKey(account), JSON.stringify(normalized))
   } catch {
     // Quota/private-mode failures leave the in-memory history usable.
+    ignoreError()
   }
   return normalized
 }
@@ -127,6 +130,7 @@ export function clearMonitorHistory (account, storage = null) {
     store.removeItem(monitorStorageKey(account))
   } catch {
     // Ignore storage failures.
+    ignoreError()
   }
 }
 

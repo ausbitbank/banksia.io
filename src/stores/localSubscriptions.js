@@ -22,12 +22,14 @@ import {
   toggleLocalTag,
   writeLocalSubscriptions
 } from 'src/services/localSubscriptions'
+import { ignoreError } from 'src/utils/bestEffort'
 
 function storage () {
   try {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }

@@ -156,7 +156,7 @@ test('Escape stops playback after the reader menu closes', async ({ page }) => {
 test('the stop bar stays clickable above the analytics consent banner', async ({ page }) => {
   await mockSystemVoices(page, { duration: 10000 })
   await page.addInitScript(() => {
-    try { localStorage.removeItem('banksia.analyticsConsent.v1') } catch {}
+    try { localStorage.removeItem('banksia.analyticsConsent.v1') } catch { void 0 }
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   await openReader(page)

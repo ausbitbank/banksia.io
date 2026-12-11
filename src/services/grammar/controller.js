@@ -1,7 +1,7 @@
 // Main-thread client for the Harper grammar worker. The worker and its WASM
 // binary are created only after the writer enables grammar checking.
 
-import { bestEffort } from 'src/utils/bestEffort'
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 
 let nextId = 1
 
@@ -130,7 +130,7 @@ export class GrammarController {
     }
     this._pending.clear()
     if (!worker) return
-    try { worker.postMessage({ type: 'dispose' }) } catch {}
+    try { worker.postMessage({ type: 'dispose' }) } catch { ignoreError() }
     setTimeout(() => {
       bestEffort(() => worker.terminate())
     }, 50)

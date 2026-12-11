@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, hiveRouteMatcher, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
 import { mockHiveAccountReads, mockProposalReads } from './hive/hive-fixtures'
 
 // Keep the production service worker from answering mocked reads.
@@ -41,7 +41,7 @@ async function mockRecipientLookup (page) {
   for (const host of HIVE_API_HOSTS) {
     await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
-      try { payload = route.request().postDataJSON() || {} } catch {}
+      try { payload = route.request().postDataJSON() || {} } catch { ignoreError() }
       if (payload.method !== 'condenser_api.lookup_accounts') return route.fallback()
       await route.fulfill({
         status: 200,

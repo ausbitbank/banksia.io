@@ -8,6 +8,7 @@
 import { ref } from 'vue'
 import en from './messages/en'
 import { isRtlLanguage } from '../utils/contentLanguage'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English', htmlLang: 'en' },
@@ -116,6 +117,7 @@ function detectLocale () {
     if (stored) return resolveLocale(stored)
   } catch {
     // Storage may be unavailable; fall through to the browser language.
+    ignoreError()
   }
   if (typeof navigator === 'undefined') return 'en'
   const preferred = Array.isArray(navigator.languages) && navigator.languages.length
@@ -170,6 +172,7 @@ export async function setLocale (value) {
     localStorage.setItem(STORAGE_KEY, next)
   } catch {
     // The in-memory locale still applies for this page.
+    ignoreError()
   }
   applyDocumentLang()
   await loadLocale(next)

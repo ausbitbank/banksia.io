@@ -6,8 +6,7 @@
 // model. The current state is reactive because ReaderTools and the engine
 // picker are separate components.
 
-import { bestEffort } from 'src/utils/bestEffort'
-
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { reactive } from 'vue'
 import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
 import { normalizeSpeechText, speechUnavailableReason, wordRangeAt } from 'src/utils/speech'
@@ -497,6 +496,7 @@ export class TtsController {
           if (await registration.unregister()) serviceWorkersCleared += 1
         } catch {
           // The reload still re-registers a fresh worker.
+          ignoreError()
         }
       }
     }

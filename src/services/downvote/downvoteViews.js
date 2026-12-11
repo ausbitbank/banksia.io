@@ -4,6 +4,7 @@
 // signed-in account. Loading one is the same code path as opening a deep link.
 
 import { LocalStorage } from 'quasar'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const KEY_PREFIX = 'banksia:downvote-views:v1:'
 export const MAX_VIEWS = 20
@@ -52,6 +53,7 @@ function persist (scope, views) {
     LocalStorage.set(keyFor(scope), JSON.stringify(views))
   } catch {
     // Quota/private-mode failures leave the in-memory list usable.
+    ignoreError()
   }
 }
 

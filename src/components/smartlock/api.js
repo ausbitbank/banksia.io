@@ -8,6 +8,7 @@ import {
 } from 'src/services/hive/hiveTx'
 import { expandQueueOperation } from 'src/services/queue'
 import { getPosting, readActiveKey, readMemoKey } from './store'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const signBuffer = async (username, data) => {
   const wif = getPosting(username)
@@ -26,7 +27,7 @@ const signBuffer = async (username, data) => {
     if (o instanceof Uint8Array) {
       buf = o
     }
-  } catch {}
+  } catch { ignoreError() }
 
   return signBufferData(buf, wif)
 }
