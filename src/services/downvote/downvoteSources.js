@@ -7,7 +7,7 @@
 
 import { apiGetContent, bridgeRequest } from '../api'
 import { loadCached } from '../cache'
-import { fetchAccountVoteHistoryPage } from '../accountDownvotes'
+import { fetchAccountVoteHistoryPage } from '../account/accountDownvotes'
 
 export const DOWNVOTE_SOURCE_TTL_MS = 5 * 60 * 1000
 export const DOWNVOTE_TARGET_CAP = 500

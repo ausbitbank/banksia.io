@@ -5,10 +5,10 @@
 // so the page can keep loading history for as long as the viewer asks. Raw vote
 // rows carry `weight` only; use `get_active_votes` for current rshares/percent.
 
-import { apiGetAccountHistoryFiltered, apiGetActiveVotes } from './api'
-import { loadCached } from './cache'
-import { normalizeHistoryVotes } from './downvote/downvotes'
-import { normalizeVotes } from './voteBreakdown'
+import { apiGetAccountHistoryFiltered, apiGetActiveVotes } from '../api'
+import { loadCached } from '../cache'
+import { normalizeHistoryVotes } from '../downvote/downvotes'
+import { normalizeVotes } from '../voteBreakdown'
 
 export const VOTE_HISTORY_TTL_MS = 5 * 60 * 1000
 /** Pages fetched before the viewer asks for more. */

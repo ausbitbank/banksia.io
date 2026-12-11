@@ -214,7 +214,7 @@ import {
   recoveryRequestChallenge
 } from 'src/services/recovery/recoveryPacket'
 import { verifyRecoveryPacketProof } from 'src/services/recovery/recoveryPacketProof'
-import { describeAuthority } from 'src/services/accountRecovery'
+import { describeAuthority } from 'src/services/account/accountRecovery'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 
 const EMPTY_AUTHORITY = { weight_threshold: 1, key_auths: [], account_auths: [] }

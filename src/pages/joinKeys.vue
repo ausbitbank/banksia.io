@@ -252,7 +252,7 @@ import {
   claimAgeDays,
   claimFingerprint,
   publicKeysFromAuthorities
-} from 'src/services/accountClaim'
+} from 'src/services/account/accountClaim'
 import PageHeader from 'components/ui/PageHeader.vue'
 
 import unsavedKeys from 'src/mixins/unsavedKeys'

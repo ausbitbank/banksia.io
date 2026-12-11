@@ -18,7 +18,7 @@ import {
   removeThemeMetadata,
   themeFromPostingMetadata
 } from '../../src/themes/account'
-import { PROFILE_METADATA_VERSION } from '../../src/services/accountMetadata'
+import { PROFILE_METADATA_VERSION } from '../../src/services/account/accountMetadata'
 
 function profileTheme (overrides = {}) {
   const base = getTheme('neon-tide')

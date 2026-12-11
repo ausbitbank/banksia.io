@@ -84,7 +84,7 @@
 <script>
 import { copyToClipboard } from 'quasar'
 import moment from 'src/utils/time'
-import { describeAuthority, shortKey } from 'src/services/accountRecovery'
+import { describeAuthority, shortKey } from 'src/services/account/accountRecovery'
 import {
   buildRecoveryChallenge,
   verifyRecoveryChallenge

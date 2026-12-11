@@ -50,7 +50,7 @@ vi.mock('../../src/services/chainData', () => ({
   })
 }))
 
-vi.mock('../../src/services/accountHistory', () => ({
+vi.mock('../../src/services/account/accountHistory', () => ({
   VAULT_HISTORY_FILTER: {},
   collectAccountHistory: vi.fn(async () => {
     if (state.failures.collect) throw new Error('collect failed')

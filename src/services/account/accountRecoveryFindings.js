@@ -1,6 +1,6 @@
 // Recovery findings derived from authorities, exposure and history.
 
-import { normalizeAuthority } from './authority'
+import { normalizeAuthority } from '../authority'
 import {
   RECOVERY_WINDOW_MS,
   SEVERITY_ORDER,

@@ -375,10 +375,10 @@ import {
   recoveryWindow,
   summariseAuthorityHistory,
   shortKey
-} from 'src/services/accountRecovery'
+} from 'src/services/account/accountRecovery'
 import { authorityRisk } from 'src/services/authority'
 import { authorityFingerprint, authorityPublicKeys, authorityCardSummary } from 'src/services/authorityFingerprint'
-import { DEFAULT_SAFETY_SOURCES, safetySourceFollowType, safetySummary } from 'src/services/accountSafety'
+import { DEFAULT_SAFETY_SOURCES, safetySourceFollowType, safetySummary } from 'src/services/account/accountSafety'
 import { fetchModerationListNames } from 'src/services/moderationData'
 import { exportFile } from 'quasar'
 import {

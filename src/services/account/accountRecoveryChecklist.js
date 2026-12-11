@@ -1,6 +1,6 @@
 // Recovery readiness level and checklist.
 
-import { normalizeAuthority } from './authority'
+import { normalizeAuthority } from '../authority'
 import {
   describeAuthority,
   normalizeAccountName,

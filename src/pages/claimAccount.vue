@@ -220,9 +220,9 @@
 <script>
 import { copyToClipboard } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { claimAgeDays, claimFingerprint, claimFromLink, buildClaimLink, authoritiesFromPayload, authoritiesMatchPayload } from 'src/services/accountClaim'
-import { buildAccountCreationMetadata } from 'src/services/accountOnboarding'
-import { buildDelegationOperations } from 'src/services/accountDelegation'
+import { claimAgeDays, claimFingerprint, claimFromLink, buildClaimLink, authoritiesFromPayload, authoritiesMatchPayload } from 'src/services/account/accountClaim'
+import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
+import { buildDelegationOperations } from 'src/services/account/accountDelegation'
 import { requiredAuthority } from 'src/services/queueAuthority'
 import { fetchGlobalProps } from 'src/services/chainData'
 import { pollWhileVisible } from 'src/services/polling'

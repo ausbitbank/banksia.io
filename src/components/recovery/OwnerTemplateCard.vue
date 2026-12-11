@@ -89,7 +89,7 @@ import {
   ownerTemplateById,
   ownerTemplateGuidance
 } from 'src/services/ownerTemplates'
-import { describeAuthority } from 'src/services/accountRecovery'
+import { describeAuthority } from 'src/services/account/accountRecovery'
 
 export default {
   name: 'OwnerTemplateCard',

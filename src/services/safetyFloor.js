@@ -19,7 +19,7 @@ export const SAFETY_FLOOR_STORAGE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 const ACCOUNT_NAME = /^[a-z][a-z0-9.-]{2,15}$/
 
 // Keep this in sync with the `hive-blog-phishing` entry in
-// `src/services/accountSafety.js`, but do not import the whole catalogue here:
+// `src/services/account/accountSafety.js`, but do not import the whole catalogue here:
 // every route loads this chunk for the default-on floor.
 export const SAFETY_FLOOR_SOURCE = Object.freeze({
   id: 'hive-blog-phishing',

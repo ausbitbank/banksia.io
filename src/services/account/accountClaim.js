@@ -10,7 +10,7 @@
 // Keep this module free of the signing stack: it is used by the public /join
 // pages and by tests in Node/jsdom.
 
-import { validateAccountName } from './hiveNames'
+import { validateAccountName } from '../hiveNames'
 
 export const CLAIM_VERSION = 1
 export const CLAIM_FRAGMENT_KEY = 'claim'

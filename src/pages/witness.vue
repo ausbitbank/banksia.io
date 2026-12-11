@@ -2662,7 +2662,7 @@ import {
   parseAccountMetadata,
   profileFromMetadata,
   setProfileField
-} from 'src/services/accountMetadata'
+} from 'src/services/account/accountMetadata'
 import { getHivePrices } from 'src/services/prices'
 import { probeHiveNodeFull } from 'src/services/hive'
 import { buildPortfolio, formatUsd, tidyAmount } from 'src/services/wallet'

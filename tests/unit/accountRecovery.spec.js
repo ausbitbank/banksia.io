@@ -11,7 +11,7 @@ import {
   recoveryLevel,
   recoveryWindow,
   summariseAuthorityHistory
-} from '../../src/services/accountRecovery'
+} from '../../src/services/account/accountRecovery'
 
 const NOW = Date.parse('2026-12-01T12:00:00Z')
 

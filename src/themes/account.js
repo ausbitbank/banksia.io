@@ -12,7 +12,7 @@
 // do not carry two copies of the same skin.
 
 import { safeJsonParse } from '../utils/safeHtml'
-import { normalizePostingMetadata } from '../services/accountMetadata'
+import { normalizePostingMetadata } from '../services/account/accountMetadata'
 import { THEME_NAMESPACE, LEGACY_THEME_NAMESPACE } from '../config/brand'
 import { validateTheme, THEME_SCHEMA } from './schema'
 

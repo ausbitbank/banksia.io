@@ -20,7 +20,7 @@ import {
   MAX_ACCOUNT_METADATA_BYTES,
   buildPostingMetadataOperation,
   parseAccountMetadata
-} from '../accountMetadata'
+} from '../account/accountMetadata'
 import { isValidHiveAccountName } from '../blog/blogHost'
 
 export const VAULT_DEVICE_NAMESPACE = 'banksia.io'

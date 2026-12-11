@@ -16,7 +16,7 @@ vi.mock('../../src/services/cache', () => ({
   loadCached: mocks.loadCached
 }))
 
-vi.mock('../../src/services/accountDownvotes', () => ({
+vi.mock('../../src/services/account/accountDownvotes', () => ({
   fetchAccountVoteHistoryPage: mocks.fetchAccountVoteHistoryPage
 }))
 

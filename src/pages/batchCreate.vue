@@ -240,11 +240,11 @@ import {
   authoritiesFromPayload,
   claimFingerprint,
   claimFromLink
-} from 'src/services/accountClaim'
-import { buildAccountCreationMetadata } from 'src/services/accountOnboarding'
-import { buildDelegationOperations } from 'src/services/accountDelegation'
+} from 'src/services/account/accountClaim'
+import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
+import { buildDelegationOperations } from 'src/services/account/accountDelegation'
 import { fetchGlobalProps } from 'src/services/chainData'
-import { authoritiesMatchPayload } from 'src/services/accountClaim'
+import { authoritiesMatchPayload } from 'src/services/account/accountClaim'
 import { pollWhileVisible } from 'src/services/polling'
 import PageHeader from 'components/ui/PageHeader.vue'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'
