@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDownvoteCsv, buildDownvoteReport, reportFilename } from '../../src/services/downvoteReport'
+import { buildDownvoteCsv, buildDownvoteReport, reportFilename } from '../../src/services/downvote/downvoteReport'
 
 const rows = [
   {

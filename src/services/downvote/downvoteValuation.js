@@ -5,7 +5,7 @@
 // feed. Fetching those is separate from the raw history so the table can render
 // even when a node is missing one of the supporting reads.
 
-import { fetchAccounts, fetchMedianHistoryPrice, fetchRewardFund } from './chainData'
+import { fetchAccounts, fetchMedianHistoryPrice, fetchRewardFund } from '../chainData'
 
 /** Voter accounts are cached; the reward fund and feed are repriced often. */
 export const DOWNVOTE_VALUE_VOTER_CAP = 500

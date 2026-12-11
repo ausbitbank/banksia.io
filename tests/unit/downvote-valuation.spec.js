@@ -12,7 +12,7 @@ vi.mock('../../src/services/chainData', () => ({
   fetchRewardFund: mocks.fetchRewardFund
 }))
 
-const { DOWNVOTE_VALUE_VOTER_CAP, fetchDownvoteValuation } = await import('../../src/services/downvoteValuation')
+const { DOWNVOTE_VALUE_VOTER_CAP, fetchDownvoteValuation } = await import('../../src/services/downvote/downvoteValuation')
 
 beforeEach(() => {
   mocks.fetchAccounts.mockReset()

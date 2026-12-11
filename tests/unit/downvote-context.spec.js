@@ -6,7 +6,7 @@ import {
   keywordHits,
   mergeVoteContext,
   stripMarkdown
-} from '../../src/services/downvoteContext'
+} from '../../src/services/downvote/downvoteContext'
 
 const VOTE_TIME = Date.parse('2026-11-28T10:00:00Z')
 

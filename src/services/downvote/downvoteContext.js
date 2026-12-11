@@ -5,7 +5,7 @@
 // the vote. This module turns discussion/vote-comment feeds into short,
 // attributable excerpts. It never labels an inferred reason as fact.
 
-import { flattenDiscussion } from './comments'
+import { flattenDiscussion } from '../comments'
 import { parseChainTime } from './downvoteImpact'
 
 const DAY_MS = 24 * 60 * 60 * 1000

@@ -14,7 +14,7 @@ import {
   votesFor,
   withDownvoteValues,
   withVoteValues
-} from '../../src/services/downvotes'
+} from '../../src/services/downvote/downvotes'
 
 const now = Date.now()
 const iso = offsetMs => new Date(now - offsetMs).toISOString().replace('Z', '')

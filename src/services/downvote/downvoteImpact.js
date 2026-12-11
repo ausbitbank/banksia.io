@@ -9,7 +9,7 @@
 // Everything here is pure. Network reads live in `downvoteSources.js` and the
 // page only hands the results in.
 
-import { parseAmount, vestsToHp } from './witnesses'
+import { parseAmount, vestsToHp } from '../witnesses'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS

@@ -25,7 +25,7 @@ const {
   fetchDownvoteTargetPosts,
   fetchVoterComments,
   fetchVoterRecentVotes
-} = await import('../../src/services/downvoteSources')
+} = await import('../../src/services/downvote/downvoteSources')
 
 beforeEach(() => {
   mocks.apiGetContent.mockReset()

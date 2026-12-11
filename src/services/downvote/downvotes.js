@@ -5,8 +5,8 @@
 // distinct and never turns a heuristic into an automatic hide. The same
 // functions serve upvote and downvote history; `kind` only decides the sign.
 
-import { normalizeVotes, voteDirection } from './voteBreakdown'
-import { estimateHistoryVoteValueUsd } from './voteValue'
+import { normalizeVotes, voteDirection } from '../voteBreakdown'
+import { estimateHistoryVoteValueUsd } from '../voteValue'
 
 export const DOWNVOTE_WINDOW_HOURS = 72
 export const COORDINATION_MIN_VOTERS = 3
