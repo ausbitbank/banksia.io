@@ -119,7 +119,7 @@
           :color="direction === 'up' ? 'green' : 'red'"
           :label="direction === 'up' ? 'Vote' : 'Downvote'"
           :title="'Send a ' + activePercent + '% ' + direction + 'vote'"
-          @click="voteClicked(direction)"
+          @click="submitVote"
         />
         <q-btn
           class="vote-control__cancel"

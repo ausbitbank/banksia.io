@@ -286,4 +286,42 @@ describe('vote control', () => {
     expect(wrapper.find('.vote-control__composer').exists()).toBe(true)
     expect(store.queue).toHaveLength(0)
   })
+
+  it('sends the composer-selected weight on post views that enable quick vote', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    // Post pages pass quick-vote, so the composer is reached through the tune
+    // button. Confirming there must send the selected weight, not the default.
+    const wrapper = mountVote(store, [], { quickVote: true })
+
+    await wrapper.find('.vote-control__adjust').trigger('click')
+    await nextTick()
+    await wrapper.find('.vote-control__range').setValue('50')
+    await nextTick()
+    expect(wrapper.find('.vote-control__composer-value').text()).toBe('50%')
+
+    await wrapper.find('.vote-control__confirm').trigger('click')
+    await nextTick()
+
+    expect(store.queue).toHaveLength(1)
+    expect(store.queue[0][2][1].weight).toBe(5000)
+    expect(wrapper.emitted('Voted').at(-1)).toEqual([50])
+  })
+
+  it('changes an existing vote at the selected weight on quick-vote post views', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [{ voter: 'alice', rshares: 100, percent: 10000 }], { quickVote: true })
+
+    // Clicking the active button opens the composer instead of re-voting.
+    await wrapper.find('.vote-control__btn--up').trigger('click')
+    await nextTick()
+    await wrapper.find('.vote-control__range').setValue('50')
+    await nextTick()
+    await wrapper.find('.vote-control__confirm').trigger('click')
+    await nextTick()
+
+    expect(store.queue).toHaveLength(1)
+    expect(store.queue[0][2][1].weight).toBe(5000)
+  })
 })
