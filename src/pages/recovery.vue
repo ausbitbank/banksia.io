@@ -762,7 +762,7 @@ export default {
           apiGetOwnerHistory(name),
           apiGetRecoveryRequest(name),
           apiFindChangeRecoveryAccountRequests([name]),
-          apiGetAccountHistoryFiltered(name, -1, 1000, RECOVERY_HISTORY_FILTER[0], RECOVERY_HISTORY_FILTER[1])
+          apiGetAccountHistoryFiltered(name, { from: -1, limit: 1000, low: RECOVERY_HISTORY_FILTER[0], high: RECOVERY_HISTORY_FILTER[1] })
             .catch(() => apiGetAccountHistory(name, -1, 1000)),
           apiFindDeclineVotingRightsRequests([name])
         ])

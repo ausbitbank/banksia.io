@@ -67,8 +67,13 @@ export function accountMetadataSize (value) {
   return text.length
 }
 
+/**
+ * Read the profile from parsed metadata or from a raw JSON string.
+ * A malformed or non-object payload yields an empty profile.
+ */
 export function profileFromMetadata (value) {
-  return isPlainObject(value?.profile) ? value.profile : {}
+  const metadata = typeof value === 'string' ? parseAccountMetadata(value).value : value
+  return isPlainObject(metadata?.profile) ? metadata.profile : {}
 }
 
 /**

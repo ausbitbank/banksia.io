@@ -74,22 +74,22 @@
           <div class="net-stat-grid">
             <health-stat-card
               label="Witness participation"
-              :value="formatPercent(participation, 1)"
+              :value="formatPercent(participation, { digits: 1 })"
               icon="how_to_vote"
               :status-label="participationStat.label"
               :status-color="participationStat.color"
               :progress="participation / 100"
-              :aria-label="'Witness participation ' + formatPercent(participation, 1)"
+              :aria-label="'Witness participation ' + formatPercent(participation, { digits: 1 })"
               :hint="participationHint"
             />
             <health-stat-card
               label="HBD debt ratio"
-              :value="debt.ratio === null ? '—' : formatPercent(debt.ratio, 2)"
+              :value="debt.ratio === null ? '—' : formatPercent(debt.ratio, { digits: 2 })"
               icon="account_balance"
               :status-label="debt.status.label"
               :status-color="debt.status.color"
               :progress="debt.ratio === null ? null : debt.ratio / debt.hardLimit"
-              :aria-label="'HBD debt ratio ' + (debt.ratio === null ? 'unavailable' : formatPercent(debt.ratio, 2))"
+              :aria-label="'HBD debt ratio ' + (debt.ratio === null ? 'unavailable' : formatPercent(debt.ratio, { digits: 2 }))"
               :hint="debtHint"
             />
             <health-stat-card
@@ -170,11 +170,11 @@
               </div>
               <div>
                 <dt>HBD print rate</dt>
-                <dd>{{ formatPercent(printRate, 2) }}</dd>
+                <dd>{{ formatPercent(printRate, { digits: 2 }) }}</dd>
               </div>
               <div>
                 <dt>HBD savings APR</dt>
-                <dd>{{ formatPercent(interestRate, 2) }}</dd>
+                <dd>{{ formatPercent(interestRate, { digits: 2 }) }}</dd>
               </div>
               <div>
                 <dt>Block interval</dt>
@@ -804,10 +804,10 @@ export default {
     alerts () {
       const list = []
       if (this.participationStat.key === 'warning' || this.participationStat.key === 'critical') {
-        list.push('Witness participation is ' + formatPercent(this.participation, 1))
+        list.push('Witness participation is ' + formatPercent(this.participation, { digits: 1 }))
       }
       if (this.debt.ratio !== null && this.debt.status.key !== 'ok') {
-        list.push('HBD debt ratio is ' + formatPercent(this.debt.ratio, 2) + ' (' + this.debt.status.label.toLowerCase() + ')')
+        list.push('HBD debt ratio is ' + formatPercent(this.debt.ratio, { digits: 2 }) + ' (' + this.debt.status.label.toLowerCase() + ')')
       }
       if (this.witnessSummary.critical) {
         list.push(this.witnessSummary.critical + ' witness' + (this.witnessSummary.critical === 1 ? '' : 'es') + ' with critical health warnings')

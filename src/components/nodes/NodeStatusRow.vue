@@ -63,7 +63,7 @@
             {{ features.length }} API feature{{ features.length === 1 ? '' : 's' }}
           </span>
           <span v-if="node.beacon" class="node-row__uptime">
-            {{ formatPercent(node.beacon.uptime) }} uptime
+            {{ formatPercent(node.beacon.uptime, { digits: 0 }) }} uptime
           </span>
         </template>
         <template v-else>
@@ -239,11 +239,11 @@
 <script>
 import Sparkline from 'components/Sparkline.vue'
 import { latencySummary } from 'src/services/nodeHistory'
+import { formatPercent } from 'src/utils/format'
 import {
   beaconStatus,
   formatCount,
   formatLatency,
-  formatPercent,
   nodeStatus,
   versionStatus
 } from 'src/services/network'

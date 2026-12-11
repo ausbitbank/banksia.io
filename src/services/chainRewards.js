@@ -41,13 +41,13 @@ function gapSequence (error) {
 async function readRewardHistoryPage (account, cursor, limit, signal, filter) {
   const [low, high] = filter
   try {
-    return await apiGetAccountHistoryFiltered(account, cursor, limit, low, high, { signal })
+    return await apiGetAccountHistoryFiltered(account, { from: cursor, limit, low, high, signal })
   } catch (error) {
     const sequence = gapSequence(error)
     if (sequence === null) throw error
     // A filtered query can land on a gap in very old history. Resume from the
     // sequence the node reports instead of failing the whole card.
-    return apiGetAccountHistoryFiltered(account, sequence, limit, low, high, { signal })
+    return apiGetAccountHistoryFiltered(account, { from: sequence, limit, low, high, signal })
   }
 }
 

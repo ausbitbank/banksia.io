@@ -42,7 +42,7 @@
 
 <script>
 import { formatSignedPercent } from 'src/services/market/market'
-import { formatUsd } from 'src/services/home'
+import { formatPriceUsd } from 'src/utils/format'
 
 function pegRow (key, label, peg) {
   if (!peg) {
@@ -51,7 +51,7 @@ function pegRow (key, label, peg) {
   return {
     key,
     label,
-    price: formatUsd(peg.price),
+    price: formatPriceUsd(peg.price),
     premium: formatSignedPercent(peg.premium),
     className: peg.premium > 0 ? 'is-up' : peg.premium < 0 ? 'is-down' : 'is-flat'
   }

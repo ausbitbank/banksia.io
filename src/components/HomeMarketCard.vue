@@ -550,9 +550,9 @@ import {
   changeClass,
   changeDirection,
   formatMoney,
-  formatPercent,
   sortMarketCoins
 } from 'src/services/home'
+import { formatPercent } from 'src/utils/format'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
@@ -678,7 +678,7 @@ export default {
         const change = Number(coin.price_change_percentage_24h)
         const marketLink = MARKET_LINKS[coin.id]
         const priceLabel = formatMoney(coin.current_price, this.symbol)
-        const changeLabel = formatPercent(change)
+        const changeLabel = formatPercent(change, { signed: true, digits: 2 })
         const baseAria = coin.name + ' price ' + priceLabel + ', 24 hour change ' + changeLabel
 
         return {

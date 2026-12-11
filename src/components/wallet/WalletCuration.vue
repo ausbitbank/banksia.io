@@ -315,7 +315,7 @@ export default {
     usdLabel (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '—'
-      return formatUsd(number, number < 1 ? 4 : 2)
+      return formatUsd(number, { digits: number < 1 ? 4 : 2 })
     }
   }
 }

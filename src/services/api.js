@@ -431,7 +431,13 @@ export function apiGetAccountHistory (account, from = -1, limit = 100, options =
   return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, limit], options)
 }
 
-export function apiGetAccountHistoryFiltered (account, from = -1, limit = 100, low = null, high = null, options = {}) {
+export function apiGetAccountHistoryFiltered (account, {
+  from = -1,
+  limit = 100,
+  low = null,
+  high = null,
+  ...options
+} = {}) {
   return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, limit, low, high], options)
 }
 

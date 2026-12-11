@@ -1,4 +1,7 @@
 // Pure helpers for post previews and browse listings.
+
+import { voteDirection } from '../utils/vote'
+
 import { stripHtml } from '../utils/safeHtml'
 import { postMetadata } from '../utils/hiveMetadata'
 import { formatReputation } from './comments'
@@ -71,20 +74,6 @@ export function postVotes (post) {
   const votes = post && post.stats && post.stats.total_votes
   if (votes !== undefined && votes !== null) return Number(votes) || 0
   return Array.isArray(post && post.active_votes) ? post.active_votes.length : 0
-}
-
-/**
- * Direction of a vote weight. Bridge and condenser sometimes serialise
- * `rshares`/`percent` as strings, so coerce before taking the sign.
- * Returns 1 for upvotes, -1 for downvotes and 0 for a neutral/zero vote.
- */
-export function voteDirection (vote) {
-  if (!vote) return 0
-  const rshares = Number(vote.rshares)
-  if (Number.isFinite(rshares) && rshares !== 0) return Math.sign(rshares)
-  const percent = Number(vote.percent)
-  if (Number.isFinite(percent) && percent !== 0) return Math.sign(percent)
-  return 0
 }
 
 /**

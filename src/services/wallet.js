@@ -98,15 +98,7 @@ export function tidyAmount (value) {
   return [amount, ...parts].join(' ')
 }
 
-export function formatUsd (value, maximumFractionDigits = 2) {
-  if (value === null || value === undefined || value === '') return '—'
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  return '$' + number.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits
-  })
-}
+export { formatUsd } from '../utils/format'
 
 export function vestsToHive (vests, totalVestingShares, totalVestingFund) {
   const totalShares = toNumber(totalVestingShares)

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { communityTypeLabel } from '../../src/services/community/communityIdentity'
 import {
   COMMUNITY_CATEGORIES,
   buildDirectoryCards,
-  communityTypeLabel,
   directoryCategory,
   isHiveCommunityName,
   rankDirectoryCards,

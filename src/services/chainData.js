@@ -368,7 +368,7 @@ export function fetchAccountHistoryFiltered (account, {
   const lowMask = historyMask(low)
   const highMask = historyMask(high)
   const read = lowMask || highMask
-    ? () => apiGetAccountHistoryFiltered(name, from, count, lowMask, highMask)
+    ? () => apiGetAccountHistoryFiltered(name, { from, limit: count, low: lowMask, high: highMask })
     : () => apiGetAccountHistory(name, from, count)
   return loadCached(
     'history-filter:' + name + ':' + from + ':' + count + ':' + (lowMask || '0') + ':' + (highMask || '0'),

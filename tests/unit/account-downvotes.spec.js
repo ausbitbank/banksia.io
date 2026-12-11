@@ -40,13 +40,13 @@ describe('account vote history pages', () => {
       .mockResolvedValueOnce([row(999), row(1000)])
 
     const first = await fetchAccountVoteHistoryPage('Alice')
-    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(1, 'alice', -1, 1000, '1', null)
+    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(1, 'alice', { from: -1, limit: 1000, low: '1' })
     expect(first).toMatchObject({ scanned: 1000, nextCursor: 999, hasMore: true })
     expect(first.rows[0].index).toBe(1999)
     expect(first.rows[first.rows.length - 1].index).toBe(1000)
 
     const second = await fetchAccountVoteHistoryPage('alice', { cursor: first.nextCursor })
-    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(2, 'alice', 999, 1000, '1', null)
+    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(2, 'alice', { from: 999, limit: 1000, low: '1' })
     expect(second).toMatchObject({ scanned: 2, nextCursor: null, hasMore: false })
   })
 
@@ -72,8 +72,8 @@ describe('account vote history pages', () => {
       .mockResolvedValueOnce([row(501)])
 
     const page = await fetchAccountVoteHistoryPage('alice')
-    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(1, 'alice', -1, 1000, '1', null)
-    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(2, 'alice', 500, 1000, '1', null)
+    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(1, 'alice', { from: -1, limit: 1000, low: '1' })
+    expect(mocks.apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(2, 'alice', { from: 500, limit: 1000, low: '1' })
     expect(page.rows).toHaveLength(1)
     expect(page.hasMore).toBe(false)
   })

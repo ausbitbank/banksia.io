@@ -19,62 +19,7 @@ const OPERATION_LABELS = {
   transfer: 'transfer'
 }
 
-/** Compact numbers: 103627812 → 103.6M, 1234 → 1.2K. */
-export function formatCompactNumber (value, digits = 1) {
-  if (value === null || value === undefined) return '—'
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  const abs = Math.abs(number)
-  const units = [
-    [1e12, 'T'],
-    [1e9, 'B'],
-    [1e6, 'M'],
-    [1e3, 'K']
-  ]
-  for (const [size, suffix] of units) {
-    if (abs >= size) {
-      const scaled = number / size
-      const rounded = Number(scaled.toFixed(digits))
-      return rounded.toString() + suffix
-    }
-  }
-  return number.toLocaleString('en-US', { maximumFractionDigits: digits })
-}
-
-/** Format a price with sensible precision for large and sub-unit values. */
-export function formatMoney (value, symbol = '$') {
-  if (value === null || value === undefined) return '—'
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  const abs = Math.abs(number)
-
-  const prefix = symbol + (number < 0 && abs > 0 ? '-' : '')
-  const absolute = Math.abs(number)
-
-  if (absolute >= 10000) {
-    return prefix + absolute.toLocaleString('en-US', { maximumFractionDigits: 0 })
-  }
-  if (absolute >= 1) {
-    return prefix + absolute.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  }
-  if (absolute >= 0.01) {
-    return prefix + absolute.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-  }
-  return prefix + absolute.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 })
-}
-
-/** Format a USD price with sensible precision for large and sub-dollar values. */
-export function formatUsd (value) {
-  return formatMoney(value, '$')
-}
-
-/** Signed percentage label, e.g. +2.41% / -2.64%. */
-export function formatPercent (value) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  const sign = number > 0 ? '+' : ''
-  return sign + number.toFixed(2) + '%'
-}
+export { formatCompactNumber, formatMoney } from '../utils/format.js'
 
 export function changeClass (value) {
   const number = Number(value)
