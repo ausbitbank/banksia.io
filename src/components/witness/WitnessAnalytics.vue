@@ -242,7 +242,7 @@ import {
   recordSnapshot,
   witnessMissedTrend
 } from 'src/services/governanceHistory'
-import { formatHp, formatPercent, relativeTime, versionParts } from 'src/services/witnesses'
+import { formatHp, formatPercent, relativeTime, versionParts } from 'src/services/witness/witnesses'
 import WitnessVoterSegments from 'components/witness/WitnessVoterSegments.vue'
 import moment from 'src/utils/time'
 

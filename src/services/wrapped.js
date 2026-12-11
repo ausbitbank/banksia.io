@@ -24,7 +24,7 @@ import {
   postVotes,
   voteDirection
 } from './posts'
-import { parseAmount, vestsToHp } from './witnesses'
+import { parseAmount, vestsToHp } from './witness/witnesses'
 
 export const WRAPPED_POSTS_PAGE_SIZE = 20
 export const WRAPPED_POSTS_MAX_PAGES = 60

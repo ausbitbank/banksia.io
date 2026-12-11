@@ -599,7 +599,7 @@ import {
   witnessHealth,
   witnessStatus,
   witnessVotesHp
-} from 'src/services/witnesses'
+} from 'src/services/witness/witnesses'
 
 function settledValue (result, fallback = null) {
   return result.status === 'fulfilled' ? result.value : fallback

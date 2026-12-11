@@ -9,7 +9,7 @@
 // claiming HBD interest is still the same transfer/cancel pair the wallet uses.
 
 import { KEY_REQUIREMENTS } from './queue'
-import { parseAmount } from './witnesses'
+import { parseAmount } from './witness/witnesses'
 
 const ACCOUNT_NAME = /^[a-z0-9][a-z0-9.-]{1,15}$/
 

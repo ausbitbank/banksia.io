@@ -7,12 +7,12 @@ import {
   monitorTrend,
   recordMonitorSnapshot,
   snapshotWitnessState
-} from '../../src/services/witnessMonitorHistory'
+} from '../../src/services/witness/witnessMonitorHistory'
 import {
   loadWitnessPreferences,
   saveWitnessPreferences,
   setWitnessPreference
-} from '../../src/services/witnessPreferences'
+} from '../../src/services/witness/witnessPreferences'
 
 function memoryStorage () {
   const map = new Map()

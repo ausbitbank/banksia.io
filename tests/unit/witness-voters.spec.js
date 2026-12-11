@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { voterSegments } from '../../src/services/witnessVoters'
+import { voterSegments } from '../../src/services/witness/witnessVoters'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000000.000000 VESTS',

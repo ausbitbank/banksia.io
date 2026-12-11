@@ -9,7 +9,7 @@
 import { roundTo } from 'src/utils/primitives'
 
 import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from './posts'
-import { accountEffectiveVests, parseAmount, vestsToHp } from './witnesses'
+import { accountEffectiveVests, parseAmount, vestsToHp } from './witness/witnesses'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

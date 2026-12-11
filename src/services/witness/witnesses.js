@@ -2,7 +2,7 @@
 //
 // The directory keeps its filters, sorting, health checks and vote-weight
 // calculations here so they can be unit tested without mounting a page.
-import moment from '../utils/time'
+import moment from '../../utils/time'
 
 export const DISABLED_SIGNING_KEY = 'STM1111111111111111111111111111111114T1Anm'
 export const MAX_WITNESS_VOTES = 30

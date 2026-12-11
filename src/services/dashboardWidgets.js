@@ -13,7 +13,7 @@ import {
   relativeTime,
   topTwentyCutoffHp,
   witnessVotesHp
-} from './witnesses'
+} from './witness/witnesses'
 import { buildPortfolio, formatUsd, tidyAmount } from './wallet'
 import { hbdDebtRatio, parseAsset, participationRate, participationStatus } from './network'
 import { notificationCategory, notificationPath, plainNotificationMessage } from './notifications'

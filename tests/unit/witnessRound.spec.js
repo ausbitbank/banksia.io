@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { witnessRoundSummary } from '../../src/services/witnessRound'
+import { witnessRoundSummary } from '../../src/services/witness/witnessRound'
 
 const NOW = Date.parse('2026-11-18T12:00:00Z')
 

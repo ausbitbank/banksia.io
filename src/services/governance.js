@@ -11,7 +11,7 @@ import {
   vestsToHp,
   witnessVotesHp,
   versionParts
-} from './witnesses'
+} from './witness/witnesses'
 import moment from '../utils/time'
 import {
   MAX_PLAUSIBLE_DAILY_HBD,

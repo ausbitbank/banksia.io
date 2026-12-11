@@ -4,7 +4,7 @@ import {
   producerRewardEvents,
   producerRewardsCsv,
   summarizeProducerRewards
-} from '../../src/services/witnessEarnings'
+} from '../../src/services/witness/witnessEarnings'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000000000.000000 VESTS',

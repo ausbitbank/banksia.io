@@ -28,7 +28,7 @@ import {
   witnessUpdateQueueItem,
   witnessVoteQueueItem,
   witnessVotesHp
-} from '../../src/services/witnesses'
+} from '../../src/services/witness/witnesses'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000000000.000000 VESTS',

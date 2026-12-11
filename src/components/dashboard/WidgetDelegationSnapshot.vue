@@ -271,7 +271,7 @@ import {
   listOutgoingDelegations,
   resolveInboundDelegations
 } from 'src/services/delegations'
-import { formatHp } from 'src/services/witnesses'
+import { formatHp } from 'src/services/witness/witnesses'
 
 export default {
   name: 'WidgetDelegationSnapshot',

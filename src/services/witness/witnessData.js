@@ -4,8 +4,8 @@
 // not grow for routes that never open the witness console. The cache keys match
 // the existing `invalidateWitnessCache()` prefix for the schedule.
 
-import { loadCached } from './cache'
-import { rpcRequest } from './api'
+import { loadCached } from '../cache'
+import { rpcRequest } from '../api'
 
 export const WITNESS_SCHEDULE_TTL_MS = 15000
 export const RC_STATS_TTL_MS = 60000
