@@ -506,8 +506,8 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchPostContent } from 'src/services/chainData'
-import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shopCart'
-import { buildSellerTrust } from 'src/services/shopSeller'
+import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shop/shopCart'
+import { buildSellerTrust } from 'src/services/shop/shopSeller'
 import { productJsonLd } from 'src/services/hiveMarket'
 import { useHiveStore } from 'src/stores/hive'
 import { VAULT_RELAY_REPO_URL } from 'src/config/relay'

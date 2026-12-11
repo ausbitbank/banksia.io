@@ -329,9 +329,9 @@ import {
   isSupportedProduct,
   parseProductMetadata
 } from 'src/services/blogShop'
-import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shopCart'
-import { formatRecurrence } from 'src/services/shopFormat'
-import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shopMembership'
+import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shop/shopCart'
+import { formatRecurrence } from 'src/services/shop/shopFormat'
+import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'
 
 export default {
   name: 'PayPage',

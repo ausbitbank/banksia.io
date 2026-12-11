@@ -8,7 +8,7 @@
 // This module only detects the product type and builds the apex Subscribe URL.
 // It never reads key material, changes Vault metadata or builds a payment.
 
-import { parseVaultProduct } from './vault/vaultProduct'
+import { parseVaultProduct } from '../vault/vaultProduct'
 
 /** The parsed membership plan for a shop Product, or null. */
 export function membershipFromProduct (product) {

@@ -12,7 +12,7 @@ import { fetchAccount, fetchAccountHistoryFiltered, fetchPostContent } from '../
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from '../accountHistory'
 import { readVaultSettings, vaultIsConfigured } from './vaultSettings'
 import { deriveVaultPlan, parseVaultProduct } from './vaultProduct'
-import { parseProductRef } from '../shopOrders'
+import { parseProductRef } from '../shop/shopOrders'
 import { subscriberRows } from './vaultBulletin'
 import { loadBulletinEntries, resolveBulletin, verifyBulletin } from './vaultUnlock'
 import { readerKeyThumbprint } from './vaultCrypto'

@@ -29,7 +29,7 @@ import {
   CUSTOM_DOMAIN_STATUS
 } from '../config/customDomains.js'
 import { isHostname, isValidHiveAccountName, normalizeHostname } from './blogHost.js'
-import { subscriptionFromRecurrent } from './shopOrders.js'
+import { subscriptionFromRecurrent } from './shop/shopOrders.js'
 
 const PRODUCT_REF_RE = /^([a-z][a-z0-9.-]{2,15})\/([a-z0-9][a-z0-9._-]{0,255})$/
 const PLAN_RE = /^[a-z][a-z0-9_-]{0,31}$/

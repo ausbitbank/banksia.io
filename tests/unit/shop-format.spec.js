@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCommitment, formatRecurrence, recurrenceLabel } from '../../src/services/shopFormat'
+import { formatCommitment, formatRecurrence, recurrenceLabel } from '../../src/services/shop/shopFormat'
 
 describe('shop recurrence formatting', () => {
   it('prefers whole days, then whole hours', () => {

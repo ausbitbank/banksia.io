@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { summarizeOrders } from '../../src/services/shopHistory'
+import { summarizeOrders } from '../../src/services/shop/shopHistory'
 
 describe('summarizeOrders', () => {
   it('keeps currencies separate and counts records', () => {
