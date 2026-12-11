@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { runAxe, waitForApp } from './helpers.js'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV9W6QAAAABJRU5ErkJggg=='
 const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'

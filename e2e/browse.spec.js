@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { mockRankedPosts, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { mockRankedPosts, waitForApp } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 

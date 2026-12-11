@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
-import { test, expect } from './fixtures'
-import { loginAs, readQueue, runAxe } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, readQueue, runAxe } from './helpers.js'
 
 function encodedCss (css) {
   return 'gz:' + gzipSync(Buffer.from(css)).toString('base64')

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { runAxe, waitForApp } from './helpers.js'
 
 const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
 const SLOW_4G = { latency: 100, download: 6_000_000 / 8, upload: 3_000_000 / 8 }

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, waitForApp } from './helpers.js'
 
 // A post the test account has not voted on, so the vote control is live.
 const POST_ROUTE = '/@dim753/such-is-life'

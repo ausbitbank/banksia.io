@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, waitForApp } from './helpers.js'
 
 // A stable public post used by the vote suite as well.
 const POST_ROUTE = '/@dim753/such-is-life'

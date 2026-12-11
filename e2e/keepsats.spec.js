@@ -1,6 +1,6 @@
-import { test, expect } from './fixtures'
-import { loginAs, readQueue, runAxe, waitForApp } from './helpers'
-import { mockHiveAccountReads } from './hive/hive-fixtures'
+import { test, expect } from './fixtures.js'
+import { loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
+import { mockHiveAccountReads } from './hive-fixtures.js'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV9W6QAAAABJRU5ErkJggg=='
 const PUBLIC_KEY = 'STM5Q3cRD4aBmm1dSgxQf9y2KtPakZkgT3uEZM2QjHSsNVKivzTFK'

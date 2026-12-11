@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { runAxe, waitForApp } from './helpers.js'
 
 const PRICES = {
   hive: { usd: 0.3 },

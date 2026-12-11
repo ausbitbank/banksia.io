@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { waitForApp } from './helpers.js'
 
 // Launch surfaces aimed at readers who are new to Hive. These checks are
 // deliberately network-light: they cover routing, copy and recovery paths that

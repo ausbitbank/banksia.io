@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
 import { buildCustomDomainProductOperation } from '../src/services/customDomains.js'
 
 test.use({ serviceWorkers: 'block' })

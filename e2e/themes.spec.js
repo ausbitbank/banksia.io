@@ -1,6 +1,6 @@
-import { test, expect } from './fixtures'
-import { waitForApp } from './helpers'
-import { mockHiveAccountReads } from './hive/hive-fixtures'
+import { test, expect } from './fixtures.js'
+import { waitForApp } from './helpers.js'
+import { mockHiveAccountReads } from './hive-fixtures.js'
 
 test.use({ serviceWorkers: 'block' })
 

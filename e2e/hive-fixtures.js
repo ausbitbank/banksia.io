@@ -12,7 +12,7 @@
 // `route.fallback()`, so block, market, feed, community and post reads keep
 // their normal live behaviour in other tests.
 
-import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError } from './helpers.js'
 
 const STM_KEY = 'STM6fixtureKeyForDeterministicE2ETests000000000000000000000'
 const OTHER_KEY = 'STM6fixtureKeyForDeterministicE2ETests111111111111111111111'

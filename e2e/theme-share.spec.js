@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { hiveRouteMatcher, loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { hiveRouteMatcher, loginAs, waitForApp } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, runAxe, waitForApp } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 

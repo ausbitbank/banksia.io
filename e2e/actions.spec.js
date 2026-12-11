@@ -1,6 +1,6 @@
-import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers'
-import { mockHiveAccountReads, mockProposalReads } from './hive/hive-fixtures'
+import { test, expect } from './fixtures.js'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp } from './helpers.js'
+import { mockHiveAccountReads, mockProposalReads } from './hive-fixtures.js'
 
 // Keep the production service worker from answering mocked reads.
 test.use({ serviceWorkers: 'block' })

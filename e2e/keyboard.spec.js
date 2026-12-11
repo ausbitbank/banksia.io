@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { mockRankedPosts, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { mockRankedPosts, waitForApp } from './helpers.js'
 
 // The offline shell must not answer the mocked feed requests.
 test.use({ serviceWorkers: 'block' })

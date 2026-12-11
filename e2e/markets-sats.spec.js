@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { runAxe, waitForApp } from './helpers.js'
 
 async function mockBridge (page) {
   await page.route('https://api.v4v.app/**', async route => {

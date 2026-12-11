@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { runAxe, waitForApp } from './helpers.js'
 
 test.describe('W25 governance and community intelligence', () => {
   test('witness analytics render concentration, feeds and missed blocks', async ({ page }) => {

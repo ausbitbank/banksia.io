@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
 
 test.describe('witness console', () => {
   test('renders the control panels and queues a price feed', async ({ page }) => {

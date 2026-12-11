@@ -1,6 +1,6 @@
-import { test, expect } from './fixtures'
-import { installMockRelay, openHiveAuthLogin } from './hiveauth-mock'
-import { loginAs, readDrafts, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { installMockRelay, openHiveAuthLogin } from './hiveauth-mock.js'
+import { loginAs, readDrafts, runAxe, waitForApp } from './helpers.js'
 
 const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
 const ROUTES = [
