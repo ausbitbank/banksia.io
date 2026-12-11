@@ -7,7 +7,7 @@
 
 import { apiGetAccountHistoryFiltered, apiGetActiveVotes } from './api'
 import { loadCached } from './cache'
-import { normalizeHistoryVotes } from './downvotes'
+import { normalizeHistoryVotes } from './downvote/downvotes'
 import { normalizeVotes } from './voteBreakdown'
 
 export const VOTE_HISTORY_TTL_MS = 5 * 60 * 1000

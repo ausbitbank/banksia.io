@@ -1,7 +1,7 @@
 // Text exports for the downvote page. Kept pure so the CSV/Markdown shape can
 // be tested without a browser download.
 
-import { csvCell } from '../utils/csv'
+import { csvCell } from '../../utils/csv'
 
 export function formatUsd (value, { approximate = false } = {}) {
   const number = Number(value)

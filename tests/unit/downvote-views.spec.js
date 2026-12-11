@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MAX_VIEWS, loadViews, removeView, saveView } from '../../src/services/downvoteViews'
+import { MAX_VIEWS, loadViews, removeView, saveView } from '../../src/services/downvote/downvoteViews'
 
 beforeEach(() => {
   localStorage.clear()

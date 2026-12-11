@@ -1013,25 +1013,25 @@ import {
   voteChanges,
   voterWeekMatrix,
   weightEscalation
-} from 'src/services/downvoteImpact'
-import { extractVoteContext, extractVoterComments, mergeVoteContext } from 'src/services/downvoteContext'
+} from 'src/services/downvote/downvoteImpact'
+import { extractVoteContext, extractVoterComments, mergeVoteContext } from 'src/services/downvote/downvoteContext'
 import {
   NOTE_TAGS,
   loadNotes,
   noteFor,
   removeNote as removeDownvoteNote,
   saveNote
-} from 'src/services/downvoteNotes'
-import { buildDownvoteCsv, buildDownvoteReport, voteReportFilename } from 'src/services/downvoteReport'
-import { loadViews, removeView as removeSavedView, saveView } from 'src/services/downvoteViews'
-import { loadWatchlist, toggleWatched } from 'src/services/downvoteWatchlist'
-import { loadLastVisit, saveLastVisit } from 'src/services/downvoteVisit'
+} from 'src/services/downvote/downvoteNotes'
+import { buildDownvoteCsv, buildDownvoteReport, voteReportFilename } from 'src/services/downvote/downvoteReport'
+import { loadViews, removeView as removeSavedView, saveView } from 'src/services/downvote/downvoteViews'
+import { loadWatchlist, toggleWatched } from 'src/services/downvote/downvoteWatchlist'
+import { loadLastVisit, saveLastVisit } from 'src/services/downvote/downvoteVisit'
 import {
   fetchDownvoteDiscussion,
   fetchDownvoteTargetPosts,
   fetchVoterComments,
   fetchVoterRecentVotes
-} from 'src/services/downvoteSources'
+} from 'src/services/downvote/downvoteSources'
 import {
   coordinationEvidence,
   votesFor,
@@ -1040,9 +1040,9 @@ import {
   relationshipFor,
   summarizeVotes,
   withVoteValues
-} from 'src/services/downvotes'
+} from 'src/services/downvote/downvotes'
 import { VOTE_HISTORY_PAGES, fetchAccountVoteHistoryPage } from 'src/services/accountDownvotes'
-import { fetchVoteValuation } from 'src/services/downvoteValuation'
+import { fetchVoteValuation } from 'src/services/downvote/downvoteValuation'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
 
