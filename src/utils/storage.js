@@ -5,7 +5,7 @@
 // helpers probe both shapes. Storage failures must never break the UI: they are
 // reported as null/false and callers decide whether to care.
 
-import { ignoreError } from 'src/utils/bestEffort'
+import { ignoreError } from './bestEffort'
 
 export function storageGet (storage, key) {
   if (!storage) return null
