@@ -4,7 +4,7 @@
 // `chainData.js`) for read requests. Writes use the action queue with
 // hive-tx/Keychain/SmartLock because they need the signing stack.
 
-import { DEFAULT_HIVE_NODE, HIVE_API_NODES } from './hiveNodes'
+import { DEFAULT_HIVE_NODE, HIVE_API_NODES } from './hive/hiveNodes'
 import {
   recordApiAttempt,
   recordApiFailover,

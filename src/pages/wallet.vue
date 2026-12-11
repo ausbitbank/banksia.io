@@ -479,7 +479,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { keychain } from '@hiveio/keychain'
-import { operations as op, makeBitMaskFilter } from 'src/services/hiveOperations'
+import { operations as op, makeBitMaskFilter } from 'src/services/hive/hiveOperations'
 import moment from 'src/utils/time'
 import VueTimers from 'src/mixins/timers.js'
 import { getHivePrices } from 'src/services/prices'

@@ -19,7 +19,7 @@ import http from 'node:http'
 import { isAdmin } from '../shared/adminAuth.mjs'
 import { createConfig } from './config.mjs'
 import { createStore } from './store.mjs'
-import { createHiveClient } from './hive.mjs'
+import { createHiveClient } from './hive/hive.mjs'
 import { createEntitlementsClient } from './entitlements.mjs'
 import {
   createCustomDomainService,

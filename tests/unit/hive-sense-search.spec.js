@@ -9,14 +9,14 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/services/cache', () => ({ loadCached: mocks.loadCached }))
-vi.mock('../../src/services/hiveSense', () => ({
+vi.mock('../../src/services/hive/hiveSense', () => ({
   resolveHiveSenseHosts: mocks.resolveHosts,
   searchHiveSensePosts: mocks.searchPosts,
   searchHiveSenseAuthors: mocks.searchAuthors,
   fetchSimilarPosts: mocks.similar
 }))
 
-const { fetchHiveSenseAuthors, fetchHiveSenseSearch, fetchHiveSenseSimilar } = await import('../../src/services/hiveSenseSearch')
+const { fetchHiveSenseAuthors, fetchHiveSenseSearch, fetchHiveSenseSimilar } = await import('../../src/services/hive/hiveSenseSearch')
 
 beforeEach(() => {
   vi.clearAllMocks()

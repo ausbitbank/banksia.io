@@ -4,7 +4,7 @@
 // routing. Each helper degrades to an empty result when HiveSense is
 // unreachable; the caller keeps whatever local keyword results it has.
 
-import { loadCached } from './cache'
+import { loadCached } from '../cache'
 import {
   fetchSimilarPosts,
   resolveHiveSenseHosts,

@@ -4,7 +4,7 @@ const hive = vi.hoisted(() => ({
   api: { callAsync: vi.fn() }
 }))
 
-vi.mock('../../src/services/hive', () => ({ default: hive }))
+vi.mock('../../src/services/hive/hive', () => ({ default: hive }))
 
 const { getVoterVoteIds, listProposalVotes } = await import('../../src/services/proposals')
 

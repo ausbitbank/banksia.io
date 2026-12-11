@@ -660,7 +660,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { isPurchasable } from 'src/services/blog/blogShop'
-import { listProducts } from 'src/services/hiveMarket'
+import { listProducts } from 'src/services/hive/hiveMarket'
 import { blogProductPath } from 'src/services/blog/blogProductPath'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'
 import { recurrenceLabel as recurrencePhrase } from 'src/services/shop/shopFormat'

@@ -11,16 +11,16 @@ vi.mock('../../src/services/api', () => ({
   rpcRequest
 }))
 
-vi.mock('../../src/services/hiveTx', () => ({
+vi.mock('../../src/services/hive/hiveTx', () => ({
   setHiveTxNode
 }))
 
-vi.mock('../../src/services/hiveNodes', () => ({
+vi.mock('../../src/services/hive/hiveNodes', () => ({
   DEFAULT_HIVE_NODE: 'https://default.example',
   HIVE_API_NODES: ['https://default.example', 'https://fallback.example']
 }))
 
-import { hive, setHiveNode } from '../../src/services/hive'
+import { hive, setHiveNode } from '../../src/services/hive/hive'
 
 describe('hive.api read facade', () => {
   beforeEach(() => {

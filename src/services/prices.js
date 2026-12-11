@@ -1,4 +1,4 @@
-import { hive } from './hive'
+import { hive } from './hive/hive'
 
 const CACHE_TTL = 60 * 1000
 let cache = null

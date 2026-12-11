@@ -720,7 +720,7 @@ import {
 } from 'src/services/vault/vaultPayments'
 import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/vault/vaultCrypto'
 import { bulletinFromReplies } from 'src/services/vault/vaultBulletin'
-import { hive } from 'src/services/hive'
+import { hive } from 'src/services/hive/hive'
 import { parseRcAccount } from 'src/services/vault/vaultPreflight'
 import {
   requestVaultNotificationPermission,

@@ -1,6 +1,6 @@
 import { DEFAULT_HIVE_ENGINE_NODE, HIVE_ENGINE_NODES } from './hiveNodes'
-import { readStoredSettings } from './userSettings'
-import { pickFastestHealthy } from './network'
+import { readStoredSettings } from '../userSettings'
+import { pickFastestHealthy } from '../network'
 
 let client = null
 let clientUrl = null

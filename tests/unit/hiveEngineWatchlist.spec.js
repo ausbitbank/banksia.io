@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hiveEngineWatchlistSummary } from '../../src/services/hiveEngineWatchlist'
+import { hiveEngineWatchlistSummary } from '../../src/services/hive/hiveEngineWatchlist'
 
 describe('Hive-Engine watchlist summary', () => {
   const metrics = [

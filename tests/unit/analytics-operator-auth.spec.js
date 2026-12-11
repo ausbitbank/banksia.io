@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createOperatorAuth, OperatorAuthError } from '../../deploy/analytics/operatorAuth.mjs'
-import { generateRandomKeypair, signBufferData } from '../../src/services/hiveTx.js'
+import { generateRandomKeypair, signBufferData } from '../../src/services/hive/hiveTx.js'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 

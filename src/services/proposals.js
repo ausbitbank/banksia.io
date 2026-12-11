@@ -4,7 +4,7 @@
 // list page loads once and filters/sorts locally. The helpers below are pure
 // (apart from the API wrappers) and are shared by the list card and the
 // proposal detail page.
-import hive from './hive'
+import hive from './hive/hive'
 import { loadCached } from './cache'
 import { vestsToHive } from './wallet'
 import moment from '../utils/time'

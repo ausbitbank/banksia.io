@@ -203,7 +203,7 @@
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { price, walletWidgetSummary } from 'src/services/dashboardWidgets'
-import { fetchHiveEnginePortfolio } from 'src/services/hiveEnginePortfolio'
+import { fetchHiveEnginePortfolio } from 'src/services/hive/hiveEnginePortfolio'
 import { fetchMagiAccount, fetchMagiTokenPrices, fetchMagiTokens } from 'src/services/magi'
 import { currencySymbol, isForexCurrency, loadForexRate } from 'src/services/homeMarket'
 

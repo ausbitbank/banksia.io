@@ -281,7 +281,7 @@ import {
   nodeStatus,
   versionStatus
 } from 'src/services/network'
-import { PARTIAL_FEATURE_NODES } from 'src/services/hiveNodes'
+import { PARTIAL_FEATURE_NODES } from 'src/services/hive/hiveNodes'
 
 export default {
   name: 'NodeCompareTable',

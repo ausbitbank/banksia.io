@@ -2664,7 +2664,7 @@ import {
   setProfileField
 } from 'src/services/account/accountMetadata'
 import { getHivePrices } from 'src/services/prices'
-import { probeHiveNodeFull } from 'src/services/hive'
+import { probeHiveNodeFull } from 'src/services/hive/hive'
 import { buildPortfolio, formatUsd, tidyAmount } from 'src/services/wallet'
 import { fetchWitnessVoters } from 'src/services/witness/witnessVoters'
 

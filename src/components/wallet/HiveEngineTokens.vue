@@ -581,7 +581,7 @@
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
 import { openURL } from 'quasar'
-import { getHiveEngine } from 'src/services/hiveEngine'
+import { getHiveEngine } from 'src/services/hive/hiveEngine'
 import { formatUsd, tidyAmount, tidyNumber, toNumber } from 'src/services/wallet'
 
 const PREFERRED_TOKENS = ['SWAP.HIVE', 'PAL', 'PALMM', 'LEO', 'LEOMM', 'CCC', 'STEM']

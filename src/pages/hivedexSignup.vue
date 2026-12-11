@@ -366,9 +366,9 @@
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { validateAccountName } from 'src/services/hiveNames'
+import { validateAccountName } from 'src/services/hive/hiveNames'
 import { pollWhileVisible } from 'src/services/polling'
-import { createPassword, generateKeys } from 'src/services/hiveTx'
+import { createPassword, generateKeys } from 'src/services/hive/hiveTx'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
 import { authoritiesMatchKeys, buildClaimPayload, claimFingerprint, publicKeysFromAuthorities } from 'src/services/account/accountClaim'
 import {
@@ -377,7 +377,7 @@ import {
   getPrice,
   HIVEDEX_STATUS,
   safeHivedexPayLink
-} from 'src/services/hivedex'
+} from 'src/services/hive/hivedex'
 import PageHeader from 'components/ui/PageHeader.vue'
 
 const ORDER_KEY = 'banksia_hivedex_order_v1'

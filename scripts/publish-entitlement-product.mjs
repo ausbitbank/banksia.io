@@ -16,7 +16,7 @@
 
 import './lib/env.mjs'
 import { buildEntitlementProductOperation } from '../src/services/entitlements.js'
-import { broadcastOperations, toPublicKey } from '../src/services/hiveTx.js'
+import { broadcastOperations, toPublicKey } from '../src/services/hive/hiveTx.js'
 
 const AUTHOR = 'banksia-io'
 

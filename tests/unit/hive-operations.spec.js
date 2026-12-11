@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeBitMaskFilter, operations, resolveOperationFilter } from '../../src/services/hiveOperations'
+import { makeBitMaskFilter, operations, resolveOperationFilter } from '../../src/services/hive/hiveOperations'
 
 describe('hive operations', () => {
   it('keeps the consensus operation ids used by the queue and history filters', () => {

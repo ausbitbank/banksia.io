@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hiveEnginePortfolio } from '../../src/services/hiveEnginePortfolio'
+import { hiveEnginePortfolio } from '../../src/services/hive/hiveEnginePortfolio'
 
 describe('hiveEnginePortfolio', () => {
   it('prices balances from market metrics and totals them in HIVE', () => {

@@ -7,7 +7,7 @@ import {
   isValidWif,
   signBufferData,
   toPublicKey
-} from '../../src/services/hiveTx'
+} from '../../src/services/hive/hiveTx'
 
 // The signing and memo tests need a real-shaped Hive keypair. Derive it at
 // runtime from this fixed, non-secret seed instead of committing key material.

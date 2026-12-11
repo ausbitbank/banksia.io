@@ -6,7 +6,7 @@
 //
 // Usage: node scripts/diagnose-community-subscribers.mjs [community]
 
-import { HIVE_API_NODES } from '../src/services/hiveNodes.js'
+import { HIVE_API_NODES } from '../src/services/hive/hiveNodes.js'
 
 const community = process.argv[2] || 'hive-13323'
 const shapes = [

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures'
 import { loginAs, runAxe, waitForApp } from './helpers'
-import { mockHiveAccountReads } from './hive-fixtures'
+import { mockHiveAccountReads } from './hive/hive-fixtures'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
 const ACCOUNT_KEY = 'hive:dashboard:v1:ausbitbank'

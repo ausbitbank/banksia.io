@@ -4,7 +4,7 @@
 // actually signs or broadcasts something, so it should not be part of the
 // initial shell. The read path stays on `src/services/api.js`.
 
-import { DEFAULT_API_TIMEOUT_MS } from './api'
+import { DEFAULT_API_TIMEOUT_MS } from '../api'
 import { HIVE_API_NODES } from './hiveNodes'
 
 let activeNode = null

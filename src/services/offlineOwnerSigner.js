@@ -10,7 +10,7 @@
 // Everything in this module is about public data: a transaction, a digest and
 // signatures. There is no WIF handling here and there must never be.
 
-import { normalizeOperation } from './hiveTx'
+import { normalizeOperation } from './hive/hiveTx'
 
 export const OFFLINE_SIGNING_PACKET_VERSION = 1
 export const OFFLINE_SIGNING_PACKET_KIND = 'banksia-owner-signing-request'

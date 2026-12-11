@@ -242,8 +242,8 @@
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { validateAccountName } from 'src/services/hiveNames'
-import { createPassword, generateKeys } from 'src/services/hiveTx'
+import { validateAccountName } from 'src/services/hive/hiveNames'
+import { createPassword, generateKeys } from 'src/services/hive/hiveTx'
 import { importKeysToKeychain as importKeysToKeychainService } from 'src/services/keychainAccounts'
 import {
   authoritiesMatchPayload,

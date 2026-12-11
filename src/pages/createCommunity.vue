@@ -254,7 +254,7 @@ import {
 } from 'src/services/community/communityCreate'
 import { COMMUNITY_TYPES } from 'src/services/community/communityIdentity'
 import { COMMUNITY_LANGUAGES } from 'src/services/community/communityOps'
-import { broadcastOperations, createPassword, generateKeys } from 'src/services/hiveTx'
+import { broadcastOperations, createPassword, generateKeys } from 'src/services/hive/hiveTx'
 
 const COMMUNITY_RC_DELEGATION = 5_000_000_000
 

@@ -1,6 +1,6 @@
 import { bestEffort } from 'src/utils/bestEffort'
 import { BRAND } from '../../config/brand'
-import { validateAccountName } from '../hiveNames'
+import { validateAccountName } from '../hive/hiveNames'
 import {
   createAuthKey,
   decryptPayload,

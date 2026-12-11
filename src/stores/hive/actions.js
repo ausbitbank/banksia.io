@@ -1,4 +1,4 @@
-import { hive } from 'src/services/hive'
+import { hive } from 'src/services/hive/hive'
 import {
   fetchAccount,
   fetchAccounts,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeBitMaskFilter, operations } from '../../src/services/hiveOperations'
+import { makeBitMaskFilter, operations } from '../../src/services/hive/hiveOperations'
 
 const {
   apiGetAccounts,

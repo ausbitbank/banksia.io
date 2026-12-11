@@ -4,8 +4,8 @@
 // The caller is responsible for showing it once, warning the user, and clearing
 // component state after use.
 
-import { createPassword, generateKeys, generateRandomKeypair, toPublicKey } from './hiveTx'
-import { validateAccountName } from './hiveNames'
+import { createPassword, generateKeys, generateRandomKeypair, toPublicKey } from './hive/hiveTx'
+import { validateAccountName } from './hive/hiveNames'
 import { HIVE_PUBLIC_KEY_RE, DISABLED_WITNESS_SIGNING_KEY } from './recovery/recoveryOperations'
 import { normalizeAuthority } from './authority'
 

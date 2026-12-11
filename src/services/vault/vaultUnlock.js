@@ -38,7 +38,7 @@ import {
   shardIndexForRkt,
   shardPermlink
 } from './vaultBulletin'
-import { hive } from '../hive'
+import { hive } from '../hive/hive'
 import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
 import { relayCertificateFromAccount, verifyDelegatedBulletin } from './vaultRelay'
 

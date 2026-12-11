@@ -267,7 +267,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import moment from 'src/utils/time'
-import { getHiveEngine } from 'src/services/hiveEngine'
+import { getHiveEngine } from 'src/services/hive/hiveEngine'
 import { hiveEngineOperation, isValidOrderQuantity, isValidOrderTotal } from 'src/services/signingInputs'
 import { getHivePrices } from 'src/services/prices'
 import { safeExternalUrl } from 'src/utils/safeUrl'

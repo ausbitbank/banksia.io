@@ -54,7 +54,7 @@ vi.mock('../../src/services/chainData', () => ({
   fetchWitnessesByVote: vi.fn(async () => failIf('witnesses', state.witnesses))
 }))
 
-vi.mock('../../src/services/hiveSenseSearch', () => ({
+vi.mock('../../src/services/hive/hiveSenseSearch', () => ({
   fetchHiveSenseAuthors: vi.fn(async () => failIf('semanticAuthors', state.semanticAuthors)),
   fetchHiveSenseSearch: vi.fn(async () => failIf('semantic', state.semantic))
 }))

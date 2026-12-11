@@ -454,9 +454,9 @@ import {
   MAGI_NODES,
   WATCHED_HIVE_ENGINE_NODES,
   WATCHED_HIVE_NODES
-} from 'src/services/hiveNodes'
-import { probeHiveNodeFull, setHiveNode, typicalLatency } from 'src/services/hive'
-import { probeHiveEngineNode } from 'src/services/hiveEngine'
+} from 'src/services/hive/hiveNodes'
+import { probeHiveNodeFull, setHiveNode, typicalLatency } from 'src/services/hive/hive'
+import { probeHiveEngineNode } from 'src/services/hive/hiveEngine'
 import { probeMagiNode } from 'src/services/magi'
 import { fetchBeaconNodes } from 'src/services/beacon'
 import {

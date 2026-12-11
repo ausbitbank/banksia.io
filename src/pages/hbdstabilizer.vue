@@ -185,7 +185,7 @@ import {
   voteValueHp
 } from 'src/services/proposals'
 import { estimatedUsdValue, stabilizerProposals } from 'src/services/stabilizer'
-import { operations as op, makeBitMaskFilter } from 'src/services/hiveOperations'
+import { operations as op, makeBitMaskFilter } from 'src/services/hive/hiveOperations'
 const stabilizerBitmask = makeBitMaskFilter([
   op.transfer,
   op.withdraw_vesting,

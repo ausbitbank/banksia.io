@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HIVE_ENGINE_NODES } from '../../src/services/hiveNodes'
-import { probeHiveEngineNode, selectHiveEngineNode } from '../../src/services/hiveEngine'
+import { HIVE_ENGINE_NODES } from '../../src/services/hive/hiveNodes'
+import { probeHiveEngineNode, selectHiveEngineNode } from '../../src/services/hive/hiveEngine'
 import {
   fetchMagiAccountDetails,
   fetchMagiContract,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOperation } from '../../src/services/hiveTx'
+import { normalizeOperation } from '../../src/services/hive/hiveTx'
 
 describe('hive-tx operation normalization', () => {
   it('adds the extensions array that hive-tx requires', () => {

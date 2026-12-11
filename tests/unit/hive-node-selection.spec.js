@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/services/hiveNodes', () => ({
+vi.mock('../../src/services/hive/hiveNodes', () => ({
   DEFAULT_HIVE_NODE: 'https://api.hive.blog',
   HIVE_API_NODES: [
     'https://api.hive.blog',
@@ -9,7 +9,7 @@ vi.mock('../../src/services/hiveNodes', () => ({
   ]
 }))
 
-import { probeHiveNode, probeHiveNodeFull, probeHiveNodeVersion, selectHiveNode } from '../../src/services/hive'
+import { probeHiveNode, probeHiveNodeFull, probeHiveNodeVersion, selectHiveNode } from '../../src/services/hive/hive'
 
 const CONFIGURED = 'https://configured.example'
 

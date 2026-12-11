@@ -190,7 +190,7 @@
 </template>
 
 <script>
-import { validateAccountName } from 'src/services/hiveNames'
+import { validateAccountName } from 'src/services/hive/hiveNames'
 
 // SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
 // Load it only once the reader commits to encrypting a key.
