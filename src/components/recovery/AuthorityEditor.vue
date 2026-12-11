@@ -55,7 +55,7 @@
 <script>
 import { cloneAuthority, validateAuthority } from 'src/services/recovery/recoveryOperations'
 import { shortKey } from 'src/services/account/accountRecovery'
-import { validateAccountName } from 'src/services/hiveNames'
+import { validateAccountName } from 'src/services/hive/hiveNames'
 
 export default {
   name: 'AuthorityEditor',

@@ -20,7 +20,7 @@ import {
   getKeepsats,
   validateAuthSignature
 } from './v4vapp'
-import { hive } from './hive'
+import { hive } from './hive/hive'
 import {
   clearAuthSession,
   getAuthSession,

@@ -7,7 +7,7 @@
 // about every voter.
 
 import { getApiConfig, rpcRequest } from '../api'
-import { HIVE_API_NODES } from '../hiveNodes'
+import { HIVE_API_NODES } from '../hive/hiveNodes'
 import { fetchAccounts } from '../chainData'
 import { accountEffectiveVests, vestsToHp } from './witnesses'
 import moment from '../../utils/time'

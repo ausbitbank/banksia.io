@@ -17,7 +17,7 @@ import './lib/env.mjs'
 import {
   buildCustomDomainProductOperation
 } from '../src/services/customDomains.js'
-import { broadcastOperations, toPublicKey } from '../src/services/hiveTx.js'
+import { broadcastOperations, toPublicKey } from '../src/services/hive/hiveTx.js'
 
 const AUTHOR = 'banksia-io'
 

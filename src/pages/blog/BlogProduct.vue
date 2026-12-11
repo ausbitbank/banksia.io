@@ -711,7 +711,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchAccountHistory, fetchPostContent } from 'src/services/chainData'
 import { isPurchasable, isSupportedProduct } from 'src/services/blog/blogShop'
-import { normalizeProduct, productJsonLd } from 'src/services/hiveMarket'
+import { normalizeProduct, productJsonLd } from 'src/services/hive/hiveMarket'
 import { blogProductPath, parseProductRoute } from 'src/services/blog/blogProductPath'
 import { blogPostExcerpt, formatBlogDate } from 'src/services/blog/blogPosts'
 import { serializeCheckoutItems } from 'src/services/shop/shopCart'

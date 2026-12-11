@@ -1,8 +1,8 @@
 // Code kindly provided by Asgarth of peakd.com and probably butchered by ausbit
 
-import { hive } from 'src/services/hive'
-import { validateAccountName } from 'src/services/hiveNames'
-import { isValidWif, toPublicKey } from 'src/services/hiveTx'
+import { hive } from 'src/services/hive/hive'
+import { validateAccountName } from 'src/services/hive/hiveNames'
+import { isValidWif, toPublicKey } from 'src/services/hive/hiveTx'
 import {
   getPosting,
   unlock,

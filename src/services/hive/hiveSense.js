@@ -22,7 +22,7 @@
 // Note: post results carry no similarity score. HiveSense returns them in
 // relevance order, so callers must preserve array order rather than re-rank.
 
-import { fetchBeaconNodes } from './beacon'
+import { fetchBeaconNodes } from '../beacon'
 import { BEACON_API_BASE } from './hiveNodes'
 
 export const HIVESENSE_PATH = '/hivesense-api'

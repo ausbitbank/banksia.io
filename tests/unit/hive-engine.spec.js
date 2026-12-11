@@ -23,7 +23,7 @@ function jsonResponse (json) {
 }
 
 async function loadEngine () {
-  const { getHiveEngine } = await import('../../src/services/hiveEngine')
+  const { getHiveEngine } = await import('../../src/services/hive/hiveEngine')
   return getHiveEngine()
 }
 

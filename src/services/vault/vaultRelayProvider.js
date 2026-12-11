@@ -8,7 +8,7 @@
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { isValidHiveAccountName } from '../blog/blogHost'
-import { normalizeProduct } from '../hiveMarket'
+import { normalizeProduct } from '../hive/hiveMarket'
 import { formatVaultPrice, vaultPriceValue } from './vaultSettings'
 import { vaultRecurrenceLabel, vaultRecurrencePhrase } from './vaultPayments'
 

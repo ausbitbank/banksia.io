@@ -7,7 +7,7 @@
 import { bestEffort } from 'src/utils/bestEffort'
 
 import { LocalStorage } from 'quasar'
-import { isValidAccountName } from './hiveNames'
+import { isValidAccountName } from './hive/hiveNames'
 
 export const SAVED_LOGINS_KEY = 'savedLogins.v2'
 export const LEGACY_SAVED_USERS_KEY = 'savedUsers'

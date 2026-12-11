@@ -10,7 +10,7 @@ import {
   searchHiveSenseAuthors,
   searchHiveSensePosts,
   fetchSimilarPosts
-} from '../../src/services/hiveSense'
+} from '../../src/services/hive/hiveSense'
 import { mergeSemanticPosts, postMatchesQuery, rankPosts } from '../../src/services/unifiedSearch'
 
 function post (author, permlink, extra = {}) {

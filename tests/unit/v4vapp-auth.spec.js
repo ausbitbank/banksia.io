@@ -22,7 +22,7 @@ vi.mock('@hiveio/keychain', () => ({
   keychain: vi.fn()
 }))
 
-vi.mock('src/services/hive', () => ({
+vi.mock('src/services/hive/hive', () => ({
   hive: {
     api: { getAccountsAsync: vi.fn() }
   }
@@ -30,7 +30,7 @@ vi.mock('src/services/hive', () => ({
 
 import { keychain } from '@hiveio/keychain'
 import smartlock from 'components/smartlock/index.js'
-import { hive } from 'src/services/hive'
+import { hive } from 'src/services/hive/hive'
 import {
   V4vappAuthError,
   authenticate,

@@ -150,7 +150,7 @@ export function mergeNotifications (existing, incoming) {
  */
 export async function notifyAccountNotifications (account, { limit = 5, minScore = null, call = null } = {}) {
   const invoke = call || (async (method, params) => {
-    const { hive } = await import('./hive')
+    const { hive } = await import('./hive/hive')
     return hive.api.callAsync(method, params)
   })
   const params = { account, limit }

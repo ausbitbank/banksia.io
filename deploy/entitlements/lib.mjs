@@ -17,7 +17,7 @@ import {
   isValidHiveAccountName,
   normalizeHostname
 } from '../../src/services/blog/blogHost.js'
-import { parseHbdAmount } from '../../src/services/hiveAmounts.js'
+import { parseHbdAmount } from '../../src/services/hive/hiveAmounts.js'
 
 const ZERO_TXID_RE = /^0+$/
 const HOUR_MS = 60 * 60 * 1000

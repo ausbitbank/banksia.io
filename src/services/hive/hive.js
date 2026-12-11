@@ -1,5 +1,5 @@
 import { DEFAULT_HIVE_NODE, HIVE_API_NODES } from './hiveNodes'
-import { configureApi, rpcRequest } from './api'
+import { configureApi, rpcRequest } from '../api'
 import { setHiveTxNode } from './hiveTx'
 
 export const HIVE_NODE_PROBE_TIMEOUT_MS = 2000

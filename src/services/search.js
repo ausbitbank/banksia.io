@@ -1,5 +1,5 @@
 import { BRAND } from '../config/brand'
-import { validateAccountName } from './hiveNames'
+import { validateAccountName } from './hive/hiveNames'
 import { isValidTag as isValidHiveTag } from '../utils/hiveTag'
 
 const URL_HOSTS = [BRAND.domain, 'www.' + BRAND.domain, BRAND.legacyHost, 'hive.blog', 'peakd.com', 'ecency.com']

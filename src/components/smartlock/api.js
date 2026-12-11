@@ -1,11 +1,11 @@
 import { Notify } from 'quasar'
-import { hive } from 'src/services/hive'
+import { hive } from 'src/services/hive/hive'
 import {
   broadcastOperations,
   encodeMemo,
   signBufferData,
   toPublicKey
-} from 'src/services/hiveTx'
+} from 'src/services/hive/hiveTx'
 import { expandQueueOperation } from 'src/services/queue'
 import { getPosting, readActiveKey, readMemoKey } from './store'
 

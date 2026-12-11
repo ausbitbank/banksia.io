@@ -5,7 +5,7 @@
 
 import { readStoredSettings } from './userSettings'
 import { loadCached } from './cache'
-import { MAGI_NODES } from './hiveNodes'
+import { MAGI_NODES } from './hive/hiveNodes'
 
 export const MAGI_ENDPOINTS = MAGI_NODES
 export const MAGI_PROBE_TIMEOUT_MS = 4000

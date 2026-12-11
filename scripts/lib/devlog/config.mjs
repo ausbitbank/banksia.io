@@ -101,7 +101,7 @@ export const SURFACES = [
   {
     key: 'search',
     label: 'Search and HiveSense',
-    patterns: ['src/pages/search.vue', 'src/services/unifiedSearch.js', 'src/services/searchReads.js', 'src/services/hiveSense.js'],
+    patterns: ['src/pages/search.vue', 'src/services/unifiedSearch.js', 'src/services/searchReads.js', 'src/services/hive/hiveSense.js'],
     routes: ['/search?q={{search}}'],
     docs: ['W28', 'W32', 'W41'],
     shots: ['search']
@@ -125,7 +125,7 @@ export const SURFACES = [
   {
     key: 'join',
     label: 'Joining Hive and account creation',
-    patterns: ['src/pages/join.vue', 'src/pages/joinKeys.vue', 'src/pages/hivedexSignup.vue', 'src/pages/create.vue', 'src/pages/claimAccount.vue', 'src/pages/batchCreate.vue', 'src/services/account/accountClaim.js', 'src/services/hivedex.js', 'src/services/keychainAccounts.js', 'src/services/account/accountOnboarding.js', 'src/services/account/accountDelegation.js'],
+    patterns: ['src/pages/join.vue', 'src/pages/joinKeys.vue', 'src/pages/hivedexSignup.vue', 'src/pages/create.vue', 'src/pages/claimAccount.vue', 'src/pages/batchCreate.vue', 'src/services/account/accountClaim.js', 'src/services/hive/hivedex.js', 'src/services/keychainAccounts.js', 'src/services/account/accountOnboarding.js', 'src/services/account/accountDelegation.js'],
     routes: ['/join', '/join/keys', '/join/hivedex', '/create', '/create/claim', '/create/batch'],
     docs: ['W82', 'W83', 'W104', 'W107', 'W118', 'W124'],
     shots: ['join', 'join-keys', 'create-claim', 'create-batch']
@@ -221,7 +221,7 @@ export const SURFACES = [
   {
     key: 'nodes',
     label: 'Nodes and network health',
-    patterns: ['src/pages/nodes.vue', 'src/pages/health.vue', 'src/components/nodes', 'src/services/hiveNodes.js', 'src/services/beacon.js'],
+    patterns: ['src/pages/nodes.vue', 'src/pages/health.vue', 'src/components/nodes', 'src/services/hive/hiveNodes.js', 'src/services/beacon.js'],
     routes: ['/nodes', '/health'],
     docs: ['W17', 'W23', 'W31', 'W36'],
     shots: ['nodes-magi']

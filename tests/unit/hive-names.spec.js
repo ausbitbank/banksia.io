@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidAccountName, validateAccountName } from '../../src/services/hiveNames'
+import { isValidAccountName, validateAccountName } from '../../src/services/hive/hiveNames'
 
 const VALID = ['abc', 'alice', 'hive.fund', 'a-b-c', 'abc123', 'abc.defg', 'a1b']
 const INVALID = [

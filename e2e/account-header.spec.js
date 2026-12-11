@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { mockHiveAccountReads } from './hive-fixtures'
+import { mockHiveAccountReads } from './hive/hive-fixtures'
 import { waitForApp } from './helpers'
 
 test.use({ serviceWorkers: 'block' })

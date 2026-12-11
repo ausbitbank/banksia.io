@@ -12,7 +12,7 @@
 import { metadataOf, postOf, tagList } from 'src/utils/hiveMetadata'
 
 import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
-import { formatHbdAmount } from './hiveAmounts.js'
+import { formatHbdAmount } from './hive/hiveAmounts.js'
 import { isValidHiveAccountName } from './blog/blogHost.js'
 
 export const ENTITLEMENT_MEMO_VERSION = 1

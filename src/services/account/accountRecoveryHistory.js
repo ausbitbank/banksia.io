@@ -1,6 +1,6 @@
 // Account recovery timeline, authority and window helpers.
 
-import { makeBitMaskFilter, operations } from '../hiveOperations'
+import { makeBitMaskFilter, operations } from '../hive/hiveOperations'
 import { normalizeAuthority } from '../authority'
 
 export const DAY_MS = 24 * 60 * 60 * 1000

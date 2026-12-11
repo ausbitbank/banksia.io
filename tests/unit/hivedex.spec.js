@@ -8,7 +8,7 @@ import {
   isTerminalStatus,
   normalizeStatus,
   safeHivedexPayLink
-} from '../../src/services/hivedex'
+} from '../../src/services/hive/hivedex'
 
 const PUBLIC_KEYS = {
   owner: 'STM' + 'A'.repeat(50),

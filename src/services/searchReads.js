@@ -31,7 +31,7 @@ import {
   fetchPostSearch,
   fetchWitnessesByVote
 } from './chainData'
-import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from './hiveSenseSearch'
+import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from './hive/hiveSenseSearch'
 import { listProposals } from './proposals'
 
 export { hasActiveFilters } from './unifiedSearch'

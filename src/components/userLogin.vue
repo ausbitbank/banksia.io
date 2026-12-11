@@ -810,7 +810,7 @@ import {
 import { estimateVoteValueUsd, formatRecharge, formatVoteValue, vpRechargeSeconds } from 'src/services/voteValue'
 import { accountRouteTarget } from 'src/utils/accountRoute'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
-import { isValidAccountName } from 'src/services/hiveNames'
+import { isValidAccountName } from 'src/services/hive/hiveNames'
 
 // Settings is a large dialog and is not needed until the menu opens it.
 const settings = defineAsyncComponent(() => import('components/settings.vue'))

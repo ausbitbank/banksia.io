@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// prices.js imports the named `hive` export from ../services/hive.
+// prices.js imports the named `hive` export from ../services/hive/hive.
 const { getCurrentMedianHistoryPriceAsync } = vi.hoisted(() => ({
   getCurrentMedianHistoryPriceAsync: vi.fn()
 }))
 
-vi.mock('../../src/services/hive', () => ({
+vi.mock('../../src/services/hive/hive', () => ({
   hive: {
     api: { getCurrentMedianHistoryPriceAsync }
   }

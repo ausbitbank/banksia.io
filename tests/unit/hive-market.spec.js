@@ -8,7 +8,7 @@ import {
   productJsonLd,
   productTotalLabel,
   purchaseMemo
-} from '../../src/services/hiveMarket'
+} from '../../src/services/hive/hiveMarket'
 
 vi.mock('../../src/services/chainData', () => ({
   fetchAccountPosts: vi.fn(),

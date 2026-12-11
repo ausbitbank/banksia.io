@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from './fixtures'
 import { loginAs, waitForApp } from './helpers'
-import { mockHiveAccountReads } from './hive-fixtures'
+import { mockHiveAccountReads } from './hive/hive-fixtures'
 
 // The export only includes transfer and keepsats rows, so a live account with
 // a quiet history can legitimately return one row. Pin a small history instead

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures'
 import { loginAs, runAxe, waitForApp } from './helpers'
-import { mockHiveAccountReads } from './hive-fixtures'
+import { mockHiveAccountReads } from './hive/hive-fixtures'
 
 test.describe('account recovery and key safety', () => {
   test('renders the guided recovery console across all tabs', async ({ page }) => {

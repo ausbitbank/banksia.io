@@ -9,7 +9,7 @@
 // The endpoint is CORS-open and anonymous. Failures return an empty map so the
 // page keeps working from local probes alone.
 
-import { BEACON_API_BASE } from './hiveNodes'
+import { BEACON_API_BASE } from './hive/hiveNodes'
 import { parseBeaconNodes } from './network'
 
 export const BEACON_TIMEOUT_MS = 6000

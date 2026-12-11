@@ -624,8 +624,8 @@
 }
 </style>
 <script>
-import { setHiveNode } from 'src/services/hive'
-import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE, MAGI_NODES } from 'src/services/hiveNodes'
+import { setHiveNode } from 'src/services/hive/hive'
+import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE, MAGI_NODES } from 'src/services/hive/hiveNodes'
 import {
   IMAGE_PROXY_OPTIONS,
   normalizeImageProxyMode

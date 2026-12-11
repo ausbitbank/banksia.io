@@ -175,7 +175,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { fetchPostContent } from 'src/services/chainData'
-import { normalizeProduct } from 'src/services/hiveMarket'
+import { normalizeProduct } from 'src/services/hive/hiveMarket'
 import { findCoveredProductPurchase, formatOrderDate, parseProductRef } from 'src/services/shop/shopOrders'
 import { fetchAccountOrderHistory } from 'src/services/shop/shopHistory'
 import {

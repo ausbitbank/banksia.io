@@ -177,8 +177,8 @@
 </style>
 
 <script>
-import { HIVE_API_NODES } from 'src/services/hiveNodes'
-import { probeHiveNodeFull } from 'src/services/hive'
+import { HIVE_API_NODES } from 'src/services/hive/hiveNodes'
+import { probeHiveNodeFull } from 'src/services/hive/hive'
 import {
   formatLatency,
   summarizeNodes,
