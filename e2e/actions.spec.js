@@ -326,6 +326,7 @@ test.describe('action flows', () => {
 
   test('compose uploads an image through Keychain and inserts it', async ({ page }) => {
     test.setTimeout(120000)
+    // Obscura lacks DataTransfer, so setInputFiles fails; keep this test in Chromium.
     test.skip(Boolean(process.env.OBSCURA_CDP), 'File inputs need Chromium')
     await loginAs(page)
     await page.addInitScript(() => {
