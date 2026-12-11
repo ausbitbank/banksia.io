@@ -117,6 +117,8 @@ const REBLOG_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
  * The `follow`/`reblog` operation Hivemind reads to show a post on an account's
  * blog and in their followers' feeds. Used for the composer's "also reblog to
  * my blog" option and by the standalone reblog control.
+ *
+ * @param {{ account?: string, author?: string, permlink?: string, remove?: boolean }} [input]
  */
 export function reblogOperation ({ account, author, permlink, remove = false } = {}) {
   const owner = String(account || '').trim().toLowerCase()
