@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { runAxe, waitForApp } from './helpers'
+import { runAxe, waitForApp } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 

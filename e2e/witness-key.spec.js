@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, waitForApp } from './helpers.js'
 
 test.describe('witness signing key generation', () => {
   test('generates a local keypair and reveals it only on request', async ({ page }) => {

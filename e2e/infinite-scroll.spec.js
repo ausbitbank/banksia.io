@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { hiveRouteMatcher, loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { hiveRouteMatcher, loginAs, waitForApp } from './helpers.js'
 
 const API_HOSTS = [
   'https://api.hive.blog',

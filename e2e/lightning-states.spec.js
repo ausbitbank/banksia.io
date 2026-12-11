@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, runAxe, waitForApp } from './helpers.js'
 
 // Browser-network states (offline emulation, request abort, axe) need a real
 // Chromium. Obscura cannot emulate network conditions and its route.abort

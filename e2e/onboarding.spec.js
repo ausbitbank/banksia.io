@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, runAxe, waitForApp } from './helpers.js'
 
 // Keep the production service worker from answering the live home reads.
 test.use({ serviceWorkers: 'block' })

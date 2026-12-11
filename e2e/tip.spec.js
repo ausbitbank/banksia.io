@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 

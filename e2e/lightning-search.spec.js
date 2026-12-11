@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, waitForApp } from './helpers.js'
 
 const ADDRESS = 'alice@getalby.com'
 const INVOICE = 'lnbc1000u1p' + 'a'.repeat(40)

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, readQueue, runAxe, seedDrafts, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, readQueue, runAxe, seedDrafts, waitForApp } from './helpers.js'
 import {
   encryptPayload,
   generateReaderKeyPair,

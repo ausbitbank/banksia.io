@@ -1,4 +1,4 @@
-import { waitForApp } from './helpers'
+import { waitForApp } from './helpers.js'
 
 // A minimal HiveAuth relay stand-in for the login dialog. `attachNack` makes a
 // resume attempt fail explicitly, which is the only response a browser test can

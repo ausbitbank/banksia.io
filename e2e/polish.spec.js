@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { waitForApp } from './helpers.js'
 
 const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
 

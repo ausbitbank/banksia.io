@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { HIVE_API_HOSTS, runAxe, waitForApp } from './helpers.js'
 
 const HIVE_API_ORIGINS = new Set(HIVE_API_HOSTS.map(host => new URL(host).origin))
 

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { test, expect } from './fixtures'
-import { runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { runAxe, waitForApp } from './helpers.js'
 
 const SW_PATH = resolve(process.cwd(), 'dist/spa/sw.js')
 const VERSION_PATH = resolve(process.cwd(), 'dist/spa/version.json')

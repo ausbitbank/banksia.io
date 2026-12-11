@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, waitForApp } from './helpers.js'
 
 // Network-mocked like the Vault specs: the post and the poll indexer are fixed,
 // so the card's order, badge and hidden-results rule are deterministic.

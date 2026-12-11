@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, mockCommunityDirectory, runAxe, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, mockCommunityDirectory, runAxe, waitForApp } from './helpers.js'
 
 // Keep the production service worker from answering mocked community reads.
 test.use({ serviceWorkers: 'block' })

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import { loginAs, waitForApp } from './helpers'
+import { test, expect } from './fixtures.js'
+import { loginAs, waitForApp } from './helpers.js'
 
 async function gotoFeedWithCards (page) {
   await page.goto('/created', { waitUntil: 'domcontentloaded' })

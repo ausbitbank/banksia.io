@@ -1,6 +1,6 @@
-import { expect, test } from './fixtures'
-import { installMockRelay, openHiveAuthLogin } from './hiveauth-mock'
-import { waitForApp } from './helpers'
+import { expect, test } from './fixtures.js'
+import { installMockRelay, openHiveAuthLogin } from './hiveauth-mock.js'
+import { waitForApp } from './helpers.js'
 
 test('HiveAuth login shows a QR request and can be cancelled', async ({ page }) => {
   const pageErrors = []
