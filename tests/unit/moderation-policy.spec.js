@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import * as contentModule from '../../src/services/moderationContent'
+import * as contentModule from '../../src/services/moderation/moderationContent'
 import {
   decideSkin,
   displayedReputation,
@@ -9,7 +9,7 @@ import {
   normalizeName,
   normalizeViewerContext,
   SKIN_DECISION
-} from '../../src/services/moderationPolicy'
+} from '../../src/services/moderation/moderationPolicy'
 
 function viewer (overrides = {}) {
   return {

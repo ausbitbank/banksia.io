@@ -1,8 +1,8 @@
 // Viewer moderation policy and context.
 //
-// The pure rules live in `services/moderationPolicy.js`, settings schema in
-// `services/moderationSettings.js`, and chain reads in
-// `services/moderationData.js`. This store only keeps the reactive snapshot
+// The pure rules live in `services/moderation/moderationPolicy.js`, settings schema in
+// `services/moderation/moderationSettings.js`, and chain reads in
+// `services/moderation/moderationData.js`. This store only keeps the reactive snapshot
 // and the local override actions.
 
 import { defineStore } from 'pinia'
@@ -10,8 +10,8 @@ import {
   decideSkin,
   normalizeName,
   SKIN_DEFAULT_SETTINGS
-} from 'src/services/moderationPolicy'
-import { decideContent } from 'src/services/moderationContent'
+} from 'src/services/moderation/moderationPolicy'
+import { decideContent } from 'src/services/moderation/moderationContent'
 import {
   defaultModerationPolicy,
   parseModerationExport,
@@ -19,8 +19,8 @@ import {
   serializeModerationExport,
   writeModerationPolicy,
   scopeFor
-} from 'src/services/moderationSettings'
-import { fetchViewerModerationContext } from 'src/services/moderationData'
+} from 'src/services/moderation/moderationSettings'
+import { fetchViewerModerationContext } from 'src/services/moderation/moderationData'
 import {
   normalizeIgnoredTag,
   normalizeIgnoredTags

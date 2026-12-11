@@ -6,8 +6,8 @@
 // item disappears while the policy is loading.
 
 import { ref } from 'vue'
-import { decideContent } from 'src/services/moderationContent'
-import { normalizeName } from 'src/services/moderationPolicy'
+import { decideContent } from 'src/services/moderation/moderationContent'
+import { normalizeName } from 'src/services/moderation/moderationPolicy'
 import { loadModerationStore } from 'src/composables/moderationStoreLoader'
 import { safetyFloorState } from 'src/services/safetyFloor'
 import { defaultBlacklistState } from 'src/services/defaultBlacklist'

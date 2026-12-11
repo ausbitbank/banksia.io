@@ -3,7 +3,7 @@ import {
   DISCOVERY_GROUP_LABELS,
   DISCOVERY_LISTS,
   discoveryListById
-} from '../../src/services/moderationLists'
+} from '../../src/services/moderation/moderationLists'
 
 describe('curated moderation lists', () => {
   it('has unique ids, owners and complete display data', () => {
