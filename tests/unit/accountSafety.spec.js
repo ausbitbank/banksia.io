@@ -5,7 +5,7 @@ import {
   safetySourceById,
   safetySourceFollowType,
   safetySummary
-} from '../../src/services/accountSafety'
+} from '../../src/services/account/accountSafety'
 
 describe('account safety summary', () => {
   it('reports a clear result only when every selected list was read', () => {

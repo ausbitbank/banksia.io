@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountWatchlistSummary } from '../../src/services/accountWatchlist'
+import { accountWatchlistSummary } from '../../src/services/account/accountWatchlist'
 
 const GLOBAL_PROPS = {
   total_vesting_fund_hive: '1000000.000 HIVE',

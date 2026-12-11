@@ -2120,7 +2120,7 @@ import {
 import { formatOrderDate, parseProductRef } from 'src/services/shop/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vault/vaultProduct'
 import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vault/vaultPayments'
-import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/accountHistory'
+import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/account/accountHistory'
 import {
   AUTO_ISSUE_BATCH_OPTIONS,
   hasQueuedVaultBulletin,

@@ -7,7 +7,7 @@ import {
   onboardingSponsor,
   parseMetadataObject,
   profileFromMetadata
-} from '../../src/services/accountOnboarding'
+} from '../../src/services/account/accountOnboarding'
 
 describe('account onboarding metadata', () => {
   it('builds small, valid creation metadata with sponsor attribution', () => {

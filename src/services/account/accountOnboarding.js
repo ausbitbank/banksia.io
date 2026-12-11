@@ -5,7 +5,7 @@
 // canonical profile lives in `posting_json_metadata` and is set later by the
 // account owner with their posting key.
 
-import { isValidAccountName } from './hiveNames'
+import { isValidAccountName } from '../hiveNames'
 
 export const ONBOARDING_METADATA_VERSION = 1
 export const DEFAULT_SPONSOR_BENEFICIARY_WEIGHT = 500 // 5%

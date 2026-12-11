@@ -69,7 +69,7 @@ import {
   hasProfileMetadata,
   isNewAccount,
   onboardingSponsor
-} from 'src/services/accountOnboarding'
+} from 'src/services/account/accountOnboarding'
 
 const SEEN_KEY_PREFIX = 'banksia_onboarding_welcome_v1:'
 

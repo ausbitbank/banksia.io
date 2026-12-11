@@ -469,7 +469,7 @@ import {
   witnessRankInfo,
   witnessVersionStatus
 } from 'src/services/witnessControl'
-import { parseAccountMetadata, profileFromMetadata } from 'src/services/accountMetadata'
+import { parseAccountMetadata, profileFromMetadata } from 'src/services/account/accountMetadata'
 
 export default {
   name: 'WitnessPublic',

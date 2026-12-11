@@ -8,7 +8,7 @@
 // The shaping functions are pure so the year window, reply counts,
 // most-discussed post and HP maths can be tested without a node or a DOM.
 
-import { collectAccountHistory } from './accountHistory'
+import { collectAccountHistory } from './account/accountHistory'
 import {
   fetchAccount,
   fetchAccountHistoryFiltered,

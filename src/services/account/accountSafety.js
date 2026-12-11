@@ -8,7 +8,7 @@
 //
 // This module is pure. The widget performs the cached list reads.
 
-import { isValidHiveAccountName } from './blog/blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 
 export const SAFETY_SOURCES = [
   {

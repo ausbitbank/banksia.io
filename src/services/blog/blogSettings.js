@@ -30,7 +30,7 @@ import {
   MAX_ACCOUNT_METADATA_BYTES,
   buildPostingMetadataOperation,
   parseAccountMetadata
-} from '../accountMetadata'
+} from '../account/accountMetadata'
 import { isHostname, isValidHiveAccountName, normalizeHostname } from './blogHost'
 import { defaultNewsletterSettings, normalizeNewsletterSettings } from '../newsletter'
 import { defaultVaultSettings, normalizeVaultSettings } from '../vault/vaultSettings'

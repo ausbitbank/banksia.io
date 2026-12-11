@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from '../../src/services/accountHistory'
+import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from '../../src/services/account/accountHistory'
 
 function row (index, timestamp = '2026-11-27T12:00:00') {
   return [index, { timestamp, op: ['transfer', { from: 'bob', to: 'alice' }] }]

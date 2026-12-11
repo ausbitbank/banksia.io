@@ -13,7 +13,7 @@ import {
   profileFromMetadata,
   removeProfileField,
   setProfileField
-} from '../../src/services/accountMetadata'
+} from '../../src/services/account/accountMetadata'
 
 describe('account metadata parsing', () => {
   it('treats brand-new account metadata as an empty object', () => {

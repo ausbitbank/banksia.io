@@ -4,7 +4,7 @@
 // that would need a private key, a browser permission or a separate service is
 // left as a link, not a fake checkbox.
 
-import { hasProfileMetadata } from './accountOnboarding'
+import { hasProfileMetadata } from './account/accountOnboarding'
 
 function count (value) {
   const number = Number(value)

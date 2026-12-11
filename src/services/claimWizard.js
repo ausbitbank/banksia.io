@@ -7,7 +7,7 @@
 
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from './blog/blogHost'
 import { BLOG_THEMES } from '../themes/blogThemes'
-import { parseAccountMetadata, profileFromMetadata } from './accountMetadata'
+import { parseAccountMetadata, profileFromMetadata } from './account/accountMetadata'
 
 export const CLAIM_STEPS = Object.freeze([
   { id: 'find', label: 'Find your account' },

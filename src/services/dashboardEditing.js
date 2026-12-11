@@ -17,7 +17,7 @@ import {
   widgetMeta,
 } from './dashboardLayout'
 import { HOME_MARKET_CURRENCIES, MAX_HOME_MARKET_COINS } from './homeMarket'
-import { SAFETY_SOURCES } from './accountSafety'
+import { SAFETY_SOURCES } from './account/accountSafety'
 import { OPERATION_FILTER_CHOICES } from './operationsFeed'
 import { ACCOUNT_FEED_SORTS, FEED_REFERENCE_PLACEHOLDER } from './feedReference'
 

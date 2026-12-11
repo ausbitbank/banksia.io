@@ -11,7 +11,7 @@ import {
   decodeClaimPayload,
   encodeClaimPayload,
   publicKeysFromAuthorities
-} from '../../src/services/accountClaim'
+} from '../../src/services/account/accountClaim'
 
 const KEY = 'STM' + 'A'.repeat(50)
 

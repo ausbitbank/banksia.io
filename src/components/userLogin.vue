@@ -1066,7 +1066,7 @@ export default {
       try {
         const raw = await apiGetRecoveryRequest(user)
         if (this.loggedInUser !== user) return
-        const { normalizeRecoveryRequest } = await import('src/services/accountRecovery')
+        const { normalizeRecoveryRequest } = await import('src/services/account/accountRecovery')
         this.recoveryRequest = normalizeRecoveryRequest(raw)
       } catch {
         if (this.loggedInUser !== user) return

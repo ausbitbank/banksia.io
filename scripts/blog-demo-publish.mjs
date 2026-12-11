@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { BLOG_MAX_CSS_DECODED } from '../src/config/blog.js'
 import { encodeBlogCss } from '../src/services/blog/blogCss.js'
 import { mergeBlogMetadata, normalizeBlogSettings, sanitizeBlogCss } from '../src/services/blog/blogSettings.js'
-import { parseAccountMetadata } from '../src/services/accountMetadata.js'
+import { parseAccountMetadata } from '../src/services/account/accountMetadata.js'
 import { broadcastOperations } from '../src/services/hiveTx.js'
 import { DEFAULT_HIVE_NODE } from '../src/services/hiveNodes.js'
 

@@ -135,7 +135,7 @@
 import moment from 'src/utils/time'
 import { formatReputation } from 'src/services/comments'
 import { downvoteContext } from 'src/services/downvote/downvotes'
-import { fetchActiveVotes } from 'src/services/accountDownvotes'
+import { fetchActiveVotes } from 'src/services/account/accountDownvotes'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { normalizeVotes, voteDirection } from 'src/services/voteBreakdown'
 

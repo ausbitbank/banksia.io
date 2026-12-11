@@ -314,7 +314,7 @@ import {
   safetySourceById,
   safetySourceFollowType,
   safetySummary
-} from 'src/services/accountSafety'
+} from 'src/services/account/accountSafety'
 import { fetchModerationListNames } from 'src/services/moderationData'
 
 export default {

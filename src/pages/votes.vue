@@ -1041,7 +1041,7 @@ import {
   summarizeVotes,
   withVoteValues
 } from 'src/services/downvote/downvotes'
-import { VOTE_HISTORY_PAGES, fetchAccountVoteHistoryPage } from 'src/services/accountDownvotes'
+import { VOTE_HISTORY_PAGES, fetchAccountVoteHistoryPage } from 'src/services/account/accountDownvotes'
 import { fetchVoteValuation } from 'src/services/downvote/downvoteValuation'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'

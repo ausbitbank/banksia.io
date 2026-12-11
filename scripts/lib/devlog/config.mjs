@@ -117,7 +117,7 @@ export const SURFACES = [
   {
     key: 'account',
     label: 'Account overview and profile',
-    patterns: ['src/pages/account.vue', 'src/components/account', 'src/components/propsEditor.vue', 'src/services/accountMetadata.js', 'src/services/authority.js'],
+    patterns: ['src/pages/account.vue', 'src/components/account', 'src/components/propsEditor.vue', 'src/services/account/accountMetadata.js', 'src/services/authority.js'],
     routes: ['/@{{account}}', '/@{{account}}/upvotes', '/@{{account}}/downvotes'],
     docs: ['W25', 'W34', 'W35', 'W83', 'W112', 'W116', 'W117', 'W122', 'W127'],
     shots: ['account']
@@ -125,7 +125,7 @@ export const SURFACES = [
   {
     key: 'join',
     label: 'Joining Hive and account creation',
-    patterns: ['src/pages/join.vue', 'src/pages/joinKeys.vue', 'src/pages/hivedexSignup.vue', 'src/pages/create.vue', 'src/pages/claimAccount.vue', 'src/pages/batchCreate.vue', 'src/services/accountClaim.js', 'src/services/hivedex.js', 'src/services/keychainAccounts.js', 'src/services/accountOnboarding.js', 'src/services/accountDelegation.js'],
+    patterns: ['src/pages/join.vue', 'src/pages/joinKeys.vue', 'src/pages/hivedexSignup.vue', 'src/pages/create.vue', 'src/pages/claimAccount.vue', 'src/pages/batchCreate.vue', 'src/services/account/accountClaim.js', 'src/services/hivedex.js', 'src/services/keychainAccounts.js', 'src/services/account/accountOnboarding.js', 'src/services/account/accountDelegation.js'],
     routes: ['/join', '/join/keys', '/join/hivedex', '/create', '/create/claim', '/create/batch'],
     docs: ['W82', 'W83', 'W104', 'W107', 'W118', 'W124'],
     shots: ['join', 'join-keys', 'create-claim', 'create-batch']
@@ -133,7 +133,7 @@ export const SURFACES = [
   {
     key: 'moderation',
     label: 'Moderation and downvote transparency',
-    patterns: ['src/pages/moderation.vue', 'src/pages/votes.vue', 'src/components/moderation', 'src/services/moderation', 'src/services/safetyFloor.js', 'src/services/blockedLinks.js', 'src/services/accountDownvotes.js', 'src/services/downvote'],
+    patterns: ['src/pages/moderation.vue', 'src/pages/votes.vue', 'src/components/moderation', 'src/services/moderation', 'src/services/safetyFloor.js', 'src/services/blockedLinks.js', 'src/services/account/accountDownvotes.js', 'src/services/downvote'],
     routes: ['/settings/moderation', '/@{{account}}/downvotes'],
     docs: ['W73', 'W77', 'W78', 'W76', 'W75', 'W71', 'W125', 'W127'],
     shots: ['moderation', 'downvotes', 'community-moderation']

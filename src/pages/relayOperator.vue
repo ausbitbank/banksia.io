@@ -751,7 +751,7 @@ import {
   fetchPostContent,
   fetchRankedPosts
 } from 'src/services/chainData'
-import { collectAccountHistory, VAULT_HISTORY_FILTER } from 'src/services/accountHistory'
+import { collectAccountHistory, VAULT_HISTORY_FILTER } from 'src/services/account/accountHistory'
 import {
   RELAY_PROVIDER_TAG,
   parseRelayAccountStatus,

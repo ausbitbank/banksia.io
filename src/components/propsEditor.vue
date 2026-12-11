@@ -131,7 +131,7 @@ import {
   profileFromMetadata,
   removeProfileField,
   setProfileField
-} from 'src/services/accountMetadata'
+} from 'src/services/account/accountMetadata'
 
 const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
 

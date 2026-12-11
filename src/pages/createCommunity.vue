@@ -243,8 +243,8 @@ import { copyToClipboard, exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchCommunity, invalidateCommunityCache } from 'src/services/chainData'
 import { pollWhileVisible } from 'src/services/polling'
-import { buildAccountCreationMetadata } from 'src/services/accountOnboarding'
-import { buildDelegationOperations } from 'src/services/accountDelegation'
+import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
+import { buildDelegationOperations } from 'src/services/account/accountDelegation'
 import {
   buildCommunityBootstrapOperations,
   buildCommunityCreatorSubscribe,

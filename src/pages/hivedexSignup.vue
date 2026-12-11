@@ -370,7 +370,7 @@ import { validateAccountName } from 'src/services/hiveNames'
 import { pollWhileVisible } from 'src/services/polling'
 import { createPassword, generateKeys } from 'src/services/hiveTx'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
-import { authoritiesMatchKeys, buildClaimPayload, claimFingerprint, publicKeysFromAuthorities } from 'src/services/accountClaim'
+import { authoritiesMatchKeys, buildClaimPayload, claimFingerprint, publicKeysFromAuthorities } from 'src/services/account/accountClaim'
 import {
   createInvoice,
   getInvoiceStatus,

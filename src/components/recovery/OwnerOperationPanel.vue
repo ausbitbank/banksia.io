@@ -192,7 +192,7 @@ import {
   cloneAuthority,
   signatureSummary
 } from 'src/services/recovery/recoveryOperations'
-import { describeAuthority } from 'src/services/accountRecovery'
+import { describeAuthority } from 'src/services/account/accountRecovery'
 import { apiGetTransaction } from 'src/services/api'
 import { verifyOperationInTransaction } from 'src/services/ownerOperationVerification'
 

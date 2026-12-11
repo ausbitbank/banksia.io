@@ -15,7 +15,7 @@ vi.mock('../../src/services/cache', () => ({
   loadCached: mocks.loadCached
 }))
 
-const { fetchAccountVoteHistoryPage, fetchActiveVotes } = await import('../../src/services/accountDownvotes')
+const { fetchAccountVoteHistoryPage, fetchActiveVotes } = await import('../../src/services/account/accountDownvotes')
 
 function row (index, { voter = 'voter', permlink = 'post', weight = -1000 } = {}) {
   return [index, {
