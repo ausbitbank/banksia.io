@@ -237,7 +237,7 @@ export const SURFACES = [
   {
     key: 'markets',
     label: 'Markets and HBD',
-    patterns: ['src/pages/market', 'src/pages/markets.vue', 'src/components/internalMarket', 'src/components/TradingView', 'src/services/market'],
+    patterns: ['src/pages/market', 'src/pages/markets.vue', 'src/components/internalMarket', 'src/components/TradingView', 'src/services/market/market'],
     routes: ['/markets', '/market', '/hbd', '/hbdstabilizer'],
     docs: ['W18', 'W20'],
     shots: ['markets', 'internal-market', 'hbd']

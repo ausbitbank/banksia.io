@@ -23,7 +23,7 @@ import {
   savingsApr,
   savingsProjection,
   validateOrder
-} from '../../src/services/market'
+} from '../../src/services/market/market'
 
 const orderBook = {
   asks: [
@@ -334,7 +334,7 @@ import {
   queueAhead,
   tradeRange,
   validateTicket
-} from '../../src/services/market'
+} from '../../src/services/market/market'
 
 const ticketBook = {
   asks: [
@@ -663,7 +663,7 @@ import {
   rsiSeries,
   simulateGrid,
   tradeCandles
-} from '../../src/services/market'
+} from '../../src/services/market/market'
 
 describe('chart aggregation', () => {
   it('aggregates trades into OHLC candles with volume', () => {
@@ -794,7 +794,7 @@ import {
   paperGridStart,
   paperGridStep,
   wallKey
-} from '../../src/services/market'
+} from '../../src/services/market/market'
 
 describe('depth alerts', () => {
   const alertBook = {

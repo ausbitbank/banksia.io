@@ -43,7 +43,7 @@
 </template>
 
 <script>
-import { formatAmount, savingsProjection } from 'src/services/market'
+import { formatAmount, savingsProjection } from 'src/services/market/market'
 
 export default {
   name: 'SavingsAprCard',

@@ -61,7 +61,7 @@
 </template>
 
 <script>
-import { formatAmount, formatPrice, inventorySummary, premiumPercent } from 'src/services/market'
+import { formatAmount, formatPrice, inventorySummary, premiumPercent } from 'src/services/market/market'
 
 export default {
   name: 'MarketInventory',

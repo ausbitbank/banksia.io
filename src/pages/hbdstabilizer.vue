@@ -169,7 +169,7 @@ import Skeleton from 'components/ui/Skeleton.vue'
 import DataTable from 'components/ui/DataTable.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccounts, fetchMedianHistoryPrice, fetchOpenOrders } from 'src/services/chainData'
-import { normalizeOpenOrders, formatAmount, formatPrice } from 'src/services/market'
+import { normalizeOpenOrders, formatAmount, formatPrice } from 'src/services/market/market'
 import { medianPrice, parseAsset } from 'src/services/network'
 import { vestToHive as vestToHiveValue } from 'src/services/wallet'
 import {

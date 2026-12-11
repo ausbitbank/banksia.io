@@ -330,7 +330,7 @@ import Skeleton from 'components/ui/Skeleton.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchFeedHistory, fetchMedianHistoryPrice, fetchTicker } from 'src/services/chainData'
 import { formatCompactNumber, formatMoney } from 'src/services/home'
-import { formatAmount, formatSignedPercent, savingsApr, savingsProjection } from 'src/services/market'
+import { formatAmount, formatSignedPercent, savingsApr, savingsProjection } from 'src/services/market/market'
 import { getHivePricesSnapshot } from 'src/services/prices'
 import { hbdCondition } from 'src/services/hbdPeg'
 

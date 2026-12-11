@@ -58,7 +58,7 @@ import {
   formatAmount,
   formatPrice,
   marketPulse
-} from 'src/services/market'
+} from 'src/services/market/market'
 
 export default {
   name: 'MarketPulse',

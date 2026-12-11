@@ -145,7 +145,7 @@ import {
   resolveChartInterval,
   resolveTradingPair,
   savingsApr
-} from 'src/services/market'
+} from 'src/services/market/market'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {

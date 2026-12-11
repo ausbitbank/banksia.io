@@ -104,7 +104,7 @@ import {
   formatAmount,
   formatConversionRate,
   roundAmount
-} from 'src/services/market'
+} from 'src/services/market/market'
 import { formatUsd } from 'src/services/home'
 
 export default {

@@ -81,7 +81,7 @@ import {
   TRADING_PAIRS,
   tradingPair,
   tradingViewChartUrl
-} from 'src/services/market'
+} from 'src/services/market/market'
 import { chartPaletteFor } from 'src/themes/tokens'
 
 export default {

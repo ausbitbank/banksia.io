@@ -130,7 +130,7 @@ import { parseAssetAmount, nextRequestId } from 'src/services/signingInputs'
 import { tidyNumber } from 'src/services/wallet'
 import { fetchAccount, fetchFeedHistory, fetchGlobalProps } from 'src/services/chainData'
 import { hbdCondition } from 'src/services/hbdPeg'
-import { formatAmount } from 'src/services/market'
+import { formatAmount } from 'src/services/market/market'
 
 export default {
   name: 'convertDialog',

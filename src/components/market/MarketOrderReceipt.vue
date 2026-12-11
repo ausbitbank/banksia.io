@@ -77,7 +77,7 @@ import {
   formatPrice,
   formatSignedPercent,
   premiumPercent
-} from 'src/services/market'
+} from 'src/services/market/market'
 
 export default {
   name: 'MarketOrderReceipt',

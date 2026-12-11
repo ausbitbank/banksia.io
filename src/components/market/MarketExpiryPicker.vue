@@ -15,7 +15,7 @@
 </template>
 
 <script>
-import { EXPIRY_PRESETS } from 'src/services/market'
+import { EXPIRY_PRESETS } from 'src/services/market/market'
 
 export default {
   name: 'MarketExpiryPicker',

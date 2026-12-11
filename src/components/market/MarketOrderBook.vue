@@ -131,7 +131,7 @@
 </template>
 
 <script>
-import { formatAmount, formatPrice } from 'src/services/market'
+import { formatAmount, formatPrice } from 'src/services/market/market'
 
 export default {
   name: 'MarketOrderBook',

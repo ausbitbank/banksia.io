@@ -149,7 +149,7 @@ import {
   formatAmount,
   formatPrice,
   numberOrNull
-} from 'src/services/market'
+} from 'src/services/market/market'
 
 export default {
   name: 'MarketDepthChart',
