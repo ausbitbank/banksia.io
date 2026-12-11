@@ -5,6 +5,7 @@
 
 import { BLOG_MAX_CART_ITEMS } from 'src/config/blog'
 import { isValidHiveAccountName } from '../blog/blogHost'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const CART_STORAGE_KEY = 'banksia:shop-cart'
 export const MAX_CART_QUANTITY = 99
@@ -79,5 +80,6 @@ export function persistCartItems (items, storage) {
     store.setItem(CART_STORAGE_KEY, JSON.stringify({ items }))
   } catch {
     // Ignore quota and private-mode failures; the in-memory cart still works.
+    ignoreError()
   }
 }

@@ -4,6 +4,8 @@
 // it without pulling the signing stack into the main bundle. Nothing here is
 // persisted except the non-secret client id.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 const CLIENT_ID_KEY = 'v4vapp:clientId'
 
 let clientId = ''
@@ -50,12 +52,14 @@ export function getClientId () {
     }
   } catch {
     // Private mode or blocked storage: fall back to a per-session id.
+    ignoreError()
   }
   clientId = generateClientId()
   try {
     localStorage.setItem(CLIENT_ID_KEY, clientId)
   } catch {
     // Not persisted; still usable for this tab.
+    ignoreError()
   }
   return clientId
 }
@@ -66,6 +70,7 @@ export function resetClientId () {
     localStorage.removeItem(CLIENT_ID_KEY)
   } catch {
     // Ignore blocked storage.
+    ignoreError()
   }
 }
 

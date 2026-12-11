@@ -7,6 +7,7 @@
 import { isImageUrl, markdownImage, normalizeImageUrl } from '../utils/media'
 import { safeExternalUrl } from '../utils/safeUrl'
 import { embedHostProviderLabel } from '../utils/embedHosts'
+import { ignoreError } from 'src/utils/bestEffort'
 
 // Providers with bespoke URL shapes above. A URL on one of these hosts that did
 // not match its provider rule is not a generic video (for example a YouTube
@@ -80,7 +81,7 @@ function twitchParent () {
   try {
     const host = typeof window !== 'undefined' && window.location ? window.location.hostname : ''
     if (host && host !== 'localhost' && !host.startsWith('127.')) return host
-  } catch {}
+  } catch { ignoreError() }
   return 'banksia.io'
 }
 

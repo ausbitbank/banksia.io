@@ -24,6 +24,7 @@ import {
   isLegacyDefaultLayout,
   normaliseLayout
 } from './dashboardLayout'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const DASHBOARD_STORAGE_PREFIX = 'hive:dashboard:v1:'
 export const DASHBOARD_SCHEMA_VERSION = 1
@@ -53,6 +54,7 @@ function getStorage (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or a blocked storage implementation.
+    ignoreError()
   }
   return null
 }

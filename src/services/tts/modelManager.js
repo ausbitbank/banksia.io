@@ -4,8 +4,7 @@
 // download, and every file is cached only after its SHA-256 hash matches the
 // pinned manifest. A cancelled or failed download removes its partial files.
 
-import { bestEffort } from 'src/utils/bestEffort'
-
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { TTS_ERRORS, TtsError } from './errors'
 import { manifestTotalBytes, modelFileUrl } from './modelManifests'
@@ -171,6 +170,7 @@ export class TtsModelManager {
           if (raw) stale = true
         } catch {
           // A cache lookup failure is equivalent to a missing file.
+          ignoreError()
         }
       }
     }

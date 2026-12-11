@@ -119,6 +119,19 @@ describe('apex feed routes', () => {
     })
   }
 
+  it('answers HEAD without a body and does not cache it', async () => {
+    const calls = []
+    mockRpc([post('alice', 'one')], calls)
+    const cache = createMemoryCache()
+    const response = await handle(new Request('https://banksia.io/tag/hive/feed.xml', { method: 'HEAD' }), { cache })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-hive-meta')).toBe('feed-xml-tag')
+    expect(response.headers.get('content-type')).toContain('application/rss+xml')
+    expect(await response.text()).toBe('')
+    expect(cache.size).toBe(0)
+    expect(calls).toHaveLength(1)
+  })
+
   it('serves a tag feed with the bridge method and an RSS content type', async () => {
     const calls = []
     mockRpc([post('alice', 'one'), post('bob', 'two')], calls)

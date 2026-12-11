@@ -6,6 +6,8 @@
 // account fields only where they are meaningful. It never rotates anything:
 // every result is a recommendation for the user to review.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const KEY_AGE_STORAGE_KEY = 'banksiaKeyAgeReminders'
 export const DAY_MS = 24 * 60 * 60 * 1000
 export const KEY_AGE_REVIEW_DAYS = 365
@@ -26,6 +28,7 @@ function storageTarget (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }

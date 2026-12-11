@@ -7,6 +7,7 @@
 // plaintext are stored.
 
 import { normalizeAccountName } from 'src/utils/primitives'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const PREFIX = 'banksia_vault_activity:'
 const MAX_EVENTS = 50
@@ -71,6 +72,7 @@ export function writeVaultActivity (account, events, storage = null) {
     else target.removeItem(key)
   } catch {
     // A failed write leaves the in-memory list usable.
+    ignoreError()
   }
   return list
 }

@@ -11,6 +11,7 @@
 import { normalizeAccountName } from 'src/utils/primitives'
 
 import { createRelayBundle, randomPassphrase } from './vaultRelay'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const RELAY_STATE_PREFIX = 'banksia_vault_relay:'
 export const RELAY_CERT_RENEW_DAYS = 30
@@ -135,6 +136,7 @@ export function writeRelayState (account, patch = {}, storage = null) {
     target.setItem(relayStateKey(name), JSON.stringify(next))
   } catch {
     // Private mode or a full quota: the in-memory value is still returned.
+    ignoreError()
   }
   return next
 }
@@ -147,6 +149,7 @@ export function clearRelayState (account, storage = null) {
     target.removeItem(relayStateKey(name))
   } catch {
     // Nothing to clear.
+    ignoreError()
   }
 }
 

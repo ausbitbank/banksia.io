@@ -14,6 +14,7 @@ import { BLOG_MAX_CSS_DECODED } from '../src/config/blog.js'
 import { BRAND } from '../src/config/brand.js'
 import { encodeBlogCss } from '../src/services/blog/blogCss.js'
 import { normalizeBlogSettings, sanitizeBlogCss } from '../src/services/blog/blogSettings.js'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const DEMO = resolve(ROOT, 'demo/blog-banksia-demo')
@@ -68,7 +69,7 @@ localStorage.setItem('settings:guest',${JSON.stringify(settings)});
 sessionStorage.removeItem('loggedInUser');sessionStorage.removeItem('loginType');
 if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}
 if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}
-}catch(e){}})();</script>`
+}catch(e) { void 0 }})();</script>`
 }
 
 function injectBoot (html, boot) {
@@ -138,12 +139,12 @@ async function fileFor (pathname) {
   try {
     const info = await stat(candidate)
     if (info.isFile()) return candidate
-  } catch {}
+  } catch { ignoreError() }
   try {
     const index = join(candidate, 'index.html')
     const info = await stat(index)
     if (info.isFile()) return index
-  } catch {}
+  } catch { ignoreError() }
   return join(DIST, 'index.html')
 }
 

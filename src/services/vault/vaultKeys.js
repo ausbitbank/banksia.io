@@ -22,6 +22,7 @@ import {
   openPassphraseEnvelope,
   sealPassphraseEnvelope
 } from './vaultEnvelope'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const VAULT_STORAGE_PREFIX = 'banksia_vault_creator_'
 export const READER_RECOVERY_TYPE = 'banksia.vault.recovery@1'
@@ -243,6 +244,7 @@ export async function saveCreatorVault (account, vault, passphrase, storage) {
       }
     } catch {
       // A corrupt stored envelope is replaced below.
+      ignoreError()
     }
   }
   const envelope = await encryptVault(vault, passphrase, { salt })

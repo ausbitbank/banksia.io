@@ -6,6 +6,8 @@
 // is not available in every supported browser. The DOM is re-indexed on every
 // update because wrapping a range splits text nodes.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 const MAX_SPEECH_LENGTH = 300_000
 const WHITESPACE = /\s/
 
@@ -201,6 +203,7 @@ function wrapPoints (root, points, className) {
       marks.push(mark)
     } catch {
       // A browser can refuse a boundary inside an unusual inline element.
+      ignoreError()
     }
   }
   return marks

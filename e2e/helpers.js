@@ -3,6 +3,11 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 export const axePath = require.resolve('axe-core/axe.min.js')
 
+// Test-side no-op for intentional best-effort catches. It stays local because
+// Playwright only transforms files under e2e/, and an import from src/ makes
+// the suite fall back to Node resolution, which rejects extensionless imports.
+export function ignoreError () {}
+
 export async function runAxe (page, { disableRules = [], context = null } = {}) {
   await page.addScriptTag({ path: axePath })
   const rules = Object.fromEntries(disableRules.map(id => [id, { enabled: false }]))
@@ -27,7 +32,7 @@ export async function waitForApp (page) {
 
 export async function loginAs (page, username = 'ausbitbank', loginType = 'keychain') {
   await page.addInitScript(({ username, loginType }) => {
-    try { localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch {}
+    try { localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch { void 0 }
     sessionStorage.setItem('loggedInUser', username)
     sessionStorage.setItem('loginType', loginType)
   }, { username, loginType })
@@ -55,7 +60,7 @@ export async function readQueue (page) {
           }
         }
         return parsed
-      } catch {}
+      } catch { void 0 }
     }
     return null
   })
@@ -165,7 +170,7 @@ export async function mockCommunityDirectory (page) {
       let payload = {}
       try {
         payload = request.postDataJSON() || {}
-      } catch {}
+      } catch { ignoreError() }
       const method = payload.method || ''
       const params = payload.params || {}
       let result = null
@@ -258,7 +263,7 @@ export async function mockRankedPosts (page, { count = 36, post = {} } = {}) {
       let payload = {}
       try {
         payload = request.postDataJSON() || {}
-      } catch {}
+      } catch { ignoreError() }
       const method = payload.method || ''
       const params = payload.params || {}
       let result = null

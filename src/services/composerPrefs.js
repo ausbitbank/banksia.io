@@ -6,6 +6,7 @@
 import { storageGet, storageSetJson as storageSet } from 'src/utils/storage'
 
 import { normalizeTag } from './drafts'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const RECENT_PREFIX = 'composeRecent:'
 
@@ -57,5 +58,6 @@ export function clearRecentValues (storage, kind, owner = null) {
     else if (typeof storage.removeItem === 'function') storage.removeItem(key)
   } catch {
     // Non-critical preference.
+    ignoreError()
   }
 }

@@ -9,6 +9,7 @@
 // these helpers only decide whether a tick should run and persist the opt-in.
 
 import { normalizeAccountName } from 'src/utils/primitives'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const AUTO_ISSUE_INTERVAL_MS = 30 * 1000
 export const AUTO_ISSUE_BATCH_OPTIONS = [30, 60, 120]
@@ -43,6 +44,7 @@ export function writeAutoIssuePreference (account, enabled, storage = defaultSto
   } catch {
     // Local storage can be unavailable in private mode; the in-memory toggle
     // still works for this session.
+    ignoreError()
   }
 }
 
@@ -66,6 +68,7 @@ export function writeAutoIssueBatch (account, seconds, storage = defaultStorage(
     storage.setItem(BATCH_PREFIX + name, String(value))
   } catch {
     // The in-memory value still applies for this session.
+    ignoreError()
   }
 }
 

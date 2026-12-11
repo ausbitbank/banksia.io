@@ -12,6 +12,7 @@
 
 const API = (process.env.V4VAPP_API || 'https://api.v4v.app').replace(/\/+$/, '')
 import { BRAND } from '../src/config/brand.js'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ORIGIN = process.env.V4VAPP_ORIGIN || BRAND.url
 const TIMEOUT_MS = 15000
@@ -53,6 +54,7 @@ async function call (path, { method = 'GET', headers = {}, body } = {}) {
     json = text ? JSON.parse(text) : null
   } catch {
     // Keep the raw body for the failure message.
+    ignoreError()
   }
   return { response, text, json }
 }

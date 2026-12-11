@@ -12,6 +12,7 @@ import { sanitizeTag } from '../utils/hiveTag'
 import { safeExternalUrl } from '../utils/safeUrl'
 import { normalizeProductFields } from './productDraft'
 import { normalizePollFields } from './polls'
+import { ignoreError } from 'src/utils/bestEffort'
 
 export const DRAFT_STORAGE_KEY = 'composeDrafts'
 export const DRAFT_EXPORT_TYPE = 'hive-drafts'
@@ -405,6 +406,7 @@ function parsePinned (raw) {
       list = Array.isArray(parsed?.ids) ? parsed.ids : []
     } catch {
       // Keep the empty default.
+      ignoreError()
     }
   }
   return [...new Set(list.filter(id => typeof id === 'string' && id.trim()).map(id => id.trim()))]
@@ -533,6 +535,7 @@ function writeDraftHistory (storage, history) {
       storageRemove(storage, DRAFT_HISTORY_KEY)
     } catch {
       // History is a recovery convenience; a blocked storage call is ignored.
+      ignoreError()
     }
     return true
   }

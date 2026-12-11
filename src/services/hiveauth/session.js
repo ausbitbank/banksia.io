@@ -7,7 +7,7 @@
 // A small in-memory fallback keeps the current tab working when sessionStorage
 // is unavailable or full (private mode, quota). It is never shared between tabs.
 
-import { bestEffort } from 'src/utils/bestEffort'
+import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 
 export const SESSION_PREFIX = 'hiveauth:session:'
 export const PENDING_KEY = 'hiveauth:pending'
@@ -96,6 +96,7 @@ export function saveSession (account, session) {
     store.setItem(keyFor(account), JSON.stringify(persisted))
   } catch {
     // The in-memory copy still lets the current tab sign.
+    ignoreError()
   }
   return record
 }
@@ -112,7 +113,7 @@ export function loadSession (account) {
           memory.set(account, session)
           return session
         }
-      } catch {}
+      } catch { ignoreError() }
       removeStored(account)
     }
   }
@@ -159,6 +160,7 @@ export function savePending (pending) {
     store.setItem(PENDING_KEY, JSON.stringify(record))
   } catch {
     // The in-memory copy still covers a resume within this page load.
+    ignoreError()
   }
   return record
 }
@@ -174,7 +176,7 @@ export function loadPending ({ includeExpired = false } = {}) {
           if (!includeExpired) pendingMemory = record
           return record
         }
-      } catch {}
+      } catch { ignoreError() }
       removePendingStored()
     }
   }
@@ -211,5 +213,5 @@ export function clearAllSessions () {
       if (key?.startsWith(SESSION_PREFIX)) keys.push(key)
     }
     for (const key of keys) store.removeItem(key)
-  } catch {}
+  } catch { ignoreError() }
 }

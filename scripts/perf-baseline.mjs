@@ -18,6 +18,7 @@ import { resolve } from 'node:path'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 import { chromium } from '@playwright/test'
 import { checkBudgets } from './perf-budgets.mjs'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ROOT = resolve(process.cwd())
 const DIST = resolve(ROOT, 'dist/spa')
@@ -64,7 +65,7 @@ async function waitForServer () {
     try {
       const response = await fetch(BASE + '/')
       if (response.ok) return true
-    } catch {}
+    } catch { ignoreError() }
     await new Promise(resolve => setTimeout(resolve, 250))
   }
   return false

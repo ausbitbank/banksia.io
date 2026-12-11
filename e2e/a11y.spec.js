@@ -99,7 +99,7 @@ for (const theme of THEME_MATRIX) {
       try {
         localStorage.setItem('ausbit:appearance', JSON.stringify({ themeId: seeded.id }))
         localStorage.setItem('ausbit:appearance:boot', JSON.stringify(seeded))
-      } catch {}
+      } catch { void 0 }
     }, theme)
 
     for (const route of THEME_ROUTES) {

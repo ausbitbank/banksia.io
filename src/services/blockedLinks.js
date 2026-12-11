@@ -11,6 +11,8 @@
 // It also exposes the hive.blog impersonation check used to defang a link whose
 // text claims hive.blog while the destination is another host.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const BLOCKED_LINK_DOMAINS = Object.freeze([
   'claim-hive.blog',
   'get-hive.blog',
@@ -257,6 +259,7 @@ export function blockedDomainForUrl (value, domains = BLOCKED_LINK_DOMAINS, urls
     }
   } catch {
     // Fall through to the text scan for malformed/relative values.
+    ignoreError()
   }
   const hit = findBlockedLinks(raw, domains, urls)[0]
   return hit ? hit.domain : ''

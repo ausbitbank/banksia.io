@@ -1,6 +1,8 @@
 // Local-only public recovery baselines and a record of changes this browser
 // made. No private key, recovery phrase or signed transaction belongs here.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 export const RECOVERY_BASELINE_STORAGE_KEY = 'banksiaRecoveryBaselines'
 export const RECOVERY_CHANGE_STORAGE_KEY = 'banksiaRecoveryChanges'
 export const RECOVERY_OWNER_DRILL_STORAGE_KEY = 'banksiaRecoveryOwnerDrills'
@@ -12,6 +14,7 @@ function storageTarget (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or blocked storage.
+    ignoreError()
   }
   return null
 }

@@ -13,6 +13,7 @@ import {
 } from './util.mjs'
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
+import { ignoreError } from '../../../src/utils/bestEffort.js'
 
 function resolveImagePath (url, postPath) {
   const fromUrl = localImagePath(url)
@@ -124,7 +125,7 @@ export function check (args) {
       if (dimensions && (dimensions.width > 2000 || dimensions.height > 2000)) {
         warnings.push(`Large image dimensions: ${local} (${dimensions.width}×${dimensions.height})`)
       }
-    } catch {}
+    } catch { ignoreError() }
     if (!/^https?:\/\//.test(image.url)) warnings.push(`Image is not a public URL: ${local}`)
   }
   if (imageBytes > 6 * 1024 * 1024) warnings.push(`Images total ${formatBytes(imageBytes)}; consider re-cropping or optimising.`)

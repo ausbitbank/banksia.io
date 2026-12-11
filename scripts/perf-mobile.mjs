@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ROOT = resolve(process.cwd())
 const DIST = resolve(ROOT, 'dist/spa')
@@ -66,7 +67,7 @@ async function waitForServer () {
     try {
       const response = await fetch(BASE + '/')
       if (response.ok) return true
-    } catch {}
+    } catch { ignoreError() }
     await new Promise(resolve => setTimeout(resolve, 250))
   }
   return false
@@ -88,7 +89,7 @@ async function initialAssetSet () {
 
 async function addMetrics (page) {
   await page.addInitScript(() => {
-    try { localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch {}
+    try { localStorage.setItem('banksia.analyticsConsent.v1', 'denied') } catch { void 0 }
     window.__mobilePerf = { lcpMs: 0, lcpElement: null, cls: 0 }
     const describe = element => {
       if (!element) return null

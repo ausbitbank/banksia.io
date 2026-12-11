@@ -20,6 +20,7 @@ import { mergeBlogMetadata, normalizeBlogSettings, sanitizeBlogCss } from '../sr
 import { parseAccountMetadata } from '../src/services/account/accountMetadata.js'
 import { broadcastOperations } from '../src/services/hive/hiveTx.js'
 import { DEFAULT_HIVE_NODE } from '../src/services/hive/hiveNodes.js'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const DEMO = resolve(ROOT, 'demo/blog-banksia-demo')
@@ -93,7 +94,7 @@ function profileMetadata (existing, profile) {
 
 function commentOperation (account, post) {
   let metadata = {}
-  try { metadata = JSON.parse(post.json_metadata || '{}') } catch {}
+  try { metadata = JSON.parse(post.json_metadata || '{}') } catch { ignoreError() }
   const parent = Array.isArray(metadata.tags) && metadata.tags[0] ? metadata.tags[0] : post.category || 'hive'
   return ['comment', {
     parent_author: '',
@@ -156,6 +157,7 @@ async function main () {
       existing = await rpc('condenser_api.get_content', [accountName, post.permlink])
     } catch {
       // Hive returns an assertion error rather than null for a missing post.
+      ignoreError()
     }
     if (existing && existing.author) {
       console.log('skip  @' + accountName + '/' + post.permlink + ' (already exists)')

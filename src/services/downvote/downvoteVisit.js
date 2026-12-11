@@ -6,6 +6,7 @@
 // other.
 
 import { LocalStorage } from 'quasar'
+import { ignoreError } from 'src/utils/bestEffort'
 
 const KEY_PREFIX = 'banksia:downvotes:last-visit:v1:'
 
@@ -30,6 +31,7 @@ export function saveLastVisit (scope = 'guest', account = '', time = Date.now(),
     LocalStorage.set(keyFor(scope, account, kind), String(Math.round(value)))
   } catch {
     // Ignore quota/private-mode failures; the in-memory value still works.
+    ignoreError()
   }
   return Math.round(value)
 }

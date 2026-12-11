@@ -3,6 +3,8 @@
 // Hovering or focusing an internal link warms the route's dynamic import before
 // the click. Nothing is prefetched in the background on page load.
 
+import { ignoreError } from 'src/utils/bestEffort'
+
 const seen = new Set()
 
 function isPrefetchableAnchor (anchor, event, location) {
@@ -50,7 +52,7 @@ export function installRoutePrefetch (router, win = window) {
   try {
     const path = new URL(win.location.href).pathname
     prefetchRoute(router, path)
-  } catch {}
+  } catch { ignoreError() }
   const document = win.document
   const pending = new WeakMap()
 

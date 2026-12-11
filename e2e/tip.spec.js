@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { HIVE_API_HOSTS, hiveRouteMatcher, loginAs, readQueue, runAxe, waitForApp } from './helpers'
+import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, readQueue, runAxe, waitForApp } from './helpers'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -31,7 +31,7 @@ async function mockTipChain (page) {
   for (const host of HIVE_API_HOSTS) {
     await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
-      try { payload = route.request().postDataJSON() || {} } catch {}
+      try { payload = route.request().postDataJSON() || {} } catch { ignoreError() }
       const json = (result) => route.fulfill({
         status: 200,
         contentType: 'application/json',

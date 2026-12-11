@@ -2,6 +2,7 @@
 
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
+import { ignoreError } from 'src/utils/bestEffort'
 import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
 import { COMPRESSION_GZIP } from '../compression'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
@@ -213,6 +214,7 @@ export async function resolveBulletin ({
       addCandidate(parsePostBulletin(post, name, { author: pointer.author, permlink: pointer.permlink }, { allowRelay }))
     } catch {
       // The container replies below are the fallback.
+      ignoreError()
     }
   }
 
@@ -222,6 +224,7 @@ export async function resolveBulletin ({
     if (Array.isArray(list)) replies = list
   } catch {
     // Keep the pointer candidate when the container replies are unavailable.
+    ignoreError()
   }
   for (const reply of replies) {
     addCandidate(parsePostBulletin(reply, name, null, { allowRelay }))

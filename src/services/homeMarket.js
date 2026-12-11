@@ -3,6 +3,8 @@
 // Coins and the quote currency live in their own localStorage entry so they
 // survive settings saves and never touch account data.
 
+import { ignoreError } from '../utils/bestEffort.js'
+
 export const HOME_MARKET_PREFS_KEY = 'homeMarketPrefs'
 export const MAX_HOME_MARKET_COINS = 8
 export const MIN_HOME_MARKET_COINS = 1
@@ -223,6 +225,7 @@ function getStorage (storage) {
     if (typeof localStorage !== 'undefined') return localStorage
   } catch {
     // Private mode or a blocked storage implementation.
+    ignoreError()
   }
   return null
 }

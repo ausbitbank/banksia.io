@@ -30,6 +30,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Transaction, PrivateKey, config as hiveConfig } from 'hive-tx'
 import { AI_TOOL_KEYS, AI_USAGE_LINE, AI_USAGE_TOOLS } from './lib/devlog/config.mjs'
+import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ACCOUNT = 'banksia-io'
 const ROOT_POST_INTERVAL_MS = 5 * 60 * 1000
@@ -454,6 +455,7 @@ async function main () {
         }
       } catch {
         // Keep unparseable metadata verbatim rather than replacing a manual edit.
+        ignoreError()
       }
 
       const operation = ['comment', {

@@ -46,6 +46,7 @@ async function cachePut (request, response) {
     await cache.put(request, response)
   } catch {
     // Quota, opaque responses and private-mode failures are non-fatal.
+    void 0
   }
 }
 
