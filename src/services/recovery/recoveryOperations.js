@@ -4,8 +4,8 @@
 // `[name, body]` operation for an external owner-key tool and for the signing
 // queue where the authority is active.
 
-import { normalizeAuthority } from './authority'
-import { validateAccountName } from './hiveNames'
+import { normalizeAuthority } from '../authority'
+import { validateAccountName } from '../hiveNames'
 
 export const HIVE_PUBLIC_KEY_RE = /^STM[1-9A-HJ-NP-Za-km-z]{45,52}$/
 export const MAX_AUTHORITY_MEMBERS = 40

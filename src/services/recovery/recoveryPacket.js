@@ -5,7 +5,7 @@
 // intentionally public-key-only: anyone may see it, but only the holder of the
 // matching new owner private key can complete recovery.
 
-import { validateAccountName } from './hiveNames'
+import { validateAccountName } from '../hiveNames'
 import { validateAuthority } from './recoveryOperations'
 
 export const RECOVERY_PACKET_VERSION = 1

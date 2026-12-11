@@ -360,7 +360,7 @@ import {
   recoveryDefaultTab,
   recoveryNextAction,
   recoveryTabAlerts
-} from 'src/services/recoveryConsole'
+} from 'src/services/recovery/recoveryConsole'
 import {
   RECOVERY_HISTORY_FILTER,
   exposureSummary,
@@ -389,13 +389,13 @@ import {
   saveOwnerVerification,
   saveRecoveryBaseline,
   clearRecoveryBaseline
-} from 'src/services/recoveryBaseline'
+} from 'src/services/recovery/recoveryBaseline'
 import {
   buildCancelWithdrawVestingRoute,
   buildClearWitnessProxy,
   buildWithdrawVestingCancel
-} from 'src/services/recoveryOperations'
-import { recoveryPacketFromLink } from 'src/services/recoveryPacket'
+} from 'src/services/recovery/recoveryOperations'
+import { recoveryPacketFromLink } from 'src/services/recovery/recoveryPacket'
 import {
   apiFindChangeRecoveryAccountRequests,
   apiFindDeclineVotingRightsRequests,

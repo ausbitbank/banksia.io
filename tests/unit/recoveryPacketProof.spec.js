@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   buildRecoveryRequestPacket,
   recoveryRequestChallenge
-} from '../../src/services/recoveryPacket'
+} from '../../src/services/recovery/recoveryPacket'
 import {
   recoveryProofAuthorities,
   verifyRecoveryPacketProof
-} from '../../src/services/recoveryPacketProof'
+} from '../../src/services/recovery/recoveryPacketProof'
 
 const KEY = 'STM6LLegbAgLAy28EHrffBVuANFWcFgmqRMW13wBmTExqFE9SCkg4'
 const OTHER_KEY = 'STM7uwP8TNxSvZZKkVmnAC26iKo9wthwfzS6vax2Uh2AkqQuCQfRh'

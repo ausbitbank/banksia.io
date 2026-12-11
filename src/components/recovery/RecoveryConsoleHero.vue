@@ -46,7 +46,7 @@
 </template>
 
 <script>
-import { recoveryModeLabel } from 'src/services/recoveryConsole'
+import { recoveryModeLabel } from 'src/services/recovery/recoveryConsole'
 
 export default {
   name: 'RecoveryConsoleHero',

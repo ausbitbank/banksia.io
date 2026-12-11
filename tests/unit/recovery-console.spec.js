@@ -9,7 +9,7 @@ import {
   recoveryModeLabel,
   recoveryNextAction,
   recoveryTabAlerts
-} from '../../src/services/recoveryConsole'
+} from '../../src/services/recovery/recoveryConsole'
 
 const FUTURE = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
 

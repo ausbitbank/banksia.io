@@ -10,7 +10,7 @@ import {
   recoveryPacketFromLink,
   recoveryPacketHasProof,
   recoveryRequestChallenge
-} from '../../src/services/recoveryPacket'
+} from '../../src/services/recovery/recoveryPacket'
 
 const KEY = 'STM6LLegbAgLAy28EHrffBVuANFWcFgmqRMW13wBmTExqFE9SCkg4'
 const OWNER = { weight_threshold: 1, key_auths: [[KEY, 1]], account_auths: [] }

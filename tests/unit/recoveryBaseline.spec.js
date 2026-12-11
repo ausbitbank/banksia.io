@@ -9,7 +9,7 @@ import {
   saveOwnerVerification,
   saveRecoveryBaseline,
   wasRecoveryChangeRecorded
-} from '../../src/services/recoveryBaseline'
+} from '../../src/services/recovery/recoveryBaseline'
 
 function memoryStorage () {
   const values = new Map()

@@ -7,7 +7,7 @@
 
 import { recoveryRequestChallenge } from './recoveryPacket'
 import { verifyRecoveryChallenge } from './recoveryDrill'
-import { describeAuthority } from './accountRecovery'
+import { describeAuthority } from '../accountRecovery'
 
 function authorityKey (authority) {
   return JSON.stringify({

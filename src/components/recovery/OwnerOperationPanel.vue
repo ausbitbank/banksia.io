@@ -191,7 +191,7 @@ import {
   buildRecoverAccount,
   cloneAuthority,
   signatureSummary
-} from 'src/services/recoveryOperations'
+} from 'src/services/recovery/recoveryOperations'
 import { describeAuthority } from 'src/services/accountRecovery'
 import { apiGetTransaction } from 'src/services/api'
 import { verifyOperationInTransaction } from 'src/services/ownerOperationVerification'

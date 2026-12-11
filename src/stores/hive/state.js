@@ -6,7 +6,7 @@ import { DEFAULT_IMAGE_PROXY } from '../../services/imageProxy'
 import { BRAND } from '../../config/brand'
 import dashboardState from './dashboard'
 import { readStoredSettings, settingsStorageKey } from '../../services/userSettings'
-import { readRecoveryMode } from '../../services/recoveryMode'
+import { readRecoveryMode } from '../../services/recovery/recoveryMode'
 
 export { settingsStorageKey }
 
