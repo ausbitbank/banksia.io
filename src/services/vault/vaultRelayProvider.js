@@ -7,7 +7,7 @@
 // a creator which account to authorise and how to hand over the bundle.
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 import { normalizeProduct } from '../hiveMarket'
 import { formatVaultPrice, vaultPriceValue } from './vaultSettings'
 import { vaultRecurrenceLabel, vaultRecurrencePhrase } from './vaultPayments'

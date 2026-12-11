@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blogFeedPosts, buildBlogRss, escapeXml, feedText, rfc822 } from '../../src/services/blogFeed'
+import { blogFeedPosts, buildBlogRss, escapeXml, feedText, rfc822 } from '../../src/services/blog/blogFeed'
 
 const POSTS = [
   {

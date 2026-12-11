@@ -14,7 +14,7 @@ import {
   normalizeProductRef,
   parseEntitlementProduct
 } from '../../src/services/entitlements.js'
-import { isValidHiveAccountName } from '../../src/services/blogHost.js'
+import { isValidHiveAccountName } from '../../src/services/blog/blogHost.js'
 import {
   applyEntitlementPayment,
   newEntitlement,

@@ -15,7 +15,7 @@ import {
   readInjectedBlogTenant,
   resolveAppBlogHost,
   resolveBlogHost
-} from '../../src/services/blogHost'
+} from '../../src/services/blog/blogHost'
 import { SUPPORTED_LOCALES } from '../../src/i18n'
 
 describe('blog host encoding', () => {

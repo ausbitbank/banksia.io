@@ -10,7 +10,7 @@ import {
   decodeBlogLabel,
   isValidHiveAccountName,
   normalizeHostname
-} from '../../src/services/blogHost.js'
+} from '../../src/services/blog/blogHost.js'
 
 const APEX_HOSTS = new Set(['banksia.io', 'www.banksia.io', 'hive.ausbit.dev'])
 const PAGE_STATUS = new Set([200, 304])

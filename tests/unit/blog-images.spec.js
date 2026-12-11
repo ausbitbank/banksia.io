@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import BlogImage from '../../src/components/blog/BlogImage.vue'
 import BlogPostCard from '../../src/components/blog/BlogPostCard.vue'
-import { blogImageSrcset, blogImageUrl } from '../../src/services/blogImages'
+import { blogImageSrcset, blogImageUrl } from '../../src/services/blog/blogImages'
 import { DEFAULT_IMAGE_PROXY, setImageProxyMode } from '../../src/services/imageProxy'
 import { useBlogStore } from '../../src/stores/blog'
 

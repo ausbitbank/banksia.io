@@ -21,7 +21,7 @@ import {
   buildPostingMetadataOperation,
   parseAccountMetadata
 } from '../accountMetadata'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 
 export const VAULT_DEVICE_NAMESPACE = 'banksia.io'
 export const VAULT_DEVICE_SCHEMA_VERSION = 1

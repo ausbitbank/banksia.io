@@ -429,8 +429,8 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchPostContent } from 'src/services/chainData'
-import { blogBaseUrl } from 'src/services/blogHost'
-import { readBlogSettings, updateBlog } from 'src/services/blogSettings'
+import { blogBaseUrl } from 'src/services/blog/blogHost'
+import { readBlogSettings, updateBlog } from 'src/services/blog/blogSettings'
 import { pollWhileVisible } from 'src/services/polling'
 import { useHiveStore } from 'src/stores/hive'
 import {

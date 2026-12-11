@@ -12,8 +12,8 @@ import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BLOG_MAX_CSS_DECODED } from '../src/config/blog.js'
 import { BRAND } from '../src/config/brand.js'
-import { encodeBlogCss } from '../src/services/blogCss.js'
-import { normalizeBlogSettings, sanitizeBlogCss } from '../src/services/blogSettings.js'
+import { encodeBlogCss } from '../src/services/blog/blogCss.js'
+import { normalizeBlogSettings, sanitizeBlogCss } from '../src/services/blog/blogSettings.js'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const DEMO = resolve(ROOT, 'demo/blog-banksia-demo')

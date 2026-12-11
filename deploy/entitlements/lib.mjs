@@ -16,7 +16,7 @@ import {
   isHostname,
   isValidHiveAccountName,
   normalizeHostname
-} from '../../src/services/blogHost.js'
+} from '../../src/services/blog/blogHost.js'
 import { parseHbdAmount } from '../../src/services/hiveAmounts.js'
 
 const ZERO_TXID_RE = /^0+$/

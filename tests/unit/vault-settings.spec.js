@@ -7,7 +7,7 @@ import {
   defaultBlogSettings,
   normalizeBlogSettings,
   readBlogSettings
-} from '../../src/services/blogSettings'
+} from '../../src/services/blog/blogSettings'
 import {
   buildVaultSettingsPatch,
   defaultVaultSettings,

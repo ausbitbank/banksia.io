@@ -710,10 +710,10 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchAccountHistory, fetchPostContent } from 'src/services/chainData'
-import { isPurchasable, isSupportedProduct } from 'src/services/blogShop'
+import { isPurchasable, isSupportedProduct } from 'src/services/blog/blogShop'
 import { normalizeProduct, productJsonLd } from 'src/services/hiveMarket'
-import { blogProductPath, parseProductRoute } from 'src/services/blogProductPath'
-import { blogPostExcerpt, formatBlogDate } from 'src/services/blogPosts'
+import { blogProductPath, parseProductRoute } from 'src/services/blog/blogProductPath'
+import { blogPostExcerpt, formatBlogDate } from 'src/services/blog/blogPosts'
 import { serializeCheckoutItems } from 'src/services/shop/shopCart'
 import { findCoveredProductPurchase } from 'src/services/shop/shopOrders'
 import { recurrenceLabel as recurrencePhrase } from 'src/services/shop/shopFormat'

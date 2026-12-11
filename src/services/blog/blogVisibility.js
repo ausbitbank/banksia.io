@@ -4,7 +4,7 @@
 // sitemap must all agree on what the owner has hidden. Keep the rule in one
 // pure module so the browser and the origin metadata service cannot drift.
 
-import { postMetadata } from './posts'
+import { postMetadata } from '../posts'
 
 function normalize (value) {
   return String(value || '').trim().toLowerCase()

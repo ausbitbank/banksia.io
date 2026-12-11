@@ -5,7 +5,7 @@ import {
   encodeBlogCss,
   isEncodedBlogCss,
   isValidEncodedBlogCss
-} from '../../src/services/blogCss'
+} from '../../src/services/blog/blogCss'
 import { BLOG_MAX_CSS_DECODED } from '../../src/config/blog'
 
 describe('blog CSS compression', () => {

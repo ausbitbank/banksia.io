@@ -2,7 +2,7 @@ import { defineRouter } from '#q-app'
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import routes from './routes'
 import blogRoutes from './blogRoutes'
-import { resolveAppBlogHost } from 'src/services/blogHost'
+import { resolveAppBlogHost } from 'src/services/blog/blogHost'
 import { trackRoute } from 'src/services/usageAnalytics'
 import { preferredScrollBehavior } from 'src/utils/scroll'
 

@@ -510,13 +510,13 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchPostContent } from 'src/services/chainData'
 import { normalizeProduct } from 'src/services/hiveMarket'
-import { blogBaseUrl } from 'src/services/blogHost'
+import { blogBaseUrl } from 'src/services/blog/blogHost'
 import {
   isPurchasable,
   isSupportedProduct,
   parseProductMetadata,
   productTotalLabel
-} from 'src/services/blogShop'
+} from 'src/services/blog/blogShop'
 import { recurrenceLabel } from 'src/services/shop/shopFormat'
 import { checkoutUrl, parseCheckoutItems, totalsByTicker } from 'src/services/shop/shopCart'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'

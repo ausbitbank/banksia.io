@@ -4,7 +4,7 @@
 // sellers are deliberately absent: those are re-read from Hive at checkout.
 
 import { BLOG_MAX_CART_ITEMS } from 'src/config/blog'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 
 export const CART_STORAGE_KEY = 'banksia:shop-cart'
 export const MAX_CART_QUANTITY = 99

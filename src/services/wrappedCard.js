@@ -4,7 +4,7 @@
 // 1200x630 PNG. Keeping the model pure means the card can be previewed,
 // tested and rendered without a network read.
 
-import { wrapTextLines } from './blogSocialCard'
+import { wrapTextLines } from './blog/blogSocialCard'
 
 export const WRAPPED_CARD_WIDTH = 1200
 export const WRAPPED_CARD_HEIGHT = 630

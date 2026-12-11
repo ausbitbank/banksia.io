@@ -27,7 +27,7 @@ import {
   collectVaultPayments,
   nextPaymentDate
 } from './vaultPayments'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 
 export const BULLETIN_MAX_ENTRIES = 300
 export const BULLETIN_WARN_ENTRIES = 250

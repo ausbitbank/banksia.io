@@ -5,7 +5,7 @@
 // service. Keeping these helpers pure makes the edge cases (reserved labels,
 // long copy, unknown themes) testable without mounting the page.
 
-import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from './blogHost'
+import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from './blog/blogHost'
 import { BLOG_THEMES } from '../themes/blogThemes'
 import { parseAccountMetadata, profileFromMetadata } from './accountMetadata'
 

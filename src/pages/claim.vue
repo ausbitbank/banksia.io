@@ -313,7 +313,7 @@
 import dayjs from 'dayjs'
 import { useHiveStore } from 'src/stores/hive'
 import { fetchAccount } from 'src/services/chainData'
-import { claimBlog, defaultBlogBlocks, readBlogSettings, updateBlog } from 'src/services/blogSettings'
+import { claimBlog, defaultBlogBlocks, readBlogSettings, updateBlog } from 'src/services/blog/blogSettings'
 import {
   CLAIM_STEPS,
   buildClaimPatch,

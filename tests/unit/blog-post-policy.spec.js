@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blogPostPolicy'
+import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blog/blogPostPolicy'
 
 function account (blog = {}, name = 'alice') {
   return {

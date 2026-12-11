@@ -75,7 +75,7 @@
 
 <script>
 import { SHOWCASE_BLOGS } from 'src/data/showcase'
-import { blogBaseUrl } from 'src/services/blogHost'
+import { blogBaseUrl } from 'src/services/blog/blogHost'
 import { BRAND } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
 

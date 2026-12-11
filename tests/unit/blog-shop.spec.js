@@ -7,7 +7,7 @@ import {
   productJsonLd,
   productTotalLabel,
   purchaseMemo
-} from '../../src/services/blogShop'
+} from '../../src/services/blog/blogShop'
 
 function productPost (metadata = {}) {
   return {

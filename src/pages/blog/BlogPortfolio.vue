@@ -319,9 +319,9 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchPostContent } from 'src/services/chainData'
 import { useBlogStore } from 'src/stores/blog'
-import { blogPostPathFor, blogPostTitle } from 'src/services/blogPosts'
-import { isBlogPostVisible } from 'src/services/blogVisibility'
-import { flaggedPortfolioPosts, portfolioImages, portfolioPostTags } from 'src/services/blogPortfolio'
+import { blogPostPathFor, blogPostTitle } from 'src/services/blog/blogPosts'
+import { isBlogPostVisible } from 'src/services/blog/blogVisibility'
+import { flaggedPortfolioPosts, portfolioImages, portfolioPostTags } from 'src/services/blog/blogPortfolio'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 
 export default {

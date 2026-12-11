@@ -659,9 +659,9 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { isPurchasable } from 'src/services/blogShop'
+import { isPurchasable } from 'src/services/blog/blogShop'
 import { listProducts } from 'src/services/hiveMarket'
-import { blogProductPath } from 'src/services/blogProductPath'
+import { blogProductPath } from 'src/services/blog/blogProductPath'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'
 import { recurrenceLabel as recurrencePhrase } from 'src/services/shop/shopFormat'
 import { serializeCheckoutItems } from 'src/services/shop/shopCart'

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { parseProductMetadata } from '../../src/services/blogShop'
+import { parseProductMetadata } from '../../src/services/blog/blogShop'
 import { parseEntitlementMemo } from '../../src/services/entitlements.js'
 import {
   MAX_SUBSCRIPTION_EXECUTIONS,

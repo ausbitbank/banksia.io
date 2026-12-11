@@ -8,7 +8,7 @@
 
 import { normalizeAccountName } from 'src/utils/primitives'
 
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 import { collectOrders, productKey } from './shopOrders'
 
 export const SHOP_REVIEW_PROTOCOL = 'banksia.shop.review'

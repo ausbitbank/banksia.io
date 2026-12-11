@@ -7,8 +7,8 @@
 import { parseThemePack, buildThemePack, themePackBytes } from '../themes/pack'
 import { validateTheme } from '../themes/schema'
 import { buildThemeOperation, mergeThemeMetadata, MAX_POSTING_METADATA_BYTES } from '../themes/account'
-import { mergeBlogMetadata, normalizeBlogSettings, readBlogSettings } from './blogSettings'
-import { encodeBlogCss, isEncodedBlogCss } from './blogCss'
+import { mergeBlogMetadata, normalizeBlogSettings, readBlogSettings } from './blog/blogSettings'
+import { encodeBlogCss, isEncodedBlogCss } from './blog/blogCss'
 import { BLOG_MAX_CSS } from '../config/blog'
 
 const MAX_FETCH_BYTES = 120000

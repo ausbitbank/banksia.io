@@ -9,7 +9,7 @@
 // result in memory for the life of the page.
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
-import { normalizeHostname, resolveBlogHost } from '../blogHost'
+import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
 import { COMPRESSION_GZIP } from '../compression'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
 import {

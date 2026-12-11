@@ -13,8 +13,8 @@
 // A plain CSS string without the prefix remains valid, so blogs written by an
 // older client keep rendering.
 
-import { BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED } from '../config/blog'
-import { compressionAvailable, gzipBytes, gunzipBytes } from './compression'
+import { BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED } from '../../config/blog'
+import { compressionAvailable, gzipBytes, gunzipBytes } from '../compression'
 
 export const BLOG_CSS_PREFIX = 'gz:'
 

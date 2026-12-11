@@ -489,7 +489,7 @@ import { useBlogStore } from 'src/stores/blog'
 import BlogPostCard from 'src/components/blog/BlogPostCard.vue'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
 import BlogImage from 'src/components/blog/BlogImage.vue'
-import { vaultSummary } from 'src/services/blogPosts'
+import { vaultSummary } from 'src/services/blog/blogPosts'
 
 export default {
   name: 'BlogHome',

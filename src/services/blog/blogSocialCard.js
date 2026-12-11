@@ -4,8 +4,8 @@
 // images.hive.blog flow, so the Worker never needs a font or image renderer and
 // the generated URL is stored in the on-chain blog settings.
 
-import { isHexColor } from '../themes/color'
-import { getBlogTheme } from '../themes/blogThemes'
+import { isHexColor } from '../../themes/color'
+import { getBlogTheme } from '../../themes/blogThemes'
 
 export const SOCIAL_CARD_WIDTH = 1200
 export const SOCIAL_CARD_HEIGHT = 630

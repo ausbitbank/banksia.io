@@ -13,7 +13,7 @@ import {
   parseCustomDomainMemo,
   parseHbdAmount
 } from '../../src/services/customDomains.js'
-import { isValidHiveAccountName } from '../../src/services/blogHost.js'
+import { isValidHiveAccountName } from '../../src/services/blog/blogHost.js'
 
 const ZERO_TXID_RE = /^0+$/
 const HOUR_MS = 60 * 60 * 1000

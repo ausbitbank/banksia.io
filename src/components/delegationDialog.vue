@@ -130,7 +130,7 @@
 </template>
 
 <script>
-import { isValidHiveAccountName } from 'src/services/blogHost'
+import { isValidHiveAccountName } from 'src/services/blog/blogHost'
 import { availableDelegationVests, delegationOperation, hpToDelegationVests } from 'src/services/delegations'
 import { parseAmount, relativeTime, vestsToHp } from 'src/services/witnesses'
 import { tidyNumber } from 'src/services/wallet'

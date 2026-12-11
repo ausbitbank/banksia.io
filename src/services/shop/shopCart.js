@@ -12,14 +12,14 @@ import {
   SHOP_MIN_RECURRENCE_HOURS,
   SHOP_MIN_SUBSCRIPTION_EXECUTIONS
 } from 'src/config/blog'
-import { isValidHiveAccountName } from '../blogHost'
+import { isValidHiveAccountName } from '../blog/blogHost'
 import {
   formatProductAmount,
   isPurchasable,
   isSupportedProduct,
   productTotalLabel,
   purchaseMemo
-} from '../blogShop'
+} from '../blog/blogShop'
 import { buildEntitlementMemo } from '../entitlements.js'
 import { isMembershipProduct } from './shopMembership'
 import {

@@ -7,7 +7,7 @@
 // for a display-sized copy. The original URL stays available so an <img> can
 // fall back once if the proxy cannot fetch a host.
 
-import { resizeImageUrl, responsiveImageSrcset } from './imageProxy'
+import { resizeImageUrl, responsiveImageSrcset } from '../imageProxy'
 
 export const BLOG_CARD_WIDTHS = [320, 480, 640, 800]
 export const BLOG_COVER_WIDTHS = [480, 800, 1200, 1600]

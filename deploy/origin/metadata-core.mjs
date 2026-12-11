@@ -14,12 +14,12 @@
 // unknown `/@name` and post URLs out of the index without turning a transient
 // Hive outage into a 404 for a real page.
 
-import { resolveBlogHost, blogPostPathFor } from '../../src/services/blogHost.js'
-import { readBlogSettings } from '../../src/services/blogSettings.js'
-import { parseProductMetadata, productJsonLd } from '../../src/services/blogShop.js'
-import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blogFeed.js'
+import { resolveBlogHost, blogPostPathFor } from '../../src/services/blog/blogHost.js'
+import { readBlogSettings } from '../../src/services/blog/blogSettings.js'
+import { parseProductMetadata, productJsonLd } from '../../src/services/blog/blogShop.js'
+import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blog/blogFeed.js'
 import { buildFeedRss, buildFeedJson, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml.js'
-import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blogPostPolicy.js'
+import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blog/blogPostPolicy.js'
 import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
 import { contentLanguageFromMetadata, ogLocale } from '../../src/utils/contentLanguage.js'

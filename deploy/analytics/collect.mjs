@@ -5,7 +5,7 @@
 // so one malformed item cannot lose a whole batch.
 
 import { analyticsVisitorHash, normalizeReferrer } from './parse.mjs'
-import { isValidHiveAccountName } from '../../src/services/blogHost.js'
+import { isValidHiveAccountName } from '../../src/services/blog/blogHost.js'
 import { normalizeProductRef } from '../../src/services/entitlements.js'
 
 const MAX_EVENTS = 50

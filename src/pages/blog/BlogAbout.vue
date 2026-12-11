@@ -197,7 +197,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useBlogStore } from 'src/stores/blog'
-import { formatBlogDate } from 'src/services/blogPosts'
+import { formatBlogDate } from 'src/services/blog/blogPosts'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
 
 export default {

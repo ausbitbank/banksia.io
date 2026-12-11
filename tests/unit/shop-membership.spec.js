@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseProductMetadata } from '../../src/services/blogShop'
+import { parseProductMetadata } from '../../src/services/blog/blogShop'
 import { buildCheckoutOperations, validateCheckout } from '../../src/services/shop/shopCart'
 import {
   isMembershipProduct,

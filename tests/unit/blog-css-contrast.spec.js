@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditBlogCssAccessibility, auditBlogCssContrast, contrastRatio } from '../../src/services/blogCssContrast'
+import { auditBlogCssAccessibility, auditBlogCssContrast, contrastRatio } from '../../src/services/blog/blogCssContrast'
 
 describe('blog CSS contrast audit', () => {
   it('flags white text on a saturated red button', () => {
