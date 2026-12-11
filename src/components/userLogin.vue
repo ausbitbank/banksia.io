@@ -834,7 +834,7 @@ function loadHiveAuth () {
 // when the account menu actually opens, never in the initial shell.
 let vaultPendingPromise = null
 function loadVaultPending () {
-  return (vaultPendingPromise ||= import('src/services/vaultPending'))
+  return (vaultPendingPromise ||= import('src/services/vault/vaultPending'))
 }
 
 export default {
@@ -1768,7 +1768,7 @@ export default {
       this.closeMenu()
     },
     lockCreatorVaultOnLogout () {
-      import('src/services/vaultSession')
+      import('src/services/vault/vaultSession')
         .then(module => module.lockCreatorVault())
         .catch(() => {})
     },

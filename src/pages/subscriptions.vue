@@ -708,14 +708,14 @@ import {
   nextPaymentDate,
   parseVaultAmount,
   parseVaultMemo
-} from 'src/services/vaultPayments'
-import { buildRenewalReminder } from 'src/services/vaultReminders'
-import { buildVaultReceiptHtml, receiptFileName } from 'src/services/vaultReceipts'
+} from 'src/services/vault/vaultPayments'
+import { buildRenewalReminder } from 'src/services/vault/vaultReminders'
+import { buildVaultReceiptHtml, receiptFileName } from 'src/services/vault/vaultReceipts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const OPERATIONS = new Set(['transfer', 'fill_recurrent_transfer', 'recurrent_transfer'])
 
-const READER_KEY_MODULES = import.meta.glob('../services/vaultReaderKey.js')
+const READER_KEY_MODULES = import.meta.glob('../services/vault/vaultReaderKey.js')
 
 function normalizeAccount (value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase()
@@ -1186,7 +1186,7 @@ export default {
       this.readerKeyError = ''
       try {
         const modules = READER_KEY_MODULES
-        const path = '../services/vaultReaderKey.js'
+        const path = '../services/vault/vaultReaderKey.js'
         const loader = modules[path]
         if (!loader) {
           this.readerKeyError = 'Reader key management is not available in this build.'
@@ -1250,7 +1250,7 @@ export default {
       let rotation = null
       try {
         rotation = await module.createPendingReaderKey(key.blog, key.account || '')
-        const { requestReaderDevice } = await import('src/services/vaultDevices')
+        const { requestReaderDevice } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDevice({
           account: this.subject,
           blog: key.blog,
@@ -1295,8 +1295,8 @@ export default {
     async pendingGrant (key, pending) {
       const [account, vaultSettings, vaultUnlock] = await Promise.all([
         fetchAccount(key.blog, { force: true }),
-        import('src/services/vaultSettings'),
-        import('src/services/vaultUnlock')
+        import('src/services/vault/vaultSettings'),
+        import('src/services/vault/vaultUnlock')
       ])
       if (!account) return { ok: false, reason: 'account' }
       const read = vaultSettings.readVaultSettings(account)
@@ -1339,7 +1339,7 @@ export default {
       try {
         const pending = await module.getPendingReaderKey(key.blog, key.account || '')
         if (!pending) throw new Error('There is no pending device key to finish.')
-        const { requestReaderDevice, requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+        const { requestReaderDevice, requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
         const registration = await requestReaderDevice({
           account: this.subject,
           blog: key.blog,
@@ -1417,7 +1417,7 @@ export default {
         let removalQueued = false
         if (pending) {
           try {
-            const { requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+            const { requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
             const result = await requestReaderDeviceRemoval({
               account: this.subject,
               blog: key.blog,
@@ -1468,7 +1468,7 @@ export default {
         const record = await module.getReaderKey(key.blog, key.account || '')
         const previous = record && record.previous
         if (!previous || !previous.publicKeyB64) throw new Error('There is no previous device key to remove.')
-        const { requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+        const { requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDeviceRemoval({
           account: this.subject,
           blog: key.blog,
@@ -1504,7 +1504,7 @@ export default {
       try {
         const key = await module.ensureReaderKey(plan.author, { account: this.subject })
         if (!key || !key.publicKeyB64) throw new Error('A reader key could not be created on this device.')
-        const { requestReaderDevice } = await import('src/services/vaultDevices')
+        const { requestReaderDevice } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDevice({
           account: this.subject,
           blog: plan.author,
@@ -1641,7 +1641,7 @@ export default {
       try {
         const record = await getKey(key.blog, key.account)
         if (!record || !record.publicKeyB64) throw new Error('The reader key could not be read on this device.')
-        const { requestReaderDeviceRemoval } = await import('src/services/vaultDevices')
+        const { requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDeviceRemoval({
           account: this.subject,
           blog: key.blog,

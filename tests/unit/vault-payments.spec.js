@@ -15,7 +15,7 @@ import {
   vaultRecurrenceLabel,
   vaultRecurrencePhrase,
   verifyVaultPayment
-} from '../../src/services/vaultPayments'
+} from '../../src/services/vault/vaultPayments'
 
 const READER_KEY = 'p256:' + 'A'.repeat(87)
 const OTHER_READER_KEY = 'p256:' + 'B'.repeat(87)

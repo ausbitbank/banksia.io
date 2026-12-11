@@ -9,8 +9,8 @@ import {
   sha256Base64Url,
   sha256Hex,
   unwrapRingKey
-} from '../../src/services/vaultCrypto'
-import { buildBulletinSigningPayload, bulletinPayloadObject } from '../../src/services/vaultGrant'
+} from '../../src/services/vault/vaultCrypto'
+import { buildBulletinSigningPayload, bulletinPayloadObject } from '../../src/services/vault/vaultGrant'
 
 const bytes = hex => Uint8Array.from(hex.match(/../g).map(part => parseInt(part, 16)))
 

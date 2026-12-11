@@ -19,8 +19,8 @@ import {
   VAULT_DEFAULT_EXECUTIONS,
   VAULT_DEFAULT_PRODUCT_PERMLINK,
   VAULT_DEFAULT_RECURRENCE
-} from '../config/blog'
-import { isValidHiveAccountName } from './blogHost'
+} from '../../config/blog'
+import { isValidHiveAccountName } from '../blogHost'
 import { formatVaultPrice, vaultPriceValue, vaultProductRef } from './vaultSettings'
 import { vaultRecurrenceLabel, vaultRecurrencePhrase } from './vaultPayments'
 

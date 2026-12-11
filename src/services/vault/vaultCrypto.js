@@ -15,7 +15,7 @@ import {
   DEFAULT_DECOMPRESSED_LIMIT,
   gunzipBytes,
   maybeGzipBytes
-} from './compression'
+} from '../compression'
 
 export const VAULT_VERSION = 1
 export const VAULT_ALG = 'A256GCM'

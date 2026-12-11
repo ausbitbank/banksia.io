@@ -10,8 +10,8 @@ import {
   isVaultProduct,
   parseVaultProduct,
   vaultProductPath
-} from '../../src/services/vaultProduct'
-import { defaultVaultSettings } from '../../src/services/vaultSettings'
+} from '../../src/services/vault/vaultProduct'
+import { defaultVaultSettings } from '../../src/services/vault/vaultSettings'
 
 const SETTINGS = {
   ...defaultVaultSettings('alice'),

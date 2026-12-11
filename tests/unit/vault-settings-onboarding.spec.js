@@ -14,7 +14,7 @@ import {
   Quasar
 } from 'quasar'
 
-vi.mock('src/services/vaultKeys', () => ({
+vi.mock('src/services/vault/vaultKeys', () => ({
   createCreatorVault: vi.fn(async () => ({ account: 'alice', keyring: {}, ringKey: 'ring', ringKid: '2026-11' })),
   saveCreatorVault: vi.fn(async () => {}),
   loadCreatorVault: vi.fn(async () => null),
@@ -23,12 +23,12 @@ vi.mock('src/services/vaultKeys', () => ({
   importCreatorVault: vi.fn(async () => ({ account: 'alice', keyring: {}, ringKey: 'ring', ringKid: '2026-11' }))
 }))
 
-vi.mock('src/services/vaultSession', () => ({
+vi.mock('src/services/vault/vaultSession', () => ({
   setCreatorVaultSession: vi.fn()
 }))
 
 import VaultSettings from '../../src/components/blog/VaultSettings.vue'
-import { defaultVaultSettings } from '../../src/services/vaultSettings'
+import { defaultVaultSettings } from '../../src/services/vault/vaultSettings'
 
 function mountSettings () {
   return mount(VaultSettings, {

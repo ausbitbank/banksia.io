@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { relayOperatorCommands, relayOperatorMarkdown } from '../../src/services/vaultRelaySetup'
+import { relayOperatorCommands, relayOperatorMarkdown } from '../../src/services/vault/vaultRelaySetup'
 
 describe('relay operator handoff', () => {
   it('builds the documented clone, init, doctor and run sequence', () => {

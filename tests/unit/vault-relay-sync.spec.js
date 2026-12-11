@@ -11,9 +11,9 @@ import {
   syncRelayBundle,
   uploadRelayBundle,
   writeRelayState
-} from '../../src/services/vaultRelaySync'
-import { openRelayBundle } from '../../src/services/vaultRelay'
-import { base64UrlEncode, randomBytes } from '../../src/services/vaultCrypto'
+} from '../../src/services/vault/vaultRelaySync'
+import { openRelayBundle } from '../../src/services/vault/vaultRelay'
+import { base64UrlEncode, randomBytes } from '../../src/services/vault/vaultCrypto'
 
 const BLOG = 'alice'
 const RELAY = 'alice-relay'

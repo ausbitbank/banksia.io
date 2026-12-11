@@ -16,12 +16,12 @@ import {
   unlockWithGrant,
   verifyBulletin,
   vaultStatusMessage
-} from '../../src/services/vaultUnlock'
+} from '../../src/services/vault/vaultUnlock'
 import {
   buildBulletinSigningPayload,
   buildGrantHeader,
   parseBulletin
-} from '../../src/services/vaultGrant'
+} from '../../src/services/vault/vaultGrant'
 import {
   encryptPayload,
   generateReaderKeyPair,
@@ -30,8 +30,8 @@ import {
   sealKeyring,
   sha256Hex,
   wrapRingKey
-} from '../../src/services/vaultCrypto'
-import { chunkVaultPayload } from '../../src/services/vaultPayload'
+} from '../../src/services/vault/vaultCrypto'
+import { chunkVaultPayload } from '../../src/services/vault/vaultPayload'
 import {
   clearReaderKeyMemory,
   ensureReaderKey,
@@ -39,7 +39,7 @@ import {
   forgetReaderKey,
   getReaderKey,
   importReaderKeyRecovery
-} from '../../src/services/vaultReaderKey'
+} from '../../src/services/vault/vaultReaderKey'
 import { isBlogPost, isVaultHiddenPost } from '../../src/services/blogPosts'
 import { useVaultStore } from '../../src/stores/vault'
 import VaultLockedSection from '../../src/components/blog/VaultLockedSection.vue'
@@ -55,7 +55,7 @@ import {
   shardHash,
   shardIndexForRkt,
   shardPermlink
-} from '../../src/services/vaultBulletin'
+} from '../../src/services/vault/vaultBulletin'
 
 const BLOG = 'alice'
 const PERIOD = '2026-11'

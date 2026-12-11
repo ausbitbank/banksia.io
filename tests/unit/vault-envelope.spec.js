@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { openPassphraseEnvelope, sealPassphraseEnvelope } from '../../src/services/vaultEnvelope'
-import { randomKey } from '../../src/services/vaultCrypto'
+import { openPassphraseEnvelope, sealPassphraseEnvelope } from '../../src/services/vault/vaultEnvelope'
+import { randomKey } from '../../src/services/vault/vaultCrypto'
 
 const PASS = 'correct horse battery staple'
 const AAD = 'banksia.vault.store.v1|alice'

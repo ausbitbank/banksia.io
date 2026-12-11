@@ -7,15 +7,15 @@ import {
   readerKeyThumbprint,
   sealKeyring,
   wrapRingKey
-} from '../src/services/vaultCrypto.js'
-import { buildVaultMetadata } from '../src/services/vaultPayload.js'
+} from '../src/services/vault/vaultCrypto.js'
+import { buildVaultMetadata } from '../src/services/vault/vaultPayload.js'
 import {
   buildBulletinSigningPayload,
   buildGrantHeader
-} from '../src/services/vaultGrant.js'
-import { buildVaultProductMetadata } from '../src/services/vaultProduct.js'
-import { buildVaultShardedBulletin, planShardUpdates } from '../src/services/vaultBulletin.js'
-import { VAULT_STORAGE_PREFIX, createCreatorVault, encryptVault } from '../src/services/vaultKeys.js'
+} from '../src/services/vault/vaultGrant.js'
+import { buildVaultProductMetadata } from '../src/services/vault/vaultProduct.js'
+import { buildVaultShardedBulletin, planShardUpdates } from '../src/services/vault/vaultBulletin.js'
+import { VAULT_STORAGE_PREFIX, createCreatorVault, encryptVault } from '../src/services/vault/vaultKeys.js'
 
 // The production build registers a service worker on loopback. Its navigation
 // fallback can answer the same-origin requests before Playwright's route mock,

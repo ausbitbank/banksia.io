@@ -7,17 +7,17 @@ import SubscribePage, {
   subscribePlanFromPost
 } from '../../src/pages/subscribe.vue'
 import { readerPayments, readerPlans } from '../../src/pages/subscriptions.vue'
-import { generateReaderKeyPair } from '../../src/services/vaultCrypto'
+import { generateReaderKeyPair } from '../../src/services/vault/vaultCrypto'
 import {
   buildCancelOperation,
   buildVaultMemo,
   parseVaultMemo,
   VAULT_CANCEL_MATCHING
-} from '../../src/services/vaultPayments'
+} from '../../src/services/vault/vaultPayments'
 import {
   buildReaderRegistry,
   readerRegistryOperation
-} from '../../src/services/vaultBulletin'
+} from '../../src/services/vault/vaultBulletin'
 
 const PRODUCT_POST = {
   author: 'alice',

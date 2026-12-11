@@ -687,7 +687,7 @@ export default {
       this.publicBody = ''
       this.vaultLoading = true
       try {
-        const { parseVaultMetadata, splitVaultBody } = await import('src/services/vaultPayload')
+        const { parseVaultMetadata, splitVaultBody } = await import('src/services/vault/vaultPayload')
         if (requestId !== this.requestId) return
         const metadata = parseVaultMetadata(post && post.json_metadata)
         const split = splitVaultBody(post && post.body, metadata ? metadata.mode : summary.mode)

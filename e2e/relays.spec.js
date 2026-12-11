@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures'
 import { loginAs, readQueue, runAxe } from './helpers'
-import { buildRelayProviderProductOperation } from '../src/services/vaultRelayProvider.js'
+import { buildRelayProviderProductOperation } from '../src/services/vault/vaultRelayProvider.js'
 
 test.use({ serviceWorkers: 'block' })
 

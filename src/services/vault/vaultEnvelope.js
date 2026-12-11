@@ -15,7 +15,7 @@ import {
   DEFAULT_DECOMPRESSED_LIMIT,
   gunzipBytes,
   maybeGzipBytes
-} from './compression'
+} from '../compression'
 import {
   VaultCryptoError,
   base64UrlDecode,

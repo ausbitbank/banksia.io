@@ -9,7 +9,7 @@ import {
   relayProviderStatusLabel,
   relayHealthSummary,
   withRelayStatus
-} from '../../src/services/vaultRelayProvider'
+} from '../../src/services/vault/vaultRelayProvider'
 
 function providerPost () {
   const [name, operation] = buildRelayProviderProductOperation({

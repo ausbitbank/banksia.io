@@ -7,7 +7,7 @@
 import { stripHtml } from '../utils/safeHtml'
 import { firstMarkdownImageUrl, stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
 import { blogPostPathFor as hostBlogPostPathFor } from './blogHost'
-import { isVaultContainer } from './vaultProduct'
+import { isVaultContainer } from './vault/vaultProduct'
 import { VAULT_MARKER } from '../utils/vaultMarker'
 
 export { vaultSummary } from '../utils/vaultSummary'

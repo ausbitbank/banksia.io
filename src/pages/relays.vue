@@ -588,7 +588,7 @@ import {
   relayProviderBilling,
   relayProviderStatusLabel,
   withRelayStatus
-} from 'src/services/vaultRelayProvider'
+} from 'src/services/vault/vaultRelayProvider'
 import {
   estimateRelayCapacity,
   fetchRelayCapacityInputs

@@ -8,7 +8,7 @@ import {
   newMembersThisPeriod,
   nextStepFor,
   pendingWaitSummary
-} from '../../src/services/vaultDashboard'
+} from '../../src/services/vault/vaultDashboard'
 
 const NOW = Date.parse('2026-11-28T12:00:00Z')
 const MINUTE = 60 * 1000

@@ -757,7 +757,7 @@ import {
   parseRelayAccountStatus,
   parseRelayProvider,
   relayProviderBilling
-} from 'src/services/vaultRelayProvider'
+} from 'src/services/vault/vaultRelayProvider'
 import {
   RELAY_OPERATOR_HISTORY_DAYS,
   RELAY_OPERATOR_HISTORY_PAGES,

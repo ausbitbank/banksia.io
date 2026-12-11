@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRenewalReminder, reminderStamp } from '../../src/services/vaultReminders'
+import { buildRenewalReminder, reminderStamp } from '../../src/services/vault/vaultReminders'
 
 describe('buildRenewalReminder', () => {
   const now = new Date('2026-12-01T00:00:00Z')

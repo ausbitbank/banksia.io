@@ -15,7 +15,7 @@ import {
 } from 'quasar'
 import { createPinia } from 'pinia'
 import VaultSettings from '../../src/components/blog/VaultSettings.vue'
-import { defaultVaultSettings } from '../../src/services/vaultSettings'
+import { defaultVaultSettings } from '../../src/services/vault/vaultSettings'
 
 function mountSettings (canEdit) {
   return mount(VaultSettings, {

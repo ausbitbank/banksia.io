@@ -12,7 +12,7 @@ import {
   vaultMarkerIndex,
   vaultMatchesBulletin,
   vaultMetadataForEdit
-} from '../../src/services/vaultCompose'
+} from '../../src/services/vault/vaultCompose'
 import {
   INLINE_CIPHERTEXT_MAX,
   MAX_PLAINTEXT_BYTES,
@@ -20,10 +20,10 @@ import {
   chunkVaultPayload,
   decryptVaultParts,
   parseVaultMetadata
-} from '../../src/services/vaultPayload'
-import { decryptPayload, sha256Hex } from '../../src/services/vaultCrypto'
-import { createCreatorVault, ensureTierKeys } from '../../src/services/vaultKeys'
-import { creatorContentKey, currentVaultKid } from '../../src/services/vaultSession'
+} from '../../src/services/vault/vaultPayload'
+import { decryptPayload, sha256Hex } from '../../src/services/vault/vaultCrypto'
+import { createCreatorVault, ensureTierKeys } from '../../src/services/vault/vaultKeys'
+import { creatorContentKey, currentVaultKid } from '../../src/services/vault/vaultSession'
 import {
   buildPostMetadata,
   buildPostOperation,

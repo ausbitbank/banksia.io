@@ -4,7 +4,7 @@ import {
   readVaultActivity,
   recordVaultActivity,
   unreadVaultActivityCount
-} from '../../src/services/vaultActivity'
+} from '../../src/services/vault/vaultActivity'
 
 function memoryStorage () {
   const map = new Map()

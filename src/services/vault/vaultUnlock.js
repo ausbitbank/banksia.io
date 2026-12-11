@@ -9,9 +9,9 @@
 // result in memory for the life of the page.
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
-import { normalizeHostname, resolveBlogHost } from './blogHost'
-import { COMPRESSION_GZIP } from './compression'
-import { fetchAccount as defaultFetchAccount, fetchPostContent } from './chainData'
+import { normalizeHostname, resolveBlogHost } from '../blogHost'
+import { COMPRESSION_GZIP } from '../compression'
+import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
 import {
   VaultCryptoError,
   decryptPayload,
@@ -38,7 +38,7 @@ import {
   shardIndexForRkt,
   shardPermlink
 } from './vaultBulletin'
-import { hive } from './hive'
+import { hive } from '../hive'
 import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
 import { relayCertificateFromAccount, verifyDelegatedBulletin } from './vaultRelay'
 

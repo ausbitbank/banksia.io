@@ -897,8 +897,8 @@ import {
   normalizeVaultSettings,
   vaultPlanList,
   vaultPlanPermlink
-} from 'src/services/vaultSettings'
-import { vaultRecurrencePhrase } from 'src/services/vaultPayments'
+} from 'src/services/vault/vaultSettings'
+import { vaultRecurrencePhrase } from 'src/services/vault/vaultPayments'
 import {
   createCreatorVault,
   saveCreatorVault,
@@ -907,16 +907,16 @@ import {
   exportCreatorVault,
   importCreatorVault,
   ensureTierKeys
-} from 'src/services/vaultKeys'
+} from 'src/services/vault/vaultKeys'
 import {
   getCreatorVault,
   setCreatorVaultSession
-} from 'src/services/vaultSession'
+} from 'src/services/vault/vaultSession'
 import {
   buildVaultContainerOperation,
   buildVaultProductOperation
-} from 'src/services/vaultProduct'
-import { applyVaultTemplate, vaultTemplates } from 'src/services/vaultTemplates'
+} from 'src/services/vault/vaultProduct'
+import { applyVaultTemplate, vaultTemplates } from 'src/services/vault/vaultTemplates'
 
 export default {
   name: 'VaultSettings',

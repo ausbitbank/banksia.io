@@ -521,7 +521,7 @@ import {
   relayProviderPortal,
   relayProviderStatusLabel,
   withRelayStatus
-} from 'src/services/vaultRelayProvider'
+} from 'src/services/vault/vaultRelayProvider'
 
 export default {
   name: 'RelayProviderPage',
