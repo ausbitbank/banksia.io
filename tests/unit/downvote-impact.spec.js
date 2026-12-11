@@ -16,7 +16,7 @@ import {
   voteChanges,
   voterWeekMatrix,
   weightEscalation
-} from '../../src/services/downvoteImpact'
+} from '../../src/services/downvote/downvoteImpact'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
