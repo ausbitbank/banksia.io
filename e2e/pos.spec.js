@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { runAxe, waitForApp } from './helpers.js'
+import { mockHiveAccountReads, mockPostReads } from './hive-fixtures.js'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV9W6QAAAABJRU5ErkJggg=='
 const POST_ROUTE = '/@ausbitbank/hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
@@ -114,7 +115,14 @@ test.describe('Lightning point of sale', () => {
 
   test('the post tip Lightning rail opens the invoice form with sats presets', async ({ page }) => {
     test.setTimeout(120000)
+    const [, postAuthor, postPermlink] = POST_ROUTE.split('/')
     await mockBridge(page, { amountSats: 5000 })
+    await mockHiveAccountReads(page)
+    await mockPostReads(page, {
+      author: postAuthor.replace(/^@/, ''),
+      permlink: postPermlink,
+      title: 'Open source Hive block explorer, post viewer and more'
+    })
     await page.goto(POST_ROUTE)
     await waitForApp(page)
 
