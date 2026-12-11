@@ -1,41 +1,23 @@
 // Vault grant loading and decryption orchestration.
 
-
-import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
-import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
+import { isPlainObject } from 'src/utils/primitives'
 import { COMPRESSION_GZIP } from '../compression'
-import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
+import { fetchPostContent } from '../chainData'
 import {
   VaultCryptoError,
   decryptPayload,
   openKeyring,
-  readerKeyThumbprint,
   sha256Base64Url,
   sha256Hex,
   unwrapRingKey
 } from './vaultCrypto'
 import {
-  buildBulletinSigningPayload,
   buildGrantHeader,
-  canonicalJson,
-  isGrantValid,
-  parseBulletin
+  isGrantValid
 } from './vaultGrant'
 import { MAX_PARTS, decryptVaultParts } from './vaultPayload'
-import {
-  BULLETIN_SHARD_ALG_LEGACY,
-  BULLETIN_SHARD_ALG_WIDE,
-  expandShardEntry,
-  parseShard,
-  shardHash,
-  shardIndexForRkt,
-  shardPermlink
-} from './vaultBulletin'
-import { hive } from '../hive/hive'
-import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
-import { relayCertificateFromAccount, verifyDelegatedBulletin } from './vaultRelay'
 
-import { PERIOD_RE, findAnyGrantEntry, findGrantEntry, mapLimit, normalizeBlog, normalizeTier, resolveBulletin } from './vaultBulletinState'
+import { PERIOD_RE, mapLimit, normalizeBlog, normalizeTier } from './vaultBulletinState'
 import { vaultStatusMessage } from './vaultStatusText'
 
 export async function loadVaultParts ({

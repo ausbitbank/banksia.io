@@ -1,27 +1,16 @@
 // Vault status, watermark and auto-unlock helpers.
 
-
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
-import { COMPRESSION_GZIP } from '../compression'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
 import {
-  VaultCryptoError,
-  decryptPayload,
-  openKeyring,
   readerKeyThumbprint,
-  sha256Base64Url,
-  sha256Hex,
-  unwrapRingKey
+  sha256Hex
 } from './vaultCrypto'
 import {
-  buildBulletinSigningPayload,
-  buildGrantHeader,
   canonicalJson,
-  isGrantValid,
-  parseBulletin
+  isGrantValid
 } from './vaultGrant'
-import { MAX_PARTS, decryptVaultParts } from './vaultPayload'
 import {
   BULLETIN_SHARD_ALG_LEGACY,
   BULLETIN_SHARD_ALG_WIDE,
@@ -31,12 +20,8 @@ import {
   shardIndexForRkt,
   shardPermlink
 } from './vaultBulletin'
-import { hive } from '../hive/hive'
-import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
-import { relayCertificateFromAccount, verifyDelegatedBulletin } from './vaultRelay'
+import { verifyVaultPayloadForAccount } from './vaultSigning'
 
-import { loadVaultParts } from './vaultGrantUnlock'
-import { vaultStatusMessage } from './vaultStatusText'
 import { PERIOD_RE, findAnyGrantEntry, mapLimit, normalizeBlog, resolveBulletin, verifyBulletin } from './vaultBulletinState'
 
 export async function loadBulletinParts ({

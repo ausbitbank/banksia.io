@@ -1,37 +1,15 @@
 // Vault bulletin resolution, cache and grant lookup.
 
-
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { ignoreError } from 'src/utils/bestEffort'
-import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
-import { COMPRESSION_GZIP } from '../compression'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
 import {
-  VaultCryptoError,
-  decryptPayload,
-  openKeyring,
-  readerKeyThumbprint,
-  sha256Base64Url,
-  sha256Hex,
-  unwrapRingKey
+  readerKeyThumbprint
 } from './vaultCrypto'
 import {
   buildBulletinSigningPayload,
-  buildGrantHeader,
-  canonicalJson,
-  isGrantValid,
   parseBulletin
 } from './vaultGrant'
-import { MAX_PARTS, decryptVaultParts } from './vaultPayload'
-import {
-  BULLETIN_SHARD_ALG_LEGACY,
-  BULLETIN_SHARD_ALG_WIDE,
-  expandShardEntry,
-  parseShard,
-  shardHash,
-  shardIndexForRkt,
-  shardPermlink
-} from './vaultBulletin'
 import { hive } from '../hive/hive'
 import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
 import { relayCertificateFromAccount, verifyDelegatedBulletin } from './vaultRelay'

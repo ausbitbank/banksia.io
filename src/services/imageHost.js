@@ -271,7 +271,7 @@ function uploadWithXhr ({ url, file, onProgress, signal, xhrFactory }) {
       return error
     }
     function abortUpload () {
-      try { xhr.abort() } catch { /* already closed */ }
+      try { xhr.abort() } catch { /* already closed */ ignoreError() }
       settle(reject, abortError())
     }
 
