@@ -332,3 +332,187 @@ export async function mockHiveAccountReads (page, {
 }
 
 export default mockHiveAccountReads
+const WITNESS_PROPERTIES = {
+  account_creation_fee: '3.000 HIVE',
+  maximum_block_size: 65536,
+  hbd_interest_rate: 1000,
+  account_subsidy_budget: 797,
+  account_subsidy_decay: 347157933
+}
+
+function witnessFixture (owner, index = 0, overrides = {}) {
+  const now = new Date().toISOString().slice(0, 19)
+  return {
+    owner,
+    created: '2020-01-01T00:00:00',
+    url: 'https://' + owner + '.example/witness',
+    votes: String(90000000000000 - index * 1000000000000),
+    virtual_time: '1970-01-01T00:00:00',
+    last_aslot: 100000000 - index * 21,
+    last_confirmed_block_num: 99999990 - index * 21,
+    pow: 0,
+    signing_key: 'STM6fixtureKeyForDeterministicE2ETests000000000000000000000',
+    props: { ...WITNESS_PROPERTIES },
+    sbd_exchange_rate: { base: '0.500 HBD', quote: '1.000 HIVE' },
+    last_sbd_exchange_update: now,
+    last_work: '0000000000000000000000000000000000000000',
+    running_version: '1.27.0',
+    hardfork_version_vote: '1.27.0',
+    hardfork_time_vote: '2024-01-01T00:00:00',
+    available_witness_account_subsidies: 0,
+    ...overrides
+  }
+}
+
+/**
+ * Deterministic witness-console reads.
+ *
+ * The console hides every control panel unless the connected account is a
+ * registered witness, so this fixture always returns one for `account`, plus a
+ * ranked list and schedule that look like a healthy chain head. Register it
+ * after `mockHiveAccountReads` so account, global-props and reward-fund reads
+ * still resolve through the shared fixture.
+ */
+export async function mockWitnessReads (page, { account = 'ausbitbank', rank = 5 } = {}) {
+  const owner = String(account || '').toLowerCase()
+  const own = witnessFixture(owner, rank)
+  const unique = []
+  const seen = new Set()
+  for (let index = 0; index < 30; index++) {
+    const row = index === rank ? own : witnessFixture('witness' + String(index + 1).padStart(2, '0'), index)
+    if (seen.has(row.owner)) continue
+    seen.add(row.owner)
+    unique.push(row)
+  }
+  const schedule = {
+    current_shuffled_witnesses: unique.slice(0, 21).map(row => row.owner),
+    num_scheduled_witnesses: 21,
+    elected_weight: 1,
+    timeshare_weight: 5,
+    miner_weight: 1,
+    witness_pay_normalization_factor: 25,
+    median_props: { ...WITNESS_PROPERTIES },
+    majority_version: '1.27.0',
+    max_voted_witnesses: 20,
+    max_miner_witnesses: 1,
+    max_runner_witnesses: 1,
+    hardfork_required_witnesses: 17
+  }
+
+  for (const host of HIVE_API_HOSTS) {
+    await page.route(hiveRouteMatcher(host), async route => {
+      let payload = {}
+      try { payload = route.request().postDataJSON() || {} } catch { ignoreError() }
+      const method = payload.method || ''
+      const params = payload.params
+      let result
+      switch (method) {
+        case 'condenser_api.get_witness_by_account': {
+          const name = String(Array.isArray(params) ? params[0] : params || '').toLowerCase()
+          result = name === owner ? own : null
+          break
+        }
+        case 'condenser_api.get_witnesses_by_vote':
+          result = unique
+          break
+        case 'condenser_api.get_witness_schedule':
+          result = schedule
+          break
+        case 'rc_api.get_rc_stats':
+          result = {
+            account: owner,
+            rc_manabar: { current_mana: '9000000000000', last_update_time: 1767225600 },
+            max_rc: '10000000000000'
+          }
+          break
+        case 'database_api.list_witness_votes':
+          result = { votes: [], total_votes: 0 }
+          break
+        default:
+          return route.fallback()
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result })
+      })
+    })
+  }
+}
+
+/**
+ * Deterministic single-post reads for specs that only need a post to render.
+ *
+ * Returns a bridge/condenser post for the requested author and permlink plus an
+ * empty reply list; every other method falls through. Pair it with
+ * `mockHiveAccountReads` for the author's profile and global properties.
+ */
+export async function mockPostReads (page, {
+  author = 'ausbitbank',
+  permlink = 'fixture-post',
+  title = 'Deterministic fixture post',
+  body = 'A post body used by the functional E2E suite.',
+  created = '2026-01-01T00:00:00'
+} = {}) {
+  const post = {
+    post_id: 1234567,
+    author,
+    permlink,
+    category: 'hive',
+    title,
+    body,
+    json_metadata: JSON.stringify({ tags: ['hive'], app: 'banksia/e2e' }),
+    created,
+    updated: created,
+    depth: 0,
+    children: 0,
+    net_votes: 0,
+    active_votes: [],
+    author_reputation: '1234567890123',
+    payout: 0,
+    pending_payout_value: '0.000 HBD',
+    total_payout_value: '0.000 HBD',
+    curator_payout_value: '0.000 HBD',
+    beneficiaries: [],
+    max_accepted_payout: '1000000.000 HBD',
+    percent_hbd: 10000,
+    url: '/@' + author + '/' + permlink,
+    stats: { total_votes: 0, flag_weight: 0, hide: false }
+  }
+
+  for (const host of HIVE_API_HOSTS) {
+    await page.route(hiveRouteMatcher(host), async route => {
+      let payload = {}
+      try { payload = route.request().postDataJSON() || {} } catch { ignoreError() }
+      const method = payload.method || ''
+      const params = payload.params
+      let result
+      switch (method) {
+        case 'bridge.get_post': {
+          const wanted = params && typeof params === 'object' ? params : {}
+          result = String(wanted.author || '').toLowerCase() === author.toLowerCase() &&
+            wanted.permlink === permlink ? post : null
+          break
+        }
+        case 'condenser_api.get_content': {
+          const names = Array.isArray(params) ? params : []
+          result = String(names[0] || '').toLowerCase() === author.toLowerCase() &&
+            names[1] === permlink ? post : null
+          break
+        }
+        case 'condenser_api.get_content_replies':
+          result = []
+          break
+        default:
+          return route.fallback()
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result })
+      })
+    })
+  }
+}

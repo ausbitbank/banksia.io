@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { loginAs, readQueue, runAxe, waitForApp } from './helpers.js'
+import { mockHiveAccountReads, mockWitnessReads } from './hive-fixtures.js'
 
 test.describe('witness console', () => {
   test('renders the control panels and queues a price feed', async ({ page }) => {
@@ -8,6 +9,8 @@ test.describe('witness console', () => {
     page.on('pageerror', error => pageErrors.push(error.message))
 
     await loginAs(page, 'ausbitbank')
+    await mockHiveAccountReads(page)
+    await mockWitnessReads(page)
     await page.goto('/witness', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
 
@@ -43,6 +46,8 @@ test.describe('witness console', () => {
 
   test('public witness page renders and links back to the directory', async ({ page }) => {
     test.setTimeout(150000)
+    await mockHiveAccountReads(page)
+    await mockWitnessReads(page)
     await page.goto('/witness/ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
 
@@ -61,13 +66,21 @@ test.describe('witness console', () => {
   test('witness console and public page are axe clean', async ({ page }) => {
     test.setTimeout(180000)
     await loginAs(page, 'ausbitbank')
+    await mockHiveAccountReads(page)
+    await mockWitnessReads(page)
     for (const route of ['/witness', '/witness/ausbitbank']) {
       for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(viewport)
         await page.goto(route, { waitUntil: 'domcontentloaded' })
         await waitForApp(page)
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 40000 })
-        await page.waitForTimeout(2500)
+        // Wait for the route's async data panels and web fonts instead of a
+        // fixed delay, so axe measures the settled layout under parallel load.
+        const settled = route === '/witness'
+          ? page.getByRole('heading', { name: 'Median witness properties' })
+          : page.getByRole('heading', { name: 'Signing and schedule' })
+        await expect(settled).toBeVisible({ timeout: 40000 })
+        await page.evaluate(() => document.fonts.ready)
         const violations = await runAxe(page)
         expect(violations, route + ' at ' + viewport.width + 'px').toEqual([])
       }
