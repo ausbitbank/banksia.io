@@ -45,6 +45,15 @@ export async function readQueue (page) {
       try {
         const parsed = JSON.parse(text)
         if (owner && parsed.owner && String(parsed.owner).toLowerCase() !== owner) continue
+        // The store persists one { action, meta } record per entry. Expose the
+        // derived arrays so specs can keep asserting items/meta.
+        if (Array.isArray(parsed.entries)) {
+          return {
+            ...parsed,
+            items: parsed.entries.map(entry => entry.action),
+            meta: parsed.entries.map(entry => entry.meta)
+          }
+        }
         return parsed
       } catch {}
     }
