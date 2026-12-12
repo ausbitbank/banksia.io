@@ -84,6 +84,24 @@ deploy script prints the backup path and matching rollback command:
 Rollback first snapshots the current deployment, so a rollback is reversible.
 Override `REMOTE` and `REMOTE_DIR` for another host.
 
+### Deploy notifications
+
+The last step calls `scripts/notify-discord-deploy.sh`, which posts the deployed
+commit to the Guildmoot fleet's sources control API on the bot host — server
+`banksia` under `/home/ausbitbank/guildmoot-fleet`, port from `fleet.json`. The
+sources service keeps the per-repo baseline and queues the announcement in
+`#dev-chat`. The admin token is read from `servers/banksia/sources.env` on that
+host and never leaves it.
+
+```bash
+./scripts/notify-discord-deploy.sh --dry-run   # payload only
+DISCORD_DEPLOY_NOTIFY=0 ./scripts/deploy.sh    # skip this deploy
+```
+
+Override `DISCORD_DEPLOY_HOST`, `DISCORD_DEPLOY_FLEET`, `DISCORD_DEPLOY_SERVER`
+or `DISCORD_DEPLOY_CHANNEL` when the fleet or channel moves. A notification
+failure prints a warning and never fails the deploy.
+
 ### DHF ledger refresh
 
 The proposals page reads a committed payout ledger from
