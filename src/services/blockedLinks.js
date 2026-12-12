@@ -17,6 +17,7 @@ export const BLOCKED_LINK_DOMAINS = Object.freeze([
   'claim-hive.blog',
   'get-hive.blog',
   'hive-rewards.github.io',
+  'hive-recovery.github.io',
   'airdrop-blurt.blog'
 ])
 
@@ -27,7 +28,7 @@ export const BLOCKED_LINK_URLS = Object.freeze([
 export const BLOCKED_LINK_SOURCE = Object.freeze({
   id: 'active-phishing-links',
   title: 'Active phishing link block',
-  asOf: '2026-12-08',
+  asOf: '2026-12-12',
   caution: 'Narrow list of domains and hosted pages used by active phishing campaigns.'
 })
 

@@ -88,6 +88,19 @@ describe('blocked phishing links', () => {
     expect(anchor.hasAttribute('data-blocked-link')).toBe(false)
   })
 
+  it('defangs the GitHub Pages recovery scam but not other projects', async () => {
+    const blocked = await renderText('[Verify your recovery](https://hive-recovery.github.io/claim)')
+    const anchor = blocked.element.querySelector('a[data-blocked-link]')
+    expect(anchor).toBeTruthy()
+    expect(anchor.getAttribute('data-blocked-link')).toBe('hive-recovery.github.io')
+    expect(anchor.hasAttribute('href')).toBe(false)
+
+    const other = await renderText('[Verify a project](https://docs.github.io/guide)')
+    const open = other.element.querySelector('a')
+    expect(open.getAttribute('href')).toBe('https://docs.github.io/guide')
+    expect(open.hasAttribute('data-blocked-link')).toBe(false)
+  })
+
   it('defangs a link that says hive.blog but opens another host', async () => {
     const wrapper = await renderText('[Verify on hive.blog](https://evil.example/verify)')
     const anchor = wrapper.element.querySelector('a[data-blocked-link]')

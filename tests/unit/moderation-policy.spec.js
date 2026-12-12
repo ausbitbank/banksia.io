@@ -436,6 +436,21 @@ describe('decideContent', () => {
     expect(decision.primary.evidence.hosts).toEqual(['linktr.ee/hive.blog'])
   })
 
+  it('collapses a comment that links to the GitHub Pages recovery scam', () => {
+    const decision = decide({
+      surface: 'comment',
+      post: {
+        author_reputation: 60,
+        stats: {},
+        body: '[Recover your account](https://hive-recovery.github.io/claim)'
+      }
+    })
+    expect(decision.display).toBe('collapse')
+    expect(decision.primary.layer).toBe(CONTENT_LAYER.BLOCKED_LINK)
+    expect(decision.primary.evidence.domains).toEqual(['hive-recovery.github.io'])
+    expect(decision.primary.evidence.hosts).toEqual(['hive-recovery.github.io'])
+  })
+
   it('labels a blocked phishing link on a deliberate post visit instead of removing it', () => {
     const decision = decide({
       surface: 'post',
