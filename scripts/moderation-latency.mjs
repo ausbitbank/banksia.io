@@ -94,6 +94,6 @@ async function tick () {
   return rows
 }
 
-console.log('Watching @' + ACCOUNT + ' ' + FOLLOW_TYPE + ' via ' + NODE)
+console.log('Watching the configured follow list. Ctrl-C to stop.')
 await tick()
 setInterval(() => tick().catch(error => console.error('poll failed:', error.message)), HISTORY_POLL_MS)
