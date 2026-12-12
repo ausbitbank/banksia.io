@@ -384,7 +384,7 @@ import {
   formatCompactHbd,
   DHF_LEDGER_URL
 } from 'src/services/dhfLedger'
-import { proposalFundingAnalytics } from 'src/services/governance'
+import { proposalFundingAnalytics } from 'src/services/governance/governance'
 import { formatHbd, formatHp, formatProposalNumber } from 'src/services/proposals'
 
 // Mirrors the community ledger review's "development & infrastructure" bucket:

@@ -186,8 +186,8 @@ import {
   shortFormQueueSummary,
   shortFormUrl,
   shortMedia
-} from 'src/services/shortForm'
-import { loadShortFormPrefs, markSeen, saveShortFormPrefs } from 'src/services/shortFormPrefs'
+} from 'src/services/shortForm/shortForm'
+import { loadShortFormPrefs, markSeen, saveShortFormPrefs } from 'src/services/shortForm/shortFormPrefs'
 import DataNotice from 'components/ui/DataNotice.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'

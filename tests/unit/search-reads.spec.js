@@ -69,7 +69,7 @@ beforeEach(() => {
 })
 
 async function load () {
-  return import('../../src/services/searchReads')
+  return import('../../src/services/search/searchReads')
 }
 
 describe('runUnifiedSearch', () => {

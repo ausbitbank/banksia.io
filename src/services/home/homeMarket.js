@@ -3,7 +3,7 @@
 // Coins and the quote currency live in their own localStorage entry so they
 // survive settings saves and never touch account data.
 
-import { ignoreError } from '../utils/bestEffort.js'
+import { ignoreError } from '../../utils/bestEffort.js'
 
 export const HOME_MARKET_PREFS_KEY = 'homeMarketPrefs'
 export const MAX_HOME_MARKET_COINS = 8

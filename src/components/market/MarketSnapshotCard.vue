@@ -72,7 +72,7 @@ import {
   formatSignedPercent,
   formatVolume
 } from 'src/services/market/market'
-import { changeClass as marketChangeClass } from 'src/services/home'
+import { changeClass as marketChangeClass } from 'src/services/home/home'
 import { formatPriceUsd } from 'src/utils/format'
 
 export default {

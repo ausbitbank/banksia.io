@@ -19,7 +19,7 @@ import {
   queueCounts,
   reblogOperation,
   statusMeta
-} from '../../src/services/queue'
+} from '../../src/services/queue/queue'
 
 const vote = ['alice', 'posting', ['vote', { voter: 'alice', author: 'bob', permlink: 'hello', weight: 10000 }]]
 const transfer = ['alice', 'active', ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }]]

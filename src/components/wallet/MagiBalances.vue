@@ -545,7 +545,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import { fetchMagiAccount, fetchMagiAccountDetails, fetchMagiDelegation, fetchMagiTokens } from 'src/services/magi'
-import { formatUsd } from 'src/services/wallet'
+import { formatUsd } from 'src/services/wallet/wallet'
 
 function amount (value, digits = 3) {
   return Number(value || 0).toLocaleString('en-US', {

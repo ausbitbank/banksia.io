@@ -4,7 +4,7 @@
 // read each kind. Kept separate so the parser and its header copy stay pure.
 
 import { fetchAccountPosts, fetchRankedPosts } from '../chain/chainData'
-import { fetchShortFormFeed } from '../shortForm'
+import { fetchShortFormFeed } from '../shortForm/shortForm'
 
 export * from '../feed/feedReference'
 

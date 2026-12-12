@@ -6,7 +6,7 @@
 // showing. Everything here is pure so the parsing and the header copy can be
 // unit tested without touching the network.
 
-import { getShortFormat } from '../shortForm'
+import { getShortFormat } from '../shortForm/shortForm'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export const DEFAULT_RANKED_SORT = 'trending'

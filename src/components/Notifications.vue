@@ -174,7 +174,7 @@ import {
   plainNotificationMessage,
   unreadNotificationIds
 } from 'src/services/notifications'
-import { QUEUE_STATUS } from 'src/services/queue'
+import { QUEUE_STATUS } from 'src/services/queue/queue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {

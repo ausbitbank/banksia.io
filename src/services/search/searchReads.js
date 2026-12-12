@@ -21,7 +21,7 @@ import {
   rankWitnesses,
   tagAnalytics,
   tagFacets
-} from './unifiedSearch'
+} from '../unifiedSearch'
 import {
   fetchAccountNameSearch,
   fetchAccountPosts,
@@ -30,11 +30,11 @@ import {
   fetchCommunitySearch,
   fetchPostSearch,
   fetchWitnessesByVote
-} from './chain/chainData'
-import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from './hive/hiveSenseSearch'
-import { listProposals } from './proposals'
+} from '../chain/chainData'
+import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from '../hive/hiveSenseSearch'
+import { listProposals } from '../proposals'
 
-export { hasActiveFilters } from './unifiedSearch'
+export { hasActiveFilters } from '../unifiedSearch'
 
 function emptyGroup (label, items = []) {
   return { label, items, error: '' }

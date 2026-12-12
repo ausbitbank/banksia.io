@@ -230,7 +230,7 @@
 <script>
 import ContentBrowserSettings from 'components/dashboard/ContentBrowserSettings.vue'
 import { settingsFieldsFor, sanitiseWidgetSettings } from 'src/services/dashboard/dashboardEditing'
-import { HOME_MARKET_COIN_SUGGESTIONS, HOME_MARKET_CURRENCIES } from 'src/services/homeMarket'
+import { HOME_MARKET_COIN_SUGGESTIONS, HOME_MARKET_CURRENCIES } from 'src/services/home/homeMarket'
 import { defaultSettingsFor, widgetMeta } from 'src/services/dashboard/dashboardLayout'
 
 export default {

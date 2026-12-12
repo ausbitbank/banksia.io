@@ -255,7 +255,7 @@
 import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
-import { formatUsd, vestToHive, walletOperationView, walletTransaction, walletTransactionOperation } from 'src/services/wallet'
+import { formatUsd, vestToHive, walletOperationView, walletTransaction, walletTransactionOperation } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WalletOperationRow',

@@ -6,7 +6,7 @@ import {
   normalizeRecurrentTransfer,
   recurringCancelOperation,
   recurringRecurrenceLabel
-} from '../../src/services/walletRecurring'
+} from '../../src/services/wallet/walletRecurring'
 
 const NOW = Date.parse('2026-11-20T12:00:00Z')
 const READER_KEY = 'p256:' + 'a'.repeat(43)

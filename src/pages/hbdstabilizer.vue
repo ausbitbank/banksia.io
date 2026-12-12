@@ -171,7 +171,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccounts, fetchMedianHistoryPrice, fetchOpenOrders } from 'src/services/chain/chainData'
 import { normalizeOpenOrders, formatAmount, formatPrice } from 'src/services/market/market'
 import { medianPrice, parseAsset } from 'src/services/network'
-import { vestToHive as vestToHiveValue } from 'src/services/wallet'
+import { vestToHive as vestToHiveValue } from 'src/services/wallet/wallet'
 import {
   dailyPayHbd,
   daysRemaining,

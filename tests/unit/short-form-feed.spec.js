@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchShortFormPoolPage } from '../../src/services/shortFormFeed'
+import { fetchShortFormPoolPage } from '../../src/services/shortForm/shortFormFeed'
 
 function post (overrides = {}) {
   return {

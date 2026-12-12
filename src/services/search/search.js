@@ -1,6 +1,6 @@
-import { BRAND } from '../config/brand'
-import { validateAccountName } from './hive/hiveNames'
-import { isValidTag as isValidHiveTag } from '../utils/hiveTag'
+import { BRAND } from '../../config/brand'
+import { validateAccountName } from '../hive/hiveNames'
+import { isValidTag as isValidHiveTag } from '../../utils/hiveTag'
 
 const URL_HOSTS = [BRAND.domain, 'www.' + BRAND.domain, BRAND.legacyHost, 'hive.blog', 'peakd.com', 'ecency.com']
 const ACCOUNT_SUBPAGES = [

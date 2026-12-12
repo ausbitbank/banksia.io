@@ -200,10 +200,10 @@ import {
   shortFormQueueItem,
   shortFormQueueSummary,
   shortFormatList
-} from 'src/services/shortForm'
+} from 'src/services/shortForm/shortForm'
 import { activeFeedFilterCount, applyFeedFilters, defaultFeedFilters } from 'src/services/feed/feedFilters'
 import { normalizeIgnoredTag } from 'src/services/tagFilters'
-import { appInfo, hideReason, shortFormPostKey } from 'src/services/shortFormRank'
+import { appInfo, hideReason, shortFormPostKey } from 'src/services/shortForm/shortFormRank'
 import {
   hidePost,
   loadShortFormPrefs,
@@ -214,7 +214,7 @@ import {
   unhidePost,
   unmuteApp,
   unmuteAuthor
-} from 'src/services/shortFormPrefs'
+} from 'src/services/shortForm/shortFormPrefs'
 import DataNotice from 'components/ui/DataNotice.vue'
 import FeedFilters from 'components/feed/FeedFilters.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'

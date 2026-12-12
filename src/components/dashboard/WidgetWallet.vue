@@ -205,7 +205,7 @@ import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { price, walletWidgetSummary } from 'src/services/dashboard/dashboardWidgets'
 import { fetchHiveEnginePortfolio } from 'src/services/hive/hiveEnginePortfolio'
 import { fetchMagiAccount, fetchMagiTokenPrices, fetchMagiTokens } from 'src/services/magi'
-import { currencySymbol, isForexCurrency, loadForexRate } from 'src/services/homeMarket'
+import { currencySymbol, isForexCurrency, loadForexRate } from 'src/services/home/homeMarket'
 
 export default {
   name: 'WidgetWallet',

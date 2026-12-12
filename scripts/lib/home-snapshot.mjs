@@ -4,7 +4,7 @@
 // frame of the home dashboard reads. Live refreshes replace it immediately, so
 // trimming a list or a body costs nothing after the first paint.
 
-import { blockOperationMix } from '../../src/services/home.js'
+import { blockOperationMix } from '../../src/services/home/home.js'
 import { trimPost } from '../../src/services/post/postSnapshot.js'
 
 export { trimJsonMetadata, trimPost } from '../../src/services/post/postSnapshot.js'

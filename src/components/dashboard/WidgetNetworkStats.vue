@@ -125,7 +125,7 @@ import { formatCount, medianPrice } from 'src/services/network'
 import { hbdCondition } from 'src/services/hbdPeg'
 import { networkStats } from 'src/services/dashboard/dashboardWidgets'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
-import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
+import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 
 const SNAPSHOT_KEY = 'home:network-stats'
 

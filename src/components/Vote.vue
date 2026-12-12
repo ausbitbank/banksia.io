@@ -138,7 +138,7 @@
 </template>
 
 <script>
-import { QUEUE_STATUS } from 'src/services/queue'
+import { QUEUE_STATUS } from 'src/services/queue/queue'
 const QUICK_WEIGHTS = [25, 50, 75, 100]
 
 export default {

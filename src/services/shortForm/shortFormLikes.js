@@ -18,7 +18,7 @@
 // example a trending page's curation account) is not visible to either path.
 // It still shows up on the post itself; the feed is "best effort recent".
 
-import { BRAND } from '../config/brand'
+import { BRAND } from '../../config/brand'
 import { detectShortForm, getShortFormat, isShortFormContainer } from './shortForm'
 
 /** The app's 10% default beneficiary cut lands here for posts published here. */

@@ -7,14 +7,14 @@
 import {
   parseV4vappMemo,
   isV4vappTransfer
-} from './lightning'
-import { parseKeepsatsCustomJson } from './keepsats'
+} from '../lightning'
+import { parseKeepsatsCustomJson } from '../keepsats'
 import {
   walletTransaction,
   walletTransactionDirection,
   walletTransactionOperation
 } from './wallet'
-import { csvCell } from '../utils/csv'
+import { csvCell } from '../../utils/csv'
 
 export const WALLET_CSV_COLUMNS = [
   'timestamp',

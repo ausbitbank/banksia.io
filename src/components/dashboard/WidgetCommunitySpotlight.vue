@@ -222,7 +222,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { apiListCommunities } from 'src/services/api'
 import { buildDirectoryCards } from 'src/services/community/communityDirectory'
 import { communitySpotlightSummary } from 'src/services/community/communitySpotlight'
-import { tidyNumber } from 'src/services/wallet'
+import { tidyNumber } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WidgetCommunitySpotlight',

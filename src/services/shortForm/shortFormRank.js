@@ -10,7 +10,7 @@
 // Everything here is pure. The UI passes in the cached follow list and the
 // locally stored preferences; nothing reads the network or storage itself.
 
-import { postMetadata } from './post/posts'
+import { postMetadata } from '../post/posts'
 import { detectShortForm, getShortFormat } from './shortForm'
 
 /** Front ends, games and utilities seen in `json_metadata.app`. */

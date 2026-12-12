@@ -45,7 +45,7 @@
 <script>
 import { h } from 'vue'
 import VueJsonPretty from 'vue-json-pretty'
-import { vestToHive } from 'src/services/wallet'
+import { vestToHive } from 'src/services/wallet/wallet'
 import 'vue-json-pretty/lib/styles.css'
 
 export default {

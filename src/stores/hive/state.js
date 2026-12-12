@@ -1,6 +1,6 @@
 import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { LocalStorage, SessionStorage } from 'quasar'
-import { normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue'
+import { normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue/queue'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE } from '../../services/hive/hiveNodes'
 import { DEFAULT_IMAGE_PROXY } from '../../services/imageProxy'
 import { BRAND } from '../../config/brand'

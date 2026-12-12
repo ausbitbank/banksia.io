@@ -19,7 +19,7 @@ const OPERATION_LABELS = {
   transfer: 'transfer'
 }
 
-export { formatCompactNumber, formatMoney } from '../utils/format.js'
+export { formatCompactNumber, formatMoney } from '../../utils/format.js'
 
 export function changeClass (value) {
   const number = Number(value)

@@ -4,7 +4,7 @@
 // configuration and never claim a key is compromised. Each finding is paired
 // with a concrete next step so the card is actionable rather than alarming.
 
-import { governanceVoteExpiry } from './governance'
+import { governanceVoteExpiry } from './governance/governance'
 import dayjs from '../utils/dayjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000

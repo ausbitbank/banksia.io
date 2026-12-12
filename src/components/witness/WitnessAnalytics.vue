@@ -235,13 +235,13 @@ import {
   missedBlockLeaders,
   versionDrift,
   witnessVoteConcentration
-} from 'src/services/governance'
+} from 'src/services/governance/governance'
 import {
   loadHistory,
   networkTrend,
   recordSnapshot,
   witnessMissedTrend
-} from 'src/services/governanceHistory'
+} from 'src/services/governance/governanceHistory'
 import { formatHp, formatPercent, relativeTime, versionParts } from 'src/services/witness/witnesses'
 import WitnessVoterSegments from 'components/witness/WitnessVoterSegments.vue'
 import dayjs from 'src/utils/dayjs'

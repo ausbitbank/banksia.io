@@ -231,7 +231,7 @@
 </style>
 
 <script>
-import { formatUsd } from 'src/services/wallet'
+import { formatUsd } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WalletPortfolioHeader',

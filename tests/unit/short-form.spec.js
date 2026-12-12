@@ -18,7 +18,7 @@ import {
   shortFormVoteQueueItem,
   shortFormReblogQueueItem,
   shortPreview
-} from '../../src/services/shortForm'
+} from '../../src/services/shortForm/shortForm'
 
 function post (overrides = {}) {
   return {

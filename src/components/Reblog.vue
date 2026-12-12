@@ -46,7 +46,7 @@
   </q-btn>
 </template>
 <script>
-import { shortFormReblogQueueItem } from 'src/services/shortForm'
+import { shortFormReblogQueueItem } from 'src/services/shortForm/shortForm'
 
 export default {
   name: 'reblog',

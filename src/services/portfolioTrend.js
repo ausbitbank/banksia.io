@@ -5,7 +5,7 @@
 // from CoinGecko. Keeping the two series separate means the card never implies
 // that a price line is a balance line.
 
-import { buildPortfolio, formatUsd, tidyNumber } from './wallet'
+import { buildPortfolio, formatUsd, tidyNumber } from './wallet/wallet'
 
 export const MAX_PORTFOLIO_POINTS = 90
 export const MIN_SNAPSHOT_GAP_MS = 6 * 60 * 60 * 1000

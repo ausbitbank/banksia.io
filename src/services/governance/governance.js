@@ -11,8 +11,8 @@ import {
   vestsToHp,
   witnessVotesHp,
   versionParts
-} from './witness/witnesses'
-import dayjs from '../utils/dayjs'
+} from '../witness/witnesses'
+import dayjs from '../../utils/dayjs'
 import {
   MAX_PLAUSIBLE_DAILY_HBD,
   dailyPayHbd,
@@ -23,7 +23,7 @@ import {
   requestedHbd,
   toPayHbd,
   voteValueHp
-} from './proposals'
+} from '../proposals'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS

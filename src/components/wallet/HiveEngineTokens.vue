@@ -582,7 +582,7 @@ import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
 import { openURL } from 'quasar'
 import { getHiveEngine } from 'src/services/hive/hiveEngine'
-import { formatUsd, tidyAmount, tidyNumber, toNumber } from 'src/services/wallet'
+import { formatUsd, tidyAmount, tidyNumber, toNumber } from 'src/services/wallet/wallet'
 
 const PREFERRED_TOKENS = ['SWAP.HIVE', 'PAL', 'PALMM', 'LEO', 'LEOMM', 'CCC', 'STEM']
 

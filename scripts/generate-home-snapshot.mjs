@@ -17,7 +17,7 @@ import {
   DEFAULT_HOME_MARKET_COIN_IDS,
   DEFAULT_HOME_MARKET_PREFS,
   buildMarketUrl
-} from '../src/services/homeMarket.js'
+} from '../src/services/home/homeMarket.js'
 import {
   buildHomeSnapshot,
   injectHomeSnapshot,

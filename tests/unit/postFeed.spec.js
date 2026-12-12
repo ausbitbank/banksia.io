@@ -8,7 +8,7 @@ const { fetchAccountPosts, fetchAccountSubscriptions, fetchRankedPosts, fetchSho
 }))
 
 vi.mock('../../src/services/chain/chainData', () => ({ fetchAccountPosts, fetchAccountSubscriptions, fetchRankedPosts }))
-vi.mock('../../src/services/shortForm', () => ({ fetchShortFormFeed }))
+vi.mock('../../src/services/shortForm/shortForm', () => ({ fetchShortFormFeed }))
 
 async function postFeed () {
   return import('../../src/services/post/postFeed')

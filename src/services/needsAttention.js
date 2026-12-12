@@ -5,7 +5,7 @@
 // claims or cancels anything, and it never invents an item when a source is
 // missing.
 
-import { walletActionsSummary } from './walletActions'
+import { walletActionsSummary } from './wallet/walletActions'
 
 const MAX_ITEMS = 6
 

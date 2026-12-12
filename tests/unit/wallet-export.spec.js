@@ -3,7 +3,7 @@ import {
   WALLET_CSV_COLUMNS,
   buildWalletCsv,
   walletCsvName
-} from '../../src/services/walletExport'
+} from '../../src/services/wallet/walletExport'
 
 function entry (type, data, timestamp = '2026-11-21T10:00:00') {
   return [1, { op: [type, data], timestamp, trx_id: 'abc123', block: 99 }]

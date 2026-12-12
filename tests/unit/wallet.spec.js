@@ -11,7 +11,7 @@ import {
   walletOperationView,
   walletTransactionCategory,
   walletTransactionDirection
-} from '../../src/services/wallet'
+} from '../../src/services/wallet/wallet'
 
 const globalProps = {
   head_block_number: 100000000,

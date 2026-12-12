@@ -177,11 +177,11 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
-import { formatCompactNumber, witnessVotesHp } from 'src/services/home'
+import { formatCompactNumber, witnessVotesHp } from 'src/services/home/home'
 import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chain/chainData'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
-import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
+import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 // The card fetches the full ranked list so `limit`/`pinMine` can select from it;

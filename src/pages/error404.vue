@@ -44,7 +44,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { parseSearchRoute } from 'src/services/search'
+import { parseSearchRoute } from 'src/services/search/search'
 
 export default {
   name: 'Error404',

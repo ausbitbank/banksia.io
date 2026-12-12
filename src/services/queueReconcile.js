@@ -14,7 +14,7 @@
 // history, a missing attempt time or an empty response is `uncertain`, never
 // `absent`.
 
-import { operationData, operationType } from './queue'
+import { operationData, operationType } from './queue/queue'
 
 /** Newest rows requested from `condenser_api.get_account_history`. */
 export const HISTORY_LOOKUP_LIMIT = 200

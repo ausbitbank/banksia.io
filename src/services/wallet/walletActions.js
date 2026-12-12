@@ -7,7 +7,7 @@
 //
 // This module intentionally has no Vue imports and no signing helpers.
 
-import dayjs from '../utils/dayjs'
+import dayjs from '../../utils/dayjs'
 import {
   buildPortfolio,
   formatUsd,

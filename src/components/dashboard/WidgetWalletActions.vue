@@ -468,8 +468,8 @@ import dayjs from 'src/utils/dayjs'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import WidgetActionButton from 'components/dashboard/WidgetActionButton.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
-import { walletActionsSummary } from 'src/services/walletActions'
-import { tidyNumber } from 'src/services/wallet'
+import { walletActionsSummary } from 'src/services/wallet/walletActions'
+import { tidyNumber } from 'src/services/wallet/wallet'
 import {
   cancelOrderAction,
   cancelPowerdownAction,

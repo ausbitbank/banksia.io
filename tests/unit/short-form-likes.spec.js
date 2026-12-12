@@ -5,7 +5,7 @@ import {
   fetchLikedShortPosts,
   fetchReactionNotifications,
   shortFormatProfile
-} from '../../src/services/shortFormLikes'
+} from '../../src/services/shortForm/shortFormLikes'
 
 function thread (overrides = {}) {
   return {

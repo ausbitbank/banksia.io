@@ -722,7 +722,7 @@ import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/
 import { bulletinFromReplies } from 'src/services/vault/vaultBulletin'
 import { hive } from 'src/services/hive/hive'
 import { parseRcAccount } from 'src/services/vault/vaultPreflight'
-import { QUEUE_STATUS } from 'src/services/queue'
+import { QUEUE_STATUS } from 'src/services/queue/queue'
 import {
   requestVaultNotificationPermission,
   showVaultNotification,

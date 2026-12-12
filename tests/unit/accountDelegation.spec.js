@@ -8,7 +8,7 @@ import {
   normalizeRcAmount
 } from '../../src/services/account/accountDelegation'
 import { queueAuthorityError, requiredAuthority } from '../../src/services/queueAuthority'
-import { operationLabel, operationSummary } from '../../src/services/queue'
+import { operationLabel, operationSummary } from '../../src/services/queue/queue'
 
 const globalProps = {
   total_vesting_fund_hive: '200000000.000 HIVE',
