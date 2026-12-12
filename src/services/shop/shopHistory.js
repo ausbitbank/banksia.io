@@ -1,6 +1,6 @@
 // Shared order-history reads for the shop buyer, seller and order pages.
 
-import { fetchAccountHistory } from '../chainData'
+import { fetchAccountHistory } from '../chain/chainData'
 import { collectOrders } from './shopOrders'
 
 export const SHOP_HISTORY_PAGE_SIZE = 1000

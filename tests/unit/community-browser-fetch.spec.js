@@ -5,7 +5,7 @@ const { apiListCommunities } = vi.hoisted(() => ({ apiListCommunities: vi.fn() }
 vi.mock('../../src/services/api', () => ({ apiListCommunities }))
 
 async function chainData () {
-  return import('../../src/services/chainData')
+  return import('../../src/services/chain/chainData')
 }
 
 describe('fetchCommunityDirectoryPage', () => {

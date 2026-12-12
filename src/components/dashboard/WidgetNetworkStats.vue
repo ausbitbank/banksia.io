@@ -120,7 +120,7 @@ a.dw-network__value:hover {
 </style>
 
 <script>
-import { fetchAccount, fetchFeedHistory, fetchGlobalProps, fetchMedianHistoryPrice } from 'src/services/chainData'
+import { fetchAccount, fetchFeedHistory, fetchGlobalProps, fetchMedianHistoryPrice } from 'src/services/chain/chainData'
 import { formatCount, medianPrice } from 'src/services/network'
 import { hbdCondition } from 'src/services/hbdPeg'
 import { networkStats } from 'src/services/dashboard/dashboardWidgets'

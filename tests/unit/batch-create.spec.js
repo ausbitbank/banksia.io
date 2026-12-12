@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const keychain = vi.hoisted(() => vi.fn())
 const fetchGlobalProps = vi.hoisted(() => vi.fn())
 vi.mock('@hiveio/keychain', () => ({ keychain }))
-vi.mock('src/services/chainData', () => ({ fetchGlobalProps }))
+vi.mock('src/services/chain/chainData', () => ({ fetchGlobalProps }))
 
 const { default: BatchCreate } = await import('../../src/pages/batchCreate.vue')
 

@@ -2585,7 +2585,7 @@ import {
   fetchMedianHistoryPrice,
   fetchWitnessByAccount,
   fetchWitnessSnapshot
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { fetchRcStats, fetchWitnessSchedule } from 'src/services/witness/witnessData'
 import {
   DISABLED_SIGNING_KEY,

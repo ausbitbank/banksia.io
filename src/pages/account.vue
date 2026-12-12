@@ -875,7 +875,7 @@ import { makeBitMaskFilter, resolveOperationFilter } from 'src/services/hive/hiv
 import rc from 'components/Rc.vue'
 import withdrawRoutes from 'components/WithdrawRoutes.vue'
 import { setPageMeta, stripHtml, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
-import { fetchAccount, fetchWitnessByAccount } from 'src/services/chainData'
+import { fetchAccount, fetchWitnessByAccount } from 'src/services/chain/chainData'
 import { parseAccountMetadata } from 'src/services/account/accountMetadata'
 import { readBlogSettings } from 'src/services/blog/blogSettings'
 import { readVaultSettings } from 'src/services/vault/vaultSettings'

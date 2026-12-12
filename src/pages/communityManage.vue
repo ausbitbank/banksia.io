@@ -436,7 +436,7 @@ import {
   fetchCommunityRoles,
   fetchRankedPosts,
   invalidateCommunityCache
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { broadcastOperations, isValidWif, toPublicKey } from 'src/services/hive/hiveTx'
 import { communityAvatarUrl } from 'src/services/community/communityAssets'
 import { communityTypeLabel, COMMUNITY_TYPES } from 'src/services/community/communityIdentity'

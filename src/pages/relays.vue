@@ -578,7 +578,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccounts, fetchRankedPosts } from 'src/services/chainData'
+import { fetchAccounts, fetchRankedPosts } from 'src/services/chain/chainData'
 import { useHiveStore } from 'src/stores/hive'
 import {
   RELAY_PROVIDER_TAG,

@@ -30,7 +30,7 @@ import {
   fetchCommunitySearch,
   fetchPostSearch,
   fetchWitnessesByVote
-} from './chainData'
+} from './chain/chainData'
 import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from './hive/hiveSenseSearch'
 import { listProposals } from './proposals'
 

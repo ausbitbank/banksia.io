@@ -201,7 +201,7 @@ const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'
 import BlockTransaction from 'components/BlockTransaction.vue'
 import BlockOperation from 'components/BlockOperation.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 

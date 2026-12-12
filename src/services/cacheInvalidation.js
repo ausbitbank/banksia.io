@@ -15,7 +15,7 @@ import {
   invalidatePostCache,
   invalidateTickerCache,
   invalidateWitnessCache
-} from './chainData'
+} from './chain/chainData'
 import { removeSnapshot, removeSnapshotsByPrefix } from './snapshots'
 import { clearPollCache } from './polls'
 

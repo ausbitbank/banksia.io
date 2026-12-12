@@ -292,7 +292,7 @@ import WitnessRow from 'components/witness/WitnessRow.vue'
 import WitnessVoteCalculator from 'components/witness/WitnessVoteCalculator.vue'
 import WitnessAnalytics from 'components/witness/WitnessAnalytics.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchWitnessByAccount, fetchWitnessSnapshot } from 'src/services/chainData'
+import { fetchWitnessByAccount, fetchWitnessSnapshot } from 'src/services/chain/chainData'
 import {
   accountVoteWeight,
   aggregateWitnessHealth,

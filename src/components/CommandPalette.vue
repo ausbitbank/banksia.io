@@ -239,7 +239,7 @@
 <script>
 import { parseSearchRoute } from 'src/services/search'
 import { buildSearchPlan } from 'src/services/unifiedSearch'
-import { fetchAccount } from 'src/services/chainData'
+import { fetchAccount } from 'src/services/chain/chainData'
 import { primaryShortcutLabel } from 'src/config/keyboard'
 import { t } from 'src/i18n'
 

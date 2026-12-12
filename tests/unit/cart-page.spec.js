@@ -4,14 +4,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { Quasar, QBtn } from 'quasar'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchAccountPosts: vi.fn(),
   fetchPostContent: vi.fn(),
   fetchRankedPosts: vi.fn()
 }))
 
 import CartPage from '../../src/pages/cart.vue'
-import { fetchPostContent } from '../../src/services/chainData'
+import { fetchPostContent } from '../../src/services/chain/chainData'
 import { CART_STORAGE_KEY, useCartStore } from '../../src/stores/cart'
 
 function makeRouter () {

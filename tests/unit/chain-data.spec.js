@@ -37,7 +37,7 @@ vi.mock('../../src/services/api', () => ({
 }))
 
 async function chainData () {
-  return import('../../src/services/chainData')
+  return import('../../src/services/chain/chainData')
 }
 
 describe('chain data cache', () => {

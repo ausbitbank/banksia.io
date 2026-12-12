@@ -188,7 +188,7 @@ import CommunityCard from 'components/community/CommunityCard.vue'
 import CommunityFeed from 'components/community/CommunityFeed.vue'
 import HomeRecentPosts from 'components/HomeRecentPosts.vue'
 import { buildCommunityCards } from 'src/services/community/community'
-import { fetchAccountSubscriptions, fetchCommunityInfoBatch } from 'src/services/chainData'
+import { fetchAccountSubscriptions, fetchCommunityInfoBatch } from 'src/services/chain/chainData'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 

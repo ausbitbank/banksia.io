@@ -15,7 +15,7 @@ vi.mock('src/stores/hive', () => ({
   useHiveStore: () => ({ user: { username: 'alice' }, addToQueue })
 }))
 
-vi.mock('src/services/chainData', () => ({ fetchAccount, fetchPostContent }))
+vi.mock('src/services/chain/chainData', () => ({ fetchAccount, fetchPostContent }))
 
 vi.mock('src/utils/pageMeta', () => ({ setPageMeta: vi.fn() }))
 

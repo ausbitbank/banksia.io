@@ -6,7 +6,7 @@
 // thin wrapper around the same chain reads the profile already uses.
 
 import { formatBadgeValue, resolveProfileBadges } from './badges'
-import { fetchAccount, fetchAccountPosts, fetchFollowCount } from './chainData'
+import { fetchAccount, fetchAccountPosts, fetchFollowCount } from './chain/chainData'
 import { postCommentCount, postDisplayTitle, postIsComment, postPayoutValue, postVotes } from './posts'
 import { isHexColor } from '../themes/color'
 import { readAccountTheme } from '../themes/account'

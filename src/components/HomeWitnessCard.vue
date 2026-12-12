@@ -178,7 +178,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import { formatCompactNumber, witnessVotesHp } from 'src/services/home'
-import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chainData'
+import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chain/chainData'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'

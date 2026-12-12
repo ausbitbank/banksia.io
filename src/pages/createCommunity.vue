@@ -241,7 +241,7 @@
 import { defineAsyncComponent } from 'vue'
 import { copyToClipboard, exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchCommunity, invalidateCommunityCache } from 'src/services/chainData'
+import { fetchCommunity, invalidateCommunityCache } from 'src/services/chain/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/account/accountDelegation'

@@ -2,7 +2,7 @@
 
 import { isPlainObject } from 'src/utils/primitives'
 import { COMPRESSION_GZIP } from '../compression'
-import { fetchPostContent } from '../chainData'
+import { fetchPostContent } from '../chain/chainData'
 import {
   VaultCryptoError,
   decryptPayload,

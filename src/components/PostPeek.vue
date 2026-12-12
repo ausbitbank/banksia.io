@@ -459,7 +459,7 @@ import {
   peekKey,
   postPeek
 } from 'src/services/postPeek'
-import { fetchPostContent } from 'src/services/chainData'
+import { fetchPostContent } from 'src/services/chain/chainData'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import {

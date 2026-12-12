@@ -138,7 +138,7 @@ import HbdPegCard from 'components/market/HbdPegCard.vue'
 import SavingsAprCard from 'components/market/SavingsAprCard.vue'
 import HbdConversionCalculator from 'components/market/HbdConversionCalculator.vue'
 import { getHivePrices } from 'src/services/prices'
-import { fetchFeedHistory } from 'src/services/chainData'
+import { fetchFeedHistory } from 'src/services/chain/chainData'
 import {
   hbdPeg,
   marketStats,

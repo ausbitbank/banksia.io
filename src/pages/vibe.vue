@@ -54,7 +54,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccount } from 'src/services/chainData'
+import { fetchAccount } from 'src/services/chain/chainData'
 import { readAccountTheme } from 'src/themes/account'
 import { wrappedSeasonYear } from 'src/services/wrapped'
 import VibeCardStudio from 'components/profile/VibeCardStudio.vue'

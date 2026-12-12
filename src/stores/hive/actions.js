@@ -5,7 +5,7 @@ import {
   fetchCommunity,
   fetchFollowCount,
   fetchGlobalProps
-} from '../../services/chainData'
+} from '../../services/chain/chainData'
 
 export async function getAccount (account, { force = false } = {}) {
   if (!account) return

@@ -1,16 +1,16 @@
 // Account, community and post search reads.
 
 import { CACHE_TTL } from './chainCache'
-import { loadCached } from './cache'
+import { loadCached } from '../cache'
 import {
   apiBlockHeader,
   apiGetAccounts,
   apiListCommunities,
   apiLookupAccounts,
   apiRankedPosts
-} from './api'
+} from '../api'
 import { fetchCommunity } from './chainCommunity'
-import { searchReadKey } from './unifiedSearch'
+import { searchReadKey } from '../unifiedSearch'
 
 export function fetchAccountNameSearch (prefix, limit = 10, { force = false } = {}) {
   const needle = String(prefix || '').trim().toLowerCase()

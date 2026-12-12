@@ -508,7 +508,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchPostContent } from 'src/services/chainData'
+import { fetchPostContent } from 'src/services/chain/chainData'
 import { normalizeProduct } from 'src/services/hive/hiveMarket'
 import { blogBaseUrl } from 'src/services/blog/blogHost'
 import {

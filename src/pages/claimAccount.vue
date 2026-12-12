@@ -224,7 +224,7 @@ import { claimAgeDays, claimFingerprint, claimFromLink, buildClaimLink, authorit
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/account/accountDelegation'
 import { buildQueueItem } from 'src/services/queueAuthority'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import PageHeader from 'components/ui/PageHeader.vue'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'

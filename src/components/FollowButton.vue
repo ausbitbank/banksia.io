@@ -18,7 +18,7 @@
 
 <script>
 import { followOperation } from 'src/services/followOps'
-import { fetchFollowingNames, rememberFollowing } from 'src/services/chainData'
+import { fetchFollowingNames, rememberFollowing } from 'src/services/chain/chainData'
 import { openLogin } from 'src/utils/openLogin'
 
 export default {

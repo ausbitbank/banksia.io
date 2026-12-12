@@ -298,7 +298,7 @@ import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import {
   fetchAccountHistory,
   fetchAccountPosts
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { creatorStatsSummary } from 'src/services/creatorStats'
 import { formatUsd, tidyNumber } from 'src/services/wallet'
 

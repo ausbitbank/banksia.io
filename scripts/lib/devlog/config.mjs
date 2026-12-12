@@ -261,7 +261,7 @@ export const SURFACES = [
   {
     key: 'platform',
     label: 'Performance, SEO and reliability',
-    patterns: ['src/services/api.js', 'src/services/cache.js', 'src/services/telemetry.js', 'src/services/chainData.js', 'src/boot/', 'src/components/ui/', 'scripts/', 'public/'],
+    patterns: ['src/services/api.js', 'src/services/cache.js', 'src/services/telemetry.js', 'src/services/chain/chainData.js', 'src/boot/', 'src/components/ui/', 'scripts/', 'public/'],
     routes: [],
     docs: ['W95', 'W96', 'W97', 'W98', 'W129', 'W123', 'W121', 'W120', 'W116', 'W113', 'W110', 'W108', 'W105', 'W103', 'W102', 'W101', 'W34', 'W27b', 'W24', 'W23', 'W22', 'W21', 'W20'],
     shots: ['mobile-home']

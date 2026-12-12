@@ -325,7 +325,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { getApiNodeHealth } from 'src/services/api'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import { probeHiveEngineNode } from 'src/services/hive/hiveEngine'
 import { HIVE_ENGINE_NODES } from 'src/services/hive/hiveNodes'
 import { probeMagiNode, MAGI_ENDPOINTS } from 'src/services/magi'

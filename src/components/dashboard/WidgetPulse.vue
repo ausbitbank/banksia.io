@@ -209,7 +209,7 @@
 </style>
 
 <script>
-import { fetchAccount, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { getHivePrices } from 'src/services/prices'
 import { networkStats, price } from 'src/services/dashboard/dashboardWidgets'
 import { formatCount } from 'src/services/network'

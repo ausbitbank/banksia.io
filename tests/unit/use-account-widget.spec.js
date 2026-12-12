@@ -6,7 +6,7 @@ const chain = vi.hoisted(() => ({
 }))
 const prices = vi.hoisted(() => ({ getHivePrices: vi.fn() }))
 
-vi.mock('../../src/services/chainData', () => chain)
+vi.mock('../../src/services/chain/chainData', () => chain)
 vi.mock('../../src/services/prices', () => prices)
 
 const { loadAccountWidgetData, resolveWidgetAccount } = await import('../../src/composables/useAccountWidget')

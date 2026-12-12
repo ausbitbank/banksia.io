@@ -9,7 +9,7 @@
 // `useAccountWidget` is an options-style factory rather than a composable
 // because the whole app is Options API; it returns methods computed for `this`.
 
-import { fetchAccount, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { getHivePrices } from 'src/services/prices'
 
 /**

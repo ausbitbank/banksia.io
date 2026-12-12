@@ -367,7 +367,7 @@
 
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
-import { fetchAccount, fetchFeedHistory, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccount, fetchFeedHistory, fetchGlobalProps } from 'src/services/chain/chainData'
 import { formatAmount } from 'src/services/market/market'
 import { parseAsset } from 'src/services/network'
 import { hbdPegSummary } from 'src/services/hbdPeg'

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('src/services/chainData', async (importOriginal) => {
+vi.mock('src/services/chain/chainData', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, fetchAccount: vi.fn() }
 })
 
-const { fetchAccount } = await import('src/services/chainData')
+const { fetchAccount } = await import('src/services/chain/chainData')
 const { default: Post } = await import('../../src/pages/post.vue')
 
 const POST = {

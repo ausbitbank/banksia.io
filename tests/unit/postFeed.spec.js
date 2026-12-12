@@ -7,7 +7,7 @@ const { fetchAccountPosts, fetchAccountSubscriptions, fetchRankedPosts, fetchSho
   fetchShortFormFeed: vi.fn()
 }))
 
-vi.mock('../../src/services/chainData', () => ({ fetchAccountPosts, fetchAccountSubscriptions, fetchRankedPosts }))
+vi.mock('../../src/services/chain/chainData', () => ({ fetchAccountPosts, fetchAccountSubscriptions, fetchRankedPosts }))
 vi.mock('../../src/services/shortForm', () => ({ fetchShortFormFeed }))
 
 async function postFeed () {

@@ -9,7 +9,7 @@ const { fetchFollowingNames, rememberFollowing } = vi.hoisted(() => ({
   rememberFollowing: vi.fn(() => true)
 }))
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchFollowingNames,
   rememberFollowing
 }))

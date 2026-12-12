@@ -211,7 +211,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
-import { fetchWitnessSnapshot } from 'src/services/chainData'
+import { fetchWitnessSnapshot } from 'src/services/chain/chainData'
 import { voteHealthSummary } from 'src/services/dashboard/dashboardWidgets'
 
 export default {

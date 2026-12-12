@@ -574,7 +574,7 @@ import WitnessHealthList from 'components/health/WitnessHealthList.vue'
 import HealthNodeSummary from 'components/health/HealthNodeSummary.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccounts, fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chainData'
+import { fetchAccounts, fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chain/chainData'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { BRIDGE_STATES, bridgeFeePolicy, probeBridge } from 'src/services/v4vapp'
 import {

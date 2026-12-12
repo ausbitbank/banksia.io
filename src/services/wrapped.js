@@ -14,7 +14,7 @@ import {
   fetchAccountHistoryFiltered,
   fetchAccountPosts,
   fetchGlobalProps
-} from './chainData'
+} from './chain/chainData'
 import { makeBitMaskFilter, operations } from './hive/hiveOperations'
 import {
   postCommentCount,

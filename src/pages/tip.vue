@@ -132,7 +132,7 @@ import tipDialog from 'components/TipDialog.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
-import { fetchAccount } from 'src/services/chainData'
+import { fetchAccount } from 'src/services/chain/chainData'
 const LightningReceiveDialog = defineAsyncComponent(() => import('components/lightning/LightningReceiveDialog.vue'))
 
 export default {
