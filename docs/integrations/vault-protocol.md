@@ -18,19 +18,19 @@ Banksia Vault, the members-only content protocol for Banksia blogs. It is the
 interop contract for any Hive frontend that wants to read a Banksia paywall, and
 the reference for the Banksia implementation in:
 
-- `src/services/vaultCrypto.js`
-- `src/services/vaultEnvelope.js`
+- `src/services/vault/vaultCrypto.js`
+- `src/services/vault/vaultEnvelope.js`
 - `src/services/compression.js`
-- `src/services/vaultGrant.js`
-- `src/services/vaultPayload.js`
-- `src/services/vaultCompose.js`
-- `src/services/vaultUnlock.js`
-- `src/services/vaultKeys.js`
-- `src/services/vaultSettings.js`
-- `src/services/vaultProduct.js`
-- `src/services/vaultDevices.js`
-- `src/services/vaultBulletin.js`
-- `src/services/vaultRelay.js`
+- `src/services/vault/vaultGrant.js`
+- `src/services/vault/vaultPayload.js`
+- `src/services/vault/vaultCompose.js`
+- `src/services/vault/vaultUnlock.js`
+- `src/services/vault/vaultKeys.js`
+- `src/services/vault/vaultSettings.js`
+- `src/services/vault/vaultProduct.js`
+- `src/services/vault/vaultDevices.js`
+- `src/services/vault/vaultBulletin.js`
+- `src/services/vault/vaultRelay.js`
 
 The design rationale, threat model and product decisions live in
 [`docs/research/members-only-content.md`](../research/members-only-content.md).
@@ -1272,7 +1272,7 @@ otherwise it uses the grant prefix. Verification always recomputes the payload.
 
 Hive signing follows `signBufferData` / Keychain `requestSignBuffer`: SHA-256 of
 the UTF-8 payload, then a recoverable secp256k1 signature. The existing Banksia
-bridge (`src/services/vaultSigning.js`) performs this step and recovers the
+bridge (`src/services/vault/vaultSigning.js`) performs this step and recovers the
 posting public key for verification.
 
 ### 9.7 Reader key rotation and recovery
@@ -1454,7 +1454,7 @@ as the reader stays fail-closed and never renders partial plaintext.
 `isGrantValid` return `null`/`false` instead of throwing for untrusted input.
 
 The reader-facing state codes and the exact copy in
-`src/services/vaultUnlock.js` are:
+`src/services/vault/vaultUnlock.js` are:
 
 | State | Copy |
 | --- | --- |

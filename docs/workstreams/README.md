@@ -47,8 +47,7 @@ delivered independently. The filename disambiguates them:
 
 The next free implementation workstream number is **W219**; **W218** is Hive
 Open Polls, **W216** is the core-dev-meeting follow-up slice and **W195** is the
-core-dev-meeting follow-up slice and **W195** is the optional-features
-exploration brief. **W90** remains the separate
+optional-features exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
 [`docs/integrations/vault-relay.md`](../integrations/vault-relay.md) and ships
 under W89. The prompt in `docs/prompts/` is the starting point for that separate

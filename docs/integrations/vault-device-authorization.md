@@ -129,14 +129,14 @@ Adding a device and replacing a device key are different operations:
   key, so it stops receiving new wraps; existing grants remain valid until their
   signed expiry.
 
-Rotation is a two-step client flow in `src/services/vaultReaderKey.js`:
+Rotation is a two-step client flow in `src/services/vault/vaultReaderKey.js`:
 
 1. `createPendingReaderKey(blog, account)` generates the new pair and stores it
    as `pending` without touching the active key.
 2. The UI registers the pending public key with `requestReaderDevice`, so the
    old and new keys are both in the account-metadata directory.
 3. After the creator or relay wraps the new key, the UI calls
-   `hasGrantForReaderKey` from `src/services/vaultUnlock.js`. Only when a grant
+   `hasGrantForReaderKey` from `src/services/vault/vaultUnlock.js`. Only when a grant
    is present does `promotePendingReaderKey` make the new key active. The old
    key's public half is kept as `previous` cleanup metadata (no private half).
 4. The UI queues removal of the old public key with

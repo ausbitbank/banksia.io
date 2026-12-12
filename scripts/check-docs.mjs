@@ -4,14 +4,17 @@
 // The roadmap, route atlas and workstream index are navigation surfaces, so a
 // stale entry is not cosmetic: it sends a reader to a file that does not exist,
 // hides a delivered workstream, or documents a command nobody can run. This
-// check keeps those four invariants cheap to verify:
+// check keeps those five invariants cheap to verify:
 //
 //   1. every docs/workstreams/W*.md file is linked from the index, and every
 //      index link points at a file that exists;
 //   2. every `bun run <script>` in README.md and docs/**/*.md exists in
 //      package.json;
 //   3. every relative Markdown link resolves on disk;
-//   4. docs/ROUTES.md carries no stale "not deployed" dagger markers.
+//   4. docs/ROUTES.md carries no stale "not deployed" dagger markers;
+//   5. every repository path named in backticks by a reference doc still
+//      exists. Historical records keep the tree they shipped with, so they are
+//      deliberately out of scope.
 //
 // It ignores fenced/inline code for link checks and placeholder targets such as
 // `<url>` or `...`, so the DEVLOG template still passes.
@@ -131,6 +134,46 @@ export async function checkRelativeLinks (root, docs) {
   return failures
 }
 
+/**
+ * Reference docs describe the current tree, so a module path in backticks is a
+ * pointer a reader will open. Historical records (workstreams, research,
+ * promotion drafts, prompts) are snapshots and keep their original paths, and
+ * an integration companion may cite files from a sibling repository, so both
+ * are out of scope.
+ */
+const CURRENT_TREE_DOCS = [
+  'README.md',
+  'docs/ROUTES.md',
+  'docs/DEPLOYMENT.md',
+  'docs/SECURITY.md',
+  'docs/ROADMAP.md',
+  'docs/e2e.md',
+  'docs/integrations/vault-protocol.md',
+  'docs/integrations/vault-device-authorization.md'
+]
+
+const REPOSITORY_PATH = /`((?:src|scripts|tests|e2e|deploy|public|config|docs)\/[A-Za-z0-9_./-]*\.[A-Za-z0-9]+)`/g
+
+/** Fail when a reference doc names a file that no longer exists. */
+export async function checkDocumentedPaths (root) {
+  const failures = []
+  for (const relative of CURRENT_TREE_DOCS) {
+    const file = join(root, relative)
+    if (!existsSync(file)) continue
+    const text = await readFile(file, 'utf8')
+    const seen = new Set()
+    for (const match of text.matchAll(REPOSITORY_PATH)) {
+      const target = match[1]
+      if (seen.has(target) || /[*?]/.test(target)) continue
+      seen.add(target)
+      if (!existsSync(join(root, target))) {
+        failures.push(`${relative}: documented path does not exist: ${target}`)
+      }
+    }
+  }
+  return failures
+}
+
 export async function checkRouteDaggers (root) {
   const routes = join(root, 'docs', 'ROUTES.md')
   if (!existsSync(routes)) return []
@@ -149,7 +192,8 @@ export async function checkDocs (root) {
     ...await checkWorkstreamIndex(root),
     ...await checkDocumentedScripts(root, docs),
     ...await checkRelativeLinks(root, docs),
-    ...await checkRouteDaggers(root)
+    ...await checkRouteDaggers(root),
+    ...await checkDocumentedPaths(root)
   ]
 }
 

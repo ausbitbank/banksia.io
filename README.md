@@ -266,7 +266,7 @@ src/
   node failover and `AbortSignal` cancellation.
 - `src/services/cache.js` provides a bounded TTL cache with
   stale-while-revalidate and in-flight de-duplication.
-- `src/services/chainData.js` defines cached reads for global properties,
+- `src/services/chain/chainData.js` defines cached reads for global properties,
   accounts, witnesses, posts, follow counts, median price, ticker and open orders.
 - `src/services/moderation/moderationPolicy.js` and `moderationContent.js` make
   moderation decisions locally; the default `@hiveio` warning list is a label,

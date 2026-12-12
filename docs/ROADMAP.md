@@ -292,7 +292,7 @@ previews, and the claim flow is verified. Remaining work:
   implemented in
   [`W168`](workstreams/W168-seo-social-correctness.md): the apex URL stays
   canonical by default and only defers to the author's own claimed blog when
-  that blog publishes the post. `src/services/blogPostPolicy.js` owns the rule
+  that blog publishes the post. `src/services/blog/blogPostPolicy.js` owns the rule
   and `src/pages/post.vue` applies the canonical tag.
 - Decide whether unclaimed previews stay public or become claim-only after the
   first abuse report.
