@@ -174,6 +174,7 @@ import {
   plainNotificationMessage,
   unreadNotificationIds
 } from 'src/services/notifications'
+import { QUEUE_STATUS } from 'src/services/queue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {
@@ -416,7 +417,7 @@ export default {
         return
       }
       const status = this.queueMetaItems[index]?.status
-      if (status === 'failed' || status === 'sent') {
+      if (status === QUEUE_STATUS.FAILED || status === QUEUE_STATUS.SENT) {
         this.markQueued = false
         this.markQueuedItem = null
       }

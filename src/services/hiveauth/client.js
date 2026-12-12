@@ -56,13 +56,13 @@ function parseMessage (data) {
   }
 }
 
-function checkAccount (account) {
+function assertAccount (account) {
   const problem = validateAccountName(account)
   if (problem) throw new HiveAuthError(problem, { code: 'protocol' })
   return account
 }
 
-function checkKeyType (keyType) {
+function assertKeyType (keyType) {
   if (!KEY_TYPES.has(keyType)) {
     throw new HiveAuthError('Invalid key type for HiveAuth.', { code: 'protocol' })
   }
@@ -479,7 +479,7 @@ export function isAvailable () {
 }
 
 export async function authenticate (account, { signal, onPayload, onStatus, challenge } = {}) {
-  checkAccount(account)
+  assertAccount(account)
   const authKey = createAuthKey()
   const authData = { app: APP_META }
   if (typeof challenge === 'string' && challenge) {
@@ -526,7 +526,7 @@ export async function authenticate (account, { signal, onPayload, onStatus, chal
  * starting a second one.
  */
 export async function resumeAuthentication (account, { signal, onStatus } = {}) {
-  checkAccount(account)
+  assertAccount(account)
   const pending = loadPending()
   if (!pending || pending.kind !== 'login' || pending.account !== account || !pending.key) {
     return null
@@ -561,7 +561,7 @@ export async function resumeAuthentication (account, { signal, onStatus } = {}) 
 }
 
 function requireSession (account) {
-  checkAccount(account)
+  assertAccount(account)
   const session = loadSession(account)
   if (!session) {
     throw new HiveAuthError('HiveAuth is not connected for this account. Sign in again.', {
@@ -578,7 +578,7 @@ function requireSession (account) {
 }
 
 export async function broadcast (account, keyType, operations, { signal, onStatus } = {}) {
-  checkKeyType(keyType)
+  assertKeyType(keyType)
   if (keyType !== 'posting' && keyType !== 'active') {
     throw new HiveAuthError('HiveAuth can only broadcast with posting or active keys.', {
       code: 'protocol'
@@ -627,7 +627,7 @@ export async function broadcast (account, keyType, operations, { signal, onStatu
 }
 
 export async function signChallenge (account, { keyType = 'posting', challenge, signal, onStatus } = {}) {
-  checkKeyType(keyType)
+  assertKeyType(keyType)
   if (typeof challenge !== 'string' || !challenge) {
     throw new HiveAuthError('The signature challenge is missing.', { code: 'protocol' })
   }

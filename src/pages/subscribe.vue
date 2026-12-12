@@ -244,9 +244,9 @@
           <q-card-section>
             <h2 class="subscribe-subtitle">
               <template v-if="granted">You’re in — access granted</template>
-              <template v-else-if="paymentQueueStatus === 'failed'">Payment was not sent</template>
-              <template v-else-if="paymentQueueStatus === 'sent'">Payment sent — waiting for access</template>
-              <template v-else-if="paymentQueueStatus === 'broadcasting'">Sending payment…</template>
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">Payment was not sent</template>
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.SENT">Payment sent — waiting for access</template>
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.BROADCASTING">Sending payment…</template>
               <template v-else>Payment added to your signing queue</template>
             </h2>
             <p class="subscribe-muted">
@@ -258,11 +258,11 @@
                   Your membership is active. Return to the post; it will unlock automatically.
                 </template>
               </template>
-              <template v-else-if="paymentQueueStatus === 'failed'">
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">
                 {{ paymentQueueError || 'The wallet did not sign the payment.' }}
                 Check your balance and approvals, then retry.
               </template>
-              <template v-else-if="paymentQueueStatus === 'sent'">
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.SENT">
                 Your payment is on chain. The writer still needs to issue access;
                 this page checks automatically and will unlock the post when it arrives.
               </template>
@@ -296,7 +296,7 @@
                 label="Back to the blog post"
                 :to="returnPath"
               />
-              <template v-else-if="paymentQueueStatus === 'failed'">
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">
                 <q-btn
                   unelevated
                   no-caps
@@ -315,7 +315,7 @@
               </template>
               <template v-else>
                 <q-btn
-                  v-if="paymentQueueStatus === 'sent'"
+                  v-if="paymentQueueStatus === QUEUE_STATUS.SENT"
                   flat
                   no-caps
                   label="Check again"
@@ -722,6 +722,7 @@ import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/
 import { bulletinFromReplies } from 'src/services/vault/vaultBulletin'
 import { hive } from 'src/services/hive/hive'
 import { parseRcAccount } from 'src/services/vault/vaultPreflight'
+import { QUEUE_STATUS } from 'src/services/queue'
 import {
   requestVaultNotificationPermission,
   showVaultNotification,
@@ -891,6 +892,7 @@ export default {
   name: 'SubscribePage',
   data () {
     return {
+      QUEUE_STATUS,
       loading: true,
       error: '',
       needsBlog: false,
@@ -1045,11 +1047,11 @@ export default {
       this.checkMembership()
     },
     paymentQueueStatus (value) {
-      if (value === 'sent') {
+      if (value === QUEUE_STATUS.SENT) {
         this.pollError = ''
         return
       }
-      if (value === 'failed') {
+      if (value === QUEUE_STATUS.FAILED) {
         this.stopPolling()
         this.pollError = this.paymentQueueError || 'The payment was not signed.'
       }
