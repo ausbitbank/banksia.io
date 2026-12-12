@@ -22,7 +22,7 @@ import {
   postMetadata,
   postPayoutValue,
   postVotes
-} from './posts'
+} from './post/posts'
 import { voteDirection } from '../utils/vote'
 import { parseAmount, vestsToHp } from './witness/witnesses'
 

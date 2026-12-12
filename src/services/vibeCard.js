@@ -7,7 +7,7 @@
 
 import { formatBadgeValue, resolveProfileBadges } from './badges'
 import { fetchAccount, fetchAccountPosts, fetchFollowCount } from './chain/chainData'
-import { postCommentCount, postDisplayTitle, postIsComment, postPayoutValue, postVotes } from './posts'
+import { postCommentCount, postDisplayTitle, postIsComment, postPayoutValue, postVotes } from './post/posts'
 import { isHexColor } from '../themes/color'
 import { readAccountTheme } from '../themes/account'
 

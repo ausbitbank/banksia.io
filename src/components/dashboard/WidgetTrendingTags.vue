@@ -172,7 +172,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchRankedPosts } from 'src/services/chain/chainData'
-import { postTags } from 'src/services/posts'
+import { postTags } from 'src/services/post/posts'
 import { trendingTagsSummary } from 'src/services/trendingTagsSummary'
 import { isValidTag } from 'src/utils/hiveTag'
 

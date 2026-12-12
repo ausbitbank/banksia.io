@@ -4,7 +4,7 @@
 // merge of a few ecosystem accounts' blog feeds; the list is a setting and the
 // card says it is curated rather than pretending to be a news desk.
 
-import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from './posts'
+import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from './post/posts'
 
 export const NEWS_ACCOUNTS = ['hiveio', 'ecency', 'peakd', 'leofinance']
 export const MAX_NEWS_ACCOUNTS = 6

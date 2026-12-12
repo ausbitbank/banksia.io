@@ -10,7 +10,7 @@ import {
   peekKey,
   postPeek,
   resetLocalPeekVotes
-} from '../../src/services/postPeek'
+} from '../../src/services/post/postPeek'
 
 describe('quick-look post peek state', () => {
   beforeEach(() => {

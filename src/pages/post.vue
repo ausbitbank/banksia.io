@@ -1656,7 +1656,7 @@ import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_U
 import { scrollToElement } from 'src/utils/scroll'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
-import { postPayoutValue } from 'src/services/posts'
+import { postPayoutValue } from 'src/services/post/posts'
 import { apexCanonicalUrl } from 'src/services/blog/blogPostPolicy'
 import { vaultPublicBody, vaultSummary } from 'src/services/blog/blogPosts'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'

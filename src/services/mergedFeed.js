@@ -7,7 +7,7 @@
 // shortening the feed.
 
 import { fetchRankedPosts } from './chain/chainData'
-import { postPayoutValue } from './posts'
+import { postPayoutValue } from './post/posts'
 import { isValidTag } from '../utils/hiveTag'
 import { isCommunityName, normalizeCommunityName } from './community/communityIdentity'
 

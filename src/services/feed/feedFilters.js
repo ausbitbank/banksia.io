@@ -4,7 +4,7 @@
 // menu. Keeping the defaults and the pure predicate here means the dialog and
 // the list can never drift apart.
 
-import { postPayoutValue, postUserVoteDirection } from '../posts'
+import { postPayoutValue, postUserVoteDirection } from '../post/posts'
 import { matchingIgnoredTag } from '../tagFilters'
 import { aiDisclosureKind } from '../../utils/aiDisclosure'
 

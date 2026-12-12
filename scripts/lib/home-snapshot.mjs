@@ -5,9 +5,9 @@
 // trimming a list or a body costs nothing after the first paint.
 
 import { blockOperationMix } from '../../src/services/home.js'
-import { trimPost } from '../../src/services/postSnapshot.js'
+import { trimPost } from '../../src/services/post/postSnapshot.js'
 
-export { trimJsonMetadata, trimPost } from '../../src/services/postSnapshot.js'
+export { trimJsonMetadata, trimPost } from '../../src/services/post/postSnapshot.js'
 
 export const HOME_SNAPSHOT_VERSION = 1
 export const SNAPSHOT_ID = 'home-snapshot'

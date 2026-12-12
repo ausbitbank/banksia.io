@@ -8,7 +8,7 @@ import {
   parseMarkdownPost,
   parseWordPressXml,
   titleFromFileName
-} from '../../src/services/postImport'
+} from '../../src/services/post/postImport'
 
 describe('htmlToMarkdown', () => {
   it('converts headings, paragraphs, links, emphasis and images', () => {

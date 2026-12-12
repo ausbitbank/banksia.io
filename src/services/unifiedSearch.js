@@ -5,7 +5,7 @@
 // module only reasons about data it is given.
 
 import { parseSearchRoute } from './search'
-import { postTags, postMetadata, postPayoutValue } from './posts'
+import { postTags, postMetadata, postPayoutValue } from './post/posts'
 import { isValidTag } from '../utils/hiveTag'
 
 export const SEARCH_TYPES = ['all', 'accounts', 'posts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']

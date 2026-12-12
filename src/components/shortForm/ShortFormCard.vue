@@ -93,7 +93,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
-import { postPayoutLabel } from 'src/services/posts'
+import { postPayoutLabel } from 'src/services/post/posts'
 import { getShortFormat, shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm'
 import { appInfo } from 'src/services/shortFormRank'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'

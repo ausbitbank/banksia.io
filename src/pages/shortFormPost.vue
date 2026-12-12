@@ -177,7 +177,7 @@
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
 import { setPageMeta, stripHtml } from 'src/utils/pageMeta'
-import { postMetadata, postPayoutLabel } from 'src/services/posts'
+import { postMetadata, postPayoutLabel } from 'src/services/post/posts'
 import { isPollPost } from 'src/services/polls'
 import {
   fetchShortFormPost,

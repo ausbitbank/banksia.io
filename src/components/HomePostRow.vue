@@ -265,7 +265,7 @@ import {
   postDisplayTitle,
   postPayoutLabel,
   postVotes
-} from 'src/services/posts'
+} from 'src/services/post/posts'
 import { isPollPost } from 'src/services/polls'
 import { vaultSummary } from 'src/utils/vaultSummary'
 

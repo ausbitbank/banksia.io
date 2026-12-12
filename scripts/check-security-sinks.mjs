@@ -26,7 +26,7 @@ const HTML_WRITE_ALLOW = new Set([
   'src/components/Render.vue',
   'src/components/TradingViewWidget.vue',
   'src/components/recovery/RecoveryCardCard.vue',
-  'src/services/postImport.js',
+  'src/services/post/postImport.js',
   'src/utils/visualMarkdown.js'
 ])
 

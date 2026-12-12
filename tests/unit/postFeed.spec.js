@@ -11,7 +11,7 @@ vi.mock('../../src/services/chain/chainData', () => ({ fetchAccountPosts, fetchA
 vi.mock('../../src/services/shortForm', () => ({ fetchShortFormFeed }))
 
 async function postFeed () {
-  return import('../../src/services/postFeed')
+  return import('../../src/services/post/postFeed')
 }
 
 describe('fetchFeedPosts', () => {

@@ -5,7 +5,7 @@
 // only describes a public timeline and never reads private state.
 
 import { escapeXml, feedText, rfc822 } from '../blog/blogFeed'
-import { postMetadata } from '../posts'
+import { postMetadata } from '../post/posts'
 import { BRAND } from '../../config/brand'
 
 export const FEED_MAX_ITEMS = 50

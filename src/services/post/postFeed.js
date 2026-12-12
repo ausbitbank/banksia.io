@@ -3,10 +3,10 @@
 // The descriptor comes from `feedReference.js`; this module only knows how to
 // read each kind. Kept separate so the parser and its header copy stay pure.
 
-import { fetchAccountPosts, fetchRankedPosts } from './chain/chainData'
-import { fetchShortFormFeed } from './shortForm'
+import { fetchAccountPosts, fetchRankedPosts } from '../chain/chainData'
+import { fetchShortFormFeed } from '../shortForm'
 
-export * from './feed/feedReference'
+export * from '../feed/feedReference'
 
 /**
  * Read the first page of a feed descriptor.
@@ -18,7 +18,7 @@ export async function fetchFeedPosts (feed, { limit = 6, observer = '', force = 
   if (!feed) return []
 
   if (feed.method === 'communities') {
-    const { fetchMyCommunitiesFeed } = await import('./myCommunitiesFeed')
+    const { fetchMyCommunitiesFeed } = await import('../myCommunitiesFeed')
     return fetchMyCommunitiesFeed(feed, { limit, observer, force })
   }
 
