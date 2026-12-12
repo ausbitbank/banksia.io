@@ -2,7 +2,7 @@
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
-import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
+import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chain/chainData'
 import {
   readerKeyThumbprint,
   sha256Hex

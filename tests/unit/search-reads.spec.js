@@ -44,7 +44,7 @@ function failIf (name, value) {
   return value
 }
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchAccountNameSearch: vi.fn(async () => failIf('nameSearch', state.nameSearch)),
   fetchAccounts: vi.fn(async () => failIf('accounts', state.accounts)),
   fetchAccountPosts: vi.fn(async () => failIf('authorPosts', state.authorPosts)),
@@ -75,7 +75,7 @@ async function load () {
 describe('runUnifiedSearch', () => {
   it('returns empty groups for an empty query without touching the network', async () => {
     const { runUnifiedSearch } = await load()
-    const chain = await import('../../src/services/chainData')
+    const chain = await import('../../src/services/chain/chainData')
     const result = await runUnifiedSearch('   ')
     expect(result.query).toBe('')
     expect(result.accounts.items).toEqual([])
@@ -104,7 +104,7 @@ describe('runUnifiedSearch', () => {
 
   it('returns an explicit account with author context and no tag group', async () => {
     const { runUnifiedSearch } = await load()
-    const chain = await import('../../src/services/chainData')
+    const chain = await import('../../src/services/chain/chainData')
     const result = await runUnifiedSearch('@alice')
 
     expect(result.plan.kind).toBe('account')
@@ -149,7 +149,7 @@ describe('runUnifiedSearch', () => {
 
   it('honours a type filter and skips the unrelated groups', async () => {
     const { runUnifiedSearch } = await load()
-    const chain = await import('../../src/services/chainData')
+    const chain = await import('../../src/services/chain/chainData')
     const result = await runUnifiedSearch('alice', { type: 'posts' })
 
     expect(result.posts.items.length).toBe(1)
@@ -193,7 +193,7 @@ describe('runUnifiedSearch', () => {
 
   it('passes force through to every read', async () => {
     const { runUnifiedSearch } = await load()
-    const chain = await import('../../src/services/chainData')
+    const chain = await import('../../src/services/chain/chainData')
     await runUnifiedSearch('@alice', {}, { force: true })
     expect(chain.fetchAccountNameSearch).toHaveBeenCalledWith('alice', 11, { force: true })
     expect(chain.fetchWitnessesByVote).toHaveBeenCalledWith(200, { force: true })
@@ -203,7 +203,7 @@ describe('runUnifiedSearch', () => {
 describe('fetchAuthorContext', () => {
   it('normalises the account and tolerates a failed read', async () => {
     const { fetchAuthorContext } = await load()
-    const chain = await import('../../src/services/chainData')
+    const chain = await import('../../src/services/chain/chainData')
 
     expect(await fetchAuthorContext('  @Alice ')).toHaveLength(1)
     expect(chain.fetchAccountPosts).toHaveBeenCalledWith({ account: 'alice', sort: 'posts', limit: 20 }, { force: false })

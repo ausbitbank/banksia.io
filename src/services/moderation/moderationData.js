@@ -8,7 +8,7 @@
 
 import { bridgeRequest } from '../api'
 import { loadCached } from '../cache'
-import { fetchFollowingNames } from '../chainData'
+import { fetchFollowingNames } from '../chain/chainData'
 import { normalizeName } from './moderationPolicy'
 
 export const MODERATION_LIST_TTL_MS = 5 * 60 * 1000

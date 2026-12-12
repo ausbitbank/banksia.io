@@ -8,7 +8,7 @@ const { apiLookupAccounts, bridgeRequest } = vi.hoisted(() => ({
 vi.mock('../../src/services/api', () => ({ apiLookupAccounts, bridgeRequest }))
 
 async function chainData () {
-  return import('../../src/services/chainData')
+  return import('../../src/services/chain/chainData')
 }
 
 describe('fetchCommunityNameMatches', () => {

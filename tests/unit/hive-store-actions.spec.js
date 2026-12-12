@@ -9,7 +9,7 @@ const chain = vi.hoisted(() => ({
 }))
 const api = vi.hoisted(() => ({ callAsync: vi.fn() }))
 
-vi.mock('../../src/services/chainData', () => chain)
+vi.mock('../../src/services/chain/chainData', () => chain)
 vi.mock('../../src/services/hive/hive', () => ({ hive: { api } }))
 
 const {

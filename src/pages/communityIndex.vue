@@ -314,7 +314,7 @@ import {
   fetchCommunity,
   fetchCommunityDirectoryPage,
   fetchCommunityNameMatches
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 const PAGE_SIZE = 36

@@ -322,7 +322,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { fetchPostContent } from 'src/services/chainData'
+import { fetchPostContent } from 'src/services/chain/chainData'
 import { blogBaseUrl, isValidHiveAccountName } from 'src/services/blog/blogHost'
 import {
   isPurchasable,

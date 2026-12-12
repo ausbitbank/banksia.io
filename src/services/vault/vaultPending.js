@@ -8,7 +8,7 @@
 
 import { normalizeAccountName } from 'src/utils/primitives'
 
-import { fetchAccount, fetchAccountHistoryFiltered, fetchPostContent } from '../chainData'
+import { fetchAccount, fetchAccountHistoryFiltered, fetchPostContent } from '../chain/chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from '../account/accountHistory'
 import { readVaultSettings, vaultIsConfigured } from './vaultSettings'
 import { deriveVaultPlan, parseVaultProduct } from './vaultProduct'

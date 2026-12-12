@@ -1,7 +1,7 @@
 // Cached read models for chain data used across pages and the store.
 
 
-import { apiCache, clearCache, invalidateCache, loadCached } from './cache'
+import { apiCache, clearCache, invalidateCache, loadCached } from '../cache'
 import {
   apiGetAccountHistory,
   apiGetAccountHistoryFiltered,
@@ -19,8 +19,8 @@ import {
   apiGetWitnessByAccount,
   apiGetWitnessesByVote,
   bridgeRequest
-} from './api'
-import { isValidTag } from '../utils/hiveTag'
+} from '../api'
+import { isValidTag } from '../../utils/hiveTag'
 
 import { CACHE_TTL } from './chainCache'
 

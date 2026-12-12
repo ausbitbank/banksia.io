@@ -89,7 +89,7 @@
 import dayjs from 'src/utils/dayjs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { pollWhileVisible } from 'src/services/polling'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 

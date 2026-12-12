@@ -8,7 +8,7 @@ const services = vi.hoisted(() => ({
   fetchRankedPosts: vi.fn()
 }))
 
-vi.mock('../../src/services/chainData', () => services)
+vi.mock('../../src/services/chain/chainData', () => services)
 
 const { useBlogStore } = await import('../../src/stores/blog')
 

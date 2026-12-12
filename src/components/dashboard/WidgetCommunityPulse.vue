@@ -349,7 +349,7 @@ import {
   fetchCommunity,
   fetchCommunityInfoBatch,
   fetchRankedPosts
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { communityPulseSummary } from 'src/services/community/communityPulse'
 import { tidyNumber } from 'src/services/wallet'
 

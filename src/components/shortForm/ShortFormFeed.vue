@@ -285,7 +285,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import { fetchFollowingNames } from 'src/services/chainData'
+import { fetchFollowingNames } from 'src/services/chain/chainData'
 import { fetchShortFormPoolPage } from 'src/services/shortFormFeed'
 import { getShortFormat, shortFormatList, shortPreview } from 'src/services/shortForm'
 import {

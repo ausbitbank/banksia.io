@@ -192,7 +192,7 @@
 import PostPreview from 'components/PostPreview.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
-import { fetchRankedPosts } from 'src/services/chainData'
+import { fetchRankedPosts } from 'src/services/chain/chainData'
 import { communityRoleWeight, mergeCommunityFeeds } from 'src/services/community/community'
 import { matchingIgnoredTag } from 'src/services/tagFilters'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'

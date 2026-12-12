@@ -452,7 +452,7 @@ import {
   fetchMedianHistoryPrice,
   fetchWitnessByAccount,
   fetchWitnessSnapshot
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { fetchWitnessSchedule } from 'src/services/witness/witnessData'
 import { fetchWitnessVoters } from 'src/services/witness/witnessVoters'
 import {

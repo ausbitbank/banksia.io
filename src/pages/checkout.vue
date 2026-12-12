@@ -530,7 +530,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
-import { fetchAccounts, fetchPostContent } from 'src/services/chainData'
+import { fetchAccounts, fetchPostContent } from 'src/services/chain/chainData'
 import { normalizeProduct } from 'src/services/hive/hiveMarket'
 import { parseProductMetadata } from 'src/services/hive/hiveMarket'
 import { formatCommitment } from 'src/services/shop/shopFormat'

@@ -698,7 +698,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
-import { fetchAccount, fetchAccountHistoryFiltered } from 'src/services/chainData'
+import { fetchAccount, fetchAccountHistoryFiltered } from 'src/services/chain/chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/account/accountHistory'
 import { hive } from 'src/services/hive/hive'
 import { isValidHiveAccountName } from 'src/services/blog/blogHost'

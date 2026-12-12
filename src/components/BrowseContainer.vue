@@ -262,7 +262,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
-import { fetchAccountPosts, fetchRankedPosts } from 'src/services/chainData'
+import { fetchAccountPosts, fetchRankedPosts } from 'src/services/chain/chainData'
 import { defaultFeedFilters, activeFeedFilterCount, applyFeedFilters } from 'src/services/feedFilters'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { trimPostsForSnapshot } from 'src/services/postSnapshot'

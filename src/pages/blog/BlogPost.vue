@@ -737,7 +737,7 @@ export default {
         { useVaultStore }
       ] = await Promise.all([
         import('src/services/vault/vaultPayload'),
-        import('src/services/chainData'),
+        import('src/services/chain/chainData'),
         import('src/services/vault/vaultSettings'),
         import('src/services/vault/vaultProduct'),
         import('src/services/vault/vaultUnlock'),
@@ -869,7 +869,7 @@ export default {
         const [{ useVaultStore }, { requestReaderDevice }, { fetchAccount }] = await Promise.all([
           import('src/stores/vault'),
           import('src/services/vault/vaultDevices'),
-          import('src/services/chainData')
+          import('src/services/chain/chainData')
         ])
         const store = useVaultStore()
         this.vaultStoreRef = store

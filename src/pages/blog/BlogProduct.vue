@@ -709,7 +709,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccount, fetchAccountHistory, fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchAccountHistory, fetchPostContent } from 'src/services/chain/chainData'
 import { isPurchasable, isSupportedProduct } from 'src/services/hive/hiveMarket'
 import { normalizeProduct, productJsonLd } from 'src/services/hive/hiveMarket'
 import { blogProductPath, parseProductRoute } from 'src/services/blog/blogProductPath'

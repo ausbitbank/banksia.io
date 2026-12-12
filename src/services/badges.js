@@ -17,7 +17,7 @@
 // which a small chip crops. Every failure resolves to an empty list so a
 // profile never blocks on badges.
 
-import { fetchAccounts } from './chainData'
+import { fetchAccounts } from './chain/chainData'
 import { apiGetFollowers, bridgeRequest } from './api'
 import { credentialFor } from 'src/data/badges/credentials'
 import { stripHtml } from 'src/utils/safeHtml'

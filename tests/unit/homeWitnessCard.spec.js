@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useHiveStore } from '../../src/stores/hive'
 import HomeWitnessCard from '../../src/components/HomeWitnessCard.vue'
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchWitnessesByVote: vi.fn(() => Promise.resolve([])),
   fetchGlobalProps: vi.fn(() => Promise.resolve({}))
 }))

@@ -319,7 +319,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
-import { fetchFollowCount } from 'src/services/chainData'
+import { fetchFollowCount } from 'src/services/chain/chainData'
 import { followerGrowthSummary } from 'src/services/followerGrowth'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 

@@ -505,7 +505,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccount, fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchPostContent } from 'src/services/chain/chainData'
 import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shop/shopCart'
 import { buildSellerTrust } from 'src/services/shop/shopSeller'
 import { productJsonLd } from 'src/services/hive/hiveMarket'

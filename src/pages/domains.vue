@@ -433,7 +433,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchAccount, fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchPostContent } from 'src/services/chain/chainData'
 import { blogBaseUrl } from 'src/services/blog/blogHost'
 import { readBlogSettings, updateBlog } from 'src/services/blog/blogSettings'
 import { pollWhileVisible } from 'src/services/polling'

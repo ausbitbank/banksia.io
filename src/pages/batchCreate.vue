@@ -243,7 +243,7 @@ import {
 } from 'src/services/account/accountClaim'
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/account/accountDelegation'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import { authoritiesMatchPayload } from 'src/services/account/accountClaim'
 import { pollWhileVisible } from 'src/services/polling'
 import PageHeader from 'components/ui/PageHeader.vue'

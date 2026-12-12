@@ -3,7 +3,7 @@
 // The descriptor comes from `feedReference.js`; this module only knows how to
 // read each kind. Kept separate so the parser and its header copy stay pure.
 
-import { fetchAccountPosts, fetchRankedPosts } from './chainData'
+import { fetchAccountPosts, fetchRankedPosts } from './chain/chainData'
 import { fetchShortFormFeed } from './shortForm'
 
 export * from './feedReference'

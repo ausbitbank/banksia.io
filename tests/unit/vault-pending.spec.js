@@ -38,7 +38,7 @@ function resetState () {
   state.failures = {}
 }
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchAccount: vi.fn(async () => {
     if (state.failures.account) throw new Error('account failed')
     return state.account
@@ -112,7 +112,7 @@ beforeEach(async () => {
 describe('getPendingGrantCount', () => {
   it('returns 0 for a missing account name and never calls the chain', async () => {
     const { getPendingGrantCount } = await load()
-    const { fetchAccount } = await import('../../src/services/chainData')
+    const { fetchAccount } = await import('../../src/services/chain/chainData')
     expect(await getPendingGrantCount('')).toBe(0)
     expect(await getPendingGrantCount('  @  ')).toBe(0)
     expect(fetchAccount).not.toHaveBeenCalled()
@@ -141,7 +141,7 @@ describe('getPendingGrantCount', () => {
 
   it('caches a zero result for a blog without Vault', async () => {
     const { getPendingGrantCount } = await load()
-    const { fetchAccount } = await import('../../src/services/chainData')
+    const { fetchAccount } = await import('../../src/services/chain/chainData')
     state.vault = { enabled: false }
 
     expect(await getPendingGrantCount('alice', { now: NOW })).toBe(0)
@@ -263,7 +263,7 @@ describe('getPendingGrantCount', () => {
 
   it('caches the count briefly and honours force', async () => {
     const { getPendingGrantCount, clearPendingGrantCache } = await load()
-    const { fetchAccount } = await import('../../src/services/chainData')
+    const { fetchAccount } = await import('../../src/services/chain/chainData')
 
     expect(await getPendingGrantCount('alice', { now: NOW })).toBe(0)
     expect(fetchAccount).toHaveBeenCalledTimes(1)
@@ -284,7 +284,7 @@ describe('getPendingGrantCount', () => {
 
   it('normalises account names for the cache', async () => {
     const { getPendingGrantCount } = await load()
-    const { fetchAccount } = await import('../../src/services/chainData')
+    const { fetchAccount } = await import('../../src/services/chain/chainData')
 
     await getPendingGrantCount('@Alice', { now: NOW })
     await getPendingGrantCount('alice', { now: NOW + 1000 })
@@ -294,7 +294,7 @@ describe('getPendingGrantCount', () => {
 
   it('never throws when a read fails and caches nothing', async () => {
     const { getPendingGrantCount } = await load()
-    const { fetchAccount } = await import('../../src/services/chainData')
+    const { fetchAccount } = await import('../../src/services/chain/chainData')
 
     state.failures.account = true
     expect(await getPendingGrantCount('alice', { now: NOW })).toBe(0)

@@ -10,7 +10,7 @@ vi.mock('../../src/services/api', () => ({
   bridgeRequest: mocks.bridgeRequest
 }))
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchFollowingNames: mocks.fetchFollowingNames
 }))
 

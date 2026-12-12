@@ -657,7 +657,7 @@ a.wall-card {
 </style>
 
 <script>
-import { fetchAccounts, fetchFollowingNames } from 'src/services/chainData'
+import { fetchAccounts, fetchFollowingNames } from 'src/services/chain/chainData'
 import { isCredentialBadge } from 'src/data/badges/credentials'
 import { readAccountTheme } from 'src/themes/account'
 import { THEMES, getTheme } from 'src/themes/registry'

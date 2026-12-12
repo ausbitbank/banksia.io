@@ -4327,7 +4327,7 @@ import { buildHighlightSegments, highlightKind } from 'src/services/grammar/high
 import { applyMarkdownAction, byteLength, continueMarkdownList, markdownHeadings, shortcutMarkdownAction, wordCount } from 'src/utils/markdownEditor'
 import { altFromFileName, deriveDescription, extractBodyImages, imageFilesFromTransfer, markdownImage } from 'src/utils/media'
 import { detectEmbed } from 'src/services/embeds'
-import { fetchAccount, fetchAccountNameSearch, fetchCommunityInfoBatch } from 'src/services/chainData'
+import { fetchAccount, fetchAccountNameSearch, fetchCommunityInfoBatch } from 'src/services/chain/chainData'
 import {
   buildCommunityPickerOptions,
   communityParticipationWarning,

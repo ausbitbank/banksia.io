@@ -7,7 +7,7 @@ const { rpcRequest, getApiConfig, fetchAccounts } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/services/api', () => ({ rpcRequest, getApiConfig }))
-vi.mock('../../src/services/chainData', () => ({ fetchAccounts }))
+vi.mock('../../src/services/chain/chainData', () => ({ fetchAccounts }))
 
 async function witnessVoters () {
   return import('../../src/services/witness/witnessVoters')

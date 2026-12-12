@@ -199,7 +199,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
-import { fetchFollowCount } from 'src/services/chainData'
+import { fetchFollowCount } from 'src/services/chain/chainData'
 import { gettingStartedSummary } from 'src/services/gettingStarted'
 
 export default {

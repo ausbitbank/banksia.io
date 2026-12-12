@@ -1,12 +1,12 @@
 // Community reads and subscriber/role listing.
 
 import { CACHE_TTL } from './chainCache'
-import { loadCached } from './cache'
+import { loadCached } from '../cache'
 import {
   apiListAllSubscriptions,
   apiListCommunities,
   bridgeRequest
-} from './api'
+} from '../api'
 
 function communityCacheScope (observer = null) {
   const account = String(observer || '').trim().toLowerCase()

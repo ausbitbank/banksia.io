@@ -6,7 +6,7 @@
 // cross-community score. A failed source is reported instead of silently
 // shortening the feed.
 
-import { fetchRankedPosts } from './chainData'
+import { fetchRankedPosts } from './chain/chainData'
 import { postPayoutValue } from './posts'
 import { isValidTag } from '../utils/hiveTag'
 import { isCommunityName, normalizeCommunityName } from './community/communityIdentity'

@@ -317,7 +317,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchPostContent } from 'src/services/chainData'
+import { fetchPostContent } from 'src/services/chain/chainData'
 import { useBlogStore } from 'src/stores/blog'
 import { blogPostPathFor, blogPostTitle } from 'src/services/blog/blogPosts'
 import { isBlogPostVisible } from 'src/services/blog/blogVisibility'

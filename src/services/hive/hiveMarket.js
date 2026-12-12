@@ -16,7 +16,7 @@ import {
 } from 'src/config/blog'
 import { stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
 import { blogPostImage } from '../blog/blogPosts'
-import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from '../chainData'
+import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from '../chain/chainData'
 import { parseEntitlementProduct } from '../entitlements.js'
 import { postMetadata } from '../posts'
 

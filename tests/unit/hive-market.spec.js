@@ -10,13 +10,13 @@ import {
   purchaseMemo
 } from '../../src/services/hive/hiveMarket'
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchAccountPosts: vi.fn(),
   fetchPostContent: vi.fn(),
   fetchRankedPosts: vi.fn()
 }))
 
-import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from '../../src/services/chainData'
+import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from '../../src/services/chain/chainData'
 
 function productPost ({
   author = 'alice',

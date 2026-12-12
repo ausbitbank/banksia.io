@@ -3,7 +3,7 @@
 // This lives in its own module and is loaded on demand: a default home
 // dashboard never pays for the subscription and community-insight code.
 
-import { fetchAccountSubscriptions, fetchRankedPosts } from './chainData'
+import { fetchAccountSubscriptions, fetchRankedPosts } from './chain/chainData'
 
 /** Cap the number of community reads one merged feed may trigger. */
 export const MAX_MY_COMMUNITIES = 6

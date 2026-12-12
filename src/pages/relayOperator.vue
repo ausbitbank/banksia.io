@@ -750,7 +750,7 @@ import {
   fetchAccounts,
   fetchPostContent,
   fetchRankedPosts
-} from 'src/services/chainData'
+} from 'src/services/chain/chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER } from 'src/services/account/accountHistory'
 import {
   RELAY_PROVIDER_TAG,

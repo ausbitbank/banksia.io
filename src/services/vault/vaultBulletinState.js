@@ -2,7 +2,7 @@
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { ignoreError } from 'src/utils/bestEffort'
-import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chainData'
+import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chain/chainData'
 import {
   readerKeyThumbprint
 } from './vaultCrypto'

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchAccounts: vi.fn()
 }))
 
@@ -9,7 +9,7 @@ vi.mock('../../src/services/api', () => ({
   bridgeRequest: vi.fn()
 }))
 
-import { fetchAccounts } from '../../src/services/chainData'
+import { fetchAccounts } from '../../src/services/chain/chainData'
 import { apiGetFollowers, bridgeRequest } from '../../src/services/api'
 import {
   PEAKD_FOLLOWER_PAGE_SIZE,

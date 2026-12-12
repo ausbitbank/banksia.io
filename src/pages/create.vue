@@ -145,7 +145,7 @@ import { importKeysToKeychain } from 'src/services/keychainAccounts'
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/account/accountDelegation'
 import { buildQueueItem } from 'src/services/queueAuthority'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'
 import unsavedKeys from 'src/mixins/unsavedKeys'
 

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   fetchRewardFund: vi.fn()
 }))
 
-vi.mock('../../src/services/chainData', () => ({
+vi.mock('../../src/services/chain/chainData', () => ({
   fetchAccounts: mocks.fetchAccounts,
   fetchMedianHistoryPrice: mocks.fetchMedianHistoryPrice,
   fetchRewardFund: mocks.fetchRewardFund

@@ -243,7 +243,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import { pollWhileVisible } from 'src/services/polling'
-import { fetchGlobalProps } from 'src/services/chainData'
+import { fetchGlobalProps } from 'src/services/chain/chainData'
 import {
   blockOperationCount,
   blockOperationMix,

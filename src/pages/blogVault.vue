@@ -2096,7 +2096,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { csvCell } from 'src/utils/csv'
-import { fetchAccount, fetchAccountHistoryFiltered, fetchAccountPosts, fetchAccounts, fetchPostContent } from 'src/services/chainData'
+import { fetchAccount, fetchAccountHistoryFiltered, fetchAccountPosts, fetchAccounts, fetchPostContent } from 'src/services/chain/chainData'
 import { hive } from 'src/services/hive/hive'
 import { readBlogSettings, updateBlog } from 'src/services/blog/blogSettings'
 import { readVaultSettings, vaultIsConfigured, vaultPlanList } from 'src/services/vault/vaultSettings'

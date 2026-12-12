@@ -325,7 +325,7 @@
 
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
-import { fetchAccounts, fetchGlobalProps } from 'src/services/chainData'
+import { fetchAccounts, fetchGlobalProps } from 'src/services/chain/chainData'
 import { accountWatchlistSummary } from 'src/services/account/accountWatchlist'
 import {
   acknowledgeWatchlistAuthority,

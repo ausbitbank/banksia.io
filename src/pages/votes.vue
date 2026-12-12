@@ -996,7 +996,7 @@ import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import Sparkline from 'components/Sparkline.vue'
 import postPreview from 'components/PostPreview.vue'
 import { medianPrice } from 'src/services/network'
-import { fetchAccountCurationRewards, fetchAccountRewardHistory } from 'src/services/chainData'
+import { fetchAccountCurationRewards, fetchAccountRewardHistory } from 'src/services/chain/chainData'
 import { buildCurationTracker } from 'src/services/curationRewards'
 import {
   annotateVoteImpact,

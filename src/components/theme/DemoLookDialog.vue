@@ -283,7 +283,7 @@
 
 <script>
 import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
-import { fetchAccount } from 'src/services/chainData'
+import { fetchAccount } from 'src/services/chain/chainData'
 import { buildThemePackOperation, fetchThemePack } from 'src/services/themePack'
 import { buildDemoLookPack } from 'src/services/themeDemoApply'
 import { demoAvatarUrl, demoGalleryUrl, demoPackUrl } from 'src/data/themeDemos'

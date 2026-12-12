@@ -342,7 +342,7 @@
 
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
-import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chainData'
+import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chain/chainData'
 import { witnessRoundSummary } from 'src/services/witness/witnessRound'
 
 export default {
