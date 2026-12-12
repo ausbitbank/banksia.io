@@ -989,7 +989,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { markRaw } from 'vue'
 import accountHeader from 'components/AccountHeader.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
@@ -2312,7 +2312,7 @@ export default {
     },
     timeLabel (value) {
       if (!value) return '—'
-      const time = moment.utc(value)
+      const time = dayjs.utc(value)
       return time.isValid() ? time.fromNow() : value
     }
   }

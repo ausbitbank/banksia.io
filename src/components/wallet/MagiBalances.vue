@@ -543,7 +543,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { fetchMagiAccount, fetchMagiAccountDetails, fetchMagiDelegation, fetchMagiTokens } from 'src/services/magi'
 import { formatUsd } from 'src/services/wallet'
 
@@ -664,7 +664,7 @@ export default {
     formatUsd,
     amount,
     timeLabel (timestamp) {
-      return timestamp ? moment.utc(timestamp).fromNow() : ''
+      return timestamp ? dayjs.utc(timestamp).fromNow() : ''
     },
     activityIcon (entry) {
       if (entry?.direction === 'out') return 'north_east'

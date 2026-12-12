@@ -86,7 +86,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { pollWhileVisible } from 'src/services/polling'
 import { fetchGlobalProps } from 'src/services/chainData'
@@ -130,11 +130,11 @@ export default {
     },
     blockAge (timestamp) {
       if (!timestamp) return ''
-      return moment.utc(timestamp).fromNow()
+      return dayjs.utc(timestamp).fromNow()
     },
     blockTime (timestamp) {
       if (!timestamp) return 'Unknown time'
-      return moment(timestamp).format('YYYY-MM-DD HH:mm:ss')
+      return dayjs(timestamp).format('YYYY-MM-DD HH:mm:ss')
     },
     async loadBlocks ({ initial = false } = {}) {
       if (this.refreshing) return

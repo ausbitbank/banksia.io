@@ -188,7 +188,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { BASE_URL, setPageMeta } from 'src/utils/pageMeta'
 import { fetchWrappedSummary, normalizeWrappedYear, wrappedSeasonYear } from 'src/services/wrapped'
 import { buildWrappedCardModel, drawWrappedCard, renderWrappedCardBlob } from 'src/services/wrappedCard'
@@ -370,7 +370,7 @@ export default {
       return post?.author && post?.permlink ? '/@' + post.author + '/' + post.permlink : '/'
     },
     dateLabel (value) {
-      const parsed = moment(value)
+      const parsed = dayjs(value)
       return parsed.isValid() ? parsed.format('MMM D, YYYY') : ''
     },
     payoutLabel (value) {

@@ -169,7 +169,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
 import MarketDepthChart from 'components/market/MarketDepthChart.vue'
 import MarketInventory from 'components/market/MarketInventory.vue'
@@ -293,7 +293,7 @@ export default {
       return formatPrice(this.stats.spread) + ' · ' + this.stats.spreadPercent.toFixed(2) + '%'
     },
     updatedLabel () {
-      return this.lastUpdated ? moment.utc(this.lastUpdated).fromNow() : 'Not updated yet'
+      return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : 'Not updated yet'
     }
   },
   watch: {

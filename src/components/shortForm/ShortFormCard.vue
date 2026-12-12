@@ -92,7 +92,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { postPayoutLabel } from 'src/services/posts'
 import { getShortFormat, shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm'
 import { appInfo } from 'src/services/shortFormRank'
@@ -157,10 +157,10 @@ export default {
       return label === '0 HBD' ? '' : label
     },
     age () {
-      return this.post.created ? moment.utc(this.post.created).fromNow() : ''
+      return this.post.created ? dayjs.utc(this.post.created).fromNow() : ''
     },
     fullTime () {
-      return this.post.created ? moment.utc(this.post.created).format('D MMM YYYY, HH:mm') : ''
+      return this.post.created ? dayjs.utc(this.post.created).format('D MMM YYYY, HH:mm') : ''
     },
     app () {
       return appInfo(this.post)

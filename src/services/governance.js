@@ -12,7 +12,7 @@ import {
   witnessVotesHp,
   versionParts
 } from './witness/witnesses'
-import moment from '../utils/time'
+import dayjs from '../utils/dayjs'
 import {
   MAX_PLAUSIBLE_DAILY_HBD,
   dailyPayHbd,
@@ -58,7 +58,7 @@ function share (part, total) {
 
 function timeValue (value) {
   if (!value) return null
-  const parsed = moment.utc(value)
+  const parsed = dayjs.utc(value)
   return parsed.isValid() ? parsed.valueOf() : null
 }
 

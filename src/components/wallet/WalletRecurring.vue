@@ -375,7 +375,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { tidyAmount } from 'src/services/wallet'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -425,12 +425,12 @@ export default {
     shortDate (value) {
       const time = Date.parse(value)
       if (!Number.isFinite(time)) return '—'
-      return moment.utc(time).format('D MMM YYYY')
+      return dayjs.utc(time).format('D MMM YYYY')
     },
     fullDate (value) {
       const time = Date.parse(value)
       if (!Number.isFinite(time)) return ''
-      return moment.utc(time).format('D MMM YYYY, HH:mm') + ' UTC'
+      return dayjs.utc(time).format('D MMM YYYY, HH:mm') + ' UTC'
     }
   }
 }

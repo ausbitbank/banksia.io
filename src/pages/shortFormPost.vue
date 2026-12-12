@@ -175,7 +175,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { setPageMeta, stripHtml } from 'src/utils/pageMeta'
 import { postMetadata, postPayoutLabel } from 'src/services/posts'
 import { isPollPost } from 'src/services/polls'
@@ -281,10 +281,10 @@ export default {
       return this.post ? postPayoutLabel(this.post) : ''
     },
     age () {
-      return this.post && this.post.created ? moment.utc(this.post.created).fromNow() : ''
+      return this.post && this.post.created ? dayjs.utc(this.post.created).fromNow() : ''
     },
     fullTime () {
-      return this.post && this.post.created ? moment.utc(this.post.created).format('D MMM YYYY, HH:mm') : ''
+      return this.post && this.post.created ? dayjs.utc(this.post.created).format('D MMM YYYY, HH:mm') : ''
     },
     /** Reflect an existing reblog from the chain instead of local state. */
     alreadyReblogged () {
@@ -357,7 +357,7 @@ export default {
       return Math.min(4, Math.max(0, Number(depth) - 1)) * 18 + 'px'
     },
     replyAge (reply) {
-      return reply.created ? moment.utc(reply.created).fromNow() : ''
+      return reply.created ? dayjs.utc(reply.created).fromNow() : ''
     },
     replyTo (reply) {
       this.replyParent = reply

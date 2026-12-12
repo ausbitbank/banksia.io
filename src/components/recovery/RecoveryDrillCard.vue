@@ -83,7 +83,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { describeAuthority, shortKey } from 'src/services/account/accountRecovery'
 import {
   buildRecoveryChallenge,
@@ -131,7 +131,7 @@ export default {
       return this.sources.find(row => row.value === this.source) || this.sources[0]
     },
     verifiedLabel () {
-      return this.verified?.at ? moment.utc(this.verified.at).fromNow() : ''
+      return this.verified?.at ? dayjs.utc(this.verified.at).fromNow() : ''
     }
   },
   watch: {

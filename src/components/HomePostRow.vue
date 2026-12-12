@@ -256,7 +256,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { stripMarkdownImages, stripMarkdownLinks } from 'src/utils/media'
 import { postImage } from 'src/utils/postPreview'
 import {
@@ -322,10 +322,10 @@ export default {
       return '/@' + this.post.author + '/' + this.post.permlink
     },
     timeLabel () {
-      return this.post.created ? moment.utc(this.post.created).fromNow() : ''
+      return this.post.created ? dayjs.utc(this.post.created).fromNow() : ''
     },
     absoluteTime () {
-      return this.post.created ? moment.utc(this.post.created).format('D MMM YYYY, HH:mm') + ' UTC' : ''
+      return this.post.created ? dayjs.utc(this.post.created).format('D MMM YYYY, HH:mm') + ' UTC' : ''
     }
   }
 }

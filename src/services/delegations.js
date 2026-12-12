@@ -7,7 +7,7 @@
 
 import { rpcRequest } from './api'
 import { parseAmount, vestsToHp } from './witness/witnesses'
-import moment from '../utils/time'
+import dayjs from '../utils/dayjs'
 import { ignoreError } from 'src/utils/bestEffort'
 
 const DEFAULT_HISTORY_LIMIT = 1000
@@ -125,8 +125,8 @@ export function extractDelegationEvents (history, account) {
   }
 
   return events.sort((a, b) => {
-    const left = a.timestamp ? moment.utc(a.timestamp).valueOf() : 0
-    const right = b.timestamp ? moment.utc(b.timestamp).valueOf() : 0
+    const left = a.timestamp ? dayjs.utc(a.timestamp).valueOf() : 0
+    const right = b.timestamp ? dayjs.utc(b.timestamp).valueOf() : 0
     if (left !== right) return right - left
     return b.index - a.index
   })

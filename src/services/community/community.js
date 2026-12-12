@@ -12,7 +12,7 @@ import { postPayoutValue } from '../posts'
 import { communityTypeKey, communityTypeLabel } from './communityIdentity'
 import { parseCommunitySettings } from './communitySettings'
 import { stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
-import moment from '../../utils/time'
+import dayjs from '../../utils/dayjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -26,7 +26,7 @@ function postPayout (post) {
 function postTime (post) {
   const value = post?.created || post?.updated
   if (!value) return null
-  const parsed = moment.utc(value)
+  const parsed = dayjs.utc(value)
   return parsed.isValid() ? parsed.valueOf() : null
 }
 

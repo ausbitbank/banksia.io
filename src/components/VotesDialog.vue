@@ -132,7 +132,7 @@
   </q-card>
 </template>
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { formatReputation } from 'src/services/comments'
 import { downvoteContext } from 'src/services/downvote/downvotes'
 import { fetchActiveVotes } from 'src/services/account/accountDownvotes'
@@ -231,7 +231,7 @@ export default {
     },
     relativeTime (value) {
       if (!value) return '—'
-      return moment.utc(value).fromNow()
+      return dayjs.utc(value).fromNow()
     },
     reputationLabel (value) {
       // bridge/condenser expose reputation as an offset log score.

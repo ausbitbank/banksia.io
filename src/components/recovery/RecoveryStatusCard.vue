@@ -66,7 +66,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 
 export default {
   name: 'RecoveryStatusCard',
@@ -97,7 +97,7 @@ export default {
     ownerUpdateLabel () {
       const value = this.account?.last_owner_update
       if (!value || String(value).startsWith('1970')) return 'Never recorded'
-      return moment.utc(value).fromNow()
+      return dayjs.utc(value).fromNow()
     },
     windowLabel () {
       if (this.window?.status === 'window-open') {
@@ -129,7 +129,7 @@ export default {
       return this.baseline?.short ? this.baseline.short.slice(0, 8) + '…' : 'Not marked yet'
     },
     baselineHint () {
-      if (this.ownerVerification?.at) return 'Owner key proven ' + moment.utc(this.ownerVerification.at).fromNow()
+      if (this.ownerVerification?.at) return 'Owner key proven ' + dayjs.utc(this.ownerVerification.at).fromNow()
       if (!this.baseline?.short) return 'Mark the current authorities after review'
       return this.baseline.ownerVerifiedAt ? 'Owner key drill recorded' : 'Stored in this browser only'
     }

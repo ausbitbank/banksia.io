@@ -241,7 +241,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { pollWhileVisible } from 'src/services/polling'
 import { fetchGlobalProps } from 'src/services/chainData'
 import {
@@ -330,11 +330,11 @@ export default {
     },
     formattedTimestamp () {
       if (!this.block || !this.block.timestamp) return ''
-      return moment.utc(this.block.timestamp).format('D MMM YYYY, HH:mm:ss') + ' UTC'
+      return dayjs.utc(this.block.timestamp).format('D MMM YYYY, HH:mm:ss') + ' UTC'
     },
     relativeTimestamp () {
       if (!this.block || !this.block.timestamp) return ''
-      return moment.utc(this.block.timestamp).fromNow()
+      return dayjs.utc(this.block.timestamp).fromNow()
     }
   },
   created () {

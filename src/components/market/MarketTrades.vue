@@ -61,7 +61,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { formatAmount, formatPrice } from 'src/services/market/market'
 
 export default {
@@ -115,7 +115,7 @@ export default {
     },
     timeAgo (value) {
       if (!value) return '—'
-      return moment.utc(value).fromNow()
+      return dayjs.utc(value).fromNow()
     }
   }
 }

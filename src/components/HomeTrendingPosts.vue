@@ -189,7 +189,7 @@ import { pollWhileVisible } from 'src/services/polling'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, snapshotFeed, whenHomeSnapshot } from 'src/services/homeSnapshot'
 import moderation from 'src/mixins/moderation'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 
 const SNAPSHOT_PREFIX = 'home:posts:feed:'
 const QUICK_SORTS = ['trending', 'created', 'hot']
@@ -323,7 +323,7 @@ export default {
     },
     updatedLabel () {
       if (!this.updatedAt) return ''
-      return moment.utc(this.updatedAt).from(moment.utc(this.nowTick))
+      return dayjs.utc(this.updatedAt).from(dayjs.utc(this.nowTick))
     },
     showSort () {
       return Boolean(this.showSortToggle && !this.isAccountFeed && !String(this.reference || '').trim() && this.feed.sortable)

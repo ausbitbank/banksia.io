@@ -436,7 +436,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import PageHeader from 'components/ui/PageHeader.vue'
 import StatCard from 'components/ui/StatCard.vue'
 import Skeleton from 'components/ui/Skeleton.vue'
@@ -553,7 +553,7 @@ export default {
     formatCount,
     shortId,
     timeLabel (timestamp) {
-      return timestamp ? moment.utc(timestamp).fromNow() : '—'
+      return timestamp ? dayjs.utc(timestamp).fromNow() : '—'
     },
     async refresh () {
       if (this.contractInput) return this.loadContract(this.contractInput, true)

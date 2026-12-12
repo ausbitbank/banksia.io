@@ -252,7 +252,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import { formatUsd, vestToHive, walletOperationView, walletTransaction, walletTransactionOperation } from 'src/services/wallet'
@@ -305,10 +305,10 @@ export default {
       return id
     },
     absoluteTime () {
-      return this.tx.timestamp ? moment.utc(this.tx.timestamp).format('D MMM YYYY, HH:mm') + ' UTC' : ''
+      return this.tx.timestamp ? dayjs.utc(this.tx.timestamp).format('D MMM YYYY, HH:mm') + ' UTC' : ''
     },
     timeLabel () {
-      return this.tx.timestamp ? moment.utc(this.tx.timestamp).format('HH:mm') : ''
+      return this.tx.timestamp ? dayjs.utc(this.tx.timestamp).format('HH:mm') : ''
     },
     usdValue () {
       if (this.view.parts.length !== 1) return null

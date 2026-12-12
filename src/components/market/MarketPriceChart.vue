@@ -178,7 +178,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import {
   emaSeries,
   formatAmount,
@@ -416,12 +416,12 @@ export default {
       this.hoverIndex = null
     },
     formatTick (value, span) {
-      if (span > 36 * 60 * 60 * 1000) return moment.utc(value).format('D MMM')
-      if (span > 6 * 60 * 60 * 1000) return moment.utc(value).format('HH:mm')
-      return moment.utc(value).format('HH:mm')
+      if (span > 36 * 60 * 60 * 1000) return dayjs.utc(value).format('D MMM')
+      if (span > 6 * 60 * 60 * 1000) return dayjs.utc(value).format('HH:mm')
+      return dayjs.utc(value).format('HH:mm')
     },
     formatCandleTime (value) {
-      return moment.utc(value).format('D MMM HH:mm')
+      return dayjs.utc(value).format('D MMM HH:mm')
     },
     pointerX (event) {
       const rect = event.currentTarget.getBoundingClientRect()

@@ -410,7 +410,7 @@
 <script>
 import render from 'components/Render.vue'
 import { setPageMeta, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import {
   findProposal,
   listProposalVotes,
@@ -636,7 +636,7 @@ export default {
       return hiveAvatarUrl(user)
     },
     formatDate (timestamp) {
-      return moment(timestamp).format('D MMM YYYY')
+      return dayjs(timestamp).format('D MMM YYYY')
     },
     async loadLedger () {
       const ledger = await loadDhfLedger().catch(() => null)

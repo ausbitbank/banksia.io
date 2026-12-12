@@ -165,7 +165,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchWitnessesByVote } from 'src/services/chainData'
@@ -194,7 +194,7 @@ export default {
     },
     feedLabel () {
       const at = this.position.lastFeed
-      return at ? moment.utc(at).fromNow() : 'unknown'
+      return at ? dayjs.utc(at).fromNow() : 'unknown'
     },
     cutoffLabel () {
       return this.position.cutoffHp ? formatHp(this.position.cutoffHp) : '—'

@@ -176,7 +176,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { formatCompactNumber, witnessVotesHp } from 'src/services/home'
 import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chainData'
 import DataNotice from 'components/ui/DataNotice.vue'
@@ -230,7 +230,7 @@ export default {
       const mineName = this.mineName()
       const mapped = this.witnesses.map((witness, index) => {
         const disabled = witness.signing_key === 'STM1111111111111111111111111111111114T1Anm'
-        const stalePricefeed = moment.utc(witness.last_hbd_exchange_update).isBefore(moment.utc().subtract(24, 'hours'))
+        const stalePricefeed = dayjs.utc(witness.last_hbd_exchange_update).isBefore(dayjs.utc().subtract(24, 'hours'))
         const missed = Number(witness.total_missed) || 0
         const warning = disabled
           ? 'Signing key is disabled'

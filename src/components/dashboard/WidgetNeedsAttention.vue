@@ -237,7 +237,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { needsAttentionSummary } from 'src/services/needsAttention'
@@ -288,7 +288,7 @@ export default {
       const globalProps = this.globalProps
       if (!account || !globalProps) return 0
       const secondsInYear = 60 * 60 * 24 * 365
-      const secondsSinceUpdate = moment.utc().diff(moment.utc(account.savings_hbd_seconds_last_update), 'seconds')
+      const secondsSinceUpdate = dayjs.utc().diff(dayjs.utc(account.savings_hbd_seconds_last_update), 'seconds')
       const pendingSeconds = parseFloat(account.savings_hbd_balance) * parseFloat(secondsSinceUpdate)
       const secondsToPayFor = parseFloat(account.savings_hbd_seconds) / 1000 + pendingSeconds
       const estimatedPayout = (secondsToPayFor / secondsInYear) * (parseFloat(globalProps.hbd_interest_rate) / 10000)

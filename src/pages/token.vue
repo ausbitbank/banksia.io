@@ -266,7 +266,7 @@
 </template>
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { getHiveEngine } from 'src/services/hive/hiveEngine'
 import { hiveEngineOperation, isValidOrderQuantity, isValidOrderTotal } from 'src/services/signingInputs'
 import { getHivePrices } from 'src/services/prices'
@@ -423,7 +423,7 @@ export default {
             }
           })
           .catch(() => {
-            this.loadError = 'Token data could not be loaded. Try again in a moment.'
+            this.loadError = 'Token data could not be loaded. Try again in a dayjs.'
           })
           .finally(() => { this.loading = false })
       }
@@ -433,10 +433,10 @@ export default {
       getHiveEngine().find('market', 'metrics', { symbol: { $in: tokens } }, 1000, 0, [])
         .then((response) => {
           this.mi = Array.isArray(response) ? response[0] : null
-          if (!this.mi && !this.error) this.loadError = 'Market data is unavailable right now. Try again in a moment.'
+          if (!this.mi && !this.error) this.loadError = 'Market data is unavailable right now. Try again in a dayjs.'
         })
         .catch(() => {
-          if (!this.error) this.loadError = 'Market data could not be loaded. Try again in a moment.'
+          if (!this.error) this.loadError = 'Market data could not be loaded. Try again in a dayjs.'
         })
     },
     getHiveEngineBalanceInfo () {
@@ -494,10 +494,10 @@ export default {
       return (this.hivePriceUsd * value).toFixed(3)
     },
     timeDelta (timestamp) {
-      var now = moment.utc()
-      var stamp = moment.unix(timestamp).utc()
+      var now = dayjs.utc()
+      var stamp = dayjs.unix(timestamp).utc()
       var diff = stamp.diff(now, 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
+      return dayjs.duration(diff, 'minutes').humanize(true)
     },
     tradeHiveEngine (token, type, quantity, price) {
       if (this.tradeQueued) return

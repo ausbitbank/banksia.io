@@ -244,7 +244,7 @@ import {
 } from 'src/services/governanceHistory'
 import { formatHp, formatPercent, relativeTime, versionParts } from 'src/services/witness/witnesses'
 import WitnessVoterSegments from 'components/witness/WitnessVoterSegments.vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 
 export default {
   name: 'WitnessAnalytics',
@@ -304,7 +304,7 @@ export default {
     },
     formatDate (timestamp) {
       if (!timestamp) return '—'
-      return moment.utc(timestamp).format('D MMM YYYY')
+      return dayjs.utc(timestamp).format('D MMM YYYY')
     },
     missedTrend (owner) {
       return witnessMissedTrend(this.history, owner)

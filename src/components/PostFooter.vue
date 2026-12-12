@@ -165,7 +165,7 @@
 </template>
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { isCommunityName } from 'src/services/community/communityIdentity'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -259,10 +259,10 @@ export default {
     filterMyVote (op) { return op.voter === this.loggedInUser },
     getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     timeDelta (timestamp) {
-      var now = moment.utc()
-      var stamp = moment.utc(timestamp)
+      var now = dayjs.utc()
+      var stamp = dayjs.utc(timestamp)
       var diff = stamp.diff(now, 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
+      return dayjs.duration(diff, 'minutes').humanize(true)
     },
     showVoteEarly (weight) {
       this.votedWeight = weight

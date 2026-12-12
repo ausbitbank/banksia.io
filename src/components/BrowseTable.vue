@@ -134,7 +134,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { exportFile } from 'quasar'
 import { csvCell } from 'src/utils/csv'
 import { aiDisclosureKind } from 'src/utils/aiDisclosure'
@@ -156,11 +156,11 @@ export default {
         { name: 'title', label: 'Title', field: row => row.title || ('Comment by @' + row.author), format: val => `${String(val).substring(0, 100)}`, required: false, sortable: true, align: 'left' },
         { name: 'post_id', label: 'Post ID', field: 'post_id', required: false, sortable: true, align: 'left' },
         { name: 'permlink', label: 'Permlink', field: 'permlink', required: false, sortable: true, align: 'left' },
-        { name: 'created', label: 'Created', field: 'created', required: false, sortable: true, align: 'left', format: val => val ? moment.utc(val).format('D MMM YY') : '' },
-        { name: 'payout_at', label: 'Payout At', field: 'payout_at', required: false, sortable: true, align: 'left', format: val => val ? moment.utc(val).format('D MMM YY') : '' },
+        { name: 'created', label: 'Created', field: 'created', required: false, sortable: true, align: 'left', format: val => val ? dayjs.utc(val).format('D MMM YY') : '' },
+        { name: 'payout_at', label: 'Payout At', field: 'payout_at', required: false, sortable: true, align: 'left', format: val => val ? dayjs.utc(val).format('D MMM YY') : '' },
         { name: 'is_paidout', label: 'Paid Out', field: 'is_paidout', required: false, sortable: true, align: 'left' },
         { name: 'payout', label: 'Payout', field: 'payout', required: false, sortable: true, align: 'left' },
-        { name: 'updated', label: 'Updated', field: 'updated', required: false, sortable: true, align: 'left', format: val => val ? moment.utc(val).format('D MMM YY') : '' },
+        { name: 'updated', label: 'Updated', field: 'updated', required: false, sortable: true, align: 'left', format: val => val ? dayjs.utc(val).format('D MMM YY') : '' },
         { name: 'children', label: 'Comments', field: 'children', required: false, sortable: true, align: 'left' },
         { name: 'category', label: 'Category', field: 'category', required: false, sortable: true, align: 'left' },
         { name: 'beneficiaries', label: 'Beneficiaries', field: 'beneficiaries', format: val => Array.isArray(val) ? val.map(b => '@' + b.account + ' ' + Math.round(Number(b.weight) / 100) + '%').join(', ') : '', required: false, sortable: true, align: 'left' },

@@ -858,7 +858,7 @@
 }
 </style>
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import HomeRecentPosts from 'components/HomeRecentPosts.vue'
@@ -1087,11 +1087,11 @@ export default {
     },
     accountAge: function () {
       if (!this.account || !this.account.created) return '—'
-      return moment(this.account.created).fromNow()
+      return dayjs(this.account.created).fromNow()
     },
     accountAgeShort: function () {
       if (!this.account || !this.account.created) return '—'
-      return moment(this.account.created).format('MMMM YYYY')
+      return dayjs(this.account.created).format('MMMM YYYY')
     },
     displayReputation: function () {
       if (this.profileReputation !== null && this.profileReputation !== undefined) {
@@ -1535,10 +1535,10 @@ export default {
       }
     },
     timeDelta (timestamp) {
-      var now = moment.utc()
-      var stamp = moment.utc(timestamp)
+      var now = dayjs.utc()
+      var stamp = dayjs.utc(timestamp)
       var diff = stamp.diff(now, 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
+      return dayjs.duration(diff, 'minutes').humanize(true)
     },
     tidyNumber (x) {
       if (x) {
