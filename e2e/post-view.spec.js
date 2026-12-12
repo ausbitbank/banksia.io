@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { loginAs, waitForApp } from './helpers.js'
+import { mockHiveAccountReads, mockPostReads } from './hive-fixtures.js'
 
 // A stable public post used by the vote suite as well.
 const POST_ROUTE = '/@dim753/such-is-life'
@@ -130,6 +131,13 @@ test('reader tools change the type scale and expose listen controls', async ({ p
 
 test('selecting text saves and removes a local highlight', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
+  await mockHiveAccountReads(page)
+  await mockPostReads(page, {
+    author: 'dim753',
+    permlink: 'such-is-life',
+    title: 'Such is life',
+    body: 'A deterministic post body with enough readable text to select a highlight from.'
+  })
   await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
   await waitForApp(page)
 
@@ -146,23 +154,26 @@ test('selecting text saves and removes a local highlight', async ({ page }) => {
     }
     return false
   }, null, { timeout: 30000 })
-  await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const root = document.querySelector('.post-body-section .postbody')
+    if (!root) return false
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     let node
-    while ((node = walker.nextNode()) && node.data.trim().length < 12) {
-      // Find the first text node long enough to select.
+    let target = null
+    while ((node = walker.nextNode())) {
+      if (node.data.trim().length >= 12) { target = node; break }
     }
-    if (!node) throw new Error('No selectable text')
-    ;(node.parentElement || root).scrollIntoView({ block: 'center' })
+    if (!target) return false
+    ;(target.parentElement || root).scrollIntoView({ block: 'center' })
     const range = document.createRange()
-    range.setStart(node, 0)
-    range.setEnd(node, Math.min(20, node.data.length))
+    range.setStart(target, 0)
+    range.setEnd(target, Math.min(20, target.data.length))
     const selection = window.getSelection()
     selection.removeAllRanges()
     selection.addRange(range)
     root.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
-  })
+    return true
+  }), { timeout: 30000 }).toBe(true)
 
   const toolbar = page.locator('.post-highlight-toolbar')
   await expect(toolbar).toBeVisible({ timeout: 10000 })
