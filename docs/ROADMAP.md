@@ -45,8 +45,9 @@ The deployed build carries W213, W214 and W215. The newest slices are:
   It ships with the merge that carries this note.
 - **W213** adds the content-first `/front`, browser-local tag and community
   follows and public RSS feeds. It is deployed in the build above.
-- **W208** adds a default-on, visible `@hiveio` warning list. It is a label, not
-  a mute, writes nothing to the chain and has a local opt-out.
+- **W208** adds a default-on, visible `@hiveio` blacklist. It is now applied
+  as part of the phishing safety floor: a match collapses the item, disables
+  links and media, and keeps a local opt-out. It writes nothing to the chain.
 - **W209** adds portable Markdown galleries to the composer and a read-only
   cross-client metadata verifier (`bun run verify:post-metadata`).
 - **W206/W207** complete the Vault membership work: up to three support levels, a
@@ -85,7 +86,7 @@ and ships under W89.
   importer, portfolio, product authoring, cart/checkout/orders, purchase-bound
   reviews, memberships, tiered encrypted sections and the optional relay.
 - **Social and moderation.** Community discovery and management, five short-form
-  formats, local-first moderation policy, the default `@hiveio` warning list,
+  formats, local-first moderation policy, the default `@hiveio` safety-floor source,
   profile skins, ten site themes, portable theme packs, generated blog skins
   and the theme wall.
 - **Identity and safety.** Keychain, HiveAuth and SmartLock, account creation

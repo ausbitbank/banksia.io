@@ -426,9 +426,8 @@ test('moderation settings page switches presets and persists', async ({ page }) 
   await expect(page.getByLabel('Enabled — phishing safety floor')).toBeChecked()
   await page.getByLabel('Enabled — phishing safety floor').uncheck()
   await expect(page.getByText('Off: known phishing and compromised accounts are not collapsed')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Default warning list' })).toBeVisible()
-  await expect(page.getByLabel('Enabled — default @hiveio warning list')).toBeChecked()
-  await page.getByLabel('Enabled — default @hiveio warning list').uncheck()
+  await expect(page.getByLabel('Include @hiveio blacklist in the safety floor')).toBeChecked()
+  await page.getByLabel('Include @hiveio blacklist in the safety floor').uncheck()
   await expect(page.getByRole('heading', { name: 'Discover lists' })).toBeVisible()
   const hiveioCard = page.locator('.mod-discovery__card').filter({ hasText: 'Hive.io account blacklist' })
   await expect(hiveioCard).toBeVisible()
@@ -458,7 +457,7 @@ test('moderation settings page switches presets and persists', async ({ page }) 
   await page.reload()
   await waitForApp(page)
   await expect(page.locator('.mod-preset').filter({ hasText: 'Strict' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByLabel('Enabled — default @hiveio warning list')).not.toBeChecked()
+  await expect(page.getByLabel('Include @hiveio blacklist in the safety floor')).not.toBeChecked()
   await expect(page.locator('.mod-tag-list')).toContainText('#noise')
   // Scope to the tags section: the overrides section also has a "Clear all",
   // and which one exists depends on the saved policy.
@@ -555,8 +554,7 @@ test('the default safety floor collapses a listed phishing account and can be sh
   await expect(card.locator('.post-card__summary')).toHaveCount(0)
 
   await card.getByRole('button', { name: 'Why?' }).click()
-  await expect(card.locator('.mod-notice')).toContainText('Source: @hive.blog')
-  await expect(card.locator('.mod-notice')).toContainText('as of 2026-11-24')
+  await expect(card.locator('.mod-notice')).toContainText('Lists: @hive.blog')
 
   await card.getByRole('button', { name: 'Show anyway' }).click()
   await expect(card.locator('.mod-notice')).toHaveCount(0)
@@ -567,13 +565,13 @@ test('the default safety floor collapses a listed phishing account and can be sh
   await expect(page.locator('.post-card').first().locator('.mod-notice')).toHaveCount(0)
 })
 
-test('the default @hiveio warning list labels a listed author without muting', async ({ page }) => {
+test('the @hiveio safety-floor source collapses a listed author', async ({ page }) => {
   test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura does not rewrite mocked API responses')
   const post = {
     author: 'listed0',
     permlink: 'listed-post',
-    title: 'A labelled post',
-    body: 'This body stays visible because a blacklist is a label, not a mute.',
+    title: 'A collapsed post',
+    body: 'This body should be collapsed by the @hiveio safety-floor source.',
     created: '2026-11-25T00:00:00',
     category: 'hive',
     community: 'hive-1',
@@ -598,12 +596,14 @@ test('the default @hiveio warning list labels a listed author without muting', a
   await waitForApp(page)
   const card = page.locator('.post-card').first()
   await expect(card).toBeVisible({ timeout: 20000 })
-  await expect(card.locator('.mod-notice')).toContainText('On the default @hiveio warning list')
-  await expect(card.locator('.post-card__summary')).toBeVisible()
+  await expect(card.locator('.mod-notice')).toContainText('Known phishing or compromised account')
+  await expect(card.locator('.post-card__summary')).toHaveCount(0)
 
   await card.getByRole('button', { name: 'Why?' }).click()
-  await expect(card.locator('.mod-notice')).toContainText('Source: @hiveio')
-  await expect(card.locator('.mod-notice')).toContainText('as of 2026-12-07')
+  await expect(card.locator('.mod-notice')).toContainText('Lists: @hiveio')
+
+  await card.getByRole('button', { name: 'Show anyway' }).click()
+  await expect(card.locator('.post-card__summary')).toBeVisible()
 })
 
 test('community moderation context explains muted posts, roles and rules', async ({ page }) => {

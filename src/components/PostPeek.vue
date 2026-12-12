@@ -83,7 +83,13 @@
         </div>
 
         <div v-else-if="body || vaultLocked || isPoll" class="post-peek__content">
-          <render v-if="body" :input="body" class="postbody" />
+          <render
+            v-if="body && moderation.display !== 'collapse' && moderation.display !== 'hide'"
+            :input="body"
+            class="postbody"
+            :links-disabled="moderationQuarantine"
+            :hide-media="moderationQuarantine"
+          />
           <PollCard v-if="isPoll" :post="post" :metadata="postMetadata" anchor-id="peek-poll" compact />
           <div v-if="vaultLocked" class="post-peek__vault">
             <q-icon name="lock" size="18px" aria-hidden="true" />
@@ -471,6 +477,7 @@ import {
   postVotes
 } from 'src/services/posts'
 import { isPollPost } from 'src/services/polls'
+import { CONTENT_LAYER } from 'src/services/moderation/moderationContent'
 
 export default {
   name: 'PostPeek',
@@ -596,6 +603,11 @@ export default {
         surface: 'post',
         itemKey: this.author + '/' + this.permlink
       })
+    },
+    moderationQuarantine () {
+      return (this.moderation.reasons || []).some(reason =>
+        reason.layer === CONTENT_LAYER.SAFETY_FLOOR
+      )
     }
   },
   mounted () {

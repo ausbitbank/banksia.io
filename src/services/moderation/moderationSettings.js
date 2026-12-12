@@ -32,11 +32,11 @@ export function defaultModerationPolicy () {
     preset: 'balanced',
     disclosureSeen: false,
     safetyFloor: {
-      // On by default: a narrow, documented phishing/compromised-account list.
+      // On by default: the @hive.blog and @hiveio safety-floor sources.
       enabled: true
     },
     defaultBlacklist: {
-      // On by default: the visible @hiveio on-chain warning list. Labels only.
+      // On by default: the visible @hiveio on-chain list as a safety-floor source.
       enabled: true
     },
     custom: JSON.parse(JSON.stringify(DEFAULT_CONTENT_CUSTOM)),

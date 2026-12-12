@@ -117,6 +117,24 @@ describe('blocked phishing links', () => {
     expect(anchor.hasAttribute('data-blocked-link')).toBe(false)
   })
 
+  it('disables every destination and media in safety-floor quarantine mode', async () => {
+    const wrapper = mount(render, {
+      props: {
+        input: '[Verify](https://example.com) ![tracker](https://example.com/pixel.png)',
+        linksDisabled: true,
+        hideMedia: true
+      },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Verify'))
+    const anchor = wrapper.element.querySelector('a')
+    expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.getAttribute('data-links-disabled')).toBe('1')
+    expect(anchor.getAttribute('role')).toBe('note')
+    expect(wrapper.element.querySelector('img')).toBeFalsy()
+  })
+
   it('leaves ordinary links clickable', async () => {
     const wrapper = await renderText('[Verify](https://example.com/verify)')
     const anchor = wrapper.element.querySelector('a')

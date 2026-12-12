@@ -365,7 +365,12 @@ export default {
     preload: { type: Boolean, default: false },
     prioritize: { type: Boolean, default: false },
     resizeDirectImages: { type: Boolean, default: false },
-    embeds: { type: Boolean, default: true }
+    embeds: { type: Boolean, default: true },
+    // Quarantine rendering for accounts on the phishing safety floor. The text
+    // stays readable after a deliberate reveal, but no destination is clickable
+    // and no remote media is loaded.
+    linksDisabled: { type: Boolean, default: false },
+    hideMedia: { type: Boolean, default: false }
   },
   data () {
     return {
@@ -382,7 +387,9 @@ export default {
   watch: {
     input: 'render',
     embeds: 'render',
-    imageProxyMode: 'render'
+    imageProxyMode: 'render',
+    linksDisabled: 'render',
+    hideMedia: 'render'
   },
   mounted () {
     installPurifyHooks()
@@ -471,6 +478,41 @@ export default {
       }
       return changed ? doc.body.innerHTML : html
     },
+    /**
+     * Safety-floor quarantine: keep the text, remove every destination, and
+     * optionally remove remote media so a revealed post cannot load a tracker
+     * or a freshly rotated phishing page.
+     */
+    guardBody (html) {
+      if (typeof DOMParser === 'undefined') return html
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      let changed = false
+      if (this.hideMedia) {
+        for (const node of doc.querySelectorAll('iframe, video, audio, embed, object, img, source, picture')) {
+          node.remove()
+          changed = true
+        }
+      }
+      for (const anchor of doc.querySelectorAll('a')) {
+        if (!anchor.hasAttribute('href')) continue
+        const text = (anchor.textContent || '').trim()
+        anchor.removeAttribute('href')
+        anchor.removeAttribute('target')
+        anchor.removeAttribute('rel')
+        anchor.removeAttribute('data-embed-src')
+        anchor.removeAttribute('data-video-href')
+        anchor.setAttribute('data-links-disabled', '1')
+        anchor.setAttribute('role', 'note')
+        anchor.setAttribute('title', 'Links are disabled for this account')
+        anchor.setAttribute('aria-label', (text ? text + ' — ' : '') + 'Link disabled for this account')
+        const classes = (anchor.getAttribute('class') || '').split(/\s+/).filter(Boolean)
+        classes.push('markdown-blocked-link')
+        anchor.setAttribute('class', [...new Set(classes)].join(' '))
+        changed = true
+      }
+      return changed ? doc.body.innerHTML : html
+    },
+
     render () {
       const token = ++this.renderToken
       this.loading = !this.preload || !this.rendered
@@ -501,7 +543,10 @@ export default {
           const enhanced = this.embeds
             ? this.enhanceEmbeds(this.deembedTwitchProfiles(safe))
             : this.stripEmbeds(this.deembedTwitchProfiles(safe))
-          const body = this.resizeDirectImages ? this.resizeDirectBodyImages(enhanced) : enhanced
+          const guarded = (this.linksDisabled || this.hideMedia)
+            ? this.guardBody(enhanced)
+            : enhanced
+          const body = this.resizeDirectImages ? this.resizeDirectBodyImages(guarded) : guarded
           const titled = this.ensureFrameTitles(this.groupGalleries(body, galleries))
           // The page title is the only h1; post content headings start at h2.
           const normalizeHeadings = html => html

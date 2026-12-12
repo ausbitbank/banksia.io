@@ -51,7 +51,6 @@ export const CONTENT_LAYER = {
   PERSONAL_BLACKLIST: 'personal-blacklist',
   FOLLOWED_MUTE_LIST: 'followed-mute-list',
   FOLLOWED_BLACKLIST: 'followed-blacklist',
-  DEFAULT_BLACKLIST: 'default-blacklist',
   COMMUNITY_POST_MUTE: 'community-post-mute',
   COMMUNITY_ROLE: 'community-role',
   REPUTATION: 'reputation',
@@ -208,13 +207,6 @@ export function decideContent ({
   const key = String(itemKey || '').slice(0, 200)
   const muteHits = listHits(viewer.followedMuteLists, name)
   const blacklistHits = listHits(viewer.followedBlacklistLists, name)
-  const defaultBlacklist = viewer.defaultBlacklist && typeof viewer.defaultBlacklist === 'object'
-    ? viewer.defaultBlacklist
-    : null
-  const defaultBlacklistEnabled = Boolean(defaultBlacklist && defaultBlacklist.enabled !== false)
-  const defaultBlacklistNames = defaultBlacklist && Array.isArray(defaultBlacklist.names)
-    ? defaultBlacklist.names
-    : []
   const listErrors = Math.max(0, Number(viewer.listErrors) || 0)
   const listTruncated = Array.isArray(viewer.listTruncated) ? viewer.listTruncated : []
   const ignoredVoters = normalizeList(viewer.ignoredVoters)
@@ -223,6 +215,10 @@ export function decideContent ({
     : null
   const safetyFloorEnabled = Boolean(safetyFloor && safetyFloor.enabled !== false)
   const safetyFloorNames = safetyFloor && Array.isArray(safetyFloor.names) ? safetyFloor.names : []
+  const safetyFloorSources = safetyFloor && Array.isArray(safetyFloor.sources) ? safetyFloor.sources : []
+  const excludedSafetySources = new Set(
+    (safetyFloor && Array.isArray(safetyFloor.excludedSources) ? safetyFloor.excludedSources : []).map(String)
+  )
 
   const stats = post && typeof post.stats === 'object' && post.stats ? post.stats : {}
   const metadata = post && typeof post === 'object' ? post : {}
@@ -282,25 +278,45 @@ export function decideContent ({
       ))
     }
 
-    if (safetyFloorEnabled && includesName(safetyFloorNames, name)) {
-      const source = safetyFloor.source && typeof safetyFloor.source === 'object'
-        ? safetyFloor.source
-        : {}
-      const sourceOwner = normalizeName(source.owner)
+    const matchedSafetySources = safetyFloorEnabled
+      ? safetyFloorSources.filter(source =>
+        source && !excludedSafetySources.has(String(source.id)) && includesName(source.names, name)
+      )
+      : []
+    const legacySafetyMatch = safetyFloorEnabled && !safetyFloorSources.length && includesName(safetyFloorNames, name)
+    if (matchedSafetySources.length || legacySafetyMatch) {
+      const sources = matchedSafetySources.length
+        ? matchedSafetySources
+        : [{
+            id: safetyFloor.source && safetyFloor.source.id,
+            owner: safetyFloor.source && safetyFloor.source.owner,
+            title: safetyFloor.source && safetyFloor.source.title,
+            asOf: safetyFloor.source && safetyFloor.source.asOf,
+            total: safetyFloor.total
+          }]
+      const owners = [...new Set(sources.map(source => normalizeName(source.owner)).filter(Boolean))]
+      const sourceIds = [...new Set(sources.map(source => String(source.id || '')).filter(Boolean))]
+      const titles = [...new Set(sources.map(source => String(source.title || '')).filter(Boolean))]
+      const asOf = sources.map(source => String(source.asOf || '')).filter(Boolean).sort().pop() || ''
+      const total = sources.reduce((sum, source) => sum +
+        (Number(source.total) || (Array.isArray(source.names) ? source.names.length : 0)), 0)
+      const who = owners.length ? owners.map(owner => '@' + owner).join(' and ') : 'the site'
       add('safetyFloor', contentReason(
         CONTENT_LAYER.SAFETY_FLOOR,
         'site',
         'Known phishing or compromised account',
-        'This account is on the ' +
-          (sourceOwner ? '@' + sourceOwner + ' phishing/hacked-account list' : 'site phishing safety list') +
-          '. The item is collapsed by default so links and media are not shown; you can show it anyway.',
+        'This account is on ' + who + ' phishing/hacked-account list' + (owners.length === 1 ? '' : 's') +
+          '. The item is collapsed by default and its links and media are disabled; you can show it anyway.',
         {
           safetyFloor: true,
-          sourceId: String(source.id || ''),
-          sourceOwner,
-          sourceTitle: String(source.title || ''),
-          sourceAsOf: String(source.asOf || ''),
-          total: Number(safetyFloor.total) || safetyFloorNames.length
+          owners,
+          sourceIds,
+          sourceTitles: titles,
+          sourceId: sourceIds[0] || '',
+          sourceOwner: owners[0] || '',
+          sourceTitle: titles[0] || '',
+          sourceAsOf: asOf,
+          total
         },
         'show-item'
       ))
@@ -351,25 +367,6 @@ export function decideContent ({
         'On @' + blacklistHits[0] + "'s blacklist",
         'A warning list you subscribe to includes @' + name + '.',
         { owners: blacklistHits }
-      ))
-    } else if (defaultBlacklistEnabled && includesName(defaultBlacklistNames, name)) {
-      const source = defaultBlacklist.source && typeof defaultBlacklist.source === 'object'
-        ? defaultBlacklist.source
-        : {}
-      const sourceOwner = normalizeName(source.owner) || 'hiveio'
-      add('blacklist', contentReason(
-        CONTENT_LAYER.DEFAULT_BLACKLIST,
-        'site',
-        'On the default @' + sourceOwner + ' warning list',
-        'The default warning list from @' + sourceOwner + ' includes @' + name + '. This is a label, not a mute.',
-        {
-          sourceId: String(source.id || ''),
-          sourceOwner,
-          sourceTitle: String(source.title || ''),
-          sourceAsOf: String(source.asOf || ''),
-          total: Number(defaultBlacklist.total) || defaultBlacklistNames.length
-        },
-        'manage'
       ))
     }
 
@@ -492,7 +489,12 @@ export function decideContent ({
 
   // A deliberate visit to a profile or post should not collapse or remove the
   // item the viewer opened. It can still carry labels and management actions.
-  if (safeSurface === 'profile' || safeSurface === 'post') {
+  // The two phishing layers are the exception: a direct link is exactly how a
+  // campaign is delivered, so those stay collapsed until the viewer reveals it.
+  const protectedCollapse = reasons.some(reason =>
+    reason.layer === CONTENT_LAYER.SAFETY_FLOOR || reason.layer === CONTENT_LAYER.BLOCKED_LINK
+  )
+  if (!protectedCollapse && (safeSurface === 'profile' || safeSurface === 'post')) {
     display = display === 'hide' ? 'label' : (display === 'collapse' ? 'label' : display)
   }
   if (safeSurface === 'comment' && display === 'hide') display = 'collapse'

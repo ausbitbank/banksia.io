@@ -67,6 +67,8 @@
       class="postbody comment__body"
       :lang="contentLanguage || null"
       :dir="contentDirection"
+      :links-disabled="moderationQuarantine"
+      :hide-media="moderationQuarantine"
     />
 
     <post-footer v-if="!collapsed && !moderationCollapsed" :post="comment" compact class="comment__footer" @posted="$emit('posted')" />
@@ -121,6 +123,11 @@ export default {
     forceShowProtected () {
       return (this.moderation.reasons || []).some(reason =>
         reason.layer === CONTENT_LAYER.SAFETY_FLOOR || reason.layer === CONTENT_LAYER.BLOCKED_LINK
+      )
+    },
+    moderationQuarantine () {
+      return (this.moderation.reasons || []).some(reason =>
+        reason.layer === CONTENT_LAYER.SAFETY_FLOOR
       )
     },
     moderationCollapsed () {

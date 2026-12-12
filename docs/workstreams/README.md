@@ -280,7 +280,7 @@ service.
 | [W205-creator-claim-showcase](W205-creator-claim-showcase.md) | Claim wizard, public showcase, blog share action, reading progress/print styles and newsletter/studio cards |
 | [W206-membership-levels](W206-membership-levels.md) | Optional membership levels, paywall chooser, multi-level dashboard aggregation and studio status |
 | [W207-tiered-post-sections](W207-tiered-post-sections.md) | Per-tier encrypted post sections, inherited tiers, creator section editor and tier-aware relay grants |
-| [W208-default-hiveio-blacklist](W208-default-hiveio-blacklist.md) | Default-on, visible @hiveio on-chain warning list with a local opt-out |
+| [W208-default-hiveio-blacklist](W208-default-hiveio-blacklist.md) | Default-on @hiveio safety-floor source with a local opt-out |
 | [W209-composer-gallery-metadata](W209-composer-gallery-metadata.md) | Portable Markdown galleries with a lazy picker and a read-only cross-client metadata verifier |
 | [W210-docs-deployment-truth](W210-docs-deployment-truth.md) | Deployment status, route atlas and CI hygiene truth pass |
 | [W211-docs-drift-guard](W211-docs-drift-guard.md) | Documentation drift guard, consistency sweep and lint cleanup |
