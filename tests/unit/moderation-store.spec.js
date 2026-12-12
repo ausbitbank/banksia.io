@@ -75,6 +75,18 @@ describe('moderation store context', () => {
       title: 'hive.blog phishing and hacked-account list',
       asOf: '2026-11-24'
     }
+    safetyFloorState.sources = [{
+      id: 'hive-blog-phishing',
+      owner: 'hive.blog',
+      title: 'hive.blog phishing and hacked-account list',
+      asOf: '2026-11-24',
+      status: 'ready',
+      error: '',
+      names: ['phish'],
+      total: 1,
+      truncated: false,
+      loadedAt: Date.now()
+    }]
     const store = freshStore('guest')
     expect(store.safetyFloorEnabled).toBe(true)
 
@@ -90,27 +102,36 @@ describe('moderation store context', () => {
     expect(shown.reasons.some(reason => reason.layer === 'safety-floor')).toBe(false)
   })
 
-  it('applies the default @hiveio warning list and persists the toggle', () => {
-    const defaultBlacklist = {
+  it('applies the @hiveio safety-floor source and persists its opt-out', () => {
+    const safetyFloor = {
       status: 'ready',
       enabled: true,
       names: ['alice'],
       total: 1,
-      source: { id: 'hiveio-blacklist', owner: 'hiveio', title: 'Hive.io account blacklist', asOf: '2026-12-07' }
+      sources: [{
+        id: 'hiveio-blacklist',
+        owner: 'hiveio',
+        title: 'Hive.io account blacklist',
+        asOf: '2026-12-12',
+        status: 'ready',
+        names: ['alice'],
+        total: 1,
+        truncated: false
+      }]
     }
     const store = freshStore('guest')
     expect(store.defaultBlacklistEnabled).toBe(true)
 
     const post = { author_reputation: 60, stats: {} }
-    const labelled = store.decisionForContent({ author: 'alice', post, defaultBlacklist })
-    expect(labelled.display).toBe('label')
-    expect(labelled.primary.layer).toBe('default-blacklist')
+    const collapsed = store.decisionForContent({ author: 'alice', post, safetyFloor })
+    expect(collapsed.display).toBe('collapse')
+    expect(collapsed.primary.layer).toBe('safety-floor')
 
     store.setDefaultBlacklistEnabled(false)
     expect(store.defaultBlacklistEnabled).toBe(false)
-    const shown = store.decisionForContent({ author: 'alice', post, defaultBlacklist })
+    const shown = store.decisionForContent({ author: 'alice', post, safetyFloor })
     expect(shown.display).toBe('show')
-    expect(shown.reasons.some(reason => reason.layer === 'default-blacklist')).toBe(false)
+    expect(shown.reasons.some(reason => reason.layer === 'safety-floor')).toBe(false)
     const stored = JSON.parse(localStorage.getItem(moderationStorageKey('guest')) || '{}')
     expect(stored.defaultBlacklist).toEqual({ enabled: false })
   })

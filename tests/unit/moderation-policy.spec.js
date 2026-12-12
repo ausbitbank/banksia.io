@@ -451,7 +451,7 @@ describe('decideContent', () => {
     expect(decision.primary.evidence.hosts).toEqual(['hive-recovery.github.io'])
   })
 
-  it('labels a blocked phishing link on a deliberate post visit instead of removing it', () => {
+  it('keeps a blocked phishing link collapsed on a deliberate post visit', () => {
     const decision = decide({
       surface: 'post',
       post: {
@@ -460,7 +460,7 @@ describe('decideContent', () => {
         body: 'Visit https://login.claim-hive.blog to claim.'
       }
     })
-    expect(decision.display).toBe('label')
+    expect(decision.display).toBe('collapse')
     expect(decision.primary.layer).toBe(CONTENT_LAYER.BLOCKED_LINK)
   })
 
@@ -498,7 +498,7 @@ describe('decideContent', () => {
     expect(decision.display).toBe('show')
   })
 
-  it('labels the safety floor on a deliberate profile or post visit', () => {
+  it('keeps the safety floor collapsed on a deliberate profile or post visit', () => {
     for (const surface of ['profile', 'post']) {
       const decision = decide({
         surface,
@@ -514,7 +514,7 @@ describe('decideContent', () => {
           }
         })
       })
-      expect(decision.display).toBe('label')
+      expect(decision.display).toBe('collapse')
       expect(decision.primary.layer).toBe(CONTENT_LAYER.SAFETY_FLOOR)
     }
   })
@@ -581,36 +581,76 @@ describe('decideContent', () => {
     expect(decision.primary.layer).toBe(CONTENT_LAYER.PERSONAL_BLACKLIST)
   })
 
-  it('labels an author on the default @hiveio blacklist without muting', () => {
+  it('collapses an author on the @hiveio safety-floor source', () => {
     const decision = decide({
       viewer: contentViewer({
-        defaultBlacklist: {
+        safetyFloor: {
           enabled: true,
+          status: 'ready',
           names: ['alice'],
           total: 1,
-          source: {
+          truncated: false,
+          excludedSources: [],
+          sources: [{
             id: 'hiveio-blacklist',
             owner: 'hiveio',
             title: 'Hive.io account blacklist',
-            asOf: '2026-12-07'
-          }
+            asOf: '2026-12-12',
+            names: ['alice'],
+            total: 1,
+            truncated: false
+          }]
         }
       })
     })
-    expect(decision.display).toBe('label')
-    expect(decision.primary.layer).toBe(CONTENT_LAYER.DEFAULT_BLACKLIST)
-    expect(decision.primary.label).toBe('On the default @hiveio warning list')
-    expect(decision.primary.evidence.sourceOwner).toBe('hiveio')
+    expect(decision.display).toBe('collapse')
+    expect(decision.primary.layer).toBe(CONTENT_LAYER.SAFETY_FLOOR)
+    expect(decision.primary.evidence.owners).toEqual(['hiveio'])
   })
 
-  it('honours the default-blacklist opt-out', () => {
+  it('reports every matching safety-floor source', () => {
+    const decision = decide({
+      author: 'alice',
+      viewer: contentViewer({
+        safetyFloor: {
+          enabled: true,
+          status: 'ready',
+          names: ['alice'],
+          total: 2,
+          excludedSources: [],
+          sources: [
+            { id: 'hiveio-blacklist', owner: 'hiveio', title: 'Hive.io account blacklist', asOf: '2026-12-12', names: ['alice'], total: 1 },
+            { id: 'hive-blog-phishing', owner: 'hive.blog', title: 'hive.blog phishing and hacked-account list', asOf: '2026-12-12', names: ['alice'], total: 1 }
+          ]
+        }
+      })
+    })
+    expect(decision.display).toBe('collapse')
+    expect(decision.primary.evidence.owners).toEqual(['hiveio', 'hive.blog'])
+  })
+
+  it('honours excluding the @hiveio source from the safety floor', () => {
     const decision = decide({
       viewer: contentViewer({
-        defaultBlacklist: { enabled: false, names: ['alice'] }
+        safetyFloor: {
+          enabled: true,
+          status: 'ready',
+          names: ['alice'],
+          total: 1,
+          excludedSources: ['hiveio-blacklist'],
+          sources: [{
+            id: 'hiveio-blacklist',
+            owner: 'hiveio',
+            title: 'Hive.io account blacklist',
+            asOf: '2026-12-12',
+            names: ['alice'],
+            total: 1
+          }]
+        }
       })
     })
     expect(decision.display).toBe('show')
-    expect(decision.reasons.some(reason => reason.layer === CONTENT_LAYER.DEFAULT_BLACKLIST)).toBe(false)
+    expect(decision.reasons.some(reason => reason.layer === CONTENT_LAYER.SAFETY_FLOOR)).toBe(false)
   })
 
   it('shows a followed author on a subscribed mute list with a conflict', () => {

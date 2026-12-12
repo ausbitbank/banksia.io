@@ -19,9 +19,19 @@ At the time of implementation it contains 32 names and is described on
   `{ observer: "hiveio", follow_type: "blacklisted" }`.
 - Default on for guests and signed-in viewers. The state is read at boot,
   cached for 5 minutes with a 30-day localStorage fallback, and fails open.
-- A match adds the existing `blacklist` signal: it is a **label**, never a mute
-  or a hide. Direct viewer blacklist entries and explicitly followed blacklist
-  lists keep precedence over the default list.
+- A match is part of the **phishing safety floor**, not a separate content
+  category: it collapses the item, disables its links and media, and keeps the
+  per-item reveal. Direct viewer blacklist entries and explicitly followed
+  blacklist lists remain separate warning labels.
+- The list is bundled as a small seed so a cold cache or failed fetch is still
+  protected; a successful live read replaces the seed, including removals.
+- The visible refresh loop is shared across tabs and visibility-aware: the
+  small `@hiveio` list is checked about once a minute and the large
+  `@hive.blog` list every five minutes, with one shared snapshot in
+  localStorage. Hidden tabs do not poll.
+- `bun run moderation:latency` watches new `@hiveio` follow operations and
+  reports how long the public bridge takes to expose them. Use it to decide
+  whether a chain-direct indexer is needed.
 - No chain writes. The client never auto-subscribes or broadcasts a follow.
   A viewer who wants the subscription visible to other apps can still use the
   existing Subscribe action on the discovery card.
@@ -47,7 +57,7 @@ At the time of implementation it contains 32 names and is described on
 ## Tests
 
 - `tests/unit/default-blacklist.spec.js` — normalization, cache, load, fail-open and cap.
-- `tests/unit/moderation-policy.spec.js` — label, not mute; opt-out.
+- `tests/unit/moderation-policy.spec.js` — safety-floor collapse, provenance and source opt-out.
 - `tests/unit/moderation-store.spec.js` — default application and persisted toggle.
 - `tests/unit/moderation-settings.spec.js` — default-on schema and opt-out.
 - `tests/unit/accountSafety.spec.js` — source catalogue and follow-type mapping.

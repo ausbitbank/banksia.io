@@ -17,7 +17,7 @@ export const SAFETY_SOURCES = [
     type: 'blacklist',
     followType: 'blacklisted',
     title: 'Hive.io account blacklist',
-    asOf: '2026-12-07',
+    asOf: '2026-12-12',
     caution: 'Small official warning list for impersonation and airdrop-scam accounts.'
   },
   {
