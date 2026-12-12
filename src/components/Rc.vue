@@ -85,7 +85,7 @@ const RC_COST_APPROXIMATIONS = {
 export default {
   name: 'rc',
   components: {
-    jsonViewer: defineAsyncComponent(() => import('components/jsonViewer.vue'))
+    jsonViewer: defineAsyncComponent(() => import('components/JsonViewer.vue'))
   },
   props: {
     username: { type: String, required: true },

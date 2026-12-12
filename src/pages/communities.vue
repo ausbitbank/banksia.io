@@ -182,7 +182,7 @@
 </template>
 
 <script>
-import accountHeader from 'components/accountHeader.vue'
+import accountHeader from 'components/AccountHeader.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import CommunityCard from 'components/community/CommunityCard.vue'
 import CommunityFeed from 'components/community/CommunityFeed.vue'

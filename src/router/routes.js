@@ -27,7 +27,7 @@ const routes = [
     path: '/',
     component: () => import('layouts/MainLayout.vue'),
     children: [
-      { path: '', name: 'home', component: () => import('pages/Index.vue') },
+      { path: '', name: 'home', component: () => import('pages/index.vue') },
       { path: 'start', name: 'start', component: () => import('pages/start.vue') },
       { path: 'welcome', redirect: { name: 'start' } },
       { path: 'faq', redirect: { name: 'start' } },
@@ -159,15 +159,15 @@ const routes = [
       { path: 'c/:name/manage', name: 'community-manage', component: () => import('pages/communityManage.vue') },
       { path: 'c/:username/:sortMethod', name: 'community-sorted', component: () => import('pages/browse.vue'), beforeEnter: redirectDiscontinuedSort },
       { path: 'c/:username', name: 'community', component: () => import('pages/browse.vue') },
-      { path: 'shorts', name: 'shorts-index', component: () => import('pages/ShortForm.vue') },
-      { path: 'shorts/:formatId', name: 'short-form', component: () => import('pages/ShortFormPage.vue'), props: route => ({ formatId: String(route.params.formatId || '').toLowerCase() }) },
-      { path: 'shorts/:formatId/@:author/:permlink', name: 'short-form-post', component: () => import('pages/ShortFormPost.vue'), props: route => ({ formatId: String(route.params.formatId || '').toLowerCase(), author: route.params.author, permlink: route.params.permlink }) }
+      { path: 'shorts', name: 'shorts-index', component: () => import('pages/shortForm.vue') },
+      { path: 'shorts/:formatId', name: 'short-form', component: () => import('pages/shortFormPage.vue'), props: route => ({ formatId: String(route.params.formatId || '').toLowerCase() }) },
+      { path: 'shorts/:formatId/@:author/:permlink', name: 'short-form-post', component: () => import('pages/shortFormPost.vue'), props: route => ({ formatId: String(route.params.formatId || '').toLowerCase(), author: route.params.author, permlink: route.params.permlink }) }
     ]
   },
   {
     path: '/:catchAll(.*)*',
     name: 'not-found',
-    component: () => import('pages/Error404.vue')
+    component: () => import('pages/error404.vue')
   }
 ]
 

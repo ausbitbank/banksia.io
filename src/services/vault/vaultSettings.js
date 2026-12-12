@@ -24,7 +24,7 @@ import {
   VAULT_MAX_PLANS,
   VAULT_SCHEMA_VERSION
 } from '../../config/blog'
-import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../../config/brand'
+import { readThemeNamespace } from '../../themes/account'
 import { parseAccountMetadata } from '../account/accountMetadata'
 import { isValidHiveAccountName } from '../blog/blogHost'
 
@@ -730,11 +730,7 @@ export function readVaultSettings (account) {
     }
   }
   const raw = parsed.value
-  const namespace = isPlainObject(raw[THEME_NAMESPACE])
-    ? raw[THEME_NAMESPACE]
-    : isPlainObject(raw[LEGACY_THEME_NAMESPACE])
-        ? raw[LEGACY_THEME_NAMESPACE]
-        : null
+  const namespace = readThemeNamespace(raw)
   const blog = namespace && isPlainObject(namespace.blog) ? namespace.blog : null
   const candidate = blog && isPlainObject(blog.vault) ? blog.vault : null
   if (!candidate) {

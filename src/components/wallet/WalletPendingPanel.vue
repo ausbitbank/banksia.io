@@ -396,7 +396,7 @@ import { buildPortfolio, formatUsd, hasPendingRewards, tidyAmount, tidyNumber, t
 export default {
   name: 'WalletPendingPanel',
   components: {
-    claimRewards: defineAsyncComponent(() => import('components/claimRewards.vue'))
+    claimRewards: defineAsyncComponent(() => import('components/ClaimRewards.vue'))
   },
   props: {
     headingId: { type: String, default: 'wallet-pending-title' },

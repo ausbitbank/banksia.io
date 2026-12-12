@@ -582,7 +582,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import EssentialLink from 'components/EssentialLink.vue'
-import userLogin from 'components/userLogin.vue'
+import userLogin from 'components/UserLogin.vue'
 import BackToTop from 'components/ui/BackToTop.vue'
 import BuildStamp from 'components/ui/BuildStamp.vue'
 import CommandPalette from 'components/CommandPalette.vue'
@@ -593,9 +593,9 @@ import { BRAND } from 'src/config/brand'
 import { useCartStore } from 'src/stores/cart'
 import { t } from 'src/i18n'
 
-const Notifications = defineAsyncComponent(() => import('components/notifications.vue'))
-const Queue = defineAsyncComponent(() => import('components/queue.vue'))
-const Settings = defineAsyncComponent(() => import('components/settings.vue'))
+const Notifications = defineAsyncComponent(() => import('components/Notifications.vue'))
+const Queue = defineAsyncComponent(() => import('components/Queue.vue'))
+const Settings = defineAsyncComponent(() => import('components/SettingsPanel.vue'))
 const PerfPanel = defineAsyncComponent(() => import('components/ui/PerfPanel.vue'))
 const PostPeek = defineAsyncComponent(() => import('components/PostPeek.vue'))
 const AccountWelcome = defineAsyncComponent(() => import('components/onboarding/AccountWelcome.vue'))
@@ -697,7 +697,7 @@ export default {
     preloadQueueChunk () {
       // Queue is deferred for startup, but a signed-in user may need it while
       // offline. Warm the chunk on idle so it is available from the shell cache.
-      const load = () => { import('components/queue.vue').catch(() => {}) }
+      const load = () => { import('components/Queue.vue').catch(() => {}) }
       if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
         window.requestIdleCallback(load, { timeout: 3000 })
       } else {

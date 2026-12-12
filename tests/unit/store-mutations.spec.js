@@ -112,14 +112,24 @@ describe('hive store mutations', () => {
       expect(state.queueEntries[0].meta).toMatchObject({ status: 'pending', error: '' })
     })
 
-    it('fails closed when the declared key does not match the operation', () => {
+    it('derives the key type from the operation instead of trusting the declared one', () => {
       const state = makeState()
 
       addToQueue.call(state, ['alice', 'posting', ['transfer', {}]])
 
       expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].action[1]).toBe('active')
+      expect(state.queueEntries[0].meta.status).toBe('pending')
+    })
+
+    it('fails closed for an operation with no known authority', () => {
+      const state = makeState()
+
+      addToQueue.call(state, ['alice', 'posting', ['not_a_real_operation', {}]])
+
+      expect(state.queueEntries).toHaveLength(1)
       expect(state.queueEntries[0].meta.status).toBe('failed')
-      expect(state.queueEntries[0].meta.error).toContain('needs the active key')
+      expect(state.queueEntries[0].meta.error).toContain('no known signing authority')
     })
 
     it('updates, retries and clears item statuses', () => {

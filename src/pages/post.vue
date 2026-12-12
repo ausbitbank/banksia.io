@@ -1628,7 +1628,7 @@
 import { openLogin } from 'src/utils/openLogin'
 import moment from 'src/utils/time'
 import { defineAsyncComponent } from 'vue'
-import tipButton from 'components/tipButton.vue'
+import tipButton from 'components/TipButton.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
@@ -1645,7 +1645,7 @@ import {
   selectionOffsets,
   setHighlightScope
 } from 'src/services/highlights'
-import reblog from 'components/reblog.vue'
+import reblog from 'components/Reblog.vue'
 import { deleteCommentQueueItem, formatReputation } from 'src/services/comments'
 import { readCrossPostMetadata } from 'src/services/publish'
 import { isPollPost } from 'src/services/polls'
@@ -1662,20 +1662,20 @@ import { vaultPublicBody, vaultSummary } from 'src/services/blog/blogPosts'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
-import render from 'components/render.vue'
-import PollCard from 'components/pollCard.vue'
+import render from 'components/Render.vue'
+import PollCard from 'components/PollCard.vue'
 import moderation from 'src/mixins/moderation'
 
 // The renderer component is small; the very large render-helper library it
 // uses is still imported lazily inside the component. Keeping the wrapper
 // synchronous lets the article skeleton reserve space in the same frame as the
 // post header instead of mounting after an async chunk load (a layout shift).
-const comments = defineAsyncComponent(() => import('components/comments.vue'))
-const vote = defineAsyncComponent(() => import('components/vote.vue'))
+const comments = defineAsyncComponent(() => import('components/Comments.vue'))
+const vote = defineAsyncComponent(() => import('components/Vote.vue'))
 const CommentForm = defineAsyncComponent(() => import('components/CommentForm.vue'))
-const shareButtons = defineAsyncComponent(() => import('components/shareButtons.vue'))
-const votesDialog = defineAsyncComponent(() => import('components/votesDialog.vue'))
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const shareButtons = defineAsyncComponent(() => import('components/ShareButtons.vue'))
+const votesDialog = defineAsyncComponent(() => import('components/VotesDialog.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 
 export default {
   name: 'postView',

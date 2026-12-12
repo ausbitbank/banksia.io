@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import render, { bodyImageUrls, threeSpeakEmbedUrl, twitchChannelFromEmbed } from '../../src/components/render.vue'
+import render, { bodyImageUrls, threeSpeakEmbedUrl, twitchChannelFromEmbed } from '../../src/components/Render.vue'
 
 describe('twitchChannelFromEmbed', () => {
   it('reads the channel from a channel player URL', () => {

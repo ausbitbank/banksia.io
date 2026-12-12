@@ -75,7 +75,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import render from 'components/render.vue'
+import render from 'components/Render.vue'
 import moment from 'src/utils/time'
 import { formatReputation } from 'src/services/comments'
 import { CONTENT_LAYER } from 'src/services/moderation/moderationContent'
@@ -91,7 +91,7 @@ export default {
     ProfileAvatar,
     render,
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
-    postFooter: defineAsyncComponent(() => import('components/postFooter.vue'))
+    postFooter: defineAsyncComponent(() => import('components/PostFooter.vue'))
   },
   props: {
     comment: { type: Object, required: true },

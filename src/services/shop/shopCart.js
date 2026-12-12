@@ -19,7 +19,7 @@ import {
   isSupportedProduct,
   productTotalLabel,
   purchaseMemo
-} from '../blog/blogShop'
+} from '../hive/hiveMarket'
 import { buildEntitlementMemo } from '../entitlements.js'
 import { isMembershipProduct } from './shopMembership'
 import {

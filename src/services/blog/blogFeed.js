@@ -7,26 +7,11 @@
 import { stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
 import { blogPostPathFor } from './blogHost'
 import { isBlogPostVisible } from './blogVisibility'
+import { isHiddenBlogPost, isTopLevelPost, postMetadataObject } from './blogPostRules'
 
 const BLOCK_TAG_RE = /<\/?(?:p|div|br|li|ul|ol|h[1-6]|blockquote|pre|tr|td|th|section|article|hr)[^>]*>/gi
 const MAX_TITLE = 180
 const MAX_DESCRIPTION = 320
-
-function isObject (value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
-
-function parseMetadata (post) {
-  const metadata = post && post.json_metadata
-  if (isObject(metadata)) return metadata
-  if (typeof metadata !== 'string' || !metadata) return {}
-  try {
-    const parsed = JSON.parse(metadata)
-    return isObject(parsed) ? parsed : {}
-  } catch {
-    return {}
-  }
-}
 
 /** Plain text from untrusted post HTML, without a DOM. */
 export function feedText (value, max = MAX_DESCRIPTION) {
@@ -79,30 +64,11 @@ function createdTime (post) {
   return Number.isNaN(date.getTime()) ? 0 : date.getTime()
 }
 
-function isTopLevel (post) {
-  return Boolean(post && post.author && post.permlink && !post.parent_author && Number(post.depth || 0) === 0)
-}
-
-/** Vault containers and HOM products are plumbing, never feed content. */
-function isHiddenFeedPost (post) {
-  let metadata = post && post.json_metadata
-  if (typeof metadata === 'string') {
-    try {
-      metadata = JSON.parse(metadata)
-    } catch {
-      metadata = null
-    }
-  }
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return false
-  return metadata.banksia_vault_container === true ||
-    String(metadata.content_type || '').toLowerCase() === 'product'
-}
-
 export function blogFeedPosts (posts, limit = 20, { owner = '', hiddenPosts = [], hiddenTags = [] } = {}) {
   const seen = new Set()
   return (Array.isArray(posts) ? posts : [])
-    .filter(isTopLevel)
-    .filter(post => !isHiddenFeedPost(post))
+    .filter(isTopLevelPost)
+    .filter(post => !isHiddenBlogPost(post))
     .filter(post => {
       const key = String(post.author).toLowerCase() + '/' + String(post.permlink).toLowerCase()
       if (seen.has(key)) return false
@@ -120,7 +86,7 @@ function postLink (base, post, owner = '') {
 }
 
 function postCategories (post) {
-  const tags = parseMetadata(post).tags
+  const tags = postMetadataObject(post).tags
   if (!Array.isArray(tags)) return []
   const out = []
   for (const tag of tags) {

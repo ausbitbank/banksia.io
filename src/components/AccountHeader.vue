@@ -642,7 +642,7 @@ export default {
   },
   components: {
     ProfileAvatar,
-    userServices: defineAsyncComponent(() => import('components/userServices.vue'))
+    userServices: defineAsyncComponent(() => import('components/UserServices.vue'))
   },
   methods: {
     observeTabs () {

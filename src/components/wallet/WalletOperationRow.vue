@@ -254,7 +254,7 @@
 <script>
 import moment from 'src/utils/time'
 import { defineAsyncComponent } from 'vue'
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import { formatUsd, vestToHive, walletOperationView, walletTransaction, walletTransactionOperation } from 'src/services/wallet'
 
 export default {

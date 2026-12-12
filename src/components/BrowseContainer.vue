@@ -306,8 +306,8 @@ export default {
   },
   components: {
     FeedFilters,
-    postPreview: defineAsyncComponent(() => import('components/postPreview.vue')),
-    browseTable: defineAsyncComponent(() => import('components/browseTable.vue')),
+    postPreview: defineAsyncComponent(() => import('components/PostPreview.vue')),
+    browseTable: defineAsyncComponent(() => import('components/BrowseTable.vue')),
     infiniteScroll: defineAsyncComponent(() => import('components/ui/InfiniteScroll.vue')),
     DataNotice
   },

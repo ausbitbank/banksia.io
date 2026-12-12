@@ -659,7 +659,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { isPurchasable } from 'src/services/blog/blogShop'
+import { isPurchasable } from 'src/services/hive/hiveMarket'
 import { listProducts } from 'src/services/hive/hiveMarket'
 import { blogProductPath } from 'src/services/blog/blogProductPath'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'

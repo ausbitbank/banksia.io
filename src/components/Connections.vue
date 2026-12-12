@@ -134,7 +134,7 @@ export default {
     username: { type: String, required: true }
   },
   components: {
-    userCard: defineAsyncComponent(() => import('components/userCard.vue')),
+    userCard: defineAsyncComponent(() => import('components/UserCard.vue')),
     infiniteScroll: defineAsyncComponent(() => import('components/ui/InfiniteScroll.vue'))
   },
   data () {

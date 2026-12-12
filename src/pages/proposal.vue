@@ -277,7 +277,7 @@
                     <q-item-section avatar><q-icon name="event_available" color="blue-grey" /></q-item-section>
                     <q-item-section>
                       <q-item-label caption>Funded days</q-item-label>
-                      {{ formatNumber(fundedDays, 1) }} of {{ totalDays }} days
+                      {{ formatProposalNumber(fundedDays, 1) }} of {{ totalDays }} days
                     </q-item-section>
                   </q-item>
                 </template>
@@ -318,14 +318,14 @@
               <q-card-section>
                 <div class="proposal-detail-support__head">
                   <span>Support level</span>
-                  <span>{{ hpReady ? formatNumber(supportPercent, 1) + '%' : '—' }}</span>
+                  <span>{{ hpReady ? formatProposalNumber(supportPercent, 1) + '%' : '—' }}</span>
                 </div>
                 <q-linear-progress
                   :value="supportProgress"
                   color="primary"
                   rounded
                   size="10px"
-                  :aria-label="'Support relative to the return proposal: ' + formatNumber(supportPercent, 1) + ' percent'"
+                  :aria-label="'Support relative to the return proposal: ' + formatProposalNumber(supportPercent, 1) + ' percent'"
                 />
                 <div class="proposal-detail-support__target">
                   <span>{{ hpReady ? formatHp(voteHp) : '—' }} HP</span>
@@ -408,7 +408,7 @@
 </template>
 
 <script>
-import render from 'components/render.vue'
+import render from 'components/Render.vue'
 import { setPageMeta, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
 import moment from 'src/utils/time'
 import {
@@ -431,7 +431,7 @@ import {
   isOutlierProposal,
   isStabilizerProposal,
   requestedHbd,
-  formatNumber,
+  formatProposalNumber,
   formatHbd,
   formatHp
 } from 'src/services/proposals'
@@ -628,7 +628,7 @@ export default {
     this.loadLedger()
   },
   methods: {
-    formatNumber,
+    formatProposalNumber,
     formatHbd,
     formatHp,
     formatCompactHbd,

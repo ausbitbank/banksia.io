@@ -483,7 +483,7 @@ export function shortFormQueueSummary (item) {
 // -- Engagement queue items ---------------------------------------------------
 //
 // Short posts are ordinary Hive posts, so the same posting-key operations work.
-// These mirror the shapes used by components/vote.vue and components/reblog.vue.
+// These mirror the shapes used by components/Vote.vue and components/Reblog.vue.
 
 /**
  * Vote queue item. `direction` is `up`, `down` or `clear`; `percent` is the

@@ -1840,7 +1840,7 @@ import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
 import { BLOG_MAX_AUTHORS, BLOG_MAX_BLOCKS, BLOG_MAX_BYTES, BLOG_MAX_CSS, BLOG_MAX_CSS_DECODED, BLOG_MAX_HIDDEN_POSTS, BLOG_MAX_HIDDEN_TAGS, BLOG_MAX_PINNED, BLOG_MAX_SHOP_FEATURED, BLOG_MAX_SHOP_TAGS } from 'src/config/blog'
 import { fetchAccount } from 'src/services/chainData'
-import { parseAccountMetadata } from 'src/services/account/accountMetadata'
+import { accountProfile } from 'src/services/account/accountMetadata'
 import { decodeBlogCss, encodeBlogCss, isEncodedBlogCss } from 'src/services/blog/blogCss'
 import { claimBlog, defaultBlogBlocks, parsePostReference, readBlogSettings, sanitizeBlogCss, updateBlog, blogSettingsSize } from 'src/services/blog/blogSettings'
 import { defaultVaultSettings } from 'src/services/vault/vaultSettings'
@@ -2094,12 +2094,7 @@ export default {
         : 'https://images.hive.blog/u/' + this.account.name + '/avatar'
     },
     accountProfile () {
-      const posting = parseAccountMetadata(this.account && this.account.posting_json_metadata).value.profile
-      const legacy = parseAccountMetadata(this.account && this.account.json_metadata).value.profile
-      return {
-        ...(legacy && typeof legacy === 'object' ? legacy : {}),
-        ...(posting && typeof posting === 'object' ? posting : {})
-      }
+      return accountProfile(this.account)
     },
     accountTheme () {
       return this.account ? readAccountTheme(this.account).theme : null

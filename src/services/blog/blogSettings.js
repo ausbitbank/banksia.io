@@ -26,8 +26,10 @@ import {
 import { isEncodedBlogCss, isValidEncodedBlogCss } from './blogCss'
 import { LEGACY_THEME_NAMESPACE, THEME_NAMESPACE } from '../../config/brand'
 import { isHexColor } from '../../themes/color'
+import { readThemeNamespace } from '../../themes/account'
 import {
   MAX_ACCOUNT_METADATA_BYTES,
+  accountProfile,
   buildPostingMetadataOperation,
   parseAccountMetadata
 } from '../account/accountMetadata'
@@ -140,16 +142,6 @@ export function defaultBlogBlocks () {
 
 function clone (value) {
   return JSON.parse(JSON.stringify(value))
-}
-
-function profileFromAccount (account) {
-  const legacy = parseAccountMetadata(account && account.json_metadata).value.profile
-  const posting = parseAccountMetadata(account && account.posting_json_metadata).value.profile
-  const profile = {
-    ...(isPlainObject(legacy) ? legacy : {}),
-    ...(isPlainObject(posting) ? posting : {})
-  }
-  return profile
 }
 
 function readableText (value, { max = 80, min = 0, noMarkup = false } = {}, path, errors) {
@@ -536,7 +528,7 @@ export function sanitizeBlogCss (value, { max = BLOG_MAX_CSS } = {}) {
 
 /** Defaults derived from the Hive profile. Never throws on partial accounts. */
 export function defaultBlogSettings (account) {
-  const profile = profileFromAccount(account)
+  const profile = accountProfile(account)
   const name = (account && account.name) || ''
   return {
     version: BLOG_SCHEMA_VERSION,
@@ -751,11 +743,7 @@ export function readBlogSettings (account) {
   }
   const parsed = parseAccountMetadata(account.posting_json_metadata)
   const raw = parsed.value
-  const namespace = (raw[THEME_NAMESPACE] && typeof raw[THEME_NAMESPACE] === 'object')
-    ? raw[THEME_NAMESPACE]
-    : (raw[LEGACY_THEME_NAMESPACE] && typeof raw[LEGACY_THEME_NAMESPACE] === 'object')
-        ? raw[LEGACY_THEME_NAMESPACE]
-        : null
+  const namespace = readThemeNamespace(raw)
   const candidate = namespace ? namespace.blog : null
   if (!candidate) {
     return { settings: defaultBlogSettings(account), claimed: false, error: '', raw }

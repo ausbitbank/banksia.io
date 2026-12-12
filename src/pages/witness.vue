@@ -2571,7 +2571,7 @@
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
 import { defineAsyncComponent } from 'vue'
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import HealthStatCard from 'components/health/HealthStatCard.vue'
 import WitnessAlertList from 'components/witness/WitnessAlertList.vue'
 import WitnessSigningKeyDialog from 'components/witness/WitnessSigningKeyDialog.vue'

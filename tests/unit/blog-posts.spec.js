@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isHiddenBlogPost as isVaultHiddenPost } from '../../src/services/blog/blogPostRules'
 import {
   blogPostCommentCount,
   blogPostDate,
@@ -14,7 +15,6 @@ import {
   dedupePosts,
   formatBlogDate,
   isBlogPost,
-  isVaultHiddenPost,
   sortBlogPosts,
   vaultPublicBody,
   vaultSummary

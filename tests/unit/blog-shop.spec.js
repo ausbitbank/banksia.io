@@ -7,7 +7,7 @@ import {
   productJsonLd,
   productTotalLabel,
   purchaseMemo
-} from '../../src/services/blog/blogShop'
+} from '../../src/services/hive/hiveMarket'
 
 function productPost (metadata = {}) {
   return {

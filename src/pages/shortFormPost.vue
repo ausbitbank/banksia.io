@@ -191,15 +191,15 @@ import { loadShortFormPrefs, markSeen, saveShortFormPrefs } from 'src/services/s
 import DataNotice from 'components/ui/DataNotice.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
-import PollCard from 'components/pollCard.vue'
+import PollCard from 'components/PollCard.vue'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
-import Vote from 'components/vote.vue'
+import Vote from 'components/Vote.vue'
 import SatsZapButton from 'components/lightning/SatsZapButton.vue'
-import Reblog from 'components/reblog.vue'
+import Reblog from 'components/Reblog.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import moderation from 'src/mixins/moderation'
 
-const Render = defineAsyncComponent(() => import('components/render.vue'))
+const Render = defineAsyncComponent(() => import('components/Render.vue'))
 
 export default {
   name: 'ShortFormPost',

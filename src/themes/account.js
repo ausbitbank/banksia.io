@@ -31,10 +31,12 @@ export function parsePostingMetadata (raw) {
   return { ok: true, value: parsed, error: '' }
 }
 
-function readThemeNamespace (metadata) {
+/** The current theme namespace, or the pre-rename one, whichever is present. */
+export function readThemeNamespace (metadata) {
+  if (!metadata || typeof metadata !== 'object') return null
   for (const namespace of THEME_NAMESPACES) {
     const value = metadata[namespace]
-    if (value && typeof value === 'object') return value
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value
   }
   return null
 }

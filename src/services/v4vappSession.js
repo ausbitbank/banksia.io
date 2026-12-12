@@ -42,7 +42,7 @@ export function generateClientId () {
 }
 
 /** A clientId is 10–100 chars and is not a secret; it only correlates a browser. */
-export function getClientId () {
+export function ensureClientId () {
   if (clientId) return clientId
   try {
     const stored = localStorage.getItem(CLIENT_ID_KEY)

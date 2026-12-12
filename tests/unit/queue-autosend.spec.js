@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import Queue from '../../src/components/queue.vue'
+import Queue from '../../src/components/Queue.vue'
 
 const methods = Queue.methods
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import CommunityHeader from '../../src/components/communityHeader.vue'
+import CommunityHeader from '../../src/components/CommunityHeader.vue'
 
 const { bridgeRequest } = vi.hoisted(() => ({ bridgeRequest: vi.fn() }))
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import Queue from '../../src/components/queue.vue'
+import Queue from '../../src/components/Queue.vue'
 import {
   HISTORY_LOOKUP_LIMIT,
   RECONCILE_CLOCK_SKEW_MS,

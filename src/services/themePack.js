@@ -75,12 +75,10 @@ export async function fetchThemePack (url, { signal } = {}) {
 
 async function compressCss (css) {
   if (!css) return ''
-  if (isEncodedBlogCss(css)) return css
-  try {
-    return await encodeBlogCss(css)
-  } catch {
-    return css.length <= BLOG_MAX_CSS ? css : ''
-  }
+  if (isEncodedBlogCss(css)) return css.length <= BLOG_MAX_CSS ? css : ''
+  const encoded = await encodeBlogCss(css).catch(() => '')
+  if (encoded && encoded.length <= BLOG_MAX_CSS) return encoded
+  return css.length <= BLOG_MAX_CSS ? css : ''
 }
 
 /** Merge a pack into the account's current metadata and build one operation. */

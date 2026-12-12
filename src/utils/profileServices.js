@@ -1,4 +1,4 @@
-// Profile service keys understood by components/userServices.vue. Shared so
+// Profile service keys understood by components/UserServices.vue. Shared so
 // the account header can reserve the services row only when it will render.
 export const PROFILE_SERVICE_KEYS = [
   'pinned', 'email', 'protonmail', 'ipfs', 'twitter', 'twitch', 'steam',

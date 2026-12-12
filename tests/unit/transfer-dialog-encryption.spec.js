@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import TransferDialog from '../../src/components/transferDialog.vue'
+import TransferDialog from '../../src/components/TransferDialog.vue'
 import {
   applyMemoEncryptionPrefix,
   memoEncryptionAvailable,

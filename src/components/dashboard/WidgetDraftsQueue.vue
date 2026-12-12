@@ -266,6 +266,7 @@
 
 <script>
 import { readDraftState } from 'src/services/drafts'
+import { browserStorage } from 'src/utils/storage'
 import { draftsQueueSummary } from 'src/services/draftsQueueSummary'
 
 export default {
@@ -324,7 +325,7 @@ export default {
       this.storageError = false
       this.nowTick = Date.now()
       try {
-        const storage = typeof window !== 'undefined' ? window.localStorage : null
+        const storage = browserStorage()
         if (!storage) {
           this.drafts = []
           this.storageError = true

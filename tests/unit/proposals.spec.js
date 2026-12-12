@@ -9,7 +9,7 @@ import {
   filterProposals,
   formatHbd,
   formatHp,
-  formatNumber,
+  formatProposalNumber,
   fundingSummary,
   isFunded,
   paidHbd,
@@ -170,9 +170,9 @@ describe('proposal formatting and status helpers', () => {
   })
 
   it('formats numbers, HBD and HP with honest fallbacks', () => {
-    expect(formatNumber(12.3456, 2)).toBe('12.35')
-    expect(formatNumber(12.3456, 0)).toBe('12')
-    expect(formatNumber('nope')).toBe('0')
+    expect(formatProposalNumber(12.3456, 2)).toBe('12.35')
+    expect(formatProposalNumber(12.3456, 0)).toBe('12')
+    expect(formatProposalNumber('nope')).toBe('0')
     expect(formatHbd(1234.5)).toBe('1,234.5')
     expect(formatHp(99.9)).toBe('99.9')
     expect(formatHp(1234.5)).toBe('1,235')

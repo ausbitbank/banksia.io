@@ -189,7 +189,7 @@
 </template>
 
 <script>
-import PostPreview from 'components/postPreview.vue'
+import PostPreview from 'components/PostPreview.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
 import { fetchRankedPosts } from 'src/services/chainData'

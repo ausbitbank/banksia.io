@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { Quasar } from 'quasar'
-import VotesDialog from '../../src/components/votesDialog.vue'
+import VotesDialog from '../../src/components/VotesDialog.vue'
 import { normalizeVotes, normalizeVote } from '../../src/services/voteBreakdown'
 import { voteDirection } from '../../src/utils/vote'
 

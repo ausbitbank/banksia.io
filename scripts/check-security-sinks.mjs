@@ -13,8 +13,8 @@ const root = process.cwd()
 const srcDir = join(root, 'src')
 
 const V_HTML_ALLOW = new Set([
-  'src/components/render.vue',
-  'src/components/communityHeader.vue',
+  'src/components/Render.vue',
+  'src/components/CommunityHeader.vue',
   'src/pages/blog/BlogHome.vue'
 ])
 
@@ -23,7 +23,7 @@ const V_HTML_ALLOW = new Set([
 // escaped standalone document to a blank popup; `TradingViewWidget.vue` only
 // clears its host; `postImport.js` parses an inert import document.
 const HTML_WRITE_ALLOW = new Set([
-  'src/components/render.vue',
+  'src/components/Render.vue',
   'src/components/TradingViewWidget.vue',
   'src/components/recovery/RecoveryCardCard.vue',
   'src/services/postImport.js',

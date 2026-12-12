@@ -71,20 +71,11 @@ function effectivePost (value) {
   return isPlainObject(value) ? value : {}
 }
 
-/** Unwrap `json_metadata` (string or object) from a post, or accept metadata. */
-
-
 function hasSubscription (value) {
   return value === 1 || value === true || String(value) === '1'
 }
 
-/**
- * Standard HOM product metadata for the membership product.
- *
- * @param {object} settings Normalised `blog.vault` settings.
- * @param {{ plan?: string }} [options]
- * @returns {object|null} null when the price is missing or invalid.
- */
+/** Trim a copy field to `max` characters; non-strings become "". */
 function cleanCopy (value, max) {
   if (typeof value !== 'string') return ''
   return value.trim().slice(0, max)

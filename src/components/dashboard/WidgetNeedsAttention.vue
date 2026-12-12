@@ -243,6 +243,7 @@ import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { needsAttentionSummary } from 'src/services/needsAttention'
 import { draftsQueueSummary } from 'src/services/draftsQueueSummary'
 import { readDraftState } from 'src/services/drafts'
+import { browserStorage } from 'src/utils/storage'
 import { notifyAccountNotifications } from 'src/services/notifications'
 
 export default {
@@ -346,7 +347,7 @@ export default {
   methods: {
     refreshDrafts () {
       try {
-        const storage = typeof window !== 'undefined' ? window.localStorage : null
+        const storage = browserStorage()
         this.drafts = storage ? readDraftState(storage).drafts : []
       } catch {
         this.drafts = []

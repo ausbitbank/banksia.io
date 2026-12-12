@@ -76,6 +76,14 @@ export function profileFromMetadata (value) {
   return isPlainObject(metadata?.profile) ? metadata.profile : {}
 }
 
+/** Merge legacy and posting metadata profiles; posting fields win. */
+export function accountProfile (account) {
+  return {
+    ...profileFromMetadata(account?.json_metadata),
+    ...profileFromMetadata(account?.posting_json_metadata)
+  }
+}
+
 /**
  * Hivemind drops a `posting_json_metadata.profile` that has fields but no
  * `version` marker, which makes the account lose its avatar, name and about.

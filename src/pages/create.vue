@@ -144,7 +144,7 @@ import { createPassword, generateKeys } from 'src/services/hive/hiveTx'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/account/accountDelegation'
-import { requiredAuthority } from 'src/services/queueAuthority'
+import { buildQueueItem } from 'src/services/queueAuthority'
 import { fetchGlobalProps } from 'src/services/chainData'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'
 import unsavedKeys from 'src/mixins/unsavedKeys'
@@ -154,8 +154,8 @@ export default {
   mixins: [unsavedKeys],
   components: {
     DelegationOptions,
-    jsonViewer: defineAsyncComponent(() => import('components/jsonViewer.vue')),
-    rc: defineAsyncComponent(() => import('components/rc.vue'))
+    jsonViewer: defineAsyncComponent(() => import('components/JsonViewer.vue')),
+    rc: defineAsyncComponent(() => import('components/Rc.vue'))
   },
   data () {
     return {
@@ -413,7 +413,7 @@ export default {
     queueCreation (tx, delegationOps = []) {
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', tx])
       for (const operation of delegationOps) {
-        this.$hiveStore.addToQueue([this.loggedInUser, requiredAuthority(operation) || 'active', operation])
+        this.$hiveStore.addToQueue(buildQueueItem(this.loggedInUser, operation))
       }
       this.$q.notify({
         message: 'Account creation queued.',

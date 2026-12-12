@@ -589,9 +589,9 @@ const PREFERRED_TOKENS = ['SWAP.HIVE', 'PAL', 'PALMM', 'LEO', 'LEOMM', 'CCC', 'S
 export default {
   name: 'HiveEngineTokens',
   components: {
-    transferDialog: defineAsyncComponent(() => import('components/transferDialog.vue')),
-    stakingDialog: defineAsyncComponent(() => import('components/stakingDialog.vue')),
-    unstakingDialog: defineAsyncComponent(() => import('components/unstakingDialog.vue'))
+    transferDialog: defineAsyncComponent(() => import('components/TransferDialog.vue')),
+    stakingDialog: defineAsyncComponent(() => import('components/StakingDialog.vue')),
+    unstakingDialog: defineAsyncComponent(() => import('components/UnstakingDialog.vue'))
   },
   props: {
     headingId: { type: String, default: 'wallet-tokens-title' },

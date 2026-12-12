@@ -1,7 +1,7 @@
 import { LocalStorage, SessionStorage } from 'quasar'
 import { persistQueueEntries, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
 import { createQueueMeta, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue'
-import { queueAuthorityError } from '../../services/queueAuthority'
+import { queueAuthorityError, requiredAuthority } from '../../services/queueAuthority'
 import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
 import { resetTelemetry } from '../../services/telemetry'
 import { setImageProxyMode } from '../../services/imageProxy'
@@ -141,7 +141,13 @@ export function updateSettings (settings) {
 export function addToQueue (newItem, options = {}) {
   const meta = createQueueMeta(Date.now(), options)
   const normalized = normalizeQueueAction(newItem)
-  const authorityError = queueAuthorityError(normalized, this.user?.username)
+  // Derive the key type at the boundary: the tuple label is convenient for the
+  // UI but a builder bug must not be able to ask for the wrong key.
+  const required = Array.isArray(normalized) && normalized.length === 3 ? requiredAuthority(normalized) : null
+  const canonical = (required === 'posting' || required === 'active') && required !== normalized[1]
+    ? [normalized[0], required, normalized[2]]
+    : normalized
+  const authorityError = queueAuthorityError(canonical, this.user?.username)
   if (!isOnline()) {
     // Keep the intent, but mark it failed so nothing can be signed until the
     // connection returns. Send-all resets failed items when the user retries.
@@ -156,12 +162,12 @@ export function addToQueue (newItem, options = {}) {
     meta.error = authorityError
     meta.updatedAt = Date.now()
   }
-  this.queueEntries.push({ action: normalized, meta })
+  this.queueEntries.push({ action: canonical, meta })
   // Only the initial add warns: every later status update would repeat it.
   if (persistQueueEntries(this.queueEntries, this.user?.username || '') === false) {
     notifyQueueStorageFailed()
   }
-  return normalized
+  return canonical
 }
 
 export function removeFromQueue (itemToRemove) {

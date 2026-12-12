@@ -493,7 +493,7 @@ import { votesFor } from 'src/services/downvote/downvotes'
 import { buildCurationTracker } from 'src/services/curationRewards'
 import { nextRequestId } from 'src/services/signingInputs'
 import { setPageMeta } from 'src/utils/pageMeta'
-import AccountHeader from 'components/accountHeader.vue'
+import AccountHeader from 'components/AccountHeader.vue'
 import WalletPortfolioHeader from 'components/wallet/WalletPortfolioHeader.vue'
 import WalletAssetCard from 'components/wallet/WalletAssetCard.vue'
 import WalletPendingStrip from 'components/wallet/WalletPendingStrip.vue'
@@ -550,12 +550,12 @@ export default {
   name: 'wallet',
   components: {
     accountHeader: AccountHeader,
-    transferDialog: defineAsyncComponent(() => import('components/transferDialog.vue')),
-    stakingDialog: defineAsyncComponent(() => import('components/stakingDialog.vue')),
-    unstakingDialog: defineAsyncComponent(() => import('components/unstakingDialog.vue')),
-    savingsDialog: defineAsyncComponent(() => import('components/savingsDialog.vue')),
-    delegationDialog: defineAsyncComponent(() => import('components/delegationDialog.vue')),
-    convertDialog: defineAsyncComponent(() => import('components/convertDialog.vue')),
+    transferDialog: defineAsyncComponent(() => import('components/TransferDialog.vue')),
+    stakingDialog: defineAsyncComponent(() => import('components/StakingDialog.vue')),
+    unstakingDialog: defineAsyncComponent(() => import('components/UnstakingDialog.vue')),
+    savingsDialog: defineAsyncComponent(() => import('components/SavingsDialog.vue')),
+    delegationDialog: defineAsyncComponent(() => import('components/DelegationDialog.vue')),
+    convertDialog: defineAsyncComponent(() => import('components/ConvertDialog.vue')),
     WalletPortfolioHeader,
     WalletAssetCard,
     WalletPendingStrip,

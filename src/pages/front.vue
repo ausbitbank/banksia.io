@@ -112,7 +112,7 @@ import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { fetchAccountSubscriptions } from 'src/services/chainData'
 import { mergeFollowSources } from 'src/services/mergedFeed'
 import { frontFeedPath } from 'src/services/feedUrls'
-import browseContainer from 'components/browseContainer.vue'
+import browseContainer from 'components/BrowseContainer.vue'
 import FollowManager from 'components/front/FollowManager.vue'
 
 const FRONT_TAB_STORAGE_KEY = 'banksia:front-tab'

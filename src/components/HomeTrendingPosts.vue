@@ -179,7 +179,7 @@
 
 <script>
 import HomePostRow from 'components/HomePostRow.vue'
-import PostPreview from 'components/postPreview.vue'
+import PostPreview from 'components/PostPreview.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { RANKED_FEED_SORTS, fetchFeedPosts, resolveAccountFeed, resolvePostsFeed } from 'src/services/postFeed'
 import { matchingIgnoredTag } from 'src/services/tagFilters'

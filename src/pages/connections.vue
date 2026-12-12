@@ -47,8 +47,8 @@ import { setPageMeta } from 'src/utils/pageMeta'
 export default {
   name: 'ConnectionsPage',
   components: {
-    accountHeader: defineAsyncComponent(() => import('components/accountHeader.vue')),
-    connections: defineAsyncComponent(() => import('components/connections.vue'))
+    accountHeader: defineAsyncComponent(() => import('components/AccountHeader.vue')),
+    connections: defineAsyncComponent(() => import('components/Connections.vue'))
   },
   data () {
     return {

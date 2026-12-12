@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { useHiveStore } from '../../src/stores/hive'
 import { PROFILE_METADATA_VERSION } from '../../src/services/account/accountMetadata'
-import PropsEditor from '../../src/components/propsEditor.vue'
+import PropsEditor from '../../src/components/PropsEditor.vue'
 
 function mountEditor ({ json = '', type = 'postingMeta', account = {} } = {}) {
   setActivePinia(createPinia())

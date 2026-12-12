@@ -991,10 +991,10 @@
 <script>
 import moment from 'src/utils/time'
 import { markRaw } from 'vue'
-import accountHeader from 'components/accountHeader.vue'
+import accountHeader from 'components/AccountHeader.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import Sparkline from 'components/Sparkline.vue'
-import postPreview from 'components/postPreview.vue'
+import postPreview from 'components/PostPreview.vue'
 import { medianPrice } from 'src/services/network'
 import { fetchAccountCurationRewards, fetchAccountRewardHistory } from 'src/services/chainData'
 import { buildCurationTracker } from 'src/services/curationRewards'

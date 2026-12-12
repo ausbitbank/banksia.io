@@ -21,7 +21,7 @@
 </template>
 
 <script>
-import tipDialog from 'components/tipDialog.vue'
+import tipDialog from 'components/TipDialog.vue'
 
 export default {
   name: 'tipButton',

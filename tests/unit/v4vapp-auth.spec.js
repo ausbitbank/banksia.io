@@ -36,7 +36,7 @@ import {
   authenticate,
   clearAuthSession,
   getAuthSession,
-  getClientId,
+  ensureClientId,
   loadKeepsats,
   resetClientId
 } from 'src/services/v4vappAuth'
@@ -108,14 +108,14 @@ describe('v4vapp read-only session', () => {
   })
 
   it('keeps a stable 10–100 character client id', () => {
-    const first = getClientId()
+    const first = ensureClientId()
     expect(first.length).toBeGreaterThanOrEqual(10)
     expect(first.length).toBeLessThanOrEqual(100)
-    expect(getClientId()).toBe(first)
+    expect(ensureClientId()).toBe(first)
     expect(localStorage.getItem('v4vapp:clientId')).toBe(first)
 
     resetClientId()
-    expect(getClientId()).not.toBe(first)
+    expect(ensureClientId()).not.toBe(first)
   })
 
   it('scopes the session to one account', async () => {

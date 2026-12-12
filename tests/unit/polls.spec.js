@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { shallowMount } from '@vue/test-utils'
-import PollCard from '../../src/components/pollCard.vue'
+import PollCard from '../../src/components/PollCard.vue'
 import PollFields from '../../src/components/PollFields.vue'
 import {
   POLLS_API_BASE,

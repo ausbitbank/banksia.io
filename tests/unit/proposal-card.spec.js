@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { Quasar } from 'quasar'
-import ProposalCard from 'src/components/proposal.vue'
+import ProposalCard from 'src/components/ProposalCard.vue'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000000.000000 VESTS',

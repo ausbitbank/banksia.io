@@ -184,7 +184,7 @@ export default {
     }
   },
   components: {
-    postDialog: defineAsyncComponent(() => import('components/postDialog.vue'))
+    postDialog: defineAsyncComponent(() => import('components/PostDialog.vue'))
   },
   watch: {
     postTableColumnsVisible (value) {

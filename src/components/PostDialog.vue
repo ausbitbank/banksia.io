@@ -23,8 +23,8 @@ export default {
     }
   },
   components: {
-    postFooter: defineAsyncComponent(() => import('components/postFooter.vue')),
-    render: defineAsyncComponent(() => import('components/render.vue'))
+    postFooter: defineAsyncComponent(() => import('components/PostFooter.vue')),
+    render: defineAsyncComponent(() => import('components/Render.vue'))
   },
   methods: {
     returnPostPath (author, permlink) { return '/@' + author + '/' + permlink }

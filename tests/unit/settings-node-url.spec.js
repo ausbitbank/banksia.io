@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import Settings from '../../src/components/settings.vue'
+import Settings from '../../src/components/SettingsPanel.vue'
 
 const isHttpNodeUrl = Settings.methods.isHttpNodeUrl
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useHiveStore } from '../../src/stores/hive'
-import UserCard from '../../src/components/userCard.vue'
+import UserCard from '../../src/components/UserCard.vue'
 
 const { fetchFollowingNames, rememberFollowing } = vi.hoisted(() => ({
   fetchFollowingNames: vi.fn(),
