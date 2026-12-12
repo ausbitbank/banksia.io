@@ -12,14 +12,14 @@ export const DISCOVERY_LISTS = [
     type: 'blacklist',
     group: 'phishing',
     title: 'Hive.io account blacklist',
-    description: 'The official @hiveio account blacklist. It is small and mainly names impersonation and airdrop-scam accounts. This client applies it by default as a warning label.',
+    description: 'The official @hiveio account blacklist. It is small and mainly names impersonation and airdrop-scam accounts. This client applies it by default as part of the phishing safety floor.',
     status: 'maintained',
-    statusLabel: 'Default on',
-    knownCount: 32,
-    asOf: '2026-12-07',
+    statusLabel: 'Safety floor',
+    knownCount: 40,
+    asOf: '2026-12-12',
     fetchCount: true,
     defaultOn: true,
-    caution: 'Applied by default on this device. Labels only; it never mutes or hides. Turn it off in the default warning list section.'
+    caution: 'Applied by default on this device. Matching content is collapsed and its links/media are disabled. Turn off the @hiveio source in the safety floor section.'
   },
   {
     id: 'hive-blog-phishing',

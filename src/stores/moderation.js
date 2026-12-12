@@ -387,7 +387,7 @@ export const useModerationStore = defineStore('moderation', {
       })
     },
 
-    decisionForContent ({ author, post = null, surface = 'feed', itemKey = '', safetyFloor = null, defaultBlacklist = null } = {}) {
+    decisionForContent ({ author, post = null, surface = 'feed', itemKey = '', safetyFloor = null } = {}) {
       const name = normalizeName(author || (post && post.author))
       return decideContent({
         surface,
@@ -410,11 +410,8 @@ export const useModerationStore = defineStore('moderation', {
           listTruncated: this.context.listTruncated,
           safetyFloor: {
             ...(safetyFloor && typeof safetyFloor === 'object' ? safetyFloor : {}),
-            enabled: this.safetyFloorEnabled
-          },
-          defaultBlacklist: {
-            ...(defaultBlacklist && typeof defaultBlacklist === 'object' ? defaultBlacklist : {}),
-            enabled: this.defaultBlacklistEnabled
+            enabled: this.safetyFloorEnabled,
+            excludedSources: this.defaultBlacklistEnabled ? [] : ['hiveio-blacklist']
           }
         },
         preset: this.contentPreset,

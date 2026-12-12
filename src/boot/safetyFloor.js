@@ -1,15 +1,13 @@
 import { defineBoot } from '#q-app'
 
-// The phishing safety floor and the default @hiveio warning list are on by
-// default and apply to guests too. Start the cached list reads early so the
-// first feed render is protected, but keep them out of the initial bundle and
-// never block first paint.
+// The phishing safety floor is on by default and applies to guests too. It
+// covers both the @hiveio blacklist and the @hive.blog phishing list. Start the
+// cached read and the shared, visibility-aware refresh loop early; the first
+// render is protected by the bundled seed and the local snapshot, and the
+// network refresh never blocks first paint.
 export default defineBoot(() => {
   if (typeof window === 'undefined') return
   import('src/services/safetyFloor')
-    .then(({ ensureSafetyFloor }) => ensureSafetyFloor())
-    .catch(() => {})
-  import('src/services/defaultBlacklist')
-    .then(({ ensureDefaultBlacklist }) => ensureDefaultBlacklist())
+    .then(({ startSafetyFloorRefresh }) => startSafetyFloorRefresh())
     .catch(() => {})
 })

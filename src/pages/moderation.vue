@@ -43,10 +43,10 @@
           <div>
             <h2 id="mod-floor-title" class="mod-section__title">Phishing safety floor</h2>
             <p class="mod-section__hint">
-              On by default. A narrow safety floor collapses known phishing and compromised accounts, and
-              content that references active phishing link domains, in feeds and comments. Profiles and
-              posts you deliberately open are labelled rather than removed. Every item still has
-              “Show anyway”.
+              On by default. The safety floor collapses known phishing and compromised accounts from the
+              @hiveio blacklist and the @hive.blog phishing list, plus content that references active
+              phishing link domains. A matching item keeps its explanation but loses its links and media.
+              Every item still has “Show anyway”.
             </p>
           </div>
           <q-toggle
@@ -58,18 +58,29 @@
             @update:model-value="moderation.setSafetyFloorEnabled($event)"
           />
         </div>
-        <div class="mod-option">
+        <div v-for="source in safetyFloorSourceRows" :key="source.id" class="mod-option">
           <div>
             <div class="mod-option__label">
-              Source: <router-link :to="safetyFloorSource.url">@{{ safetyFloorSource.owner }}</router-link>
-              — {{ safetyFloorSource.title }}
+              Source: <router-link :to="source.url">@{{ source.owner }}</router-link>
+              — {{ source.title }}
             </div>
             <div class="mod-option__hint">
-              {{ safetyFloorSource.caution }} The list owner maintains it; this client only reads the
+              {{ source.caution }} The list owner maintains it; this client only reads the
               public list and never writes to it.
             </div>
           </div>
-          <span class="mod-section__hint" role="status">{{ safetyFloorStatus }}</span>
+          <div class="mod-option__control">
+            <q-toggle
+              v-if="source.id === 'hiveio-blacklist'"
+              :model-value="moderation.defaultBlacklistEnabled"
+              color="primary"
+              label="Include"
+              dense
+              aria-label="Include @hiveio blacklist in the safety floor"
+              @update:model-value="moderation.setDefaultBlacklistEnabled($event)"
+            />
+            <span class="mod-section__hint" role="status">{{ safetyFloorSourceStatus(source) }}</span>
+          </div>
         </div>
         <div class="mod-option">
           <div>
@@ -85,41 +96,6 @@
         <p v-if="safetyFloorNote" class="mod-section__hint" role="status">{{ safetyFloorNote }}</p>
       </section>
 
-      <section class="mod-section" aria-labelledby="mod-default-blacklist-title">
-        <div class="mod-section__head">
-          <div>
-            <h2 id="mod-default-blacklist-title" class="mod-section__title">Default warning list</h2>
-            <p class="mod-section__hint">
-              On by default. The visible @hiveio on-chain blacklist is applied locally as a warning
-              label, never as a mute. Turn it off here; nothing is written to your Hive account.
-            </p>
-          </div>
-          <q-toggle
-            :model-value="moderation.defaultBlacklistEnabled"
-            color="primary"
-            label="Enabled"
-            dense
-            aria-label="Enabled — default @hiveio warning list"
-            @update:model-value="moderation.setDefaultBlacklistEnabled($event)"
-          />
-        </div>
-        <div class="mod-option">
-          <div>
-            <div class="mod-option__label">
-              Source: <router-link :to="defaultBlacklistSource.url">@{{ defaultBlacklistSource.owner }}</router-link>
-              — {{ defaultBlacklistSource.title }}
-            </div>
-            <div class="mod-option__hint">
-              {{ defaultBlacklistSource.caution }} The list owner maintains it; this client only reads
-              the public list and never writes to it.
-            </div>
-          </div>
-          <span class="mod-section__hint" role="status">{{ defaultBlacklistStatus }}</span>
-        </div>
-        <p v-if="!moderation.defaultBlacklistEnabled" class="mod-section__hint" role="status">
-          Off: @hiveio's warning list is not applied on this device. Your own blacklist and followed lists still apply.
-        </p>
-      </section>
 
       <section class="mod-section" aria-labelledby="mod-tags-title">
         <div class="mod-section__head">
@@ -262,9 +238,9 @@
             <span>Warning lists, shown as labels.</span>
           </div>
           <div class="mod-list-card">
-            <span class="mod-list-card__label">Default warning list</span>
-            <strong>{{ defaultBlacklist.names.length }}</strong>
-            <span>@{{ defaultBlacklistSource.owner }} · on by default, labels only.</span>
+            <span class="mod-list-card__label">Safety floor</span>
+            <strong>{{ safetyFloorNamesCount }}</strong>
+            <span>@hiveio + @hive.blog · collapsed by default.</span>
           </div>
         </div>
 
@@ -913,15 +889,10 @@ import { DISCOVERY_GROUP_LABELS, DISCOVERY_LISTS } from 'src/services/moderation
 import { fetchModerationListEntries } from 'src/services/moderation/moderationData'
 import { normalizeIgnoredTag } from 'src/services/tagFilters'
 import {
-  SAFETY_FLOOR_SOURCE,
+  SAFETY_FLOOR_SOURCES,
   ensureSafetyFloor,
   safetyFloorState
 } from 'src/services/safetyFloor'
-import {
-  DEFAULT_BLACKLIST_SOURCE,
-  defaultBlacklistState,
-  ensureDefaultBlacklist
-} from 'src/services/defaultBlacklist'
 
 const PRESETS = [
   { value: 'open', label: 'Open', detail: 'Show everything except a narrow phishing safety floor. The floor collapses known phishing/hacked accounts and active phishing links, and can be shown item by item.' },
@@ -1002,8 +973,22 @@ export default {
         ? this.moderation.context.listTruncated
         : []
     },
-    safetyFloorSource () {
-      return SAFETY_FLOOR_SOURCE
+    safetyFloorNamesCount () {
+      return safetyFloorState.names.length
+    },
+    safetyFloorSourceRows () {
+      if (Array.isArray(safetyFloorState.sources) && safetyFloorState.sources.length) {
+        return safetyFloorState.sources
+      }
+      return SAFETY_FLOOR_SOURCES.map(source => ({
+        ...source,
+        status: source.seed.length ? 'seed' : 'idle',
+        names: source.seed,
+        total: source.seed.length,
+        truncated: false,
+        error: '',
+        loadedAt: 0
+      }))
     },
     blockedLinkSource () {
       return BLOCKED_LINK_SOURCE
@@ -1014,44 +999,14 @@ export default {
     blockedLinkUrls () {
       return BLOCKED_LINK_URLS
     },
-    safetyFloorStatus () {
-      if (safetyFloorState.status === 'ready') {
-        if (safetyFloorState.error) return 'Showing the last checked list; the refresh failed.'
-        if (safetyFloorState.truncated) {
-          return 'Partial index: ' + safetyFloorState.names.length.toLocaleString() +
-            ' of ' + safetyFloorState.total.toLocaleString() + ' names checked.'
-        }
-        return safetyFloorState.names.length.toLocaleString() + ' names checked.'
-      }
-      if (safetyFloorState.status === 'error') return 'The list could not be checked.'
-      return 'Checking the list…'
-    },
     safetyFloorNote () {
       if (!this.moderation.safetyFloorEnabled) {
         return 'Off: known phishing and compromised accounts are not collapsed by the safety floor. Your mute lists and other rules still apply.'
       }
-      if (safetyFloorState.status === 'error') {
-        return 'The safety floor list could not be loaded. Content is shown with the signals available in the payload; retry or check the source profile.'
+      if (safetyFloorState.error) {
+        return 'One or more safety-floor lists could not be refreshed. The last checked snapshot is still applied; retry or check the source profile.'
       }
       return ''
-    },
-    defaultBlacklist () {
-      return defaultBlacklistState
-    },
-    defaultBlacklistSource () {
-      return DEFAULT_BLACKLIST_SOURCE
-    },
-    defaultBlacklistStatus () {
-      if (defaultBlacklistState.status === 'ready') {
-        if (defaultBlacklistState.error) return 'Showing the last checked list; the refresh failed.'
-        if (defaultBlacklistState.truncated) {
-          return 'Partial index: ' + defaultBlacklistState.names.length.toLocaleString() +
-            ' of ' + defaultBlacklistState.total.toLocaleString() + ' names checked.'
-        }
-        return defaultBlacklistState.names.length.toLocaleString() + ' names checked.'
-      }
-      if (defaultBlacklistState.status === 'error') return 'The list could not be checked.'
-      return 'Checking the list…'
     },
     discoveryGroups () {
       const context = this.moderation.context
@@ -1108,7 +1063,6 @@ export default {
     this.sync()
     this.loadDiscoveryCounts()
     ensureSafetyFloor()
-    ensureDefaultBlacklist()
   },
   watch: {
     '$hiveStore.user.username' () {
@@ -1119,6 +1073,21 @@ export default {
     sync () {
       this.moderation.setScope(this.$hiveStore.user.username || 'guest')
       this.moderation.ensureContext()
+    },
+    safetyFloorSourceStatus (source) {
+      if (source.status === 'ready') {
+        if (source.error) return 'Showing the last checked list; the refresh failed.'
+        if (source.truncated) {
+          return 'Partial index: ' + source.names.length.toLocaleString() +
+            ' of ' + source.total.toLocaleString() + ' names checked.'
+        }
+        return source.names.length.toLocaleString() + ' names checked.'
+      }
+      if (source.status === 'seed') {
+        return 'Bundled snapshot: ' + source.names.length.toLocaleString() + ' names; checking the live list…'
+      }
+      if (source.status === 'error') return 'The list could not be checked.'
+      return 'Checking the list…'
     },
     async loadDiscoveryCounts () {
       if (this.discoveryLoading) return

@@ -10,7 +10,6 @@ import { decideContent } from 'src/services/moderation/moderationContent'
 import { normalizeName } from 'src/services/moderation/moderationPolicy'
 import { loadModerationStore } from 'src/composables/moderationStoreLoader'
 import { safetyFloorState } from 'src/services/safetyFloor'
-import { defaultBlacklistState } from 'src/services/defaultBlacklist'
 import {
   normalizeIgnoredTag,
   normalizeIgnoredTags
@@ -136,8 +135,7 @@ export default {
           post,
           surface,
           itemKey: key,
-          safetyFloor: safetyFloorState,
-          defaultBlacklist: defaultBlacklistState
+          safetyFloor: safetyFloorState
         })
       }
       const policy = this.moderationGuestPolicy || guestPolicy()
@@ -155,11 +153,8 @@ export default {
           ignoredVoters: policy.overrides?.ignoredVoters || [],
           safetyFloor: {
             ...safetyFloorState,
-            enabled: policy.safetyFloor?.enabled !== false
-          },
-          defaultBlacklist: {
-            ...defaultBlacklistState,
-            enabled: policy.defaultBlacklist?.enabled !== false
+            enabled: policy.safetyFloor?.enabled !== false,
+            excludedSources: policy.defaultBlacklist?.enabled === false ? ['hiveio-blacklist'] : []
           }
         },
         preset: policy.preset || 'balanced',

@@ -203,8 +203,8 @@
               </nav>
 
               <div class="post-body-section" :style="readerBodyStyle" :lang="contentLanguage || null" :dir="contentDirection">
-                <render v-if="displayBody && richBody" :input="displayBody" class="postbody" preload @headings="onHeadings" @rendered="onBodyRendered" />
-                <p v-else-if="displayBody" class="postbody postbody--plain">{{ plainBody }}</p>
+                <render v-if="bodyVisible && displayBody && richBody" :input="displayBody" class="postbody" preload :links-disabled="postQuarantine" :hide-media="postQuarantine" @headings="onHeadings" @rendered="onBodyRendered" />
+                <p v-else-if="bodyVisible && displayBody" class="postbody postbody--plain">{{ plainBody }}</p>
                 <VaultTieredSections
                   v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
                   :metadata="vaultMetadata"
@@ -1663,6 +1663,7 @@ import { contentLanguage as resolveContentLanguage, languageDirection } from 'sr
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import render from 'components/Render.vue'
+import { CONTENT_LAYER } from 'src/services/moderation/moderationContent'
 import PollCard from 'components/PollCard.vue'
 import moderation from 'src/mixins/moderation'
 
@@ -1764,6 +1765,14 @@ export default {
         surface: 'post',
         itemKey: (this.post.author || this.author) + '/' + this.post.permlink
       })
+    },
+    postQuarantine () {
+      return (this.postModeration.reasons || []).some(reason =>
+        reason.layer === CONTENT_LAYER.SAFETY_FLOOR
+      )
+    },
+    bodyVisible () {
+      return this.postModeration.display !== 'collapse' && this.postModeration.display !== 'hide'
     },
     account () {
       return this.$hiveStore.accounts[this.author]
