@@ -277,8 +277,8 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import WalletOperationRow from 'components/wallet/WalletOperationRow.vue'
-import { WALLET_ACTIVITY_CATEGORIES, filterWalletTransactions, groupWalletTransactions } from 'src/services/wallet'
-import { buildWalletCsv, walletCsvName } from 'src/services/walletExport'
+import { WALLET_ACTIVITY_CATEGORIES, filterWalletTransactions, groupWalletTransactions } from 'src/services/wallet/wallet'
+import { buildWalletCsv, walletCsvName } from 'src/services/wallet/walletExport'
 
 export default {
   name: 'WalletActivity',

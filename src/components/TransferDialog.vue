@@ -208,7 +208,7 @@
 import userSearchBox from 'components/UserSearchBox.vue'
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, hiveEngineOperation } from 'src/services/signingInputs'
-import { tidyNumber } from 'src/services/wallet'
+import { tidyNumber } from 'src/services/wallet/wallet'
 import {
   applyMemoEncryptionPrefix,
   hasMemoEncryptionPrefix,

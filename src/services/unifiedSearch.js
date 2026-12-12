@@ -4,7 +4,7 @@
 // tests share one implementation. Network reads live in `chainData.js`; this
 // module only reasons about data it is given.
 
-import { parseSearchRoute } from './search'
+import { parseSearchRoute } from './search/search'
 import { postTags, postMetadata, postPayoutValue } from './post/posts'
 import { isValidTag } from '../utils/hiveTag'
 

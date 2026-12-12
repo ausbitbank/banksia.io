@@ -187,7 +187,7 @@ import { ACCOUNT_FEED_SORTS, feedAvatar, feedHeader } from 'src/services/feed/fe
 import { fetchCommunity } from 'src/services/chain/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
-import { getHomeSnapshot, snapshotFeed, whenHomeSnapshot } from 'src/services/homeSnapshot'
+import { getHomeSnapshot, snapshotFeed, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 import moderation from 'src/mixins/moderation'
 import dayjs from 'src/utils/dayjs'
 

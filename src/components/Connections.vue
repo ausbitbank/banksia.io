@@ -96,7 +96,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { fetchConnections, fetchFollowingNames } from 'src/services/chain/chainData'
-import { vestToHive } from 'src/services/wallet'
+import { vestToHive } from 'src/services/wallet/wallet'
 
 const SORTS = [
   { value: 'name', label: 'Name A–Z' },

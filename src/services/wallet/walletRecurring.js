@@ -15,13 +15,13 @@
 // heuristics can be unit tested without mounting Quasar.
 
 import { isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
-import { isV4vappTransfer } from './lightning'
+import { isV4vappTransfer } from '../lightning'
 import {
   parseAmount,
   parseProductRef,
   parsePurchaseMemo,
   productRefLabel
-} from './shop/shopOrders'
+} from '../shop/shopOrders'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000

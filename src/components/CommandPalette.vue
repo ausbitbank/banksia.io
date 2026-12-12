@@ -237,7 +237,7 @@
 </style>
 
 <script>
-import { parseSearchRoute } from 'src/services/search'
+import { parseSearchRoute } from 'src/services/search/search'
 import { buildSearchPlan } from 'src/services/unifiedSearch'
 import { fetchAccount } from 'src/services/chain/chainData'
 import { primaryShortcutLabel } from 'src/config/keyboard'

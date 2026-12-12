@@ -18,7 +18,7 @@ import {
   unmuteApp,
   unmuteAuthor,
   writeShortFormPrefs
-} from '../../src/services/shortFormPrefs'
+} from '../../src/services/shortForm/shortFormPrefs'
 
 function storage (initial = {}) {
   const map = new Map(Object.entries(initial))

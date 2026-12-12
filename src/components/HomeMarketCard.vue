@@ -551,11 +551,11 @@ import {
   changeDirection,
   formatMoney,
   sortMarketCoins
-} from 'src/services/home'
+} from 'src/services/home/home'
 import { formatPercent } from 'src/utils/format'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
-import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
+import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 import { formatSats, satsRatesFromPrices } from 'src/services/lightning'
 import { getHivePrices } from 'src/services/prices'
 import {
@@ -576,7 +576,7 @@ import {
   satsPerHiveFromCoins,
   searchCoins,
   toggleCoinId
-} from 'src/services/homeMarket'
+} from 'src/services/home/homeMarket'
 
 const MARKET_LINKS = {
   hive: {

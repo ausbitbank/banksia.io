@@ -300,7 +300,7 @@ import {
   fetchAccountPosts
 } from 'src/services/chain/chainData'
 import { creatorStatsSummary } from 'src/services/creatorStats'
-import { formatUsd, tidyNumber } from 'src/services/wallet'
+import { formatUsd, tidyNumber } from 'src/services/wallet/wallet'
 
 const HISTORY_LIMIT = 1000
 

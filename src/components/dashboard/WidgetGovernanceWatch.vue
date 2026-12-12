@@ -491,7 +491,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { formatHbd, getVoterVoteIds, listProposals } from 'src/services/proposals'
 import { parseAsset } from 'src/services/network'
-import { governanceWatchSummary } from 'src/services/governanceWatch'
+import { governanceWatchSummary } from 'src/services/governance/governanceWatch'
 
 export default {
   name: 'WidgetGovernanceWatch',

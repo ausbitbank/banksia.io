@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { governanceWatchSummary } from '../../src/services/governanceWatch'
+import { governanceWatchSummary } from '../../src/services/governance/governanceWatch'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = Date.parse('2026-11-18T12:00:00Z')

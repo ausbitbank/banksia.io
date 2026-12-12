@@ -21,7 +21,7 @@ import {
   satsPerHiveFromCoins,
   searchCoins,
   toggleCoinId
-} from '../../src/services/homeMarket'
+} from '../../src/services/home/homeMarket'
 
 function memoryStorage (initial = {}) {
   const data = new Map(Object.entries(initial))

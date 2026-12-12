@@ -6,7 +6,7 @@ import {
   signBufferData,
   toPublicKey
 } from 'src/services/hive/hiveTx'
-import { expandQueueOperation } from 'src/services/queue'
+import { expandQueueOperation } from 'src/services/queue/queue'
 import { getPosting, readActiveKey, readMemoKey } from './store'
 import { ignoreError } from 'src/utils/bestEffort'
 

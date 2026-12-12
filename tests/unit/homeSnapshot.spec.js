@@ -10,7 +10,7 @@ import {
   snapshotNetwork,
   snapshotWitnesses,
   whenHomeSnapshot
-} from '../../src/services/homeSnapshot'
+} from '../../src/services/home/homeSnapshot'
 
 function mountInline (value) {
   document.body.innerHTML = '<script type="application/json" id="home-snapshot">' +

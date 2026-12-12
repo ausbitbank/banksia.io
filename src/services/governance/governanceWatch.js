@@ -14,7 +14,7 @@ import {
   isFunded,
   proposalPhase,
   voteValueHp
-} from './proposals'
+} from '../proposals'
 import { governanceVoteExpiry } from './governance'
 
 const RETURN_PROPOSAL_ID = 0

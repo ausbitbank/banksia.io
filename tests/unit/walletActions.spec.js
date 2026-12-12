@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { walletActionsSummary } from '../../src/services/walletActions'
+import { walletActionsSummary } from '../../src/services/wallet/walletActions'
 
 const NOW = Date.parse('2024-06-01T12:00:00Z')
 const DAY_MS = 24 * 60 * 60 * 1000

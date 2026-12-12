@@ -9,7 +9,7 @@ import {
   voteOverlap,
   voterConcentration,
   witnessVoteConcentration
-} from '../../src/services/governance'
+} from '../../src/services/governance/governance'
 
 const GLOBAL_PROPS = {
   total_vesting_shares: '1000000.000000 VESTS',

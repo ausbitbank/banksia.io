@@ -224,7 +224,7 @@ import {
   queueBadgeCount,
   queueCounts,
   statusMeta
-} from 'src/services/queue'
+} from 'src/services/queue/queue'
 import { queueAuthorityError } from 'src/services/queueAuthority'
 import { invalidateOperationCaches } from 'src/services/cacheInvalidation'
 import DataNotice from 'components/ui/DataNotice.vue'

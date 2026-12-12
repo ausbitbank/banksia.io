@@ -11,7 +11,7 @@
 
 <script>
 import ShortFormTimeline from 'components/shortForm/ShortFormTimeline.vue'
-import { getShortFormat } from 'src/services/shortForm'
+import { getShortFormat } from 'src/services/shortForm/shortForm'
 
 export default {
   name: 'ShortFormPage',

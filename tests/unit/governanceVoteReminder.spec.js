@@ -4,7 +4,7 @@ import {
   governanceVoteReminder,
   loadGovernanceVoteSnapshot,
   recordGovernanceVoteSnapshot
-} from '../../src/services/governanceVoteReminder'
+} from '../../src/services/governance/governanceVoteReminder'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 11, 7, 12, 0, 0)

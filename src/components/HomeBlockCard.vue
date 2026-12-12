@@ -249,10 +249,10 @@ import {
   blockOperationMix,
   blockSizeKb,
   blockTransactionCount
-} from 'src/services/home'
+} from 'src/services/home/home'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
-import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/homeSnapshot'
+import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 const POLL_INTERVAL = 15000

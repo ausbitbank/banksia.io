@@ -6,7 +6,7 @@
 // proposal detail page.
 import hive from './hive/hive'
 import { loadCached } from './cache'
-import { vestsToHive } from './wallet'
+import { vestsToHive } from './wallet/wallet'
 import dayjs from '../utils/dayjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000

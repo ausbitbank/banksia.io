@@ -6,7 +6,7 @@
 
 import { parseTimestampMs } from 'src/utils/primitives'
 
-import { operationLabel, operationSummary } from './queue'
+import { operationLabel, operationSummary } from './queue/queue'
 
 export const OPERATION_FILTERS = [
   {

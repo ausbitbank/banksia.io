@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSearchRoute, searchJumpTarget } from '../../src/services/search'
+import { parseSearchRoute, searchJumpTarget } from '../../src/services/search/search'
 
 describe('search route parser', () => {
   it('parses blocks, transactions, accounts, tags and proposals', () => {

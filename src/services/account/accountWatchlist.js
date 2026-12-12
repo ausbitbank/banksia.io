@@ -9,7 +9,7 @@
 // This module intentionally has no Vue imports and no timers.
 
 import { formatReputation } from '../comments'
-import { tidyNumber, toNumber, vestToHive } from '../wallet'
+import { tidyNumber, toNumber, vestToHive } from '../wallet/wallet'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 function normalizeName (value) {

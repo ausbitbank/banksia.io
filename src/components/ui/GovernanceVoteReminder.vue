@@ -40,7 +40,7 @@ import { formatDate, t } from 'src/i18n'
 import {
   governanceVoteReminder,
   recordGovernanceVoteSnapshot
-} from 'src/services/governanceVoteReminder'
+} from 'src/services/governance/governanceVoteReminder'
 
 const DISMISS_KEY_PREFIX = 'banksiaGovernanceVoteReminderDismissed:'
 

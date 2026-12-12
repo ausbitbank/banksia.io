@@ -286,14 +286,14 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { fetchFollowingNames } from 'src/services/chain/chainData'
-import { fetchShortFormPoolPage } from 'src/services/shortFormFeed'
-import { getShortFormat, shortFormatList, shortPreview } from 'src/services/shortForm'
+import { fetchShortFormPoolPage } from 'src/services/shortForm/shortFormFeed'
+import { getShortFormat, shortFormatList, shortPreview } from 'src/services/shortForm/shortForm'
 import {
   SHORT_FORM_APPS,
   buildShortFormCircle,
   buildShortFormFeed,
   shortFormPostKey
-} from 'src/services/shortFormRank'
+} from 'src/services/shortForm/shortFormRank'
 import {
   addKeyword as addKeywordPref,
   hidePost as hidePostPref,
@@ -310,7 +310,7 @@ import {
   unhidePost,
   unmuteApp,
   unmuteAuthor
-} from 'src/services/shortFormPrefs'
+} from 'src/services/shortForm/shortFormPrefs'
 import DataNotice from 'components/ui/DataNotice.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
 

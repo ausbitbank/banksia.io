@@ -47,7 +47,7 @@ import dayjs from 'src/utils/dayjs'
 import { stripHtml } from 'src/utils/safeHtml'
 import { fetchFollowingNames, rememberFollowing } from 'src/services/chain/chainData'
 import { followOperation } from 'src/services/followOps'
-import { vestToHive } from 'src/services/wallet'
+import { vestToHive } from 'src/services/wallet/wallet'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 
 export default {

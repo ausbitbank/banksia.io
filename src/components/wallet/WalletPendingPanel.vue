@@ -391,7 +391,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
-import { buildPortfolio, formatUsd, hasPendingRewards, tidyAmount, tidyNumber, toNumber, vestToHive } from 'src/services/wallet'
+import { buildPortfolio, formatUsd, hasPendingRewards, tidyAmount, tidyNumber, toNumber, vestToHive } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WalletPendingPanel',

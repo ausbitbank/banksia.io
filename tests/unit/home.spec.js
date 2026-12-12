@@ -8,7 +8,7 @@ import {
   changeDirection,
   sortMarketCoins,
   witnessVotesHp
-} from '../../src/services/home'
+} from '../../src/services/home/home'
 
 describe('home dashboard helpers', () => {
   it('classifies change direction', () => {

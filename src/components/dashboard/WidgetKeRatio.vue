@@ -337,7 +337,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchAccountRewardHistory } from 'src/services/chain/chainData'
 import { keRatioSummary } from 'src/services/keRatio'
-import { formatUsd, tidyNumber } from 'src/services/wallet'
+import { formatUsd, tidyNumber } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WidgetKeRatio',

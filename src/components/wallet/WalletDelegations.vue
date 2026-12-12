@@ -453,7 +453,7 @@ import {
   summarizeDelegations
 } from 'src/services/delegations'
 import { accountEffectiveVests, parseAmount, relativeTime, vestsToHp } from 'src/services/witness/witnesses'
-import { tidyNumber } from 'src/services/wallet'
+import { tidyNumber } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WalletDelegations',

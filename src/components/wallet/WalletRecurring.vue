@@ -376,7 +376,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
-import { tidyAmount } from 'src/services/wallet'
+import { tidyAmount } from 'src/services/wallet/wallet'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

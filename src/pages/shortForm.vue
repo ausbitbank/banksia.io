@@ -48,7 +48,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchShortFormFeed, shortFormatList, shortMedia } from 'src/services/shortForm'
+import { fetchShortFormFeed, shortFormatList, shortMedia } from 'src/services/shortForm/shortForm'
 import ShortFormFeed from 'components/shortForm/ShortFormFeed.vue'
 
 export default {

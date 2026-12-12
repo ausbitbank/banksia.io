@@ -155,7 +155,7 @@
 </style>
 
 <script>
-import { formatUsd, tidyNumber } from 'src/services/wallet'
+import { formatUsd, tidyNumber } from 'src/services/wallet/wallet'
 
 export default {
   name: 'WalletAssetCard',

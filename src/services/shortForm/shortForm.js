@@ -16,10 +16,10 @@
 // classifiers and builders here are shared by the reader UI, the composer and
 // the tests.
 
-import { byteLength } from '../utils/markdownEditor'
-import { extractMarkdownImages, stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
-import { postMetadata } from './post/posts'
-import { reblogOperation } from './queue'
+import { byteLength } from '../../utils/markdownEditor'
+import { extractMarkdownImages, stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
+import { postMetadata } from '../post/posts'
+import { reblogOperation } from '../queue/queue'
 
 export const SHORT_FORM_FORMATS = ['snaps', 'waves', 'threads', 'dbuzz', 'moments']
 
@@ -520,7 +520,7 @@ export function shortFormReblogQueueItem ({ username, post, remove = false } = {
 // `request` so callers and tests can inject a stub instead of hitting a node.
 
 async function defaultRequest (method, params, options) {
-  const { bridgeRequest, rpcRequest } = await import('./api')
+  const { bridgeRequest, rpcRequest } = await import('../api')
   return method.startsWith('bridge.')
     ? bridgeRequest(method.slice('bridge.'.length), params, options)
     : rpcRequest(method, params, options)

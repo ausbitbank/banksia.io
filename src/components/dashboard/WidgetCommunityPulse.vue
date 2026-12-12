@@ -351,7 +351,7 @@ import {
   fetchRankedPosts
 } from 'src/services/chain/chainData'
 import { communityPulseSummary } from 'src/services/community/communityPulse'
-import { tidyNumber } from 'src/services/wallet'
+import { tidyNumber } from 'src/services/wallet/wallet'
 
 /** The default layout's community; the footer calls out when this is used. */
 const DEFAULT_COMMUNITY = 'hive-139531'

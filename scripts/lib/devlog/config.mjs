@@ -101,7 +101,7 @@ export const SURFACES = [
   {
     key: 'search',
     label: 'Search and HiveSense',
-    patterns: ['src/pages/search.vue', 'src/services/unifiedSearch.js', 'src/services/searchReads.js', 'src/services/hive/hiveSense.js'],
+    patterns: ['src/pages/search.vue', 'src/services/unifiedSearch.js', 'src/services/search/searchReads.js', 'src/services/hive/hiveSense.js'],
     routes: ['/search?q={{search}}'],
     docs: ['W28', 'W32', 'W41'],
     shots: ['search']
@@ -181,7 +181,7 @@ export const SURFACES = [
   {
     key: 'wallet',
     label: 'Wallet',
-    patterns: ['src/pages/wallet.vue', 'src/components/wallet', 'src/services/wallet.js'],
+    patterns: ['src/pages/wallet.vue', 'src/components/wallet', 'src/services/wallet/wallet.js'],
     routes: ['/@{{account}}/wallet'],
     docs: ['W16', 'W35', 'W37'],
     shots: ['wallet', 'wallet-lightning-magi']
@@ -205,7 +205,7 @@ export const SURFACES = [
   {
     key: 'witnesses',
     label: 'Witnesses and governance',
-    patterns: ['src/pages/witness', 'src/components/witness', 'src/services/witness', 'src/services/governance.js'],
+    patterns: ['src/pages/witness', 'src/components/witness', 'src/services/witness', 'src/services/governance/governance.js'],
     routes: ['/witnesses', '/witness', '/witness/{{account}}'],
     docs: ['W17', 'W25', 'W34', 'W182'],
     shots: ['witnesses', 'witness-analytics', 'witness-public']

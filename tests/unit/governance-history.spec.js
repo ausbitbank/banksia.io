@@ -7,7 +7,7 @@ import {
   recordSnapshot,
   snapshotWitnesses,
   witnessMissedTrend
-} from '../../src/services/governanceHistory'
+} from '../../src/services/governance/governanceHistory'
 
 function memoryStorage (initial = {}) {
   const data = new Map(Object.entries(initial))

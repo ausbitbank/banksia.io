@@ -9,12 +9,12 @@ import {
   isV4vappAccount,
   isV4vappTransfer,
   parseV4vappMemo
-} from './lightning'
+} from '../lightning'
 import {
   describeKeepsatsCustomJson,
   isKeepsatsCustomJson,
   parseKeepsatsCustomJson
-} from './keepsats'
+} from '../keepsats'
 
 export const WALLET_ACTIVITY_CATEGORIES = [
   { value: 'all', label: 'All activity' },
@@ -98,7 +98,7 @@ export function tidyAmount (value) {
   return [amount, ...parts].join(' ')
 }
 
-export { formatUsd } from '../utils/format'
+export { formatUsd } from '../../utils/format'
 
 export function vestsToHive (vests, totalVestingShares, totalVestingFund) {
   const totalShares = toNumber(totalVestingShares)

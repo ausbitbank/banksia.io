@@ -8,7 +8,7 @@
 // without a node or a wallet. The builders mirror the wallet page exactly:
 // claiming HBD interest is still the same transfer/cancel pair the wallet uses.
 
-import { KEY_REQUIREMENTS } from './queue'
+import { KEY_REQUIREMENTS } from './queue/queue'
 import { parseAmount } from './witness/witnesses'
 
 const ACCOUNT_NAME = /^[a-z0-9][a-z0-9.-]{1,15}$/

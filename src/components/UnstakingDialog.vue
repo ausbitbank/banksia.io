@@ -228,7 +228,7 @@
 import dayjs from 'src/utils/dayjs'
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, hiveEngineOperation } from 'src/services/signingInputs'
-import { tidyNumber, vestToHive } from 'src/services/wallet'
+import { tidyNumber, vestToHive } from 'src/services/wallet/wallet'
 
 export default {
   name: 'unstakingDialog',

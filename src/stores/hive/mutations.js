@@ -1,6 +1,6 @@
 import { LocalStorage, SessionStorage } from 'quasar'
 import { persistQueueEntries, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
-import { createQueueMeta, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue'
+import { createQueueMeta, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue/queue'
 import { queueAuthorityError, requiredAuthority } from '../../services/queueAuthority'
 import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
 import { resetTelemetry } from '../../services/telemetry'

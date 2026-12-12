@@ -1077,7 +1077,7 @@ import { exportFile } from 'quasar'
 import dayjs from 'src/utils/dayjs'
 import ResultList from 'src/components/search/ResultList.vue'
 import { formatHbd } from 'src/services/proposals'
-import { runUnifiedSearch } from 'src/services/searchReads'
+import { runUnifiedSearch } from 'src/services/search/searchReads'
 import {
   PERIOD_OPTIONS,
   POSTS_PAGE_SIZE,
@@ -1102,7 +1102,7 @@ import {
   serializeSavedSearches,
   writeSavedSearches
 } from 'src/services/savedSearches'
-import { parseSearchRoute, searchJumpTarget } from 'src/services/search'
+import { parseSearchRoute, searchJumpTarget } from 'src/services/search/search'
 import { setPageMeta } from 'src/utils/pageMeta'
 import moderation from 'src/mixins/moderation'
 

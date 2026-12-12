@@ -11,7 +11,7 @@ import {
   operationLabel,
   queueCounts,
   statusMeta
-} from './queue'
+} from './queue/queue'
 
 function timestamp (value) {
   const number = Number(value)
