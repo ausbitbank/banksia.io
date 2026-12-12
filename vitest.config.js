@@ -47,6 +47,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
+      // Keep the floor just under the current suite so a real regression fails
+      // CI while ordinary refactors have headroom. Raise these as coverage grows.
+      thresholds: {
+        statements: 40,
+        branches: 36,
+        functions: 29,
+        lines: 42
+      },
       include: ['src/**/*.{js,vue}'],
       exclude: [
         'src/assets/**',
