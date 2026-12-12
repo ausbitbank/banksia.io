@@ -6,7 +6,7 @@
 
 import { numberFrom } from 'src/utils/primitives'
 
-import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from '../posts'
+import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from '../post/posts'
 import { cleanCommunityText, communityRoleWeight } from './community'
 
 const ROLE_LABELS = {

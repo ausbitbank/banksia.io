@@ -70,7 +70,7 @@
 <script>
 import HomePostRow from 'components/HomePostRow.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
-import { fetchFeedPosts, resolveAccountFeed } from 'src/services/postFeed'
+import { fetchFeedPosts, resolveAccountFeed } from 'src/services/post/postFeed'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 
 const SNAPSHOT_KEY = 'home:posts:recent:'

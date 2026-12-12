@@ -140,7 +140,7 @@
 import { useHiveStore } from 'src/stores/hive'
 import { mergeImportedDrafts, readDrafts, writeDrafts } from 'src/services/drafts'
 import { emailListCsv, parseEmailList } from 'src/services/emailImport'
-import { importPostFiles, importPostZip } from 'src/services/postImport'
+import { importPostFiles, importPostZip } from 'src/services/post/postImport'
 import { BRAND } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
 

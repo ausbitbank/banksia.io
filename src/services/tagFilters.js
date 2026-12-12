@@ -5,7 +5,7 @@
 // opened. The canonical list lives in the moderation policy so it travels with
 // the existing local export/import.
 
-import { postMetadata } from './posts'
+import { postMetadata } from './post/posts'
 
 export const MAX_IGNORED_TAGS = 200
 export const MAX_IGNORED_TAG_LENGTH = 64

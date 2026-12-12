@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trimJsonMetadata, trimPost, trimPostsForSnapshot } from '../../src/services/postSnapshot'
+import { trimJsonMetadata, trimPost, trimPostsForSnapshot } from '../../src/services/post/postSnapshot'
 
 const POST = {
   author: 'alice',

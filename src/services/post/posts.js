@@ -1,10 +1,10 @@
 // Pure helpers for post previews and browse listings.
 
-import { voteDirection } from '../utils/vote'
+import { voteDirection } from '../../utils/vote'
 
-import { stripHtml } from '../utils/safeHtml'
-import { postMetadata } from '../utils/hiveMetadata'
-import { formatReputation } from './comments'
+import { stripHtml } from '../../utils/safeHtml'
+import { postMetadata } from '../../utils/hiveMetadata'
+import { formatReputation } from '../comments'
 
 export { postMetadata }
 

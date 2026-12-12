@@ -13,7 +13,7 @@ import {
   postUserVote,
   postUserVoteDirection,
   postVotes,
-} from '../../src/services/posts'
+} from '../../src/services/post/posts'
 import { voteDirection } from '../../src/utils/vote'
 
 function post (overrides = {}) {

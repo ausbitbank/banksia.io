@@ -18,7 +18,7 @@ import { stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
 import { blogPostImage } from '../blog/blogPosts'
 import { fetchAccountPosts, fetchPostContent, fetchRankedPosts } from '../chain/chainData'
 import { parseEntitlementProduct } from '../entitlements.js'
-import { postMetadata } from '../posts'
+import { postMetadata } from '../post/posts'
 
 const SUPPORTED = {
   'HIVE:HBD': 'HBD',

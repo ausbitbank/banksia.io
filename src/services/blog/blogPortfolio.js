@@ -5,7 +5,7 @@
 // inline HTML images. Duplicates are removed and the list is capped.
 
 import { extractMarkdownImages } from '../../utils/media'
-import { postMetadata } from '../posts'
+import { postMetadata } from '../post/posts'
 
 const MAX_IMAGES = 12
 

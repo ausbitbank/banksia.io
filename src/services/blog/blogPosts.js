@@ -19,7 +19,7 @@ import {
   postPayoutValue,
   postTags,
   postVotes
-} from '../posts'
+} from '../post/posts'
 
 /** True for a top-level post (not a comment or a reply, not Vault plumbing). */
 export function isBlogPost (post) {

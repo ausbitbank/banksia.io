@@ -11,7 +11,7 @@ import {
   noteLocalPeekVote,
   postPeek,
   resetLocalPeekVotes
-} from '../../src/services/postPeek'
+} from '../../src/services/post/postPeek'
 
 // This suite only covers card helpers and the vote indicator. Stub the card's
 // moderation wiring so no lazy store or notice module resolves after teardown.

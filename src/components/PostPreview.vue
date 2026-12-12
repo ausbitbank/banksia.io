@@ -689,12 +689,12 @@ import {
   postTags,
   postUserVoteDirection,
   postVotes
-} from 'src/services/posts'
+} from 'src/services/post/posts'
 import { defineAsyncComponent } from 'vue'
 import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import moderation from 'src/mixins/moderation'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
-import { localVoteFor, openPostPeek } from 'src/services/postPeek'
+import { localVoteFor, openPostPeek } from 'src/services/post/postPeek'
 import { isPollPost } from 'src/services/polls'
 import { vaultSummary } from 'src/utils/vaultSummary'
 import BookmarkButton from 'components/BookmarkButton.vue'

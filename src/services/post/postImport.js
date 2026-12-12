@@ -6,7 +6,7 @@
 // uploaded and no Hive key is involved.
 
 import { unzipSync } from 'fflate'
-import { parseDraftExport } from './drafts'
+import { parseDraftExport } from '../drafts'
 
 const TITLE_MAX = 255
 const DESCRIPTION_MAX = 160

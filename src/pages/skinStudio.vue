@@ -1397,7 +1397,7 @@ import { fetchAccount, fetchAccountPosts, fetchFollowingNames } from 'src/servic
 import { openLogin } from 'src/utils/openLogin'
 import { fetchBadgeSuggestions } from 'src/services/badges'
 import { readUploadHistory } from 'src/services/imageHost'
-import { postMetadata } from 'src/services/posts'
+import { postMetadata } from 'src/services/post/posts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { buildThemeOperation, mergeThemeMetadata, readAccountTheme, removeThemeMetadata, THEME_NAMESPACE } from 'src/themes/account'
 import { getTheme, THEMES } from 'src/themes/registry'

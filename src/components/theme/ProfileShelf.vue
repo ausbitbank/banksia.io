@@ -166,7 +166,7 @@ import HiveCircle from 'components/theme/HiveCircle.vue'
 import BadgeShelf from 'components/theme/BadgeShelf.vue'
 import { resolveProfileBadges } from 'src/services/badges'
 import { fetchAccountPosts, fetchAccounts } from 'src/services/chain/chainData'
-import { postDisplayTitle, postMetadata } from 'src/services/posts'
+import { postDisplayTitle, postMetadata } from 'src/services/post/posts'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
 import { isHttpsImageUrl } from 'src/themes/schema'
 

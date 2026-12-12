@@ -18,7 +18,7 @@
 
 import { byteLength } from '../utils/markdownEditor'
 import { extractMarkdownImages, stripMarkdownImages, stripMarkdownLinks } from '../utils/media'
-import { postMetadata } from './posts'
+import { postMetadata } from './post/posts'
 import { reblogOperation } from './queue'
 
 export const SHORT_FORM_FORMATS = ['snaps', 'waves', 'threads', 'dbuzz', 'moments']

@@ -181,7 +181,7 @@
 import HomePostRow from 'components/HomePostRow.vue'
 import PostPreview from 'components/PostPreview.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
-import { RANKED_FEED_SORTS, fetchFeedPosts, resolveAccountFeed, resolvePostsFeed } from 'src/services/postFeed'
+import { RANKED_FEED_SORTS, fetchFeedPosts, resolveAccountFeed, resolvePostsFeed } from 'src/services/post/postFeed'
 import { matchingIgnoredTag } from 'src/services/tagFilters'
 import { ACCOUNT_FEED_SORTS, feedAvatar, feedHeader } from 'src/services/feed/feedReference'
 import { fetchCommunity } from 'src/services/chain/chainData'
