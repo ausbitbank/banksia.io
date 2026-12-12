@@ -18,6 +18,7 @@ export const BLOCKED_LINK_DOMAINS = Object.freeze([
   'get-hive.blog',
   'hive-rewards.github.io',
   'hive-recovery.github.io',
+  'wallet-hive.blog',
   'airdrop-blurt.blog'
 ])
 
