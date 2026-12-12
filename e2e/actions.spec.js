@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { HIVE_API_HOSTS, hiveRouteMatcher, ignoreError, loginAs, mockCommunityDirectory, readDrafts, readQueue, runAxe, seedDrafts, seedQueue, waitForApp, waitForSettledPage } from './helpers.js'
-import { mockHiveAccountReads, mockProposalReads } from './hive-fixtures.js'
+import { mockHiveAccountReads, mockPostReads, mockProposalReads } from './hive-fixtures.js'
 
 // Keep the production service worker from answering mocked reads.
 test.use({ serviceWorkers: 'block' })
@@ -1215,6 +1215,7 @@ test.describe('action flows', () => {
   test('compose community picker searches, links rules and warns outside subscriptions', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
+    await mockCommunityDirectory(page)
     await page.goto('/compose')
     await waitForApp(page)
     await openComposeSide(page, 'Settings')
@@ -1315,6 +1316,12 @@ test.describe('action flows', () => {
   test('comment composer queues a posting comment', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
+    await mockHiveAccountReads(page)
+    await mockPostReads(page, {
+      author: 'ausbitbank',
+      permlink: 'rescuing-hiveausbitdev-from-an-abandoned-vue-2-app-to-a-maintained-hive-explorer',
+      title: 'Rescuing @ausbitbank from an abandoned Vue 2 app'
+    })
     await page.goto('/@ausbitbank/rescuing-hiveausbitdev-from-an-abandoned-vue-2-app-to-a-maintained-hive-explorer')
     await waitForApp(page)
     await expect(page.getByRole('button', { name: 'Reply' }).first()).toBeVisible({ timeout: 30000 })
