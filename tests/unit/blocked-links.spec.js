@@ -20,6 +20,7 @@ describe('blocked phishing links', () => {
         'claim-hive.blog',
         'get-hive.blog',
         'hive-rewards.github.io',
+        'hive-recovery.github.io',
         'airdrop-blurt.blog'
       ])
     )
@@ -59,6 +60,8 @@ describe('blocked phishing links', () => {
       ['wallet.login.get-hive.blog', 'get-hive.blog'],
       ['hive-rewards.github.io', 'hive-rewards.github.io'],
       ['portal.hive-rewards.github.io', 'hive-rewards.github.io'],
+      ['hive-recovery.github.io', 'hive-recovery.github.io'],
+      ['portal.hive-recovery.github.io', 'hive-recovery.github.io'],
       ['airdrop-blurt.blog', 'airdrop-blurt.blog'],
       ['login.airdrop-blurt.blog', 'airdrop-blurt.blog']
     ]) {
@@ -74,6 +77,9 @@ describe('blocked phishing links', () => {
       'rewards.github.io',
       'not-hive-rewards.github.io',
       'hive-rewards.github.io.evil.example',
+      'not-hive-recovery.github.io',
+      'hive-recovery.github.io.evil.example',
+      'hive-recovery.github.com',
       'notairdrop-blurt.blog',
       'airdrop-blurt.blogger.com',
       'example.com'
@@ -100,6 +106,8 @@ describe('blocked phishing links', () => {
       const hits = findBlockedLinks(body)
       expect(hits[0]).toMatchObject({ domain: expect.stringMatching(/^(?:claim|get)-hive\.blog$/) })
     }
+    expect(findBlockedLinks('[Verify your recovery](https://hive-recovery.github.io/claim)')[0])
+      .toMatchObject({ domain: 'hive-recovery.github.io', host: 'hive-recovery.github.io' })
   })
 
   it('keeps the matched subdomain for the moderation notice', () => {
@@ -155,6 +163,7 @@ describe('blocked phishing links', () => {
     expect(blockedDomainForUrl('//claim-hive.blog/verify')).toBe('claim-hive.blog')
     expect(blockedDomainForUrl('claim-hive.blog/verify')).toBe('claim-hive.blog')
     expect(blockedDomainForUrl('https://hive-rewards.github.io/portal/')).toBe('hive-rewards.github.io')
+    expect(blockedDomainForUrl('https://hive-recovery.github.io/claim/')).toBe('hive-recovery.github.io')
     expect(blockedDomainForUrl('https://airdrop-blurt.blog/hmm/limbongzzz.php')).toBe('airdrop-blurt.blog')
     expect(blockedDomainForUrl('https://linktr.ee/hive.blog')).toBe('linktr.ee/hive.blog')
     expect(blockedDomainForUrl('https://linktr.ee/hive.blog/')).toBe('linktr.ee/hive.blog')
