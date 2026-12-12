@@ -28,7 +28,7 @@ export function updateLoggedInUser (username) {
     // actions instead of deleting both accounts' work.
     const restored = restoreQueueState(username || '')
     this.queueEntries = restored.entries
-    this.queueRestored = restored.meta.some(entry => entry.status !== 'sent')
+    this.queueRestored = restored.meta.some(entry => entry.status !== QUEUE_STATUS.SENT)
   }
   if (previous !== username) {
     // Community records carry a viewer-specific role/subscribed context. Never

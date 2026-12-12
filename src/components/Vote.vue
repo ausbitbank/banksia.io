@@ -138,6 +138,7 @@
 </template>
 
 <script>
+import { QUEUE_STATUS } from 'src/services/queue'
 const QUICK_WEIGHTS = [25, 50, 75, 100]
 
 export default {
@@ -202,16 +203,16 @@ export default {
       return (this.$hiveStore.queue || []).indexOf(this.sentItem)
     },
     sentStatus () {
-      if (!this.sentItem || this.sentResolved) return 'sent'
+      if (!this.sentItem || this.sentResolved) return QUEUE_STATUS.SENT
       const index = this.sentQueueIndex
-      if (index === -1) return 'sent'
-      return this.$hiveStore.queueMeta?.[index]?.status || 'pending'
+      if (index === -1) return QUEUE_STATUS.SENT
+      return this.$hiveStore.queueMeta?.[index]?.status || QUEUE_STATUS.PENDING
     },
     sentIsBusy () {
-      return this.sentStatus === 'pending' || this.sentStatus === 'broadcasting'
+      return this.sentStatus === QUEUE_STATUS.PENDING || this.sentStatus === QUEUE_STATUS.BROADCASTING
     },
     sentIsFailed () {
-      return this.sentStatus === 'failed'
+      return this.sentStatus === QUEUE_STATUS.FAILED
     },
     sentStateLabel () {
       if (this.sentIsFailed) return 'Vote failed'
@@ -350,7 +351,7 @@ export default {
     },
     retryVote () {
       const index = this.sentQueueIndex
-      if (index >= 0) this.$hiveStore.setQueueStatus(index, 'pending')
+      if (index >= 0) this.$hiveStore.setQueueStatus(index, QUEUE_STATUS.PENDING)
       this.sentResolved = false
     },
     dismissSent () {
@@ -377,7 +378,7 @@ export default {
        replace the spinner with a settled Voted/Downvoted state. Failures keep
        the retry affordance instead of spinning forever. */
     sentStatus (status) {
-      if (status === 'sent' && !this.sentResolved && this.voteSent) {
+      if (status === QUEUE_STATUS.SENT && !this.sentResolved && this.voteSent) {
         this.sentResolved = true
         if (this.dismissTimer) clearTimeout(this.dismissTimer)
         this.dismissTimer = setTimeout(() => { this.dismissSent() }, 4000)

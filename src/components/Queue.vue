@@ -151,7 +151,7 @@
                     {{ metaFor(index).error }}
                   </div>
 
-                  <div v-if="metaFor(index).status === 'failed' && action[1] === 'active'" class="queue-item__error" role="status">
+                  <div v-if="metaFor(index).status === QUEUE_STATUS.FAILED && action[1] === 'active'" class="queue-item__error" role="status">
                     <q-icon name="warning_amber" size="14px" aria-hidden="true" />
                     A failed active broadcast may already have landed. Banksia checks
                     <router-link :to="'/@' + action[0]">@{{ action[0] }} activity</router-link>
@@ -169,15 +169,15 @@
                     flat
                     dense
                     round
-                    :icon="metaFor(index).status === 'failed' ? 'refresh' : 'send'"
-                    :color="metaFor(index).status === 'failed' ? 'orange' : 'primary'"
-                    :aria-label="(metaFor(index).status === 'failed' ? 'Retry ' : 'Broadcast ') + operationLabel(action)"
-                    :title="metaFor(index).status === 'failed' ? 'Retry action' : 'Broadcast now'"
-                    :loading="metaFor(index).status === 'broadcasting' || reconcilingIndex === index"
+                    :icon="metaFor(index).status === QUEUE_STATUS.FAILED ? 'refresh' : 'send'"
+                    :color="metaFor(index).status === QUEUE_STATUS.FAILED ? 'orange' : 'primary'"
+                    :aria-label="(metaFor(index).status === QUEUE_STATUS.FAILED ? 'Retry ' : 'Broadcast ') + operationLabel(action)"
+                    :title="metaFor(index).status === QUEUE_STATUS.FAILED ? 'Retry action' : 'Broadcast now'"
+                    :loading="metaFor(index).status === QUEUE_STATUS.BROADCASTING || reconcilingIndex === index"
                     :disable="offline || broadcastingIndex !== null || reconcilingIndex !== null"
                     @click="manualBroadcast(index)"
                   />
-                  <q-spinner-dots v-if="metaFor(index).status === 'broadcasting'" color="primary" size="20px" aria-label="Broadcasting" />
+                  <q-spinner-dots v-if="metaFor(index).status === QUEUE_STATUS.BROADCASTING" color="primary" size="20px" aria-label="Broadcasting" />
                   <q-btn
                     v-if="canRemove(metaFor(index).status)"
                     flat
@@ -241,6 +241,7 @@ export default {
   components: { jsonViewer, DataNotice },
   data () {
     return {
+      QUEUE_STATUS,
       timerStart: 500,
       timerEnabled: true,
       queueOpen: false,
