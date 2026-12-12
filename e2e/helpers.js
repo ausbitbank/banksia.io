@@ -184,6 +184,15 @@ export async function mockCommunityDirectory (page) {
     settings: { flag_text: 'Be kind and stay on topic.' },
     team: [['hive-174578', 'owner', 'OCD community']]
   })
+  const governance = communityRecord(11111, {
+    name: 'hive-111111',
+    title: 'Hive Governance',
+    about: 'Governance discussion for the Hive blockchain.',
+    subscribers: 34567,
+    flag_text: 'Discuss proposals and governance.',
+    settings: { flag_text: 'Discuss proposals and governance.' },
+    team: [['ausbitbank', 'member', '']]
+  })
 
   for (const host of HIVE_API_HOSTS) {
     await page.route(hiveRouteMatcher(host), async route => {
@@ -199,7 +208,9 @@ export async function mockCommunityDirectory (page) {
       if (method === 'bridge.list_communities') {
         const query = String(params.query || '').trim().toLowerCase()
         const limit = Math.max(1, Math.min(100, Number(params.limit) || 36))
-        if (query === 'art') {
+        if (query === 'hive-111111' || query.includes('governance')) {
+          result = [governance]
+        } else if (query === 'art') {
           result = params.last ? artMore : art.slice(0, limit)
         } else if (query === 'gaming') {
           result = gaming.slice(0, limit)
@@ -213,9 +224,11 @@ export async function mockCommunityDirectory (page) {
           result = base.slice(200, 200 + limit)
         }
       } else if (method === 'bridge.get_community') {
-        result = params.name === 'hive-174578' ? ocd : null
+        result = params.name === 'hive-111111' ? governance : params.name === 'hive-174578' ? ocd : null
       } else if (method === 'bridge.get_ranked_posts') {
         result = []
+      } else if (method === 'bridge.list_all_subscriptions') {
+        result = [['hive-111111', 'Hive Governance', 'member', null]]
       } else if (method === 'bridge.list_subscribers') {
         result = []
       } else if (method === 'condenser_api.get_accounts') {

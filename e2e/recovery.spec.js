@@ -196,6 +196,7 @@ test.describe('account recovery and key safety', () => {
     })).toString('base64url')
 
     await loginAs(page, 'ausbitbank')
+    await mockHiveAccountReads(page)
     await page.goto('/recovery/request#recovery=' + packet, { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
 
