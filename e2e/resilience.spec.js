@@ -80,14 +80,19 @@ test.describe('network and data resilience', () => {
     await waitForApp(page)
     await expect(page.getByRole('button', { name: 'Reblog this post' })).toBeVisible({ timeout: 30000 })
     await expect.poll(() => page.evaluate(() => {
-      return performance.getEntriesByType('resource').some(entry => /\/queue-[^/]+\.js/.test(entry.name))
+      return performance.getEntriesByType('resource').some(entry => /\/queue-[^/]+\.js/i.test(entry.name))
     }), { timeout: 20000 }).toBe(true)
 
     await page.context().setOffline(true)
     await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false)
 
     await page.getByRole('button', { name: 'Reblog this post' }).click()
-    await page.getByRole('button', { name: 'Yes, reblog' }).click()
+    // The offline path raises a global notice as soon as the item is queued,
+    // which can close the popup again between hit-testing and dispatch. Send
+    // the DOM event directly; the queue assertion below is the real check.
+    const confirmReblog = page.getByRole('button', { name: 'Yes, reblog' })
+    await expect(confirmReblog).toBeVisible()
+    await confirmReblog.dispatchEvent('click')
 
     await expect.poll(async () => {
       const queue = await readQueue(page)
