@@ -87,20 +87,20 @@ Override `REMOTE` and `REMOTE_DIR` for another host.
 ### Deploy notifications
 
 The last step calls `scripts/notify-discord-deploy.sh`, which posts the deployed
-commit to the Guildmoot fleet's sources control API on the bot host — server
-`banksia` under `/home/ausbitbank/guildmoot-fleet`, port from `fleet.json`. The
-sources service keeps the per-repo baseline and queues the announcement in
-`#dev-chat`. The admin token is read from `servers/banksia/sources.env` on that
-host and never leaves it.
+commit (short SHA with a GitHub link, subject, branch and UTC timestamp) to a
+Discord channel webhook. The webhook URL is a secret and is never committed: it
+lives in `DISCORD_DEPLOY_WEBHOOK` in `.env` or `BANKSIA_ENV_FILE`. Nothing else
+is contacted — no fleet, no bot host and no control API — and the URL is never
+printed or logged.
 
 ```bash
 ./scripts/notify-discord-deploy.sh --dry-run   # payload only
 DISCORD_DEPLOY_NOTIFY=0 ./scripts/deploy.sh    # skip this deploy
 ```
 
-Override `DISCORD_DEPLOY_HOST`, `DISCORD_DEPLOY_FLEET`, `DISCORD_DEPLOY_SERVER`
-or `DISCORD_DEPLOY_CHANNEL` when the fleet or channel moves. A notification
-failure prints a warning and never fails the deploy.
+Override `DISCORD_DEPLOY_WEBHOOK` or `DISCORD_DEPLOY_REPO` (for the commit
+link) per run. An unset webhook or a failed post prints a warning and never
+fails the deploy.
 
 ### DHF ledger refresh
 
