@@ -4,9 +4,9 @@
 // menu. Keeping the defaults and the pure predicate here means the dialog and
 // the list can never drift apart.
 
-import { postPayoutValue, postUserVoteDirection } from './posts'
-import { matchingIgnoredTag } from './tagFilters'
-import { aiDisclosureKind } from '../utils/aiDisclosure'
+import { postPayoutValue, postUserVoteDirection } from '../posts'
+import { matchingIgnoredTag } from '../tagFilters'
+import { aiDisclosureKind } from '../../utils/aiDisclosure'
 
 export const FEED_FILTER_TOGGLES = [
   'hideVoted',

@@ -253,7 +253,7 @@ import {
 } from 'src/services/community/communityOps'
 import CommunityInsights from 'components/community/CommunityInsights.vue'
 import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
-import { communityFeedPath } from 'src/services/feedUrls'
+import { communityFeedPath } from 'src/services/feed/feedUrls'
 
 const ROLE_COLORS = {
   owner: 'red-9',

@@ -111,7 +111,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { fetchAccountSubscriptions } from 'src/services/chain/chainData'
 import { mergeFollowSources } from 'src/services/mergedFeed'
-import { frontFeedPath } from 'src/services/feedUrls'
+import { frontFeedPath } from 'src/services/feed/feedUrls'
 import browseContainer from 'components/BrowseContainer.vue'
 import FollowManager from 'components/front/FollowManager.vue'
 

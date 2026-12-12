@@ -198,7 +198,7 @@
 </style>
 
 <script>
-import { ACCOUNT_FEED_SORTS, FEED_REFERENCE_PLACEHOLDER } from 'src/services/feedReference'
+import { ACCOUNT_FEED_SORTS, FEED_REFERENCE_PLACEHOLDER } from 'src/services/feed/feedReference'
 import { POST_SOURCE_MODE_OPTIONS, POST_SOURCE_OPTIONS } from 'src/services/dashboard/dashboardEditing'
 
 const MODE_VALUES = new Set(POST_SOURCE_MODE_OPTIONS.map(option => option.value))

@@ -201,7 +201,7 @@ import {
   shortFormQueueSummary,
   shortFormatList
 } from 'src/services/shortForm'
-import { activeFeedFilterCount, applyFeedFilters, defaultFeedFilters } from 'src/services/feedFilters'
+import { activeFeedFilterCount, applyFeedFilters, defaultFeedFilters } from 'src/services/feed/feedFilters'
 import { normalizeIgnoredTag } from 'src/services/tagFilters'
 import { appInfo, hideReason, shortFormPostKey } from 'src/services/shortFormRank'
 import {

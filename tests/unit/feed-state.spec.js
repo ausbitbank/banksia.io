@@ -4,7 +4,7 @@ import {
   loadFeedState,
   resetFeedStates,
   saveFeedState
-} from '../../src/services/feedState'
+} from '../../src/services/feed/feedState'
 
 function postsFor (label, count = 2) {
   return Array.from({ length: count }, (_, index) => ({ author: label, permlink: 'post-' + index }))

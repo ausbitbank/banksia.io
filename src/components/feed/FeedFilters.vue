@@ -137,7 +137,7 @@
 </template>
 
 <script>
-import { activeFeedFilterCount, defaultFeedFilters } from 'src/services/feedFilters'
+import { activeFeedFilterCount, defaultFeedFilters } from 'src/services/feed/feedFilters'
 
 export default {
   name: 'FeedFilters',

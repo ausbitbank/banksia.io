@@ -11,7 +11,7 @@ import {
   absoluteFeedUrl,
   communityFeedPath,
   tagFeedPath
-} from './feedUrls'
+} from './feed/feedUrls'
 import { emptyLocalSubscriptions, normalizeLocalSubscriptions } from './localSubscriptions'
 import { ignoreError } from 'src/utils/bestEffort'
 
