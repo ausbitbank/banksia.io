@@ -10,7 +10,7 @@ import { downvotePowerPercent, estimateVoteValueUsd, formatRecharge, vpRechargeS
 import { formatHp, parseAmount, vestsToHp } from '../witness/witnesses'
 import { medianPrice } from '../network'
 
-// Protocol approximations used by `components/rc.vue`. Hive does not expose a
+// Protocol approximations used by `components/Rc.vue`. Hive does not expose a
 // stable per-operation RC price, so these stay approximate and are labelled as
 // such in the UI.
 const RC_COST_APPROXIMATIONS = {

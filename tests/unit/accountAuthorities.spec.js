@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const keychain = vi.hoisted(() => vi.fn())
 vi.mock('@hiveio/keychain', () => ({ keychain }))
 
-const { default: AccountAuthorities } = await import('../../src/components/accountAuthorities.vue')
+const { default: AccountAuthorities } = await import('../../src/components/AccountAuthorities.vue')
 
 function context ({ loginType = 'keychain' } = {}) {
   const notify = vi.fn()

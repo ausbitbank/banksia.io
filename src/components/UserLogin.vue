@@ -813,7 +813,7 @@ import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { isValidAccountName } from 'src/services/hive/hiveNames'
 
 // Settings is a large dialog and is not needed until the menu opens it.
-const settings = defineAsyncComponent(() => import('components/settings.vue'))
+const settings = defineAsyncComponent(() => import('components/SettingsPanel.vue'))
 
 // SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
 // Keep it out of the initial shell; the account menu is the first surface that

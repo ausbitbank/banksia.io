@@ -150,7 +150,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import PageHeader from 'components/ui/PageHeader.vue'
-import Settings from 'components/settings.vue'
+import Settings from 'components/SettingsPanel.vue'
 import { analyticsAllowed, setAnalyticsConsent } from 'src/services/usageAnalytics'
 
 export default {

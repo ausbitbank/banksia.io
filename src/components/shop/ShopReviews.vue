@@ -69,7 +69,7 @@ import { fetchAccountOrderHistory } from 'src/services/shop/shopHistory'
 import { aggregateReviews, reviewFromPost, verifyReviewPayment } from 'src/services/shop/shopReviews'
 import { formatOrderDate } from 'src/services/shop/shopOrders'
 import { useHiveStore } from 'src/stores/hive'
-import Render from 'components/render.vue'
+import Render from 'components/Render.vue'
 
 const VERIFY_CONCURRENCY = 3
 

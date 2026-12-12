@@ -74,8 +74,6 @@ export function addWidgetToLayout (layout, type, { afterId = null, settings = {}
   return insertWidget(layout, type, { afterId, settings: merged, now })
 }
 
-/** Width tokens a widget type may use, in WIDGET_WIDTHS order. */
-
 /**
  * Draft semantics for the bar: edit mode works on a copy of the layout so the
  * user can cancel. These helpers keep the copy honest.

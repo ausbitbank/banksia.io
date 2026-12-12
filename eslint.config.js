@@ -56,8 +56,8 @@ export default [
     // `simpleMarkdownToHtml` (which escapes before adding markup). Do not add
     // new files here without a matching sanitizer review.
     files: [
-      'src/components/render.vue',
-      'src/components/communityHeader.vue',
+      'src/components/Render.vue',
+      'src/components/CommunityHeader.vue',
       'src/pages/blog/BlogHome.vue'
     ],
     rules: {

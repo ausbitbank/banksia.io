@@ -283,7 +283,7 @@ import { defineAsyncComponent } from 'vue'
 import { cleanV4vappMemo, formatSats, parseV4vappMemo } from 'src/services/lightning'
 import { describeKeepsatsCustomJson, parseKeepsatsCustomJson } from 'src/services/keepsats'
 import { hiveAvatarUrl } from 'src/utils/avatar'
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 
 const COLORS = {
   vote: 'green',

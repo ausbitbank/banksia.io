@@ -162,7 +162,7 @@
 <script>
 import moment from 'src/utils/time'
 import VueTimers from 'src/mixins/timers.js'
-import accountOperations from 'components/accountOperations.vue'
+import accountOperations from 'components/AccountOperations.vue'
 import PageHeader from 'components/ui/PageHeader.vue'
 import StatCard from 'components/ui/StatCard.vue'
 import Skeleton from 'components/ui/Skeleton.vue'
@@ -178,7 +178,7 @@ import {
   daysUntilStart,
   formatHbd,
   formatHp,
-  formatNumber,
+  formatProposalNumber,
   listProposals,
   proposalPhase,
   proposalStatus,
@@ -335,7 +335,7 @@ export default {
           statusColor: status.color,
           daily: formatHbd(dailyPayHbd(proposal)),
           votesHpLabel: votesHp > 0 ? formatHp(votesHp) + ' HP' : '—',
-          supportLabel: supportPercent === null ? '' : formatNumber(supportPercent, 1) + '% of return',
+          supportLabel: supportPercent === null ? '' : formatProposalNumber(supportPercent, 1) + '% of return',
           remaining
         }
       })

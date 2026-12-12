@@ -476,10 +476,10 @@ export default {
   name: 'PostPeek',
   mixins: [moderation],
   components: {
-    render: defineAsyncComponent(() => import('components/render.vue')),
-    PollCard: defineAsyncComponent(() => import('components/pollCard.vue')),
-    vote: defineAsyncComponent(() => import('components/vote.vue')),
-    votesDialog: defineAsyncComponent(() => import('components/votesDialog.vue')),
+    render: defineAsyncComponent(() => import('components/Render.vue')),
+    PollCard: defineAsyncComponent(() => import('components/PollCard.vue')),
+    vote: defineAsyncComponent(() => import('components/Vote.vue')),
+    votesDialog: defineAsyncComponent(() => import('components/VotesDialog.vue')),
     ModerationNotice: defineAsyncComponent(() => import('components/moderation/ModerationNotice.vue')),
     BookmarkButton,
     FollowButton

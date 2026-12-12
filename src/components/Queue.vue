@@ -209,7 +209,7 @@ import { keychain } from '@hiveio/keychain'
 import moment from 'src/utils/time'
 import smartlock from 'components/smartlock/index.js'
 import { defineAsyncComponent } from 'vue'
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import {
   QUEUE_STATUS,
   canBroadcast,

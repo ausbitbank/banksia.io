@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { Quasar } from 'quasar'
-import Comment from '../../src/components/comment.vue'
+import Comment from '../../src/components/Comment.vue'
 
-vi.mock('../../src/components/postFooter.vue', () => ({
+vi.mock('../../src/components/PostFooter.vue', () => ({
   default: { name: 'postFooter', template: '<div />' }
 }))
 vi.mock('../../src/components/moderation/ModerationNotice.vue', () => ({

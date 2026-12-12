@@ -26,7 +26,7 @@
 </template>
 
 <script>
-import internalMarket from 'components/internalMarket.vue'
+import internalMarket from 'components/InternalMarket.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {

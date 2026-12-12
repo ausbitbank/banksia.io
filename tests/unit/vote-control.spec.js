@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h, nextTick, reactive } from 'vue'
 import { useHiveStore } from '../../src/stores/hive'
-import Vote from '../../src/components/vote.vue'
+import Vote from '../../src/components/Vote.vue'
 
 // Minimal Quasar stand-ins: these tests assert on the vote control's state
 // machine, not on Quasar rendering.

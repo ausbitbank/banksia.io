@@ -255,7 +255,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import render from 'components/render.vue'
+import render from 'components/Render.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import { commentPermlink, commentQueueItem } from 'src/services/comments'
 import { gifSearchEnabled } from 'src/services/gifSearch'

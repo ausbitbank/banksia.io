@@ -860,20 +860,20 @@
 <script>
 import moment from 'src/utils/time'
 import { defineAsyncComponent } from 'vue'
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import HomeRecentPosts from 'components/HomeRecentPosts.vue'
-import propsList from 'components/propsList.vue'
-import propsEditor from 'components/propsEditor.vue'
-import accountOperations from 'components/accountOperations.vue'
-import accountHeader from 'components/accountHeader.vue'
+import propsList from 'components/PropsList.vue'
+import propsEditor from 'components/PropsEditor.vue'
+import accountOperations from 'components/AccountOperations.vue'
+import accountHeader from 'components/AccountHeader.vue'
 import moderation from 'src/mixins/moderation'
-import accountAuthorities from 'components/accountAuthorities.vue'
+import accountAuthorities from 'components/AccountAuthorities.vue'
 import AuthorityRiskCard from 'components/account/AuthorityRiskCard.vue'
 import MagiAccountSummary from 'components/account/MagiAccountSummary.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { makeBitMaskFilter, resolveOperationFilter } from 'src/services/hive/hiveOperations'
-import rc from 'components/rc.vue'
-import withdrawRoutes from 'components/withdrawRoutes.vue'
+import rc from 'components/Rc.vue'
+import withdrawRoutes from 'components/WithdrawRoutes.vue'
 import { setPageMeta, stripHtml, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
 import { fetchAccount, fetchWitnessByAccount } from 'src/services/chainData'
 import { parseAccountMetadata } from 'src/services/account/accountMetadata'
@@ -1366,7 +1366,7 @@ export default {
           })
       }
     },
-    filterOpsVotes (op) { if (op[1].op[0] === 'vote') { return true } else { return false } },
+    filterOpsVotes (op) { return op?.[1]?.op?.[0] === 'vote' },
     async getAccountHistory () {
       var limit = this.accountOperationsLimit
       var page = this.$route.query.page || 1

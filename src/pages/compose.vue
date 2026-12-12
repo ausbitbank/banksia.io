@@ -4560,7 +4560,7 @@ function fromLocalDateTimeInput (value) {
 export default {
   name: 'ComposePage',
   components: {
-    render: defineAsyncComponent(() => import('components/render.vue')),
+    render: defineAsyncComponent(() => import('components/Render.vue')),
     MarkdownToolbar: defineAsyncComponent(() => import('components/MarkdownToolbar.vue')),
     VisualEditor: defineAsyncComponent(() => import('components/VisualEditor.vue')),
     DictationButton: defineAsyncComponent(() => import('components/dictation/DictationButton.vue')),

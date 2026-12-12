@@ -7,7 +7,7 @@
 
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from './blog/blogHost'
 import { BLOG_THEMES } from '../themes/blogThemes'
-import { parseAccountMetadata, profileFromMetadata } from './account/accountMetadata'
+import { accountProfile } from './account/accountMetadata'
 
 export const CLAIM_STEPS = Object.freeze([
   { id: 'find', label: 'Find your account' },
@@ -32,13 +32,7 @@ export function claimPreviewUrl (name) {
 
 /** The account's Hive profile, with posting metadata winning over legacy data. */
 export function claimProfile (account) {
-  if (!account) return {}
-  const legacy = parseAccountMetadata(account.json_metadata).value
-  const posting = parseAccountMetadata(account.posting_json_metadata).value
-  return {
-    ...profileFromMetadata(legacy),
-    ...profileFromMetadata(posting)
-  }
+  return accountProfile(account)
 }
 
 export function defaultClaimTitle (account) {

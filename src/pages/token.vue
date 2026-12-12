@@ -333,8 +333,8 @@ export default {
     }
   },
   components: {
-    accountHeader: defineAsyncComponent(() => import('components/accountHeader.vue')),
-    jsonViewer: defineAsyncComponent(() => import('components/jsonViewer.vue')),
+    accountHeader: defineAsyncComponent(() => import('components/AccountHeader.vue')),
+    jsonViewer: defineAsyncComponent(() => import('components/JsonViewer.vue')),
     Sparkline: defineAsyncComponent(() => import('components/Sparkline.vue'))
   },
   computed: {

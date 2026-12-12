@@ -301,7 +301,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import ProposalCard from 'components/proposal.vue'
+import ProposalCard from 'components/ProposalCard.vue'
 import ProposalAnalytics from 'components/proposal/ProposalAnalytics.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
@@ -315,7 +315,7 @@ import {
   voteValueHp,
   formatHbd,
   formatHp,
-  formatNumber
+  formatProposalNumber
 } from 'src/services/proposals'
 import {
   formatCompactHbd,
@@ -425,7 +425,7 @@ export default {
       return Math.min(100, (Number(this.summary.dailyFunded) || 0) / max * 100)
     },
     grantUtilizationLabel () {
-      return formatNumber(this.grantUtilization, 1) + '%'
+      return formatProposalNumber(this.grantUtilization, 1) + '%'
     },
     proposalsWithLedger () {
       return mergeLedgerIntoProposals(this.proposals, this.ledger)
@@ -544,7 +544,7 @@ export default {
     formatHbd,
     formatHp,
     formatCompactHbd,
-    formatNumber,
+    formatProposalNumber,
     async loadLedger () {
       this.ledgerLoading = true
       this.ledgerError = ''

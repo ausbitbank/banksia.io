@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import Render from '../../src/components/render.vue'
+import Render from '../../src/components/Render.vue'
 import { DEFAULT_IMAGE_PROXY, setImageProxyMode } from '../../src/services/imageProxy'
 
 const BODY = '![photo](https://files.peakd.com/file/peakd-hive/alice/photo.jpg)'

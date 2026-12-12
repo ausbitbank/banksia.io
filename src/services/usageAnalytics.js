@@ -5,6 +5,7 @@
 // account name, a cookie or a third-party identifier.
 
 import { bestEffort, ignoreError } from 'src/utils/bestEffort'
+import { browserStorage } from 'src/utils/storage'
 import { isValidHiveAccountName } from './blog/blogHost.js'
 
 export const ANALYTICS_CONSENT_KEY = 'banksia.analyticsConsent.v1'
@@ -21,19 +22,11 @@ let installed = false
 let session = ''
 
 function localStore () {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null
-  } catch {
-    return null
-  }
+  return browserStorage('localStorage')
 }
 
 function sessionStore () {
-  try {
-    return typeof window !== 'undefined' ? window.sessionStorage : null
-  } catch {
-    return null
-  }
+  return browserStorage('sessionStorage')
 }
 
 export function getAnalyticsConsent () {

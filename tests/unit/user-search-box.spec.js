@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import UserSearchBox from '../../src/components/userSearchBox.vue'
+import UserSearchBox from '../../src/components/UserSearchBox.vue'
 
 function mountBox (lookupAccountsAsync) {
   return mount(UserSearchBox, {

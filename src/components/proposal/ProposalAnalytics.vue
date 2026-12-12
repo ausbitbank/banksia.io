@@ -38,12 +38,12 @@
       </div>
       <div class="dhf-headline__stat">
         <span class="dhf-headline__label">Funded proposals</span>
-        <span class="dhf-headline__value">{{ formatNumber(totals.fundedProposals, 0) }}</span>
-        <span class="dhf-headline__hint">of {{ formatNumber(totals.proposalsCreated, 0) }} ever created</span>
+        <span class="dhf-headline__value">{{ formatProposalNumber(totals.fundedProposals, 0) }}</span>
+        <span class="dhf-headline__hint">of {{ formatProposalNumber(totals.proposalsCreated, 0) }} ever created</span>
       </div>
       <div class="dhf-headline__stat">
         <span class="dhf-headline__label">Receiving accounts</span>
-        <span class="dhf-headline__value">{{ formatNumber(totals.receivers, 0) }}</span>
+        <span class="dhf-headline__value">{{ formatProposalNumber(totals.receivers, 0) }}</span>
         <span class="dhf-headline__hint">Distinct grant receivers</span>
       </div>
       <div class="dhf-headline__stat">
@@ -161,11 +161,11 @@
             </div>
             <div>
               <dt>Ever created</dt>
-              <dd>{{ formatNumber(totals.proposalsCreated, 0) }}</dd>
+              <dd>{{ formatProposalNumber(totals.proposalsCreated, 0) }}</dd>
             </div>
             <div>
               <dt>Ever funded</dt>
-              <dd>{{ formatNumber(totals.fundedProposals, 0) }}</dd>
+              <dd>{{ formatProposalNumber(totals.fundedProposals, 0) }}</dd>
             </div>
           </dl>
 
@@ -385,7 +385,7 @@ import {
   DHF_LEDGER_URL
 } from 'src/services/dhfLedger'
 import { proposalFundingAnalytics } from 'src/services/governance'
-import { formatHbd, formatHp, formatNumber } from 'src/services/proposals'
+import { formatHbd, formatHp, formatProposalNumber } from 'src/services/proposals'
 
 // Mirrors the community ledger review's "development & infrastructure" bucket:
 // front-ends, wallets, Layer 2, core and infrastructure. Games and anti-abuse
@@ -507,10 +507,10 @@ export default {
     },
     funnel () {
       return [
-        { label: 'Ever created', value: this.formatNumber(this.totals.proposalsCreated, 0) },
-        { label: 'Ever funded', value: this.formatNumber(this.totals.fundedProposals, 0) },
-        { label: 'Active now', value: this.formatNumber(this.analytics.activeGrantCount, 0) },
-        { label: 'Funded now', value: this.formatNumber(this.analytics.fundedCount, 0) }
+        { label: 'Ever created', value: this.formatProposalNumber(this.totals.proposalsCreated, 0) },
+        { label: 'Ever funded', value: this.formatProposalNumber(this.totals.fundedProposals, 0) },
+        { label: 'Active now', value: this.formatProposalNumber(this.analytics.activeGrantCount, 0) },
+        { label: 'Funded now', value: this.formatProposalNumber(this.analytics.fundedCount, 0) }
       ]
     },
     budget () {
@@ -548,7 +548,7 @@ export default {
   methods: {
     formatHbd,
     formatHp,
-    formatNumber,
+    formatProposalNumber,
     formatCompactHbd,
     percent (value) {
       const number = (Number(value) || 0) * 100

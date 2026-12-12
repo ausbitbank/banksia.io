@@ -102,6 +102,16 @@ export function requiredAuthority (operation) {
 }
 
 /**
+ * Build the queue tuple with its key type derived from the chain rule.
+ * Unknown or owner-only operations get an empty label so they fail closed.
+ */
+export function buildQueueItem (owner, operation) {
+  const required = requiredAuthority(operation)
+  const keyType = required === 'posting' || required === 'active' ? required : ''
+  return [owner, keyType, operation]
+}
+
+/**
  * Return an error string when an action's declared authority, operation and
  * owner cannot be reconciled with the signed-in account. `''` means valid.
  */

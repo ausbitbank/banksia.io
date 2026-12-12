@@ -475,7 +475,7 @@ import {
   formatBlogDate,
   vaultSummary
 } from 'src/services/blog/blogPosts'
-import Render from 'components/render.vue'
+import Render from 'components/Render.vue'
 import BlogImage from 'components/blog/BlogImage.vue'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 

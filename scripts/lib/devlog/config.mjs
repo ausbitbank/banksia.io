@@ -69,7 +69,7 @@ export const SURFACES = [
   {
     key: 'home',
     label: 'Home dashboard',
-    patterns: ['src/pages/Index.vue', 'src/components/dashboard/', 'src/components/Home'],
+    patterns: ['src/pages/index.vue', 'src/components/dashboard/', 'src/components/Home'],
     routes: ['/'],
     docs: ['W33', 'W37', 'W38', 'W39', 'W40', 'W65', 'W69'],
     shots: ['home', 'home-content-browser', 'widget-library']
@@ -117,7 +117,7 @@ export const SURFACES = [
   {
     key: 'account',
     label: 'Account overview and profile',
-    patterns: ['src/pages/account.vue', 'src/components/account', 'src/components/propsEditor.vue', 'src/services/account/accountMetadata.js', 'src/services/authority.js'],
+    patterns: ['src/pages/account.vue', 'src/components/account', 'src/components/PropsEditor.vue', 'src/services/account/accountMetadata.js', 'src/services/authority.js'],
     routes: ['/@{{account}}', '/@{{account}}/upvotes', '/@{{account}}/downvotes'],
     docs: ['W25', 'W34', 'W35', 'W83', 'W112', 'W116', 'W117', 'W122', 'W127'],
     shots: ['account']
@@ -149,7 +149,7 @@ export const SURFACES = [
   {
     key: 'shop',
     label: 'Blog shop and orders',
-    patterns: ['src/pages/cart.vue', 'src/pages/checkout.vue', 'src/pages/orders.vue', 'src/pages/pay.vue', 'src/pages/blog/BlogShop.vue', 'src/pages/blog/BlogProduct.vue', 'src/pages/blog/BlogPortfolio.vue', 'src/components/ProductFields.vue', 'src/services/shop', 'src/services/blog/blogShop.js', 'src/services/productDraft.js'],
+    patterns: ['src/pages/cart.vue', 'src/pages/checkout.vue', 'src/pages/orders.vue', 'src/pages/pay.vue', 'src/pages/blog/BlogShop.vue', 'src/pages/blog/BlogProduct.vue', 'src/pages/blog/BlogPortfolio.vue', 'src/components/ProductFields.vue', 'src/services/shop', 'src/services/hive/hiveMarket.js', 'src/services/productDraft.js'],
     routes: ['/cart', '/checkout', '/orders', '/pay'],
     docs: ['W88', 'W87', 'W91', 'W92', 'W114', 'W99'],
     shots: ['shop-product', 'cart', 'orders']

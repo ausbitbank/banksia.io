@@ -261,7 +261,7 @@ const COMMUNITY_RC_DELEGATION = 5_000_000_000
 export default {
   name: 'CreateCommunityPage',
   components: {
-    jsonViewer: defineAsyncComponent(() => import('components/jsonViewer.vue'))
+    jsonViewer: defineAsyncComponent(() => import('components/JsonViewer.vue'))
   },
   data () {
     return {

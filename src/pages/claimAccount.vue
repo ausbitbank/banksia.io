@@ -223,7 +223,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { claimAgeDays, claimFingerprint, claimFromLink, buildClaimLink, authoritiesFromPayload, authoritiesMatchPayload } from 'src/services/account/accountClaim'
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
 import { buildDelegationOperations } from 'src/services/account/accountDelegation'
-import { requiredAuthority } from 'src/services/queueAuthority'
+import { buildQueueItem } from 'src/services/queueAuthority'
 import { fetchGlobalProps } from 'src/services/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import PageHeader from 'components/ui/PageHeader.vue'
@@ -510,7 +510,7 @@ export default {
     queueCreation (tx, delegationOps = []) {
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', tx])
       for (const operation of delegationOps) {
-        this.$hiveStore.addToQueue([this.loggedInUser, requiredAuthority(operation) || 'active', operation])
+        this.$hiveStore.addToQueue(buildQueueItem(this.loggedInUser, operation))
       }
       this.queued = true
       this.$q.notify({

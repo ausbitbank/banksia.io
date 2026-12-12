@@ -133,7 +133,7 @@ import {
   setProfileField
 } from 'src/services/account/accountMetadata'
 
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 
 function initialEditorState (raw) {
   const parsed = parseAccountMetadata(raw)

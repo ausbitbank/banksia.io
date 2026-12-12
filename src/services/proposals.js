@@ -311,7 +311,7 @@ const FORMAT_1 = numberFormatter(1)
 const FORMAT_2 = numberFormatter(2)
 const FORMAT_3 = numberFormatter(3)
 
-export function formatNumber (value, maximumFractionDigits = 2) {
+export function formatProposalNumber (value, maximumFractionDigits = 2) {
   const number = Number(value)
   if (!Number.isFinite(number)) return '0'
   const digits = Math.min(3, Math.max(0, Number(maximumFractionDigits) || 0))
@@ -320,13 +320,13 @@ export function formatNumber (value, maximumFractionDigits = 2) {
 }
 
 export function formatHbd (value) {
-  return formatNumber(value, 2)
+  return formatProposalNumber(value, 2)
 }
 
 export function formatHp (value) {
   const number = Number(value)
   if (!Number.isFinite(number)) return '0'
-  return formatNumber(number, Math.abs(number) >= 100 ? 0 : 2)
+  return formatProposalNumber(number, Math.abs(number) >= 100 ? 0 : 2)
 }
 
 // ---------------------------------------------------------------------------

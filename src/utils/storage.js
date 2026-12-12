@@ -7,6 +7,19 @@
 
 import { ignoreError } from './bestEffort'
 
+/**
+ * The browser's Storage instance, or null when access is blocked (private
+ * mode, disabled cookies). Callers must treat null as "nothing persisted".
+ */
+export function browserStorage (type = 'localStorage') {
+  try {
+    if (typeof window === 'undefined') return null
+    return window[type] || null
+  } catch {
+    return null
+  }
+}
+
 export function storageGet (storage, key) {
   if (!storage) return null
   try {

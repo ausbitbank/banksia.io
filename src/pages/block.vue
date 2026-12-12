@@ -197,7 +197,7 @@
 import { copyToClipboard } from 'quasar'
 import moment from 'src/utils/time'
 import { defineAsyncComponent } from 'vue'
-const jsonViewer = defineAsyncComponent(() => import('components/jsonViewer.vue'))
+const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import BlockTransaction from 'components/BlockTransaction.vue'
 import BlockOperation from 'components/BlockOperation.vue'
 import { setPageMeta } from 'src/utils/pageMeta'

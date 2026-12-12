@@ -191,11 +191,11 @@ export default {
   },
   components: {
     ProfileAvatar,
-    reblog: defineAsyncComponent(() => import('components/reblog.vue')),
-    vote: defineAsyncComponent(() => import('components/vote.vue')),
-    postDialog: defineAsyncComponent(() => import('components/postDialog.vue')),
+    reblog: defineAsyncComponent(() => import('components/Reblog.vue')),
+    vote: defineAsyncComponent(() => import('components/Vote.vue')),
+    postDialog: defineAsyncComponent(() => import('components/PostDialog.vue')),
     commentForm: defineAsyncComponent(() => import('components/CommentForm.vue')),
-    votesDialog: defineAsyncComponent(() => import('components/votesDialog.vue'))
+    votesDialog: defineAsyncComponent(() => import('components/VotesDialog.vue'))
   },
   computed: {
     authorAccount () {

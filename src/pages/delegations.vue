@@ -190,7 +190,7 @@ import {
   summarizeDelegations
 } from 'src/services/delegations'
 import { formatHp, relativeTime, vestsToHp as vestsToHpValue } from 'src/services/witness/witnesses'
-import AccountHeader from 'components/accountHeader.vue'
+import AccountHeader from 'components/AccountHeader.vue'
 
 export default {
   name: 'DelegationsPage',

@@ -175,6 +175,7 @@ import {
   sanitizeDecimal,
   simulateGrid
 } from 'src/services/market/market'
+import { browserStorage, readStoredJson, storageRemove, storageSetJson } from 'src/utils/storage'
 import MarketExpiryPicker from 'components/market/MarketExpiryPicker.vue'
 
 export default {
@@ -393,24 +394,15 @@ export default {
   methods: {
     formatAmount,
     formatPrice,
-    storage () {
-      try { return typeof window !== 'undefined' ? window.localStorage : null } catch { return null }
-    },
     loadPaper () {
-      const store = this.storage()
-      if (!store) return
-      try {
-        const saved = JSON.parse(store.getItem(this.paperKey) || 'null')
-        if (saved && saved.account === this.accountName && saved.plan) this.paper = saved
-      } catch {}
+      const saved = readStoredJson(browserStorage(), this.paperKey)
+      if (saved && saved.account === this.accountName && saved.plan) this.paper = saved
     },
     persistPaper () {
-      const store = this.storage()
+      const store = browserStorage()
       if (!store) return
-      try {
-        if (this.paper) store.setItem(this.paperKey, JSON.stringify({ ...this.paper, account: this.accountName }))
-        else store.removeItem(this.paperKey)
-      } catch {}
+      if (this.paper) storageSetJson(store, this.paperKey, { ...this.paper, account: this.accountName })
+      else storageRemove(store, this.paperKey)
     },
     startPaper () {
       if (!this.plan) return
@@ -438,38 +430,32 @@ export default {
       }
     },
     loadLoop () {
-      const store = this.storage()
-      if (!store) return
-      try {
-        const saved = JSON.parse(store.getItem(this.loopKey) || 'null')
-        if (saved && saved.account === this.accountName && saved.plan) {
-          this.loopPlan = saved.plan
-          this.armed = Boolean(saved.armed)
-          this.requoted = Number(saved.requoted) || 0
-          this.loopLog = Array.isArray(saved.log) ? saved.log : []
-          this.loopPaused = saved.paused || ''
-          this.loopSeeded = false
-          this.seenOpen = {}
-        }
-      } catch {}
+      const saved = readStoredJson(browserStorage(), this.loopKey)
+      if (saved && saved.account === this.accountName && saved.plan) {
+        this.loopPlan = saved.plan
+        this.armed = Boolean(saved.armed)
+        this.requoted = Number(saved.requoted) || 0
+        this.loopLog = Array.isArray(saved.log) ? saved.log : []
+        this.loopPaused = saved.paused || ''
+        this.loopSeeded = false
+        this.seenOpen = {}
+      }
     },
     persistLoop () {
-      const store = this.storage()
+      const store = browserStorage()
       if (!store) return
-      try {
-        if (!this.loopPlan) {
-          store.removeItem(this.loopKey)
-          return
-        }
-        store.setItem(this.loopKey, JSON.stringify({
-          account: this.accountName,
-          plan: this.loopPlan,
-          armed: this.armed,
-          requoted: this.requoted,
-          paused: this.loopPaused,
-          log: this.loopLog.slice(0, 8)
-        }))
-      } catch {}
+      if (!this.loopPlan) {
+        storageRemove(store, this.loopKey)
+        return
+      }
+      storageSetJson(store, this.loopKey, {
+        account: this.accountName,
+        plan: this.loopPlan,
+        armed: this.armed,
+        requoted: this.requoted,
+        paused: this.loopPaused,
+        log: this.loopLog.slice(0, 8)
+      })
     },
     armLoop () {
       if (!this.plan) return

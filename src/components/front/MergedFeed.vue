@@ -90,7 +90,7 @@ export default {
   components: {
     DataNotice,
     InfiniteScroll,
-    postPreview: defineAsyncComponent(() => import('components/postPreview.vue'))
+    postPreview: defineAsyncComponent(() => import('components/PostPreview.vue'))
   },
   props: {
     sources: { type: Array, default: () => [] },

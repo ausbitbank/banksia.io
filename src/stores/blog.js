@@ -10,7 +10,7 @@ import { defineStore } from 'pinia'
 import { LocalStorage } from 'quasar'
 import { BLOG_APEX_URL } from 'src/config/blog'
 import { fetchAccount, fetchAccountPosts, fetchPostContent, fetchRankedPosts } from 'src/services/chainData'
-import { parseAccountMetadata } from 'src/services/account/accountMetadata'
+import { accountProfile } from 'src/services/account/accountMetadata'
 import { claimBlog, defaultBlogBlocks, readBlogSettings, updateBlog } from 'src/services/blog/blogSettings'
 import { apexAccountUrl, blogBaseUrl, blogSettingsUrl, encodeBlogLabel, resolveAppBlogHost } from 'src/services/blog/blogHost'
 import { isBlogPost, sortBlogPosts } from 'src/services/blog/blogPosts'
@@ -39,16 +39,6 @@ function readModePreference () {
     return value === 'light' || value === 'dark' ? value : 'auto'
   } catch {
     return 'auto'
-  }
-}
-
-function profileFromAccount (account) {
-  if (!account) return {}
-  const posting = parseAccountMetadata(account.posting_json_metadata).value.profile
-  const legacy = parseAccountMetadata(account.json_metadata).value.profile
-  return {
-    ...(legacy && typeof legacy === 'object' ? legacy : {}),
-    ...(posting && typeof posting === 'object' ? posting : {})
   }
 }
 
@@ -176,26 +166,26 @@ export const useBlogStore = defineStore('blog', {
       return state.accountName ? base + '/rss.xml' : ''
     },
     profile (state) {
-      return profileFromAccount(state.account)
+      return accountProfile(state.account)
     },
     title (state) {
       const settings = state.settings
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       return (settings && settings.title) || profile.name || state.accountName || 'Hive blog'
     },
     description (state) {
       const settings = state.settings
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       return (settings && settings.description) || profile.about || ''
     },
     avatar (state) {
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       const image = typeof profile.profile_image === 'string' ? profile.profile_image.trim() : ''
       if (/^https:\/\//i.test(image)) return image
       return state.accountName ? 'https://images.hive.blog/u/' + state.accountName + '/avatar' : ''
     },
     cover (state) {
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       const image = typeof profile.cover_image === 'string' ? profile.cover_image.trim() : ''
       return /^https:\/\//i.test(image) ? image : ''
     },
@@ -204,16 +194,16 @@ export const useBlogStore = defineStore('blog', {
       return typeof value === 'string' && /^https:\/\//i.test(value) ? value : ''
     },
     website (state) {
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       const value = typeof profile.website === 'string' ? profile.website.trim() : ''
       return /^https?:\/\//i.test(value) ? value : ''
     },
     location (state) {
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       return typeof profile.location === 'string' ? profile.location : ''
     },
     about (state) {
-      const profile = profileFromAccount(state.account)
+      const profile = accountProfile(state.account)
       return typeof profile.about === 'string' ? profile.about : ''
     },
     joined (state) {

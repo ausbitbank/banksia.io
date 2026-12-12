@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import WithdrawRoutes from '../../src/components/withdrawRoutes.vue'
+import WithdrawRoutes from '../../src/components/WithdrawRoutes.vue'
 
 function mountRoutes (api) {
   return mount(WithdrawRoutes, {

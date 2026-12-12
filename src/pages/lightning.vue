@@ -159,7 +159,7 @@ import { copyToClipboard } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { isValidHiveAccount, lightningAddress, normalizeFeePolicy, payLinkAmount } from 'src/services/lightning'
 import { bridgeFeePolicy, getBridgeStatus } from 'src/services/v4vapp'
-import UserSearchBox from 'components/userSearchBox.vue'
+import UserSearchBox from 'components/UserSearchBox.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 const LightningReceiveDialog = defineAsyncComponent(() => import('components/lightning/LightningReceiveDialog.vue'))
 const LightningPayDialog = defineAsyncComponent(() => import('components/lightning/LightningPayDialog.vue'))

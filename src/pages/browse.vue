@@ -175,8 +175,8 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import browseContainer from 'components/browseContainer.vue'
-import accountHeader from 'components/accountHeader.vue'
+import browseContainer from 'components/BrowseContainer.vue'
+import accountHeader from 'components/AccountHeader.vue'
 import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
 import moderation from 'src/mixins/moderation'
 import { isTagIgnored } from 'src/services/tagFilters'
@@ -247,7 +247,7 @@ export default {
     LocalFollowButton,
     ProfileSkin,
     NoSkin,
-    communityHeader: defineAsyncComponent(() => import('components/communityHeader.vue'))
+    communityHeader: defineAsyncComponent(() => import('components/CommunityHeader.vue'))
   },
   data () {
     return {

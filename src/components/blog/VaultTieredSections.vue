@@ -76,7 +76,7 @@
 </template>
 
 <script>
-import Render from 'components/render.vue'
+import Render from 'components/Render.vue'
 import VaultPaywall from './VaultPaywall.vue'
 
 function normalizeTier (value) {

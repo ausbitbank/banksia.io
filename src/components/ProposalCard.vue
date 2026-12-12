@@ -89,14 +89,14 @@
       <div class="proposal-support">
         <div class="proposal-support__head">
           <span>Support vs return proposal</span>
-          <span>{{ hpReady ? formatNumber(supportPercent, 1) + '%' : '—' }}</span>
+          <span>{{ hpReady ? formatProposalNumber(supportPercent, 1) + '%' : '—' }}</span>
         </div>
         <q-linear-progress
           :value="supportProgress"
           :color="statusBadge.color === 'grey' ? 'grey' : 'primary'"
           rounded
           size="8px"
-          :aria-label="'Support relative to the return proposal: ' + formatNumber(supportPercent, 1) + ' percent'"
+          :aria-label="'Support relative to the return proposal: ' + formatProposalNumber(supportPercent, 1) + ' percent'"
         />
         <div class="proposal-support__target">
           <span>{{ hpReady ? formatHp(voteHp) : '—' }} / {{ hpReady ? formatHp(returnVotesHp) : '—' }} HP</span>
@@ -173,7 +173,7 @@ import {
   requestedHbd,
   proposalStatus,
   proposalVoteQueueItem,
-  formatNumber,
+  formatProposalNumber,
   formatHbd,
   formatHp
 } from 'src/services/proposals'
@@ -232,7 +232,7 @@ export default {
     },
     fundedDaysLabel () {
       if (this.isOutlier) return '—'
-      return formatNumber(this.fundedDays, 1) + ' of ' + this.totalDays + ' days'
+      return formatProposalNumber(this.fundedDays, 1) + ' of ' + this.totalDays + ' days'
     },
     paidLabel () {
       return this.hasLedger ? 'Paid on-chain' : (this.isFundedNow ? 'Projected paid' : 'Paid on-chain')
@@ -302,7 +302,7 @@ export default {
     }
   },
   methods: {
-    formatNumber,
+    formatProposalNumber,
     formatHbd,
     formatHp,
     formatCompactHbd,

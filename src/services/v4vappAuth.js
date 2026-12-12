@@ -24,7 +24,7 @@ import { hive } from './hive/hive'
 import {
   clearAuthSession,
   getAuthSession,
-  getClientId,
+  ensureClientId,
   getSessionRecord,
   setSessionRecord
 } from './v4vappSession'
@@ -33,7 +33,7 @@ export {
   clearAuthSession,
   generateClientId,
   getAuthSession,
-  getClientId,
+  ensureClientId,
   resetClientId
 } from './v4vappSession'
 
@@ -153,7 +153,7 @@ export async function authenticate (account, {
   const existing = getAuthSession(name)
   if (existing && !existing.expired) return existing
 
-  const id = explicitClientId || getClientId()
+  const id = explicitClientId || ensureClientId()
   let challenge
   try {
     challenge = (await getAuthChallenge(name, { clientId: id, signal })).challenge

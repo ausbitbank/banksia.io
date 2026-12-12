@@ -33,6 +33,11 @@
         {{ error }}
       </q-banner>
 
+      <q-banner v-if="productsError" rounded class="domains-banner domains-banner--info" role="status">
+        <template #avatar><q-icon name="cloud_off" /></template>
+        {{ productsError }}
+      </q-banner>
+
       <q-banner v-if="notice" rounded class="domains-banner domains-banner--info" role="status">
         <template #avatar><q-icon name="info" /></template>
         {{ notice }}
@@ -490,6 +495,7 @@ export default {
       claimed: false,
       claims: [],
       products: {},
+      productsError: '',
       recurring: [],
       recurringLoading: false,
       renewalLoading: false,
@@ -850,6 +856,7 @@ export default {
         ? this.config.products
         : CUSTOM_DOMAIN_PLANS
       const loaded = {}
+      const failed = []
       await Promise.all(entries.map(async entry => {
         const ref = parseCustomDomainProductRef(entry.product)
         if (!ref) return
@@ -857,10 +864,15 @@ export default {
           const post = await fetchPostContent(ref.author, ref.permlink)
           const product = parseCustomDomainProduct(post)
           if (product && product.author === this.config.seller) loaded[entry.id] = product
-        } catch {}
+        } catch {
+          failed.push(entry.id)
+        }
       }))
       if (seq !== this.loadSeq) return
       this.products = loaded
+      this.productsError = failed.length
+        ? 'Some plan details could not be loaded from Hive. Refresh, or try again when a node responds.'
+        : ''
       if (!loaded[this.selectedPlanId] && loaded.monthly) this.selectedPlanId = 'monthly'
     },
     async loadRecurring (seq = this.loadSeq) {

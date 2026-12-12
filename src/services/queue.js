@@ -12,7 +12,14 @@ export const QUEUE_STATUS = {
   FAILED: 'failed'
 }
 
-export const QUEUE_STATUSES = ['pending', 'broadcasting', 'sent', 'failed']
+export const QUEUE_STATUSES = Object.values(QUEUE_STATUS)
+
+const STATUS_META = {
+  [QUEUE_STATUS.PENDING]: { label: 'Queued', color: 'grey', icon: 'schedule' },
+  [QUEUE_STATUS.BROADCASTING]: { label: 'Sending', color: 'blue', icon: 'sync' },
+  [QUEUE_STATUS.SENT]: { label: 'Sent', color: 'green', icon: 'check_circle' },
+  [QUEUE_STATUS.FAILED]: { label: 'Failed', color: 'red', icon: 'error' }
+}
 
 export const KEY_REQUIREMENTS = {
   posting: {
@@ -507,16 +514,7 @@ export function keyRequirement (action) {
 }
 
 export function statusMeta (status) {
-  switch (status) {
-    case QUEUE_STATUS.BROADCASTING:
-      return { label: 'Sending', color: 'blue', icon: 'sync' }
-    case QUEUE_STATUS.SENT:
-      return { label: 'Sent', color: 'green', icon: 'check_circle' }
-    case QUEUE_STATUS.FAILED:
-      return { label: 'Failed', color: 'red', icon: 'error' }
-    default:
-      return { label: 'Queued', color: 'grey', icon: 'schedule' }
-  }
+  return STATUS_META[status] || STATUS_META[QUEUE_STATUS.PENDING]
 }
 
 export function createQueueMeta (now = Date.now(), { manualOnly = false } = {}) {

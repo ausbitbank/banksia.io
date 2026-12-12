@@ -127,8 +127,8 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import accountHeader from 'components/accountHeader.vue'
-import tipDialog from 'components/tipDialog.vue'
+import accountHeader from 'components/AccountHeader.vue'
+import tipDialog from 'components/TipDialog.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'

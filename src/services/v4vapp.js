@@ -51,8 +51,8 @@ let bridge = { state: BRIDGE_STATES.UNKNOWN, error: '', checkedAt: 0 }
 let probe = { at: 0, state: BRIDGE_STATES.UNKNOWN, error: '', status: null }
 
 export class V4vappError extends Error {
-  constructor (message, { status = 0, code = '', detail = null, path = '', state = '' } = {}) {
-    super(message)
+  constructor (message, { status = 0, code = '', detail = null, path = '', state = '', cause = null } = {}) {
+    super(message, cause ? { cause } : undefined)
     this.name = 'V4vappError'
     this.status = status
     this.code = code
@@ -154,7 +154,8 @@ async function request (path, {
       throw new V4vappError('Lightning bridge request cancelled.', {
         code: 'aborted',
         detail: error,
-        path
+        path,
+        cause: error
       })
     }
 
@@ -173,7 +174,8 @@ async function request (path, {
       code: offline ? 'offline' : timedOut ? 'timeout' : 'network',
       detail: error,
       path,
-      state
+      state,
+      cause: error
     })
   } finally {
     clearTimeout(timer)

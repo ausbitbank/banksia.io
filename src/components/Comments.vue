@@ -168,7 +168,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { openLogin } from 'src/utils/openLogin'
-import comment from 'components/comment.vue'
+import comment from 'components/Comment.vue'
 import {
   COMMENT_SORT_OPTIONS,
   countDiscussion,

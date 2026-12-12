@@ -516,7 +516,7 @@ import {
   isSupportedProduct,
   parseProductMetadata,
   productTotalLabel
-} from 'src/services/blog/blogShop'
+} from 'src/services/hive/hiveMarket'
 import { recurrenceLabel } from 'src/services/shop/shopFormat'
 import { checkoutUrl, parseCheckoutItems, totalsByTicker } from 'src/services/shop/shopCart'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'

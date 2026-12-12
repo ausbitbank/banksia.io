@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import Render from '../../src/components/render.vue'
+import Render from '../../src/components/Render.vue'
 import {
   GALLERY_MARKER,
   extractGalleryBlocks,

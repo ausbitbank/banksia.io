@@ -56,7 +56,7 @@
 </template>
 
 <script>
-import Render from 'components/render.vue'
+import Render from 'components/Render.vue'
 import VaultPaywall, { grantAccessLabel } from './VaultPaywall.vue'
 import { watermarkLabel } from 'src/services/vault/vaultUnlock'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import UserServices from '../../src/components/userServices.vue'
+import UserServices from '../../src/components/UserServices.vue'
 
 const link = (service, value) =>
   UserServices.methods.returnServiceLink.call({ account: { name: 'alice' } }, service, value)

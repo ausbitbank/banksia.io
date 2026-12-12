@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Queue from '../../src/components/queue.vue'
+import Queue from '../../src/components/Queue.vue'
 import {
   QUEUE_STATUS,
   canBroadcast,

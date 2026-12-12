@@ -328,7 +328,7 @@ import {
   isPurchasable,
   isSupportedProduct,
   parseProductMetadata
-} from 'src/services/blog/blogShop'
+} from 'src/services/hive/hiveMarket'
 import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shop/shopCart'
 import { formatRecurrence } from 'src/services/shop/shopFormat'
 import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'

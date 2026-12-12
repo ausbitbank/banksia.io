@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import Rc from '../../src/components/rc.vue'
+import Rc from '../../src/components/Rc.vue'
 
 function mountRc (api) {
   return mount(Rc, {
