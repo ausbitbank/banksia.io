@@ -21,6 +21,7 @@ describe('blocked phishing links', () => {
         'get-hive.blog',
         'hive-rewards.github.io',
         'hive-recovery.github.io',
+        'wallet-hive.blog',
         'airdrop-blurt.blog'
       ])
     )
@@ -60,6 +61,9 @@ describe('blocked phishing links', () => {
       ['wallet.login.get-hive.blog', 'get-hive.blog'],
       ['hive-rewards.github.io', 'hive-rewards.github.io'],
       ['portal.hive-rewards.github.io', 'hive-rewards.github.io'],
+      ['wallet-hive.blog', 'wallet-hive.blog'],
+      ['airdrops.wallet-hive.blog', 'wallet-hive.blog'],
+      ['login.wallet-hive.blog', 'wallet-hive.blog'],
       ['hive-recovery.github.io', 'hive-recovery.github.io'],
       ['portal.hive-recovery.github.io', 'hive-recovery.github.io'],
       ['airdrop-blurt.blog', 'airdrop-blurt.blog'],
@@ -82,6 +86,8 @@ describe('blocked phishing links', () => {
       'hive-recovery.github.com',
       'notairdrop-blurt.blog',
       'airdrop-blurt.blogger.com',
+      'notwallet-hive.blog',
+      'wallet-hive.blogger.com',
       'example.com'
     ]) {
       expect(isBlockedHostname(host)).toBe('')
