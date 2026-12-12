@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { shallowMount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { useHiveStore } from '../../src/stores/hive'
@@ -25,6 +25,10 @@ function mountEditForm (store, overrides = {}) {
 }
 
 describe('comment form', () => {
+  // The queue persistence path resolves a deferred module after the test body;
+  // let it finish before the file tears down the Vite module runner.
+  afterEach(() => new Promise(resolve => setTimeout(resolve, 100)))
+
   it('keeps the original parent author when editing a Snap comment', async () => {
     setActivePinia(createPinia())
     const store = reactive(useHiveStore())
@@ -46,5 +50,7 @@ describe('comment form', () => {
       body: 'updated body',
       _edit: true
     })
+    await flushPromises()
+    wrapper.unmount()
   })
 })
