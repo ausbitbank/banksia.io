@@ -2,9 +2,10 @@
 #
 # Notify the Banksia Discord bot that the main app was deployed.
 #
-# The bot runs on the production host. This script builds a deploy payload from
-# the local git history and pipes it to the bot's notify-deploy.sh over SSH.
-# It never prints a token or the production host name.
+# The bot runs as `servers/banksia` in the Guildmoot fleet on the production
+# host. This script builds a deploy payload from the local git history and posts
+# it to the fleet's sources control API over SSH, which queues the announcement
+# in #dev-chat. It never prints a token or the production host name.
 #
 # Usage:
 #   ./scripts/notify-discord-deploy.sh
@@ -22,7 +23,9 @@ cd "$ROOT"
 . "$ROOT/scripts/lib/deploy-env.sh"
 
 DISCORD_DEPLOY_HOST="${DISCORD_DEPLOY_HOST:-${REMOTE:-}}"
-DISCORD_DEPLOY_DIR="${DISCORD_DEPLOY_DIR:-/home/ausbitbank/banksia-discord}"
+DISCORD_DEPLOY_FLEET="${DISCORD_DEPLOY_FLEET:-/home/ausbitbank/guildmoot-fleet}"
+DISCORD_DEPLOY_SERVER="${DISCORD_DEPLOY_SERVER:-banksia}"
+DISCORD_DEPLOY_CHANNEL="${DISCORD_DEPLOY_CHANNEL:-dev-chat}"
 DISCORD_DEPLOY_REPO="${DISCORD_DEPLOY_REPO:-ausbitbank/banksia.io}"
 DRY_RUN=0
 if [[ "${1:-}" == "--dry-run" ]]; then
@@ -37,42 +40,39 @@ if [[ -z "$DISCORD_DEPLOY_HOST" ]]; then
   echo "warning: REMOTE is not set; skipping Discord deploy notification" >&2
   exit 0
 fi
-if ! ssh "$DISCORD_DEPLOY_HOST" "test -f '$DISCORD_DEPLOY_DIR/scripts/notify-deploy.sh'" >/dev/null 2>&1; then
-  echo "warning: bot deploy notifier not found on $DISCORD_DEPLOY_HOST; skipping" >&2
+
+# The fleet keeps every host port in fleet.json; the sources service (not the
+# bot) owns the control endpoints.
+FLEET_JSON="$(ssh "$DISCORD_DEPLOY_HOST" "cat '$DISCORD_DEPLOY_FLEET/fleet.json'" 2>/dev/null)" || {
+  echo "warning: Guildmoot fleet not found on $DISCORD_DEPLOY_HOST; skipping Discord deploy notification" >&2
+  exit 0
+}
+SOURCES_PORT="$(printf '%s' "$FLEET_JSON" | python3 -c '
+import json, sys
+servers = json.load(sys.stdin).get("servers", {})
+entry = servers.get(sys.argv[1]) or {}
+print(entry.get("sourcesPort") or "")
+' "$DISCORD_DEPLOY_SERVER")"
+if [[ -z "$SOURCES_PORT" ]]; then
+  echo "warning: fleet server '$DISCORD_DEPLOY_SERVER' has no sourcesPort; skipping Discord deploy notification" >&2
   exit 0
 fi
 
 COMMIT="$(git rev-parse HEAD)"
-PREVIOUS="$(ssh "$DISCORD_DEPLOY_HOST" "cat ~/.banksia.io.deploy-last-commit 2>/dev/null || true")"
 
-PAYLOAD="$(python3 - "$COMMIT" "$PREVIOUS" "$DISCORD_DEPLOY_REPO" <<'PY'
+# The sources service records its own per-repo baseline, so the payload only
+# carries this deploy.
+PAYLOAD="$(python3 - "$COMMIT" "$DISCORD_DEPLOY_REPO" "$DISCORD_DEPLOY_CHANNEL" <<'PY'
 import json
-import subprocess
 import sys
 
-commit, previous, repo = sys.argv[1], sys.argv[2], sys.argv[3]
-commits = []
-summary = ""
-if previous and previous != commit:
-    try:
-        summary = subprocess.check_output(["git", "diff", "--shortstat", previous, commit], text=True).strip()
-        out = subprocess.check_output(
-            ["git", "log", "--format=%H%x09%s%x09%an", f"{previous}..{commit}"],
-            text=True,
-        )
-        for line in out.splitlines()[:20]:
-            parts = line.split("\t", 2)
-            if len(parts) == 3:
-                commits.append({"sha": parts[0], "message": parts[1], "author": parts[2]})
-    except Exception:
-        pass
+commit, repo, channel = sys.argv[1], sys.argv[2], sys.argv[3]
 print(json.dumps({
     "status": "success",
     "repo": repo,
     "commit": commit,
-    "previous": previous,
     "message": f"Deployed banksia.io {commit[:10]}",
-    "changes": {"commits": commits, "summary": summary},
+    "channelKey": channel,
 }))
 PY
 )"
@@ -82,9 +82,26 @@ if [[ "$DRY_RUN" == "1" ]]; then
   exit 0
 fi
 
-if printf '%s' "$PAYLOAD" | ssh "$DISCORD_DEPLOY_HOST" "cd '$DISCORD_DEPLOY_DIR' && bash scripts/notify-deploy.sh --stdin"; then
-  ssh "$DISCORD_DEPLOY_HOST" "printf '%s\n' '$COMMIT' > ~/.banksia.io.deploy-last-commit"
-  echo "Discord deploy notification posted"
+PAYLOAD_B64="$(printf '%s' "$PAYLOAD" | base64 | tr -d '\n')"
+
+# The admin token stays on the bot host: read it from the server's sources.env
+# there and pipe the payload straight into the control endpoint.
+if ssh "$DISCORD_DEPLOY_HOST" \
+  "PAYLOAD_B64='$PAYLOAD_B64' FLEET='$DISCORD_DEPLOY_FLEET' SERVER='$DISCORD_DEPLOY_SERVER' PORT='$SOURCES_PORT' bash -s" <<'SH'
+set -euo pipefail
+ENV_FILE="$FLEET/servers/$SERVER/sources.env"
+test -f "$ENV_FILE" || { echo "missing $ENV_FILE" >&2; exit 1; }
+token="$(sed -n 's/^ADMIN_TOKEN=//p' "$ENV_FILE" | head -n1)"
+token="${token%\"}"; token="${token#\"}"
+[[ -n "$token" ]] || { echo "missing ADMIN_TOKEN in $ENV_FILE" >&2; exit 1; }
+printf '%s' "$PAYLOAD_B64" | base64 -d |
+  curl -fsS -X POST "http://127.0.0.1:$PORT/deploy" \
+    -H "Authorization: Bearer $token" \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+SH
+then
+  echo "Discord deploy notification queued"
 else
   echo "warning: Discord deploy notification failed; deploy itself succeeded" >&2
 fi
