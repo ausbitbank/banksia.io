@@ -15,7 +15,7 @@ async function fixture () {
   await writeFile(join(root, 'package.json'), JSON.stringify({ scripts: { test: 'vitest' } }))
   await writeFile(join(root, 'docs', 'workstreams', 'W1-alpha.md'), '# W1\n')
   await writeFile(join(root, 'docs', 'workstreams', 'README.md'), '# Index\n\n| [W9-missing](W9-missing.md) |\n')
-  await writeFile(join(root, 'README.md'), 'Run `bun run nope` and read [notes](./docs/notes.md).\n')
+  await writeFile(join(root, 'README.md'), 'Run `bun run nope` and read [notes](./docs/notes.md). See `src/services/missing.js`.\n')
   await writeFile(join(root, 'docs', 'ROUTES.md'), '# Routes\n\n| /claim† |\n')
   return root
 }
@@ -36,6 +36,7 @@ describe('documentation checks', () => {
     expect(joined).toContain('links to a missing record: W9-missing.md')
     expect(joined).toContain('documented script "bun run nope" is not in package.json')
     expect(joined).toContain('relative link does not exist: ./docs/notes.md')
+    expect(joined).toContain('README.md: documented path does not exist: src/services/missing.js')
     expect(joined).toContain('still contains a "not deployed" dagger')
   })
 

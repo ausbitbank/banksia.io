@@ -102,8 +102,8 @@ newest **valid** delegated bulletin when the creator pointer is stale.
 
 ## Reader changes
 
-`src/services/vaultUnlock.js` keeps the strict self-sovereign defaults. The app
-opts in:
+`src/services/vault/vaultUnlock.js` keeps the strict self-sovereign defaults. The
+app opts in:
 
 - `resolveBulletin({ allowRelay: true })` accepts a relay-authored reply only
   when `signer === comment author` and a `delegation` object is present, then
@@ -159,9 +159,9 @@ monthly reminder to follow.
   vault with the passphrase it already has, and only then encrypts the post. No
   content key is created on a calendar timer, and a stale bundle cannot hide new
   posts.
-- **Bundle sync.** `src/services/vaultRelaySync.js` claims a one-time portal
-  token, encrypts the current period bundle and uploads it. It runs after a lazy
-  rotation, after the dashboard's manual **Rotate period**, and during the
+- **Bundle sync.** `src/services/vault/vaultRelaySync.js` claims a one-time
+  portal token, encrypts the current period bundle and uploads it. It runs after a
+  lazy rotation, after the dashboard's manual **Rotate period**, and during the
   dashboard's unlock catch-up. A failed upload records `pendingUpload` in
   `localStorage["banksia_vault_relay:<account>"]` and is retried on the next
   dashboard visit. That record contains no key material.

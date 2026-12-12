@@ -680,9 +680,9 @@ visitor sees. It is not allowed to load unconditionally.
 - This is a local viewer policy, not a site-wide ban list. No list is shared
   with other users, no account is punished, and no chain state is changed.
 
-Implementation: `src/services/moderationPolicy.js` (pure gate),
-`src/services/moderationData.js` (cached reads),
-`src/services/moderationSettings.js` (local per-account settings),
+Implementation: `src/services/moderation/moderationPolicy.js` (pure gate),
+`src/services/moderation/moderationData.js` (cached reads),
+`src/services/moderation/moderationSettings.js` (local per-account settings),
 `src/stores/moderation.js` (viewer snapshot) and
 `src/components/theme/ProfileSkin.vue` (rendering and overrides).
 

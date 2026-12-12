@@ -153,7 +153,7 @@ remaining legacy weight without changing app behaviour.
   friends (about 700 KB raw). A tiny `src/shims/crypto.js` override leaves
   `randomBytes` undefined, so sjcl stays on `window.crypto.getRandomValues`.
 - **Buffer moved out of the shell.** Only the lazy `hive-tx` path needs a
-  global `Buffer`. `src/services/hiveTx.js` now imports the polyfill just
+  global `Buffer`. `src/services/hive/hiveTx.js` now imports the polyfill just
   before `import('hive-tx')`; SmartLock uses `TextEncoder`/`TextDecoder` and
   `Uint8Array`.
 - **DOMPurify split from text helpers.** `src/utils/safeHtml.js` keeps the
