@@ -43,7 +43,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { stripHtml } from 'src/utils/safeHtml'
 import { fetchFollowingNames, rememberFollowing } from 'src/services/chainData'
 import { followOperation } from 'src/services/followOps'
@@ -99,7 +99,7 @@ export default {
     lastActiveLabel () {
       const stamp = this.account && (this.account.last_post || this.account.last_vote_time)
       if (!stamp || stamp === '1970-01-01T00:00:00') return ''
-      return moment.utc(stamp).fromNow()
+      return dayjs.utc(stamp).fromNow()
     },
     loggedInUser () {
       return this.$hiveStore.user.username

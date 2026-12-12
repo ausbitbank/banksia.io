@@ -158,7 +158,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import {
   dailyPayHbd,
   voteValueHp,
@@ -310,7 +310,7 @@ export default {
       return hiveAvatarUrl(user)
     },
     formatDate (timestamp) {
-      return moment(timestamp).format('D MMM YYYY')
+      return dayjs(timestamp).format('D MMM YYYY')
     },
     vote (approve) {
       if (!this.loggedInUser) {

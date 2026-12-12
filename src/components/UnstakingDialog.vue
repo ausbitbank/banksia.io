@@ -225,7 +225,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, hiveEngineOperation } from 'src/services/signingInputs'
 import { tidyNumber, vestToHive } from 'src/services/wallet'
@@ -386,10 +386,10 @@ export default {
     },
     tidyNumber,
     timeDelta (timestamp) {
-      const now = moment.utc()
-      const stamp = moment.utc(timestamp)
+      const now = dayjs.utc()
+      const stamp = dayjs.utc(timestamp)
       const diff = stamp.diff(now, 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
+      return dayjs.duration(diff, 'minutes').humanize(true)
     },
     useMax () {
       if (!this.sliderMax) return

@@ -129,7 +129,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
 import MarketChartCard from 'components/market/MarketChartCard.vue'
 import MarketSnapshotCard from 'components/market/MarketSnapshotCard.vue'
@@ -221,7 +221,7 @@ export default {
       return savingsApr(this.$hiveStore.globalProps)
     },
     updatedLabel () {
-      return this.lastUpdated ? moment.utc(this.lastUpdated).fromNow() : ''
+      return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : ''
     },
     walletLink () {
       return this.loggedInUser

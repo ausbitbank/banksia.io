@@ -672,7 +672,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { postImage, postIsThreeSpeakVideo, postSummary } from 'src/utils/postPreview'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
@@ -774,7 +774,7 @@ export default {
       const iso = this.postMeta && this.postMeta.countdown
       const time = Date.parse(iso)
       if (!Number.isFinite(time)) return ''
-      return time > Date.now() ? 'Ends ' + moment.utc(iso).fromNow() : 'Ended'
+      return time > Date.now() ? 'Ends ' + dayjs.utc(iso).fromNow() : 'Ended'
     },
     openLabel () {
       return (this.isVideo ? 'Open video: ' : 'Open post: ') + this.displayTitle
@@ -856,10 +856,10 @@ export default {
       return 'post-card-title-' + (this.post.post_id || (this.post.author + '-' + this.post.permlink))
     },
     timeLabel () {
-      return this.post.created ? moment.utc(this.post.created).fromNow() : ''
+      return this.post.created ? dayjs.utc(this.post.created).fromNow() : ''
     },
     absoluteTime () {
-      return this.post.created ? moment.utc(this.post.created).format('D MMM YYYY, HH:mm') + ' UTC' : ''
+      return this.post.created ? dayjs.utc(this.post.created).format('D MMM YYYY, HH:mm') + ' UTC' : ''
     },
     cardClasses () {
       return {

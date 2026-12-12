@@ -1074,7 +1074,7 @@
 
 <script>
 import { exportFile } from 'quasar'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import ResultList from 'src/components/search/ResultList.vue'
 import { formatHbd } from 'src/services/proposals'
 import { runUnifiedSearch } from 'src/services/searchReads'
@@ -1201,7 +1201,7 @@ export default {
           // same key.
           key: 'post-' + post.author + '-' + post.permlink,
           title: post.title || 'Untitled post',
-          description: '@' + post.author + ' · ' + moment.utc(post.created).fromNow() + ' · ' + (post.community_title || post.category || 'Hive'),
+          description: '@' + post.author + ' · ' + dayjs.utc(post.created).fromNow() + ' · ' + (post.community_title || post.category || 'Hive'),
           badge: post.pending_payout_value || null,
           icon: post.semantic ? 'auto_awesome' : 'article',
           path: '/@' + post.author + '/' + post.permlink,
@@ -1259,7 +1259,7 @@ export default {
         rows: (result.blocks.items || []).map((block, index) => ({
           key: rowKey('block', block, index),
           title: 'Block ' + Number(block.blockNum).toLocaleString('en-US'),
-          description: 'Witness @' + block.witness + ' · ' + moment.utc(block.timestamp).fromNow() + ' · ' + block.txCount + ' transactions',
+          description: 'Witness @' + block.witness + ' · ' + dayjs.utc(block.timestamp).fromNow() + ' · ' + block.txCount + ' transactions',
           icon: 'view_agenda',
           path: '/b/' + block.blockNum
         })),
@@ -1697,7 +1697,7 @@ export default {
     exportSavedSearches () {
       if (!this.savedSearches.length) return
       const status = exportFile(
-        'hive-saved-searches-' + moment().format('YYYY-MM-DD') + '.json',
+        'hive-saved-searches-' + dayjs().format('YYYY-MM-DD') + '.json',
         serializeSavedSearches(this.savedSearches),
         'application/json'
       )

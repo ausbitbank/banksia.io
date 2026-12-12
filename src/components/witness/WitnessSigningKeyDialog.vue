@@ -81,7 +81,7 @@
 
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { createWitnessSigningKeypair, verifyKeypair, witnessSigningKeyWarnings } from 'src/services/keyTools'
 
 export default {
@@ -114,7 +114,7 @@ export default {
       })
     },
     generatedLabel () {
-      return this.pair?.createdAt ? moment.utc(this.pair.createdAt).fromNow() : ''
+      return this.pair?.createdAt ? dayjs.utc(this.pair.createdAt).fromNow() : ''
     }
   },
   watch: {

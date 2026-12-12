@@ -195,7 +195,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import BlockTransaction from 'components/BlockTransaction.vue'
@@ -249,11 +249,11 @@ export default {
     },
     formattedTimestamp () {
       if (!this.block?.timestamp) return ''
-      return moment.utc(this.block.timestamp).format('D MMM YYYY, HH:mm:ss') + ' UTC'
+      return dayjs.utc(this.block.timestamp).format('D MMM YYYY, HH:mm:ss') + ' UTC'
     },
     relativeTimestamp () {
       if (!this.block?.timestamp) return ''
-      return moment.utc(this.block.timestamp).fromNow()
+      return dayjs.utc(this.block.timestamp).fromNow()
     }
   },
   watch: {

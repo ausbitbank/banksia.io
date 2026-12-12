@@ -163,7 +163,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import {
   NOTIFICATION_FILTERS,
   filterNotifications,
@@ -317,7 +317,7 @@ export default {
       return notificationTypeLabel(notification)
     },
     timeAgo (value) {
-      return value ? moment.utc(value).fromNow() : '—'
+      return value ? dayjs.utc(value).fromNow() : '—'
     },
     scoreColor (score) {
       const value = parseInt(score, 10)
@@ -395,7 +395,7 @@ export default {
       } catch (error) {
         if (this.loggedInUser !== account) return
         console.error('Failed to load notifications', error)
-        if (reset) this.loadError = 'Notifications could not be loaded. Try again in a moment.'
+        if (reset) this.loadError = 'Notifications could not be loaded. Try again in a dayjs.'
         else this.loadMoreError = 'Older notifications could not be loaded.'
       } finally {
         if (this.loggedInUser === account) {
@@ -423,7 +423,7 @@ export default {
     },
     markNotificationsRead () {
       if (!this.loggedInUser || this.unreadNotificationCount === 0) return
-      const date = moment.utc().format('YYYY-MM-DDTHH:mm:ss')
+      const date = dayjs.utc().format('YYYY-MM-DDTHH:mm:ss')
       const json = JSON.stringify(['setLastRead', { date }])
       const item = [
         this.loggedInUser,

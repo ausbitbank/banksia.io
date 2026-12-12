@@ -261,7 +261,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { fetchAccountPosts, fetchRankedPosts } from 'src/services/chainData'
 import { defaultFeedFilters, activeFeedFilterCount, applyFeedFilters } from 'src/services/feedFilters'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
@@ -361,8 +361,8 @@ export default {
         .map(post => Date.parse(post.created))
         .filter(time => Number.isFinite(time))
       if (!times.length) return ''
-      const oldest = moment.utc(Math.min(...times))
-      const newest = moment.utc(Math.max(...times))
+      const oldest = dayjs.utc(Math.min(...times))
+      const newest = dayjs.utc(Math.max(...times))
       const oldestLabel = oldest.format('D MMM YYYY')
       const newestLabel = newest.format('D MMM YYYY')
       return oldestLabel === newestLabel ? oldestLabel : oldestLabel + ' – ' + newestLabel

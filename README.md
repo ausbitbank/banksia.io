@@ -203,6 +203,7 @@ flowchart TB
   Bridge["v4v.app<br/>Lightning bridge"]
 
   UI --> State
+  UI --> Data
   State --> Data
   Data --> Chain
   Data --> Engine
@@ -216,7 +217,9 @@ flowchart TB
   Ent --> DomainEdge
 ```
 
-The SPA owns rendering, local state and signing. The origin services only supply
+Pages and components call the data layer directly for route-local reads; Pinia
+stores hold shared state (account, queue, appearance, moderation) and the
+persisted queue. The origin services only supply
 crawler metadata, blog-host HTML, CSP reports, entitlements, consent-gated
 analytics and custom-domain routing. They never receive a private key or hold a
 user balance.
@@ -241,9 +244,10 @@ src/
   mixins/        Visibility-aware timers and moderation helpers
   pages/         Route-level pages, plus pages/blog/ for the blog-host surface
   router/        Explorer routes, blog routes, history-mode scroll and prefetch
-  services/      Chain reads, caches, search, moderation, dashboard, Lightning,
-                 short-form, publishing, Vault, entitlements, analytics,
-                 shop and market/wallet helpers
+  services/      Shared chain reads, caches and cross-domain helpers; domain
+                 packages hold account, blog, community, dashboard, downvote,
+                 hive, market, moderation, recovery, shop, vault and witness code
+  services/hiveauth/  HiveAuth client and session storage
   services/tts/       On-demand Pocket/system speech engines and model manager
   services/dictation/ Silero VAD + Moonshine worker and insertion helpers
   services/grammar/   Harper worker, Hive dictionary and suggestion bridge
@@ -264,11 +268,11 @@ src/
   stale-while-revalidate and in-flight de-duplication.
 - `src/services/chainData.js` defines cached reads for global properties,
   accounts, witnesses, posts, follow counts, median price, ticker and open orders.
-- `src/services/moderationPolicy.js` and `moderationContent.js` make moderation
-  decisions locally; the default `@hiveio` warning list is a label, not a mute,
-  and can be turned off.
-- `src/services/blog*.js`, `vault*.js`, `shop*.js` and `customDomains.js` keep
-  blog, membership, shop and domain state derived from public chain data.
+- `src/services/moderation/moderationPolicy.js` and `moderationContent.js` make
+  moderation decisions locally; the default `@hiveio` warning list is a label,
+  not a mute, and can be turned off.
+- `src/services/blog/`, `vault/`, `shop/` and `customDomains.js` keep blog,
+  membership, shop and domain state derived from public chain data.
 - `src/services/tts/`, `dictation/` and `grammar/` load their workers and models
   only after an explicit reader or writer action.
 - `src/mixins/timers.js` and `src/services/polling.js` pause polling while the tab

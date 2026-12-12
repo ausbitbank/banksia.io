@@ -390,7 +390,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { buildPortfolio, formatUsd, hasPendingRewards, tidyAmount, tidyNumber, toNumber, vestToHive } from 'src/services/wallet'
 
 export default {
@@ -459,15 +459,15 @@ export default {
     },
     timeDelta (timestamp) {
       if (!timestamp) return ''
-      const diff = moment.utc(timestamp).diff(moment.utc(), 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
+      const diff = dayjs.utc(timestamp).diff(dayjs.utc(), 'minutes')
+      return dayjs.duration(diff, 'minutes').humanize(true)
     },
     timeTillInterestPayout (timestamp) {
       if (!timestamp) return '—'
-      const next = moment.utc(timestamp).add(30, 'days')
-      const minutes = next.diff(moment.utc(), 'minutes')
+      const next = dayjs.utc(timestamp).add(30, 'days')
+      const minutes = next.diff(dayjs.utc(), 'minutes')
       if (minutes <= 0) return 'Ready to claim'
-      return moment.duration(minutes, 'minutes').humanize(true)
+      return dayjs.duration(minutes, 'minutes').humanize(true)
     }
   }
 }

@@ -7,7 +7,7 @@
 //
 // This module intentionally has no Vue imports and no signing helpers.
 
-import moment from '../utils/time'
+import dayjs from '../utils/dayjs'
 import {
   buildPortfolio,
   formatUsd,
@@ -22,11 +22,11 @@ const INTEREST_PERIOD_DAYS = 30
 
 function relativeLabel (timestamp, now) {
   if (!timestamp) return ''
-  const at = moment.utc(timestamp)
+  const at = dayjs.utc(timestamp)
   if (!at.isValid()) return ''
-  const minutes = at.diff(moment.utc(now), 'minutes')
+  const minutes = at.diff(dayjs.utc(now), 'minutes')
   if (minutes === 0) return 'now'
-  return moment.duration(minutes, 'minutes').humanize(true)
+  return dayjs.duration(minutes, 'minutes').humanize(true)
 }
 
 function rewardParts (portfolio) {
@@ -145,12 +145,12 @@ function interestSummary (account, pendingInterest, now) {
   let nextLabel = '—'
 
   if (lastPayment) {
-    const paidAt = moment.utc(lastPayment)
+    const paidAt = dayjs.utc(lastPayment)
     if (paidAt.isValid()) {
       const next = paidAt.add(INTEREST_PERIOD_DAYS, 'days')
-      const minutes = next.diff(moment.utc(now), 'minutes')
+      const minutes = next.diff(dayjs.utc(now), 'minutes')
       claimable = minutes <= 0 && toNumber(account?.savings_hbd_seconds) > 0
-      nextLabel = minutes <= 0 ? 'Ready to claim' : moment.duration(minutes, 'minutes').humanize(true)
+      nextLabel = minutes <= 0 ? 'Ready to claim' : dayjs.duration(minutes, 'minutes').humanize(true)
     }
   }
 

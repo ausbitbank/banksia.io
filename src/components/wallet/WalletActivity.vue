@@ -275,7 +275,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import WalletOperationRow from 'components/wallet/WalletOperationRow.vue'
 import { WALLET_ACTIVITY_CATEGORIES, filterWalletTransactions, groupWalletTransactions } from 'src/services/wallet'
 import { buildWalletCsv, walletCsvName } from 'src/services/walletExport'
@@ -337,8 +337,8 @@ export default {
   methods: {
     dateLabel (date) {
       if (!date || date === 'unknown') return 'Unknown date'
-      const day = moment.utc(date)
-      const today = moment.utc()
+      const day = dayjs.utc(date)
+      const today = dayjs.utc()
       if (day.isSame(today, 'day')) return 'Today'
       if (day.isSame(today.subtract(1, 'day'), 'day')) return 'Yesterday'
       return day.format('D MMMM YYYY')

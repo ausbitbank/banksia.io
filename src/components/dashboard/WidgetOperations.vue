@@ -235,7 +235,7 @@ import { apiGetAccountHistory } from 'src/services/api'
 import { filterLabel, filterOperations, latestOperations } from 'src/services/operationsFeed'
 import { fetchMagiAccount } from 'src/services/magi'
 import { pollWhileVisible } from 'src/services/polling'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 
 const ICONS = {
   transfers: 'swap_horiz',
@@ -301,15 +301,15 @@ export default {
     },
     updatedLabel () {
       if (!this.updatedAt) return ''
-      return moment.utc(this.updatedAt).from(moment.utc(this.nowTick))
+      return dayjs.utc(this.updatedAt).from(dayjs.utc(this.nowTick))
     },
     // Re-derive the relative times when the clock ticks so the footer and row
     // labels keep moving instead of freezing at "a few seconds ago".
     rows () {
-      const now = moment.utc(this.nowTick)
+      const now = dayjs.utc(this.nowTick)
       return this.entries.map(entry => ({
         ...entry,
-        time: entry.timestamp ? moment.utc(entry.timestamp).from(now) : ''
+        time: entry.timestamp ? dayjs.utc(entry.timestamp).from(now) : ''
       }))
     },
     accountPath () {

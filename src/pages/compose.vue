@@ -4318,7 +4318,7 @@ import { LocalStorage, copyToClipboard, exportFile } from 'quasar'
 import { defineAsyncComponent } from 'vue'
 import ProductFields from 'src/components/ProductFields.vue'
 import PollFields from 'src/components/PollFields.vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { signImageUploadChallenge } from 'src/services/imageSigning'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
 import { insertDictationSegment, resolveDictationAnchor } from 'src/services/dictation/insert'
@@ -5431,7 +5431,7 @@ export default {
     },
     scheduledLabel () {
       if (!this.draft?.scheduledAt) return ''
-      return moment(this.draft.scheduledAt).format('D MMM YYYY, HH:mm')
+      return dayjs(this.draft.scheduledAt).format('D MMM YYYY, HH:mm')
     },
     storageUsageLabel () {
       if (!this.storageBytes) return '0 KB'
@@ -5495,7 +5495,7 @@ export default {
       if (this.saveState === 'error') return 'Draft not saved — storage unavailable'
       if (this.saveState === 'saving') return 'Saving…'
       if (this.saveState === 'dirty') return this.autosaveEnabled ? 'Unsaved changes' : 'Unsaved changes — autosave off'
-      if (this.lastSavedAt) return 'Saved ' + moment(this.lastSavedAt).format('HH:mm')
+      if (this.lastSavedAt) return 'Saved ' + dayjs(this.lastSavedAt).format('HH:mm')
       return 'Not saved yet'
     },
     beneTotal () {
@@ -6911,7 +6911,7 @@ export default {
       })
     },
     formatHistoryTime (value) {
-      return value ? moment.utc(value).fromNow() : ''
+      return value ? dayjs.utc(value).fromNow() : ''
     },
     exportSnippets () {
       if (!this.snippets.length) {
@@ -6919,7 +6919,7 @@ export default {
         return
       }
       const status = exportFile(
-        'hive-snippets-' + moment().format('YYYY-MM-DD') + '.json',
+        'hive-snippets-' + dayjs().format('YYYY-MM-DD') + '.json',
         serializeSnippetExport(this.snippets),
         'application/json'
       )
@@ -6962,7 +6962,7 @@ export default {
         return
       }
       const status = exportFile(
-        'hive-templates-' + moment().format('YYYY-MM-DD') + '.json',
+        'hive-templates-' + dayjs().format('YYYY-MM-DD') + '.json',
         serializeTemplateExport(this.templates),
         'application/json'
       )
@@ -8215,7 +8215,7 @@ export default {
     exportAll () {
       if (!this.visibleDrafts.length) return
       const status = exportFile(
-        'hive-drafts-' + moment().format('YYYY-MM-DD') + '.json',
+        'hive-drafts-' + dayjs().format('YYYY-MM-DD') + '.json',
         serializeDraftExport(this.visibleDrafts),
         'application/json'
       )
@@ -8259,7 +8259,7 @@ export default {
       }
     },
     draftTime (value) {
-      return value ? moment.utc(value).fromNow() : ''
+      return value ? dayjs.utc(value).fromNow() : ''
     }
   }
 }

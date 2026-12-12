@@ -75,7 +75,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { getTelemetrySnapshot } from 'src/services/telemetry'
 import { getApiNodeHealth } from 'src/services/api'
 
@@ -135,7 +135,7 @@ export default {
       }
     },
     updatedLabel () {
-      return this.updatedAt ? moment.utc(this.updatedAt).fromNow() : ''
+      return this.updatedAt ? dayjs.utc(this.updatedAt).fromNow() : ''
     }
   },
   mounted () {

@@ -10,7 +10,7 @@ import { getApiConfig, rpcRequest } from '../api'
 import { HIVE_API_NODES } from '../hive/hiveNodes'
 import { fetchAccounts } from '../chainData'
 import { accountEffectiveVests, vestsToHp } from './witnesses'
-import moment from '../../utils/time'
+import dayjs from '../../utils/dayjs'
 import { ignoreError } from 'src/utils/bestEffort'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -36,7 +36,7 @@ function bandFor (value, bands) {
 
 function timeValue (value) {
   if (!value) return null
-  const parsed = moment.utc(value)
+  const parsed = dayjs.utc(value)
   return parsed.isValid() ? parsed.valueOf() : null
 }
 

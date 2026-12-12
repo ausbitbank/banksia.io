@@ -321,7 +321,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
 import PageHeader from 'components/ui/PageHeader.vue'
 import StatCard from 'components/ui/StatCard.vue'
@@ -733,7 +733,7 @@ export default {
         : '/market'
     },
     updatedLabel () {
-      return this.lastUpdated ? moment.utc(this.lastUpdated).fromNow() : ''
+      return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : ''
     }
   },
   mounted () {

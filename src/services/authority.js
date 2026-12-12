@@ -5,7 +5,7 @@
 // with a concrete next step so the card is actionable rather than alarming.
 
 import { governanceVoteExpiry } from './governance'
-import moment from '../utils/time'
+import dayjs from '../utils/dayjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const PERMISSIONS = ['owner', 'active', 'posting']
@@ -20,7 +20,7 @@ function pairs (value) {
 
 function timeValue (value) {
   if (!value) return null
-  const parsed = moment.utc(value)
+  const parsed = dayjs.utc(value)
   return parsed.isValid() ? parsed.valueOf() : null
 }
 

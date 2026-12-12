@@ -76,7 +76,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import render from 'components/Render.vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { formatReputation } from 'src/services/comments'
 import { CONTENT_LAYER } from 'src/services/moderation/moderationContent'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
@@ -141,9 +141,9 @@ export default {
     linkAccount (author) { return '/@' + author },
     linkPost (author, permlink) { return '/@' + author + '/' + permlink },
     timeDelta (timestamp) {
-      const now = moment.utc()
-      const stamp = moment.utc(timestamp)
-      return moment.duration(stamp.diff(now, 'minutes'), 'minutes').humanize(true)
+      const now = dayjs.utc()
+      const stamp = dayjs.utc(timestamp)
+      return dayjs.duration(stamp.diff(now, 'minutes'), 'minutes').humanize(true)
     }
   }
 }

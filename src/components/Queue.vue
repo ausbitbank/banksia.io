@@ -206,7 +206,7 @@
 
 <script>
 import { keychain } from '@hiveio/keychain'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import smartlock from 'components/smartlock/index.js'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
@@ -375,7 +375,7 @@ export default {
       return text.length > 12 ? text.slice(0, 8) + '…' + text.slice(-4) : text
     },
     timeAgo (value) {
-      return value ? moment.utc(value).fromNow() : 'just now'
+      return value ? dayjs.utc(value).fromNow() : 'just now'
     },
     refreshQueueMeta () {
       this.$hiveStore.refreshQueueMeta()

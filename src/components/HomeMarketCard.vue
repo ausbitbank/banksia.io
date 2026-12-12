@@ -544,7 +544,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import Sparkline from 'components/Sparkline.vue'
 import {
   changeClass,
@@ -707,7 +707,7 @@ export default {
       })
     },
     updatedLabel () {
-      return this.updatedAt ? moment.utc(this.updatedAt).fromNow() : ''
+      return this.updatedAt ? dayjs.utc(this.updatedAt).fromNow() : ''
     },
     satsLabel () {
       const rate = Number(this.satsPerHive)

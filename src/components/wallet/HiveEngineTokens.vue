@@ -579,7 +579,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { openURL } from 'quasar'
 import { getHiveEngine } from 'src/services/hive/hiveEngine'
 import { formatUsd, tidyAmount, tidyNumber, toNumber } from 'src/services/wallet'
@@ -784,7 +784,7 @@ export default {
       this.unstakeDialog = true
     },
     heTime (timestamp) {
-      return timestamp ? moment.unix(timestamp).format('D MMM YYYY, HH:mm') : ''
+      return timestamp ? dayjs.unix(timestamp).format('D MMM YYYY, HH:mm') : ''
     },
     heTransactionLink (tx) {
       if (!tx.transactionId) return ''

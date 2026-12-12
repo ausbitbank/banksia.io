@@ -233,7 +233,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { safeJsonParse, simpleMarkdownToHtml } from 'src/utils/safeHtml'
 import { sanitizeRichHtml } from 'src/utils/safeRichHtml'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -445,7 +445,7 @@ export default {
     },
     timeDelta (timestamp) {
       if (!timestamp) return ''
-      return moment.utc(timestamp).fromNow()
+      return dayjs.utc(timestamp).fromNow()
     },
     loadCommunity () {
       const name = this.account?.name

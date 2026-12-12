@@ -480,7 +480,7 @@
 import { defineAsyncComponent } from 'vue'
 import { keychain } from '@hiveio/keychain'
 import { operations as op, makeBitMaskFilter } from 'src/services/hive/hiveOperations'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
 import { getHivePrices } from 'src/services/prices'
 import { buildPortfolio, tidyNumber } from 'src/services/wallet'
@@ -662,7 +662,7 @@ export default {
     pendingHbdInterest () {
       if (!this.globalProps || !this.account) return 0
       const secondsInYear = 60 * 60 * 24 * 365
-      const secondsSinceUpdate = moment.utc().diff(moment.utc(this.account.savings_hbd_seconds_last_update), 'seconds')
+      const secondsSinceUpdate = dayjs.utc().diff(dayjs.utc(this.account.savings_hbd_seconds_last_update), 'seconds')
       const pendingSeconds = parseFloat(this.account.savings_hbd_balance) * parseFloat(secondsSinceUpdate)
       const secondsToPayFor = parseFloat(this.account.savings_hbd_seconds) / 1000 + pendingSeconds
       const estimatedPayout = (secondsToPayFor / secondsInYear) * (parseFloat(this.globalProps.hbd_interest_rate) / 10000)
@@ -671,7 +671,7 @@ export default {
     pendingHbdClaim () {
       if (!this.globalProps || !this.account) return false
       return parseFloat(this.account.savings_hbd_seconds) > 0 &&
-        moment.utc().diff(moment.utc(this.account.savings_hbd_last_interest_payment), 'days') >= 30
+        dayjs.utc().diff(dayjs.utc(this.account.savings_hbd_last_interest_payment), 'days') >= 30
     },
     assetActions () {
       if (!this.isOwner) {

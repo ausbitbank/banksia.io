@@ -66,7 +66,7 @@
 </style>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import BlockOperation from 'components/BlockOperation.vue'
 
 const EMPTY_TX = '0000000000000000000000000000000000000000'
@@ -84,10 +84,10 @@ export default {
       return '/b/' + entry.block + (tx ? '#' + tx : '')
     },
     timeLabel (timestamp) {
-      return timestamp ? moment.utc(timestamp).fromNow() : ''
+      return timestamp ? dayjs.utc(timestamp).fromNow() : ''
     },
     absoluteTime (timestamp) {
-      return timestamp ? moment.utc(timestamp).format('D MMM YYYY, HH:mm') + ' UTC' : ''
+      return timestamp ? dayjs.utc(timestamp).format('D MMM YYYY, HH:mm') + ' UTC' : ''
     },
     tidyNumber (value) {
       const number = Number(value)

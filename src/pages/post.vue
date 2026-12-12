@@ -1626,7 +1626,7 @@
 
 <script>
 import { openLogin } from 'src/utils/openLogin'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 import tipButton from 'components/TipButton.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
@@ -1807,7 +1807,7 @@ export default {
     },
     postPastPayout () {
       if (!this.post) return false
-      return moment.utc() > moment.utc(this.post.cashout_time)
+      return dayjs.utc() > dayjs.utc(this.post.cashout_time)
     },
     postMeta () {
       return this.getPostMeta(this.post)
@@ -1868,11 +1868,11 @@ export default {
     },
     formattedCreated () {
       if (!this.post || !this.post.created) return ''
-      return moment.utc(this.post.created).format('D MMM YYYY')
+      return dayjs.utc(this.post.created).format('D MMM YYYY')
     },
     isEdited () {
       if (!this.post || !this.post.last_update || !this.post.created) return false
-      return Math.abs(moment.utc(this.post.last_update).diff(moment.utc(this.post.created), 'minutes')) > 1
+      return Math.abs(dayjs.utc(this.post.last_update).diff(dayjs.utc(this.post.created), 'minutes')) > 1
     },
     voteCount () {
       return (this.post && this.post.active_votes && this.post.active_votes.length) || 0
@@ -2183,7 +2183,7 @@ export default {
       this.readingProgress = Math.min(100, Math.max(0, Math.round(progress)))
     },
     createdLabel (created) {
-      return created ? moment.utc(created).format('D MMM YYYY') : 'Hive'
+      return created ? dayjs.utc(created).format('D MMM YYYY') : 'Hive'
     },
     excerpt (body) {
       if (!body) return ''
@@ -2525,13 +2525,13 @@ export default {
       this.moderationToggleIgnoredTag(tag)
     },
     timeDelta (timestamp) {
-      const now = moment.utc()
-      const stamp = moment.utc(timestamp)
+      const now = dayjs.utc()
+      const stamp = dayjs.utc(timestamp)
       const diff = stamp.diff(now, 'minutes')
-      return moment.duration(diff, 'minutes').humanize(true)
+      return dayjs.duration(diff, 'minutes').humanize(true)
     },
     formatDate (timestamp) {
-      return moment.utc(timestamp).format('D MMM YYYY')
+      return dayjs.utc(timestamp).format('D MMM YYYY')
     },
     formatCountdown (remainingMs) {
       const total = Math.max(0, Math.floor(remainingMs / 1000))

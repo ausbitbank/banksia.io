@@ -447,7 +447,7 @@
 import { VAULT_MARKER } from 'src/utils/vaultMarker'
 import { vaultSummary } from 'src/utils/vaultSummary'
 import { defineAsyncComponent } from 'vue'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import moderation from 'src/mixins/moderation'
 import {
   applyLocalPeekVote,
@@ -543,7 +543,7 @@ export default {
       return Boolean(this.vaultPreview)
     },
     createdLabel () {
-      return this.post.created ? moment.utc(this.post.created).fromNow() : ''
+      return this.post.created ? dayjs.utc(this.post.created).fromNow() : ''
     },
     loggedInUser () {
       return this.$hiveStore.user.username || ''

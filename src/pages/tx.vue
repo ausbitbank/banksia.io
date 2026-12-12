@@ -567,7 +567,7 @@ a.tx-metric__value:visited {
 
 <script>
 import { copyToClipboard } from 'quasar'
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import BlockOperation from 'components/BlockOperation.vue'
@@ -626,15 +626,15 @@ export default {
     },
     formattedTimestamp () {
       if (!this.timestamp) return ''
-      return moment.utc(this.timestamp).format('D MMM YYYY, HH:mm:ss') + ' UTC'
+      return dayjs.utc(this.timestamp).format('D MMM YYYY, HH:mm:ss') + ' UTC'
     },
     relativeTimestamp () {
       if (!this.timestamp) return ''
-      return moment.utc(this.timestamp).fromNow()
+      return dayjs.utc(this.timestamp).fromNow()
     },
     formattedExpiration () {
       if (!this.tx || !this.tx.expiration) return '—'
-      return moment.utc(this.tx.expiration).format('D MMM YYYY, HH:mm:ss') + ' UTC'
+      return dayjs.utc(this.tx.expiration).format('D MMM YYYY, HH:mm:ss') + ' UTC'
     },
     transactionNumber () {
       return transactionNumber(this.tx)

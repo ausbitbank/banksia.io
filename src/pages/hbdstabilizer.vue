@@ -160,7 +160,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
 import accountOperations from 'components/AccountOperations.vue'
 import PageHeader from 'components/ui/PageHeader.vue'
@@ -349,7 +349,7 @@ export default {
       return row ? row.hbd : '—'
     },
     updatedLabel () {
-      return this.lastUpdated ? moment.utc(this.lastUpdated).fromNow() : ''
+      return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : ''
     }
   },
   mounted () {
@@ -368,7 +368,7 @@ export default {
       return this.load()
     },
     expiryLabel (value) {
-      return value ? moment.utc(value).fromNow() : '—'
+      return value ? dayjs.utc(value).fromNow() : '—'
     },
     refreshAll () {
       this.load({ force: true })

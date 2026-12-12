@@ -42,7 +42,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 
 export default {
   name: 'AuthorityTimeline',
@@ -52,7 +52,7 @@ export default {
   methods: {
     timeLabel (value) {
       if (!value) return 'unknown time'
-      return moment.utc(value).fromNow()
+      return dayjs.utc(value).fromNow()
     },
     iconFor (event) {
       if (event.kind === 'authority') return 'vpn_key'

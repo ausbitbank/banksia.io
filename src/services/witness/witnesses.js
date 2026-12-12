@@ -2,7 +2,7 @@
 //
 // The directory keeps its filters, sorting, health checks and vote-weight
 // calculations here so they can be unit tested without mounting a page.
-import moment from '../../utils/time'
+import dayjs from '../../utils/dayjs'
 
 export const DISABLED_SIGNING_KEY = 'STM1111111111111111111111111111111114T1Anm'
 export const MAX_WITNESS_VOTES = 30
@@ -75,21 +75,21 @@ export { formatPercent } from '../../utils/format'
 
 export function relativeTime (timestamp, now = Date.now()) {
   if (!timestamp) return 'never'
-  const parsed = moment.utc(timestamp)
+  const parsed = dayjs.utc(timestamp)
   if (!parsed.isValid()) return 'never'
   // Hive uses the Unix epoch as its "no value" sentinel, for example when a
   // witness has never published an HBD price feed. It is not a 1970 date.
   if (parsed.valueOf() <= 0) return 'never'
   const diffMs = Number(now) - parsed.valueOf()
   if (!Number.isFinite(diffMs)) return 'never'
-  if (diffMs < 0) return 'in ' + moment.duration(-diffMs, 'ms').humanize()
+  if (diffMs < 0) return 'in ' + dayjs.duration(-diffMs, 'ms').humanize()
   if (diffMs < 60 * 1000) return 'just now'
-  return moment.duration(diffMs, 'ms').humanize() + ' ago'
+  return dayjs.duration(diffMs, 'ms').humanize() + ' ago'
 }
 
 export function ageHours (timestamp, now = Date.now()) {
   if (!timestamp) return Infinity
-  const parsed = moment.utc(timestamp)
+  const parsed = dayjs.utc(timestamp)
   if (!parsed.isValid()) return Infinity
   return Math.max(0, (Number(now) - parsed.valueOf()) / (60 * 60 * 1000))
 }
@@ -248,7 +248,7 @@ function sortValue (witness, key) {
     case 'missed':
       return Number(witness.total_missed) || 0
     case 'pricefeed':
-      return witness.last_hbd_exchange_update ? moment.utc(witness.last_hbd_exchange_update).valueOf() : 0
+      return witness.last_hbd_exchange_update ? dayjs.utc(witness.last_hbd_exchange_update).valueOf() : 0
     case 'version':
       return String(witness.running_version || '')
     case 'name':

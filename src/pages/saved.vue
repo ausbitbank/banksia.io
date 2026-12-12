@@ -82,7 +82,7 @@
 </template>
 
 <script>
-import moment from 'src/utils/time'
+import dayjs from 'src/utils/dayjs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   bookmarkState,
@@ -130,7 +130,7 @@ export default {
       return '/@' + item.author + '/' + item.permlink
     },
     savedLabel (savedAt) {
-      return savedAt ? moment(savedAt).fromNow() : 'recently'
+      return savedAt ? dayjs(savedAt).fromNow() : 'recently'
     },
     remove (item) {
       removeBookmark(this.viewer, item.key)
