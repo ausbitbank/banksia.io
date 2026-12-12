@@ -18,7 +18,7 @@ import { resolveBlogHost, blogPostPathFor } from '../../src/services/blog/blogHo
 import { readBlogSettings } from '../../src/services/blog/blogSettings.js'
 import { parseProductMetadata, productJsonLd } from '../../src/services/hive/hiveMarket.js'
 import { buildBlogRss, blogFeedPosts, escapeXml } from '../../src/services/blog/blogFeed.js'
-import { buildFeedRss, buildFeedJson, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml.js'
+import { buildFeedRss, buildFeedJson, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feed/feedXml.js'
 import { apexCanonicalUrl, isPostPublishedByBlog } from '../../src/services/blog/blogPostPolicy.js'
 import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'

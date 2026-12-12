@@ -77,7 +77,7 @@ export const SURFACES = [
   {
     key: 'front',
     label: 'Front page and local follows',
-    patterns: ['src/pages/front.vue', 'src/components/front/', 'src/components/feed/LocalFollowButton.vue', 'src/services/localSubscriptions.js', 'src/services/mergedFeed.js', 'src/services/opml.js', 'src/services/feedUrls.js', 'src/services/feedXml.js', 'deploy/origin/metadata-core.mjs'],
+    patterns: ['src/pages/front.vue', 'src/components/front/', 'src/components/feed/LocalFollowButton.vue', 'src/services/localSubscriptions.js', 'src/services/mergedFeed.js', 'src/services/opml.js', 'src/services/feed/feedUrls.js', 'src/services/feed/feedXml.js', 'deploy/origin/metadata-core.mjs'],
     routes: ['/front', '/front?tab=mine', '/trending/photography'],
     docs: ['W213', 'W215'],
     shots: ['front', 'front-empty', 'front-follow-manager', 'front-topics', 'front-tag-follow']
@@ -85,7 +85,7 @@ export const SURFACES = [
   {
     key: 'post',
     label: 'Posts, comments and quick look',
-    patterns: ['src/pages/post.vue', 'src/components/post', 'src/components/comment', 'src/components/Comment', 'src/components/render', 'src/components/PostPeek.vue', 'src/services/postPeek.js', 'src/services/feedState.js'],
+    patterns: ['src/pages/post.vue', 'src/components/post', 'src/components/comment', 'src/components/Comment', 'src/components/render', 'src/components/PostPeek.vue', 'src/services/postPeek.js', 'src/services/feed/feedState.js'],
     routes: ['/{{post}}', '/created?peek=@worldmappin/travel-digest-3105'],
     docs: ['W80', 'W27', 'W30', 'W44', 'W45', 'W129', 'W130', 'W187', 'W188'],
     shots: ['post-reading', 'quick-look', 'reader-listen']

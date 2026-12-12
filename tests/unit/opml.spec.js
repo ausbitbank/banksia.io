@@ -5,7 +5,7 @@ import {
   communityFeedPath,
   frontFeedPath,
   tagFeedPath
-} from '../../src/services/feedUrls'
+} from '../../src/services/feed/feedUrls'
 import { buildOpml, opmlFilename } from '../../src/services/opml'
 import { importOpml, followFromFeedUrl } from '../../src/services/opml'
 

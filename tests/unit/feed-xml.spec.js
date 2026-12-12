@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildFeedJson, buildFeedRss, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feedXml'
+import { buildFeedJson, buildFeedRss, FEED_DEFAULT_ITEMS, FEED_MAX_ITEMS } from '../../src/services/feed/feedXml'
 import { createMemoryCache, handle } from '../../deploy/origin/metadata-core.mjs'
 
 function post (author, permlink, overrides = {}) {

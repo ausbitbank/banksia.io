@@ -180,7 +180,7 @@ import accountHeader from 'components/AccountHeader.vue'
 import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
 import moderation from 'src/mixins/moderation'
 import { isTagIgnored } from 'src/services/tagFilters'
-import { accountFeedPath, communityFeedPath, tagFeedPath } from 'src/services/feedUrls'
+import { accountFeedPath, communityFeedPath, tagFeedPath } from 'src/services/feed/feedUrls'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 const NoSkin = {

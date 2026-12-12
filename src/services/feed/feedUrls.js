@@ -4,7 +4,7 @@
 // route cannot drift. Paths are relative; `absoluteFeedUrl` adds the canonical
 // origin for feeds that leave the app.
 
-import { BRAND } from '../config/brand'
+import { BRAND } from '../../config/brand'
 
 export const FRONT_FEED_PATH = '/front/feed.xml'
 

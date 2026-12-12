@@ -3,7 +3,7 @@ import {
   activeFeedFilterCount,
   applyFeedFilters,
   defaultFeedFilters
-} from '../../src/services/feedFilters'
+} from '../../src/services/feed/feedFilters'
 
 function post (overrides = {}) {
   return {

@@ -5,7 +5,7 @@ import {
   parseFeedReference,
   resolveAccountFeed,
   resolvePostsFeed
-} from '../../src/services/feedReference'
+} from '../../src/services/feed/feedReference'
 
 describe('feed reference parsing', () => {
   it('turns an account feed path into an account descriptor', () => {

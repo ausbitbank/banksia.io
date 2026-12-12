@@ -4,9 +4,9 @@
 // blog keeps its richer `buildBlogRss` (portfolio/shop filtering); this module
 // only describes a public timeline and never reads private state.
 
-import { escapeXml, feedText, rfc822 } from './blog/blogFeed'
-import { postMetadata } from './posts'
-import { BRAND } from '../config/brand'
+import { escapeXml, feedText, rfc822 } from '../blog/blogFeed'
+import { postMetadata } from '../posts'
+import { BRAND } from '../../config/brand'
 
 export const FEED_MAX_ITEMS = 50
 export const FEED_DEFAULT_ITEMS = 20

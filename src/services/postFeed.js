@@ -6,7 +6,7 @@
 import { fetchAccountPosts, fetchRankedPosts } from './chain/chainData'
 import { fetchShortFormFeed } from './shortForm'
 
-export * from './feedReference'
+export * from './feed/feedReference'
 
 /**
  * Read the first page of a feed descriptor.
