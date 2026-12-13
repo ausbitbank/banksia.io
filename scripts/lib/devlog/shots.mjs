@@ -142,7 +142,7 @@ async function captureShot (browser, shot, plan, baseUrl) {
   const origin = shot.baseUrl || baseUrl
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: shot.deviceScaleFactor || 1,
     reducedMotion: 'reduce',
     isMobile: Boolean(viewport.isMobile),
     hasTouch: Boolean(viewport.hasTouch)

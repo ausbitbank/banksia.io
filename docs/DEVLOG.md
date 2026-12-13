@@ -205,7 +205,20 @@ research across the changelog and workstream docs. Screenshots are captures of
 the running app, not generated images.
 
 The code is open source at [github.com/ausbitbank/banksia.io](...).
+
+## This week's poll
+
+**<Question about this range's work, ending in ?>** Vote below — one account,
+one vote.
+
+Questions, bug reports and feature arguments happen in the [Banksia Discord](https://discord.gg/wBVFKaGEuk). Come say hi.
 ```
+
+The poll is an on-chain Hive Open Polls question, not a UI-only widget. The
+draft writes the prompt, `.devlog/<slug>/poll.json` carries the definition, and
+`scripts/publish-devlog-posts.mjs` merges it into `json_metadata` so the poll
+survives on other front ends. Ask about the range's own work: a poll about a
+feature nobody shipped is noise.
 
 ### What makes a good devlog
 
@@ -225,6 +238,17 @@ The code is open source at [github.com/ausbitbank/banksia.io](...).
 - **Thanks** names handles and says what the feedback changed. It is not a
   generic "thanks to everyone".
 - **What's next** is three concrete steps, never dates.
+- The post **finishes with a poll**. It must be the last H2, it must ask a
+  question ending in `?`, and the choices must fit the range. `check --strict`
+  fails a devlog without one.
+- **Always close with the Banksia Discord invite.** It sits after the poll at the
+  very bottom of the post. `check --strict` fails a post without it.
+- **Never thank GitHub bots.** `@github-advanced-security`, Dependabot and friends
+  are not contributors; a CodeQL fix belongs in the shipping section, not the
+  thanks. Credit people only, and `check --strict` rejects bot handles.
+- A `chore`, `refactor` or `fix` PR can still ship a user-visible change. Read
+  `.devlog/<slug>/pr-notes.md` (PR descriptions, review bodies and inline review
+  comments) before deciding what is missing; commit subjects hide the intent.
 
 ## The feature tour template
 
@@ -341,12 +365,12 @@ node scripts/devlog.mjs draft --slug 2026-12-01 --sections blog,vault,platform
 
 # 6. Write the real post in docs/blog/2026-12-01.md
 #    Replace every <!-- DEVLOG: ... --> placeholder.
-#    Move any section that is too big into a tour.
+#    Move any section that is too big into a tour. Keep the final poll section.
 
 # 7. Prove that every feature scope in the range is in a section or Also shipped
 node scripts/devlog.mjs coverage --slug 2026-12-01 --strict
 
-# 8. Validate size, images, links, description and editorial budget
+# 8. Validate size, images, links, description, the final poll and budget
 node scripts/devlog.mjs check docs/blog/2026-12-01.md --strict
 
 # 9. Optional: put a copy of the screenshots in git. `sync` is the required step.
@@ -437,7 +461,9 @@ commit's parent, so `+insertions / −deletions` match the actual range.
 | --- | --- |
 | `.devlog/<slug>/brief.md` | The human evidence pack. Read this first. |
 | `.devlog/<slug>/context.json` | Commits, files, surfaces, workstreams, issues, PRs, contributors, metrics, scored sections. |
-| `.devlog/<slug>/meta.json` | Suggested title, 120-char description and tags. |
+| `.devlog/<slug>/pr-notes.md` | PR descriptions, review bodies and inline review comments. Read before coverage. |
+| `.devlog/<slug>/meta.json` | Suggested title, 120-char description, tags and poll. |
+| `.devlog/<slug>/poll.json` | Hive Open Polls definition merged into `json_metadata` at publish. |
 | `.devlog/<slug>/shots.json` | Editable screenshot plan. |
 | `.devlog/<slug>/praise.md` | Ready-to-paste contributor paragraph. |
 | `docs/devlog-posts.json` | Published-post history and the previous-post link. |

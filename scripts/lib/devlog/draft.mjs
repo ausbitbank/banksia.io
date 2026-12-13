@@ -6,8 +6,12 @@ import {
   EDITORIAL,
   WORK_DIR,
   BLOG_DIR,
-  HIVE_MAX_BODY_BYTES
+  HIVE_MAX_BODY_BYTES,
+  POLL_SECTION_HINT,
+  DISCORD_LINE,
+  POLL_SECTION_TITLE
 } from './config.mjs'
+import { makePoll } from './poll.mjs'
 import { imageUrl } from './assets.mjs'
 import { draftTour } from './tour.mjs'
 import {
@@ -194,6 +198,8 @@ export function draft (args) {
   const range = context.range
   const stats = context.stats
   const { primary, secondary } = selectSections(context, args)
+  const pollSections = primary.length >= 2 ? primary : [...primary, ...secondary]
+  const poll = makePoll(pollSections, meta.poll || {})
   const lines = []
   lines.push(`# ${meta.title}`)
   lines.push('')
@@ -284,6 +290,14 @@ export function draft (args) {
   lines.push('')
   lines.push('The code is open source at [github.com/ausbitbank/banksia.io](https://github.com/ausbitbank/banksia.io). If something looks wrong or a feature would make the site more useful, open an issue or reply here.')
   lines.push('')
+  lines.push('---')
+  lines.push('')
+  lines.push(`## ${POLL_SECTION_TITLE}`)
+  lines.push('')
+  lines.push(`**${poll.question}** ${POLL_SECTION_HINT}`)
+  lines.push('')
+  lines.push(DISCORD_LINE)
+  lines.push('')
   writeText(out, lines.join('\n'))
 
   const description = String(meta.description || '')
@@ -302,13 +316,15 @@ export function draft (args) {
     sections: primary.length,
     alsoShipped: secondary.length,
     images: (results?.shots || []).length,
-    placeholders: (body.match(/DEVLOG:/g) || []).length
+    placeholders: (body.match(/DEVLOG:/g) || []).length,
+    poll: { question: poll.question, choices: poll.choices }
   }
+  writeJson(`${WORK_DIR}/${slug}/poll.json`, poll)
   writeJson(`${WORK_DIR}/${slug}/draft-report.json`, report)
   console.log(`Draft: ${out}`)
   console.log(`  ${bytes} bytes (limit ${HIVE_MAX_BODY_BYTES}), ${words} words, ${description.length}/${DESCRIPTION_MAX} description chars`)
   console.log(`  ${primary.length} main sections, ${secondary.length} also-shipped items, ${report.images} captured images`)
-  console.log(`  ${report.placeholders} editor placeholders`)
+  console.log(`  ${report.placeholders} editor placeholders, poll "${poll.question}" (${poll.choices.length} choices)`)
   if (description.length > DESCRIPTION_MAX) console.warn(`  ⚠ description is ${description.length - DESCRIPTION_MAX} chars over the preview limit`)
   if (bytes > HIVE_MAX_BODY_BYTES) console.warn('  ⚠ body exceeds the Hive limit')
   if (words > EDITORIAL.devlog.maxWords) console.warn(`  ⚠ ${words} words is over the ${EDITORIAL.devlog.maxWords}-word devlog budget; move detail to a feature tour`)

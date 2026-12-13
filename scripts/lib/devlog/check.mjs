@@ -1,4 +1,4 @@
-import { DESCRIPTION_MAX, EDITORIAL, HIVE_MAX_BODY_BYTES, HIVE_WARN_BODY_BYTES, WORK_DIR } from './config.mjs'
+import { BOT_PRAISE_RE, DESCRIPTION_MAX, DISCORD_URL, EDITORIAL, HIVE_MAX_BODY_BYTES, HIVE_WARN_BODY_BYTES, POLL_SECTION_TITLE, WORK_DIR } from './config.mjs'
 import { localImagePath } from './assets.mjs'
 import {
   exists,
@@ -43,12 +43,11 @@ export function check (args) {
   const strict = Boolean(args.strict)
   const errors = []
   const warnings = []
+  const slug = slugify(postPath.split('/').pop().replace(/\.md$/, ''))
+  const context = readJson(`${WORK_DIR}/${slug}/context.json`, null)
   let meta
   if (args.meta) meta = readJson(args.meta)
-  else {
-    const slug = slugify(postPath.split('/').pop().replace(/\.md$/, ''))
-    meta = readJson(`${WORK_DIR}/${slug}/meta.json`, null)
-  }
+  else meta = readJson(`${WORK_DIR}/${slug}/meta.json`, null)
 
   if (bytes > maxBytes) errors.push(`Body is ${bytes} bytes, over the ${maxBytes}-byte Hive limit.`)
   else if (bytes > warnBytes) warnings.push(`Body is ${bytes} bytes; ${formatBytes(maxBytes - bytes)} of headroom left.`)
@@ -170,7 +169,31 @@ export function check (args) {
 
   if (type === 'devlog') {
     const praise = sectionText(text, 'Thanks') || sectionText(text, 'The long tail')
-    if (!/@[a-z0-9.-]+/i.test(praise)) warnings.push('No contributor handles found in the thanks section. Did you thank the issue reporters?')
+    const people = (context?.contributors || []).filter(item => item.issues?.length || item.prs?.length || item.comments?.length || item.reviews?.length)
+    if (!/@[a-z0-9.-]+/i.test(praise) && (people.length || !context)) {
+      warnings.push('No contributor handles found in the thanks section. Did you thank the issue reporters?')
+    }
+    if (BOT_PRAISE_RE.test(praise)) {
+      const message = 'Do not thank GitHub bots or automation in the thanks section; credit people.'
+      if (strict) errors.push(message)
+      else warnings.push(message)
+    }
+
+    const headings = [...text.matchAll(/^##\s+(.+)$/gm)]
+    const lastHeading = headings.length ? headings[headings.length - 1][1].trim() : ''
+    if (!/poll/i.test(lastHeading)) {
+      const message = `No "${POLL_SECTION_TITLE}" section. Finish every range devlog with a relevant poll prompt.`
+      if (strict) errors.push(message)
+      else warnings.push(message)
+    } else {
+      const poll = sectionText(text, POLL_SECTION_TITLE)
+      if (!/\?/.test(poll)) warnings.push('The poll section has no question ending in "?".')
+      if (!poll.includes(DISCORD_URL)) {
+        const message = `The post does not end with the Banksia Discord invite (${DISCORD_URL}).`
+        if (strict) errors.push(message)
+        else warnings.push(message)
+      }
+    }
   }
 
   const report = {

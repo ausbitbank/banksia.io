@@ -26,10 +26,11 @@
 // no comment_options and no duplicate reblog.
 
 import './lib/env.mjs'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Transaction, PrivateKey, config as hiveConfig } from 'hive-tx'
 import { AI_TOOL_KEYS, AI_USAGE_LINE, AI_USAGE_TOOLS } from './lib/devlog/config.mjs'
+import { pollProblems } from './lib/devlog/poll.mjs'
 import { ignoreError } from '../src/utils/bestEffort.js'
 
 const ACCOUNT = 'banksia-io'
@@ -50,6 +51,14 @@ const DEFAULT_AI_TOOLS = AI_USAGE_TOOLS
 const AI_USAGE_MARKER = /\*\*AI usage:\*\*/i
 
 const POSTS = [
+  {
+    slug: '2026-12-13',
+    permlink: '2026-12-13',
+    file: 'docs/blog/2026-12-13.md',
+    tags: ['hive-139531', 'banksia', 'devlog', 'polls', 'themes'],
+    users: [],
+    aiTools: DEFAULT_AI_TOOLS
+  },
   {
     slug: '2026-12-09',
     permlink: '2026-12-09',
@@ -146,6 +155,15 @@ function bytes (text) {
   return Buffer.byteLength(String(text || ''), 'utf8')
 }
 
+function readPoll (slug) {
+  const path = resolve(`.devlog/${slug}/poll.json`)
+  if (!existsSync(path)) return null
+  const poll = JSON.parse(readFileSync(path, 'utf8'))
+  const problems = pollProblems(poll)
+  assert(!problems.length, `${slug}: poll definition is invalid — ${problems.join(' ')}`)
+  return poll
+}
+
 function readPost (post) {
   const markdown = readFileSync(resolve(post.file), 'utf8')
   const heading = /^#\s+(.+)\r?\n/.exec(markdown)
@@ -157,7 +175,7 @@ function readPost (post) {
   const images = [...new Set(
     [...body.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map(match => match[1])
   )]
-  return { ...post, title, body, description, images, meta }
+  return { ...post, title, body, description, images, meta, poll: readPoll(post.slug) }
 }
 
 function buildMetadata (post) {
@@ -177,6 +195,8 @@ function buildMetadata (post) {
       return tools
     }, {})
   }
+  // Hive Open Polls keys turn the same post into an article with a poll card.
+  if (post.poll) Object.assign(metadata, post.poll)
   return metadata
 }
 
@@ -312,6 +332,7 @@ function printPost (post) {
   console.log(`  images      ${post.images.length}`)
   for (const image of post.images) console.log(`              ${image}`)
   console.log(`  ai usage    ${post.aiTools.join(', ')}`)
+  if (post.poll) console.log(`  poll        ${post.poll.question} (${post.poll.choices.join(' / ')})`)
   console.log(`  metadata    ${JSON.stringify(metadata)}`)
   console.log(`  operations  ${operations.map(([name]) => name).join(', ')}`)
   console.log(`  reblog      ${shouldReblog(post) ? 'same transaction (community post)' : 'no'}`)

@@ -41,7 +41,9 @@ Outputs:
   ${WORK_DIR}/<slug>/tour.json         one-surface feature-tour context
   ${WORK_DIR}/<slug>/shots.json        editable screenshot plan
   ${WORK_DIR}/<slug>/shots-results.json
-  ${WORK_DIR}/<slug>/meta.json         title, 120-char description, tags
+  ${WORK_DIR}/<slug>/pr-notes.md       PR descriptions and review comments
+  ${WORK_DIR}/<slug>/meta.json         title, 120-char description, tags, poll
+  ${WORK_DIR}/<slug>/poll.json         Hive Open Polls definition for publishing
   ${WORK_DIR}/<slug>/praise.md         ready-to-paste contributor thanks
   docs/screenshots/devlog/<slug>/      cropped screenshots
   docs/blog/<slug>.md                  the draft
@@ -58,6 +60,14 @@ Rules:
   - Open with the user-visible change, then a "Try it" route. Keep the
     "Under the hood" line to at most two links.
   - Thank external issue reporters, PR authors, reviewers and commenters.
+  - Read pr-notes.md before coverage; a chore, refactor or fix PR can still ship
+    a user-visible change that its commit subject hides.
+  - Finish every range devlog with "## This week's poll" and a question ending
+    in "?". poll.json carries the choices for json_metadata at publish.
+  - Close with the Banksia Discord invite after the poll. check --strict fails
+    without it.
+  - Thank people, never GitHub bots. check --strict rejects bot handles in the
+    thanks section.
   - Declare AI usage in the body and in json_metadata.ai_tools; publishing
     refuses a post without both.
   - Crop screenshots to the feature; omit global chrome.
