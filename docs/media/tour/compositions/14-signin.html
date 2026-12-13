@@ -1,0 +1,107 @@
+<template>
+  <style>
+
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .bg {
+      position: absolute; inset: 0;
+      background: radial-gradient(1300px 820px at 50% 38%, #0b1217 0%, #080d11 64%), #080d11;
+    }
+    .bg::after {
+      content: ""; position: absolute; inset: 0;
+      background-image: url(assets/brand/pattern.svg);
+      background-size: 156px 156px;
+      opacity: .05;
+    }
+    .plate {
+      position: absolute; left: 107px; top: 16px;
+      width: 1706px; height: 960px;
+      border-radius: 12px;
+      border: 1px solid rgba(228, 234, 237, .14);
+      background: #0b1116;
+      overflow: hidden;
+    }
+    .stage { position: absolute; inset: 0; }
+    .media { position: absolute; inset: 0; overflow: hidden; }
+    .media video, .media img { position: absolute; left: 0; top: 0; display: block; }
+    .media video { width: 100%; height: 100%; object-fit: cover; }
+    .media img { width: 100%; height: auto; object-fit: cover; }
+    .rail {
+      position: absolute; left: 107px; top: 984px;
+      width: 1706px; height: 2px;
+      background: rgba(228, 234, 237, .1);
+      overflow: hidden;
+    }
+    .progress {
+      width: 100%; height: 100%;
+      background: #e31337;
+      transform: scaleX(0); transform-origin: 0 50%;
+    }
+    .band {
+      position: absolute; left: 107px; top: 996px;
+      width: 1706px; height: 76px;
+      display: flex; align-items: center; gap: 22px;
+    }
+    .idx {
+      font-family: "Space Mono", monospace; font-size: 15px;
+      letter-spacing: .12em; color: #e31337;
+      width: 34px; flex: none;
+    }
+    .cap {
+      font-family: Inter, sans-serif; font-weight: 700;
+      font-size: 40px; line-height: 1; letter-spacing: -.025em;
+      color: #f3f8f9; white-space: nowrap;
+    }
+    .cap .w { display: inline-block; }
+    .tax {
+      margin-left: auto;
+      font-family: "Space Mono", monospace; font-size: 13px;
+      letter-spacing: .22em; text-transform: uppercase;
+      color: #7f95a1; white-space: nowrap;
+    }
+    .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
+    .end-mark { margin-top: 330px; width: 176px; height: 176px; }
+    .end-word {
+      margin-top: 24px;
+      font-family: Inter, sans-serif; font-weight: 900;
+      font-size: 112px; line-height: .95; letter-spacing: -.035em;
+      color: #f5f8f9;
+    }
+    .end-rule { margin-top: 26px; width: 132px; height: 2px; background: #e31337; transform-origin: 0 50%; }
+    .end-url {
+      margin-top: 26px;
+      font-family: "Space Mono", monospace; font-size: 30px;
+      letter-spacing: .02em; color: #e8eef1;
+    }
+    .end-tag {
+      margin-top: 14px;
+      font-family: Inter, sans-serif; font-weight: 500;
+      font-size: 30px; letter-spacing: .01em; color: #a3b6c0;
+    }
+
+  </style>
+  <div id="root" data-composition-id="s14-signin" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+    <div class="plate">
+      <div class="stage" style="transform: scale(1); transform-origin: 50% 0%;">
+        <div class="media" id="s14-signin-media">
+          <video id="s14-signin-video" class="clip" src="assets/clips/signin.mp4" data-start="0" data-duration="2.5" data-track-index="1" muted playsinline preload="auto"></video>
+        </div>
+      </div>
+    </div>
+    <div class="rail"><div class="progress" id="s14-signin-progress"></div></div>
+    <div class="band">
+      <div class="idx" id="s14-signin-idx" data-layout-ignore>14</div>
+      <div class="cap" id="s14-signin-cap"><span class="w">Keys</span> <span class="w">stay</span> <span class="w">yours</span></div>
+      <div class="tax" id="s14-signin-tax" data-layout-ignore>TRUST · SIGNING</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s14-signin-media", { scale: 1 }, { scale: 1.015, duration: 2.5, ease: "none" }, 0);
+    tl.fromTo("#s14-signin-progress", { scaleX: 0 }, { scaleX: 1, duration: 2.5, ease: "none" }, 0);
+    tl.fromTo("#s14-signin-idx", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: .3, ease: "expo.out" }, .06);
+    tl.fromTo("#s14-signin-cap .w", { opacity: 0, filter: "blur(6px)", y: 10 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .22, stagger: .07, ease: "power3.out" }, .13);
+    tl.fromTo("#s14-signin-tax", { opacity: 0 }, { opacity: 1, duration: .28, ease: "none" }, .3);
+    window.__timelines["s14-signin"] = tl;
+  </script>
+</template>

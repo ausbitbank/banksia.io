@@ -162,6 +162,18 @@ live, what is still open and what is deliberately deferred.
 
 ## Tour
 
+<p align="center">
+  <a href="docs/media/banksia-tour.mp4">
+    <img src="docs/media/banksia-tour-poster.webp" alt="Banksia tour: unified search across accounts, posts, tags, communities, blocks, transactions and proposals" width="1200">
+  </a>
+</p>
+
+<p align="center">
+  <a href="docs/media/banksia-tour.mp4"><strong>Watch the 37-second tour</strong></a>
+  — blocks, accounts, search, wallet, markets, Lightning, publishing,
+  communities, blogs, governance, themes and signing.
+</p>
+
 The full route-by-route atlas, keyboard map and blog-host routes live in
 [`docs/ROUTES.md`](docs/ROUTES.md). These are the signature surfaces:
 
