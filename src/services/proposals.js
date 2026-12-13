@@ -18,27 +18,84 @@ const STABILIZER_RECEIVER = 'hbdstabilizer'
 // make the real budget unreadable. Keep them visible as outliers, never in sums.
 export const MAX_PLAUSIBLE_DAILY_HBD = 1_000_000
 
-// `database_api.*` returns typed assets (`{ amount, precision }`) while the
-// condenser endpoints used by the store return strings ("12.345 HBD"). Accept
-// both so helpers work with either source.
-export function assetAmount (value) {
-  if (value === null || value === undefined) return 0
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-  if (typeof value === 'string') {
-    const parsed = parseFloat(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (typeof value === 'object' && value.amount !== undefined) {
-    const amount = Number(value.amount)
-    if (!Number.isFinite(amount)) return 0
-    const precision = Number(value.precision)
-    return amount / Math.pow(10, Number.isFinite(precision) ? precision : 3)
-  }
-  return 0
+// NAI strings the typed asset API uses instead of a ticker.
+const NAI_SYMBOLS = {
+  '@@000000013': 'HIVE',
+  '@@000000021': 'HBD'
 }
 
+// `database_api.*` returns typed assets (`{ amount, precision, nai }`) while the
+// condenser endpoints used by the store return strings ("12.345 HBD"). Accept
+// both, and keep the ticker: after the DHF haircut a payout can be HIVE, and an
+// amount without its symbol must never be added to an HBD total.
+export function assetInfo (value) {
+  if (value === null || value === undefined) return { amount: 0, symbol: '' }
+  if (typeof value === 'number') return { amount: Number.isFinite(value) ? value : 0, symbol: '' }
+  if (typeof value === 'string') {
+    const match = String(value).trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*([A-Za-z]+)?$/)
+    if (!match) return { amount: 0, symbol: '' }
+    const amount = Number(match[1])
+    return { amount: Number.isFinite(amount) ? amount : 0, symbol: (match[2] || '').toUpperCase() }
+  }
+  if (typeof value === 'object') {
+    const symbol = NAI_SYMBOLS[String(value.nai || '').toUpperCase()] || String(value.symbol || '').toUpperCase()
+    const raw = Number(value.amount)
+    if (!Number.isFinite(raw)) return { amount: 0, symbol }
+    const precision = Number.isFinite(Number(value.precision)) ? Number(value.precision) : 3
+    const amount = Number.isFinite(precision) ? raw / Math.pow(10, precision) : raw
+    return { amount, symbol }
+  }
+  return { amount: 0, symbol: '' }
+}
+
+export function assetAmount (value) {
+  return assetInfo(value).amount
+}
+
+/** Daily request as the chain states it. An unlabelled value is the legacy HBD field. */
+export function dailyPayAsset (proposal) {
+  const info = assetInfo(proposal?.daily_pay)
+  return { amount: info.amount, symbol: info.symbol === 'HIVE' ? 'HIVE' : 'HBD' }
+}
+
+// Nominal HBD request. A HIVE-denominated proposal stays out of HBD sums.
 export function dailyPayHbd (proposal) {
-  return assetAmount(proposal?.daily_pay)
+  const asset = dailyPayAsset(proposal)
+  return asset.symbol === 'HBD' ? asset.amount : 0
+}
+
+/** HIVE the haircut converts a payout into, when the node exposes it. */
+export function convertedHive (proposal) {
+  const info = assetInfo(proposal?.converted_hive)
+  return info.amount > 0 ? { amount: info.amount, symbol: 'HIVE' } : null
+}
+
+/**
+ * The asset a proposal's payouts actually use. Under the DHF haircut the payout
+ * is HIVE and the node reports the converted daily amount in `converted_hive`;
+ * otherwise the daily request's own asset applies.
+ */
+export function payoutAsset (proposal) {
+  return convertedHive(proposal) || dailyPayAsset(proposal)
+}
+
+/** Nominal request for the whole payment window, in the request's own asset. */
+export function requestedTotal (proposal) {
+  if (Number(proposal?.id) === 0) return { amount: 0, symbol: 'HBD' }
+  const asset = dailyPayAsset(proposal)
+  return { amount: asset.amount * daysTotal(proposal), symbol: asset.symbol }
+}
+
+/** Projected payment to date, in the payout asset. */
+export function paidAsset (proposal, now = new Date()) {
+  const asset = payoutAsset(proposal)
+  return { amount: asset.amount * daysElapsed(proposal, now), symbol: asset.symbol }
+}
+
+/** Projected payment for the remaining window, in the payout asset. */
+export function toPayAsset (proposal, now = new Date()) {
+  const asset = payoutAsset(proposal)
+  return { amount: asset.amount * daysRemaining(proposal, now), symbol: asset.symbol }
 }
 
 export function isStabilizerProposal (proposal) {
@@ -50,7 +107,7 @@ export function isOutlierProposal (proposal) {
   // The return proposal deliberately asks for the whole remaining budget; it is
   // a threshold, not a grant, so it is never an outlier.
   if (Number(proposal?.id) === 0) return false
-  return dailyPayHbd(proposal) > MAX_PLAUSIBLE_DAILY_HBD
+  return dailyPayAsset(proposal).amount > MAX_PLAUSIBLE_DAILY_HBD
 }
 
 /** Nominal request for the whole payment window: daily rate × days. */
@@ -185,17 +242,22 @@ export function sortProposals (proposals = [], sort = 'votes') {
     }
 
     if (key === 'daily') {
-      const diff = dailyPayHbd(b) - dailyPayHbd(a)
+      const diff = dailyPayAsset(b).amount - dailyPayAsset(a).amount
       if (diff !== 0) return diff
       return numericVotes(b) - numericVotes(a)
     }
     if (key === 'request') {
-      const diff = requestedHbd(b) - requestedHbd(a)
+      const diff = requestedTotal(b).amount - requestedTotal(a).amount
       if (diff !== 0) return diff
       return numericVotes(b) - numericVotes(a)
     }
     if (key === 'paid') {
-      const diff = (Number(b?._dhf?.paidHbd) || 0) - (Number(a?._dhf?.paidHbd) || 0)
+      // HBD and HIVE amounts never add up; compare the HBD ledger first, then
+      // use HIVE as the tiebreak so a haircut payout does not rank as zero.
+      const aHbd = Number(a?._dhf?.paidHbd) || 0
+      const bHbd = Number(b?._dhf?.paidHbd) || 0
+      if (aHbd !== bHbd) return bHbd - aHbd
+      const diff = (Number(b?._dhf?.paidHive) || 0) - (Number(a?._dhf?.paidHive) || 0)
       if (diff !== 0) return diff
       return numericVotes(b) - numericVotes(a)
     }
@@ -272,8 +334,13 @@ export function fundingSummary (proposals = [], _globalProps = null, options = {
     returnVotes = numericVotes(returnProposal)
   }
 
+  // HBD and HIVE daily rates are tracked apart: the fund's budget and the
+  // funding threshold are HBD concepts, and a haircut HIVE payout must not
+  // inflate them.
   let dailyFunded = 0
+  let dailyFundedHive = 0
   let hbdStabilizerDaily = 0
+  let hbdStabilizerDailyHive = 0
   let activeCount = 0
 
   for (const proposal of list) {
@@ -282,19 +349,27 @@ export function fundingSummary (proposals = [], _globalProps = null, options = {
 
     if (Number(proposal?.id) === RETURN_PROPOSAL_ID) continue
 
-    const daily = dailyPayHbd(proposal)
+    const asset = dailyPayAsset(proposal)
+    const hbd = asset.symbol === 'HBD' ? asset.amount : 0
+    const hive = asset.symbol === 'HIVE' ? asset.amount : 0
     if (proposal?.receiver === STABILIZER_RECEIVER) {
-      hbdStabilizerDaily += daily
+      hbdStabilizerDaily += hbd
+      hbdStabilizerDailyHive += hive
       continue
     }
-    if (isFunded(proposal, returnVotes)) dailyFunded += daily
+    if (isFunded(proposal, returnVotes)) {
+      dailyFunded += hbd
+      dailyFundedHive += hive
+    }
   }
 
   const totalBudget = assetAmount(opts.fundHbdBalance ?? opts.fundBalance ?? 0)
 
   return {
     dailyFunded,
+    dailyFundedHive,
     hbdStabilizerDaily,
+    hbdStabilizerDailyHive,
     maxDailyBudget: totalBudget / 100,
     totalBudget,
     returnVotes,
@@ -321,6 +396,14 @@ export function formatProposalNumber (value, maximumFractionDigits = 2) {
 
 export function formatHbd (value) {
   return formatProposalNumber(value, 2)
+}
+
+/** `{ amount, symbol }` as display text, keeping the ticker that came from the chain. */
+export function formatAsset (asset, maximumFractionDigits = 2) {
+  const amount = Number(asset?.amount)
+  const symbol = asset?.symbol || ''
+  return formatProposalNumber(Number.isFinite(amount) ? amount : 0, maximumFractionDigits) +
+    (symbol ? ' ' + symbol : '')
 }
 
 export function formatHp (value) {

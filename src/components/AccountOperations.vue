@@ -1,6 +1,6 @@
 <template>
   <div class="account-operations">
-    <q-card v-for="entry in accountOperations" :key="entry[0]" flat bordered class="account-operation">
+    <q-card v-for="entry in visibleOperations" :key="entry[0]" flat bordered class="account-operation">
       <q-card-section class="account-operation__meta">
         <span class="account-operation__index">#{{ entry[0] }}</span>
         <time :datetime="entry[1].timestamp" :title="absoluteTime(entry[1].timestamp)">{{ timeLabel(entry[1].timestamp) }}</time>
@@ -68,6 +68,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import BlockOperation from 'components/BlockOperation.vue'
+import { dedupeRcDelegations } from 'src/services/rcDelegation'
 
 const EMPTY_TX = '0000000000000000000000000000000000000000'
 
@@ -75,6 +76,13 @@ export default {
   name: 'accountOperations',
   components: { BlockOperation },
   props: ['accountOperations'],
+  computed: {
+    // A post-fork history window carries the injected `delegate_rc` next to
+    // the `rc` custom_json of the same transaction; show the delegation once.
+    visibleOperations () {
+      return dedupeRcDelegations(this.accountOperations)
+    }
+  },
   methods: {
     transactionId (entry) {
       return entry && entry.trx_id && entry.trx_id !== EMPTY_TX ? entry.trx_id : ''

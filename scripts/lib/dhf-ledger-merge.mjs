@@ -7,7 +7,7 @@
 
 import { categoryForReceiver } from './dhf-categories.mjs'
 
-export const DHF_LEDGER_SCHEMA_VERSION = 2
+export const DHF_LEDGER_SCHEMA_VERSION = 3
 export const DHF_CREDIT = {
   source: 'HafSQL',
   author: 'mahdiyari',
@@ -103,6 +103,7 @@ function newEntry (id, receiver, meta) {
     dailyPayHbd: 0,
     requestedHbd: 0,
     paidHbd: 0,
+    paidHive: 0,
     fundedDays: 0,
     totalDays: 0,
     removed: false,
@@ -114,6 +115,12 @@ function newEntry (id, receiver, meta) {
 }
 
 function updateFundedDays (entry) {
+  // A haircut payout is HIVE at a conversion rate we do not record, so the HBD
+  // daily rate cannot derive days. Leave it null instead of showing 0 days.
+  if (finite(entry.paidHive) > 0 && finite(entry.paidHbd) === 0) {
+    entry.fundedDays = null
+    return entry
+  }
   if (!entry.dailyPayHbd || !entry.totalDays) {
     entry.fundedDays = 0
     return entry
@@ -153,7 +160,8 @@ export function finalizeLedger ({
         dailyPayHbd: round(finite(row.dailyPayHbd)),
         requestedHbd: round(finite(row.requestedHbd)),
         paidHbd: round(finite(row.paidHbd)),
-        fundedDays: round(finite(row.fundedDays), 1),
+        paidHive: round(finite(row.paidHive)),
+        fundedDays: row.fundedDays === null ? null : round(finite(row.fundedDays), 1),
         totalDays: finite(row.totalDays),
         removed: Boolean(row.removed),
         isReturn: Boolean(row.isReturn),
@@ -162,7 +170,7 @@ export function finalizeLedger ({
       }
       return updateFundedDays(entry)
     })
-    .sort((a, b) => b.paidHbd - a.paidHbd)
+    .sort((a, b) => b.paidHbd - a.paidHbd || b.paidHive - a.paidHive)
 
   const grants = proposals.filter(row => !row.isReturn && !row.isStabilizer)
   const receiverMap = new Map()
@@ -171,50 +179,63 @@ export function finalizeLedger ({
       receiverMap.set(row.receiver, {
         account: row.receiver,
         paidHbd: 0,
+        paidHive: 0,
         proposals: 0,
         category: row.category || categoryForReceiver(row.receiver)
       })
     }
     const entry = receiverMap.get(row.receiver)
     entry.paidHbd += row.paidHbd
+    entry.paidHive += row.paidHive
     entry.proposals += 1
     if (row.category) entry.category = row.category
   }
   const byReceiver = [...receiverMap.values()]
-    .map(row => ({ ...row, paidHbd: round(row.paidHbd) }))
-    .sort((a, b) => b.paidHbd - a.paidHbd)
+    .map(row => ({ ...row, paidHbd: round(row.paidHbd), paidHive: round(row.paidHive) }))
+    .sort((a, b) => b.paidHbd - a.paidHbd || b.paidHive - a.paidHive)
 
   const categoryMap = new Map()
   for (const row of grants) {
     const category = row.category || 'Other'
     if (!categoryMap.has(category)) {
-      categoryMap.set(category, { category, paidHbd: 0, proposals: 0 })
+      categoryMap.set(category, { category, paidHbd: 0, paidHive: 0, proposals: 0 })
     }
     const entry = categoryMap.get(category)
     entry.paidHbd += row.paidHbd
+    entry.paidHive += row.paidHive
     entry.proposals += 1
   }
   const byCategory = [...categoryMap.values()]
-    .map(row => ({ ...row, paidHbd: round(row.paidHbd) }))
-    .sort((a, b) => b.paidHbd - a.paidHbd || a.category.localeCompare(b.category))
+    .map(row => ({ ...row, paidHbd: round(row.paidHbd), paidHive: round(row.paidHive) }))
+    .sort((a, b) => b.paidHbd - a.paidHbd || b.paidHive - a.paidHive || a.category.localeCompare(b.category))
 
   const yearMap = new Map()
   for (const row of (Array.isArray(byYear) ? byYear : [])) {
     const year = Number(row?.year)
     if (!Number.isFinite(year)) continue
-    yearMap.set(year, (yearMap.get(year) || 0) + finite(row.paidHbd))
+    const entry = yearMap.get(year) || { paidHbd: 0, paidHive: 0 }
+    entry.paidHbd += finite(row.paidHbd)
+    entry.paidHive += finite(row.paidHive)
+    yearMap.set(year, entry)
   }
   const years = [...yearMap.entries()]
-    .map(([year, paidHbd]) => ({ year, paidHbd: round(paidHbd) }))
+    .map(([year, row]) => ({ year, paidHbd: round(row.paidHbd), paidHive: round(row.paidHive) }))
     .sort((a, b) => a.year - b.year)
 
   const grantsHbd = round(grants.reduce((sum, row) => sum + row.paidHbd, 0))
+  const grantsHive = round(grants.reduce((sum, row) => sum + row.paidHive, 0))
   const stabilizerHbd = round(proposals
     .filter(row => row.isStabilizer)
     .reduce((sum, row) => sum + row.paidHbd, 0))
+  const stabilizerHive = round(proposals
+    .filter(row => row.isStabilizer)
+    .reduce((sum, row) => sum + row.paidHive, 0))
   const returnProposalHbd = round(proposals
     .filter(row => row.isReturn)
     .reduce((sum, row) => sum + row.paidHbd, 0))
+  const returnProposalHive = round(proposals
+    .filter(row => row.isReturn)
+    .reduce((sum, row) => sum + row.paidHive, 0))
 
   return {
     schemaVersion: DHF_LEDGER_SCHEMA_VERSION,
@@ -230,11 +251,14 @@ export function finalizeLedger ({
     watermark: watermark || null,
     totals: {
       grantsHbd,
+      grantsHive,
       fundedProposals: grants.length,
       receivers: byReceiver.length,
       proposalsCreated: finite(proposalsCreated),
       stabilizerHbd,
-      returnProposalHbd
+      stabilizerHive,
+      returnProposalHbd,
+      returnProposalHive
     },
     stabilizer: {
       returnedHbd: round(finite(stabilizer.returnedHbd)),
@@ -274,7 +298,8 @@ export function mergePaymentDeltas (previous, {
     byProposalMap.set(Number(row.id), {
       ...row,
       paidHbd: round(finite(row.paidHbd)),
-      fundedDays: finite(row.fundedDays),
+      paidHive: round(finite(row.paidHive)),
+      fundedDays: row.fundedDays === null ? null : finite(row.fundedDays),
       dailyPayHbd: finite(row.dailyPayHbd),
       totalDays: finite(row.totalDays),
       requestedHbd: finite(row.requestedHbd)
@@ -285,8 +310,9 @@ export function mergePaymentDeltas (previous, {
     const id = Number(delta?.proposalId)
     if (!Number.isFinite(id)) continue
     const receiver = String(delta.receiver || '')
-    const paid = round(finite(delta.paidHbd))
-    if (!paid) continue
+    const paidHbd = round(finite(delta.paidHbd))
+    const paidHive = round(finite(delta.paidHive))
+    if (!paidHbd && !paidHive) continue
 
     let entry = byProposalMap.get(id)
     if (!entry) {
@@ -297,7 +323,8 @@ export function mergePaymentDeltas (previous, {
       if (receiver) entry.receiver = receiver
       byProposalMap.set(id, entry)
     }
-    entry.paidHbd = round(entry.paidHbd + paid)
+    entry.paidHbd = round(entry.paidHbd + paidHbd)
+    entry.paidHive = round(round(finite(entry.paidHive)) + paidHive)
     entry.isReturn = id === 0
     entry.isStabilizer = String(entry.receiver || '').toLowerCase() === 'hbdstabilizer'
     entry.category = categoryFor(id, entry.receiver, entry.category)
@@ -306,7 +333,10 @@ export function mergePaymentDeltas (previous, {
 
   const yearMap = new Map()
   for (const row of previous.byYear) {
-    yearMap.set(Number(row.year), finite(row.paidHbd))
+    yearMap.set(Number(row.year), {
+      paidHbd: finite(row.paidHbd),
+      paidHive: finite(row.paidHive)
+    })
   }
   for (const delta of years) {
     const id = Number(delta?.proposalId)
@@ -314,7 +344,10 @@ export function mergePaymentDeltas (previous, {
     if (!Number.isFinite(id) || !Number.isFinite(year)) continue
     const flags = flagsFor(id, delta.receiver)
     if (flags.isReturn || flags.isStabilizer) continue
-    yearMap.set(year, (yearMap.get(year) || 0) + finite(delta.paidHbd))
+    const entry = yearMap.get(year) || { paidHbd: 0, paidHive: 0 }
+    entry.paidHbd += finite(delta.paidHbd)
+    entry.paidHive += finite(delta.paidHive)
+    yearMap.set(year, entry)
   }
 
   const previousStabilizer = previous.stabilizer || {}
@@ -325,7 +358,11 @@ export function mergePaymentDeltas (previous, {
 
   return finalizeLedger({
     byProposal: [...byProposalMap.values()],
-    byYear: [...yearMap.entries()].map(([year, paidHbd]) => ({ year, paidHbd })),
+    byYear: [...yearMap.entries()].map(([year, row]) => ({
+      year,
+      paidHbd: row.paidHbd,
+      paidHive: row.paidHive
+    })),
     stabilizer,
     proposalsCreated: finite(proposalsCreated) || finite(previous.totals?.proposalsCreated),
     generatedAt,
@@ -367,6 +404,32 @@ export function validateLedger (ledger) {
     .reduce((sum, row) => sum + finite(row.paidHbd), 0)
   if (!close(yearTotal, total)) {
     errors.push(`byYear ${round(yearTotal)} != totals.grantsHbd ${total}`)
+  }
+
+  const hiveTotal = finite(ledger.totals.grantsHive)
+  const proposalHiveTotal = (Array.isArray(ledger.byProposal) ? ledger.byProposal : [])
+    .filter(row => !row.isReturn && !row.isStabilizer)
+    .reduce((sum, row) => sum + finite(row.paidHive), 0)
+  if (!close(proposalHiveTotal, hiveTotal)) {
+    errors.push(`byProposal HIVE grants ${round(proposalHiveTotal)} != totals.grantsHive ${hiveTotal}`)
+  }
+
+  const receiverHiveTotal = (Array.isArray(ledger.byReceiver) ? ledger.byReceiver : [])
+    .reduce((sum, row) => sum + finite(row.paidHive), 0)
+  if (!close(receiverHiveTotal, hiveTotal)) {
+    errors.push(`byReceiver HIVE ${round(receiverHiveTotal)} != totals.grantsHive ${hiveTotal}`)
+  }
+
+  const categoryHiveTotal = (Array.isArray(ledger.byCategory) ? ledger.byCategory : [])
+    .reduce((sum, row) => sum + finite(row.paidHive), 0)
+  if (!close(categoryHiveTotal, hiveTotal)) {
+    errors.push(`byCategory HIVE ${round(categoryHiveTotal)} != totals.grantsHive ${hiveTotal}`)
+  }
+
+  const yearHiveTotal = (Array.isArray(ledger.byYear) ? ledger.byYear : [])
+    .reduce((sum, row) => sum + finite(row.paidHive), 0)
+  if (!close(yearHiveTotal, hiveTotal)) {
+    errors.push(`byYear HIVE ${round(yearHiveTotal)} != totals.grantsHive ${hiveTotal}`)
   }
 
   const stabilizerTotal = (Array.isArray(ledger.byProposal) ? ledger.byProposal : [])

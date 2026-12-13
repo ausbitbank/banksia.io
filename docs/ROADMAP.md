@@ -383,7 +383,7 @@ and pay no RC), REST variants of the Hive APIs with vote-free responses, and RC
 delegations appearing in account history as a real operation. The same run
 flagged two hardfork changes that will corrupt displayed values if unhandled.
 
-The planned slices are:
+Slice 3 (hardfork readiness) has shipped; the other two slices are planned:
 
 - **Lite accounts:** a `lite.*` client with `lite.get_info` probing, native-mode
   rendering of lite authors, and a guest-comment entry point that does not
@@ -391,9 +391,10 @@ The planned slices are:
 - **HAF REST adapter:** vote-free post headers and on-demand votes, a hardfork
   history page, witness vote-change-by-cause, and `hafbe`/`haf-stats` reads
   behind the existing `api.js` failover.
-- **Hardfork readiness:** recognise the injected `delegate_rc` operation without
-  double counting, and accept HIVE payouts from `ConvertDHFProposal` in the
-  proposals and DHF ledger views.
+- **Hardfork readiness — shipped:** account history and `/delegations` recognise
+  the injected `delegate_rc` operation without double counting, and the
+  proposals and DHF ledger views accept HBD or HIVE payouts from
+  `ConvertDHFProposal`, keeping the two assets separate.
 
 Everything else in the brief (FYP ranking, HiveSense filters, Magi swap routing,
 the moderation audit trail, Vault envelope alignment

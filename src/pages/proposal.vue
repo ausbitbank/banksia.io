@@ -241,7 +241,10 @@
                     <q-item-section avatar><q-icon name="monetization_on" color="green" /></q-item-section>
                     <q-item-section>
                       <q-item-label caption>Daily pay</q-item-label>
-                      {{ formatHbd(dailyPay) }} HBD
+                      {{ dailyPayLabel }}
+                      <div v-if="convertedHiveInfo" class="proposal-detail-muted">
+                        Paid in HIVE under the DHF haircut ({{ formatAsset(convertedHiveInfo) }} per day)
+                      </div>
                     </q-item-section>
                   </q-item>
                   <q-item>
@@ -277,7 +280,7 @@
                     <q-item-section avatar><q-icon name="event_available" color="blue-grey" /></q-item-section>
                     <q-item-section>
                       <q-item-label caption>Funded days</q-item-label>
-                      {{ formatProposalNumber(fundedDays, 1) }} of {{ totalDays }} days
+                      {{ fundedDaysLabel }}
                     </q-item-section>
                   </q-item>
                 </template>
@@ -285,7 +288,7 @@
                   <q-item-section avatar><q-icon name="undo" color="purple" /></q-item-section>
                   <q-item-section>
                     <q-item-label caption>Returned to fund</q-item-label>
-                    {{ hasLedger ? formatCompactHbd(actualPaid) + ' HBD' : '—' }}
+                    {{ hasLedger ? ledgerPaidLabel(ledgerEntry) : '—' }}
                     <div class="proposal-detail-muted">Actual on-chain</div>
                   </q-item-section>
                 </q-item>
@@ -416,13 +419,13 @@ import {
   listProposalVotes,
   getVoterVoteIds,
   getProposalPost,
-  dailyPayHbd,
   voteValueHp,
   daysTotal,
   daysElapsed,
   daysRemaining,
   daysUntilStart,
-  paidHbd,
+  convertedHive,
+  dailyPayAsset,
   toPayHbd,
   proposalPhase,
   proposalStatus,
@@ -430,14 +433,16 @@ import {
   isFunded,
   isOutlierProposal,
   isStabilizerProposal,
-  requestedHbd,
   formatProposalNumber,
-  formatHbd,
-  formatHp
+  formatAsset,
+  paidAsset,
+  payoutAsset,
+  formatHp,
+  requestedTotal
 } from 'src/services/proposals'
 import {
-  formatCompactHbd,
   ledgerDataThroughLabel,
+  ledgerPaidLabel,
   ledgerProposalFor,
   loadDhfLedger
 } from 'src/services/dhfLedger'
@@ -504,14 +509,11 @@ export default {
     hasLedger () {
       return Boolean(this.ledgerEntry)
     },
-    actualPaid () {
-      return this.hasLedger ? Number(this.ledgerEntry.paidHbd) || 0 : null
-    },
-    requestedAmount () {
-      return requestedHbd(this.proposal)
+    convertedHiveInfo () {
+      return convertedHive(this.proposal)
     },
     requestedValue () {
-      return this.isOutlier ? '—' : formatHbd(this.requestedAmount) + ' HBD'
+      return this.isOutlier ? '—' : formatAsset(this.requested)
     },
     isFundedNow () {
       return this.phase === 'active' && isFunded(this.proposal, this.returnProposalVotes)
@@ -523,14 +525,21 @@ export default {
       return isStabilizerProposal(this.proposal)
     },
     fundedDays () {
-      if (this.hasLedger) return Number(this.ledgerEntry.fundedDays) || 0
+      if (this.hasLedger) {
+        const value = this.ledgerEntry.fundedDays
+        return value === null || value === undefined ? null : Number(value) || 0
+      }
       if (this.isFundedNow) return this.elapsedDays
       return 0
     },
+    fundedDaysLabel () {
+      if (this.fundedDays === null) return 'Unavailable for HIVE payouts'
+      return formatProposalNumber(this.fundedDays, 1) + ' of ' + this.totalDays + ' days'
+    },
     paidValue () {
       if (this.isOutlier) return '—'
-      if (this.hasLedger) return formatHbd(this.actualPaid) + ' HBD'
-      if (this.isFundedNow) return formatHbd(this.paidAmount) + ' HBD'
+      if (this.hasLedger) return ledgerPaidLabel(this.ledgerEntry)
+      if (this.isFundedNow) return formatAsset(this.projectedPaid)
       return this.phase === 'upcoming' ? 'Not yet funded' : 'Not funded'
     },
     paidHint () {
@@ -548,8 +557,14 @@ export default {
         proposals: '/proposals?search=mahdiyari'
       }
     },
-    dailyPay () {
-      return dailyPayHbd(this.proposal)
+    request () {
+      return dailyPayAsset(this.proposal)
+    },
+    payout () {
+      return payoutAsset(this.proposal)
+    },
+    dailyPayLabel () {
+      return formatAsset(this.request)
     },
     totalDays () {
       return daysTotal(this.proposal)
@@ -563,8 +578,11 @@ export default {
     daysToStart () {
       return Math.ceil(daysUntilStart(this.proposal))
     },
-    paidAmount () {
-      return paidHbd(this.proposal)
+    requested () {
+      return requestedTotal(this.proposal)
+    },
+    projectedPaid () {
+      return paidAsset(this.proposal)
     },
     toPayAmount () {
       return toPayHbd(this.proposal)
@@ -629,9 +647,9 @@ export default {
   },
   methods: {
     formatProposalNumber,
-    formatHbd,
+    formatAsset,
     formatHp,
-    formatCompactHbd,
+    ledgerPaidLabel,
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },
@@ -727,7 +745,7 @@ export default {
       if (!this.proposal) return
       const status = this.statusBadge?.label || ''
       const proposalUrl = BASE_URL + '/proposals/' + this.proposal.id
-      const description = this.proposal.subject + ' — ' + this.formatHbd(this.dailyPay) + ' HBD daily, ' +
+      const description = this.proposal.subject + ' — ' + this.dailyPayLabel + ' daily, ' +
         this.formatHp(this.voteHp) + ' HP support, ' + status + '. Decentralized Hive Fund proposal on banksia.io.'
       setPageMeta({
         title: this.proposal.subject + ' — Hive proposal #' + this.proposal.id,
@@ -748,8 +766,8 @@ export default {
             },
             amount: {
               '@type': 'MonetaryAmount',
-              currency: 'HBD',
-              value: this.dailyPay
+              currency: this.request.symbol,
+              value: this.request.amount
             }
           },
           buildBreadcrumbList([

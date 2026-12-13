@@ -1,7 +1,8 @@
 # W216 — Core dev meeting follow-ups: lite accounts, HAF REST and hardfork readiness
 
 Date: 2026-12-08
-Status: **planned**. No runtime, route, schema or authority change yet.
+Status: **in progress**. Slice 3 (hardfork readiness) shipped; slices 1–2 remain
+planned. Read paths only — no route or authority change.
 Base: `7cad2a77` (`docs: record the final W215 build`).
 Research: [`docs/research/core-dev-meetings-2026.md`](../research/core-dev-meetings-2026.md).
 
@@ -83,6 +84,8 @@ Acceptance:
 - No change to write paths.
 
 ## Slice 3 — Hardfork readiness
+
+Status: **implemented** (HBD and HIVE payouts; `delegate_rc` recognition).
 
 **Goal:** be correct on the first block after the next hardfork.
 

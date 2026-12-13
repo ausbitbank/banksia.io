@@ -107,7 +107,7 @@ describe('proposal card payment truth', () => {
     const text = wrapper.text()
     expect(text).toContain('Funding threshold')
     expect(text).toContain('Returned to fund')
-    expect(text).toContain('277.78M HBD')
+    expect(text).toContain('277,782,916.12 HBD')
     expect(text).not.toContain('Unrealistic request')
   })
 })

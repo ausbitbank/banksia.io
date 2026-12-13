@@ -9,6 +9,7 @@ import { rpcRequest } from './api'
 import { parseAmount, vestsToHp } from './witness/witnesses'
 import dayjs from '../utils/dayjs'
 import { ignoreError } from 'src/utils/bestEffort'
+import { dedupeRcDelegations, parseRcDelegationOperation } from './rcDelegation'
 
 const DEFAULT_HISTORY_LIMIT = 1000
 
@@ -132,6 +133,60 @@ export function extractDelegationEvents (history, account) {
   })
 }
 
+function sortByNewest (left, right) {
+  const a = left.timestamp ? dayjs.utc(left.timestamp).valueOf() : 0
+  const b = right.timestamp ? dayjs.utc(right.timestamp).valueOf() : 0
+  if (a !== b) return b - a
+  return right.index - left.index
+}
+
+/**
+ * Turn raw account history into Resource Credit delegation events for one
+ * account, accepting the `rc` custom_json and the injected `delegate_rc`
+ * operation while counting each transaction once. Newest-first.
+ */
+export function extractRcDelegationEvents (history, account) {
+  const name = String(account || '').toLowerCase()
+  if (!name) return []
+  const events = []
+
+  for (const item of dedupeRcDelegations(history)) {
+    const entry = historyEntry(item)
+    if (!entry) continue
+    const parsed = parseRcDelegationOperation([entry.operation, entry.data])
+    if (!parsed) continue
+    const target = parsed.delegatees.includes(name)
+    if (parsed.from === name) {
+      for (const delegatee of parsed.delegatees) {
+        if (delegatee === name) continue
+        events.push({
+          type: 'rc',
+          direction: 'out',
+          counterparty: delegatee,
+          rc: parsed.maxRc,
+          shape: parsed.shape,
+          timestamp: entry.timestamp,
+          trxId: entry.trxId,
+          index: entry.index
+        })
+      }
+    } else if (target) {
+      events.push({
+        type: 'rc',
+        direction: 'in',
+        counterparty: parsed.from,
+        rc: parsed.maxRc,
+        shape: parsed.shape,
+        timestamp: entry.timestamp,
+        trxId: entry.trxId,
+        index: entry.index
+      })
+    }
+  }
+
+  return events.sort(sortByNewest)
+}
+
 export async function listOutgoingDelegations (account, options = {}) {
   if (!account) return []
   const limit = Math.max(1, Math.min(1000, Number(options.limit) || 1000))
@@ -149,10 +204,21 @@ export async function listOutgoingDelegations (account, options = {}) {
 }
 
 export async function fetchDelegationHistory (account, options = {}) {
-  if (!account) return []
+  return (await fetchDelegationData(account, options)).events
+}
+
+/**
+ * One history fetch for both Hive Power and Resource Credit delegation events,
+ * so the page does not scan the same window twice.
+ */
+export async function fetchDelegationData (account, options = {}) {
+  if (!account) return { events: [], rcEvents: [] }
   const limit = Math.max(1, Math.min(DEFAULT_HISTORY_LIMIT, Number(options.limit) || DEFAULT_HISTORY_LIMIT))
   const history = await rpcRequest('condenser_api.get_account_history', [account, -1, limit], options)
-  return extractDelegationEvents(history, account)
+  return {
+    events: extractDelegationEvents(history, account),
+    rcEvents: extractRcDelegationEvents(history, account)
+  }
 }
 
 /**
@@ -164,7 +230,7 @@ export async function resolveInboundDelegations (account, events, options = {}) 
   const name = String(account || '').toLowerCase()
   const maxCandidates = Math.max(1, Math.min(100, Number(options.maxCandidates) || 60))
   const candidates = [...new Set((Array.isArray(events) ? events : [])
-    .filter(event => event.direction === 'in' && event.vests > 0 && event.counterparty)
+    .filter(event => event.type !== 'rc' && event.direction === 'in' && event.vests > 0 && event.counterparty)
     .map(event => event.counterparty))].slice(0, maxCandidates)
   if (candidates.length === 0 || !name) return []
 

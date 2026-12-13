@@ -6,7 +6,7 @@
 // years of history in the browser. Every helper here is pure; only
 // `loadDhfLedger` touches the network.
 
-import { dailyPayHbd, daysTotal, formatHbd } from './proposals'
+import { dailyPayAsset, daysTotal, formatHbd } from './proposals'
 
 export const DHF_LEDGER_URL = '/data/dhf-ledger.json'
 export const DHF_LEDGER_TTL_MS = 5 * 60 * 1000
@@ -52,7 +52,11 @@ export function normalizeLedger (raw) {
       dailyPayHbd: finite(row.dailyPayHbd),
       requestedHbd: finite(row.requestedHbd),
       paidHbd: finite(row.paidHbd),
-      fundedDays: finite(row.fundedDays),
+      // A haircut payout is recorded in HIVE; the two assets never add up.
+      paidHive: finite(row.paidHive),
+      // null means the ledger cannot derive funded days (HIVE-only payouts
+      // carry no HBD-per-day rate).
+      fundedDays: row.fundedDays === null ? null : finite(row.fundedDays),
       totalDays: finite(row.totalDays),
       removed: Boolean(row.removed),
       isReturn: Boolean(row.isReturn),
@@ -65,6 +69,7 @@ export function normalizeLedger (raw) {
     .map(row => ({
       account: String(row.account),
       paidHbd: finite(row.paidHbd),
+      paidHive: finite(row.paidHive),
       proposals: finite(row.proposals),
       category: row.category || DHF_OTHER_CATEGORY
     }))
@@ -75,13 +80,14 @@ export function normalizeLedger (raw) {
     .map(row => ({
       category: String(row.category),
       paidHbd: finite(row.paidHbd),
+      paidHive: finite(row.paidHive),
       proposals: finite(row.proposals)
     }))
     .sort((a, b) => b.paidHbd - a.paidHbd)
 
   const byYear = (Array.isArray(raw.byYear) ? raw.byYear : [])
     .filter(row => Number.isFinite(Number(row.year)))
-    .map(row => ({ year: Number(row.year), paidHbd: finite(row.paidHbd) }))
+    .map(row => ({ year: Number(row.year), paidHbd: finite(row.paidHbd), paidHive: finite(row.paidHive) }))
     .sort((a, b) => a.year - b.year)
 
   const credit = raw.credit && typeof raw.credit === 'object' ? raw.credit : {}
@@ -110,11 +116,14 @@ export function normalizeLedger (raw) {
     },
     totals: {
       grantsHbd: finite(totals.grantsHbd),
+      grantsHive: finite(totals.grantsHive),
       fundedProposals: finite(totals.fundedProposals),
       receivers: finite(totals.receivers),
       proposalsCreated: finite(totals.proposalsCreated),
       stabilizerHbd: finite(totals.stabilizerHbd),
-      returnProposalHbd: finite(totals.returnProposalHbd)
+      stabilizerHive: finite(totals.stabilizerHive),
+      returnProposalHbd: finite(totals.returnProposalHbd),
+      returnProposalHive: finite(totals.returnProposalHive)
     },
     stabilizer: {
       returnedHbd: finite(raw.stabilizer?.returnedHbd),
@@ -250,6 +259,20 @@ export function ledgerCategoryRows (ledger) {
   }))
 }
 
+/**
+ * Actual paid amount for one ledger row, keeping HBD and HIVE apart. Only an
+ * empty HBD side is omitted; an HBD-only row stays a plain HBD label.
+ */
+export function ledgerPaidLabel (entry) {
+  if (!entry) return '—'
+  const hbd = finite(entry.paidHbd)
+  const hive = finite(entry.paidHive)
+  const parts = []
+  if (hbd > 0 || hive === 0) parts.push(formatHbd(hbd) + ' HBD')
+  if (hive > 0) parts.push(formatHbd(hive) + ' HIVE')
+  return parts.join(' + ')
+}
+
 /** Keep the chart readable: top categories plus a merged "Other" bucket. */
 export function topLedgerCategories (ledger, limit = 6) {
   const rows = ledgerCategoryRows(ledger)
@@ -280,13 +303,27 @@ export function requestedTotalHbd (proposals, maxPlausible = Infinity) {
   return (Array.isArray(proposals) ? proposals : []).reduce((sum, proposal) => {
     if (Number(proposal?.id) === 0) return sum
     if (String(proposal?.receiver || '').toLowerCase() === 'hbdstabilizer') return sum
-    const daily = dailyPayHbd(proposal)
-    if (!daily || daily > maxPlausible) return sum
-    return sum + daily * daysTotal(proposal)
+    // HBD-only: a HIVE request is not part of the HBD budget.
+    const daily = dailyPayAsset(proposal)
+    if (daily.symbol !== 'HBD') return sum
+    if (!daily.amount || daily.amount > maxPlausible) return sum
+    return sum + daily.amount * daysTotal(proposal)
   }, 0)
 }
 
-export function formatCompactHbd (value, digits = 2) {
+/** HIVE-denominated requests in the current list, kept out of the HBD budget. */
+export function requestedTotalHive (proposals, maxPlausible = Infinity) {
+  return (Array.isArray(proposals) ? proposals : []).reduce((sum, proposal) => {
+    if (Number(proposal?.id) === 0) return sum
+    if (String(proposal?.receiver || '').toLowerCase() === 'hbdstabilizer') return sum
+    const daily = dailyPayAsset(proposal)
+    if (daily.symbol !== 'HIVE') return sum
+    if (!daily.amount || daily.amount > maxPlausible) return sum
+    return sum + daily.amount * daysTotal(proposal)
+  }, 0)
+}
+
+export function formatCompactAmount (value, digits = 2) {
   const number = finite(value)
   const absolute = Math.abs(number)
   const format = (scaled, suffix) => {
@@ -301,6 +338,8 @@ export function formatCompactHbd (value, digits = 2) {
   if (absolute >= 1e3) return format(number / 1e3, 'k')
   return formatHbd(number)
 }
+
+export const formatCompactHbd = formatCompactAmount
 
 export function ledgerTimestampLabel (value) {
   if (!value) return ''
