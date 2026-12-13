@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <title>Banksia — a tour of Hive</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground: #080d11; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 1080px; background: var(--ground); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="37.5" data-width="1920" data-height="1080">
+    <div id="s01-home" data-composition-id="s01-home" data-composition-src="compositions/01-home.html" data-start="0.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s02-blocks" data-composition-id="s02-blocks" data-composition-src="compositions/02-blocks.html" data-start="2.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s03-account" data-composition-id="s03-account" data-composition-src="compositions/03-account.html" data-start="5.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s04-search" data-composition-id="s04-search" data-composition-src="compositions/04-search.html" data-start="7.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s05-wallet" data-composition-id="s05-wallet" data-composition-src="compositions/05-wallet.html" data-start="10.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s06-markets" data-composition-id="s06-markets" data-composition-src="compositions/06-markets.html" data-start="12.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s07-lightning" data-composition-id="s07-lightning" data-composition-src="compositions/07-lightning.html" data-start="15.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s08-composer" data-composition-id="s08-composer" data-composition-src="compositions/08-composer.html" data-start="17.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s09-communities" data-composition-id="s09-communities" data-composition-src="compositions/09-communities.html" data-start="20.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s10-blog" data-composition-id="s10-blog" data-composition-src="compositions/10-blog.html" data-start="22.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s11-witnesses" data-composition-id="s11-witnesses" data-composition-src="compositions/11-witnesses.html" data-start="25.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s12-proposals" data-composition-id="s12-proposals" data-composition-src="compositions/12-proposals.html" data-start="27.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s13-themes" data-composition-id="s13-themes" data-composition-src="compositions/13-themes.html" data-start="30.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s14-signin" data-composition-id="s14-signin" data-composition-src="compositions/14-signin.html" data-start="32.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="s15-end" data-composition-id="s15-end" data-composition-src="compositions/15-end.html" data-start="35.0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <audio id="bed" class="clip" src="assets/audio/bed.m4a" data-start="0" data-duration="37.5" data-volume="1.2" data-track-index="20"></audio>
+    <audio id="sfx-1" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="2.34" data-duration="0.57" data-volume="0.3" data-track-index="21"></audio>
+    <audio id="sfx-2" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="12.34" data-duration="0.57" data-volume="0.3" data-track-index="21"></audio>
+    <audio id="sfx-3" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="22.34" data-duration="0.57" data-volume="0.3" data-track-index="21"></audio>
+    <audio id="sfx-4" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="34.9" data-duration="0.57" data-volume="0.28" data-track-index="21"></audio>
+    <audio id="sfx-5" class="clip" src="assets/audio/sfx/click-soft.mp3" data-start="32.72" data-duration="0.37" data-volume="0.24" data-track-index="21"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
