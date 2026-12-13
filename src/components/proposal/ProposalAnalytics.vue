@@ -212,7 +212,7 @@
               v-for="(row, index) in categoryRows"
               :key="row.category"
               class="dhf-stack__segment"
-              :class="'dhf-cat--' + (index % 10)"
+              :class="'dhf-cat--' + (index % 11)"
               :style="{ width: categoryWidth(row.share) }"
               :title="row.category + ' · ' + percent(row.share)"
             />
@@ -220,7 +220,7 @@
 
           <ul v-if="ledgerReady" class="dhf-legend">
             <li v-for="(row, index) in categoryRows" :key="row.category">
-              <span class="dhf-legend__dot" :class="'dhf-cat--' + (index % 10)" aria-hidden="true" />
+              <span class="dhf-legend__dot" :class="'dhf-cat--' + (index % 11)" aria-hidden="true" />
               <button type="button" class="dhf-legend__name" @click="$emit('select-category', row.category)">
                 {{ row.category }}
               </button>
@@ -232,8 +232,8 @@
 
           <p class="dhf-footnote">
             Development and infrastructure {{ percent(buildShare) }}, marketing {{ percent(promoteShare) }},
-            charity {{ percent(charityShare) }}. Categories are editorial: known receivers are mapped;
-            everything else is Other. Click a category to filter.
+            charity {{ percent(charityShare) }}. Categories are editorial: known receivers and specific
+            proposals are mapped; everything else is Other. Click a category to filter.
           </p>
         </q-card-section>
       </q-card>
@@ -1081,6 +1081,7 @@ export default {
 .dhf-cat--7 { background: color-mix(in srgb, var(--c-text) 32%, transparent); }
 .dhf-cat--8 { background: color-mix(in srgb, var(--c-positive) 55%, var(--c-text)); }
 .dhf-cat--9 { background: color-mix(in srgb, var(--c-link) 32%, var(--c-text)); }
+.dhf-cat--10 { background: color-mix(in srgb, var(--c-warning) 55%, var(--c-text)); }
 
 .dhf-metric {
   display: flex;

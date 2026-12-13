@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 2,
-  "generatedAt": "2026-12-08T01:30:09.183Z",
-  "dataThrough": "2026-12-08T00:38:24Z",
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-13T10:36:14.213Z",
+  "dataThrough": "2026-12-13T09:38:27Z",
   "source": "HafSQL proposal_pay virtual operations",
   "method": "",
   "credit": {
@@ -12,25 +12,28 @@
   },
   "period": {
     "from": "2020-03-20",
-    "to": "2026-12-08"
+    "to": "2026-12-13"
   },
   "watermark": {
-    "sourceOp": "482454445158826006",
-    "paidAt": "2026-12-08T00:38:24Z",
-    "block": 112330179,
-    "transferId": "482458392233771017"
+    "sourceOp": "483117497915015189",
+    "paidAt": "2026-12-13T09:38:27Z",
+    "block": 112484558,
+    "transferId": "483120856579440650"
   },
   "totals": {
-    "grantsHbd": 12611189.859,
-    "fundedProposals": 166,
-    "receivers": 78,
+    "grantsHbd": 12618039.543,
+    "grantsHive": 0,
+    "fundedProposals": 164,
+    "receivers": 77,
     "proposalsCreated": 399,
-    "stabilizerHbd": 112451086.585,
-    "returnProposalHbd": 277792046.363
+    "stabilizerHbd": 112515587.001,
+    "stabilizerHive": 0,
+    "returnProposalHbd": 278969827.003,
+    "returnProposalHive": 0
   },
   "stabilizer": {
     "returnedHbd": 27154105.165,
-    "returnedHive": 270766276.289
+    "returnedHive": 272803366.777
   },
   "byProposal": [
     {
@@ -43,7 +46,8 @@
       "endDate": "2029-12-31T23:59:59",
       "dailyPayHbd": 240000000,
       "requestedHbd": 0,
-      "paidHbd": 277792046.363,
+      "paidHbd": 278969827.003,
+      "paidHive": 0,
       "fundedDays": 1.2,
       "totalDays": 3780,
       "removed": false,
@@ -62,6 +66,7 @@
       "dailyPayHbd": 240000,
       "requestedHbd": 58080000,
       "paidHbd": 45689194.336,
+      "paidHive": 0,
       "fundedDays": 190.4,
       "totalDays": 242,
       "removed": false,
@@ -80,6 +85,7 @@
       "dailyPayHbd": 240000,
       "requestedHbd": 44160000,
       "paidHbd": 29327444.135,
+      "paidHive": 0,
       "fundedDays": 122.2,
       "totalDays": 184,
       "removed": false,
@@ -98,6 +104,7 @@
       "dailyPayHbd": 76800,
       "requestedHbd": 13900800,
       "paidHbd": 12795586.149,
+      "paidHive": 0,
       "fundedDays": 166.6,
       "totalDays": 181,
       "removed": false,
@@ -116,6 +123,7 @@
       "dailyPayHbd": 24000,
       "requestedHbd": 4416000,
       "paidHbd": 4398004.165,
+      "paidHive": 0,
       "fundedDays": 183.3,
       "totalDays": 184,
       "removed": false,
@@ -134,6 +142,7 @@
       "dailyPayHbd": 19200,
       "requestedHbd": 3513600,
       "paidHbd": 3016786.71,
+      "paidHive": 0,
       "fundedDays": 157.1,
       "totalDays": 183,
       "removed": false,
@@ -152,6 +161,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 2208000,
       "paidHbd": 2197502.912,
+      "paidHive": 0,
       "fundedDays": 183.1,
       "totalDays": 184,
       "removed": false,
@@ -170,6 +180,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 2184000,
       "paidHbd": 2184001.248,
+      "paidHive": 0,
       "fundedDays": 182,
       "totalDays": 182,
       "removed": false,
@@ -188,6 +199,7 @@
       "dailyPayHbd": 38400,
       "requestedHbd": 7065600,
       "paidHbd": 1996954.848,
+      "paidHive": 0,
       "fundedDays": 52,
       "totalDays": 184,
       "removed": false,
@@ -206,6 +218,7 @@
       "dailyPayHbd": 9600,
       "requestedHbd": 1766400,
       "paidHbd": 1702995.832,
+      "paidHive": 0,
       "fundedDays": 177.4,
       "totalDays": 184,
       "removed": false,
@@ -224,6 +237,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 1464000,
       "paidHbd": 1464002.496,
+      "paidHive": 0,
       "fundedDays": 122,
       "totalDays": 122,
       "removed": false,
@@ -242,6 +256,7 @@
       "dailyPayHbd": 4800,
       "requestedHbd": 868800,
       "paidHbd": 867824.682,
+      "paidHive": 0,
       "fundedDays": 180.8,
       "totalDays": 181,
       "removed": false,
@@ -260,6 +275,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 732000,
       "paidHbd": 722501.248,
+      "paidHive": 0,
       "fundedDays": 60.2,
       "totalDays": 61,
       "removed": false,
@@ -278,6 +294,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 720000.416,
+      "paidHive": 0,
       "fundedDays": 60,
       "totalDays": 60,
       "removed": false,
@@ -296,6 +313,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 732000,
       "paidHbd": 709500.832,
+      "paidHive": 0,
       "fundedDays": 59.1,
       "totalDays": 61,
       "removed": false,
@@ -314,6 +332,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 706500,
+      "paidHive": 0,
       "fundedDays": 58.9,
       "totalDays": 60,
       "removed": false,
@@ -332,6 +351,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 703001.248,
+      "paidHive": 0,
       "fundedDays": 58.6,
       "totalDays": 60,
       "removed": false,
@@ -350,6 +370,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 702003.328,
+      "paidHive": 0,
       "fundedDays": 58.5,
       "totalDays": 60,
       "removed": false,
@@ -368,6 +389,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 700001.664,
+      "paidHive": 0,
       "fundedDays": 58.3,
       "totalDays": 60,
       "removed": false,
@@ -386,6 +408,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 692501.664,
+      "paidHive": 0,
       "fundedDays": 57.7,
       "totalDays": 60,
       "removed": false,
@@ -404,6 +427,7 @@
       "dailyPayHbd": 12000,
       "requestedHbd": 720000,
       "paidHbd": 682500.416,
+      "paidHive": 0,
       "fundedDays": 56.9,
       "totalDays": 60,
       "removed": false,
@@ -422,6 +446,7 @@
       "dailyPayHbd": 1151,
       "requestedHbd": 420115,
       "paidHbd": 420112.68,
+      "paidHive": 0,
       "fundedDays": 365,
       "totalDays": 365,
       "removed": false,
@@ -440,12 +465,32 @@
       "dailyPayHbd": 2777,
       "requestedHbd": 499860,
       "paidHbd": 415623.328,
+      "paidHive": 0,
       "fundedDays": 149.7,
       "totalDays": 180,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Games"
+    },
+    {
+      "id": 392,
+      "creator": "arcange",
+      "receiver": "hbdstabilizer",
+      "subject": "HBD Stabilizer - Renewal R4-2026",
+      "permlink": "hbdstabilizer-2026-r5",
+      "startDate": "2026-11-15T00:00:00",
+      "endDate": "2027-01-14T00:00:00",
+      "dailyPayHbd": 12000,
+      "requestedHbd": 720000,
+      "paidHbd": 335000.832,
+      "paidHive": 0,
+      "fundedDays": 27.9,
+      "totalDays": 60,
+      "removed": false,
+      "isReturn": false,
+      "isStabilizer": true,
+      "category": null
     },
     {
       "id": 307,
@@ -458,6 +503,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 300000,
       "paidHbd": 300000.214,
+      "paidHive": 0,
       "fundedDays": 30,
       "totalDays": 30,
       "removed": false,
@@ -476,6 +522,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 300000,
       "paidHbd": 299999.867,
+      "paidHive": 0,
       "fundedDays": 30,
       "totalDays": 30,
       "removed": false,
@@ -494,30 +541,13 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 300000,
       "paidHbd": 299999.867,
+      "paidHive": 0,
       "fundedDays": 30,
       "totalDays": 30,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Marketing & promotion"
-    },
-    {
-      "id": 392,
-      "creator": "arcange",
-      "receiver": "hbdstabilizer",
-      "subject": "HBD Stabilizer - Renewal R4-2026",
-      "permlink": "hbdstabilizer-2026-r5",
-      "startDate": "2026-11-15T00:00:00",
-      "endDate": "2027-01-14T00:00:00",
-      "dailyPayHbd": 12000,
-      "requestedHbd": 720000,
-      "paidHbd": 270500.416,
-      "fundedDays": 22.5,
-      "totalDays": 60,
-      "removed": false,
-      "isReturn": false,
-      "isStabilizer": true,
-      "category": null
     },
     {
       "id": 266,
@@ -530,6 +560,7 @@
       "dailyPayHbd": 700,
       "requestedHbd": 256200,
       "paidHbd": 256194.384,
+      "paidHive": 0,
       "fundedDays": 366,
       "totalDays": 366,
       "removed": false,
@@ -548,6 +579,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 250000.641,
+      "paidHive": 0,
       "fundedDays": 25,
       "totalDays": 25,
       "removed": false,
@@ -566,6 +598,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 249999.947,
+      "paidHive": 0,
       "fundedDays": 25,
       "totalDays": 25,
       "removed": false,
@@ -584,6 +617,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 249999.6,
+      "paidHive": 0,
       "fundedDays": 25,
       "totalDays": 25,
       "removed": false,
@@ -602,6 +636,7 @@
       "dailyPayHbd": 665,
       "requestedHbd": 249375,
       "paidHbd": 248624.137,
+      "paidHive": 0,
       "fundedDays": 373.9,
       "totalDays": 375,
       "removed": false,
@@ -620,6 +655,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 247082.938,
+      "paidHive": 0,
       "fundedDays": 24.7,
       "totalDays": 25,
       "removed": false,
@@ -638,6 +674,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 246666.619,
+      "paidHive": 0,
       "fundedDays": 24.7,
       "totalDays": 25,
       "removed": false,
@@ -656,6 +693,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 244999.955,
+      "paidHive": 0,
       "fundedDays": 24.5,
       "totalDays": 25,
       "removed": false,
@@ -674,6 +712,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 250000,
       "paidHbd": 238749.618,
+      "paidHive": 0,
       "fundedDays": 23.9,
       "totalDays": 25,
       "removed": false,
@@ -692,6 +731,7 @@
       "dailyPayHbd": 495,
       "requestedHbd": 241065,
       "paidHbd": 229288.363,
+      "paidHive": 0,
       "fundedDays": 463.2,
       "totalDays": 487,
       "removed": false,
@@ -710,6 +750,7 @@
       "dailyPayHbd": 600,
       "requestedHbd": 219600,
       "paidHbd": 219600.16,
+      "paidHive": 0,
       "fundedDays": 366,
       "totalDays": 366,
       "removed": false,
@@ -728,6 +769,7 @@
       "dailyPayHbd": 600,
       "requestedHbd": 219000,
       "paidHbd": 218300.22,
+      "paidHive": 0,
       "fundedDays": 363.8,
       "totalDays": 365,
       "removed": false,
@@ -746,6 +788,7 @@
       "dailyPayHbd": 600,
       "requestedHbd": 219000,
       "paidHbd": 217525.34,
+      "paidHive": 0,
       "fundedDays": 362.5,
       "totalDays": 365,
       "removed": false,
@@ -764,6 +807,7 @@
       "dailyPayHbd": 600,
       "requestedHbd": 219000,
       "paidHbd": 215725.58,
+      "paidHive": 0,
       "fundedDays": 359.5,
       "totalDays": 365,
       "removed": false,
@@ -782,6 +826,7 @@
       "dailyPayHbd": 490,
       "requestedHbd": 179340,
       "paidHbd": 208991.145,
+      "paidHive": 0,
       "fundedDays": 366,
       "totalDays": 366,
       "removed": false,
@@ -800,6 +845,7 @@
       "dailyPayHbd": 2400,
       "requestedHbd": 213600,
       "paidHbd": 201777.84,
+      "paidHive": 0,
       "fundedDays": 84.1,
       "totalDays": 89,
       "removed": false,
@@ -818,6 +864,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 200000,
       "paidHbd": 199999.68,
+      "paidHive": 0,
       "fundedDays": 20,
       "totalDays": 20,
       "removed": false,
@@ -836,6 +883,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 200000,
       "paidHbd": 199999.68,
+      "paidHive": 0,
       "fundedDays": 20,
       "totalDays": 20,
       "removed": false,
@@ -854,6 +902,7 @@
       "dailyPayHbd": 395,
       "requestedHbd": 289930,
       "paidHbd": 170560.166,
+      "paidHive": 0,
       "fundedDays": 431.8,
       "totalDays": 734,
       "removed": false,
@@ -872,6 +921,7 @@
       "dailyPayHbd": 300,
       "requestedHbd": 137100,
       "paidHbd": 169672.291,
+      "paidHive": 0,
       "fundedDays": 457,
       "totalDays": 457,
       "removed": false,
@@ -890,6 +940,7 @@
       "dailyPayHbd": 396,
       "requestedHbd": 186516,
       "paidHbd": 167335.63,
+      "paidHive": 0,
       "fundedDays": 422.6,
       "totalDays": 471,
       "removed": false,
@@ -908,6 +959,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 150000,
       "paidHbd": 150000.107,
+      "paidHive": 0,
       "fundedDays": 15,
       "totalDays": 15,
       "removed": false,
@@ -926,6 +978,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 150000,
       "paidHbd": 149999.76,
+      "paidHive": 0,
       "fundedDays": 15,
       "totalDays": 15,
       "removed": false,
@@ -944,6 +997,7 @@
       "dailyPayHbd": 792,
       "requestedHbd": 144936,
       "paidHbd": 144936.135,
+      "paidHive": 0,
       "fundedDays": 183,
       "totalDays": 183,
       "removed": false,
@@ -962,6 +1016,7 @@
       "dailyPayHbd": 390.09,
       "requestedHbd": 142382.85,
       "paidHbd": 142361.105,
+      "paidHive": 0,
       "fundedDays": 364.9,
       "totalDays": 365,
       "removed": false,
@@ -980,6 +1035,7 @@
       "dailyPayHbd": 390,
       "requestedHbd": 142350,
       "paidHbd": 142350.416,
+      "paidHive": 0,
       "fundedDays": 365,
       "totalDays": 365,
       "removed": false,
@@ -998,12 +1054,13 @@
       "dailyPayHbd": 4750,
       "requestedHbd": 142500,
       "paidHbd": 142274.375,
+      "paidHive": 0,
       "fundedDays": 30,
       "totalDays": 30,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Core blockchain & HAF"
+      "category": "One-offs & corrections"
     },
     {
       "id": 231,
@@ -1016,6 +1073,7 @@
       "dailyPayHbd": 390.09,
       "requestedHbd": 142382.85,
       "paidHbd": 140523.69,
+      "paidHive": 0,
       "fundedDays": 360.2,
       "totalDays": 365,
       "removed": false,
@@ -1034,6 +1092,7 @@
       "dailyPayHbd": 390,
       "requestedHbd": 141960,
       "paidHbd": 140156.406,
+      "paidHive": 0,
       "fundedDays": 359.4,
       "totalDays": 364,
       "removed": false,
@@ -1052,6 +1111,7 @@
       "dailyPayHbd": 396,
       "requestedHbd": 144540,
       "paidHbd": 135168.156,
+      "paidHive": 0,
       "fundedDays": 341.3,
       "totalDays": 365,
       "removed": false,
@@ -1070,6 +1130,7 @@
       "dailyPayHbd": 369,
       "requestedHbd": 134685,
       "paidHbd": 133225.203,
+      "paidHive": 0,
       "fundedDays": 361,
       "totalDays": 365,
       "removed": false,
@@ -1088,6 +1149,7 @@
       "dailyPayHbd": 350,
       "requestedHbd": 128100,
       "paidHbd": 127586.847,
+      "paidHive": 0,
       "fundedDays": 364.5,
       "totalDays": 366,
       "removed": false,
@@ -1106,12 +1168,13 @@
       "dailyPayHbd": 350,
       "requestedHbd": 127750,
       "paidHbd": 126084.75,
+      "paidHive": 0,
       "fundedDays": 360.2,
       "totalDays": 365,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Layer 2 & payments"
     },
     {
       "id": 261,
@@ -1124,6 +1187,7 @@
       "dailyPayHbd": 330,
       "requestedHbd": 121110,
       "paidHbd": 121110.11,
+      "paidHive": 0,
       "fundedDays": 367,
       "totalDays": 367,
       "removed": false,
@@ -1142,6 +1206,7 @@
       "dailyPayHbd": 95,
       "requestedHbd": 86545,
       "paidHbd": 121014.111,
+      "paidHive": 0,
       "fundedDays": 911,
       "totalDays": 911,
       "removed": false,
@@ -1160,6 +1225,7 @@
       "dailyPayHbd": 330,
       "requestedHbd": 120450,
       "paidHbd": 120450.374,
+      "paidHive": 0,
       "fundedDays": 365,
       "totalDays": 365,
       "removed": false,
@@ -1178,6 +1244,7 @@
       "dailyPayHbd": 330,
       "requestedHbd": 120780,
       "paidHbd": 120408.871,
+      "paidHive": 0,
       "fundedDays": 364.9,
       "totalDays": 366,
       "removed": false,
@@ -1196,6 +1263,7 @@
       "dailyPayHbd": 350,
       "requestedHbd": 127750,
       "paidHbd": 119139.141,
+      "paidHive": 0,
       "fundedDays": 340.4,
       "totalDays": 365,
       "removed": false,
@@ -1214,6 +1282,7 @@
       "dailyPayHbd": 325,
       "requestedHbd": 118950,
       "paidHbd": 118009.947,
+      "paidHive": 0,
       "fundedDays": 363.1,
       "totalDays": 366,
       "removed": false,
@@ -1232,6 +1301,7 @@
       "dailyPayHbd": 325,
       "requestedHbd": 118625,
       "paidHbd": 117726.268,
+      "paidHive": 0,
       "fundedDays": 362.2,
       "totalDays": 365,
       "removed": false,
@@ -1250,6 +1320,7 @@
       "dailyPayHbd": 310,
       "requestedHbd": 113150,
       "paidHbd": 107861.835,
+      "paidHive": 0,
       "fundedDays": 347.9,
       "totalDays": 365,
       "removed": false,
@@ -1268,6 +1339,7 @@
       "dailyPayHbd": 300,
       "requestedHbd": 109500,
       "paidHbd": 105959.28,
+      "paidHive": 0,
       "fundedDays": 353.2,
       "totalDays": 365,
       "removed": false,
@@ -1286,6 +1358,7 @@
       "dailyPayHbd": 5000,
       "requestedHbd": 105000,
       "paidHbd": 103750.007,
+      "paidHive": 0,
       "fundedDays": 20.8,
       "totalDays": 21,
       "removed": false,
@@ -1304,6 +1377,7 @@
       "dailyPayHbd": 275,
       "requestedHbd": 100650,
       "paidHbd": 100310.346,
+      "paidHive": 0,
       "fundedDays": 364.8,
       "totalDays": 366,
       "removed": false,
@@ -1322,6 +1396,7 @@
       "dailyPayHbd": 2000,
       "requestedHbd": 100000,
       "paidHbd": 100000.083,
+      "paidHive": 0,
       "fundedDays": 50,
       "totalDays": 50,
       "removed": false,
@@ -1340,6 +1415,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 100000,
       "paidHbd": 99999.84,
+      "paidHive": 0,
       "fundedDays": 10,
       "totalDays": 10,
       "removed": false,
@@ -1358,6 +1434,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 100000,
       "paidHbd": 99999.84,
+      "paidHive": 0,
       "fundedDays": 10,
       "totalDays": 10,
       "removed": false,
@@ -1376,6 +1453,7 @@
       "dailyPayHbd": 135,
       "requestedHbd": 98955,
       "paidHbd": 98955.092,
+      "paidHive": 0,
       "fundedDays": 733,
       "totalDays": 733,
       "removed": false,
@@ -1394,6 +1472,7 @@
       "dailyPayHbd": 275,
       "requestedHbd": 100375,
       "paidHbd": 98808.522,
+      "paidHive": 0,
       "fundedDays": 359.3,
       "totalDays": 365,
       "removed": false,
@@ -1412,12 +1491,32 @@
       "dailyPayHbd": 390.09,
       "requestedHbd": 94791.87,
       "paidHbd": 94787.58,
+      "paidHive": 0,
       "fundedDays": 243,
       "totalDays": 243,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Layer 2 & payments"
+    },
+    {
+      "id": 373,
+      "creator": "keychain",
+      "receiver": "keychain",
+      "subject": "Hive Keychain Development Proposal 2026",
+      "permlink": "hive-keychain-development-proposal-2026",
+      "startDate": "2026-05-15T00:00:00",
+      "endDate": "2027-05-15T00:00:00",
+      "dailyPayHbd": 540,
+      "requestedHbd": 197100,
+      "paidHbd": 93757.734,
+      "paidHive": 0,
+      "fundedDays": 173.6,
+      "totalDays": 365,
+      "removed": false,
+      "isReturn": false,
+      "isStabilizer": false,
+      "category": "Wallets, keys & auth"
     },
     {
       "id": 310,
@@ -1430,30 +1529,13 @@
       "dailyPayHbd": 250,
       "requestedHbd": 91250,
       "paidHbd": 90963.018,
+      "paidHive": 0,
       "fundedDays": 363.9,
       "totalDays": 365,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Front-ends & social apps"
-    },
-    {
-      "id": 373,
-      "creator": "keychain",
-      "receiver": "keychain",
-      "subject": "Hive Keychain Development Proposal 2026",
-      "permlink": "hive-keychain-development-proposal-2026",
-      "startDate": "2026-05-15T00:00:00",
-      "endDate": "2027-05-15T00:00:00",
-      "dailyPayHbd": 540,
-      "requestedHbd": 197100,
-      "paidHbd": 90855.216,
-      "fundedDays": 168.3,
-      "totalDays": 365,
-      "removed": false,
-      "isReturn": false,
-      "isStabilizer": false,
-      "category": "Wallets, keys & auth"
     },
     {
       "id": 202,
@@ -1466,6 +1548,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 90000,
       "paidHbd": 90000.203,
+      "paidHive": 0,
       "fundedDays": 9,
       "totalDays": 9,
       "removed": false,
@@ -1484,6 +1567,7 @@
       "dailyPayHbd": 3000,
       "requestedHbd": 90000,
       "paidHbd": 90000.104,
+      "paidHive": 0,
       "fundedDays": 30,
       "totalDays": 30,
       "removed": false,
@@ -1502,6 +1586,7 @@
       "dailyPayHbd": 1000,
       "requestedHbd": 90000,
       "paidHbd": 89998.875,
+      "paidHive": 0,
       "fundedDays": 90,
       "totalDays": 90,
       "removed": false,
@@ -1520,12 +1605,13 @@
       "dailyPayHbd": 350,
       "requestedHbd": 127400,
       "paidHbd": 83400.249,
+      "paidHive": 0,
       "fundedDays": 238.3,
       "totalDays": 364,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Layer 2 & payments"
     },
     {
       "id": 284,
@@ -1538,6 +1624,7 @@
       "dailyPayHbd": 230,
       "requestedHbd": 84180,
       "paidHbd": 83036.775,
+      "paidHive": 0,
       "fundedDays": 361,
       "totalDays": 366,
       "removed": false,
@@ -1556,6 +1643,7 @@
       "dailyPayHbd": 415,
       "requestedHbd": 151475,
       "paidHbd": 82028.729,
+      "paidHive": 0,
       "fundedDays": 197.7,
       "totalDays": 365,
       "removed": false,
@@ -1574,6 +1662,7 @@
       "dailyPayHbd": 230,
       "requestedHbd": 83950,
       "paidHbd": 79836.061,
+      "paidHive": 0,
       "fundedDays": 347.1,
       "totalDays": 365,
       "removed": false,
@@ -1592,6 +1681,7 @@
       "dailyPayHbd": 145,
       "requestedHbd": 79460,
       "paidHbd": 79451.362,
+      "paidHive": 0,
       "fundedDays": 547.9,
       "totalDays": 548,
       "removed": false,
@@ -1610,6 +1700,7 @@
       "dailyPayHbd": 100,
       "requestedHbd": 78700,
       "paidHbd": 75895.052,
+      "paidHive": 0,
       "fundedDays": 759,
       "totalDays": 787,
       "removed": false,
@@ -1628,6 +1719,7 @@
       "dailyPayHbd": 230,
       "requestedHbd": 84180,
       "paidHbd": 71997.151,
+      "paidHive": 0,
       "fundedDays": 313,
       "totalDays": 366,
       "removed": false,
@@ -1646,6 +1738,7 @@
       "dailyPayHbd": 210,
       "requestedHbd": 76650,
       "paidHbd": 70376.446,
+      "paidHive": 0,
       "fundedDays": 335.1,
       "totalDays": 365,
       "removed": false,
@@ -1664,6 +1757,7 @@
       "dailyPayHbd": 589,
       "requestedHbd": 107787,
       "paidHbd": 67806.846,
+      "paidHive": 0,
       "fundedDays": 115.1,
       "totalDays": 183,
       "removed": false,
@@ -1682,6 +1776,7 @@
       "dailyPayHbd": 1620,
       "requestedHbd": 192780,
       "paidHbd": 65977.092,
+      "paidHive": 0,
       "fundedDays": 40.7,
       "totalDays": 119,
       "removed": false,
@@ -1700,6 +1795,7 @@
       "dailyPayHbd": 280,
       "requestedHbd": 204680,
       "paidHbd": 62308.126,
+      "paidHive": 0,
       "fundedDays": 222.5,
       "totalDays": 731,
       "removed": false,
@@ -1718,6 +1814,7 @@
       "dailyPayHbd": 1000,
       "requestedHbd": 63000,
       "paidHbd": 59322.3,
+      "paidHive": 0,
       "fundedDays": 59.3,
       "totalDays": 63,
       "removed": false,
@@ -1736,6 +1833,7 @@
       "dailyPayHbd": 2000,
       "requestedHbd": 72000,
       "paidHbd": 58226.486,
+      "paidHive": 0,
       "fundedDays": 29.1,
       "totalDays": 36,
       "removed": false,
@@ -1753,8 +1851,9 @@
       "endDate": "2027-06-16T00:00:00",
       "dailyPayHbd": 195,
       "requestedHbd": 142350,
-      "paidHbd": 56769.459,
-      "fundedDays": 291.1,
+      "paidHbd": 57817.59,
+      "paidHive": 0,
+      "fundedDays": 296.5,
       "totalDays": 730,
       "removed": false,
       "isReturn": false,
@@ -1772,6 +1871,7 @@
       "dailyPayHbd": 190,
       "requestedHbd": 69160,
       "paidHbd": 56718.532,
+      "paidHive": 0,
       "fundedDays": 298.5,
       "totalDays": 364,
       "removed": false,
@@ -1790,6 +1890,7 @@
       "dailyPayHbd": 165,
       "requestedHbd": 60225,
       "paidHbd": 54819.372,
+      "paidHive": 0,
       "fundedDays": 332.2,
       "totalDays": 365,
       "removed": false,
@@ -1808,6 +1909,7 @@
       "dailyPayHbd": 230,
       "requestedHbd": 83950,
       "paidHbd": 54776.476,
+      "paidHive": 0,
       "fundedDays": 238.2,
       "totalDays": 365,
       "removed": false,
@@ -1826,6 +1928,7 @@
       "dailyPayHbd": 451,
       "requestedHbd": 55473,
       "paidHbd": 53347.697,
+      "paidHive": 0,
       "fundedDays": 118.3,
       "totalDays": 123,
       "removed": false,
@@ -1844,6 +1947,7 @@
       "dailyPayHbd": 285,
       "requestedHbd": 52155,
       "paidHbd": 51620.805,
+      "paidHive": 0,
       "fundedDays": 181.1,
       "totalDays": 183,
       "removed": false,
@@ -1862,6 +1966,7 @@
       "dailyPayHbd": 2000,
       "requestedHbd": 50000,
       "paidHbd": 50000.283,
+      "paidHive": 0,
       "fundedDays": 25,
       "totalDays": 25,
       "removed": false,
@@ -1880,6 +1985,7 @@
       "dailyPayHbd": 2000,
       "requestedHbd": 50000,
       "paidHbd": 49999.938,
+      "paidHive": 0,
       "fundedDays": 25,
       "totalDays": 25,
       "removed": false,
@@ -1898,12 +2004,13 @@
       "dailyPayHbd": 150,
       "requestedHbd": 54600,
       "paidHbd": 49556.3,
+      "paidHive": 0,
       "fundedDays": 330.4,
       "totalDays": 364,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Layer 2 & payments"
     },
     {
       "id": 338,
@@ -1916,6 +2023,7 @@
       "dailyPayHbd": 234.741,
       "requestedHbd": 49999.833,
       "paidHbd": 49115.25,
+      "paidHive": 0,
       "fundedDays": 209.2,
       "totalDays": 213,
       "removed": false,
@@ -1934,6 +2042,7 @@
       "dailyPayHbd": 105,
       "requestedHbd": 38220,
       "paidHbd": 38163.368,
+      "paidHive": 0,
       "fundedDays": 363.5,
       "totalDays": 364,
       "removed": false,
@@ -1952,12 +2061,13 @@
       "dailyPayHbd": 70,
       "requestedHbd": 51100,
       "paidHbd": 37110.849,
+      "paidHive": 0,
       "fundedDays": 530.2,
       "totalDays": 730,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Front-ends & social apps"
+      "category": "Wallets, keys & auth"
     },
     {
       "id": 239,
@@ -1970,6 +2080,7 @@
       "dailyPayHbd": 100,
       "requestedHbd": 36500,
       "paidHbd": 36494.208,
+      "paidHive": 0,
       "fundedDays": 364.9,
       "totalDays": 365,
       "removed": false,
@@ -1988,6 +2099,7 @@
       "dailyPayHbd": 210,
       "requestedHbd": 38010,
       "paidHbd": 35840.322,
+      "paidHive": 0,
       "fundedDays": 170.7,
       "totalDays": 181,
       "removed": false,
@@ -2006,6 +2118,7 @@
       "dailyPayHbd": 200,
       "requestedHbd": 36200,
       "paidHbd": 34719.68,
+      "paidHive": 0,
       "fundedDays": 173.6,
       "totalDays": 181,
       "removed": false,
@@ -2024,12 +2137,13 @@
       "dailyPayHbd": 300,
       "requestedHbd": 36600,
       "paidHbd": 34539.53,
+      "paidHive": 0,
       "fundedDays": 115.1,
       "totalDays": 122,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "id": 98,
@@ -2042,6 +2156,7 @@
       "dailyPayHbd": 200,
       "requestedHbd": 37000,
       "paidHbd": 34120.94,
+      "paidHive": 0,
       "fundedDays": 170.6,
       "totalDays": 185,
       "removed": false,
@@ -2060,6 +2175,7 @@
       "dailyPayHbd": 113,
       "requestedHbd": 41245,
       "paidHbd": 33111.4,
+      "paidHive": 0,
       "fundedDays": 293,
       "totalDays": 365,
       "removed": false,
@@ -2078,6 +2194,7 @@
       "dailyPayHbd": 1171.875,
       "requestedHbd": 75000,
       "paidHbd": 32373.084,
+      "paidHive": 0,
       "fundedDays": 27.6,
       "totalDays": 64,
       "removed": false,
@@ -2096,6 +2213,7 @@
       "dailyPayHbd": 275,
       "requestedHbd": 78650,
       "paidHbd": 31906.538,
+      "paidHive": 0,
       "fundedDays": 116,
       "totalDays": 286,
       "removed": false,
@@ -2114,6 +2232,7 @@
       "dailyPayHbd": 255,
       "requestedHbd": 30600,
       "paidHbd": 30589.687,
+      "paidHive": 0,
       "fundedDays": 120,
       "totalDays": 120,
       "removed": false,
@@ -2132,12 +2251,13 @@
       "dailyPayHbd": 85,
       "requestedHbd": 30940,
       "paidHbd": 30519.909,
+      "paidHive": 0,
       "fundedDays": 359.1,
       "totalDays": 364,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "id": 188,
@@ -2150,6 +2270,7 @@
       "dailyPayHbd": 255,
       "requestedHbd": 30345,
       "paidHbd": 30345.184,
+      "paidHive": 0,
       "fundedDays": 119,
       "totalDays": 119,
       "removed": false,
@@ -2168,12 +2289,13 @@
       "dailyPayHbd": 500,
       "requestedHbd": 30000,
       "paidHbd": 29952.3,
+      "paidHive": 0,
       "fundedDays": 59.9,
       "totalDays": 60,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Marketing & promotion"
     },
     {
       "id": 361,
@@ -2186,12 +2308,13 @@
       "dailyPayHbd": 450,
       "requestedHbd": 27000,
       "paidHbd": 27000.03,
+      "paidHive": 0,
       "fundedDays": 60,
       "totalDays": 60,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Games"
     },
     {
       "id": 228,
@@ -2204,12 +2327,13 @@
       "dailyPayHbd": 70,
       "requestedHbd": 25550,
       "paidHbd": 25544.226,
+      "paidHive": 0,
       "fundedDays": 364.9,
       "totalDays": 365,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Infrastructure, APIs & data"
     },
     {
       "id": 221,
@@ -2222,12 +2346,13 @@
       "dailyPayHbd": 833,
       "requestedHbd": 24990,
       "paidHbd": 24989.934,
+      "paidHive": 0,
       "fundedDays": 30,
       "totalDays": 30,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Charity"
     },
     {
       "id": 68,
@@ -2240,6 +2365,7 @@
       "dailyPayHbd": 150,
       "requestedHbd": 52800,
       "paidHbd": 24567.315,
+      "paidHive": 0,
       "fundedDays": 163.8,
       "totalDays": 352,
       "removed": false,
@@ -2258,6 +2384,7 @@
       "dailyPayHbd": 65,
       "requestedHbd": 23725,
       "paidHbd": 20123.638,
+      "paidHive": 0,
       "fundedDays": 309.6,
       "totalDays": 365,
       "removed": false,
@@ -2276,6 +2403,7 @@
       "dailyPayHbd": 75,
       "requestedHbd": 27375,
       "paidHbd": 20018.762,
+      "paidHive": 0,
       "fundedDays": 266.9,
       "totalDays": 365,
       "removed": false,
@@ -2294,6 +2422,7 @@
       "dailyPayHbd": 125,
       "requestedHbd": 28500,
       "paidHbd": 19983.9,
+      "paidHive": 0,
       "fundedDays": 159.9,
       "totalDays": 228,
       "removed": false,
@@ -2312,6 +2441,7 @@
       "dailyPayHbd": 55,
       "requestedHbd": 20020,
       "paidHbd": 19952.339,
+      "paidHive": 0,
       "fundedDays": 362.8,
       "totalDays": 364,
       "removed": false,
@@ -2330,6 +2460,7 @@
       "dailyPayHbd": 293,
       "requestedHbd": 17873,
       "paidHbd": 17640.66,
+      "paidHive": 0,
       "fundedDays": 60.2,
       "totalDays": 61,
       "removed": false,
@@ -2348,12 +2479,13 @@
       "dailyPayHbd": 150,
       "requestedHbd": 31950,
       "paidHbd": 17250.025,
+      "paidHive": 0,
       "fundedDays": 115,
       "totalDays": 213,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Front-ends & social apps"
+      "category": "Infrastructure, APIs & data"
     },
     {
       "id": 349,
@@ -2366,6 +2498,7 @@
       "dailyPayHbd": 952.4,
       "requestedHbd": 20000.4,
       "paidHbd": 15158.972,
+      "paidHive": 0,
       "fundedDays": 15.9,
       "totalDays": 21,
       "removed": false,
@@ -2384,6 +2517,7 @@
       "dailyPayHbd": 150,
       "requestedHbd": 54900,
       "paidHbd": 14456.265,
+      "paidHive": 0,
       "fundedDays": 96.4,
       "totalDays": 366,
       "removed": false,
@@ -2401,8 +2535,9 @@
       "endDate": "2027-07-22T20:00:00",
       "dailyPayHbd": 100,
       "requestedHbd": 39500,
-      "paidHbd": 12523.032,
-      "fundedDays": 125.2,
+      "paidHbd": 13060.45,
+      "paidHive": 0,
+      "fundedDays": 130.6,
       "totalDays": 395,
       "removed": false,
       "isReturn": false,
@@ -2420,12 +2555,13 @@
       "dailyPayHbd": 35,
       "requestedHbd": 12740,
       "paidHbd": 12497.988,
+      "paidHive": 0,
       "fundedDays": 357.1,
       "totalDays": 364,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "id": 337,
@@ -2438,6 +2574,7 @@
       "dailyPayHbd": 230,
       "requestedHbd": 88320,
       "paidHbd": 12390.843,
+      "paidHive": 0,
       "fundedDays": 53.9,
       "totalDays": 384,
       "removed": false,
@@ -2456,6 +2593,7 @@
       "dailyPayHbd": 200,
       "requestedHbd": 12000,
       "paidHbd": 11999.548,
+      "paidHive": 0,
       "fundedDays": 60,
       "totalDays": 60,
       "removed": false,
@@ -2474,6 +2612,7 @@
       "dailyPayHbd": 199,
       "requestedHbd": 12139,
       "paidHbd": 11781.525,
+      "paidHive": 0,
       "fundedDays": 59.2,
       "totalDays": 61,
       "removed": false,
@@ -2492,12 +2631,13 @@
       "dailyPayHbd": 15,
       "requestedHbd": 5475,
       "paidHbd": 11153.135,
+      "paidHive": 0,
       "fundedDays": 365,
       "totalDays": 365,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "id": 276,
@@ -2510,12 +2650,13 @@
       "dailyPayHbd": 500,
       "requestedHbd": 11000,
       "paidHbd": 10999.824,
+      "paidHive": 0,
       "fundedDays": 22,
       "totalDays": 22,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Charity"
     },
     {
       "id": 372,
@@ -2528,6 +2669,7 @@
       "dailyPayHbd": 10000,
       "requestedHbd": 40000,
       "paidHbd": 10833.316,
+      "paidHive": 0,
       "fundedDays": 1.1,
       "totalDays": 4,
       "removed": false,
@@ -2546,6 +2688,7 @@
       "dailyPayHbd": 170,
       "requestedHbd": 10200,
       "paidHbd": 10199.532,
+      "paidHive": 0,
       "fundedDays": 60,
       "totalDays": 60,
       "removed": false,
@@ -2564,6 +2707,7 @@
       "dailyPayHbd": 2500,
       "requestedHbd": 10000,
       "paidHbd": 10000.023,
+      "paidHive": 0,
       "fundedDays": 4,
       "totalDays": 4,
       "removed": false,
@@ -2582,6 +2726,7 @@
       "dailyPayHbd": 0,
       "requestedHbd": 0,
       "paidHbd": 9470.958,
+      "paidHive": 0,
       "fundedDays": 0,
       "totalDays": 424,
       "removed": false,
@@ -2600,6 +2745,7 @@
       "dailyPayHbd": 210,
       "requestedHbd": 12600,
       "paidHbd": 9073.785,
+      "paidHive": 0,
       "fundedDays": 43.2,
       "totalDays": 60,
       "removed": false,
@@ -2618,6 +2764,7 @@
       "dailyPayHbd": 2250,
       "requestedHbd": 9000,
       "paidHbd": 8985.6,
+      "paidHive": 0,
       "fundedDays": 4,
       "totalDays": 4,
       "removed": false,
@@ -2636,6 +2783,7 @@
       "dailyPayHbd": 275,
       "requestedHbd": 100375,
       "paidHbd": 8020.6,
+      "paidHive": 0,
       "fundedDays": 29.2,
       "totalDays": 365,
       "removed": false,
@@ -2654,12 +2802,13 @@
       "dailyPayHbd": 23,
       "requestedHbd": 7176,
       "paidHbd": 7142.901,
+      "paidHive": 0,
       "fundedDays": 310.6,
       "totalDays": 312,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "id": 180,
@@ -2672,6 +2821,7 @@
       "dailyPayHbd": 167,
       "requestedHbd": 10020,
       "paidHbd": 6984.592,
+      "paidHive": 0,
       "fundedDays": 41.8,
       "totalDays": 60,
       "removed": true,
@@ -2690,6 +2840,7 @@
       "dailyPayHbd": 120,
       "requestedHbd": 7200,
       "paidHbd": 6615.9,
+      "paidHive": 0,
       "fundedDays": 55.1,
       "totalDays": 60,
       "removed": false,
@@ -2708,6 +2859,7 @@
       "dailyPayHbd": 40,
       "requestedHbd": 7240,
       "paidHbd": 6407.45,
+      "paidHive": 0,
       "fundedDays": 160.2,
       "totalDays": 181,
       "removed": false,
@@ -2726,6 +2878,7 @@
       "dailyPayHbd": 66.67,
       "requestedHbd": 6000.3,
       "paidHbd": 5998.383,
+      "paidHive": 0,
       "fundedDays": 90,
       "totalDays": 90,
       "removed": false,
@@ -2744,6 +2897,7 @@
       "dailyPayHbd": 75,
       "requestedHbd": 6750,
       "paidHbd": 5621.899,
+      "paidHive": 0,
       "fundedDays": 75,
       "totalDays": 90,
       "removed": false,
@@ -2762,6 +2916,7 @@
       "dailyPayHbd": 36,
       "requestedHbd": 13140,
       "paidHbd": 5589.008,
+      "paidHive": 0,
       "fundedDays": 155.3,
       "totalDays": 365,
       "removed": true,
@@ -2780,12 +2935,13 @@
       "dailyPayHbd": 45,
       "requestedHbd": 8190,
       "paidHbd": 5217.32,
+      "paidHive": 0,
       "fundedDays": 115.9,
       "totalDays": 182,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Front-ends & social apps"
+      "category": "Infrastructure, APIs & data"
     },
     {
       "id": 66,
@@ -2798,12 +2954,13 @@
       "dailyPayHbd": 250,
       "requestedHbd": 25250,
       "paidHbd": 5106.5,
+      "paidHive": 0,
       "fundedDays": 20.4,
       "totalDays": 101,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "One-offs & corrections"
     },
     {
       "id": 309,
@@ -2816,6 +2973,7 @@
       "dailyPayHbd": 1000,
       "requestedHbd": 5000,
       "paidHbd": 4999.92,
+      "paidHive": 0,
       "fundedDays": 5,
       "totalDays": 5,
       "removed": false,
@@ -2834,6 +2992,7 @@
       "dailyPayHbd": 100,
       "requestedHbd": 6000,
       "paidHbd": 4807.584,
+      "paidHive": 0,
       "fundedDays": 48.1,
       "totalDays": 60,
       "removed": false,
@@ -2852,6 +3011,7 @@
       "dailyPayHbd": 100,
       "requestedHbd": 18300,
       "paidHbd": 4546.93,
+      "paidHive": 0,
       "fundedDays": 45.5,
       "totalDays": 183,
       "removed": false,
@@ -2870,6 +3030,7 @@
       "dailyPayHbd": 70,
       "requestedHbd": 38290,
       "paidHbd": 4056.451,
+      "paidHive": 0,
       "fundedDays": 57.9,
       "totalDays": 547,
       "removed": false,
@@ -2888,12 +3049,13 @@
       "dailyPayHbd": 65,
       "requestedHbd": 7930,
       "paidHbd": 3983.022,
+      "paidHive": 0,
       "fundedDays": 61.3,
       "totalDays": 122,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "id": 42,
@@ -2906,6 +3068,7 @@
       "dailyPayHbd": 20,
       "requestedHbd": 7320,
       "paidHbd": 3909.626,
+      "paidHive": 0,
       "fundedDays": 195.5,
       "totalDays": 366,
       "removed": false,
@@ -2924,12 +3087,32 @@
       "dailyPayHbd": 100,
       "requestedHbd": 4000,
       "paidHbd": 3899.376,
+      "paidHive": 0,
       "fundedDays": 39,
       "totalDays": 40,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Front-ends & social apps"
+    },
+    {
+      "id": 391,
+      "creator": "hdev",
+      "receiver": "hdev.fund",
+      "subject": "Hdev team DHF proposal #3",
+      "permlink": "hive-dev-proposal-3",
+      "startDate": "2026-12-01T00:00:00",
+      "endDate": "2027-12-31T00:00:00",
+      "dailyPayHbd": 275,
+      "requestedHbd": 108625,
+      "paidHbd": 3414.493,
+      "paidHive": 0,
+      "fundedDays": 12.4,
+      "totalDays": 395,
+      "removed": false,
+      "isReturn": false,
+      "isStabilizer": false,
+      "category": "Core blockchain & HAF"
     },
     {
       "id": 128,
@@ -2942,6 +3125,7 @@
       "dailyPayHbd": 2000,
       "requestedHbd": 1458000,
       "paidHbd": 3328,
+      "paidHive": 0,
       "fundedDays": 1.7,
       "totalDays": 729,
       "removed": true,
@@ -2960,6 +3144,7 @@
       "dailyPayHbd": 180,
       "requestedHbd": 17640,
       "paidHbd": 3279.798,
+      "paidHive": 0,
       "fundedDays": 18.2,
       "totalDays": 98,
       "removed": true,
@@ -2978,6 +3163,7 @@
       "dailyPayHbd": 500,
       "requestedHbd": 3000,
       "paidHbd": 2999.952,
+      "paidHive": 0,
       "fundedDays": 6,
       "totalDays": 6,
       "removed": false,
@@ -2996,6 +3182,7 @@
       "dailyPayHbd": 150,
       "requestedHbd": 3150,
       "paidHbd": 2764.365,
+      "paidHive": 0,
       "fundedDays": 18.4,
       "totalDays": 21,
       "removed": false,
@@ -3014,6 +3201,7 @@
       "dailyPayHbd": 15,
       "requestedHbd": 5490,
       "paidHbd": 2761.853,
+      "paidHive": 0,
       "fundedDays": 184.1,
       "totalDays": 366,
       "removed": false,
@@ -3032,12 +3220,32 @@
       "dailyPayHbd": 100,
       "requestedHbd": 9000,
       "paidHbd": 2408.68,
+      "paidHive": 0,
       "fundedDays": 24.1,
       "totalDays": 90,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Other"
+    },
+    {
+      "id": 397,
+      "creator": "elmerlin",
+      "receiver": "liketu",
+      "subject": "Liketu: Open Source and Continued Development Proposal",
+      "permlink": "liketu-open-source-and-continued-development-proposal",
+      "startDate": "2026-11-29T00:00:00",
+      "endDate": "2027-11-29T00:00:00",
+      "dailyPayHbd": 164.383,
+      "requestedHbd": 59999.795,
+      "paidHbd": 2369.764,
+      "paidHive": 0,
+      "fundedDays": 14.4,
+      "totalDays": 365,
+      "removed": false,
+      "isReturn": false,
+      "isStabilizer": false,
+      "category": "Front-ends & social apps"
     },
     {
       "id": 332,
@@ -3050,30 +3258,13 @@
       "dailyPayHbd": 695,
       "requestedHbd": 243250,
       "paidHbd": 1940.21,
+      "paidHive": 0,
       "fundedDays": 2.8,
       "totalDays": 350,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Front-ends & social apps"
-    },
-    {
-      "id": 391,
-      "creator": "hdev",
-      "receiver": "hdev.fund",
-      "subject": "Hdev team DHF proposal #3",
-      "permlink": "hive-dev-proposal-3",
-      "startDate": "2026-12-01T00:00:00",
-      "endDate": "2027-12-31T00:00:00",
-      "dailyPayHbd": 275,
-      "requestedHbd": 108625,
-      "paidHbd": 1936.402,
-      "fundedDays": 7,
-      "totalDays": 395,
-      "removed": false,
-      "isReturn": false,
-      "isStabilizer": false,
-      "category": "Core blockchain & HAF"
     },
     {
       "id": 154,
@@ -3086,6 +3277,7 @@
       "dailyPayHbd": 42,
       "requestedHbd": 2478,
       "paidHbd": 1872.792,
+      "paidHive": 0,
       "fundedDays": 44.6,
       "totalDays": 59,
       "removed": false,
@@ -3104,30 +3296,13 @@
       "dailyPayHbd": 30,
       "requestedHbd": 1800,
       "paidHbd": 1527.514,
+      "paidHive": 0,
       "fundedDays": 50.9,
       "totalDays": 60,
       "removed": false,
       "isReturn": false,
       "isStabilizer": false,
       "category": "Charity"
-    },
-    {
-      "id": 397,
-      "creator": "elmerlin",
-      "receiver": "liketu",
-      "subject": "Liketu: Open Source and Continued Development Proposal",
-      "permlink": "liketu-open-source-and-continued-development-proposal",
-      "startDate": "2026-11-29T00:00:00",
-      "endDate": "2027-11-29T00:00:00",
-      "dailyPayHbd": 164.383,
-      "requestedHbd": 59999.795,
-      "paidHbd": 1486.238,
-      "fundedDays": 9,
-      "totalDays": 365,
-      "removed": false,
-      "isReturn": false,
-      "isStabilizer": false,
-      "category": "Front-ends & social apps"
     },
     {
       "id": 110,
@@ -3140,6 +3315,7 @@
       "dailyPayHbd": 5,
       "requestedHbd": 1830,
       "paidHbd": 1214.512,
+      "paidHive": 0,
       "fundedDays": 242.9,
       "totalDays": 366,
       "removed": false,
@@ -3158,6 +3334,7 @@
       "dailyPayHbd": 20,
       "requestedHbd": 1200,
       "paidHbd": 1164.534,
+      "paidHive": 0,
       "fundedDays": 58.2,
       "totalDays": 60,
       "removed": false,
@@ -3176,6 +3353,7 @@
       "dailyPayHbd": 75,
       "requestedHbd": 4500,
       "paidHbd": 1107.614,
+      "paidHive": 0,
       "fundedDays": 14.8,
       "totalDays": 60,
       "removed": false,
@@ -3194,6 +3372,7 @@
       "dailyPayHbd": 30,
       "requestedHbd": 4830,
       "paidHbd": 982.182,
+      "paidHive": 0,
       "fundedDays": 32.7,
       "totalDays": 161,
       "removed": false,
@@ -3212,6 +3391,7 @@
       "dailyPayHbd": 3.5,
       "requestedHbd": 1277.5,
       "paidHbd": 709.485,
+      "paidHive": 0,
       "fundedDays": 202.7,
       "totalDays": 365,
       "removed": false,
@@ -3230,6 +3410,7 @@
       "dailyPayHbd": 333,
       "requestedHbd": 60273,
       "paidHbd": 540.262,
+      "paidHive": 0,
       "fundedDays": 1.6,
       "totalDays": 181,
       "removed": true,
@@ -3248,6 +3429,7 @@
       "dailyPayHbd": 10,
       "requestedHbd": 600,
       "paidHbd": 530.4,
+      "paidHive": 0,
       "fundedDays": 53,
       "totalDays": 60,
       "removed": false,
@@ -3266,6 +3448,7 @@
       "dailyPayHbd": 120,
       "requestedHbd": 55920,
       "paidHbd": 329.472,
+      "paidHive": 0,
       "fundedDays": 2.7,
       "totalDays": 466,
       "removed": false,
@@ -3284,6 +3467,7 @@
       "dailyPayHbd": 35,
       "requestedHbd": 2100,
       "paidHbd": 269.36,
+      "paidHive": 0,
       "fundedDays": 7.7,
       "totalDays": 60,
       "removed": false,
@@ -3302,6 +3486,7 @@
       "dailyPayHbd": 490,
       "requestedHbd": 44590,
       "paidHbd": 163.121,
+      "paidHive": 0,
       "fundedDays": 0.3,
       "totalDays": 91,
       "removed": true,
@@ -3320,6 +3505,7 @@
       "dailyPayHbd": 100,
       "requestedHbd": 15300,
       "paidHbd": 153.93,
+      "paidHive": 0,
       "fundedDays": 1.5,
       "totalDays": 153,
       "removed": false,
@@ -3338,6 +3524,7 @@
       "dailyPayHbd": 140,
       "requestedHbd": 140,
       "paidHbd": 139.992,
+      "paidHive": 0,
       "fundedDays": 1,
       "totalDays": 1,
       "removed": false,
@@ -3356,6 +3543,7 @@
       "dailyPayHbd": 25,
       "requestedHbd": 9150,
       "paidHbd": 50.962,
+      "paidHive": 0,
       "fundedDays": 2,
       "totalDays": 366,
       "removed": true,
@@ -3374,6 +3562,7 @@
       "dailyPayHbd": 90,
       "requestedHbd": 16470,
       "paidHbd": 18.729,
+      "paidHive": 0,
       "fundedDays": 0.2,
       "totalDays": 183,
       "removed": true,
@@ -3392,6 +3581,7 @@
       "dailyPayHbd": 65,
       "requestedHbd": 7930,
       "paidHbd": 5.414,
+      "paidHive": 0,
       "fundedDays": 0.1,
       "totalDays": 122,
       "removed": false,
@@ -3410,6 +3600,7 @@
       "dailyPayHbd": 0,
       "requestedHbd": 0,
       "paidHbd": 0,
+      "paidHive": 0,
       "fundedDays": 0,
       "totalDays": 15,
       "removed": false,
@@ -3428,6 +3619,7 @@
       "dailyPayHbd": 0,
       "requestedHbd": 0,
       "paidHbd": 0,
+      "paidHive": 0,
       "fundedDays": 0,
       "totalDays": 15,
       "removed": false,
@@ -3440,552 +3632,646 @@
     {
       "account": "valueplan",
       "paidHbd": 3874454.884,
+      "paidHive": 0,
       "proposals": 22,
       "category": "Marketing & promotion"
     },
     {
       "account": "keychain",
-      "paidHbd": 1063431.252,
+      "paidHbd": 1066333.77,
+      "paidHive": 0,
       "proposals": 8,
       "category": "Wallets, keys & auth"
     },
     {
       "account": "peak.open",
       "paidHbd": 779894.727,
+      "paidHive": 0,
       "proposals": 5,
       "category": "Front-ends & social apps"
     },
     {
       "account": "ecency",
-      "paidHbd": 737063.453,
+      "paidHbd": 737600.871,
+      "paidHive": 0,
       "proposals": 6,
       "category": "Front-ends & social apps"
     },
     {
       "account": "vsc.network",
       "paidHbd": 722084.514,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Layer 2 & payments"
     },
     {
       "account": "howo",
       "paidHbd": 691954.868,
+      "paidHive": 0,
       "proposals": 7,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "splinterlands",
       "paidHbd": 415623.328,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Games"
     },
     {
       "account": "spkproposal",
       "paidHbd": 377672.375,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Layer 2 & payments"
     },
     {
       "account": "disregardfiat",
       "paidHbd": 259041.299,
+      "paidHive": 0,
       "proposals": 3,
-      "category": "Other"
+      "category": "Layer 2 & payments"
     },
     {
       "account": "hivewatchers",
       "paidHbd": 258752.479,
+      "paidHive": 0,
       "proposals": 4,
       "category": "Anti-abuse"
     },
     {
       "account": "hiveauth",
       "paidHbd": 235736.215,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Wallets, keys & auth"
     },
     {
       "account": "leofinance",
       "paidHbd": 231228.573,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Front-ends & social apps"
     },
     {
       "account": "hdev.fund",
-      "paidHbd": 224121.537,
+      "paidHbd": 225599.628,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "fund.dbuzz",
       "paidHbd": 212742.981,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Front-ends & social apps"
     },
     {
       "account": "blocktrades",
       "paidHbd": 204361.04,
+      "paidHive": 0,
       "proposals": 3,
-      "category": "Core blockchain & HAF"
+      "category": "Mixed"
     },
     {
       "account": "hivechain.app",
       "paidHbd": 193829.93,
+      "paidHive": 0,
       "proposals": 4,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "hivesql",
       "paidHbd": 174850.144,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "peak.proposals",
       "paidHbd": 170560.166,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "hive.multisig",
       "paidHbd": 162872.836,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Wallets, keys & auth"
     },
     {
       "account": "lordbutterfly",
       "paidHbd": 155977.295,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Marketing & promotion"
     },
     {
       "account": "imwatsi",
       "paidHbd": 152775.942,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "actifit.funds",
       "paidHbd": 139164.47,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Front-ends & social apps"
     },
     {
       "account": "v4vapp.dhf",
       "paidHbd": 138981.888,
+      "paidHive": 0,
       "proposals": 5,
       "category": "Layer 2 & payments"
     },
     {
       "account": "engrave.cold",
       "paidHbd": 90000.104,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Wallets, keys & auth"
     },
     {
       "account": "cczswap",
       "paidHbd": 89998.875,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Layer 2 & payments"
     },
     {
       "account": "hashkings",
       "paidHbd": 70376.446,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Games"
     },
     {
       "account": "fullalt.dhf",
       "paidHbd": 61554.486,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Marketing & promotion"
     },
     {
       "account": "good-karma",
       "paidHbd": 59578.194,
+      "paidHive": 0,
       "proposals": 3,
-      "category": "Front-ends & social apps"
+      "category": "Mixed"
     },
     {
       "account": "worldmappin",
-      "paidHbd": 56769.459,
+      "paidHbd": 57817.59,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "netuoso",
       "paidHbd": 56473.853,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "deathwing",
       "paidHbd": 50950.473,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "hivedebitfund",
       "paidHbd": 49115.25,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "mahdiyari",
       "paidHbd": 37322.872,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "martibis",
       "paidHbd": 34777.046,
+      "paidHive": 0,
       "proposals": 4,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "account": "blockanarchist1",
       "paidHbd": 34539.53,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "account": "vimm.dhf",
       "paidHbd": 33111.4,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "detlev",
       "paidHbd": 30519.909,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Front-ends & social apps"
     },
     {
       "account": "justineh",
       "paidHbd": 29952.3,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Marketing & promotion"
     },
     {
       "account": "zing.fund",
       "paidHbd": 27000.03,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Games"
     },
     {
       "account": "fridaybot",
       "paidHbd": 25544.226,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Infrastructure, APIs & data"
     },
     {
       "account": "ilysarazom",
       "paidHbd": 24989.934,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Charity"
     },
     {
       "account": "hivefest",
       "paidHbd": 18985.623,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Marketing & promotion"
     },
     {
       "account": "hivecreators",
       "paidHbd": 17640.66,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Marketing & promotion"
     },
     {
       "account": "zyptoapp",
       "paidHbd": 15158.972,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Layer 2 & payments"
     },
     {
       "account": "acidyo",
       "paidHbd": 11999.548,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Other"
     },
     {
       "account": "amgr",
       "paidHbd": 10999.824,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "Charity"
     },
     {
       "account": "inertia",
       "paidHbd": 10343.564,
+      "paidHive": 0,
       "proposals": 3,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "hivedevfund",
       "paidHbd": 10199.532,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "fundacoven",
       "paidHbd": 7149.413,
+      "paidHive": 0,
       "proposals": 2,
       "category": "Charity"
     },
     {
       "account": "pettycash",
       "paidHbd": 6984.592,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Charity"
     },
     {
       "account": "podping",
       "paidHbd": 6615.9,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "superhive",
       "paidHbd": 5998.383,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "sbdpotato",
       "paidHbd": 5106.5,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
+      "category": "One-offs & corrections"
     },
     {
       "account": "latino.romano",
       "paidHbd": 4999.92,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Charity"
     },
     {
       "account": "hiveanalytics",
       "paidHbd": 4807.584,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "steem-keychain",
       "paidHbd": 4546.93,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Wallets, keys & auth"
     },
     {
       "account": "hivesearcher",
       "paidHbd": 4056.451,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Infrastructure, APIs & data"
     },
     {
       "account": "themarkymark",
       "paidHbd": 3909.626,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Anti-abuse"
     },
     {
       "account": "snapie",
       "paidHbd": 3899.376,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "brofund",
       "paidHbd": 2999.952,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "anyx",
       "paidHbd": 2761.853,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "openseed",
       "paidHbd": 2408.68,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Other"
     },
     {
-      "account": "hive.loans",
-      "paidHbd": 1872.792,
-      "proposals": 1,
-      "category": "Layer 2 & payments"
-    },
-    {
       "account": "liketu",
-      "paidHbd": 1486.238,
+      "paidHbd": 2369.764,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
+      "account": "hive.loans",
+      "paidHbd": 1872.792,
+      "paidHive": 0,
+      "proposals": 1,
+      "category": "Layer 2 & payments"
+    },
+    {
       "account": "spaminator",
       "paidHbd": 1214.512,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Anti-abuse"
     },
     {
       "account": "vimm",
       "paidHbd": 1164.534,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "haveyoubeenhere",
       "paidHbd": 1107.614,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Other"
     },
     {
       "account": "dapplr",
       "paidHbd": 982.182,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "esteemapp",
       "paidHbd": 540.262,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Front-ends & social apps"
     },
     {
       "account": "hive-woodpeckers",
       "paidHbd": 530.4,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Anti-abuse"
     },
     {
       "account": "stemsocial-dev",
       "paidHbd": 329.472,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Other"
     },
     {
       "account": "poshbot",
       "paidHbd": 269.36,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Marketing & promotion"
     },
     {
       "account": "steemonboarding",
       "paidHbd": 153.93,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Marketing & promotion"
     },
     {
       "account": "smooth",
       "paidHbd": 139.992,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Core blockchain & HAF"
     },
     {
       "account": "fabien",
       "paidHbd": 50.962,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Other"
     },
     {
       "account": "steem-plus",
       "paidHbd": 18.729,
+      "paidHive": 0,
       "proposals": 1,
       "category": "Other"
     },
     {
       "account": "steemitworldmap",
       "paidHbd": 5.414,
+      "paidHive": 0,
       "proposals": 1,
-      "category": "Other"
-    },
-    {
-      "account": "steem.dao",
-      "paidHbd": 0,
-      "proposals": 2,
       "category": "Other"
     }
   ],
   "byCategory": [
     {
       "category": "Marketing & promotion",
-      "paidHbd": 4129036.238,
-      "proposals": 31
+      "paidHbd": 4158988.538,
+      "paidHive": 0,
+      "proposals": 32
     },
     {
       "category": "Front-ends & social apps",
-      "paidHbd": 2437184.35,
-      "proposals": 31
-    },
-    {
-      "category": "Wallets, keys & auth",
-      "paidHbd": 1556587.337,
-      "proposals": 14
+      "paidHbd": 2479911.716,
+      "paidHive": 0,
+      "proposals": 34
     },
     {
       "category": "Layer 2 & payments",
-      "paidHbd": 1345769.416,
-      "proposals": 14
+      "paidHbd": 1604810.715,
+      "paidHive": 0,
+      "proposals": 17
+    },
+    {
+      "category": "Wallets, keys & auth",
+      "paidHbd": 1596600.704,
+      "paidHive": 0,
+      "proposals": 15
     },
     {
       "category": "Core blockchain & HAF",
-      "paidHbd": 1337712.316,
-      "proposals": 23
+      "paidHbd": 1196916.032,
+      "paidHive": 0,
+      "proposals": 22
     },
     {
       "category": "Infrastructure, APIs & data",
-      "paidHbd": 536968.469,
-      "proposals": 16
-    },
-    {
-      "category": "Other",
-      "paidHbd": 498391.017,
-      "proposals": 24
+      "paidHbd": 584980.04,
+      "paidHive": 0,
+      "proposals": 19
     },
     {
       "category": "Games",
-      "paidHbd": 485999.774,
-      "proposals": 2
+      "paidHbd": 512999.804,
+      "paidHive": 0,
+      "proposals": 3
     },
     {
       "category": "Anti-abuse",
       "paidHbd": 264407.017,
+      "paidHive": 0,
       "proposals": 7
     },
     {
+      "category": "One-offs & corrections",
+      "paidHbd": 147380.875,
+      "paidHive": 0,
+      "proposals": 2
+    },
+    {
       "category": "Charity",
-      "paidHbd": 19133.925,
-      "proposals": 4
+      "paidHbd": 55123.683,
+      "paidHive": 0,
+      "proposals": 6
+    },
+    {
+      "category": "Other",
+      "paidHbd": 15920.419,
+      "paidHive": 0,
+      "proposals": 7
     }
   ],
   "byYear": [
     {
       "year": 2020,
-      "paidHbd": 553464.886
+      "paidHbd": 553464.886,
+      "paidHive": 0
     },
     {
       "year": 2021,
-      "paidHbd": 888701.064
+      "paidHbd": 888701.064,
+      "paidHive": 0
     },
     {
       "year": 2022,
-      "paidHbd": 1785233.852
+      "paidHbd": 1785233.852,
+      "paidHive": 0
     },
     {
       "year": 2023,
-      "paidHbd": 2740568.258
+      "paidHbd": 2740568.258,
+      "paidHive": 0
     },
     {
       "year": 2024,
-      "paidHbd": 3394947.812
+      "paidHbd": 3394947.812,
+      "paidHive": 0
     },
     {
       "year": 2025,
-      "paidHbd": 2451981.043
+      "paidHbd": 2451981.043,
+      "paidHive": 0
     },
     {
       "year": 2026,
-      "paidHbd": 796292.944
+      "paidHbd": 803142.628,
+      "paidHive": 0
     }
   ]
 }

@@ -440,12 +440,12 @@ export default {
     proposalsWithLedger () {
       return mergeLedgerIntoProposals(this.proposals, this.ledger)
     },
-    categoryReceiverSet () {
+    categoryProposalSet () {
       if (!this.category || !this.ledger) return null
       return new Set(
-        this.ledger.byReceiver
+        this.ledger.byProposal
           .filter(row => row.category === this.category)
-          .map(row => String(row.account).toLowerCase())
+          .map(row => Number(row.id))
       )
     },
     visibleProposals () {
@@ -454,7 +454,7 @@ export default {
         search: this.search,
         votedIds: this.votedIds,
         receiver: this.receiver,
-        receiverSet: this.categoryReceiverSet
+        proposalIdSet: this.categoryProposalSet
       })
       return sortProposals(filtered, this.sort)
     },

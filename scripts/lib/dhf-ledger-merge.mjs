@@ -5,7 +5,12 @@
 // out of the psql wrapper) lets the unit tests verify that a delta cannot
 // double-count, drop a new proposal, or skew a yearly/receiver total.
 
-import { categoryForReceiver } from './dhf-categories.mjs'
+import {
+  categoryForReceiver,
+  categoryForProposal,
+  categoryOverrideForProposal,
+  DHF_OTHER_CATEGORY
+} from './dhf-categories.mjs'
 
 export const DHF_LEDGER_SCHEMA_VERSION = 3
 export const DHF_CREDIT = {
@@ -54,7 +59,7 @@ function flagsFor (id, receiver) {
 function categoryFor (id, receiver, explicit) {
   const flags = flagsFor(id, receiver)
   if (flags.isReturn || flags.isStabilizer) return null
-  return explicit || categoryForReceiver(receiver)
+  return categoryOverrideForProposal(id) || explicit || categoryForReceiver(receiver)
 }
 
 function metaToMap (metadata) {
@@ -114,6 +119,18 @@ function newEntry (id, receiver, meta) {
   return applyMetadata(base, meta)
 }
 
+function refreshCategory (entry) {
+  if (entry.isReturn || entry.isStabilizer) return null
+  const override = categoryOverrideForProposal(entry.id)
+  if (override) return override
+  const mapped = categoryForReceiver(entry.receiver)
+  if (!entry.category) return mapped
+  // Preserve explicit categories, but let a newly mapped receiver replace a
+  // stale "Other" left by an older snapshot.
+  if (entry.category === DHF_OTHER_CATEGORY && mapped !== DHF_OTHER_CATEGORY) return mapped
+  return entry.category
+}
+
 function updateFundedDays (entry) {
   // A haircut payout is HIVE at a conversion rate we do not record, so the HBD
   // daily rate cannot derive days. Leave it null instead of showing 0 days.
@@ -168,34 +185,47 @@ export function finalizeLedger ({
         isStabilizer: Boolean(row.isStabilizer),
         category: row.category || null
       }
+      entry.category = refreshCategory(entry)
       return updateFundedDays(entry)
     })
     .sort((a, b) => b.paidHbd - a.paidHbd || b.paidHive - a.paidHive)
 
-  const grants = proposals.filter(row => !row.isReturn && !row.isStabilizer)
+  // A proposal that never paid is neither funded nor a receiver. Keep it in
+  // byProposal for the history, but do not inflate the funded/receiver counts.
+  const paidGrants = proposals.filter(row =>
+    !row.isReturn && !row.isStabilizer && row.paidHbd + row.paidHive > 0)
   const receiverMap = new Map()
-  for (const row of grants) {
+  for (const row of paidGrants) {
+    const category = row.category || categoryForProposal(row.id, row.receiver)
     if (!receiverMap.has(row.receiver)) {
       receiverMap.set(row.receiver, {
         account: row.receiver,
         paidHbd: 0,
         paidHive: 0,
         proposals: 0,
-        category: row.category || categoryForReceiver(row.receiver)
+        categories: new Set()
       })
     }
     const entry = receiverMap.get(row.receiver)
     entry.paidHbd += row.paidHbd
     entry.paidHive += row.paidHive
     entry.proposals += 1
-    if (row.category) entry.category = row.category
+    entry.categories.add(category)
   }
   const byReceiver = [...receiverMap.values()]
-    .map(row => ({ ...row, paidHbd: round(row.paidHbd), paidHive: round(row.paidHive) }))
+    .map(({ categories, ...row }) => {
+      const category = [...categories][0] || DHF_OTHER_CATEGORY
+      return {
+        ...row,
+        category: categories.size > 1 ? 'Mixed' : category,
+        paidHbd: round(row.paidHbd),
+        paidHive: round(row.paidHive)
+      }
+    })
     .sort((a, b) => b.paidHbd - a.paidHbd || b.paidHive - a.paidHive)
 
   const categoryMap = new Map()
-  for (const row of grants) {
+  for (const row of paidGrants) {
     const category = row.category || 'Other'
     if (!categoryMap.has(category)) {
       categoryMap.set(category, { category, paidHbd: 0, paidHive: 0, proposals: 0 })
@@ -222,8 +252,8 @@ export function finalizeLedger ({
     .map(([year, row]) => ({ year, paidHbd: round(row.paidHbd), paidHive: round(row.paidHive) }))
     .sort((a, b) => a.year - b.year)
 
-  const grantsHbd = round(grants.reduce((sum, row) => sum + row.paidHbd, 0))
-  const grantsHive = round(grants.reduce((sum, row) => sum + row.paidHive, 0))
+  const grantsHbd = round(paidGrants.reduce((sum, row) => sum + row.paidHbd, 0))
+  const grantsHive = round(paidGrants.reduce((sum, row) => sum + row.paidHive, 0))
   const stabilizerHbd = round(proposals
     .filter(row => row.isStabilizer)
     .reduce((sum, row) => sum + row.paidHbd, 0))
@@ -252,7 +282,7 @@ export function finalizeLedger ({
     totals: {
       grantsHbd,
       grantsHive,
-      fundedProposals: grants.length,
+      fundedProposals: paidGrants.length,
       receivers: byReceiver.length,
       proposalsCreated: finite(proposalsCreated),
       stabilizerHbd,
