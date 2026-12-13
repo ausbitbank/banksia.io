@@ -47,7 +47,15 @@
         </template>
 
         <template v-else-if="type === 'custom_json'">
-          <template v-if="keepsats">
+          <template v-if="rcDelegation">
+            <router-link :to="'/@' + rcDelegation.from" class="text-bold">@{{ rcDelegation.from }}</router-link>
+            delegated <q-badge color="teal">{{ formatRc(rcDelegation.maxRc) }}</q-badge>
+            to
+            <template v-for="(delegatee, index) in rcDelegation.delegatees" :key="delegatee">
+              <span v-if="index > 0">, </span><router-link :to="'/@' + delegatee">@{{ delegatee }}</router-link>
+            </template>
+          </template>
+          <template v-else-if="keepsats">
             <q-badge color="amber-9" text-color="black">⚡ {{ keepsats.notification ? 'v4vapp notice' : 'Keepsats' }}</q-badge>
             <span class="block-op__muted">{{ keepsatsLabel }}</span>
             <q-badge v-if="keepsats.sats" color="amber-9" text-color="black" class="block-op__amount">{{ formatSats(keepsats.sats) }}</q-badge>
@@ -127,6 +135,15 @@
           <router-link :to="'/@' + opData.delegator" class="text-bold">@{{ opData.delegator }}</router-link>
           delegated <q-badge color="teal">{{ opData.vesting_shares }}</q-badge>
           to <router-link :to="'/@' + opData.delegatee">@{{ opData.delegatee }}</router-link>
+        </template>
+
+        <template v-else-if="type === 'delegate_rc'">
+          <router-link :to="'/@' + rcDelegation.from" class="text-bold">@{{ rcDelegation.from }}</router-link>
+          delegated <q-badge color="teal">{{ formatRc(rcDelegation.maxRc) }}</q-badge>
+          to
+          <template v-for="(delegatee, index) in rcDelegation.delegatees" :key="delegatee">
+            <span v-if="index > 0">, </span><router-link :to="'/@' + delegatee">@{{ delegatee }}</router-link>
+          </template>
         </template>
 
         <template v-else-if="type === 'account_witness_vote'">
@@ -283,6 +300,7 @@ import { defineAsyncComponent } from 'vue'
 import { cleanV4vappMemo, formatSats, parseV4vappMemo } from 'src/services/lightning'
 import { describeKeepsatsCustomJson, parseKeepsatsCustomJson } from 'src/services/keepsats'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { parseRcDelegationOperation } from 'src/services/rcDelegation'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 
 const COLORS = {
@@ -317,6 +335,7 @@ const COLORS = {
   feed_publish: 'purple',
   comment_options: 'blue-grey-9',
   delegate_vesting_shares: 'teal',
+  delegate_rc: 'teal',
   account_witness_vote: 'green',
   account_witness_proxy: 'indigo',
   transfer_to_savings: 'teal',
@@ -380,10 +399,19 @@ export default {
     },
     firstAuth () {
       return this.opData?.required_posting_auths?.[0] || this.opData?.required_auths?.[0] || null
+    },
+    rcDelegation () {
+      if (this.type !== 'delegate_rc' && this.type !== 'custom_json') return null
+      return parseRcDelegationOperation([this.type, this.opData], this.firstAuth)
     }
   },
   methods: {
     formatSats,
+    formatRc (value) {
+      const amount = Number(value)
+      if (!Number.isFinite(amount) || amount <= 0) return 'RC'
+      return amount.toLocaleString('en-US') + ' RC'
+    },
     truncate (value, max = 100) {
       const text = String(value || '')
       return text.length > max ? text.slice(0, max - 1) + '…' : text

@@ -51,11 +51,16 @@
         </span>
       </div>
 
+      <div v-if="convertedHiveInfo" class="proposal-card__note">
+        <q-icon name="currency_exchange" size="16px" aria-hidden="true" />
+        <span>Under the DHF haircut the payout is converted to HIVE: {{ formatAsset(convertedHiveInfo) }} per day.</span>
+      </div>
+
       <div class="proposal-card__stats">
         <template v-if="!isReturnProposal">
           <div class="proposal-stat">
             <span class="proposal-stat__label">Daily pay</span>
-            <span class="proposal-stat__value">{{ isOutlier ? '—' : formatHbd(dailyPay) + ' HBD' }}</span>
+            <span class="proposal-stat__value">{{ isOutlier ? '—' : dailyPayLabel }}</span>
           </div>
           <div class="proposal-stat">
             <span class="proposal-stat__label">Requested total</span>
@@ -77,7 +82,7 @@
         </div>
         <div v-if="isReturnProposal" class="proposal-stat">
           <span class="proposal-stat__label">Returned to fund</span>
-          <span class="proposal-stat__value">{{ hasLedger ? formatCompactHbd(actualPaid) + ' HBD' : '—' }}</span>
+          <span class="proposal-stat__value">{{ hasLedger ? ledgerPaidLabel(ledgerEntry) : '—' }}</span>
           <span class="proposal-stat__hint">{{ hasLedger ? 'Actual on-chain' : 'Ledger unavailable' }}</span>
         </div>
         <div class="proposal-stat">
@@ -160,24 +165,26 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import {
-  dailyPayHbd,
+  convertedHive,
+  dailyPayAsset,
+  formatAsset,
+  paidAsset,
+  payoutAsset,
   voteValueHp,
   daysTotal,
   daysRemaining,
-  paidHbd,
   toPayHbd,
   proposalPhase,
   isFunded,
   isOutlierProposal,
   isStabilizerProposal,
-  requestedHbd,
   proposalStatus,
   proposalVoteQueueItem,
   formatProposalNumber,
-  formatHbd,
-  formatHp
+  formatHp,
+  requestedTotal
 } from 'src/services/proposals'
-import { formatCompactHbd, ledgerTimestampLabel } from 'src/services/dhfLedger'
+import { ledgerPaidLabel, ledgerTimestampLabel } from 'src/services/dhfLedger'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {
@@ -199,14 +206,11 @@ export default {
     hasLedger () {
       return Boolean(this.ledgerEntry)
     },
-    actualPaid () {
-      return this.hasLedger ? Number(this.ledgerEntry.paidHbd) || 0 : null
-    },
-    requestedAmount () {
-      return requestedHbd(this.p)
+    convertedHiveInfo () {
+      return convertedHive(this.p)
     },
     requestedValue () {
-      return this.isOutlier ? '—' : formatHbd(this.requestedAmount) + ' HBD'
+      return this.isOutlier ? '—' : formatAsset(this.requested)
     },
     phase () {
       return proposalPhase(this.p)
@@ -239,8 +243,8 @@ export default {
     },
     paidValue () {
       if (this.isOutlier) return '—'
-      if (this.hasLedger) return formatHbd(this.actualPaid) + ' HBD'
-      if (this.isFundedNow) return formatHbd(this.paidAmount) + ' HBD'
+      if (this.hasLedger) return ledgerPaidLabel(this.ledgerEntry)
+      if (this.isFundedNow) return formatAsset(this.projectedPaid)
       return this.phase === 'upcoming' ? 'Not yet funded' : 'Not funded'
     },
     paidHint () {
@@ -259,8 +263,11 @@ export default {
       const props = this.globalProps
       return Boolean(props && props.total_vesting_shares && props.total_vesting_fund_hive)
     },
-    dailyPay () {
-      return dailyPayHbd(this.p)
+    payout () {
+      return payoutAsset(this.p)
+    },
+    dailyPayLabel () {
+      return formatAsset(dailyPayAsset(this.p))
     },
     totalDays () {
       return daysTotal(this.p)
@@ -268,8 +275,11 @@ export default {
     remainingDays () {
       return daysRemaining(this.p)
     },
-    paidAmount () {
-      return paidHbd(this.p)
+    requested () {
+      return requestedTotal(this.p)
+    },
+    projectedPaid () {
+      return paidAsset(this.p)
     },
     toPayAmount () {
       return toPayHbd(this.p)
@@ -303,9 +313,9 @@ export default {
   },
   methods: {
     formatProposalNumber,
-    formatHbd,
+    formatAsset,
     formatHp,
-    formatCompactHbd,
+    ledgerPaidLabel,
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },

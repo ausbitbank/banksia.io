@@ -5,7 +5,7 @@
         <h1 class="page-title">Decentralized Hive Fund</h1>
         <p class="page-intro">
           Hive's shared community fund, decided by stakeholder votes. Each proposal
-          asks for daily HBD; proposals above the “return proposal” line are in line
+          asks for daily HBD (paid in HIVE under the DHF haircut); proposals above the “return proposal” line are in line
           for payment from <router-link to="/@hive.fund">@hive.fund</router-link>.
           Funding can change during a window, so the amount actually paid can be
           less than the request.
@@ -16,7 +16,10 @@
         <div class="funding-stat">
           <div class="funding-stat__label">Paid to projects</div>
           <div class="funding-stat__value">
-            {{ ledgerReady ? formatCompactHbd(ledger.totals.grantsHbd) : '—' }} <span>HBD</span>
+              {{ ledgerReady ? formatCompactHbd(ledger.totals.grantsHbd) : '—' }} <span>HBD</span>
+              <template v-if="ledgerReady && ledger.totals.grantsHive > 0">
+                + {{ formatCompactHbd(ledger.totals.grantsHive) }} <span>HIVE</span>
+              </template>
           </div>
           <div class="funding-stat__hint">
             <template v-if="ledgerReady">{{ ledger.totals.fundedProposals }} funded proposals since {{ ledgerStartYear }}</template>
@@ -25,7 +28,10 @@
         </div>
         <div class="funding-stat">
           <div class="funding-stat__label">Daily grants</div>
-          <div class="funding-stat__value">{{ loading ? '—' : formatHbd(summary.dailyFunded) }} <span>HBD</span></div>
+          <div class="funding-stat__value">
+            {{ loading ? '—' : formatHbd(summary.dailyFunded) }} <span>HBD</span>
+            <template v-if="summary.dailyFundedHive > 0">+ {{ formatHbd(summary.dailyFundedHive) }} <span>HIVE</span></template>
+          </div>
           <div class="funding-stat__hint">Across active funded grants</div>
           <div class="funding-stat__bar" aria-hidden="true">
             <span class="funding-stat__bar-fill" :style="{ width: grantUtilization + '%' }" />
@@ -44,7 +50,9 @@
           <div class="funding-stat__value">{{ loading ? '—' : formatHbd(summary.hbdStabilizerDaily) }} <span>HBD/day</span></div>
           <div class="funding-stat__hint">
             <template v-if="ledgerReady">
-              {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD paid since {{ ledgerStartYear }} ·
+              {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD
+              <template v-if="ledger.totals.stabilizerHive > 0">+ {{ formatCompactHbd(ledger.totals.stabilizerHive) }} HIVE</template>
+              returned since {{ ledgerStartYear }} ·
               <router-link to="/hbdstabilizer">net position</router-link>
             </template>
             <template v-else>Daily HBD to @hbdstabilizer</template>
@@ -56,7 +64,9 @@
         <q-icon name="database" size="14px" aria-hidden="true" />
         <span>
           Actual ledger snapshot {{ ledgerGeneratedLabel }} ·
-          {{ formatCompactHbd(ledger.totals.grantsHbd) }} HBD paid to projects ·
+          {{ formatCompactHbd(ledger.totals.grantsHbd) }} HBD
+          <template v-if="ledger.totals.grantsHive > 0">+ {{ formatCompactHbd(ledger.totals.grantsHive) }} HIVE</template>
+          paid to projects ·
           {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD allocated to the stabilizer ·
           Data: <a :href="ledgerCredit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
           by <router-link to="/@mahdiyari">@mahdiyari</router-link> ·

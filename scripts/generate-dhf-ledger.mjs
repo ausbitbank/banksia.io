@@ -193,19 +193,23 @@ function fullProposalRows (cutoff, upper) {
       join hafbe_app.accounts_view ca on ca.id = cp.creator_id
       join hafbe_app.accounts_view ra on ra.id = cp.receiver_id
       join (
-        select proposal_id, sum(amount) / 1000.0 as paid_hbd
-        from hafbe_app.proposal_payments
-        where source_op >= ${cutoff}
-          and source_op <= ${upper}
-        group by proposal_id
+        select p.proposal_id,
+               sum(case when o.body->'value'->>'payment' like '%HIVE' then 0 else p.amount end) / 1000.0 as paid_hbd,
+               sum(case when o.body->'value'->>'payment' like '%HIVE' then p.amount else 0 end) / 1000.0 as paid_hive
+        from hafbe_app.proposal_payments p
+        join hafsql.haf_operations o on o.id = p.source_op
+        where p.source_op >= ${cutoff}
+          and p.source_op <= ${upper}
+        group by p.proposal_id
       ) pp on pp.proposal_id = cp.proposal_id
-      order by pp.paid_hbd desc
+      order by pp.paid_hbd desc, pp.paid_hive desc
     ) t
   `) || []
 
   return rows.map(row => {
     const dailyPay = round(row.daily_pay_hbd)
     const paid = round(row.paid_hbd)
+    const paidHive = round(row.paid_hive)
     const days = totalDays(row.start_date, row.end_date)
     const isReturn = Number(row.id) === 0
     const isStabilizer = String(row.receiver || '').toLowerCase() === 'hbdstabilizer'
@@ -221,7 +225,9 @@ function fullProposalRows (cutoff, upper) {
       dailyPayHbd: dailyPay,
       requestedHbd: isReturn ? 0 : round(dailyPay * days),
       paidHbd: paid,
-      fundedDays: dailyPay > 0 ? round(Math.min(days, paid / dailyPay), 1) : 0,
+      paidHive,
+      // A HIVE-only haircut payout has no HBD-per-day rate to derive days from.
+      fundedDays: paid > 0 && dailyPay > 0 ? round(Math.min(days, paid / dailyPay), 1) : null,
       totalDays: days,
       removed: Boolean(row.removed),
       ...flags,
@@ -236,14 +242,19 @@ function fullYearRows (anchors, upper) {
     const bound = next
       ? ' and source_op < ' + next.cutoff
       : ' and source_op <= ' + upper
-    return `select ${anchor.year} as year, proposal_id, amount
-            from hafbe_app.proposal_payments
-            where source_op >= ${anchor.cutoff}${bound}`
+    return `select ${anchor.year} as year, p.proposal_id,
+                   case when o.body->'value'->>'payment' like '%HIVE' then 'HIVE' else 'HBD' end as symbol,
+                   p.amount
+            from hafbe_app.proposal_payments p
+            join hafsql.haf_operations o on o.id = p.source_op
+            where p.source_op >= ${anchor.cutoff}${bound}`
   }).join('\nunion all\n')
 
   return queryJson(`
     select json_agg(row_to_json(t)) from (
-      select year, proposal_id, sum(amount) / 1000.0 as paid_hbd
+      select year, proposal_id,
+             sum(case when symbol = 'HBD' then amount else 0 end) / 1000.0 as paid_hbd,
+             sum(case when symbol = 'HIVE' then amount else 0 end) / 1000.0 as paid_hive
       from (
         ${scans}
       ) x
@@ -295,9 +306,16 @@ function runFull (reason) {
     const meta = proposalKinds.get(Number(row.proposal_id))
     if (!meta || meta.isReturn || meta.isStabilizer) continue
     const year = Number(row.year)
-    yearTotals.set(year, (yearTotals.get(year) || 0) + Number(row.paid_hbd))
+    const entry = yearTotals.get(year) || { paidHbd: 0, paidHive: 0 }
+    entry.paidHbd += Number(row.paid_hbd) || 0
+    entry.paidHive += Number(row.paid_hive) || 0
+    yearTotals.set(year, entry)
   }
-  const byYear = [...yearTotals.entries()].map(([year, paidHbd]) => ({ year, paidHbd }))
+  const byYear = [...yearTotals.entries()].map(([year, row]) => ({
+    year,
+    paidHbd: round(row.paidHbd),
+    paidHive: round(row.paidHive)
+  }))
   const stabilizer = fullStabilizerReturns()
   const generatedAt = new Date().toISOString()
 
@@ -324,7 +342,8 @@ function runFull (reason) {
     reason,
     stats: {
       paymentGroups: byProposal.length,
-      grantsHbd: ledger.totals.grantsHbd
+      grantsHbd: ledger.totals.grantsHbd,
+      grantsHive: ledger.totals.grantsHive
     }
   }
 }
@@ -371,7 +390,8 @@ function runIncremental (previous) {
           select p.proposal_id as "proposalId",
                  o.body->'value'->>'receiver' as receiver,
                  extract(year from o.timestamp)::int as year,
-                 sum(p.amount) / 1000.0 as "paidHbd"
+                 sum(case when o.body->'value'->>'payment' like '%HIVE' then 0 else p.amount end) / 1000.0 as "paidHbd",
+                 sum(case when o.body->'value'->>'payment' like '%HIVE' then p.amount else 0 end) / 1000.0 as "paidHive"
           from hafbe_app.proposal_payments p
           join hafsql.haf_operations o on o.id = p.source_op
           where p.source_op > ${oldSourceOp}
@@ -389,14 +409,16 @@ function runIncremental (previous) {
       paymentMap.set(key, {
         proposalId: Number(row.proposalId),
         receiver: row.receiver,
-        paidHbd: 0
+        paidHbd: 0,
+        paidHive: 0
       })
     }
     const entry = paymentMap.get(key)
     entry.paidHbd += Number(row.paidHbd) || 0
+    entry.paidHive += Number(row.paidHive) || 0
   }
   const newPayments = [...paymentMap.values()]
-    .map(row => ({ ...row, paidHbd: round(row.paidHbd) }))
+    .map(row => ({ ...row, paidHbd: round(row.paidHbd), paidHive: round(row.paidHive) }))
   const newYears = deltaRows
 
   const generatedAt = new Date().toISOString()
@@ -424,6 +446,7 @@ function runIncremental (previous) {
     stats: {
       paymentGroups: newPayments.length,
       paidHbd: round(newPayments.reduce((sum, row) => sum + Number(row.paidHbd || 0), 0)),
+      paidHive: round(newPayments.reduce((sum, row) => sum + Number(row.paidHive || 0), 0)),
       transfers: (Number(transferDelta.returnedHbd) || 0) + (Number(transferDelta.returnedHive) || 0)
     }
   }
@@ -496,11 +519,11 @@ async function main () {
   console.log((result.mode === 'full' ? 'Full rebuild' : 'Incremental refresh') + ' wrote ' + OUT)
   console.log('Reason: ' + (result.reason || (result.mode === 'incremental' ? 'watermark delta' : 'initial build')))
   if (result.mode === 'incremental') {
-    console.log('Delta: ' + (result.stats.paymentGroups || 0) + ' payment groups / ' + (result.stats.paidHbd || 0).toLocaleString('en-US') + ' HBD')
+    console.log('Delta: ' + (result.stats.paymentGroups || 0) + ' payment groups / ' + (result.stats.paidHbd || 0).toLocaleString('en-US') + ' HBD + ' + (result.stats.paidHive || 0).toLocaleString('en-US') + ' HIVE')
   }
-  console.log('Grants:  ' + totals.grantsHbd.toLocaleString('en-US') + ' HBD across ' + totals.fundedProposals + ' proposals / ' + totals.receivers + ' receivers')
+  console.log('Grants:  ' + totals.grantsHbd.toLocaleString('en-US') + ' HBD + ' + totals.grantsHive.toLocaleString('en-US') + ' HIVE across ' + totals.fundedProposals + ' proposals / ' + totals.receivers + ' receivers')
   console.log('Stabilizer: ' + totals.stabilizerHbd.toLocaleString('en-US') + ' HBD in; ' + result.ledger.stabilizer.returnedHbd.toLocaleString('en-US') + ' HBD + ' + result.ledger.stabilizer.returnedHive.toLocaleString('en-US') + ' HIVE returned')
-  console.log('Years: ' + result.ledger.byYear.map(row => row.year + '=' + row.paidHbd.toLocaleString('en-US')).join(', '))
+  console.log('Years: ' + result.ledger.byYear.map(row => row.year + '=' + row.paidHbd.toLocaleString('en-US') + ' HBD/' + Number(row.paidHive || 0).toLocaleString('en-US') + ' HIVE').join(', '))
   console.log('Data through: ' + (result.ledger.dataThrough || result.ledger.generatedAt))
 }
 

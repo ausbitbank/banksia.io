@@ -5,6 +5,7 @@ import {
   delegationOperation,
   delegationVests,
   extractDelegationEvents,
+  extractRcDelegationEvents,
   hpToDelegationVests,
   summarizeDelegations
 } from '../../src/services/delegations'
@@ -134,5 +135,54 @@ describe('summarizeDelegations', () => {
     expect(result.inboundHp).toBe(0)
     expect(result.netHp).toBe(0)
     expect(result.topOutgoing).toBeNull()
+  })
+})
+
+describe('extractRcDelegationEvents', () => {
+  function rcRow (index, operation, data, trxId) {
+    return [index, { op: [operation, data], timestamp: '2026-12-08T00:00:00', trx_id: trxId }]
+  }
+
+  const CUSTOM_JSON = rcRow(1, 'custom_json', {
+    required_posting_auths: ['alice'],
+    id: 'rc',
+    json: JSON.stringify(['delegate_rc', { from: 'alice', delegatees: ['bob'], max_rc: 5000000000 }])
+  }, 'tx-rc')
+  const INJECTED = rcRow(2, 'delegate_rc', {
+    from: 'alice',
+    delegatees: ['bob'],
+    max_rc: 5000000000
+  }, 'tx-rc')
+
+  it('shows one outgoing delegation when both shapes appear in one transaction', () => {
+    const events = extractRcDelegationEvents([CUSTOM_JSON, INJECTED], 'alice')
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      type: 'rc',
+      direction: 'out',
+      counterparty: 'bob',
+      rc: 5000000000,
+      timestamp: '2026-12-08T00:00:00',
+      trxId: 'tx-rc'
+    })
+  })
+
+  it('reads the pre-fork custom_json and the delegatee side', () => {
+    const preFork = extractRcDelegationEvents([CUSTOM_JSON], 'alice')
+    expect(preFork).toHaveLength(1)
+    expect(preFork[0]).toMatchObject({ direction: 'out', counterparty: 'bob', rc: 5000000000 })
+
+    const inbound = extractRcDelegationEvents([INJECTED], 'bob')
+    expect(inbound).toHaveLength(1)
+    expect(inbound[0]).toMatchObject({ direction: 'in', counterparty: 'alice', rc: 5000000000 })
+  })
+
+  it('ignores expiry-shaped and unrelated operations', () => {
+    const history = [
+      rcRow(1, 'expire_rc_delegation', { from: 'alice', delegatees: ['bob'] }, 'tx-exp'),
+      rcRow(2, 'vote', { voter: 'alice' }, 'tx-vote')
+    ]
+    expect(extractRcDelegationEvents(history, 'alice')).toEqual([])
+    expect(extractRcDelegationEvents(history, '')).toEqual([])
   })
 })

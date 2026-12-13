@@ -1,28 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import {
   assetAmount,
+  convertedHive,
+  dailyPayAsset,
   dailyPayHbd,
   daysElapsed,
   daysRemaining,
   daysTotal,
   daysUntilStart,
   filterProposals,
+  formatAsset,
   formatHbd,
   formatHp,
   formatProposalNumber,
   fundingSummary,
   isFunded,
+  paidAsset,
   paidHbd,
+  payoutAsset,
   proposalPhase,
   proposalStatus,
   proposalVoteQueueItem,
   proposalVotesRefreshQueueItem,
   requestedHbd,
   isOutlierProposal,
+  requestedTotal,
   sortProposals,
   toPayHbd,
   voteValueHp
 } from '../../src/services/proposals'
+
+const HIVE_ASSET = '@@000000013'
 
 function proposal (overrides = {}) {
   return {
@@ -31,7 +39,7 @@ function proposal (overrides = {}) {
     receiver: 'alice',
     start_date: '2026-01-01T00:00:00',
     end_date: '2026-01-11T00:00:00',
-    daily_pay: { amount: '100000', precision: 3, nai: '@@000000013' },
+    daily_pay: { amount: '100000', precision: 3, nai: '@@000000021' },
     total_votes: '100',
     status: 'active',
     subject: 'A proposal',
@@ -135,6 +143,39 @@ describe('proposal helpers', () => {
     expect(sortProposals([a, b], 'daily').map(p => p.id)).toEqual([2, 1])
     expect(sortProposals([a, b], 'newest').map(p => p.id)).toEqual([2, 1])
     expect(sortProposals([a, b, c], 'votes').map(p => p.id)).toEqual([1, 3, 2])
+  })
+})
+
+describe('ConvertDHFProposal payouts', () => {
+  it('keeps an HBD request when the node reports no conversion', () => {
+    const p = proposal()
+    expect(dailyPayAsset(p)).toEqual({ amount: 100, symbol: 'HBD' })
+    expect(payoutAsset(p)).toEqual({ amount: 100, symbol: 'HBD' })
+    expect(requestedTotal(p)).toEqual({ amount: 1000, symbol: 'HBD' })
+    expect(convertedHive(p)).toBeNull()
+  })
+
+  it('reports the HIVE conversion while the request stays HBD', () => {
+    const p = proposal({
+      converted_hive: { amount: '65000', precision: 3, nai: HIVE_ASSET }
+    })
+    expect(convertedHive(p)).toEqual({ amount: 65, symbol: 'HIVE' })
+    expect(payoutAsset(p)).toEqual({ amount: 65, symbol: 'HIVE' })
+    expect(paidAsset(p, new Date('2026-01-06T00:00:00Z'))).toEqual({ amount: 325, symbol: 'HIVE' })
+    expect(requestedTotal(p)).toEqual({ amount: 1000, symbol: 'HBD' })
+  })
+
+  it('reads a typed HIVE daily request and keeps it out of HBD totals', () => {
+    const p = proposal({ daily_pay: { amount: '100000', precision: 3, nai: HIVE_ASSET } })
+    expect(dailyPayHbd(p)).toBe(0)
+    expect(dailyPayAsset(p)).toEqual({ amount: 100, symbol: 'HIVE' })
+    expect(formatAsset(payoutAsset(p))).toBe('100 HIVE')
+  })
+
+  it('ignores an unlabelled or malformed conversion field', () => {
+    expect(convertedHive(proposal({ converted_hive: 'lots' }))).toBeNull()
+    expect(convertedHive(proposal({ converted_hive: { amount: 0, precision: 3, nai: HIVE_ASSET } }))).toBeNull()
+    expect(payoutAsset(proposal({ converted_hive: null }))).toEqual({ amount: 100, symbol: 'HBD' })
   })
 })
 

@@ -152,11 +152,29 @@ describe('DHF ledger incremental merge', () => {
       ['Marketing & promotion', 50],
       ['Other', 25]
     ])
-    expect(merged.byYear).toEqual([{ year: 2024, paidHbd: 185 }])
+    expect(merged.byYear).toEqual([{ year: 2024, paidHbd: 185, paidHive: 0 }])
     expect(merged.stabilizer).toEqual({ returnedHbd: 105, returnedHive: 210 })
     expect(merged.watermark).toMatchObject({ sourceOp: '200', transferId: '60' })
     expect(merged.dataThrough).toBe('2026-12-08T01:00:00Z')
     expect(merged.credit).toEqual(DHF_CREDIT)
+    expect(validateLedger(merged)).toEqual([])
+  })
+
+  it('merges HIVE payouts without mixing them into the HBD totals', () => {
+    const merged = mergePaymentDeltas(baseLedger(), {
+      payments: [
+        { proposalId: 1, receiver: 'alpha', paidHive: 50 },
+        { proposalId: 1, receiver: 'alpha', paidHive: 25.5 }
+      ],
+      years: [{ year: 2025, proposalId: 1, receiver: 'alpha', paidHive: 75.5 }],
+      metadata: [],
+      generatedAt: '2026-06-01T00:00:00Z'
+    })
+    const row = merged.byProposal.find(entry => entry.id === 1)
+    expect(row.paidHive).toBeCloseTo(75.5)
+    expect(row.paidHbd).toBeCloseTo(100)
+    expect(merged.totals.grantsHive).toBeCloseTo(75.5)
+    expect(merged.totals.grantsHbd).toBeCloseTo(150)
     expect(validateLedger(merged)).toEqual([])
   })
 

@@ -33,8 +33,14 @@
     <div v-if="ledgerReady" class="dhf-headline" role="group" aria-label="DHF ledger headline">
       <div class="dhf-headline__stat">
         <span class="dhf-headline__label">Paid to projects</span>
-        <span class="dhf-headline__value">{{ formatCompactHbd(totals.grantsHbd) }} <small>HBD</small></span>
-        <span class="dhf-headline__hint">{{ formatHbd(totals.grantsHbd) }} HBD since {{ periodFrom }}</span>
+        <span class="dhf-headline__value">
+          {{ formatCompactHbd(totals.grantsHbd) }} <small>HBD</small>
+          <template v-if="totals.grantsHive > 0">+ {{ formatCompactHbd(totals.grantsHive) }} <small>HIVE</small></template>
+        </span>
+        <span class="dhf-headline__hint">
+          {{ formatHbd(totals.grantsHbd) }} HBD<template v-if="totals.grantsHive > 0"> + {{ formatHbd(totals.grantsHive) }} HIVE</template>
+          since {{ periodFrom }}
+        </span>
       </div>
       <div class="dhf-headline__stat">
         <span class="dhf-headline__label">Funded proposals</span>
@@ -99,7 +105,7 @@
           <div class="dhf-card__head">
             <div>
               <div class="dhf-eyebrow">Largest recipients</div>
-              <h3 class="dhf-card__title">Where the HBD landed</h3>
+              <h3 class="dhf-card__title">Where the grants landed</h3>
             </div>
             <span class="dhf-card__meta">Actual</span>
           </div>
@@ -109,14 +115,17 @@
               <button
                 type="button"
                 class="dhf-recipient"
-                :aria-label="'Filter proposals paid to @' + row.account + ', ' + formatHbd(row.paidHbd) + ' HBD'"
+                :aria-label="'Filter proposals paid to @' + row.account + ', ' + formatHbd(row.paidHbd) + ' HBD' + (row.paidHive > 0 ? ' and ' + formatHbd(row.paidHive) + ' HIVE' : '')"
                 @click="$emit('select-receiver', row.account)"
               >
                 <span class="dhf-recipient__rank">{{ index + 1 }}</span>
                 <span class="dhf-recipient__body">
                   <span class="dhf-recipient__top">
                     <span class="dhf-recipient__name">@{{ row.account }}</span>
-                    <span class="dhf-recipient__amount">{{ formatCompactHbd(row.paidHbd) }} HBD</span>
+                    <span class="dhf-recipient__amount">
+                      {{ formatCompactHbd(row.paidHbd) }} HBD
+                      <template v-if="row.paidHive > 0">+ {{ formatCompactHbd(row.paidHive) }} HIVE</template>
+                    </span>
                   </span>
                   <span class="dhf-recipient__track" aria-hidden="true">
                     <span class="dhf-recipient__fill" :style="{ width: shareWidth(row.share, topShareMax) }" />
@@ -422,11 +431,14 @@ export default {
     totals () {
       return this.ledger?.totals || {
         grantsHbd: 0,
+        grantsHive: 0,
         fundedProposals: 0,
         receivers: 0,
         proposalsCreated: 0,
         stabilizerHbd: 0,
-        returnProposalHbd: 0
+        stabilizerHive: 0,
+        returnProposalHbd: 0,
+        returnProposalHive: 0
       }
     },
     stabilizer () {

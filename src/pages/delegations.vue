@@ -134,6 +134,41 @@
           </section>
         </div>
 
+        <section v-if="rcEvents.length" class="delegations-card delegations-changes" aria-labelledby="rc-title">
+          <div class="delegations-card__head">
+            <div>
+              <div class="delegations-card__eyebrow">Resource Credits</div>
+              <h2 id="rc-title" class="delegations-card__title">Recent RC delegation changes</h2>
+            </div>
+            <q-badge color="blue-grey-9">{{ rcEvents.length }}</q-badge>
+          </div>
+
+          <ul class="delegations-timeline">
+            <li v-for="event in rcEvents.slice(0, 20)" :key="'rc-' + event.trxId + '-' + event.index">
+              <span class="delegations-timeline__badge" :class="'delegations-timeline__badge--' + event.direction">
+                {{ directionLabel(event.direction) }}
+              </span>
+              <div class="delegations-timeline__body">
+                <div class="delegations-timeline__title">
+                  <template v-if="event.direction === 'in'">
+                    From <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
+                  </template>
+                  <template v-else>
+                    To <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
+                  </template>
+                  <span class="delegations-timeline__amount">{{ formatRc(event.rc) }}</span>
+                </div>
+                <div class="delegations-timeline__meta">
+                  {{ relativeTime(event.timestamp) }}
+                  <template v-if="event.trxId">
+                    · <router-link :to="'/tx/' + event.trxId">transaction</router-link>
+                  </template>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
         <section class="delegations-card delegations-changes" aria-labelledby="changes-title">
           <div class="delegations-card__head">
             <div>
@@ -184,7 +219,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
-  fetchDelegationHistory,
+  fetchDelegationData,
   listOutgoingDelegations,
   resolveInboundDelegations,
   summarizeDelegations
@@ -201,6 +236,7 @@ export default {
       outgoing: [],
       inbound: [],
       events: [],
+      rcEvents: [],
       loading: true,
       error: '',
       historyLimit: 1000
@@ -246,6 +282,11 @@ export default {
     formatVests (vests) {
       return Number(vests || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' VESTS'
     },
+    formatRc (value) {
+      const amount = Number(value)
+      if (!Number.isFinite(amount) || amount <= 0) return 'RC'
+      return amount.toLocaleString('en-US') + ' RC'
+    },
     formatPercent (value) {
       const number = Number(value)
       return Number.isFinite(number) ? number.toFixed(1) + '%' : '0%'
@@ -277,16 +318,18 @@ export default {
         if (!this.globalProps || this.globalProps.empty) await this.$hiveStore.getGlobalProps()
         if (this.account === undefined) await this.$hiveStore.getAccount(this.username)
 
-        const [outgoingResult, eventsResult] = await Promise.allSettled([
+        const [outgoingResult, dataResult] = await Promise.allSettled([
           listOutgoingDelegations(this.username, { limit: 1000 }),
-          fetchDelegationHistory(this.username, { limit: this.historyLimit })
+          fetchDelegationData(this.username, { limit: this.historyLimit })
         ])
 
         this.outgoing = outgoingResult.status === 'fulfilled' ? outgoingResult.value : []
-        const events = eventsResult.status === 'fulfilled' ? eventsResult.value : []
+        const data = dataResult.status === 'fulfilled' ? dataResult.value : { events: [], rcEvents: [] }
+        const events = data.events
         this.events = events
+        this.rcEvents = data.rcEvents
 
-        if (outgoingResult.status !== 'fulfilled' && eventsResult.status !== 'fulfilled') {
+        if (outgoingResult.status !== 'fulfilled' && dataResult.status !== 'fulfilled') {
           throw new Error('delegation load failed')
         }
 

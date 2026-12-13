@@ -5,6 +5,7 @@ import {
   ledgerCategoryRows,
   ledgerConcentration,
   ledgerDataThroughLabel,
+  ledgerPaidLabel,
   ledgerProposalFor,
   ledgerSnapshotLabel,
   ledgerTopReceivers,
@@ -109,6 +110,31 @@ function proposal (overrides = {}) {
     ...overrides
   }
 }
+
+describe('HIVE payouts', () => {
+  it('labels each asset without adding them up', () => {
+    expect(ledgerPaidLabel({ paidHbd: 0, paidHive: 250 })).toBe('250 HIVE')
+    expect(ledgerPaidLabel({ paidHbd: 90, paidHive: 250 })).toBe('90 HBD + 250 HIVE')
+    expect(ledgerPaidLabel({ paidHbd: 0, paidHive: 0 })).toBe('0 HBD')
+  })
+
+  it('keeps HIVE grants out of the HBD totals', () => {
+    const ledger = normalizeLedger(rawLedger({
+      totals: { ...rawLedger().totals, grantsHive: 250 },
+      byProposal: rawLedger().byProposal.map(row =>
+        row.id === 1
+          ? { ...row, paidHbd: 100, paidHive: 250, fundedDays: null }
+          : { ...row, paidHive: 0 }
+      )
+    }))
+    expect(ledger.totals.grantsHive).toBe(250)
+    expect(ledger.totals.grantsHbd).toBe(1200)
+
+    const entry = ledgerProposalFor(ledger, 1)
+    expect(entry.fundedDays).toBeNull()
+    expect(ledgerPaidLabel(entry)).toBe('100 HBD + 250 HIVE')
+  })
+})
 
 describe('normalizeLedger', () => {
   it('normalises a valid snapshot and rejects malformed input', () => {
