@@ -42,6 +42,44 @@ describe('embedded frame accessibility', () => {
   })
 })
 
+describe('direct video embeds', () => {
+  it('turns a poster link into a click-to-play video', async () => {
+    const wrapper = mount(render, {
+      props: {
+        input: '[![Watch the tour](https://files.banksia.io/promo/poster.png)]' +
+          '(https://files.banksia.io/promo/clip.mp4)'
+      },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.element.querySelector('a.markdown-video-link')).toBeTruthy())
+
+    const anchor = wrapper.element.querySelector('a.markdown-video-link')
+    expect(anchor.getAttribute('data-video-href')).toBe('https://files.banksia.io/promo/clip.mp4')
+    expect(anchor.getAttribute('role')).toBe('button')
+    expect(anchor.getAttribute('aria-label')).toBe('Play video')
+
+    anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    const video = wrapper.element.querySelector('video')
+    expect(video).toBeTruthy()
+    expect(video.getAttribute('src')).toBe('https://files.banksia.io/promo/clip.mp4')
+    expect(video.hasAttribute('controls')).toBe(true)
+    expect(video.getAttribute('poster')).toContain('poster.png')
+  })
+
+  it('leaves an ordinary external link alone', async () => {
+    const wrapper = mount(render, {
+      props: { input: '[Read the release notes](https://example.com/release)' },
+      global: { stubs: { 'q-skeleton': true } }
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.element.querySelector('a')).toBeTruthy())
+    const anchor = wrapper.element.querySelector('a')
+    expect(anchor.className).not.toContain('markdown-video-link')
+    expect(anchor.hasAttribute('data-video-href')).toBe(false)
+  })
+})
+
 describe('blocked phishing links', () => {
   async function renderText (input) {
     const wrapper = mount(render, {
