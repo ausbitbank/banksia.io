@@ -32,7 +32,7 @@ test.describe('W25 governance and community intelligence', () => {
     await waitForApp(page)
     await expect(page.getByRole('heading', { name: 'Where the money went' })).toBeVisible({ timeout: 30000 })
     await expect(page.getByRole('heading', { name: 'Annual spend' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Where the HBD landed' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Where the grants landed' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Only part of the ask became money' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Build vs promote' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Daily commitments' })).toBeVisible()
