@@ -454,11 +454,12 @@ release checks still read live public Hive APIs, so the full gate retries
 transient network failures. The optional Obscura lane remains available with
 `bun run test:e2e:obscura` for non-mocked browser checks.
 
-Pull requests run the deterministic lint, unit and build job. After merges and
-nightly, CI also runs `bun run test:e2e:full` and `bun run perf:check`. Two
-separate daily workflows run the read-only v4v.app and cross-chain swap partner
-contract checks outside the PR gate. See [`docs/e2e.md`](docs/e2e.md) for the
-suite split and troubleshooting.
+Pull requests run the deterministic lint, unit and build job, followed by the
+fast E2E suite, so rendered UI text, routes and queueing are asserted before
+merge. After merges and nightly, CI adds the full `bun run test:e2e:full` gate
+and `bun run perf:check`. Two separate daily workflows run the read-only v4v.app
+and cross-chain swap partner contract checks outside the PR gate. See
+[`docs/e2e.md`](docs/e2e.md) for the suite split and troubleshooting.
 
 ### Performance
 

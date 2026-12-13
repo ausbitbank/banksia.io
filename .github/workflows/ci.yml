@@ -25,7 +25,8 @@ jobs:
   verify:
     name: Lint, test and build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Raised from 15 when the mocked E2E lane joined this job.
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,10 +63,28 @@ jobs:
       - name: Build
         run: bun run build
 
-  # The live-node E2E and performance suite is deliberately off the PR critical
-  # path. It runs after merges to master, nightly, and on demand, where its
-  # public-node latency cannot hold up review or deploy. PRs get the
-  # deterministic verify job only.
+      # The mocked functional lane is deterministic (no public nodes, no axe,
+      # no perf budgets) and it is the only place rendered UI text, routes and
+      # queueing get exercised before merge. Keep it here so a rename like the
+      # DHF "Where the grants landed" heading cannot reach master unasserted.
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: E2E (mocked functional lane)
+        run: bun run test:e2e
+
+      - name: Upload Playwright artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-functional-artifacts
+          path: test-results
+          if-no-files-found: ignore
+
+  # The live-node E2E, accessibility and performance suite is deliberately off
+  # the PR critical path. It runs after merges to master, nightly, and on
+  # demand, where its public-node latency cannot hold up review or deploy. PRs
+  # get the verify job above, including the mocked functional lane.
   e2e:
     name: E2E and accessibility
     if: github.event_name != 'pull_request'
