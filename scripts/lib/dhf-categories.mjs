@@ -15,6 +15,7 @@ export const DHF_CATEGORY_ORDER = [
   'Games',
   'Marketing & promotion',
   'Anti-abuse',
+  'One-offs & corrections',
   'Charity',
   DHF_OTHER_CATEGORY
 ]
@@ -50,6 +51,9 @@ export const DHF_RECEIVER_CATEGORIES = {
   brofund: 'Front-ends & social apps',
   vimm: 'Front-ends & social apps',
   'vimm.dhf': 'Front-ends & social apps',
+  blockanarchist1: 'Front-ends & social apps',
+  martibis: 'Front-ends & social apps',
+  detlev: 'Front-ends & social apps',
 
   // Wallets, keys, auth and signing.
   keychain: 'Wallets, keys & auth',
@@ -66,11 +70,13 @@ export const DHF_RECEIVER_CATEGORIES = {
   'hive.loans': 'Layer 2 & payments',
   cczswap: 'Layer 2 & payments',
   zyptoapp: 'Layer 2 & payments',
+  disregardfiat: 'Layer 2 & payments',
 
   // Games and gamification.
   splinterlands: 'Games',
   hashkings: 'Games',
   hivebuzz: 'Games',
+  'zing.fund': 'Games',
 
   // Infrastructure, APIs, data and indexers.
   hivesql: 'Infrastructure, APIs & data',
@@ -82,6 +88,7 @@ export const DHF_RECEIVER_CATEGORIES = {
   hivesearcher: 'Infrastructure, APIs & data',
   podping: 'Infrastructure, APIs & data',
   hivedebitfund: 'Infrastructure, APIs & data',
+  fridaybot: 'Infrastructure, APIs & data',
 
   // Anti-abuse and community safety.
   hivewatchers: 'Anti-abuse',
@@ -98,13 +105,36 @@ export const DHF_RECEIVER_CATEGORIES = {
   'fullalt.dhf': 'Marketing & promotion',
   poshbot: 'Marketing & promotion',
   steemonboarding: 'Marketing & promotion',
+  justineh: 'Marketing & promotion',
 
   // Direct charity and mutual aid.
   fundacoven: 'Charity',
   pettycash: 'Charity',
-  'latino.romano': 'Charity'
+  'latino.romano': 'Charity',
+  ilysarazom: 'Charity',
+  amgr: 'Charity'
 }
 
 export function categoryForReceiver (receiver) {
   return DHF_RECEIVER_CATEGORIES[String(receiver || '').toLowerCase()] || DHF_OTHER_CATEGORY
+}
+
+// Some accounts run unrelated proposals. These override the receiver mapping
+// for the proposal whose purpose belongs in another bucket.
+export const DHF_PROPOSAL_CATEGORIES = {
+  88: 'Wallets, keys & auth', // HiveSigner
+  297: 'Infrastructure, APIs & data', // Hive devportal
+  114: 'Infrastructure, APIs & data', // Open Search
+  66: 'One-offs & corrections', // SBD peg top-up
+  133: 'One-offs & corrections' // blocktrades airdrop repayment
+}
+
+export function categoryOverrideForProposal (id) {
+  const proposalId = Number(id)
+  if (!Number.isFinite(proposalId)) return null
+  return DHF_PROPOSAL_CATEGORIES[proposalId] || null
+}
+
+export function categoryForProposal (id, receiver) {
+  return categoryOverrideForProposal(id) || categoryForReceiver(receiver)
 }

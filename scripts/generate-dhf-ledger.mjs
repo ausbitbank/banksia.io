@@ -27,7 +27,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { categoryForReceiver } from './lib/dhf-categories.mjs'
+import { categoryForProposal } from './lib/dhf-categories.mjs'
 import {
   DHF_CREDIT,
   finalizeLedger,
@@ -231,7 +231,7 @@ function fullProposalRows (cutoff, upper) {
       totalDays: days,
       removed: Boolean(row.removed),
       ...flags,
-      category: isReturn || isStabilizer ? null : categoryForReceiver(row.receiver)
+      category: isReturn || isStabilizer ? null : categoryForProposal(row.id, row.receiver)
     }
   })
 }
@@ -348,6 +348,18 @@ function runFull (reason) {
   }
 }
 
+function categorySignature (ledger) {
+  const proposals = (ledger?.byProposal || [])
+    .map(row => `${row.id}:${row.category || ''}`)
+    .sort()
+    .join('|')
+  const receivers = (ledger?.byReceiver || [])
+    .map(row => `${row.account}:${row.category || ''}`)
+    .sort()
+    .join('|')
+  return proposals + '||' + receivers
+}
+
 function runIncremental (previous) {
   const old = previous.watermark || {}
   const oldSourceOp = sqlId(old.sourceOp)
@@ -377,6 +389,24 @@ function runIncremental (previous) {
   const hasNewTransfers = BigInt(newTransferId) > BigInt(oldTransferId)
 
   if (!hasNewPayments && !hasNewTransfers) {
+    const recategorised = mergePaymentDeltas(previous, {
+      payments: [],
+      years: [],
+      transfers: {},
+      metadata: [],
+      proposalsCreated: previous.totals?.proposalsCreated,
+      generatedAt: new Date().toISOString(),
+      watermark: previous.watermark
+    })
+    if (categorySignature(previous) !== categorySignature(recategorised)) {
+      return {
+        ledger: recategorised,
+        mode: 'incremental',
+        changed: true,
+        reason: 'category mapping changed',
+        stats: {}
+      }
+    }
     return { ledger: previous, mode: 'incremental', changed: false, stats: {} }
   }
 

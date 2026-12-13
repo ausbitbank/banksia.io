@@ -249,7 +249,7 @@ describe('proposal request and ledger-aware sorting', () => {
     expect(sortProposals([a, b, c], 'paid').map(p => p.id)).toEqual([2, 1, 3])
   })
 
-  it('filters by receiver and by a receiver set', () => {
+  it('filters by receiver, receiver set and proposal set', () => {
     const proposals = [
       proposal({ id: 1, receiver: 'alpha' }),
       proposal({ id: 2, receiver: 'beta' }),
@@ -257,5 +257,6 @@ describe('proposal request and ledger-aware sorting', () => {
     ]
     expect(filterProposals(proposals, { receiver: '@beta' }).map(p => p.id)).toEqual([2])
     expect(filterProposals(proposals, { receiverSet: new Set(['alpha', 'gamma']) }).map(p => p.id)).toEqual([1, 3])
+    expect(filterProposals(proposals, { proposalIdSet: new Set([2, 3]) }).map(p => p.id)).toEqual([2, 3])
   })
 })

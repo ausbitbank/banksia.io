@@ -284,7 +284,7 @@ export function sortProposals (proposals = [], sort = 'votes') {
   })
 }
 
-export function filterProposals (proposals = [], { tab = 'all', search = '', votedIds = null, receiver = '', receiverSet = null, now = new Date() } = {}) {
+export function filterProposals (proposals = [], { tab = 'all', search = '', votedIds = null, receiver = '', receiverSet = null, proposalIdSet = null, now = new Date() } = {}) {
   let filtered = proposals
 
   if (tab === 'active' || tab === 'upcoming' || tab === 'expired') {
@@ -304,6 +304,12 @@ export function filterProposals (proposals = [], { tab = 'all', search = '', vot
       ? receiverSet
       : new Set((Array.isArray(receiverSet) ? receiverSet : []).map(name => String(name).toLowerCase()))
     filtered = filtered.filter(proposal => allowed.has(String(proposal?.receiver || '').toLowerCase()))
+  }
+  if (proposalIdSet) {
+    const allowed = proposalIdSet instanceof Set
+      ? proposalIdSet
+      : new Set((Array.isArray(proposalIdSet) ? proposalIdSet : []).map(id => Number(id)))
+    filtered = filtered.filter(proposal => allowed.has(Number(proposal?.id)))
   }
 
   const query = String(search || '').trim().toLowerCase()

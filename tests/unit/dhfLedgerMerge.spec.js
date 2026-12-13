@@ -197,6 +197,54 @@ describe('DHF ledger incremental merge', () => {
     expect(errors.some(error => error.includes('byYear'))).toBe(true)
   })
 
+  it('does not count zero-paid grants as funded or as receivers', () => {
+    const ledger = finalizeLedger({
+      byProposal: [
+        { id: 1, receiver: 'alpha', paidHbd: 100, category: 'Core blockchain & HAF' },
+        { id: 2, receiver: 'steem.dao', paidHbd: 0, paidHive: 0, category: 'Other' },
+        { id: 3, receiver: 'beta', paidHbd: 0, paidHive: 50, category: 'Charity' }
+      ],
+      generatedAt: '2026-12-13T00:00:00Z'
+    })
+
+    expect(ledger.totals.fundedProposals).toBe(2)
+    expect(ledger.totals.receivers).toBe(2)
+    expect(ledger.totals.grantsHive).toBe(50)
+    expect(ledger.byReceiver.map(row => row.account)).toEqual(['alpha', 'beta'])
+    expect(ledger.byProposal.map(row => row.id)).toEqual([1, 3, 2])
+  })
+
+  it('recategorises a stored Other row when its receiver is now mapped', () => {
+    const ledger = finalizeLedger({
+      byProposal: [
+        { id: 1, receiver: 'ilysarazom', paidHbd: 10, category: 'Other' }
+      ],
+      generatedAt: '2026-12-13T00:00:00Z'
+    })
+
+    expect(ledger.byProposal[0].category).toBe('Charity')
+    expect(ledger.byCategory).toEqual([
+      { category: 'Charity', paidHbd: 10, paidHive: 0, proposals: 1 }
+    ])
+  })
+
+  it('applies proposal-level categories before the receiver mapping', () => {
+    const ledger = finalizeLedger({
+      byProposal: [
+        { id: 88, receiver: 'good-karma', paidHbd: 100, category: 'Front-ends & social apps' },
+        { id: 297, receiver: 'good-karma', paidHbd: 50, category: 'Front-ends & social apps' },
+        { id: 133, receiver: 'blocktrades', paidHbd: 25, category: 'Core blockchain & HAF' }
+      ],
+      generatedAt: '2026-12-13T00:00:00Z'
+    })
+    const byId = new Map(ledger.byProposal.map(row => [row.id, row.category]))
+
+    expect(byId.get(88)).toBe('Wallets, keys & auth')
+    expect(byId.get(297)).toBe('Infrastructure, APIs & data')
+    expect(byId.get(133)).toBe('One-offs & corrections')
+    expect(ledger.byReceiver.find(row => row.account === 'good-karma').category).toBe('Mixed')
+  })
+
   it('starts from a valid empty ledger', () => {
     const empty = finalizeLedger({
       generatedAt: '2026-12-08T00:00:00Z',
