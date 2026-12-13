@@ -9,6 +9,15 @@
     "commit": "41a21fe"
   },
   {
+    "slug": "tour-moderation",
+    "title": "A feed you can explain",
+    "url": "https://banksia.io/@banksia-io/tour-moderation",
+    "type": "tour",
+    "account": "banksia-io",
+    "publishedAt": "2026-12-13",
+    "commit": "5235271e"
+  },
+  {
     "slug": "2026-12-09",
     "title": "A front page you control, a look you can carry",
     "url": "https://banksia.io/@banksia-io/2026-12-09",

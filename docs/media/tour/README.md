@@ -3,7 +3,7 @@
 A 37.5-second, 1920×1080, 30 fps tour of the Banksia surfaces, rendered with
 [HyperFrames](https://github.com/heygen-com/hyperframes) 0.10.40.
 
-- Final cut: [`../banksia-tour.mp4`](../banksia-tour.mp4)
+- Final cut: [`banksia-tour.mp4`](https://files.banksia.io/docs/media/banksia-tour.mp4) (hosted on the asset CDN, not committed)
 - Poster: [`../banksia-tour-poster.webp`](../banksia-tour-poster.webp)
 - Composition: `index.html` plus `compositions/01-home.html` … `15-end.html`
 - Media: `assets/clips` (live 1440×810 captures), `assets/stills`, `assets/audio`, `assets/brand`
@@ -17,6 +17,14 @@ npx --yes hyperframes@0.10.40 render -o ../banksia-tour.mp4 --crf 20 --video-fra
 
 `check` validates the composition; `render` writes the MP4 next to this
 directory. The `.hyperframes` artifact directory is generated and ignored.
+
+The cut is served from `files.banksia.io`, whose docroot mirrors the repo path.
+After rendering, upload it:
+
+```bash
+rsync -a --chmod=F644 ../banksia-tour.mp4 \
+  "$BANKSIA_ASSET_HOST:/var/www/files.banksia.io/docs/media/"
+```
 
 ## Media provenance
 

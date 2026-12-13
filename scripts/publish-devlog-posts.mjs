@@ -52,6 +52,14 @@ const AI_USAGE_MARKER = /\*\*AI usage:\*\*/i
 
 const POSTS = [
   {
+    slug: 'tour-moderation',
+    permlink: 'tour-moderation',
+    file: 'docs/blog/tour-moderation.md',
+    tags: ['hive-139531', 'banksia', 'feature-tour', 'moderation', 'safety'],
+    users: [],
+    aiTools: DEFAULT_AI_TOOLS
+  },
+  {
     slug: '2026-12-13',
     permlink: '2026-12-13',
     file: 'docs/blog/2026-12-13.md',
