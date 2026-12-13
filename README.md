@@ -612,6 +612,16 @@ commit style.
 Security issues should go through the private process in [`SECURITY.md`](SECURITY.md),
 not a public issue.
 
+## Support
+
+Banksia is funded by its users rather than by a token sale or a company.
+Sponsorship pays for dependency and supply-chain review, test coverage,
+accessibility, and the security review a wallet needs — see
+[`SPONSORS.md`](SPONSORS.md) for the tiers and where the money goes, or sponsor
+directly at <https://github.com/sponsors/ausbitbank>. There is no roadmap
+control and no exclusive access: everything funded is released into the public
+domain like the rest of the project.
+
 ## License
 
 Released into the public domain under the Unlicense. See [`LICENSE`](LICENSE).
