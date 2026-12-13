@@ -1,3 +1,5 @@
+import { BRAND } from '../../../src/config/brand.js'
+
 export const REPO = 'ausbitbank/banksia.io'
 export const BRANCH = 'master'
 export const OWNER = 'ausbitbank'
@@ -21,6 +23,55 @@ export const PUBLISHED_POSTS = 'docs/devlog-posts.json'
 export const AI_TOOL_KEYS = ['media_generation', 'translation', 'post_draft', 'writing_edit', 'research', 'other']
 export const AI_USAGE_TOOLS = ['post_draft', 'writing_edit', 'research']
 export const AI_USAGE_LINE = '**AI usage:** This post was drafted and edited with AI assistance, including research across the changelog and workstream docs. Screenshots are captures of the running app, not generated images.'
+
+// Every range devlog finishes with an on-chain Hive Open Polls question. The
+// draft carries the prompt in the body; `.devlog/<slug>/poll.json` carries the
+// definition the publisher merges into `json_metadata`.
+export const POLL_SECTION_TITLE = "This week's poll"
+export const POLL_SECTION_HINT = 'Vote below — one account, one vote.'
+export const POLL_QUESTION = "Which of this week's changes will you use first?"
+export const POLL_QUESTION_MAX = 280
+export const POLL_CHOICE_MAX = 120
+export const POLL_MIN_CHOICES = 2
+export const POLL_MAX_CHOICES = 20
+export const POLL_SUGGESTED_CHOICES = 6
+
+// Every devlog closes by pointing readers at the community. The invite lives in
+// the brand config so the app, docs and published posts cannot drift.
+export const DISCORD_URL = BRAND.discordUrl
+export const DISCORD_LINE = `Questions, bug reports and feature arguments happen in the [Banksia Discord](${DISCORD_URL}). Come say hi.`
+
+// Thanks sections credit people, never automation. The collect step already
+// filters these logins out of contributors; this catches a hand-written thanks.
+export const BOT_PRAISE_RE = /github-advanced-security|dependabot|renovate|github-actions|codecov|sonarcloud|\[bot\]/i
+export const POLL_PROTOCOL_DEFAULTS = {
+  content_type: 'poll',
+  version: 1.1,
+  preferred_interpretation: 'number_of_votes',
+  max_choices_voted: 1,
+  allow_vote_changes: true,
+  ui_hide_res_until_voted: false
+}
+
+// Short option labels. Section titles are headlines, not poll choices.
+export const SECTION_POLL_LABELS = {
+  theme: 'Themes and skins',
+  home: 'Home dashboard',
+  front: 'Local feeds',
+  writing: 'Writing and replies',
+  blog: 'Blogs and domains',
+  shop: 'The shop',
+  vault: 'Banksia Vault',
+  discovery: 'Search and communities',
+  account: 'Wallet and account',
+  join: 'Joining Hive',
+  moderation: 'Moderation',
+  governance: 'Governance',
+  markets: 'Markets',
+  lightning: 'Lightning',
+  explorer: 'The explorer',
+  platform: 'Speed and reliability'
+}
 
 export const DEFAULTS = {
   account: 'ausbitbank',
@@ -1054,6 +1105,74 @@ export const SHOT_RECIPES = {
     crop: '1280x1100+80+50',
     alt: 'The managed Vault relay listing with price, relay account and a connect action',
     caption: 'Creators find the listing, pay the provider, then connect the relay account and send the encrypted bundle.'
+  },
+  'poll-post': {
+    route: '/@hirohurl/the-hottest-beer-in-japan-a-873',
+    localStorage: { 'banksia.analyticsConsent.v1': 'denied' },
+    waitMs: 20000,
+    viewport: { width: 1440, height: 1300 },
+    element: '.poll-card',
+    alt: 'A Hive Open Poll under a post with the question, ended state, voter count and result bars',
+    caption: 'A poll is a normal Hive post: the question and choices travel in json_metadata, so other Hive frontends can show and vote on it too.'
+  },
+  'poll-composer': {
+    route: '/compose',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    localStorage: { 'banksia.analyticsConsent.v1': 'denied' },
+    waitMs: 6000,
+    actions: [
+      { waitForText: 'Hive Open Polls' },
+      { clickText: 'Add a poll to this post' },
+      { waitMs: 400 },
+      { fill: 'input[aria-label="Poll question"]', value: 'Which feature should ship next?' },
+      { fill: 'input[aria-label="Choice 1"]', value: 'Polls' },
+      { fill: 'input[aria-label="Choice 2"]', value: 'GIF search' }
+    ],
+    viewport: { width: 1440, height: 1500 },
+    deviceScaleFactor: 2,
+    element: '.poll-fields',
+    alt: 'The composer poll panel with a question, two choices, one-account-one-vote settings and a poll preview',
+    caption: 'The poll panel turns the same editor into a poll; the post stays a normal article with a poll attached.'
+  },
+  'gif-picker': {
+    route: '/compose',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    localStorage: { 'banksia.analyticsConsent.v1': 'denied' },
+    waitMs: 6000,
+    actions: [
+      { clickRole: 'button', name: 'Search and insert a GIF' },
+      { waitForText: 'Insert a GIF' },
+      { fill: 'input[aria-label="Search GIFs"]', value: 'hive' },
+      { waitMs: 4500 }
+    ],
+    viewport: { width: 1440, height: 1300 },
+    element: '.gif-picker',
+    alt: 'The GIPHY search dialog with a grid of GIF results for “hive” and a GIPHY attribution',
+    caption: 'GIF search sits beside the image tools in the composer and in comments; the picker attributes GIPHY and caches results.'
+  },
+  'customise-hub': {
+    route: '/customise/appearance',
+    localStorage: { 'banksia.analyticsConsent.v1': 'denied' },
+    waitMs: 7000,
+    viewport: { width: 1440, height: 1300 },
+    crop: '1280x1050+80+50',
+    alt: 'The customisation hub with tabs for site appearance, profile skin, blog look and settings, and design library',
+    caption: 'One hub now holds the four places a look can change, and says which are private to this device and which are public designs.'
+  },
+  'blog-look-preview': {
+    route: '/customise/blog',
+    sessionStorage: { loggedInUser: 'ausbitbank' },
+    localStorage: { 'banksia.analyticsConsent.v1': 'denied' },
+    waitMs: 15000,
+    actions: [
+      { waitForText: 'Open blog' },
+      { scrollToSelector: '.blog-settings__look-preview', offset: 60 },
+      { waitMs: 1200 }
+    ],
+    viewport: { width: 1440, height: 1200 },
+    crop: '1280x860+80+40',
+    alt: 'A live preview of a Banksia blog inside blog settings, with the header, hero, latest post cards and body typography',
+    caption: 'The preview is rendered from the same theme tokens the blog uses, so an unsaved change shows before it is saved.'
   },
   'quick-look': {
     route: '/created?peek=@worldmappin/travel-digest-3105',

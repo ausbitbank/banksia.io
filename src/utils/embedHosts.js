@@ -234,3 +234,20 @@ export function isAllowedVideoUrl (value) {
     return false
   }
 }
+
+// Only decorate links that point at an actual video file. `isAllowedVideoUrl`
+// is a transport check, not a media check, so using it alone would turn every
+// ordinary https link into a player.
+const DIRECT_VIDEO_PATH = /\.(mp4|m4v|webm|ogv|ogg|mov)$/i
+
+/** Canonical https URL when `value` ends in a video extension, else ''. */
+export function directVideoHref (value) {
+  if (!isAllowedVideoUrl(value)) return ''
+  try {
+    const url = new URL(trimC0AndSpace(value))
+    if (!DIRECT_VIDEO_PATH.test(url.pathname)) return ''
+    return url.href
+  } catch {
+    return ''
+  }
+}

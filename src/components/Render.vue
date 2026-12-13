@@ -9,7 +9,7 @@
 
 <script>
 import DOMPurify from 'dompurify'
-import { IFRAME_SANDBOX, isAllowedEmbedUrl, isAllowedVideoUrl } from 'src/utils/embedHosts'
+import { IFRAME_SANDBOX, directVideoHref, isAllowedEmbedUrl, isAllowedVideoUrl } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
 import { collectHeadings } from 'src/utils/postHeadings'
@@ -701,16 +701,25 @@ export default {
      * 3Speak links so they can play inside the site.
      */
     enhanceEmbeds (html) {
-      if (typeof DOMParser === 'undefined' || !/3speak\.tv/i.test(html)) return html
+      if (typeof DOMParser === 'undefined') return html
+      // Cheap guard: parsing every post body is avoidable when it contains
+      // neither a 3Speak link nor a direct video file link.
+      if (!/(3speak\.tv|\.(?:mp4|m4v|webm|ogv|ogg|mov)(?:["'?#]))/i.test(html)) return html
       const doc = new DOMParser().parseFromString(html, 'text/html')
       for (const anchor of doc.querySelectorAll('a[href]')) {
-        const embed = threeSpeakEmbedUrl(anchor.getAttribute('href'))
-        if (!embed) continue
-        anchor.setAttribute('data-embed-src', embed)
+        const href = anchor.getAttribute('href')
+        const direct = anchor.hasAttribute('data-embed-src') || anchor.hasAttribute('data-youtube')
+          ? ''
+          : directVideoHref(href)
+        const embed = direct ? '' : threeSpeakEmbedUrl(href)
+        if (!direct && !embed) continue
+        if (direct) anchor.setAttribute('data-video-href', direct)
+        else anchor.setAttribute('data-embed-src', embed)
         const classes = (anchor.getAttribute('class') || '').split(/\s+/).filter(Boolean)
         if (!classes.includes('markdown-video-link')) classes.push('markdown-video-link')
         if (!anchor.querySelector('img')) classes.push('markdown-video-link--text')
         anchor.setAttribute('class', classes.join(' '))
+        anchor.setAttribute('role', 'button')
         anchor.setAttribute('aria-label', 'Play video')
       }
       return doc.body.innerHTML
@@ -855,6 +864,10 @@ export default {
         media = document.createElement('video')
         media.setAttribute('controls', '')
         media.setAttribute('preload', 'auto')
+        media.setAttribute('playsinline', '')
+        media.setAttribute('webkit-playsinline', '')
+        const poster = anchor.querySelector('img')?.getAttribute('src') || ''
+        if (/^https:\/\//i.test(poster)) media.setAttribute('poster', poster)
         media.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;'
       }
       // Both branches above reject anything that is not a literal https URL on
@@ -865,6 +878,13 @@ export default {
 
       wrapper.appendChild(media)
       anchor.replaceWith(wrapper)
+      if (!embedSrc) {
+        try {
+          media.play?.()?.catch?.(() => {})
+        } catch {
+          // A browser that blocks programmatic play leaves the native controls.
+        }
+      }
       return false
     }
   }

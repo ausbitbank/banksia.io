@@ -13,6 +13,7 @@ import {
   TAG_DEFAULTS,
   WORK_DIR
 } from './config.mjs'
+import { makePoll } from './poll.mjs'
 import {
   ensureDir,
   formatBytes,
@@ -112,7 +113,7 @@ export const SURFACE_TAGS = {
   platform: 'performance'
 }
 
-const BOT_RE = /(\[bot\]|(^|[-_])bot($|[-_])|dependabot|github-actions|renovate)/i
+const BOT_RE = /(\[bot\]|(^|[-_])bot($|[-_])|dependabot|github-actions|github-advanced-security|renovate|codecov|sonarcloud|snyk)/i
 
 function latestDevlogTag () {
   const tags = gitMaybe(['tag', '--list', 'devlog-*', '--sort=-creatordate'])
@@ -337,19 +338,74 @@ function loadGithub (range, args) {
 
   const prs = ghJson([
     'pr', 'list', '--state', 'all', '--limit', '300',
-    '--json', 'number,title,author,createdAt,mergedAt,state,url,reviews'
+    '--json', 'number,title,author,createdAt,mergedAt,state,url,reviews,body,comments'
   ])
     .filter(pr => inDateRange(pr.createdAt, sinceDate, untilDate) || inDateRange(pr.mergedAt, sinceDate, untilDate))
+    .map(pr => {
+      const reviews = (pr.reviews || []).map(review => ({
+        user: review.author?.login || '',
+        state: review.state || '',
+        body: String(review.body || '').trim(),
+        submittedAt: review.submittedAt || ''
+      }))
+      const comments = (Array.isArray(pr.comments) ? pr.comments : []).map(comment => ({
+        user: comment.author?.login || '',
+        body: String(comment.body || '').trim(),
+        createdAt: comment.createdAt || ''
+      }))
+      return {
+        number: pr.number,
+        title: pr.title,
+        author: pr.author?.login || '',
+        state: pr.state,
+        url: pr.url,
+        createdAt: pr.createdAt,
+        mergedAt: pr.mergedAt,
+        body: String(pr.body || '').trim(),
+        comments: comments.filter(comment => comment.body),
+        reviews: reviews.map(review => review.user).filter(Boolean),
+        reviewBodies: reviews.filter(review => review.body),
+        reviewComments: [],
+        reviewCount: reviews.length
+      }
+    })
+
+  // Inline review comments are not part of `gh pr list`. Only a PR with a
+  // formal review can carry them, so fetch one endpoint per reviewed PR.
+  if (!args['no-pr-comments']) {
+    for (const pr of prs) {
+      if (!pr.reviewCount) continue
+      const lines = ghLines(['api', `repos/${REPO}/pulls/${pr.number}/comments`, '--paginate', '--jq', '.[] | @json'])
+      pr.reviewComments = lines.map(line => {
+        try {
+          const comment = JSON.parse(line)
+          return {
+            user: comment.user?.login || '',
+            path: comment.path || '',
+            body: String(comment.body || '').trim(),
+            createdAt: comment.createdAt || ''
+          }
+        } catch {
+          return null
+        }
+      }).filter(comment => comment?.body)
+    }
+  }
+
+  const prNotes = prs
     .map(pr => ({
       number: pr.number,
       title: pr.title,
-      author: pr.author?.login || '',
-      state: pr.state,
       url: pr.url,
-      createdAt: pr.createdAt,
-      mergedAt: pr.mergedAt,
-      reviews: (pr.reviews || []).map(review => review.author?.login).filter(Boolean)
+      state: pr.state,
+      body: pr.body,
+      notes: [
+        ...pr.comments.map(comment => ({ ...comment, kind: 'comment' })),
+        ...pr.reviewBodies.map(review => ({ ...review, kind: 'review' })),
+        ...pr.reviewComments.map(comment => ({ ...comment, kind: 'review comment' }))
+      ]
     }))
+    .filter(pr => pr.body || pr.notes.length)
 
   const comments = []
   if (!args['no-comments']) {
@@ -363,7 +419,7 @@ function loadGithub (range, args) {
     }
   }
 
-  return { issues, prs, comments }
+  return { issues, prs, comments, prNotes }
 }
 
 function addContributor (map, key, base) {
@@ -423,6 +479,18 @@ function buildContributors (commits, github) {
       kind: 'github'
     })
     item.comments.push(comment.number)
+  }
+
+  for (const pr of github.prNotes || []) {
+    for (const note of pr.notes) {
+      if (!note.user || isOwner({ login: note.user }) || isBot(note.user)) continue
+      const item = addContributor(map, note.user.toLowerCase(), {
+        login: note.user,
+        url: `https://github.com/${note.user}`,
+        kind: 'github'
+      })
+      item.comments.push(pr.number)
+    }
   }
 
   for (const item of map.values()) {
@@ -762,7 +830,50 @@ function makeShotPlan (slug, surfaces, range) {
   }
 }
 
-function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, contributors, metrics, meta, plan }) {
+export function renderPrNotes (slug, prNotes) {
+  const lines = [
+    `# PR notes — ${slug}`,
+    '',
+    'PR descriptions and review comments from this range. A `chore`, `refactor` or `fix` subject can still ship a user-visible change; this file is where the PR text names it.',
+    ''
+  ]
+  for (const pr of prNotes) {
+    lines.push(`## #${pr.number} ${pr.title}`)
+    if (pr.url) lines.push(pr.url)
+    lines.push('')
+    lines.push(pr.body || '_No description._')
+    lines.push('')
+    for (const note of pr.notes) {
+      const where = note.path ? ` on \`${note.path}\`` : ''
+      lines.push(`### @${note.user || 'unknown'} (${note.kind}${where})`)
+      lines.push('')
+      lines.push(note.body)
+      lines.push('')
+    }
+  }
+  return lines.join('\n')
+}
+
+function writePrNotes (slug, prNotes) {
+  if (!prNotes.length) return ''
+  const path = `${WORK_DIR}/${slug}/pr-notes.md`
+  writeText(path, renderPrNotes(slug, prNotes))
+  return path
+}
+
+function suggestedPoll (surfaces) {
+  const ranked = SECTIONS
+    .map(section => ({
+      ...section,
+      score: section.surfaces.reduce((total, key) => total + (surfaces.find(surface => surface.key === key)?.score || 0), 0)
+    }))
+    .filter(section => section.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+  return makePoll(ranked)
+}
+
+function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, prNotes, contributors, metrics, meta, plan }) {
   const lines = []
   const docById = new Map(workstreams.map(doc => [doc.id, doc]))
   lines.push(`# Devlog brief — ${slug}`)
@@ -788,6 +899,9 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, c
   if (meta.descriptionOptions?.length) {
     lines.push('- Description options:')
     for (const option of meta.descriptionOptions) lines.push(`  - ${option} (${option.length}/${DESCRIPTION_MAX})`)
+  }
+  if (meta.pollSuggestion) {
+    lines.push(`- **Poll:** ${meta.pollSuggestion.question} — ${meta.pollSuggestion.choices.join(' / ')}`)
   }
   lines.push(`- **Slug:** \`${slug}\``)
   lines.push('')
@@ -873,6 +987,19 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, c
     lines.push('')
     for (const pr of prs.slice(0, 20)) lines.push(`- #${pr.number} ${pr.title} — @${pr.author || 'unknown'} (${pr.state})`)
   }
+  if (prNotes?.length) {
+    lines.push('')
+    lines.push('### PR descriptions and comments')
+    lines.push('')
+    lines.push(`Full text: \`${WORK_DIR}/${slug}/pr-notes.md\`. Commit subjects hide user-visible changes; read this before deciding what shipped.`)
+    for (const pr of prNotes.slice(0, 20)) {
+      const comments = pr.notes.filter(note => note.kind !== 'review').length
+      const reviews = pr.notes.length - comments
+      const counts = [comments ? `${comments} comment${comments === 1 ? '' : 's'}` : '', reviews ? `${reviews} review note${reviews === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
+      lines.push(`- #${pr.number} ${pr.title}${counts ? ` — ${counts}` : ''}`)
+      if (pr.body) lines.push(`  - ${truncate(pr.body, 240)}`)
+    }
+  }
   lines.push('')
   lines.push('## Writing rules')
   lines.push('')
@@ -885,6 +1012,8 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, c
   lines.push('- State the deployment status plainly: live, preview or not yet deployed.')
   lines.push('- Use the 120-character description from this brief.')
   lines.push('- Praise external issue reporters, PR authors, reviewers and commenters by handle.')
+  lines.push('- Read the PR descriptions and comments before coverage. A `chore`, `refactor` or `fix` subject can still ship a user-visible change; the PR text is where it is named.')
+  lines.push(`- Finish with \`## This week's poll\` and a question ending in "?". Attach the poll in \`.devlog/${slug}/poll.json\` when publishing.`)
   lines.push('- Screenshots should show the feature, not the whole browser. Prefer a crop that removes global chrome.')
   lines.push('- Do not commit the draft. Screenshots must be synced; committing them is optional.')
   lines.push('')
@@ -914,6 +1043,7 @@ export async function collect (args) {
   const contributors = buildContributors(range.commits, github)
   const metrics = buildMetrics(range, surfaces, workstreams, args)
   const previousPost = latestPublishedPost()
+  const poll = suggestedPoll(surfaces)
   const meta = {
     type: 'devlog',
     title: args.title || makeTitle(range, surfaces),
@@ -923,6 +1053,7 @@ export async function collect (args) {
     tags: args.tags ? String(args.tags).split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 5) : makeTags(surfaces),
     slug,
     previousPost,
+    pollSuggestion: poll,
     range: {
       sinceDate: range.sinceDate,
       untilDate: range.untilDate,
@@ -974,7 +1105,24 @@ export async function collect (args) {
     })),
     workstreams,
     issues: github.issues,
-    prs: github.prs,
+    prs: github.prs.map(pr => ({
+      number: pr.number,
+      title: pr.title,
+      author: pr.author,
+      state: pr.state,
+      url: pr.url,
+      createdAt: pr.createdAt,
+      mergedAt: pr.mergedAt,
+      notes: pr.comments.length + pr.reviewBodies.length + pr.reviewComments.length
+    })),
+    prNotes: github.prNotes.map(pr => ({
+      number: pr.number,
+      title: pr.title,
+      url: pr.url,
+      state: pr.state,
+      body: truncate(pr.body, 1200),
+      notes: pr.notes.map(note => ({ ...note, body: truncate(note.body, 800) }))
+    })),
     contributors,
     suggested: {
       title: meta.title,
@@ -996,13 +1144,17 @@ export async function collect (args) {
   writeJson(`${WORK_DIR}/${slug}/context.json`, context)
   writeJson(`${WORK_DIR}/${slug}/shots.json`, plan)
   writeJson(`${WORK_DIR}/${slug}/meta.json`, meta)
+  writeJson(`${WORK_DIR}/${slug}/poll.json`, poll)
   writeText(`${WORK_DIR}/${slug}/praise.md`, `${praiseParagraph(contributors)}\n`)
-  writeBrief({ slug, range, stats: metrics, surfaces, workstreams, issues: github.issues, prs: github.prs, contributors, metrics, meta, plan })
+  const prNotesPath = writePrNotes(slug, github.prNotes)
+  writeBrief({ slug, range, stats: metrics, surfaces, workstreams, issues: github.issues, prs: github.prs, prNotes: github.prNotes, contributors, metrics, meta, plan })
 
   console.log(`Collected ${range.commits.length} commits (${formatBytes(Buffer.byteLength(JSON.stringify(context)))} context)`)
   console.log(`  ${surfaces.slice(0, 6).map(surface => surface.label).join(', ')}`)
   console.log(`  ${workstreams.length} workstreams, ${github.issues.length} issues, ${contributors.length} contributors`)
+  if (prNotesPath) console.log(`  ${prNotesPath} (${github.prNotes.length} PRs with notes)`)
   console.log(`  ${WORK_DIR}/${slug}/brief.md`)
+  console.log(`  poll: ${poll.question} (${poll.choices.join(' / ')})`)
   console.log(`  ${WORK_DIR}/${slug}/shots.json`)
   return context
 }

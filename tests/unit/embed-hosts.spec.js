@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMBED_HOSTS, isAllowedEmbedUrl, isAllowedVideoUrl } from '../../src/utils/embedHosts'
+import { EMBED_HOSTS, directVideoHref, isAllowedEmbedUrl, isAllowedVideoUrl } from '../../src/utils/embedHosts'
 
 describe('embed allowlist', () => {
   it('accepts the render-helper player hosts and their embed paths', () => {
@@ -81,5 +81,19 @@ describe('direct video URL allowlist', () => {
     expect(isAllowedVideoUrl('https://user:pass@cdn.example/video.mp4')).toBe(false)
     expect(isAllowedVideoUrl('')).toBe(false)
     expect(isAllowedVideoUrl(null)).toBe(false)
+  })
+})
+
+describe('direct video file detection', () => {
+  it('decorates actual video file URLs, including query strings', () => {
+    expect(directVideoHref('https://files.banksia.io/clip.mp4')).toBe('https://files.banksia.io/clip.mp4')
+    expect(directVideoHref('https://cdn.example/clip.webm?download=1')).toBe('https://cdn.example/clip.webm?download=1')
+  })
+
+  it('leaves ordinary pages and unsafe URLs alone', () => {
+    expect(directVideoHref('https://example.com/post')).toBe('')
+    expect(directVideoHref('https://example.com/clip.mp4.html')).toBe('')
+    expect(directVideoHref('http://example.com/clip.mp4')).toBe('')
+    expect(directVideoHref('https://user:pass@example.com/clip.mp4')).toBe('')
   })
 })

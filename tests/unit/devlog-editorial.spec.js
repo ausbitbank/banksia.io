@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { selectSections } from '../../scripts/lib/devlog/draft.mjs'
 import { check } from '../../scripts/lib/devlog/check.mjs'
+import { makePoll } from '../../scripts/lib/devlog/poll.mjs'
 
 function context (scores) {
   return {
@@ -63,7 +64,7 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-function checkDraft (extra = '') {
+function checkDraft (extra = '', { poll = true, discord = true, thanks = 'Thanks @someone for the report.' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'devlog-ai-usage-'))
   tempDirs.push(dir)
   const file = join(dir, '2026-12-07.md')
@@ -77,15 +78,16 @@ Build update for 1 December to 7 December.
 
 ![Wallet overview](https://files.banksia.io/docs/screenshots/devlog/2026-12-07/01-wallet.png)
 
+
 ## Thanks
 
-Thanks @someone for the report.
+${thanks}
 
 ## What's next
 
 - Tune the wallet.
 
-${extra}
+${poll ? `## This week's poll\n\n**Which change matters most?** Vote below — one account, one vote.\n\n` : ''}${discord ? 'Questions, bug reports and feature arguments happen in the [Banksia Discord](https://discord.gg/wBVFKaGEuk). Come say hi.\n\n' : ''}${extra}
 `)
   return check({ file, type: 'devlog', strict: true, description: 'A better wallet.' })
 }
@@ -101,5 +103,45 @@ describe('devlog AI usage disclosure', () => {
     const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.')
 
     expect(report.errors.some(error => /AI usage/.test(error))).toBe(false)
+  })
+})
+
+describe('devlog poll', () => {
+  it('suggests short choices from the chosen sections', () => {
+    const poll = makePoll([
+      { key: 'writing', title: 'Reading, writing and owning your words' },
+      { key: 'platform', title: 'Faster, sturdier, more shareable' }
+    ])
+
+    expect(poll.question).toMatch(/\?$/)
+    expect(poll.choices).toEqual(['Writing and replies', 'Speed and reliability'])
+    expect(poll.content_type).toBe('poll')
+  })
+
+  it('keeps an explicit question and choices', () => {
+    const poll = makePoll([], { question: 'What should we build next?', choices: ['Polls', 'GIFs'] })
+
+    expect(poll.question).toBe('What should we build next?')
+    expect(poll.choices).toEqual(['Polls', 'GIFs'])
+  })
+
+  it('fails a strict check when the post does not finish with a poll', () => {
+    const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.', { poll: false })
+
+    expect(report.errors.some(error => /poll/i.test(error))).toBe(true)
+  })
+
+  it('fails a strict check when the Discord invite is missing', () => {
+    const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.', { discord: false })
+
+    expect(report.errors.some(error => /Discord invite/.test(error))).toBe(true)
+  })
+
+  it('rejects bot handles in the thanks section', () => {
+    const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.', {
+      thanks: 'Thanks @github-advanced-security for the CodeQL review.'
+    })
+
+    expect(report.errors.some(error => /[Bb]ots/.test(error))).toBe(true)
   })
 })
