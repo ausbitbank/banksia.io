@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, mockCommunityDirectory, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
+import { loginAs, mockCommunityDirectory, mockRankedPosts, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 import { mockHiveAccountReads } from './hive-fixtures.js'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
@@ -837,6 +837,11 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await expect(page.getByText('Log in to see posts across your communities.')).toBeVisible()
 
     await loginAs(page)
+    // Subscription and community feeds are live reads; mock them so the merged
+    // card renders rows even when public nodes are slow or empty.
+    await mockRankedPosts(page, {
+      subscriptions: [['hive-174578', 'OCD community', 'member', null]]
+    })
     await page.evaluate(doc => {
       localStorage.setItem('hive:dashboard:v1:ausbitbank', JSON.stringify(doc))
     }, layout('posts-account'))
@@ -845,9 +850,7 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     const widget = page.locator('[data-widget-type="posts"]').first()
     await expect(widget).toContainText('My communities')
-    // Subscription feeds are live data: assert the merged feed is bounded by the
-    // widget limit and returns rows, rather than an exact count that depends on
-    // how many unpinned posts the subscribed communities have right now.
+    // The merged feed is bounded by the widget limit.
     const rows = widget.locator('.home-post-row')
     await expect(rows.first()).toBeVisible({ timeout: 30000 })
     expect(await rows.count()).toBeLessThanOrEqual(4)
