@@ -72,7 +72,7 @@ test.describe('Lightning search and links', () => {
     const pay = page.locator('.lightning-pay')
     await expect(pay).toBeVisible({ timeout: 30000 })
     await expect(pay.locator('.lightning-pay__conversion')).toContainText('5.000 HBD total')
-    await expect(pay.locator('.lightning-pay__conversion')).toContainText('7,670 sats invoice')
+    await expect(pay.locator('.lightning-pay__conversion')).toContainText('7,590 sats invoice')
     await expect(pay.locator('.lightning-pay__balance')).toContainText('5.000 HBD')
     await expect(pay.locator('.lightning-pay__summary-row--total strong')).toContainText('8,011 sats')
     await expect(pay.getByRole('button', { name: 'Queue payment' })).toBeVisible()

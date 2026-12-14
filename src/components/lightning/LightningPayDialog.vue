@@ -127,7 +127,8 @@
                 <span>
                   {{ formatAsset(quote.spend) }} total = {{ formatSats(quote.amountSats) }} invoice
                   + {{ formatSats(quote.bridgeFeeSats ?? quote.feeSats) }} fee
-                  + {{ formatSats(quote.bufferSats || 0) }} routing buffer (returned) at {{ rateLabel }}.
+                  + {{ formatSats(quote.bufferSats || 0) }} routing buffer
+                  + {{ formatSats(quote.safetySats || 0) }} rate cushion (last two returned) at {{ rateLabel }}.
                 </span>
               </div>
               <div v-else-if="amountUnit !== 'sats' && amountError" class="lightning-pay__conversion lightning-pay__conversion--warn">
@@ -150,6 +151,10 @@
             <div v-if="quote?.bufferSats" class="lightning-pay__summary-row">
               <span>Routing buffer <small>(returned as change)</small></span>
               <strong>{{ formatSats(quote.bufferSats) }}</strong>
+            </div>
+            <div v-if="quote?.safetySats" class="lightning-pay__summary-row">
+              <span>Rate cushion <small>(returned as change)</small></span>
+              <strong>{{ formatSats(quote.safetySats) }}</strong>
             </div>
             <div class="lightning-pay__summary-row lightning-pay__summary-row--total">
               <span>Total sent</span>
