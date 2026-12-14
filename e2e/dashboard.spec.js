@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
+import { loginAs, mockCommunityDirectory, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
 import { mockHiveAccountReads } from './hive-fixtures.js'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
@@ -241,6 +241,10 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
   })
 
   test('community and short-form references change the posts header', async ({ page }) => {
+    // The community heading comes from a live bridge.get_community read; mock
+    // it so the resolved title is deterministic instead of falling back to the
+    // #hive-xxxxx chain name when a public node is slow or down.
+    await mockCommunityDirectory(page)
     await openEditor(page)
     const posts = page.locator('[data-widget-type="posts"]').first()
 
@@ -256,9 +260,8 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     await configure('/c/hive-174578')
     await expect(posts.locator('.home-eyebrow')).toHaveText('Community · Trending')
-    // The live community record replaces the #hive-xxxxx chain name.
-    await expect(posts.locator('.home-panel__title')).not.toHaveText('#hive-174578')
-    await expect(posts.locator('.home-panel__title')).toHaveText(/\S+/)
+    // The community record replaces the #hive-xxxxx chain name.
+    await expect(posts.locator('.home-panel__title')).toHaveText('OCD community')
     await expect(posts.locator('.home-panel__avatar img')).toHaveAttribute('src', /hive-174578/)
 
     await configure('/shorts/threads')
