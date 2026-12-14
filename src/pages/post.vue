@@ -1017,7 +1017,7 @@
 
 .post-badge--countdown {
   border-color: color-mix(in srgb, var(--c-warning) 30%, transparent);
-  background: color-mix(in srgb, var(--c-warning) 8%, transparent);
+  background: transparent;
   color: var(--c-warning-soft);
   font-variant-numeric: tabular-nums;
 }
