@@ -158,13 +158,15 @@ describe('Fees and quotes', () => {
       totalSats: 8011,
       bridgeFeeSats: 283,
       bufferSats: 58,
-      feeSats: 341,
-      amountSats: 7670
+      safetySats: 80,
+      feeSats: 421,
+      amountSats: 7590
     })
     expect(quote.hbd).toBeCloseTo(5, 3)
-    // The bridge fee is charged on the gross spend, and the routing buffer is
-    // held back from the remaining sats. Together they explain the invoice.
-    expect(quote.bridgeFeeSats + quote.bufferSats).toBe(quote.feeSats)
+    // The bridge fee is charged on the gross spend; the routing buffer and the
+    // rate cushion are held back from the remaining sats. Together they explain
+    // the invoice.
+    expect(quote.bridgeFeeSats + quote.bufferSats + quote.safetySats).toBe(quote.feeSats)
     expect(quote.amountSats + quote.feeSats).toBe(quote.totalSats)
   })
 
@@ -192,8 +194,36 @@ describe('Fees and quotes', () => {
       satsPerHbd: 1000,
       policy: { conv_fee_percent: 0.029, conv_fee_sats: 50 }
     })
-    expect(quote).toMatchObject({ valid: true, totalSats: 1079, feeSats: 133, amountSats: 946 })
-    expect(quote.bridgeFeeSats + quote.bufferSats).toBe(quote.feeSats)
+    expect(quote).toMatchObject({ valid: true, totalSats: 1079, feeSats: 143, safetySats: 10, amountSats: 936 })
+    expect(quote.bridgeFeeSats + quote.bufferSats + quote.safetySats).toBe(quote.feeSats)
+  })
+
+  // v4vapp's own amount check (process_transfer.py check_amount_sent): the
+  // deposit, converted at the bridge's settlement rate, must cover the invoice
+  // plus the bridge fee and routing buffer, with 5 sats of rounding tolerance.
+  function bridgeAcceptsPayment ({ invoiceSats, hiveSpent, settlementRate, percent, fixed }) {
+    const depositSats = Math.round(hiveSpent * settlementRate)
+    const fee = Math.ceil(depositSats * percent + fixed)
+    const buffer = Math.ceil(50 + (depositSats - fee) * 0.001)
+    return depositSats - fee - buffer >= invoiceSats - 5
+  }
+
+  it('keeps a whole-balance exact spend inside the bridge check at a worse settlement rate', () => {
+    const policy = { conv_fee_percent: 0.031, conv_fee_sats: 50 }
+    // Incident 2026-12-14: a 180.081 HIVE whole balance was quoted at 60.47
+    // sats/HIVE but settled near 60.13, and v4vapp refunded the 10,440 sat
+    // invoice as 0.696 HIVE short. The cushion has to absorb that gap.
+    const quote = quoteSpendPayment({
+      spendAmount: 180.081,
+      asset: 'hive',
+      satsPerHive: 60.47,
+      policy
+    })
+    expect(quote).toMatchObject({ valid: true, totalSats: 10889, safetySats: 108, amountSats: 10332 })
+    const settlement = { hiveSpent: quote.spend, settlementRate: 60.13, percent: 0.031, fixed: 50 }
+    expect(bridgeAcceptsPayment({ ...settlement, invoiceSats: quote.amountSats })).toBe(true)
+    // Without the cushion the same payment was exactly what got refunded.
+    expect(bridgeAcceptsPayment({ ...settlement, invoiceSats: 10440 })).toBe(false)
   })
 
   it('reserves a routing buffer for fixed invoices', () => {

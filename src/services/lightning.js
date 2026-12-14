@@ -41,6 +41,16 @@ export const MAX_EXPIRY_SECONDS = 1800
 export const LIGHTNING_FEE_BASE_SATS = 50
 export const LIGHTNING_FEE_ESTIMATE_PERCENT = 0.001
 
+// Exact-spend quotes size the invoice from the deposit, so there is no spare
+// Hive to absorb a rate difference. The bridge converts the deposit at the rate
+// it holds when the transfer settles, which is not the rate the dialog quoted:
+// on 2026-12-14 a 180.081 HIVE whole-balance payment quoted at 60.47 sats/HIVE
+// settled at ~60.13, and v4vapp refunded the 10,440 sat invoice as 0.696 HIVE
+// short. Discount the deposit used to size the invoice so a cheaper settlement
+// rate still clears the bridge's "amount sent" check. The discount comes back
+// as change; the recipient only sees the smaller invoice.
+export const LIGHTNING_RATE_SAFETY_PERCENT = 0.01
+
 const HIVE_ACCOUNT_RE = /^[a-z0-9][a-z0-9.-]{1,14}[a-z0-9]$/
 const LIGHTNING_ADDRESS_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
 
@@ -288,8 +298,10 @@ export function quoteSatsPayment ({
 /**
  * Cost of spending a fixed HIVE/HBD amount, where the entered amount is the
  * total wallet debit. The recipient invoice is the remainder after the bridge
- * fee and the routing buffer, so the payer can spend a whole liquid balance and
- * the bridge returns any unused sats as change.
+ * fee, the routing buffer and a rate cushion, so the payer can spend a whole
+ * liquid balance and the bridge returns any unused sats as change. The cushion
+ * keeps `invoice + fee + buffer` inside what the deposit is worth if the bridge
+ * settles at a slightly worse rate than the quoted one.
  */
 export function quoteSpendPayment ({
   spendAmount,
@@ -309,6 +321,7 @@ export function quoteSpendPayment ({
     feeSats: 0,
     bridgeFeeSats: 0,
     bufferSats: 0,
+    safetySats: 0,
     totalSats: 0,
     spend: 0,
     spendAsset: asset,
@@ -331,9 +344,12 @@ export function quoteSpendPayment ({
   // The bridge charges its fee on the gross amount, then reserves a routing
   // buffer before checking the invoice. The invoice is what remains; the
   // transfer still spends exactly `spend`, and the bridge returns the buffer
-  // (and any rounding) as change.
+  // (and any rounding) as change. Size the invoice against the discounted
+  // deposit, never against `totalSats` itself.
+  const safetySats = Math.floor(totalSats * LIGHTNING_RATE_SAFETY_PERCENT)
+  const usableSats = totalSats - safetySats
   const bridgeFee = Math.ceil(totalSats * normalized.percent + normalized.fixed)
-  const afterFee = totalSats - bridgeFee
+  const afterFee = Math.max(0, usableSats - bridgeFee)
   const buffer = lightningFeeBufferSats(afterFee)
   const amountSats = Math.max(0, afterFee - buffer)
   const fee = totalSats - amountSats
@@ -346,6 +362,7 @@ export function quoteSpendPayment ({
     feeSats: fee,
     bridgeFeeSats: Math.max(0, bridgeFee),
     bufferSats: buffer,
+    safetySats,
     amountSats,
     hive,
     hbd

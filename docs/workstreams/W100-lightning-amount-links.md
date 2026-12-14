@@ -31,7 +31,8 @@ payer still checks the invoice, the fee and the total, then queues a normal
 - A HBD/HIVE `amount` is the **wallet debit**, rounded to three decimals (the
   transfer precision). v4vapp charges its percentage on that gross amount and
   reserves a small routing buffer before paying the invoice, then returns any
-  unused sats as change. The dialog shows the invoice, fee and buffer.
+  unused sats as change. The dialog shows the invoice, fee, buffer and rate
+  cushion.
 - A sats amount is the **recipient invoice amount**, matching the dialog's sats
   field; the bridge fee and routing buffer are added to the wallet debit.
 - A bare `amount` defaults to sats rather than HBD so a link that forgets
@@ -39,8 +40,9 @@ payer still checks the invoice, the fee and the total, then queues a normal
   non-positive amounts are ignored.
 
 Example: with 1 HBD ≈ 1,602 sats, `amount=5&currency=hbd` queues a 5.000 HBD
-transfer. That is 8,011 sats of wallet value, split into a 7,670 sat invoice, a
-283 sat bridge fee and a 58 sat routing buffer that the bridge returns as change.
+transfer. That is 8,011 sats of wallet value, split into a 7,590 sat invoice, a
+283 sat bridge fee, a 58 sat routing buffer and an 80 sat rate cushion that the
+bridge returns as change.
 
 ## Components
 
@@ -52,7 +54,7 @@ transfer. That is 8,011 sats of wallet value, split into a 7,670 sat invoice, a
 | `src/components/lightning/LightningPayDialog.vue` | Amountless payments get a sats/HBD/HIVE unit toggle; HBD/HIVE values become the exact wallet debit, the fee is solved out of the total, the spend asset follows the unit, and switching units clears the old value instead of reinterpreting it |
 | `tests/unit/lightning.spec.js` | Link parsing, unit normalisation, asset-to-sats conversion and fixed-spend fee solving |
 | `tests/unit/lightning-pay-dialog.spec.js` | Link prefill, exact HBD spend and unit-switch safety |
-| `e2e/lightning-search.spec.js` | `/lightning?pay=…&amount=5&currency=hbd` opens the review at exactly 5 HBD: 7,670 sat invoice, 283 sat fee + 58 sat routing buffer, 8,011 sats total |
+| `e2e/lightning-search.spec.js` | `/lightning?pay=…&amount=5&currency=hbd` opens the review at exactly 5 HBD: 7,590 sat invoice, 283 sat fee + 58 sat routing buffer + 80 sat rate cushion, 8,011 sats total |
 
 ## Fee solving
 
@@ -61,14 +63,25 @@ For a total spend `S` in HBD/HIVE at `R` sats per unit, the wallet value is
 routing buffer before checking the invoice:
 
 ```text
+cushion = floor(T × 0.01)
+usable = T − cushion
 bridgeFee = ceil(T × percent + fixed)
-buffer = ceil(50 + (T − bridgeFee) × 0.001)
-invoiceSats = T − bridgeFee − buffer
+buffer = ceil(50 + (usable − bridgeFee) × 0.001)
+invoiceSats = usable − bridgeFee − buffer
 ```
 
 The queued transfer is still the rounded spend `S`; the bridge returns the
-buffer and any unused sats as change. Sizing the invoice below the bridge's
-`amount sent` check is what stops a large fixed invoice from being rejected.
+buffer, the cushion and any unused sats as change. Sizing the invoice below the
+bridge's `amount sent` check is what stops a large fixed invoice from being
+rejected.
+
+The cushion exists because the bridge converts the deposit at the rate it holds
+when the transfer settles, not the rate the dialog quoted. It keeps the invoice
+inside the bridge's check for a settlement rate up to ~1.3% below the quote,
+which covers the 2026-12-14 whole-balance refund (quoted 60.47 sats/HIVE,
+settled ~60.13, 41 sats short). Without it the only margin left is the 5 sat
+rounding tolerance in the bridge's check, so any real rate difference refunds
+the payment.
 
 ## Rates and authority
 
@@ -85,13 +98,14 @@ buffer and any unused sats as change. Sizing the invoice below the bridge's
 
 - `bun run lint` — clean (ESLint and theme-token scan).
 - `bun run test` — full suite green; the touched Lightning/POS/v4vapp suites
-  pass, including the closed-form fee and exact-spend cases.
+  pass, including the closed-form fee, exact-spend and rate-cushion cases.
 - `bun run build` — succeeded.
 - Fast Obscura E2E: `e2e/lightning-search.spec.js` and
   `e2e/lightning.spec.js` passed against the built bundle.
-- The new E2E asserts the mocked 5 HBD link resolves to a 7,670 sat invoice with
-  a 283 sat fee and 58 sat routing buffer inside an exact 5.000 HBD spend, which
-  also proves the bridge quote rates win over the live market feed during the test.
+- The new E2E asserts the mocked 5 HBD link resolves to a 7,590 sat invoice with
+  a 283 sat fee, 58 sat routing buffer and 80 sat rate cushion inside an exact
+  5.000 HBD spend, which also proves the bridge quote rates win over the live
+  market feed during the test.
 
 ## Known limitations
 
@@ -108,8 +122,9 @@ buffer and any unused sats as change. Sizing the invoice below the bridge's
   still not a specific order invoice: a Bitrefill address, for example, tops up
   the account. Paste the BOLT11 invoice for an order payment.
 - The precise recipient sats depend on the bridge's settlement rate; the dialog
-  shows the live estimate and the exact wallet debit. A small final difference
-  stays with the recipient or is refunded by the bridge.
+  shows the live estimate and the exact wallet debit. The rate cushion absorbs
+  about 1% of settlement-rate drift; a larger adverse move still refunds the
+  payment. The cushion itself comes back as change.
 - An HBD/HIVE amount cannot be converted when all three rate sources are
   unavailable; the dialog blocks queueing and shows the missing-price message.
 - A HBD/HIVE amount rounds to three decimals because that is the Hive transfer
