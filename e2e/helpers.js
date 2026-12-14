@@ -288,7 +288,7 @@ function rankedPost (index, overrides = {}) {
 }
 
 /** Deterministic ranked feed for browse, quick-look and vote specs. */
-export async function mockRankedPosts (page, { count = 36, post = {} } = {}) {
+export async function mockRankedPosts (page, { count = 36, post = {}, subscriptions = null } = {}) {
   const posts = Array.from({ length: count }, (_, index) => rankedPost(index, post))
 
   for (const host of HIVE_API_HOSTS) {
@@ -306,6 +306,8 @@ export async function mockRankedPosts (page, { count = 36, post = {} } = {}) {
         const start = Number(String(params.start_permlink || '').replace('post-', '')) || 0
         const limit = Math.max(1, Math.min(100, Number(params.limit) || 12))
         result = posts.slice(start, start + limit)
+      } else if (method === 'bridge.list_all_subscriptions' && subscriptions) {
+        result = subscriptions
       } else if (method === 'condenser_api.get_dynamic_global_properties') {
         result = {
           head_block_number: 100000000,
