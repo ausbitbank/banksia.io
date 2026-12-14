@@ -123,6 +123,33 @@ async function mockChain (page) {
         })
         return
       }
+      if (payload.method === 'bridge.get_follow_list') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: [] })
+        })
+        return
+      }
+      if (payload.method === 'condenser_api.get_dynamic_global_properties') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+              head_block_number: 100000000,
+              last_irreversible_block_num: 99999999,
+              time: '2026-01-01T00:00:00',
+              current_witness: 'alice',
+              total_vesting_fund_hive: '150000000.000 HIVE',
+              total_vesting_shares: '400000000000.000000 VESTS'
+            }
+          })
+        })
+        return
+      }
       if (payload.method === 'bridge.get_account_posts') {
         await route.fulfill({
           status: 200,
@@ -131,7 +158,11 @@ async function mockChain (page) {
         })
         return
       }
-      await route.continue()
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, error: { code: -32601, message: 'Unmocked method ' + payload.method } })
+      })
     })
   }
   await page.route('https://hivebuzz.me/**', async route => {
