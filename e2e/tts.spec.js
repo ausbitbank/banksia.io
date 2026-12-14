@@ -1,9 +1,30 @@
 import { test, expect } from './fixtures.js'
 import { runAxe, waitForApp, waitForSettledPage } from './helpers.js'
+import { mockHiveAccountReads, mockPostReads } from './hive-fixtures.js'
 
 test.use({ serviceWorkers: 'block' })
 
 const POST_ROUTE = '/@dim753/such-is-life'
+
+// The reader does not depend on the live post: a public node that returns
+// "Post not available" leaves the page in its error state with no reader, which
+// failed this file intermittently. Serve a long deterministic body instead so
+// follow-along has enough text to scroll through.
+const POST_BODY = Array.from({ length: 16 }, (_, index) =>
+  'Paragraph ' + (index + 1) + '. The deterministic reader fixture keeps the spoken word ' +
+  'inside a page that is tall enough to scroll, so follow-along behaviour is tested ' +
+  'without reading a public Hive post.'
+).join('\n\n')
+
+test.beforeEach(async ({ page }) => {
+  await mockHiveAccountReads(page)
+  await mockPostReads(page, {
+    author: 'dim753',
+    permlink: 'such-is-life',
+    title: 'Such is life',
+    body: POST_BODY
+  })
+})
 
 function isForbiddenModelRequest (value) {
   try {

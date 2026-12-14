@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { loginAs, mockCommunityDirectory, runAxe, waitForApp } from './helpers.js'
+import { mockProposalReads, proposalFixtures } from './hive-fixtures.js'
 
 // Keep the production service worker from answering mocked community reads.
 test.use({ serviceWorkers: 'block' })
@@ -222,6 +223,10 @@ test.describe('navigation and quick wins', () => {
   })
 
   test('back-to-top appears on a long page and returns to the top', async ({ page }) => {
+    // The DHF page reads proposals from a public node; a node error used to
+    // collapse this page into its error state and hide the long content the
+    // scroll test needs.
+    await mockProposalReads(page, proposalFixtures(8))
     await page.goto('/proposals')
     await waitForApp(page)
     await expect(page.locator('.proposal-grid').first()).toBeVisible({ timeout: 30000 })
