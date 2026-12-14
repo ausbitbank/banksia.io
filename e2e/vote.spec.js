@@ -1,8 +1,26 @@
 import { test, expect } from './fixtures.js'
 import { loginAs, waitForApp } from './helpers.js'
+import { mockHiveAccountReads, mockPostReads } from './hive-fixtures.js'
 
-// A post the test account has not voted on, so the vote control is live.
+// A post with no votes by the test account, so the vote control is live. The
+// chain reads are mocked: this spec gates pull requests, so it must not depend
+// on a public node returning the post (a transient miss renders "Post not
+// available" and fails on `.vote-control`).
 const POST_ROUTE = '/@dim753/such-is-life'
+
+async function openPost (page) {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await loginAs(page)
+  await mockHiveAccountReads(page)
+  await mockPostReads(page, {
+    author: 'dim753',
+    permlink: 'such-is-life',
+    title: 'Such is life',
+    body: 'A deterministic post body with no votes, used by the vote suite.'
+  })
+  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+}
 
 /* Drive the queue's per-item status through the app's own store, emulating the
    queue panel resolving a broadcast (which needs a signer in real use). */
@@ -19,10 +37,7 @@ async function setQueuedVoteStatus (page, status) {
 }
 
 test('both vote directions are always available on a post with no votes', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await loginAs(page)
-  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
-  await waitForApp(page)
+  await openPost(page)
 
   await expect(page.locator('.vote-control')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('.vote-control__btn--up').first()).toBeVisible()
@@ -37,10 +52,7 @@ test('both vote directions are always available on a post with no votes', async 
 })
 
 test('queued vote stops spinning once the queue confirms it', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await loginAs(page)
-  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
-  await waitForApp(page)
+  await openPost(page)
 
   const control = page.locator('.vote-control')
   await expect(control).toBeVisible({ timeout: 30000 })
@@ -59,11 +71,7 @@ test('queued vote stops spinning once the queue confirms it', async ({ page }) =
 })
 
 test('failed vote offers a retry instead of spinning forever', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await loginAs(page)
-  await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
-  await waitForApp(page)
-
+  await openPost(page)
   await expect(page.locator('.vote-control')).toBeVisible({ timeout: 30000 })
   await page.locator('.vote-control__btn--up').first().click()
   await setQueuedVoteStatus(page, 'failed')

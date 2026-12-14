@@ -34,6 +34,10 @@ export default defineConfig({
   expect: { timeout: 15000 },
   fullyParallel: true,
   workers: Number(process.env.PLAYWRIGHT_WORKERS) || 4,
+  // This lane gates pull requests, and a handful of specs still read public
+  // Hive nodes for data they do not mock. Retry those instead of blocking a PR
+  // on a node error; a deterministic breakage fails both attempts.
+  retries: Number(process.env.PLAYWRIGHT_RETRIES) || (process.env.CI ? 1 : 0),
   reporter: process.env.CI ? [['github'], ['line']] : [['list']],
   use: {
     baseURL: BASE_URL,
