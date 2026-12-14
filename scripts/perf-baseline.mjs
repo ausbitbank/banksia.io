@@ -186,6 +186,10 @@ async function measureRoute (browser, route, initialAssets) {
       const sum = predicate => assets.filter(predicate).reduce((total, asset) => total + asset.encoded, 0)
       const appTotal = sum(asset => asset.sameOrigin)
       const total = sum(() => true)
+      // /statics/lcp/ holds images downloaded from the latest Hive post at
+      // build time (see scripts/inject-lcp-shell.mjs). Their bytes vary with
+      // live content, so they cannot gate code regressions.
+      const liveShell = sum(asset => asset.sameOrigin && /^\/statics\/lcp\//.test(asset.path))
       return {
         timings: {
           ttfbMs: Math.round(nav.responseStart || 0),
@@ -203,6 +207,7 @@ async function measureRoute (browser, route, initialAssets) {
           images: sum(isImage),
           total,
           appTotal,
+          budgetTotal: appTotal - liveShell,
           thirdParty: total - appTotal
         },
         resources: assets,
@@ -234,7 +239,9 @@ async function measureRoute (browser, route, initialAssets) {
       imageKb: kb(data.bytes.images),
       totalKb: kb(data.bytes.total),
       appTotalKb: kb(data.bytes.appTotal),
+      budgetTotalKb: kb(data.bytes.budgetTotal),
       thirdPartyKb: kb(data.bytes.thirdParty),
+
       requests: data.requests.total,
       scriptRequests: data.requests.scripts,
       thirdPartyRequests: data.requests.thirdParty

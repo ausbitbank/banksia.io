@@ -30,6 +30,20 @@ describe('performance budget comparison', () => {
     expect(checkBudgets({ routes: [route()] }, BUDGETS)).toEqual({ failures: [], warnings: [] })
   })
 
+  it('ignores build-time live shell media in the transfer budget', () => {
+    const { failures } = checkBudgets({
+      routes: [route({ totalKb: 720, appTotalKb: 720, budgetTotalKb: 480 })]
+    }, BUDGETS)
+    expect(failures).toEqual([])
+  })
+
+  it('still fails the transfer budget on deterministic app growth', () => {
+    const { failures } = checkBudgets({
+      routes: [route({ totalKb: 720, appTotalKb: 720, budgetTotalKb: 520 })]
+    }, { routes: { '/': { totalKb: 500 } } })
+    expect(failures).toEqual(['Home: total transfer 520 > budget 500'])
+  })
+
   it('blocks bundle, CSS and app-transfer regressions', () => {
     const { failures, warnings } = checkBudgets({
       routes: [route({ initialJsKb: 200, jsKb: 400, cssKb: 80, appTotalKb: 600 })]
