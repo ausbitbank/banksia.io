@@ -454,11 +454,12 @@ release checks still read live public Hive APIs, so the full gate retries
 transient network failures. The optional Obscura lane remains available with
 `bun run test:e2e:obscura` for non-mocked browser checks.
 
-Pull requests run the deterministic lint, unit and build job. After merges and
-nightly, CI also runs `bun run test:e2e:full` and `bun run perf:check`. Two
-separate daily workflows run the read-only v4v.app and cross-chain swap partner
-contract checks outside the PR gate. See [`docs/e2e.md`](docs/e2e.md) for the
-suite split and troubleshooting.
+Pull requests run the deterministic lint, unit and build job, followed by the
+fast E2E suite, so rendered UI text, routes and queueing are asserted before
+merge. After merges and nightly, CI adds the full `bun run test:e2e:full` gate
+and `bun run perf:check`. Two separate daily workflows run the read-only v4v.app
+and cross-chain swap partner contract checks outside the PR gate. See
+[`docs/e2e.md`](docs/e2e.md) for the suite split and troubleshooting.
 
 ### Performance
 
@@ -611,6 +612,16 @@ commit style.
 
 Security issues should go through the private process in [`SECURITY.md`](SECURITY.md),
 not a public issue.
+
+## Support
+
+Banksia is funded by its users rather than by a token sale or a company.
+Sponsorship pays for dependency and supply-chain review, test coverage,
+accessibility, and the security review a wallet needs — see
+[`SPONSORS.md`](SPONSORS.md) for the tiers and where the money goes, or sponsor
+directly at <https://github.com/sponsors/ausbitbank>. There is no roadmap
+control and no exclusive access: everything funded is released into the public
+domain like the rest of the project.
 
 ## License
 

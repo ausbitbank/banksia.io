@@ -29,7 +29,8 @@ bun run test:e2e -- e2e/core.spec.js   # one spec while iterating
 This lane keeps the functional flows and route mocks, skips the heavy
 a11y/layout/perf/PWA/offline/Vault specs, and runs with four fully parallel
 workers. It is the local edit/run loop and typically finishes in about three
-minutes.
+minutes. It also runs in the `verify` CI job on every pull request, so a spec
+that asserts removed or renamed UI text fails before merge.
 
 `scripts/e2e-run.mjs` starts the static server once before Playwright starts and
 stops only the processes it started. This avoids the mid-run `Connection
