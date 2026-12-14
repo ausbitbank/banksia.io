@@ -403,8 +403,12 @@
   font-weight: 700;
 }
 
+/* The soft warning tone is repaired against flat surfaces only, so a warning
+   tint under this small text drops it under AA. Carry the tint in the outline
+   and let the text sit on the card. */
 .post-card__badge--countdown {
-  background: color-mix(in srgb, var(--c-warning) 12%, transparent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-warning) 32%, transparent);
   color: var(--c-warning-soft);
   letter-spacing: 0;
   text-transform: none;
