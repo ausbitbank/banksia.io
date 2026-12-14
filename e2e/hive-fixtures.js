@@ -127,7 +127,8 @@ const DEFAULT_PROPOSAL = {
  * proposal methods are fulfilled; everything else falls through so the same
  * page can keep its normal account/chain behaviour.
  */
-export async function mockProposalReads (page, proposal = DEFAULT_PROPOSAL) {
+export async function mockProposalReads (page, proposals = DEFAULT_PROPOSAL) {
+  const list = Array.isArray(proposals) ? proposals : [proposals]
   for (const host of HIVE_API_HOSTS) {
     await page.route(hiveRouteMatcher(host), async route => {
       let payload = {}
@@ -135,7 +136,7 @@ export async function mockProposalReads (page, proposal = DEFAULT_PROPOSAL) {
       if (!String(payload.method || '').startsWith('database_api.')) return route.fallback()
       const result = payload.method === 'database_api.list_proposal_votes'
         ? { proposal_votes: [], total_votes: 0 }
-        : { proposals: [proposal] }
+        : { proposals: list }
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -144,6 +145,20 @@ export async function mockProposalReads (page, proposal = DEFAULT_PROPOSAL) {
       })
     })
   }
+}
+
+/** A populated, deterministic proposal grid for pages that only need one to render. */
+export function proposalFixtures (count = 8) {
+  return Array.from({ length: count }, (_, index) => {
+    const id = DEFAULT_PROPOSAL.id + index
+    return {
+      ...DEFAULT_PROPOSAL,
+      id,
+      proposal_id: id,
+      subject: DEFAULT_PROPOSAL.subject + ' ' + (index + 1),
+      permlink: DEFAULT_PROPOSAL.permlink + '-' + (index + 1)
+    }
+  })
 }
 
 export const DEFAULT_DYNAMIC_GLOBAL_PROPERTIES = {
