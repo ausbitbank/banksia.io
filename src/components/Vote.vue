@@ -48,7 +48,7 @@
 
     <span v-else-if="voteSent" class="vote-control__sent" :class="sentStateClass" role="status" :aria-label="sentStateLabel">
       <q-icon :name="sentStateIcon" size="16px" aria-hidden="true" />
-      <span class="vote-control__sent-value">{{ Math.abs(sentWeight) }}%</span>
+      <span v-if="sentWeight !== 0" class="vote-control__sent-value">{{ Math.abs(sentWeight) }}%</span>
       <span class="vote-control__sent-label">{{ sentStateLabel }}</span>
       <q-spinner-tail v-if="sentIsBusy" size="14px" aria-label="Sending vote" />
       <q-btn
@@ -110,6 +110,18 @@
         >{{ preset }}%</button>
       </span>
       <span class="vote-control__composer-actions">
+        <q-btn
+          v-if="existingVote"
+          class="vote-control__unvote"
+          size="sm"
+          dense
+          flat
+          no-caps
+          label="Unvote"
+          title="Remove your vote"
+          :disable="disableVoting"
+          @click="submitUnvote"
+        />
         <q-btn
           class="vote-control__confirm"
           size="sm"
@@ -191,6 +203,11 @@ export default {
       if (this.voteSentWeight !== null) {
         return { voter: this.loggedInUser, weight: this.voteSentWeight, author: this.author, permlink: this.permlink, rshares: this.voteSentWeight }
       }
+      // A confirmed unvote (weight 0) must beat stale chain votes until the
+      // post data catches up.
+      if (this.confirmedVote && Math.sign(Number(this.confirmedVote.rshares) || 0) === 0) {
+        return this.confirmedVote
+      }
       const fromChain = this.votes ? this.votes.find(this.filterMyVote) : undefined
       if (fromChain) return fromChain
       return this.confirmedVote || undefined
@@ -217,6 +234,7 @@ export default {
     sentStateLabel () {
       if (this.sentIsFailed) return 'Vote failed'
       if (this.sentIsBusy) return 'Sending'
+      if (this.sentWeight === 0) return 'Unvoted'
       return this.sentWeight < 0 ? 'Downvoted' : 'Voted'
     },
     sentStateIcon () {
@@ -227,6 +245,7 @@ export default {
     sentStateClass () {
       if (this.sentIsFailed) return 'vote-control__sent--failed'
       if (this.sentIsBusy) return 'vote-control__sent--pending'
+      if (this.sentWeight === 0) return 'vote-control__sent--unvoted'
       return this.sentWeight < 0 ? 'vote-control__sent--down' : 'vote-control__sent--up'
     },
     /* The weight shown by the status chip, surviving the dismiss transition
@@ -241,6 +260,9 @@ export default {
     },
     myDownvote () {
       return this.myVote !== undefined && Math.sign(this.myVote.rshares) === -1
+    },
+    existingVote () {
+      return Boolean(this.myUpvote || this.myDownvote)
     },
     disableVoting () {
       // Logged out cannot vote. Having already voted no longer disables the
@@ -339,6 +361,11 @@ export default {
       const weight = this.weight
       this.direction = null
       this.vote(this.permlink, this.author, weight)
+    },
+    submitUnvote () {
+      this.direction = null
+      // Hive removes an existing vote when the vote operation has weight 0.
+      this.vote(this.permlink, this.author, 0)
     },
     async vote (permlink, author, weight) {
       const item = [this.loggedInUser, 'posting', ['vote', { voter: this.loggedInUser, weight: weight * 100, author: author, permlink: permlink }]]
@@ -580,6 +607,19 @@ export default {
   gap: 2px;
 }
 
+.vote-control__unvote.q-btn {
+  min-height: 26px;
+  padding: 0 8px;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.vote-control__unvote.q-btn:hover:not(.disabled) {
+  background: color-mix(in srgb, var(--c-text) 7%, transparent);
+  color: var(--c-text-strong);
+}
+
 .vote-control__confirm.q-btn {
   min-height: 26px;
   padding: 0 12px;
@@ -638,6 +678,11 @@ export default {
 .vote-control__sent--down .q-icon:first-child,
 .vote-control__sent--down .vote-control__sent-label {
   color: var(--c-negative);
+}
+
+.vote-control__sent--unvoted .q-icon:first-child,
+.vote-control__sent--unvoted .vote-control__sent-label {
+  color: var(--c-text-muted);
 }
 
 .vote-control__sent--pending {

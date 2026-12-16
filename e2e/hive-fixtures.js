@@ -468,7 +468,8 @@ export async function mockPostReads (page, {
   permlink = 'fixture-post',
   title = 'Deterministic fixture post',
   body = 'A post body used by the functional E2E suite.',
-  created = '2026-01-01T00:00:00'
+  created = '2026-01-01T00:00:00',
+  activeVotes = []
 } = {}) {
   const post = {
     post_id: 1234567,
@@ -482,8 +483,8 @@ export async function mockPostReads (page, {
     updated: created,
     depth: 0,
     children: 0,
-    net_votes: 0,
-    active_votes: [],
+    net_votes: activeVotes.length,
+    active_votes: activeVotes,
     author_reputation: '1234567890123',
     payout: 0,
     pending_payout_value: '0.000 HBD',
@@ -493,7 +494,7 @@ export async function mockPostReads (page, {
     max_accepted_payout: '1000000.000 HBD',
     percent_hbd: 10000,
     url: '/@' + author + '/' + permlink,
-    stats: { total_votes: 0, flag_weight: 0, hide: false }
+    stats: { total_votes: activeVotes.length, flag_weight: 0, hide: false }
   }
 
   for (const host of HIVE_API_HOSTS) {

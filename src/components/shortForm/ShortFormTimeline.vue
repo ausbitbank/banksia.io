@@ -420,19 +420,31 @@ export default {
      * replaces this with chain data.
      */
     onVoted ({ post, weight }) {
+      const value = Number(weight) || 0
       const stats = post.stats || (post.stats = {})
-      if (Number.isFinite(Number(stats.total_votes))) stats.total_votes = Number(stats.total_votes) + (post._voted ? 0 : 1)
-      post._voted = true
       const votes = Array.isArray(post.active_votes) ? post.active_votes.slice() : []
       const index = votes.findIndex(vote => String(vote && vote.voter || '').toLowerCase() === String(this.loggedInUser).toLowerCase())
-      const entry = {
-        voter: this.loggedInUser,
-        weight: Math.round(Number(weight) * 100),
-        percent: Math.round(Number(weight) * 100),
-        rshares: Math.round(Number(weight) * 100)
+      const hadVote = index >= 0 || Boolean(post._voted)
+      if (value === 0) {
+        if (index >= 0) votes.splice(index, 1)
+        if (Number.isFinite(Number(stats.total_votes)) && hadVote) {
+          stats.total_votes = Math.max(0, Number(stats.total_votes) - 1)
+        }
+        post._voted = false
+      } else {
+        if (Number.isFinite(Number(stats.total_votes)) && !hadVote) {
+          stats.total_votes = Number(stats.total_votes) + 1
+        }
+        post._voted = true
+        const entry = {
+          voter: this.loggedInUser,
+          weight: Math.round(value * 100),
+          percent: Math.round(value * 100),
+          rshares: Math.round(value * 100)
+        }
+        if (index >= 0) votes.splice(index, 1, entry)
+        else votes.push(entry)
       }
-      if (index >= 0) votes.splice(index, 1, entry)
-      else votes.push(entry)
       post.active_votes = votes
     },
     onReblogged ({ author, permlink }) {

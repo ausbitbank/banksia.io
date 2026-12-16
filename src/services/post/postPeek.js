@@ -78,16 +78,13 @@ export function closePostPeek () {
 
 /**
  * Record a vote queued from the peek. `weight` is the signed percentage used
- * by the vote control (for example -100 for a full downvote).
+ * by the vote control (for example -100 for a full downvote). A zero weight is
+ * kept as an optimistic removal so stale seed data cannot restore the vote.
  */
 export function noteLocalPeekVote (author, permlink, voter, weight) {
   const key = peekKey(author, permlink)
   const value = Number(weight)
-  if (!key || !voter) return
-  if (!Number.isFinite(value) || value === 0) {
-    localVotes.delete(key)
-    return
-  }
+  if (!key || !voter || !Number.isFinite(value)) return
   localVotes.set(key, { voter, weight: value, at: Date.now() })
 }
 
