@@ -213,6 +213,7 @@ test.describe('account recovery and key safety', () => {
 
   test('shows an external withdrawal route and its warning', async ({ page }) => {
     test.setTimeout(120000)
+    await mockHiveAccountReads(page)
     await page.route('**/*', async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.fallback()
@@ -251,6 +252,7 @@ test.describe('account recovery and key safety', () => {
   test('account menu warns about an active recovery request', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page, 'ausbitbank')
+    await mockHiveAccountReads(page)
     await page.route('**/*', async route => {
       const request = route.request()
       if (request.method() !== 'POST') return route.fallback()
