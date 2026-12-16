@@ -143,6 +143,9 @@ test('axe clean: custom dashboard templates', async ({ page }) => {
     await page.locator('.q-menu').getByText(label, { exact: true }).click()
     await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.dw-grid--packed')).toBeVisible()
+    // The template-load toast animates out; axe flags its translucent
+    // leave transition as low contrast, so wait for it to finish.
+    await expect(page.locator('.q-notification')).toHaveCount(0, { timeout: 15000 })
   }
 
   for (const label of ['Everyday', 'Creator', 'Community', 'Trader']) {
