@@ -38,7 +38,7 @@ const POST = {
     question: 'Which release should ship first?',
     choices: ['Polls', 'Short form'],
     preferred_interpretation: 'number_of_votes',
-    end_time: 1797334537,
+    end_time: 4102444800,
     max_choices_voted: 1,
     allow_vote_changes: true,
     filters: { account_age: 0 },

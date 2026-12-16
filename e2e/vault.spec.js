@@ -38,7 +38,7 @@ const PRICE = '5.000 HBD'
 const TEASER = 'A public teaser for everyone.'
 const PREMIUM_TEXT = 'Members-only secret: the orchid blooms at midnight, and only members may read this sentence.'
 const PREMIUM_TOKEN = 'orchid blooms at midnight'
-const EXPIRES = '2026-12-27T12:00:00Z'
+const EXPIRES = '2100-01-01T00:00:00Z'
 const BULLETIN_PERMLINK = 'vault-2026-11-1'
 const CREATOR_PASSPHRASE = 'correct horse battery staple'
 
