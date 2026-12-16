@@ -622,22 +622,32 @@ export default {
     },
     onVoted ({ post, weight }) {
       this.updatePoolPost(post, next => {
+        const value = Number(weight) || 0
         const stats = next.stats || (next.stats = {})
-        if (Number.isFinite(Number(stats.total_votes))) {
-          stats.total_votes = Number(stats.total_votes) + (next._voted ? 0 : 1)
-        }
-        next._voted = true
         const votes = Array.isArray(next.active_votes) ? next.active_votes.slice() : []
         const voter = String(this.loggedInUser || '').toLowerCase()
         const index = votes.findIndex(vote => String(vote && vote.voter || '').toLowerCase() === voter)
-        const entry = {
-          voter: this.loggedInUser,
-          weight: Math.round(Number(weight) * 100),
-          percent: Math.round(Number(weight) * 100),
-          rshares: Math.round(Number(weight) * 100)
+        const hadVote = index >= 0 || Boolean(next._voted)
+        if (value === 0) {
+          if (index >= 0) votes.splice(index, 1)
+          if (Number.isFinite(Number(stats.total_votes)) && hadVote) {
+            stats.total_votes = Math.max(0, Number(stats.total_votes) - 1)
+          }
+          next._voted = false
+        } else {
+          if (Number.isFinite(Number(stats.total_votes)) && !hadVote) {
+            stats.total_votes = Number(stats.total_votes) + 1
+          }
+          next._voted = true
+          const entry = {
+            voter: this.loggedInUser,
+            weight: Math.round(value * 100),
+            percent: Math.round(value * 100),
+            rshares: Math.round(value * 100)
+          }
+          if (index >= 0) votes.splice(index, 1, entry)
+          else votes.push(entry)
         }
-        if (index >= 0) votes.splice(index, 1, entry)
-        else votes.push(entry)
         next.active_votes = votes
       })
     },

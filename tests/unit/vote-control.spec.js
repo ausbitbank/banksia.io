@@ -167,6 +167,57 @@ describe('vote control', () => {
     expect(up.attributes('title')).toContain('adjust')
   })
 
+  it('offers unvote for an existing vote and queues a zero-weight operation', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [{ voter: 'alice', rshares: 100, percent: 10000 }])
+
+    await wrapper.find('.vote-control__btn--up').trigger('click')
+    await nextTick()
+    const unvote = wrapper.find('.vote-control__unvote')
+    expect(unvote.exists()).toBe(true)
+    expect(unvote.text()).toContain('Unvote')
+
+    await unvote.trigger('click')
+    await nextTick()
+
+    expect(store.queue).toHaveLength(1)
+    expect(store.queue[0][2][1]).toEqual({
+      voter: 'alice',
+      weight: 0,
+      author: 'bob',
+      permlink: 'hello-world'
+    })
+    expect(wrapper.emitted('Voted').at(-1)).toEqual([0])
+    expect(wrapper.find('.vote-control__sent-label').text()).toBe('Sending')
+
+    store.setQueueStatus(0, 'sent')
+    await nextTick()
+    expect(wrapper.find('.vote-control__sent--unvoted').exists()).toBe(true)
+    expect(wrapper.find('.vote-control__sent-label').text()).toBe('Unvoted')
+    expect(wrapper.find('.vote-control__sent-value').exists()).toBe(false)
+
+    await wrapper.find('.vote-control__sent-dismiss').trigger('click')
+    await nextTick()
+    // The votes prop still has the pre-broadcast vote; the confirmed unvote
+    // must win until fresh chain data arrives.
+    const up = wrapper.find('.vote-control__btn--up')
+    expect(up.classes()).not.toContain('is-active')
+    expect(up.attributes('title')).toBe('Upvote this post')
+  })
+
+  it('does not offer unvote before there is an existing vote', async () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store)
+
+    await wrapper.find('.vote-control__btn--down').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('.vote-control__composer').exists()).toBe(true)
+    expect(wrapper.find('.vote-control__unvote').exists()).toBe(false)
+  })
+
   it('does not mark a failed vote as cast', async () => {
     setActivePinia(createPinia())
     const store = reactive(useHiveStore())

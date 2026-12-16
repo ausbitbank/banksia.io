@@ -369,11 +369,16 @@ export default {
     /** Display-only sync; the shared vote control owns the queued operation. */
     onVoted (weight) {
       if (!this.post) return
+      const value = Number(weight) || 0
       const votes = Array.isArray(this.post.active_votes) ? this.post.active_votes.slice() : []
       const index = votes.findIndex(vote => String(vote && vote.voter || '').toLowerCase() === String(this.loggedInUser).toLowerCase())
-      const entry = { voter: this.loggedInUser, weight: Math.round(Number(weight) * 100), percent: Math.round(Number(weight) * 100), rshares: Math.round(Number(weight) * 100) }
-      if (index >= 0) votes.splice(index, 1, entry)
-      else votes.push(entry)
+      if (value === 0) {
+        if (index >= 0) votes.splice(index, 1)
+      } else {
+        const entry = { voter: this.loggedInUser, weight: Math.round(value * 100), percent: Math.round(value * 100), rshares: Math.round(value * 100) }
+        if (index >= 0) votes.splice(index, 1, entry)
+        else votes.push(entry)
+      }
       this.post.active_votes = votes
     },
     captureSelection () {

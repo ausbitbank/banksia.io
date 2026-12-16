@@ -96,6 +96,18 @@ describe('quick-look post peek state', () => {
     expect(post.active_votes[1].rshares).toBe(-100)
   })
 
+  it('keeps an optimistic unvote so stale post data cannot restore the vote', () => {
+    noteLocalPeekVote('alice', 'hello-world', 'bob', 0)
+    const post = {
+      author: 'alice',
+      permlink: 'hello-world',
+      active_votes: [{ voter: 'bob', rshares: 100, percent: 10000 }]
+    }
+    expect(localVoteFor(post, 'bob')).toMatchObject({ direction: 0, weight: 0 })
+    applyLocalPeekVote(post, 'bob')
+    expect(post.active_votes).toEqual([])
+  })
+
   it('expires optimistic votes after the local TTL', () => {
     noteLocalPeekVote('alice', 'hello-world', 'bob', 100)
     const post = { author: 'alice', permlink: 'hello-world', active_votes: [] }
