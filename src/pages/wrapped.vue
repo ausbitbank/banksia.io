@@ -43,7 +43,7 @@
 
       <template v-else-if="summary">
         <section
-          ref="deck"
+          ref="deckEl"
           class="wrapped-deck"
           :class="['wrapped-deck--' + activeChapter.id, { 'is-presenting': isPresenting }]"
           aria-label="Hive Wrapped chapters"
@@ -884,7 +884,7 @@ export default {
     }
     window.removeEventListener('keydown', this.onKeydown)
     document.removeEventListener('fullscreenchange', this.syncFullscreen)
-    if (document.fullscreenElement && document.fullscreenElement === this.$refs.deck) {
+    if (document.fullscreenElement && document.fullscreenElement === this.$refs.deckEl) {
       document.exitFullscreen().catch(() => {})
     }
   },
@@ -1022,7 +1022,7 @@ export default {
       this.scheduleAutoplay()
     },
     async toggleFullscreen () {
-      const deck = this.$refs.deck
+      const deck = this.$refs.deckEl
       if (!deck) return
       try {
         if (document.fullscreenElement) {
@@ -1039,7 +1039,7 @@ export default {
       this.fallbackPresenting = !this.fallbackPresenting
     },
     syncFullscreen () {
-      this.nativeFullscreen = Boolean(document.fullscreenElement && document.fullscreenElement === this.$refs.deck)
+      this.nativeFullscreen = Boolean(document.fullscreenElement && document.fullscreenElement === this.$refs.deckEl)
     },
     async updateUrl () {
       if (!this.$router) return
