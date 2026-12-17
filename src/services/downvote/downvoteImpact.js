@@ -76,7 +76,7 @@ function isPostPayoutVote (vote, cashoutMs) {
 
 function postPayout (post) {
   const pending = parseAmount(post?.pending_payout_value)
-  const author = parseAmount(post?.total_payout_value)
+  const author = parseAmount(post?.total_payout_value ?? post?.author_payout_value)
   const curator = parseAmount(post?.curator_payout_value)
   const paid = author + curator
   return {
@@ -117,7 +117,7 @@ export function authorPayoutShare (post) {
  * cashout are signals and must not supersede the vote that determined the
  * final payout.
  */
-function lastEffectiveRow (rows, postsByTarget) {
+function lastEffectiveRow (rows, postsByTarget, timingByTarget = {}) {
   const groups = new Map()
   for (const row of rows) {
     const key = String(row.voter || '').toLowerCase() + '|' + String(row.target || '')
@@ -126,7 +126,7 @@ function lastEffectiveRow (rows, postsByTarget) {
   }
   const last = new Map()
   for (const [key, group] of groups) {
-    const post = postFor(postsByTarget, group[0]?.target)
+    const post = postFor(postsByTarget, group[0]?.target) || postFor(timingByTarget, group[0]?.target)
     const cashoutMs = postCashoutMs(post)
     const eligible = cashoutMs
       ? group.filter(row => (Number(row.time) || 0) <= cashoutMs)
@@ -189,14 +189,15 @@ function emptyImpact (row) {
  * `|rshares| / net_rshares` share that a downvote removes. The row's own signed
  * weight decides the direction; `annotateUpvoteImpact` is the named wrapper.
  */
-export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
+export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now(), timingByTarget = {} } = {}) {
   const list = Array.isArray(rows) ? rows : []
-  const last = lastEffectiveRow(list, postsByTarget)
+  const last = lastEffectiveRow(list, postsByTarget, timingByTarget)
   return list.map(row => {
     const out = emptyImpact(row)
     const target = String(row?.target || '')
     const groupKey = String(row?.voter || '').toLowerCase() + '|' + target
     const post = postFor(postsByTarget, target)
+    const timingPost = post || postFor(timingByTarget, target)
     const rowKind = row?.direction === 'up' || row?.direction === 'down'
       ? row.direction
       : (Number(row?.weight) < 0 ? 'down' : 'up')
@@ -205,15 +206,20 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
       : 0
 
     let cashoutMs = 0
-    if (post) {
-      const createdMs = parseChainTime(post.created)
-      cashoutMs = postCashoutMs(post)
-      const payout = postPayout(post)
+    if (timingPost) {
+      const createdMs = parseChainTime(timingPost.created)
+      cashoutMs = postCashoutMs(timingPost)
+      const payout = postPayout(timingPost)
       out.postCreatedMs = createdMs
       out.postCashoutMs = cashoutMs
       out.postPendingHbd = payout.pendingHbd
       out.postPaidHbd = payout.paidHbd
       out.postTotalHbd = payout.totalHbd
+      out.payoutState = postPayoutState(timingPost, cashoutMs, now)
+      out.postAgeHours = createdMs && row.time ? (Number(row.time) - createdMs) / HOUR_MS : null
+      out.afterPayout = Boolean(cashoutMs && row.time && Number(row.time) > cashoutMs)
+    }
+    if (post) {
       let net = finite(post.net_rshares) || 0
       // Paid posts often clear `net_rshares` while keeping the vote list. The
       // signed vote sum is the same net figure, so recover it when possible.
@@ -222,9 +228,6 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
         if (voteSum > 0) net = voteSum
       }
       out.netRshares = net
-      out.payoutState = postPayoutState(post, cashoutMs, now)
-      out.postAgeHours = createdMs && row.time ? (Number(row.time) - createdMs) / HOUR_MS : null
-      out.afterPayout = Boolean(cashoutMs && row.time && Number(row.time) > cashoutMs)
     }
 
     out.superseded = !out.afterPayout && Boolean(last.get(groupKey) && last.get(groupKey) !== row)
@@ -307,12 +310,12 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
   })
 }
 
-export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
-  return annotateVoteImpact(rows, postsByTarget, { now, kind: 'down' })
+export function annotateDownvoteImpact (rows, postsByTarget = {}, { now = Date.now(), timingByTarget = {} } = {}) {
+  return annotateVoteImpact(rows, postsByTarget, { now, timingByTarget, kind: 'down' })
 }
 
-export function annotateUpvoteImpact (rows, postsByTarget = {}, { now = Date.now() } = {}) {
-  return annotateVoteImpact(rows, postsByTarget, { now, kind: 'up' })
+export function annotateUpvoteImpact (rows, postsByTarget = {}, { now = Date.now(), timingByTarget = {} } = {}) {
+  return annotateVoteImpact(rows, postsByTarget, { now, timingByTarget, kind: 'up' })
 }
 
 function groupImpactRows (rows, by) {

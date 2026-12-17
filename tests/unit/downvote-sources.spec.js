@@ -22,6 +22,7 @@ vi.mock('../../src/services/account/accountDownvotes', () => ({
 
 const {
   fetchDownvoteDiscussion,
+  fetchDownvoteTargetMetas,
   fetchDownvoteTargetPosts,
   fetchVoterComments,
   fetchVoterRecentVotes
@@ -61,6 +62,57 @@ describe('downvote sources', () => {
     const result = await fetchDownvoteTargetPosts(targets, { maxTargets: 4 })
     expect(result.total).toBe(4)
     expect(Object.keys(result.posts)).toHaveLength(4)
+  })
+
+  it('fetches lightweight target metadata in bounded batches', async () => {
+    mocks.bridgeRequest.mockImplementation(async (method, { posts }) => {
+      expect(method).toBe('get_posts')
+      expect(posts.length).toBeLessThanOrEqual(100)
+      return posts.map(([author, permlink]) => ({
+        author,
+        permlink,
+        created: '2026-12-01T23:06:39',
+        payout_at: '2026-12-08T23:06:39',
+        pending_payout_value: '0.000 HBD',
+        author_payout_value: '2.194 HBD',
+        curator_payout_value: '2.190 HBD',
+        active_votes: [{ voter: 'bob', rshares: -1 }]
+      }))
+    })
+    const targets = Array.from({ length: 205 }, (_, index) => 'alice/post-' + index)
+    targets.push('bad')
+    const progress = []
+    const result = await fetchDownvoteTargetMetas(targets, {
+      onProgress: update => progress.push(update)
+    })
+    expect(mocks.bridgeRequest).toHaveBeenCalledTimes(3)
+    expect(result.total).toBe(206)
+    expect(Object.keys(result.metas)).toHaveLength(205)
+    expect(result.metas['alice/post-0']).toEqual({
+      created: '2026-12-01T23:06:39',
+      payout_at: '2026-12-08T23:06:39',
+      cashout_time: undefined,
+      pending_payout_value: '0.000 HBD',
+      total_payout_value: undefined,
+      author_payout_value: '2.194 HBD',
+      curator_payout_value: '2.190 HBD'
+    })
+    expect(result.failed).toEqual(['bad'])
+    expect(progress.at(-1)).toEqual({ done: 206, total: 206, failed: 1 })
+  })
+
+  it('reports targets from a failed metadata batch without dropping other batches', async () => {
+    mocks.bridgeRequest
+      .mockRejectedValueOnce(new Error('rpc down'))
+      .mockImplementationOnce(async (_method, { posts }) => posts.map(([author, permlink]) => ({
+        author,
+        permlink,
+        created: '2026-12-01T23:06:39'
+      })))
+    const targets = Array.from({ length: 101 }, (_, index) => 'alice/post-' + index)
+    const result = await fetchDownvoteTargetMetas(targets)
+    expect(result.failed).toHaveLength(100)
+    expect(Object.keys(result.metas)).toEqual(['alice/post-100'])
   })
 
   it('rejects a malformed discussion instead of caching an array', async () => {

@@ -12,6 +12,7 @@ import { fetchAccountVoteHistoryPage } from '../account/accountDownvotes'
 export const DOWNVOTE_SOURCE_TTL_MS = 5 * 60 * 1000
 export const DOWNVOTE_TARGET_CAP = 500
 export const DOWNVOTE_CONCURRENCY = 4
+export const DOWNVOTE_META_BATCH_SIZE = 100
 
 function targetKey (author, permlink) {
   return String(author || '').toLowerCase() + '/' + String(permlink || '')
@@ -83,6 +84,67 @@ export async function fetchDownvoteTargetPosts (targets, {
 
   await Promise.all(Array.from({ length: workers }, worker))
   return { posts, failed, total: unique.length }
+}
+
+function targetMetaFromBridgePost (post) {
+  if (!post || !post.author || !post.permlink || !post.created) return null
+  return {
+    created: post.created,
+    payout_at: post.payout_at,
+    cashout_time: post.cashout_time,
+    pending_payout_value: post.pending_payout_value,
+    total_payout_value: post.total_payout_value,
+    author_payout_value: post.author_payout_value,
+    curator_payout_value: post.curator_payout_value
+  }
+}
+
+/**
+ * Lightweight creation/cashout timestamps and payout fields for many targets
+ * in batched `bridge.get_posts` calls. `bridge.get_posts` omits `active_votes`,
+ * so this is used only for timing and payout state; exact impact still reads
+ * full target posts through `fetchDownvoteTargetPosts`.
+ */
+export async function fetchDownvoteTargetMetas (targets, {
+  batchSize = DOWNVOTE_META_BATCH_SIZE,
+  onProgress = null
+} = {}) {
+  const unique = [...new Set((Array.isArray(targets) ? targets : []).filter(Boolean))]
+  const safeBatchSize = Math.max(1, Math.min(100, Number(batchSize) || DOWNVOTE_META_BATCH_SIZE))
+  const metas = {}
+  const failedSet = new Set()
+
+  for (let start = 0; start < unique.length; start += safeBatchSize) {
+    const batch = unique.slice(start, start + safeBatchSize)
+    const targetsByKey = new Map()
+    const refs = []
+    for (const target of batch) {
+      const parts = splitTarget(target)
+      if (!parts) continue
+      targetsByKey.set(targetKey(parts.author, parts.permlink), target)
+      refs.push([parts.author, parts.permlink])
+    }
+    if (refs.length) {
+      try {
+        const posts = await bridgeRequest('get_posts', { posts: refs })
+        if (!Array.isArray(posts)) throw new Error('Unexpected posts response')
+        for (const post of posts) {
+          const target = targetsByKey.get(targetKey(post?.author, post?.permlink))
+          const meta = targetMetaFromBridgePost(post)
+          if (target && meta) metas[target] = meta
+        }
+      } catch {
+        // A failed batch leaves its targets out of `metas`; the caller reports them.
+      }
+    }
+    for (const target of batch) {
+      if (!metas[target]) failedSet.add(target)
+    }
+    const done = Math.min(start + batch.length, unique.length)
+    if (onProgress) onProgress({ done, total: unique.length, failed: failedSet.size })
+  }
+
+  return { metas, failed: [...failedSet], total: unique.length }
 }
 
 /** Full discussion map for a target post. */

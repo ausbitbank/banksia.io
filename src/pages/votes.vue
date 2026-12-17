@@ -1028,6 +1028,7 @@ import { loadWatchlist, toggleWatched } from 'src/services/downvote/downvoteWatc
 import { loadLastVisit, saveLastVisit } from 'src/services/downvote/downvoteVisit'
 import {
   fetchDownvoteDiscussion,
+  fetchDownvoteTargetMetas,
   fetchDownvoteTargetPosts,
   fetchVoterComments,
   fetchVoterRecentVotes
@@ -1096,6 +1097,10 @@ export default {
       valuationError: '',
       valuationRequest: 0,
       targetPosts: {},
+      targetMeta: {},
+      metaRequest: 0,
+      pendingMetaTargets: markRaw(new Set()),
+      failedMetaTargets: markRaw(new Set()),
       impactLoading: false,
       impactProgress: { done: 0, total: 0 },
       impactError: '',
@@ -1225,7 +1230,10 @@ export default {
       })
     },
     impactedVotes () {
-      return annotateVoteImpact(this.valuedVotes, this.targetPosts, { now: Date.now() })
+      return annotateVoteImpact(this.valuedVotes, this.targetPosts, {
+        now: Date.now(),
+        timingByTarget: this.targetMeta
+      })
     },
     summary () {
       return summarizeVotes(this.valuedVotes)
@@ -1579,6 +1587,7 @@ export default {
     this.historyRequest += 1
     this.valuationRequest += 1
     this.impactRequest += 1
+    this.metaRequest += 1
     this.contextRequest += 1
     this.curationRequest += 1
     if (this.hydrationTimer) clearTimeout(this.hydrationTimer)
@@ -1652,6 +1661,7 @@ export default {
       if (requestId === this.historyRequest) {
         this.loadValuation({ force })
         this.scheduleHydration()
+        this.loadTargetMeta()
         if (this.showCuration) this.loadCurationRewards({ force })
       }
     },
@@ -1684,6 +1694,7 @@ export default {
       if (loaded && requestId === this.historyRequest) {
         this.loadValuation()
         this.scheduleHydration()
+        this.loadTargetMeta()
       }
     },
     showMoreRows () {
@@ -1692,10 +1703,14 @@ export default {
     },
     resetTargetPosts () {
       this.impactRequest += 1
+      this.metaRequest += 1
       this.targetPosts = {}
+      this.targetMeta = {}
       this.hydratedTargets = markRaw(new Set())
       this.failedTargets = markRaw(new Set())
       this.pendingTargets = markRaw(new Set())
+      this.pendingMetaTargets = markRaw(new Set())
+      this.failedMetaTargets = markRaw(new Set())
       this.impactLoading = false
       this.impactProgress = { done: 0, total: 0 }
       this.impactError = ''
@@ -1730,6 +1745,33 @@ export default {
           : (this.pagedRows.length ? this.pagedRows : baseRows.slice(0, PAGE_ROWS))
         this.hydrateTargetsFor(rows, { force })
       }, 120)
+    },
+    async loadTargetMeta () {
+      const targets = this.uniqueTargets(this.rows).filter(target => {
+        if (this.pendingMetaTargets.has(target)) return false
+        if (this.targetMeta[target] || this.failedMetaTargets.has(target)) return false
+        return true
+      })
+      if (!targets.length) return
+      const requestId = this.metaRequest
+      for (const target of targets) this.pendingMetaTargets.add(target)
+      try {
+        const result = await fetchDownvoteTargetMetas(targets)
+        if (requestId !== this.metaRequest) return
+        for (const [target, meta] of Object.entries(result.metas)) {
+          this.targetMeta[target] = meta
+          this.failedMetaTargets.delete(target)
+        }
+        for (const target of result.failed) this.failedMetaTargets.add(target)
+      } catch {
+        if (requestId === this.metaRequest) {
+          for (const target of targets) this.failedMetaTargets.add(target)
+        }
+      } finally {
+        if (requestId === this.metaRequest) {
+          for (const target of targets) this.pendingMetaTargets.delete(target)
+        }
+      }
     },
     async hydrateTargetsFor (rows, { force = false } = {}) {
       const all = this.uniqueTargets(rows)
