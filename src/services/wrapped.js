@@ -2,17 +2,19 @@
 //
 // Everything here is read from public chain data and shaped locally. There is
 // no Wrapped service and no per-account backend: the page fetches the account,
-// its posts for the year and a filtered slice of account history, then builds
-// the summary in the browser.
+// its posts for the year, a filtered slice of account history and its votes,
+// then builds the summary in the browser.
 //
-// The shaping functions are pure so the year window, reply counts,
-// most-discussed post and HP maths can be tested without a node or a DOM.
+// The shaping functions are pure so the year window, reply counts, word
+// counts, rhythms, vote tallies, rewards and archetype can be tested without
+// a node or a DOM.
 
 import { collectAccountHistory } from './account/accountHistory'
 import {
   fetchAccount,
   fetchAccountHistoryFiltered,
   fetchAccountPosts,
+  fetchCommunity,
   fetchGlobalProps
 } from './chain/chainData'
 import { makeBitMaskFilter, operations } from './hive/hiveOperations'
@@ -29,13 +31,16 @@ import { parseAmount, vestsToHp } from './witness/witnesses'
 export const WRAPPED_POSTS_PAGE_SIZE = 20
 export const WRAPPED_POSTS_MAX_PAGES = 60
 export const WRAPPED_HISTORY_MAX_PAGES = 40
+export const WRAPPED_VOTES_MAX_PAGES = 40
 export const WRAPPED_HISTORY_PAGE_SIZE = 1000
 
-// Only operations Wrapped needs. Votes are deliberately omitted: a busy
-// account can cast thousands a year and would push everything else out of the
-// page window.
+// Only operations Wrapped needs. Votes are fetched in a separate filtered
+// walk so a busy curator's vote history cannot push comments or rewards out
+// of the page window.
 export const WRAPPED_HISTORY_OPERATIONS = Object.freeze([
   operations.comment,
+  operations.account_witness_vote,
+  operations.update_proposal_votes,
   operations.author_reward,
   operations.curation_reward,
   operations.comment_benefactor_reward,
@@ -43,9 +48,55 @@ export const WRAPPED_HISTORY_OPERATIONS = Object.freeze([
   operations.fill_vesting_withdraw
 ])
 export const WRAPPED_HISTORY_FILTER = Object.freeze(makeBitMaskFilter(WRAPPED_HISTORY_OPERATIONS))
+export const WRAPPED_VOTES_FILTER = Object.freeze(makeBitMaskFilter([operations.vote]))
 
 const MIN_YEAR = 2016
 const MAX_YEAR = 2100
+const DAY_MS = 24 * 60 * 60 * 1000
+const CURATOR_PAYOUT_SHARE = 0.5
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// Time-of-day buckets, in tie-break order. UTC keeps results identical
+// wherever the page is opened.
+const TIME_PERIODS = Object.freeze([
+  { id: 'early', label: 'Early bird', from: 5, to: 12 },
+  { id: 'afternoon', label: 'Afternoon regular', from: 12, to: 18 },
+  { id: 'evening', label: 'Evening poster', from: 18, to: 24 },
+  { id: 'night', label: 'Night owl', from: 0, to: 5 }
+])
+
+const ARCHETYPE_DEFINITIONS = Object.freeze([
+  {
+    id: 'storyteller',
+    label: 'Storytelling',
+    title: 'The Storyteller',
+    tagline: 'You turn a thought into a post people settle in for.'
+  },
+  {
+    id: 'conversationalist',
+    label: 'Conversation',
+    title: 'The Conversationalist',
+    tagline: 'The reply is where you do your best work.'
+  },
+  {
+    id: 'curator',
+    label: 'Curation',
+    title: 'The Curator',
+    tagline: 'You find good posts early and lift them up.'
+  },
+  {
+    id: 'community',
+    label: 'Community',
+    title: 'The Community Pillar',
+    tagline: 'A steady presence in the places you call home on Hive.'
+  },
+  {
+    id: 'newcomer',
+    label: 'Newcomer',
+    title: 'The Newcomer',
+    tagline: 'Your first year on Hive is already on record.'
+  }
+])
 
 function normalizeAccount (value) {
   return String(value || '').trim().replace(/^@+/, '').toLowerCase()
@@ -56,6 +107,12 @@ function round (value, digits = 3) {
   if (!Number.isFinite(number)) return 0
   const factor = Math.pow(10, digits)
   return Math.round(number * factor) / factor
+}
+
+function clampScore (value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return 0
+  return Math.max(0, Math.min(100, Math.round(number)))
 }
 
 /** Chain timestamps are UTC even when they have no zone suffix. */
@@ -91,6 +148,31 @@ export function wrappedSeasonYear (now = Date.now()) {
   return month === 0 ? year - 1 : year
 }
 
+/**
+ * Count words in a post or comment body. Markdown links keep their label,
+ * image URLs and bare URLs are dropped, HTML tags are ignored, and CJK
+ * characters count individually so long Chinese/Japanese/Korean posts are not
+ * collapsed into one token.
+ */
+export function countWords (value) {
+  const source = String(value || '')
+  if (!source.trim()) return 0
+  const cleaned = source
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/[#>*_`~|]+/g, ' ')
+  const tokens = cleaned.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || []
+  let count = 0
+  for (const token of tokens) {
+    const cjk = token.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/g)
+    if (cjk) count += cjk.length
+    else count += 1
+  }
+  return count
+}
+
 function historyOperation (entry) {
   const transaction = Array.isArray(entry) ? entry[1] : entry
   if (!transaction || !Array.isArray(transaction.op)) return null
@@ -109,6 +191,16 @@ function inWindow (timestamp, window) {
 
 function postWithinWindow (post, window) {
   return inWindow(wrappedTimestamp(post?.created), window)
+}
+
+/** Decode history rows once and keep only operations inside the year window. */
+function activeHistoryOps (rows, window) {
+  const ops = []
+  for (const entry of Array.isArray(rows) ? rows : []) {
+    const op = historyOperation(entry)
+    if (op && inWindow(op.timestamp, window)) ops.push(op)
+  }
+  return ops
 }
 
 function postReference (post) {
@@ -151,24 +243,105 @@ function topTagsFor (posts) {
     .slice(0, 5)
 }
 
-function replySummary (history, accountName, window) {
+function postCommunityId (post) {
+  const raw = post?.community || postMetadata(post).community || post?.category || ''
+  const id = String(raw || '').trim().toLowerCase()
+  return /^hive-\d+$/.test(id) ? id : ''
+}
+
+function communitiesFor (posts) {
   const counts = new Map()
-  let total = 0
-  for (const entry of Array.isArray(history) ? history : []) {
-    const op = historyOperation(entry)
-    if (!op || op.type !== 'comment' || !inWindow(op.timestamp, window)) continue
-    const parent = String(op.data.parent_author || '').trim().toLowerCase()
-    if (!parent) continue
-    const author = String(op.data.author || '').trim().toLowerCase()
-    if (author && author !== accountName) continue
-    total += 1
-    if (parent === accountName) continue
-    const row = counts.get(parent) || { account: parent, count: 0 }
-    row.count += 1
-    counts.set(parent, row)
+  for (const post of posts) {
+    const id = postCommunityId(post)
+    if (!id) continue
+    const entry = counts.get(id) || { id, count: 0 }
+    entry.count += 1
+    counts.set(id, entry)
   }
-  const top = [...counts.values()].sort((a, b) => b.count - a.count || a.account.localeCompare(b.account))[0] || null
-  return { count: total, top }
+  const list = [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+  return { list: list.slice(0, 5), total: list.length }
+}
+
+function isAuthoredComment (op, accountName) {
+  if (op.type !== 'comment') return false
+  const parent = normalizeAccount(op.data.parent_author)
+  if (!parent) return false
+  const author = normalizeAccount(op.data.author)
+  return !accountName || !author || author === accountName
+}
+
+function authoredCommentsFor (ops, accountName) {
+  const comments = []
+  for (const op of ops) {
+    if (!isAuthoredComment(op, accountName)) continue
+    comments.push({
+      timestamp: op.timestamp,
+      body: typeof op.data.body === 'string' ? op.data.body : '',
+      parentAuthor: normalizeAccount(op.data.parent_author)
+    })
+  }
+  return comments
+}
+
+function replySummary (ops, accountName) {
+  const partnerCounts = new Map()
+  const commenterCounts = new Map()
+  let count = 0
+  let received = 0
+
+  for (const op of ops) {
+    if (op.type !== 'comment') continue
+    const parent = normalizeAccount(op.data.parent_author)
+    if (!parent) continue
+    const author = normalizeAccount(op.data.author)
+    const authored = !accountName || !author || author === accountName
+
+    if (authored) {
+      count += 1
+      if (parent === accountName) continue
+      const row = partnerCounts.get(parent) || { account: parent, count: 0 }
+      row.count += 1
+      partnerCounts.set(parent, row)
+      continue
+    }
+
+    // History includes comments other people left on this account's posts and
+    // comments. They count as received, not written.
+    if (parent === accountName) {
+      received += 1
+      const row = commenterCounts.get(author) || { account: author, count: 0 }
+      row.count += 1
+      commenterCounts.set(author, row)
+    }
+  }
+
+  const rank = (map) => [...map.values()]
+    .sort((a, b) => b.count - a.count || a.account.localeCompare(b.account))
+  const topPartners = rank(partnerCounts).slice(0, 5)
+  const topCommenters = rank(commenterCounts).slice(0, 5)
+
+  return {
+    count,
+    top: topPartners[0] || null,
+    topPartners,
+    distinctPartners: partnerCounts.size,
+    received,
+    topCommenters
+  }
+}
+
+function wordsSummary (posts, authoredComments) {
+  let postWords = 0
+  for (const post of posts) postWords += countWords(post?.body)
+  let commentWords = 0
+  for (const comment of authoredComments) commentWords += countWords(comment.body)
+  return {
+    posts: postWords,
+    comments: commentWords,
+    total: postWords + commentWords,
+    averagePerPost: posts.length ? Math.round(postWords / posts.length) : 0
+  }
 }
 
 function controversyFor (post) {
@@ -199,25 +372,32 @@ function controversyFor (post) {
   }
 }
 
-function hpSummary (history, globalProps, window) {
+function hpSummary (ops, globalProps) {
   let authorHp = 0
   let curationHp = 0
   let benefactorHp = 0
+  let authorHbd = 0
+  let authorHive = 0
+  let benefactorHbd = 0
+  let benefactorHive = 0
   let poweredUp = 0
   let poweredDown = 0
 
-  for (const entry of Array.isArray(history) ? history : []) {
-    const op = historyOperation(entry)
-    if (!op || !inWindow(op.timestamp, window)) continue
+  for (const op of ops) {
     switch (op.type) {
       case 'author_reward':
         authorHp += vestsToHp(op.data.vesting_payout, globalProps)
+        authorHbd += parseAmount(op.data.hbd_payout)
+        authorHive += parseAmount(op.data.hive_payout)
         break
       case 'curation_reward':
         curationHp += vestsToHp(op.data.reward, globalProps)
         break
       case 'comment_benefactor_reward':
-        benefactorHp += vestsToHp(op.data.reward, globalProps)
+        // Newer nodes emit `vesting_payout`; older rows carry `reward`.
+        benefactorHp += vestsToHp(op.data.vesting_payout ?? op.data.reward, globalProps)
+        benefactorHbd += parseAmount(op.data.hbd_payout)
+        benefactorHive += parseAmount(op.data.hive_payout)
         break
       case 'transfer_to_vesting':
         poweredUp += parseAmount(op.data.amount)
@@ -241,25 +421,272 @@ function hpSummary (history, globalProps, window) {
     curation: round(curationHp),
     benefactor: round(benefactorHp),
     poweredUp: round(poweredUp),
-    poweredDown: round(poweredDown)
+    poweredDown: round(poweredDown),
+    hbd: round(authorHbd + benefactorHbd),
+    hive: round(authorHive + benefactorHive),
+    authorHbd: round(authorHbd),
+    authorHive: round(authorHive),
+    benefactorHbd: round(benefactorHbd),
+    benefactorHive: round(benefactorHive)
+  }
+}
+
+function governanceSummary (ops) {
+  let witnessVotes = 0
+  let proposalVotes = 0
+  for (const op of ops) {
+    if (op.type === 'account_witness_vote' && op.data.approve !== false) {
+      witnessVotes += 1
+    } else if (op.type === 'update_proposal_votes' && op.data.approve !== false) {
+      const ids = Array.isArray(op.data.proposal_ids) ? op.data.proposal_ids : []
+      proposalVotes += ids.length || 1
+    }
+  }
+  return { witnessVotes, proposalVotes }
+}
+
+/**
+ * Top boosters of the year's posts, derived from each post's `active_votes`.
+ * Estimated HBD assumes the 50% curator share and splits it by positive
+ * rshares; it is a ranking estimate, not a settlement figure.
+ */
+function voterSummary (posts, accountName) {
+  const counts = new Map()
+  for (const post of posts) {
+    const votes = Array.isArray(post?.active_votes) ? post.active_votes : []
+    if (!votes.length) continue
+    const payout = postPayoutValue(post)
+    let positiveRshares = 0
+    for (const vote of votes) {
+      const rshares = Number(vote?.rshares)
+      if (Number.isFinite(rshares) && rshares > 0) positiveRshares += rshares
+    }
+    for (const vote of votes) {
+      const voter = normalizeAccount(vote?.voter)
+      if (!voter || (accountName && voter === accountName)) continue
+      const rshares = Number(vote?.rshares)
+      if (!Number.isFinite(rshares) || rshares <= 0) continue
+      const row = counts.get(voter) || { account: voter, votes: 0, rshares: 0, estimatedHbd: 0 }
+      row.votes += 1
+      row.rshares += rshares
+      if (positiveRshares > 0 && payout > 0) {
+        row.estimatedHbd += payout * CURATOR_PAYOUT_SHARE * (rshares / positiveRshares)
+      }
+      counts.set(voter, row)
+    }
+  }
+  const rows = [...counts.values()]
+    .sort((a, b) => b.rshares - a.rshares || b.votes - a.votes || a.account.localeCompare(b.account))
+  return {
+    totalVotes: rows.reduce((sum, row) => sum + row.votes, 0),
+    distinct: rows.length,
+    top: rows.slice(0, 5).map(row => ({
+      account: row.account,
+      votes: row.votes,
+      rshares: Math.round(row.rshares),
+      estimatedHbd: round(row.estimatedHbd, 2)
+    }))
+  }
+}
+
+function votesSummary (voteOps, accountName) {
+  const counts = new Map()
+  let cast = 0
+  let upvotes = 0
+  let downvotes = 0
+  for (const op of voteOps) {
+    if (op.type !== 'vote') continue
+    const voter = normalizeAccount(op.data.voter)
+    if (!voter || voter !== accountName) continue
+    cast += 1
+    const weight = Number(op.data.weight)
+    if (weight < 0) downvotes += 1
+    else if (weight > 0) upvotes += 1
+    const author = normalizeAccount(op.data.author)
+    if (!author || author === accountName) continue
+    const row = counts.get(author) || { account: author, count: 0 }
+    row.count += 1
+    counts.set(author, row)
+  }
+  const top = [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.account.localeCompare(b.account))
+  return {
+    cast,
+    upvotes,
+    downvotes,
+    distinctAuthors: counts.size,
+    top: top.slice(0, 5)
+  }
+}
+
+function dayKey (timestamp) {
+  const day = Math.floor(timestamp / DAY_MS)
+  return { day, iso: new Date(day * DAY_MS).toISOString().slice(0, 10) }
+}
+
+function rhythmSummary ({ yearPosts, authoredComments, voteOps }) {
+  const monthly = MONTH_LABELS.map((label, index) => ({
+    month: index + 1,
+    label,
+    posts: 0,
+    comments: 0,
+    votes: 0
+  }))
+  const activeDays = new Map()
+  const hours = new Array(24).fill(0)
+  let writingEvents = 0
+
+  const addWriting = (timestamp, kind) => {
+    if (!timestamp) return
+    const date = new Date(timestamp)
+    const bucket = monthly[date.getUTCMonth()]
+    if (kind === 'posts') bucket.posts += 1
+    else bucket.comments += 1
+    writingEvents += 1
+    hours[date.getUTCHours()] += 1
+    const key = dayKey(timestamp)
+    activeDays.set(key.day, key.iso)
+  }
+
+  for (const post of yearPosts) addWriting(wrappedTimestamp(post.created), 'posts')
+  for (const comment of authoredComments) addWriting(comment.timestamp, 'comments')
+  for (const op of voteOps) {
+    if (!op.timestamp) continue
+    monthly[new Date(op.timestamp).getUTCMonth()].votes += 1
+  }
+
+  const sortedDays = [...activeDays.keys()].sort((a, b) => a - b)
+  let longestStreak = { days: 0, start: null, end: null }
+  let runStart = null
+  let runLength = 0
+  let previous = null
+  for (const day of sortedDays) {
+    if (previous !== null && day === previous + 1) {
+      runLength += 1
+    } else {
+      runStart = day
+      runLength = 1
+    }
+    if (runLength > longestStreak.days) {
+      longestStreak = {
+        days: runLength,
+        start: activeDays.get(runStart),
+        end: activeDays.get(day)
+      }
+    }
+    previous = day
+  }
+
+  let busiestMonth = null
+  for (const row of monthly) {
+    const total = row.posts + row.comments
+    if (total > 0 && (!busiestMonth || total > busiestMonth.total)) {
+      busiestMonth = {
+        month: row.month,
+        label: row.label,
+        total,
+        posts: row.posts,
+        comments: row.comments
+      }
+    }
+  }
+
+  let peakHour = null
+  for (let hour = 0; hour < 24; hour += 1) {
+    if (hours[hour] > 0 && (!peakHour || hours[hour] > peakHour.count)) {
+      peakHour = { hour, count: hours[hour] }
+    }
+  }
+
+  let peakPeriod = null
+  for (const period of TIME_PERIODS) {
+    let count = 0
+    for (let hour = period.from; hour < period.to; hour += 1) count += hours[hour]
+    if (count > 0 && (!peakPeriod || count > peakPeriod.count)) {
+      peakPeriod = { id: period.id, label: period.label, count }
+    }
+  }
+
+  return {
+    writingEvents,
+    activeDays: activeDays.size,
+    longestStreak,
+    monthly,
+    busiestMonth,
+    peakHour,
+    peakPeriod
   }
 }
 
 /**
- * Shape one year of posts and history into the Wrapped summary.
+ * Pick the year's archetype from the computed summary. Every score is a
+ * transparent 0-100 heuristic over observable activity; the highest trait
+ * wins, ties follow the ARCHETYPE_DEFINITIONS order.
+ */
+export function buildWrappedArchetype ({ summary = null, account = null, window = null } = {}) {
+  const posts = Number(summary?.posts?.count) || 0
+  const comments = Number(summary?.replies?.count) || 0
+  const received = Number(summary?.replies?.received) || 0
+  const votesCast = Number(summary?.votes?.cast) || 0
+  const curationHp = Number(summary?.hp?.curation) || 0
+  const totalItems = posts + comments
+  if (!totalItems && !votesCast && !curationHp) return null
+
+  const words = summary?.words || {}
+  const postWords = Number(words.posts) || 0
+  const averagePerPost = Number(words.averagePerPost) || 0
+  const communities = Number(summary?.communitiesTotal) || 0
+  const partners = Number(summary?.replies?.distinctPartners) || 0
+  const commentRatio = totalItems ? comments / totalItems : 0
+  const receivedPerPost = posts ? received / posts : received
+  const createdInYear = Boolean(window && account && inWindow(wrappedTimestamp(account.created), window))
+
+  const scores = {
+    storyteller: clampScore(postWords / 100 + (averagePerPost >= 500 ? 10 : 0)),
+    conversationalist: clampScore(commentRatio * 70 + Math.min(30, receivedPerPost * 3)),
+    curator: clampScore(Math.min(60, votesCast / 25) + Math.min(40, curationHp / 25)),
+    community: clampScore(Math.min(70, communities * 14) + Math.min(30, partners * 2)),
+    newcomer: createdInYear ? 100 : 0
+  }
+
+  const ranked = ARCHETYPE_DEFINITIONS
+    .map(definition => ({ ...definition, score: scores[definition.id] || 0 }))
+    .sort((a, b) => b.score - a.score || ARCHETYPE_DEFINITIONS.indexOf(a) - ARCHETYPE_DEFINITIONS.indexOf(b))
+
+  const top = ranked[0]
+  if (!top || top.score <= 0) return null
+  return {
+    id: top.id,
+    title: top.title,
+    tagline: top.tagline,
+    score: top.score,
+    traits: ranked.slice(0, 3).map(trait => ({
+      id: trait.id,
+      label: trait.label,
+      score: trait.score
+    }))
+  }
+}
+
+/**
+ * Shape one year of posts, history and votes into the Wrapped summary.
  *
  * `posts` is the account's `get_account_posts` feed (any rows outside the year
- * are ignored). `history` is the filtered account history. Missing fields
- * contribute zero rather than NaN, and `truncated` flags explain partial data.
+ * are ignored). `history` is the filtered account history and `votes` is the
+ * separate vote-filtered history walk. Missing fields contribute zero rather
+ * than NaN, and `truncated` flags explain partial data.
  */
 export function buildWrappedSummary ({
   year,
   account = null,
   posts = [],
   history = [],
+  votes = [],
   globalProps = null,
   postsTruncated = false,
-  historyTruncated = false
+  historyTruncated = false,
+  votesTruncated = false,
+  votesAvailable = true
 } = {}) {
   const window = wrappedWindow(year)
   const accountName = normalizeAccount(account?.name)
@@ -299,11 +726,21 @@ export function buildWrappedSummary ({
       wrappedTimestamp(b.created) - wrappedTimestamp(a.created)
     ))[0] || null
 
-  const replies = replySummary(history, accountName, window)
-  const hp = hpSummary(history, globalProps, window)
-  const tags = topTagsFor(yearPosts)
+  const activityOps = activeHistoryOps(history, window)
+  const authoredComments = authoredCommentsFor(activityOps, accountName)
+  const replies = replySummary(activityOps, accountName)
+  const words = wordsSummary(yearPosts, authoredComments)
+  const hp = hpSummary(activityOps, globalProps)
+  const governance = governanceSummary(activityOps)
+  const communitySummary = communitiesFor(yearPosts)
+  const supporters = voterSummary(yearPosts, accountName)
 
-  return {
+  const authoredVotes = activeHistoryOps(votes, window)
+    .filter(op => op.type === 'vote' && normalizeAccount(op.data.voter) === accountName)
+  const voteTotals = votesSummary(authoredVotes, accountName)
+  const rhythm = rhythmSummary({ yearPosts, authoredComments, voteOps: authoredVotes })
+
+  const summary = {
     year: window.year,
     author: accountName,
     posts: {
@@ -313,8 +750,19 @@ export function buildWrappedSummary ({
       last: lastPost,
       top: topPost ? topPost.ref : null
     },
-    tags,
+    tags: topTagsFor(yearPosts),
     replies,
+    words,
+    communities: communitySummary.list,
+    communitiesTotal: communitySummary.total,
+    rhythm,
+    supporters,
+    votes: {
+      ...voteTotals,
+      truncated: Boolean(votesTruncated),
+      available: votesAvailable !== false
+    },
+    governance,
     discussed,
     controversial: controversialRef,
     hp,
@@ -322,11 +770,18 @@ export function buildWrappedSummary ({
     hasData: Boolean(
       yearPosts.length ||
       replies.count ||
-      discussed ||
+      replies.received ||
+      words.total ||
+      voteTotals.cast ||
       hp.grown ||
-      tags.length
+      governance.witnessVotes ||
+      governance.proposalVotes ||
+      topTagsFor(yearPosts).length
     )
   }
+
+  summary.archetype = buildWrappedArchetype({ summary, account, window })
+  return summary
 }
 
 /**
@@ -409,25 +864,60 @@ export async function fetchWrappedHistory (account, year, {
 }
 
 /**
- * Fetch and shape a Wrapped summary. Account failure is fatal; post/history
- * failure degrades to an empty section so the page can still render.
+ * Walk the vote-filtered history back to 1 January. Account history includes
+ * votes on the account's posts as well as votes it cast; the summary keeps
+ * only the cast ones.
+ */
+export async function fetchWrappedVotes (account, year, {
+  fetchPage = (name, params) => fetchAccountHistoryFiltered(name, {
+    ...params,
+    low: WRAPPED_VOTES_FILTER[0],
+    high: WRAPPED_VOTES_FILTER[1]
+  }),
+  pages = WRAPPED_VOTES_MAX_PAGES,
+  limit = WRAPPED_HISTORY_PAGE_SIZE,
+  force = false
+} = {}) {
+  const name = normalizeAccount(account)
+  if (!name) return { rows: [], truncated: false }
+  const window = wrappedWindow(year)
+  const result = await collectAccountHistory({
+    account: name,
+    fetchPage,
+    pages,
+    limit,
+    since: window.start,
+    force
+  })
+  return {
+    rows: result.rows,
+    truncated: Boolean(result.truncated || !result.complete)
+  }
+}
+
+/**
+ * Fetch and shape a Wrapped summary. Account failure is fatal; post/history/
+ * vote failure degrades to an empty section so the page can still render.
  */
 export async function fetchWrappedSummary (accountName, year, {
   fetchAccountFn = fetchAccount,
   fetchGlobalPropsFn = fetchGlobalProps,
   fetchPostsFn = fetchWrappedPosts,
   fetchHistoryFn = fetchWrappedHistory,
+  fetchVotesFn = fetchWrappedVotes,
+  fetchCommunityFn = fetchCommunity,
   force = false
 } = {}) {
   const name = normalizeAccount(accountName)
   if (!name) throw new Error('A Hive account is required for Wrapped.')
   const normalizedYear = normalizeWrappedYear(year)
 
-  const [accountResult, globalResult, postsResult, historyResult] = await Promise.allSettled([
+  const [accountResult, globalResult, postsResult, historyResult, votesResult] = await Promise.allSettled([
     fetchAccountFn(name, { force }),
     fetchGlobalPropsFn({ force }),
     fetchPostsFn(name, normalizedYear, { force }),
-    fetchHistoryFn(name, normalizedYear, { force })
+    fetchHistoryFn(name, normalizedYear, { force }),
+    fetchVotesFn(name, normalizedYear, { force })
   ])
 
   if (accountResult.status !== 'fulfilled' || !accountResult.value) {
@@ -438,17 +928,36 @@ export async function fetchWrappedSummary (accountName, year, {
   const globalProps = globalResult.status === 'fulfilled' ? globalResult.value : null
   const posts = postsResult.status === 'fulfilled' ? postsResult.value : { posts: [], truncated: false }
   const history = historyResult.status === 'fulfilled' ? historyResult.value : { rows: [], truncated: false }
+  const votes = votesResult.status === 'fulfilled' && votesResult.value
+    ? { ...votesResult.value, available: true }
+    : { rows: [], truncated: false, available: false }
 
-  return {
+  const summary = buildWrappedSummary({
+    year: normalizedYear,
     account,
-    summary: buildWrappedSummary({
-      year: normalizedYear,
-      account,
-      posts: posts.posts,
-      history: history.rows,
-      globalProps,
-      postsTruncated: posts.truncated,
-      historyTruncated: history.truncated
-    })
+    posts: posts.posts,
+    history: history.rows,
+    votes: votes.rows,
+    globalProps,
+    postsTruncated: posts.truncated,
+    historyTruncated: history.truncated,
+    votesTruncated: votes.truncated,
+    votesAvailable: votes.available
+  })
+
+  // Community ids are readable but a title makes the chapter warmer. Failures
+  // fall back to the id; titles are cached by chainData for a minute.
+  if (summary.communities.length && typeof fetchCommunityFn === 'function') {
+    summary.communities = await Promise.all(summary.communities.map(async community => {
+      if (!/^hive-\d+$/.test(community.id)) return community
+      try {
+        const record = await fetchCommunityFn(community.id)
+        return record?.title ? { ...community, title: String(record.title) } : community
+      } catch {
+        return community
+      }
+    }))
   }
+
+  return { account, summary }
 }
