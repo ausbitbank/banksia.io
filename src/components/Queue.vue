@@ -216,6 +216,8 @@ import {
   canRemove,
   commentBroadcastMode,
   expandQueueOperation,
+  expandQueueOperations,
+  isBatchAction,
   keyRequirement,
   normalizeQueueMeta,
   operationLabel,
@@ -223,6 +225,7 @@ import {
   postMetadataArgument,
   queueBadgeCount,
   queueCounts,
+  queueOperations,
   statusMeta
 } from 'src/services/queue/queue'
 import { queueAuthorityError } from 'src/services/queueAuthority'
@@ -522,7 +525,7 @@ export default {
             this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.SENT)
             if (result.txId) this.$hiveStore.setQueueTxId(currentIndex, result.txId)
           }
-          invalidateOperationCaches(action[2], { signer: action[0] })
+          invalidateOperationCaches(action, { signer: action[0] })
           this.refreshAfterAction(action)
           this.$q.notify({
             message: 'Already sent as ' + operationSummary(action) + '. Nothing was re-broadcast.',
@@ -545,9 +548,21 @@ export default {
           })
           return
         }
-        // `absent`: the original did not land and a retry is safe. `unsupported`
-        // keeps the existing warning-and-retry path for operations without a
-        // history identity.
+        // `absent`: the original did not land and a retry is safe. For single
+        // operations, `unsupported` keeps the existing warning-and-retry path.
+        // A batch has no safe history identity, so an unsupported lookup must
+        // fail closed instead of risking a second transaction.
+        if (isBatchAction(action) && result.verdict !== 'absent') {
+          this.$q.notify({
+            message: 'Could not verify whether this batch landed, so nothing was sent.',
+            caption: (result.reason || 'A batch cannot be matched safely against history.') + ' Check @' + action[0] + ' activity first.',
+            color: 'orange',
+            icon: 'help_outline',
+            position: 'top',
+            timeout: 8000
+          })
+          return
+        }
       }
       return this.broadcastAt(index, { auto: false })
     },
@@ -642,7 +657,7 @@ export default {
         if (result.success) {
           this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.SENT)
           this.$hiveStore.setQueueTxId(currentIndex, result.txId)
-          invalidateOperationCaches(action[2], { signer: action[0] })
+          invalidateOperationCaches(action, { signer: action[0] })
           this.$q.notify({
             message: 'Sent ' + operationSummary(action) + '.',
             color: 'green',
@@ -681,21 +696,34 @@ export default {
       if (authorityError) return { success: false, error: authorityError }
       const user = this.loggedInUser
       const keyType = action[1]
-      const operation = JSON.parse(JSON.stringify(action[2]))
+      const operations = JSON.parse(JSON.stringify(queueOperations(action)))
+      if (!operations.length) return { success: false, error: 'Malformed queue item.' }
+      const batch = isBatchAction(action)
 
       if (this.loginType === 'keychain') {
-        return this.sendWithKeychain(user, keyType, operation)
+        return this.sendWithKeychain(user, keyType, operations, { batch })
       }
       if (this.loginType === 'smartlock') {
-        return this.sendWithSmartlock(user, keyType, operation, { auto })
+        return this.sendWithSmartlock(user, keyType, operations, { auto })
       }
       if (this.loginType === 'hiveauth') {
-        return this.sendWithHiveAuth(user, keyType, operation)
+        return this.sendWithHiveAuth(user, keyType, operations, { batch })
       }
       return { success: false, error: 'Log in with Keychain, SmartLock or HiveAuth before broadcasting.' }
     },
-    async sendWithKeychain (user, keyType, operation) {
+    async sendWithKeychain (user, keyType, operations, { batch = false } = {}) {
       let result
+      if (batch) {
+        // One requestBroadcast call keeps every operation in one transaction.
+        result = await keychain(window, 'requestBroadcast', user, expandQueueOperations(operations, user), keyType)
+        return this.normalizeKeychainResult(result)
+      }
+      // Direct callers historically pass a bare operation; Queue.vue passes a
+      // one-element list. Support both so single-operation signer paths stay
+      // unchanged.
+      const operation = Array.isArray(operations) && typeof operations[0] === 'string'
+        ? operations
+        : operations[0]
       if (operation[0] === 'vote') {
         result = await keychain(window, 'requestVote', user, operation[1].permlink, operation[1].author, operation[1].weight)
       } else if (operation[0] === 'comment') {
@@ -765,14 +793,17 @@ export default {
       if (result.notActive) return { success: false, error: 'Allow Hive Keychain to access this site.' }
       return { success: false, error: result.message || result.msg || result.error || 'Keychain did not approve the action.' }
     },
-    async sendWithHiveAuth (user, keyType, operation) {
+    async sendWithHiveAuth (user, keyType, operations, { batch = false } = {}) {
       this.hiveauthStatus = { state: 'waiting', attempt: 0, expiresAt: 0 }
       this.startHiveauthClock()
       this.applyHiveauthStatus(this.hiveauthStatus)
       try {
         const hiveauth = await loadHiveAuth()
-        const operations = hiveauth.normalizeBroadcastOperation(operation)
-        const result = await hiveauth.broadcast(user, keyType, operations, {
+        const input = batch
+          ? operations
+          : (Array.isArray(operations) && typeof operations[0] === 'string' ? operations : operations[0])
+        const normalizedOperations = hiveauth.normalizeBroadcastOperation(input)
+        const result = await hiveauth.broadcast(user, keyType, normalizedOperations, {
           onStatus: status => this.applyHiveauthStatus(status)
         })
         return { success: true, txId: result?.txId || '' }
@@ -787,7 +818,10 @@ export default {
         this.dismissHiveauthToast()
       }
     },
-    async sendWithSmartlock (user, keyType, operation, { auto }) {
+    async sendWithSmartlock (user, keyType, operations, { auto } = {}) {
+      const operationList = Array.isArray(operations) && typeof operations[0] === 'string'
+        ? [operations]
+        : operations
       if (keyType === 'posting') {
         if (!smartlock.isAccountUnlocked(user, this.smartlockTimeoutMs)) {
           if (auto) {
@@ -796,7 +830,7 @@ export default {
           const password = await this.promptPassword(user, 'Unlock SmartLock')
           await smartlock.unlockAccount(user, password, false)
         }
-        const result = await smartlock.api.broadcastAsync(user, [operation], 'posting')
+        const result = await smartlock.api.broadcastAsync(user, operationList, 'posting')
         return {
           success: Boolean(result?.success),
           txId: result?.result?.id || '',
@@ -811,7 +845,7 @@ export default {
         }
       }
       const password = await this.promptPassword(user, 'Confirm active key')
-      const result = await smartlock.api.broadcastAsync(user, [operation], 'active', password)
+      const result = await smartlock.api.broadcastAsync(user, operationList, 'active', password)
       return {
         success: Boolean(result?.success),
         txId: result?.result?.id || '',
@@ -847,36 +881,39 @@ export default {
       this.accountRefreshTimers.set(account, [4000, 12000].map(delay => setTimeout(refresh, delay)))
     },
     refreshAfterAction (action) {
-      const op = action[2]
-      if (['claim_reward_balance', 'account_update', 'account_update2', 'withdraw_vesting'].includes(op[0])) {
-        this.refreshAccountAfterBroadcast(op[1].account)
-      }
-      if (['transfer', 'recurrent_transfer', 'transfer_to_savings', 'transfer_from_savings', 'transfer_to_vesting', 'cancel_transfer_from_savings'].includes(op[0])) {
-        this.refreshAccountAfterBroadcast(op[1].from)
-      }
-      if (['delegate_vesting_shares'].includes(op[0])) {
-        this.refreshAccountAfterBroadcast(op[1].delegator)
-      }
-      if (['convert', 'collateralized_convert', 'limit_order_cancel', 'limit_order_create'].includes(op[0])) {
-        this.refreshAccountAfterBroadcast(op[1].owner)
-      }
-      if (['account_witness_vote', 'account_witness_proxy', 'witness_update'].includes(op[0])) {
-        this.refreshAccountAfterBroadcast(op[1].account || op[1].owner)
-      }
-      if (op[0] === 'custom_json' && op[1]?.id === 'notify') {
-        this.$hiveStore.markNotificationsReadLocally()
-      }
-      if (op[0] === 'custom_json' && op[1]?.id === 'community') {
-        try {
-          const [action, body = {}] = JSON.parse(op[1].json)
-          const community = body.community
-          if (community) this.$hiveStore.getCommunityInfo(community, { force: true })
-          if (['subscribe', 'unsubscribe', 'setRole'].includes(action) && this.loggedInUser) {
-            this.$hiveStore.getCommunitySubscriptions(this.loggedInUser)
+      const operations = queueOperations(action)
+      for (const op of operations) {
+        if (!Array.isArray(op) || !op[1] || typeof op[1] !== 'object') continue
+        if (['claim_reward_balance', 'account_update', 'account_update2', 'withdraw_vesting'].includes(op[0])) {
+          this.refreshAccountAfterBroadcast(op[1].account)
+        }
+        if (['transfer', 'recurrent_transfer', 'transfer_to_savings', 'transfer_from_savings', 'transfer_to_vesting', 'cancel_transfer_from_savings'].includes(op[0])) {
+          this.refreshAccountAfterBroadcast(op[1].from)
+        }
+        if (['delegate_vesting_shares'].includes(op[0])) {
+          this.refreshAccountAfterBroadcast(op[1].delegator)
+        }
+        if (['convert', 'collateralized_convert', 'limit_order_cancel', 'limit_order_create'].includes(op[0])) {
+          this.refreshAccountAfterBroadcast(op[1].owner)
+        }
+        if (['account_witness_vote', 'account_witness_proxy', 'witness_update'].includes(op[0])) {
+          this.refreshAccountAfterBroadcast(op[1].account || op[1].owner)
+        }
+        if (op[0] === 'custom_json' && op[1]?.id === 'notify') {
+          this.$hiveStore.markNotificationsReadLocally()
+        }
+        if (op[0] === 'custom_json' && op[1]?.id === 'community') {
+          try {
+            const [communityAction, body = {}] = JSON.parse(op[1].json)
+            const community = body.community
+            if (community) this.$hiveStore.getCommunityInfo(community, { force: true })
+            if (['subscribe', 'unsubscribe', 'setRole'].includes(communityAction) && this.loggedInUser) {
+              this.$hiveStore.getCommunitySubscriptions(this.loggedInUser)
+            }
+          } catch {
+            // Malformed legacy queue items are ignored; the cache invalidation
+            // above still removes the stale read.
           }
-        } catch {
-          // Malformed legacy queue items are ignored; the cache invalidation
-          // above still removes the stale read.
         }
       }
     },

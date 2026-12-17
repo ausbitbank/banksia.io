@@ -240,4 +240,17 @@ describe('queuedAuthorityChanges', () => {
   it('tolerates a missing queue', () => {
     expect(queuedAuthorityChanges(null, account())).toEqual([])
   })
+
+  it('previews permission changes inside an atomic batch', () => {
+    const queue = [
+      ['alice', 'active', [
+        ['account_update', { posting: auth('STMbatch') }],
+        ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }]
+      ]]
+    ]
+    const changes = queuedAuthorityChanges(queue, account())
+    expect(changes).toHaveLength(1)
+    expect(changes[0].operation).toBe('account_update')
+    expect(changes[0].diff.permissions.posting.keys.added[0].key).toBe('STMbatch')
+  })
 })

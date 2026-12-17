@@ -60,4 +60,22 @@ describe('HiveAuth operation normalization', () => {
   it('rejects an invalid operation', () => {
     expect(() => normalizeBroadcastOperation(['vote'])).toThrow(/Invalid operation/)
   })
+
+  it('expands every operation in a batch and keeps comment markers in order', () => {
+    const batch = [
+      ['comment', {
+        author: 'alice',
+        permlink: 'x',
+        title: 'Title',
+        body: 'Body',
+        comment_options: { author: 'alice', permlink: 'x', extensions: [] },
+        _reblog: true
+      }],
+      ['vote', { voter: 'alice', author: 'alice', permlink: 'x', weight: 10000 }]
+    ]
+    const operations = normalizeBroadcastOperation(batch)
+    expect(operations.map(operation => operation[0])).toEqual(['comment', 'comment_options', 'custom_json', 'vote'])
+    expect(operations[0][1].comment_options).toBeUndefined()
+    expect(operations[0][1]._reblog).toBeUndefined()
+  })
 })

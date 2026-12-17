@@ -6,6 +6,7 @@
 
 import { governanceVoteExpiry } from './governance/governance'
 import dayjs from '../utils/dayjs'
+import { queueOperations } from './queue/queue'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const PERMISSIONS = ['owner', 'active', 'posting']
@@ -238,24 +239,25 @@ export function queuedAuthorityChanges (queue, account, meta = null) {
     const status = meta?.[index]?.status
     // Sent/failed items are history, not pending permission changes.
     if (status && status !== 'pending' && status !== 'broadcasting') return
-    const operation = Array.isArray(item[2]) ? item[2] : []
-    if (!['account_update', 'account_update2'].includes(operation[0])) return
-    const data = operation[1] || {}
-    const diff = current
-      ? authorityDiff(current, {
-          owner: data.owner || current.owner,
-          active: data.active || current.active,
-          posting: data.posting || current.posting
-        })
-      : null
-    // A posting-metadata-only account_update2 has no permission diff.
-    if (diff && !diff.hasChanges) return
-    changes.push({
-      index,
-      operation: operation[0],
-      diff,
-      data
-    })
+    for (const operation of queueOperations(item)) {
+      if (!Array.isArray(operation) || !['account_update', 'account_update2'].includes(operation[0])) continue
+      const data = operation[1] || {}
+      const diff = current
+        ? authorityDiff(current, {
+            owner: data.owner || current.owner,
+            active: data.active || current.active,
+            posting: data.posting || current.posting
+          })
+        : null
+      // A posting-metadata-only account_update2 has no permission diff.
+      if (diff && !diff.hasChanges) continue
+      changes.push({
+        index,
+        operation: operation[0],
+        diff,
+        data
+      })
+    }
   })
   return changes
 }

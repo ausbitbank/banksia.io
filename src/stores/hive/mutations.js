@@ -1,6 +1,6 @@
 import { LocalStorage, SessionStorage } from 'quasar'
 import { persistQueueEntries, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
-import { createQueueMeta, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue/queue'
+import { createQueueMeta, isBatchAction, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue/queue'
 import { queueAuthorityError, requiredAuthority } from '../../services/queueAuthority'
 import { isOnline, notifyOfflineSigningBlocked, notifyQueueStorageFailed } from '../../services/connectivity'
 import { resetTelemetry } from '../../services/telemetry'
@@ -139,8 +139,12 @@ export function updateSettings (settings) {
 }
 
 export function addToQueue (newItem, options = {}) {
-  const meta = createQueueMeta(Date.now(), options)
   const normalized = normalizeQueueAction(newItem)
+  const batch = isBatchAction(normalized)
+  // Atomic batches need individual review by default: one mistaken approval
+  // could move funds or place several orders in one transaction.
+  const manualOnly = options.manualOnly !== undefined ? options.manualOnly : batch
+  const meta = createQueueMeta(Date.now(), { ...options, manualOnly })
   // Derive the key type at the boundary: the tuple label is convenient for the
   // UI but a builder bug must not be able to ask for the wrong key.
   const required = Array.isArray(normalized) && normalized.length === 3 ? requiredAuthority(normalized) : null

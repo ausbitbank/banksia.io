@@ -202,8 +202,13 @@ export default {
       const action = this.action
       const account = String(this.account || '').replace(/^@/, '').trim()
       if (!action || !account || !this.$hiveStore) return
-      for (const operation of action.operations) {
-        this.$hiveStore.addToQueue([account, action.authority.key, operation])
+      const operations = Array.isArray(action.operations) ? action.operations : []
+      if (operations.length) {
+        this.$hiveStore.addToQueue([
+          account,
+          action.authority.key,
+          operations.length === 1 ? operations[0] : operations
+        ])
       }
       this.open = false
       this.$q?.notify?.({

@@ -1,9 +1,11 @@
 // Pure helpers for the signing queue UI.
 //
 // Queue actions stay in the existing `[owner, keyType, operation]` shape so
-// every caller can keep using addToQueue. The store keeps each action and its
-// metadata together in `queueEntries`; these helpers still accept a meta array
-// for callers that only have the derived view.
+// every caller can keep using addToQueue. A batch action carries an array of
+// operations instead of one operation: `[owner, keyType, [operation, ...]]`.
+// One queue entry is always one atomic transaction. The store keeps each action
+// and its metadata together in `queueEntries`; these helpers still accept a
+// meta array for callers that only have the derived view.
 
 export const QUEUE_STATUS = {
   PENDING: 'pending',
@@ -94,28 +96,97 @@ const OPERATION_LABELS = {
  * "An error occured while signing the transaction". Repair queued posts from
  * older builds so retrying them does not need a fresh draft.
  */
-export function normalizeQueueAction (action) {
-  if (!Array.isArray(action) || action.length !== 3) return action
-  const [owner, keyType, operation] = action
-  if (keyType !== 'posting' || !Array.isArray(operation)) return action
+function isValidOperation (operation) {
+  return Array.isArray(operation) &&
+    operation.length >= 2 &&
+    typeof operation[0] === 'string' &&
+    operation[1] !== null &&
+    typeof operation[1] === 'object' &&
+    !Array.isArray(operation[1])
+}
+
+function normalizeQueueOperation (operation, keyType) {
+  if (keyType !== 'posting' || !Array.isArray(operation)) return operation
 
   if (operation[0] === 'account_update2') {
     const data = operation[1]
-    if (!data || typeof data !== 'object' || !data.json_metadata) return action
-    return [owner, keyType, ['account_update2', { ...data, json_metadata: '' }]]
+    if (!data || typeof data !== 'object' || !data.json_metadata) return operation
+    return ['account_update2', { ...data, json_metadata: '' }]
   }
 
   if (operation[0] === 'comment') {
     const data = operation[1]
     const options = data && data.comment_options
-    if (!options || typeof options !== 'object' || Array.isArray(options.extensions)) return action
-    return [owner, keyType, ['comment', {
+    if (!options || typeof options !== 'object' || Array.isArray(options.extensions)) return operation
+    return ['comment', {
       ...data,
       comment_options: { ...options, extensions: [] }
-    }]]
+    }]
   }
 
-  return action
+  return operation
+}
+
+export const MAX_QUEUE_BATCH_OPERATIONS = 100
+
+export function isBatchAction (action) {
+  return Array.isArray(action) &&
+    action.length === 3 &&
+    Array.isArray(action[2]) &&
+    Array.isArray(action[2][0])
+}
+
+/**
+ * The operations in a queue action, whether it is a legacy single operation or
+ * a batch. Malformed/empty payloads return an empty list.
+ */
+export function queueOperations (action) {
+  if (!Array.isArray(action) || action.length !== 3) return []
+  const payload = action[2]
+  if (!Array.isArray(payload) || payload.length === 0) return []
+  if (typeof payload[0] === 'string') return [payload]
+  if (Array.isArray(payload[0])) return payload
+  return []
+}
+
+export function operationCount (action) {
+  return queueOperations(action).length
+}
+
+/** Validate the structural and encrypted-memo rules for a batch payload. */
+export function batchOperationError (operations) {
+  if (!Array.isArray(operations) || operations.length === 0) {
+    return 'A batch must contain at least one operation.'
+  }
+  if (operations.length > MAX_QUEUE_BATCH_OPERATIONS) {
+    return 'A batch cannot contain more than ' + MAX_QUEUE_BATCH_OPERATIONS + ' operations.'
+  }
+  for (const operation of operations) {
+    if (!isValidOperation(operation)) return 'Malformed operation in batch.'
+    if (operation[0] === 'transfer' && String(operation[1]?.memo || '').startsWith('#')) {
+      return 'Encrypted # memos are not supported in batch actions.'
+    }
+  }
+  return ''
+}
+
+export function normalizeQueueAction (action) {
+  if (!Array.isArray(action) || action.length !== 3) return action
+  const [owner, keyType, payload] = action
+  if (!Array.isArray(payload)) return action
+
+  if (payload.length > 0 && Array.isArray(payload[0])) {
+    let changed = false
+    const normalized = payload.map(operation => {
+      const next = normalizeQueueOperation(operation, keyType)
+      if (next !== operation) changed = true
+      return next
+    })
+    return changed ? [owner, keyType, normalized] : action
+  }
+
+  const normalized = normalizeQueueOperation(payload, keyType)
+  return normalized === payload ? action : [owner, keyType, normalized]
 }
 
 const REBLOG_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
@@ -192,6 +263,32 @@ export function expandQueueOperation (operation, owner = '') {
 }
 
 /**
+ * Expand every queued operation, preserving order. A batch is one transaction,
+ * so comment options/reblogs stay in the same expanded list.
+ */
+export function expandQueueOperations (operations, owner = '') {
+  if (!Array.isArray(operations) || operations.length === 0) {
+    throw new Error('Invalid operation for broadcast.')
+  }
+  const expanded = []
+  for (const operation of operations) {
+    expanded.push(...expandQueueOperation(operation, owner))
+  }
+  return expanded
+}
+
+/** Expand a single-operation or batch queue action into chain operations. */
+export function expandQueueAction (action, owner = '') {
+  const operations = queueOperations(action)
+  if (!operations.length) throw new Error('Invalid operation for broadcast.')
+  if (isBatchAction(action)) {
+    const error = batchOperationError(operations)
+    if (error) throw new Error(error)
+  }
+  return expandQueueOperations(operations, owner)
+}
+
+/**
  * How a queued `comment` should be handed to Keychain.
  *
  * `requestPost` is convenient for normal top-level posts because it also adds
@@ -212,16 +309,22 @@ export function commentBroadcastMode (operation) {
 }
 
 export function operationType (action) {
+  if (isBatchAction(action)) return 'batch'
   const op = Array.isArray(action) ? action[2] : null
   return Array.isArray(op) ? op[0] : ''
 }
 
 export function operationData (action) {
+  if (isBatchAction(action)) return {}
   const op = Array.isArray(action) ? action[2] : null
   return Array.isArray(op) && op[1] && typeof op[1] === 'object' ? op[1] : {}
 }
 
 export function operationLabel (action) {
+  if (isBatchAction(action)) {
+    const count = queueOperations(action).length
+    return 'Batch · ' + count + ' operation' + (count === 1 ? '' : 's')
+  }
   const type = operationType(action)
   if (type === 'custom_json') {
     const id = String(operationData(action)?.id || '')
@@ -491,13 +594,22 @@ function baseOperationSummary (action) {
   }
 }
 
-/** A short human summary of the queued operation, independent of the raw JSON. */
-export function operationSummary (action) {
+function singleOperationSummary (action) {
   const summary = baseOperationSummary(action)
   if (operationType(action) === 'comment' && operationData(action)._reblog === true) {
     return summary + ' + reblog to blog'
   }
   return summary
+}
+
+/** A short human summary of the queued operation, independent of the raw JSON. */
+export function operationSummary (action) {
+  if (isBatchAction(action)) {
+    return queueOperations(action)
+      .map(operation => singleOperationSummary([action[0], action[1], operation]))
+      .join(' • ')
+  }
+  return singleOperationSummary(action)
 }
 
 export function keyRequirement (action) {

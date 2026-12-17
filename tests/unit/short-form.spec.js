@@ -227,6 +227,9 @@ describe('shortFormQueueItem', () => {
     expect(shortFormQueueSummary(item)).toBe('Reply to @peak.snaps/s-1')
     const thread = shortFormQueueItem({ format: 'threads', username: 'alice', body: 'x', permlink: 't-1' })
     expect(shortFormQueueSummary(thread)).toBe('Post to hive-167922')
+
+    const batch = [thread[0], thread[1], [thread[2], ['vote', { voter: 'alice', author: 'alice', permlink: 't-1', weight: 10000 }]]]
+    expect(shortFormQueueSummary(batch)).toBe('Post to hive-167922')
   })
 })
 

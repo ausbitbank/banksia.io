@@ -4,11 +4,14 @@
 // these with requestPost; HiveAuth sends exact operations, so the markers are
 // stripped and the extra operations are appended in chain order.
 
-import { expandQueueOperation } from '../queue/queue'
+import { expandQueueOperation, expandQueueOperations } from '../queue/queue'
 import { HiveAuthError } from './errors'
 
 export function normalizeBroadcastOperation (operation) {
   try {
+    if (Array.isArray(operation) && Array.isArray(operation[0])) {
+      return expandQueueOperations(operation)
+    }
     return expandQueueOperation(operation)
   } catch {
     throw new HiveAuthError('Invalid operation for HiveAuth.', { code: 'protocol' })

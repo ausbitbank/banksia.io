@@ -114,4 +114,21 @@ describe('write cache invalidation', () => {
     expect(apiCache.get('account:alice')).toBeNull()
     expect(apiCache.get('posts:bridge.get_ranked_posts:{}')).toBeNull()
   })
+
+  it('invalidates caches for every operation in an atomic batch', () => {
+    const result = invalidateOperationCaches(['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['account_witness_vote', { account: 'alice', witness: 'carol', approve: true }]
+    ]], { signer: 'alice' })
+
+    expect(result.operation).toBe('batch')
+    expect(result.accounts).toEqual(expect.arrayContaining(['alice', 'bob', 'carol']))
+    expect(apiCache.get('account:alice')).toBeNull()
+    expect(apiCache.get('account:bob')).toBeNull()
+    expect(apiCache.get('openOrders:alice')).toBeNull()
+    expect(apiCache.get('witness:alice')).toBeNull()
+    expect(apiCache.get('witnesses:200')).toBeNull()
+    expect(apiCache.get('globalProps')).toBeNull()
+    expect(loadSnapshot('home:witnesses')).toBeNull()
+  })
 })

@@ -277,4 +277,82 @@ describe('failed active broadcast reconciliation', () => {
     await Queue.methods.retryAfterReconcile.call(unsupported, 0)
     expect(unsupported.broadcastAt).toHaveBeenCalledWith(0, { auto: false })
   })
+
+  it('fails closed when a failed active batch cannot be verified', async () => {
+    const batch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]]
+    const ctx = {
+      queue: [batch],
+      broadcastingIndex: null,
+      reconcilingIndex: null,
+      metaFor: () => ({ status: 'failed', txId: '', attempted: true, attemptedAt: ATTEMPT }),
+      reconcileFailedActive: vi.fn(async () => ({
+        verdict: 'unsupported',
+        txId: '',
+        reason: 'Batch broadcasts cannot be matched safely against account history.'
+      })),
+      broadcastAt: vi.fn(),
+      refreshAfterAction: vi.fn(),
+      $q: { notify: vi.fn() }
+    }
+
+    await Queue.methods.retryAfterReconcile.call(ctx, 0)
+
+    expect(ctx.reconcileFailedActive).toHaveBeenCalledWith(0)
+    expect(ctx.broadcastAt).not.toHaveBeenCalled()
+    expect(ctx.$q.notify).toHaveBeenCalledWith(expect.objectContaining({ color: 'orange' }))
+  })
+
+  it('still retries a failed active batch when history proves it absent', async () => {
+    const batch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]]
+    const ctx = {
+      queue: [batch],
+      broadcastingIndex: null,
+      reconcilingIndex: null,
+      metaFor: () => ({ status: 'failed', txId: '', attempted: true, attemptedAt: ATTEMPT }),
+      reconcileFailedActive: vi.fn(async () => ({ verdict: 'absent', txId: '', reason: '' })),
+      broadcastAt: vi.fn(),
+      $q: { notify: vi.fn() }
+    }
+
+    await Queue.methods.retryAfterReconcile.call(ctx, 0)
+    expect(ctx.broadcastAt).toHaveBeenCalledWith(0, { auto: false })
+  })
+
+  it('records a batch as found when its transaction is included in a block', () => {
+    const batch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]]
+    const result = reconcileFailedBroadcast({
+      action: batch,
+      attemptedAt: ATTEMPT,
+      now: NOW,
+      tx: { ok: true, status: { block_num: 99123456 }, txId: 'batch-tx' },
+      rows: undefined
+    })
+    expect(result).toMatchObject({ verdict: 'found', txId: 'batch-tx', source: 'tx' })
+  })
+
+  it('refuses to infer batch history matches from one operation', () => {
+    const batch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: 'Invoice 42' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]]
+    expect(reconcileIdentity(batch)).toBeNull()
+    const result = reconcileFailedBroadcast({
+      action: batch,
+      attemptedAt: ATTEMPT,
+      now: NOW,
+      tx: null,
+      rows: [transferRow(new Date(ATTEMPT + 1000).toISOString())]
+    })
+    expect(result.verdict).toBe('unsupported')
+    expect(result.reason).toContain('Batch broadcasts')
+  })
 })

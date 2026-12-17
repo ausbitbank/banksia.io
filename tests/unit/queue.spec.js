@@ -2,21 +2,27 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Queue from '../../src/components/Queue.vue'
 import {
   QUEUE_STATUS,
+  batchOperationError,
   canBroadcast,
   canRemove,
   commentBroadcastMode,
   createQueueMeta,
+  expandQueueAction,
   expandQueueOperation,
+  expandQueueOperations,
+  isBatchAction,
   keyRequirement,
   nextActionableIndex,
   normalizeQueueAction,
   normalizeQueueMeta,
   normalizeQueueMetaEntry,
+  operationCount,
   operationLabel,
   operationSummary,
   postMetadataArgument,
   queueBadgeCount,
   queueCounts,
+  queueOperations,
   reblogOperation,
   statusMeta
 } from '../../src/services/queue/queue'
@@ -165,6 +171,70 @@ describe('queue helpers', () => {
       }
     }]]
     expect(normalizeQueueAction(withBeneficiaries)).toBe(withBeneficiaries)
+  })
+
+  it('normalises and repairs every operation in a batch', () => {
+    const stale = ['alice', 'posting', [
+      ['account_update2', {
+        account: 'alice',
+        json_metadata: '{"legacy":true}',
+        posting_json_metadata: '{"profile":{}}'
+      }],
+      ['vote', { voter: 'alice', author: 'bob', permlink: 'post', weight: 100 }]
+    ]]
+    const repaired = normalizeQueueAction(stale)
+    expect(repaired).not.toBe(stale)
+    expect(repaired[2][0][1].json_metadata).toBe('')
+    expect(repaired[2][1]).toEqual(['vote', { voter: 'alice', author: 'bob', permlink: 'post', weight: 100 }])
+
+    const clean = ['alice', 'posting', [['vote', { voter: 'alice' }]]]
+    expect(normalizeQueueAction(clean)).toBe(clean)
+  })
+
+  it('recognises, expands and summarises atomic operation batches', () => {
+    const batch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]]
+    expect(isBatchAction(batch)).toBe(true)
+    expect(isBatchAction(transfer)).toBe(false)
+    expect(queueOperations(batch)).toEqual(batch[2])
+    expect(queueOperations(transfer)).toEqual([transfer[2]])
+    expect(operationCount(batch)).toBe(2)
+    expect(operationLabel(batch)).toBe('Batch · 2 operations')
+    expect(operationSummary(batch)).toBe('1.000 HIVE to @bob • 2.000 HBD → min 50.000 HIVE')
+    expect(expandQueueAction(batch, 'alice')).toEqual(batch[2])
+    expect(expandQueueOperations(batch[2], 'alice')).toEqual(batch[2])
+    expect(batchOperationError(batch[2])).toBe('')
+  })
+
+  it('expands comment markers inside a batch without reordering operations', () => {
+    const batch = ['alice', 'posting', [
+      ['comment', {
+        author: 'alice',
+        permlink: 'hello',
+        title: 'Hello',
+        body: 'World',
+        comment_options: { author: 'alice', permlink: 'hello' },
+        _reblog: true
+      }],
+      ['vote', { voter: 'alice', author: 'alice', permlink: 'hello', weight: 10000 }]
+    ]]
+    const expanded = expandQueueAction(batch, 'alice')
+    expect(expanded.map(operation => operation[0])).toEqual(['comment', 'comment_options', 'custom_json', 'vote'])
+    expect(expanded[1][1].extensions).toEqual([])
+  })
+
+  it('fails closed for empty, oversized or encrypted-memo batches', () => {
+    const encrypted = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HBD', memo: '#secret' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '1.000 HBD', min_to_receive: '1.000 HIVE' }]
+    ]]
+    expect(() => expandQueueAction(encrypted, 'alice')).toThrow(/Encrypted # memos/)
+    expect(() => expandQueueAction(['alice', 'active', []], 'alice')).toThrow(/Invalid operation/)
+    expect(batchOperationError([])).toMatch(/at least one operation/)
+    const oversized = ['alice', 'active', Array.from({ length: 101 }, () => ['vote', {}])]
+    expect(batchOperationError(oversized[2])).toMatch(/more than 100 operations/)
   })
 
   it('expands a post into comment, options and a same-transaction reblog', () => {
@@ -370,6 +440,17 @@ describe('account refresh after a broadcast', () => {
     expect(getAccount).toHaveBeenCalledWith('alice', { force: true })
   })
 
+  it('refreshes every account affected by a batch', () => {
+    vi.useFakeTimers()
+    const { getAccount, vm } = context()
+    vm.refreshAfterAction(['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'carol', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]])
+    expect(getAccount).toHaveBeenCalledWith('alice', { force: true })
+    expect(getAccount).toHaveBeenCalledWith('carol', { force: true })
+  })
+
   it('replaces earlier retries when the same account sends again', () => {
     vi.useFakeTimers()
     const { getAccount, vm } = context()
@@ -429,5 +510,32 @@ describe('Keychain transfer memo encryption', () => {
     const result = await Queue.methods.sendWithKeychain.call(context, 'alice', 'active', operation)
     expect(result).toEqual({ success: true, txId: 'tx-broadcast' })
     expect(calls[0]).toEqual({ method: 'requestBroadcast', args: ['alice', [operation], 'active'] })
+  })
+
+  it('sends a batch as one requestBroadcast call', async () => {
+    const calls = []
+    installKeychain(calls)
+    const operations = [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]
+    const result = await Queue.methods.sendWithKeychain.call(context, 'alice', 'active', operations, { batch: true })
+    expect(result).toEqual({ success: true, txId: 'tx-broadcast' })
+    expect(calls).toEqual([{ method: 'requestBroadcast', args: ['alice', operations, 'active'] }])
+  })
+
+  it('dispatches a batch to the selected signer as one operation list', async () => {
+    const batch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+    ]]
+    const ctx = {
+      loggedInUser: 'alice',
+      loginType: 'keychain',
+      sendWithKeychain: vi.fn(async () => ({ success: true, txId: 'tx' }))
+    }
+    const result = await Queue.methods.sendAction.call(ctx, batch, { auto: false })
+    expect(result).toEqual({ success: true, txId: 'tx' })
+    expect(ctx.sendWithKeychain).toHaveBeenCalledWith('alice', 'active', batch[2], { batch: true })
   })
 })
