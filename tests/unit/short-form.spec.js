@@ -387,6 +387,87 @@ describe('feed readers', () => {
   it('rejects an unknown format', async () => {
     await expect(fetchShortFormFeed('nope')).rejects.toThrow(/Unknown/)
   })
+
+  it('pages container feeds past 20 containers without exceeding the bridge limit', async () => {
+    const containers = Array.from({ length: 25 }, (_, index) => ({
+      author: 'ecency.waves',
+      permlink: 'waves-' + (index + 1),
+      title: 'Wave ' + (index + 1)
+    }))
+    const accountCalls = []
+    const request = vi.fn(async (method, params) => {
+      if (method === 'bridge.get_account_posts') {
+        accountCalls.push(params)
+        return params.start_permlink ? containers.slice(20) : containers.slice(0, 20)
+      }
+      if (method === 'bridge.get_discussion') {
+        const itemKey = 'alice/' + params.permlink
+        return {
+          ['ecency.waves/' + params.permlink]: {
+            author: 'ecency.waves',
+            permlink: params.permlink,
+            replies: [itemKey]
+          },
+          [itemKey]: post({
+            author: 'alice',
+            permlink: params.permlink,
+            depth: 1,
+            parent_author: 'ecency.waves',
+            parent_permlink: params.permlink,
+            created: '2026-01-03T00:00:00'
+          })
+        }
+      }
+      throw new Error('unexpected ' + method)
+    })
+    const page = await fetchShortFormPage('waves', { request, limit: 25 })
+    expect(page.items).toHaveLength(25)
+    expect(new Set(page.items.map(item => item._container.permlink)).size).toBe(25)
+    expect(page.done).toBe(true)
+    expect(accountCalls).toHaveLength(2)
+    expect(accountCalls.every(call => call.limit <= 20)).toBe(true)
+    expect(accountCalls[1]).toMatchObject({
+      start_author: 'ecency.waves',
+      start_permlink: 'waves-20'
+    })
+  })
+
+  it('sorts a container top feed by full payout values', async () => {
+    const request = vi.fn(async (method) => {
+      if (method === 'bridge.get_account_posts') {
+        return [{ author: 'ecency.waves', permlink: 'waves-1', title: 'Wave 1' }]
+      }
+      if (method === 'bridge.get_discussion') {
+        return {
+          'ecency.waves/waves-1': {
+            author: 'ecency.waves',
+            permlink: 'waves-1',
+            replies: ['alice/paid', 'alice/pending']
+          },
+          'alice/paid': post({
+            author: 'alice',
+            permlink: 'paid',
+            depth: 1,
+            parent_author: 'ecency.waves',
+            parent_permlink: 'waves-1',
+            payout: 75,
+            pending_payout_value: '0.000 HBD'
+          }),
+          'alice/pending': post({
+            author: 'alice',
+            permlink: 'pending',
+            depth: 1,
+            parent_author: 'ecency.waves',
+            parent_permlink: 'waves-1',
+            pending_payout_value: '50.000 HBD'
+          })
+        }
+      }
+      throw new Error('unexpected ' + method)
+    })
+    const items = await fetchShortFormFeed('waves', { request, sort: 'top', limit: 5 })
+    expect(items.map(item => item.permlink)).toEqual(['paid', 'pending'])
+  })
 })
 
 describe('fetchShortFormPost', () => {

@@ -23,6 +23,14 @@ function postPayout (post) {
   return postPayoutValue(post)
 }
 
+function postPendingPayout (post) {
+  if (!post) return 0
+  // Bridge rows flag settled posts with `is_paidout`; older rows only expose a
+  // pending value. A paid-out post never contributes to pending concentration.
+  if (post.is_paidout === true || post.is_paidout === 'true') return 0
+  return Math.max(0, numberFrom(post.pending_payout_value))
+}
+
 function postTime (post) {
   const value = post?.created || post?.updated
   if (!value) return null
@@ -91,8 +99,15 @@ export function communityInsights (posts, options = {}) {
         : (payouts[payouts.length / 2 - 1] + payouts[payouts.length / 2]) / 2)
     : 0
   const averagePayout = payouts.length ? totalPayout / payouts.length : 0
-  const topTenCount = Math.max(1, Math.ceil(payouts.length * 0.1))
-  const topTenPayout = payouts.slice(-topTenCount).reduce((sum, value) => sum + value, 0)
+  const pendingPayouts = list
+    .map(postPendingPayout)
+    .filter(value => value > 0)
+    .sort((a, b) => a - b)
+  const pendingTotal = pendingPayouts.reduce((sum, value) => sum + value, 0)
+  const pendingTopTenCount = Math.max(1, Math.ceil(pendingPayouts.length * 0.1))
+  const pendingTopTenPayout = pendingPayouts
+    .slice(-pendingTopTenCount)
+    .reduce((sum, value) => sum + value, 0)
 
   const cadence = []
   const today = new Date(now)
@@ -123,7 +138,6 @@ export function communityInsights (posts, options = {}) {
     subscribers: numberFrom(communityInfo?.subscribers),
     pendingRewards: numberFrom(communityInfo?.sum_pending),
     pendingPosts: numberFrom(communityInfo?.num_pending),
-    weeklyInteractions: numberFrom(communityInfo?.num_pending),
     createdAt: communityInfo?.created_at || null,
     typeId,
     type: communityTypeKey(typeId),
@@ -136,7 +150,7 @@ export function communityInsights (posts, options = {}) {
     totalPayout,
     medianPayout,
     averagePayout,
-    topTenShare: totalPayout > 0 ? topTenPayout / totalPayout : 0,
+    topTenShare: pendingTotal > 0 ? pendingTopTenPayout / pendingTotal : 0,
     lastPostAt,
     cadence,
     peakCadence: cadence.reduce((max, row) => Math.max(max, row.count), 0),
@@ -207,7 +221,6 @@ export function buildCommunityCards (subscriptions, infoByName = {}, options = {
         authors: numberFrom(record?.num_authors),
         pendingRewards: numberFrom(record?.sum_pending),
         pendingPosts: numberFrom(record?.num_pending),
-        weeklyInteractions: numberFrom(record?.num_pending),
         nsfw: Boolean(record?.is_nsfw || settings.nsfw),
         restricted: typeId === 2 || typeId === 3,
         settings,

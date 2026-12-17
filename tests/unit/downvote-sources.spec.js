@@ -127,6 +127,15 @@ describe('downvote sources', () => {
     expect(mocks.bridgeRequest).toHaveBeenCalledWith('get_account_posts', expect.objectContaining({ account: 'bob' }))
   })
 
+  it('clamps voter comment requests to the bridge limit', async () => {
+    mocks.bridgeRequest.mockResolvedValue([])
+    await fetchVoterComments('Bob', { limit: 100 })
+    expect(mocks.bridgeRequest).toHaveBeenCalledWith('get_account_posts', expect.objectContaining({
+      account: 'bob',
+      limit: 20
+    }))
+  })
+
   it('aggregates downvotes from the voter’s recent history pages', async () => {
     mocks.fetchAccountVoteHistoryPage
       .mockResolvedValueOnce({

@@ -64,7 +64,7 @@ export async function fetchReactionNotifications (account, { request, pages = MA
   let lastId = 0
 
   for (let page = 0; page < pages; page++) {
-    const params = { account: name, limit }
+    const params = { account: name, limit, min_score: 0 }
     if (lastId) params.last_id = lastId
     let batch
     try {
@@ -75,8 +75,6 @@ export async function fetchReactionNotifications (account, { request, pages = MA
     if (!Array.isArray(batch) || batch.length === 0) break
 
     for (const entry of batch) {
-      const id = Number(entry && entry.id) || 0
-      if (id > lastId) lastId = id
       if (!['vote', 'reply', 'mention', 'reblog'].includes(entry && entry.type)) continue
       const key = urlKey(entry.url)
       if (!key || seen.has(key)) continue
@@ -85,7 +83,12 @@ export async function fetchReactionNotifications (account, { request, pages = MA
       if (author === name) continue
       entries.push({ author, permlink, created: entry.date || '', type: entry.type })
     }
-    if (batch.length < limit || !lastId) break
+    // Rows are newest first and `last_id` is an exclusive upper bound, so the
+    // next page starts after the oldest (last) row in this batch.
+    const nextLastId = Number(batch[batch.length - 1]?.id) || 0
+    if (!nextLastId || (lastId && nextLastId >= lastId)) break
+    lastId = nextLastId
+    if (batch.length < limit) break
   }
   return entries
 }

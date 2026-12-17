@@ -27,9 +27,8 @@
     />
     <q-btn class="post-footer__action post-footer__payout" flat dense no-caps :aria-label="'View payouts for this ' + (compact ? 'comment' : 'post')" title="Payout">
       <q-icon name="img:/statics/hive.svg" class="post-footer__payout-icon" v-if="!post.token" />
-      <span title="Hive Rewards" v-if="!post.is_paidout && post.pending_payout_value">{{ post.pending_payout_value.split(' ')[0] }}</span>
-      <span title="Token Rewards" v-else-if="!post.is_paidout && post.pending_token && post.precision">{{ post.pending_token / Math.pow(10, post.precision) }} {{ post.token }}</span>
-      <span title="Hive Rewards" v-else>{{ post.payout }}</span>
+      <span title="Token Rewards" v-if="!post.is_paidout && post.pending_token && post.precision">{{ post.pending_token / Math.pow(10, post.precision) }} {{ post.token }}</span>
+      <span title="Hive Rewards" v-else>{{ payoutLabel }}</span>
       <q-popup-proxy v-if="!post.pending_token">
         <votes-dialog :votes="post.active_votes || []" :simple="true" :author="post.author" :permlink="post.permlink" />
       </q-popup-proxy>
@@ -168,6 +167,7 @@ import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { isCommunityName } from 'src/services/community/communityIdentity'
+import { postPayoutLabel } from 'src/services/post/posts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 export default {
@@ -219,6 +219,9 @@ export default {
     },
     hasReplies () {
       return Number(this.post.children) > 0
+    },
+    payoutLabel () {
+      return postPayoutLabel(this.post)
     },
     postMeta: function () {
       if (this.post.json_metadata) {

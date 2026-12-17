@@ -50,7 +50,7 @@ const HIVE_RPC = Object.freeze({
 })
 
 export class HiveApiError extends Error {
-  constructor (message, { method, node, code = null, attempts = 0, cause = null } = {}) {
+  constructor (message, { method, node, code = null, attempts = 0, cause = null, data = null } = {}) {
     super(message)
     this.name = 'HiveApiError'
     this.method = method
@@ -58,6 +58,7 @@ export class HiveApiError extends Error {
     this.code = code
     this.attempts = attempts
     this.cause = cause
+    this.data = data ?? cause?.data ?? null
   }
 }
 
@@ -367,8 +368,18 @@ export async function rpcRequest (method, params = [], options = {}) {
         throw error
       }
 
-      noteNodeFailure(node)
+      // JSON-RPC server errors describe the request, not node health. Only
+      // transport/HTTP failures are outage signals that should cool a node down.
+      const rpcError = !error?.status && typeof error?.code === 'number'
+      const deterministicRpcError = rpcError && (
+        error.code === -32602 ||
+        error.code === -32600 ||
+        String(error.message || '').startsWith('Assert Exception')
+      )
+      if (!rpcError) noteNodeFailure(node)
       recordApiAttempt({ method, node, ok: false, durationMs, timedOut, code: error?.code ?? null })
+
+      if (deterministicRpcError) break
 
       if (attempt < attempts - 1) {
         retriesMade += 1
@@ -396,7 +407,8 @@ export async function rpcRequest (method, params = [], options = {}) {
     node: lastError?.node || candidates[0],
     code: lastError?.code ?? null,
     attempts: attemptsMade,
-    cause: lastError
+    cause: lastError,
+    data: lastError?.data ?? null
   })
 }
 
@@ -427,8 +439,17 @@ export function apiGetFollowCount (account, options = {}) {
   return rpcRequest(HIVE_RPC.getFollowCount, [account], options)
 }
 
+// Hive rejects `get_account_history` when `start < limit - 1`, so a page that
+// starts near the oldest operation can only ask for the rows it can reach.
+function historyRequestLimit (from, limit) {
+  const start = Number(from)
+  return Number.isFinite(start) && start >= 0
+    ? Math.min(limit, Math.floor(start) + 1)
+    : limit
+}
+
 export function apiGetAccountHistory (account, from = -1, limit = 100, options = {}) {
-  return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, limit], options)
+  return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, historyRequestLimit(from, limit)], options)
 }
 
 export function apiGetAccountHistoryFiltered (account, {
@@ -438,7 +459,11 @@ export function apiGetAccountHistoryFiltered (account, {
   high = null,
   ...options
 } = {}) {
-  return rpcRequest(HIVE_RPC.getAccountHistory, [account, from, limit, low, high], options)
+  return rpcRequest(
+    HIVE_RPC.getAccountHistory,
+    [account, from, historyRequestLimit(from, limit), low, high],
+    options
+  )
 }
 
 export function apiGetActiveVotes (author, permlink, options = {}) {

@@ -344,10 +344,15 @@ export default {
       return this.$hiveStore.accounts[this.account] || null
     },
     accountMeta () {
-      return safeJsonParse(this.accountData?.posting_json_metadata)
+      const posting = safeJsonParse(this.accountData?.posting_json_metadata)
+      if (posting.profile && typeof posting.profile === 'object' && !Array.isArray(posting.profile) && Object.keys(posting.profile).length) {
+        return posting
+      }
+      return safeJsonParse(this.accountData?.json_metadata)
     },
     profile () {
-      return this.accountMeta.profile && typeof this.accountMeta.profile === 'object' ? this.accountMeta.profile : {}
+      const profile = this.accountMeta?.profile
+      return profile && typeof profile === 'object' && !Array.isArray(profile) ? profile : {}
     },
     displayName () {
       const value = typeof this.profile.name === 'string' ? this.profile.name.trim() : ''

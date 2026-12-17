@@ -54,7 +54,6 @@ describe('buildCommunityCards', () => {
       subscribers: 900,
       authors: 30,
       pendingRewards: 12.5,
-      weeklyInteractions: 44,
       known: true,
       link: '/c/hive-139531/trending'
     })

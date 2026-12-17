@@ -403,9 +403,13 @@ export default {
         this.accountHistoryPointer = -1
       }
       try {
+        const pointer = this.accountHistoryPointer
+        const requestLimit = pointer >= 0
+          ? Math.min(this.accountHistoryLimit, pointer + 1)
+          : this.accountHistoryLimit
         const response = await this.$hive.api.callAsync(
           'call',
-          ['condenser_api', 'get_account_history', ['hbdstabilizer', this.accountHistoryPointer, this.accountHistoryLimit, ...this.bitmask]]
+          ['condenser_api', 'get_account_history', ['hbdstabilizer', pointer, requestLimit, ...this.bitmask]]
         )
         if (Array.isArray(response) && response.length > 0) {
           this.accountHistoryPointer = parseInt(response[0][0]) - 1

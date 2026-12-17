@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   HiveApiError,
   apiGetAccountHistory,
+  apiGetAccountHistoryFiltered,
   apiGetAccounts,
   configureApi,
   getApiNode,
@@ -88,6 +89,76 @@ describe('central Hive API client', () => {
     expect(error.message).toBe('boom')
     expect(error.code).toBe(-32000)
     expect(error.attempts).toBe(1)
+  })
+
+  it('clamps account-history limits to the reachable start index', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiGetAccountHistory('alice', 4, 100)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).params).toEqual(['alice', 4, 5])
+
+    await apiGetAccountHistoryFiltered('alice', { from: 0, limit: 100, low: '1' })
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).params).toEqual(['alice', 0, 1, '1', null])
+
+    await apiGetAccountHistory('alice', -1, 100)
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body).params).toEqual(['alice', -1, 100])
+  })
+
+  it('stops immediately and preserves assertion data without cooling the node', async () => {
+    configureApi({ nodes: ['https://a.example', 'https://b.example'], retries: 1, retryDelayMs: 0 })
+    const rpcData = {
+      name: 'assert_exception',
+      code: 10,
+      stack: [{ data: { sequence: 42 } }]
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        error: {
+          code: -32602,
+          message: 'Assert Exception:start < limit - 1',
+          data: rpcData
+        }
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const error = await rpcRequest('condenser_api.get_account_history', ['alice', 4, 100]).catch(value => value)
+
+    expect(error).toBeInstanceOf(HiveApiError)
+    expect(error.code).toBe(-32602)
+    expect(error.data).toEqual(rpcData)
+    expect(error.data.stack[0].data.sequence).toBe(42)
+    expect(error.attempts).toBe(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(getApiNodeHealth().find(node => node.url === 'https://a.example')).toMatchObject({
+      coolingDown: false,
+      consecutiveFailures: 0,
+      failures: 0
+    })
+  })
+
+  it('fails over on non-assertion RPC errors without cooling the node', async () => {
+    configureApi({ nodes: ['https://a.example', 'https://b.example'], retries: 1, retryDelayMs: 0 })
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ error: { code: -32601, message: 'Method not found' } })
+      })
+      .mockResolvedValueOnce(jsonResponse('ok'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(rpcRequest('condenser_api.get_ticker')).resolves.toBe('ok')
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(getApiNodeHealth().find(node => node.url === 'https://a.example')).toMatchObject({
+      coolingDown: false,
+      consecutiveFailures: 0,
+      failures: 0
+    })
   })
 
   it('times out an unresponsive node', async () => {

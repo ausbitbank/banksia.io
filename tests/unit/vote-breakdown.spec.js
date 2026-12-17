@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { Quasar } from 'quasar'
 import VotesDialog from '../../src/components/VotesDialog.vue'
 import { normalizeVotes, normalizeVote } from '../../src/services/voteBreakdown'
 import { voteDirection } from '../../src/utils/vote'
+
+const { fetchActiveVotes } = vi.hoisted(() => ({ fetchActiveVotes: vi.fn() }))
+vi.mock('../../src/services/account/accountDownvotes', () => ({ fetchActiveVotes }))
 
 const global = {
   plugins: [[Quasar, {}]],
@@ -36,6 +39,10 @@ describe('vote breakdown normalisation', () => {
 })
 
 describe('votes dialog resilience', () => {
+  beforeEach(() => {
+    fetchActiveVotes.mockReset()
+  })
+
   it('renders with no vote list instead of throwing', () => {
     const wrapper = mount(VotesDialog, { props: { votes: undefined }, global })
     expect(wrapper.find('.votes-dialog').exists()).toBe(true)
@@ -50,5 +57,56 @@ describe('votes dialog resilience', () => {
     expect(wrapper.findAll('.votes-grid__item')).toHaveLength(1)
     expect(wrapper.text()).toContain('@alice')
     expect(wrapper.text()).toContain('+50%')
+  })
+
+  it('hydrates bridge rows that lack percent and time', async () => {
+    fetchActiveVotes.mockResolvedValueOnce([
+      { voter: 'alice', rshares: 100, percent: 5000, reputation: null, time: '2026-01-01T00:00:00' },
+      { voter: 'bob', rshares: 200, percent: 10000, reputation: null, time: '2026-01-01T01:00:00' }
+    ])
+    const tableStub = {
+      name: 'QTable',
+      props: ['rows'],
+      template: '<div class="q-table-stub"><span v-for="row in rows" :key="row.voter">{{ row.voter }}:{{ row.percent }}:{{ row.time }}</span></div>'
+    }
+    const wrapper = mount(VotesDialog, {
+      props: {
+        author: 'carol',
+        permlink: 'post',
+        votes: [{ voter: 'alice', rshares: 100 }, { voter: 'bob', rshares: 200 }]
+      },
+      global: {
+        ...global,
+        components: { QTable: tableStub }
+      }
+    })
+
+    expect(fetchActiveVotes).toHaveBeenCalledWith('carol', 'post')
+    await flushPromises()
+    expect(wrapper.text()).toContain('+100%')
+    expect(wrapper.text()).toContain('+50%')
+
+    await wrapper.setData({ view: 'table' })
+    const tableText = wrapper.get('.q-table-stub').text()
+    expect(tableText).toContain('alice:5000:2026-01-01T00:00:00')
+    expect(tableText).toContain('bob:10000:2026-01-01T01:00:00')
+  })
+
+  it('keeps supplied rows visible when fetching active votes fails', async () => {
+    fetchActiveVotes.mockRejectedValueOnce(new Error('node down'))
+    const wrapper = mount(VotesDialog, {
+      props: {
+        author: 'carol',
+        permlink: 'post',
+        votes: [{ voter: 'alice', rshares: 100 }]
+      },
+      global
+    })
+
+    await flushPromises()
+    expect(fetchActiveVotes).toHaveBeenCalledWith('carol', 'post')
+    expect(wrapper.find('[role="alert"]').text()).toContain('node down')
+    expect(wrapper.text()).toContain('@alice')
+    expect(wrapper.text()).not.toContain('No votes have been cast')
   })
 })

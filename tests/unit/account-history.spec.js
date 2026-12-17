@@ -151,6 +151,26 @@ describe('collectHistorySinceIndex', () => {
     expect(calls).toEqual([-1, 900])
   })
 
+  it('clamps the request limit when continuing near the oldest operation', async () => {
+    const calls = []
+    const result = await collectHistorySinceIndex({
+      account: 'alice',
+      afterIndex: 0,
+      pages: 2,
+      limit: 100,
+      fetchPage: async (_account, options) => {
+        calls.push(options)
+        if (options.from === -1) {
+          return Array.from({ length: 100 }, (_, offset) => row(5 + offset))
+        }
+        return [row(0), row(1), row(2), row(3), row(4)]
+      }
+    })
+    expect(calls[1]).toMatchObject({ from: 4, limit: 5 })
+    expect(result.rows).toHaveLength(104)
+    expect(result.complete).toBe(true)
+  })
+
   it('follows bursts up to the page cap', async () => {
     const result = await collectHistorySinceIndex({
       account: 'alice',

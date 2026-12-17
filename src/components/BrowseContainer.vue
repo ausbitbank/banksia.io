@@ -288,6 +288,17 @@ function normalizeStyle (value) {
   return STYLE_ALIASES[value] || 'cards'
 }
 
+const FEED_LIMIT_MAX = 20
+
+function clampFeedLimit (value, fallback = FEED_LIMIT_MAX) {
+  const parsed = Math.floor(Number(value))
+  if (Number.isFinite(parsed) && parsed > 0) return Math.min(FEED_LIMIT_MAX, parsed)
+  const fallbackValue = Math.floor(Number(fallback))
+  return Number.isFinite(fallbackValue) && fallbackValue > 0
+    ? Math.min(FEED_LIMIT_MAX, fallbackValue)
+    : FEED_LIMIT_MAX
+}
+
 export default {
   name: 'browseContainer',
   mixins: [moderation],
@@ -320,7 +331,7 @@ export default {
       cachedAt: null,
       hasMore: true,
       restoredFeed: false,
-      limit: Number(this.$route.query.limit) || this.responseLimit || 20,
+      limit: clampFeedLimit(this.$route.query.limit, this.responseLimit || 20),
       styleType: normalizeStyle(this.$route.query.style || this.defaultStyle),
       styleOptions: [
         { label: 'Cards', value: 'cards', icon: 'grid_view' },
@@ -403,6 +414,14 @@ export default {
       const style = normalizeStyle(value || this.defaultStyle)
       if (style !== this.styleType) this.styleType = style
     },
+    '$route.query.limit' (value) {
+      this.applyLimit(value, this.responseLimit)
+    },
+    responseLimit (value) {
+      const queryLimit = Math.floor(Number(this.$route.query.limit))
+      if (Number.isFinite(queryLimit) && queryLimit > 0) return
+      this.applyLimit(null, value)
+    },
     styleType (value) {
       this.syncStyleQuery(value)
     },
@@ -432,6 +451,13 @@ export default {
     this.rememberFeed()
   },
   methods: {
+    applyLimit (queryValue, propValue) {
+      const next = clampFeedLimit(queryValue, propValue || FEED_LIMIT_MAX)
+      if (next === this.limit) return
+      const previousKey = this.feedKey
+      this.limit = next
+      this.switchFeed(previousKey)
+    },
     scheduleReveal () {
       if (this.revealFrame) cancelAnimationFrame(this.revealFrame)
       const step = () => {

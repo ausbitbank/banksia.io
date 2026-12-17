@@ -119,7 +119,7 @@ export function fetchCommunityInfoBatch (names, {
   const unique = [...new Set((Array.isArray(names) ? names : []).filter(name => typeof name === 'string' && name))]
   if (unique.length === 0) return Promise.resolve({})
 
-  const pageSize = Math.max(1, Number(limit) || 40)
+  const pageSize = Math.max(1, Math.min(100, Number(limit) || 40))
   // A handful of ranked pages is enough for the popular communities in the
   // batch. Walking all ten pages for a short subscription list was the main
   // first-load cost on /@account/communities.

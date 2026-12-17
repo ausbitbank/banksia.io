@@ -111,7 +111,7 @@ describe('recovery page load', () => {
     expect(ctx.loadError).toContain('not found')
   })
 
-  it('falls back to unfiltered history when the node rejects the operation filter', async () => {
+  it('surfaces a filtered history failure without substituting unfiltered history', async () => {
     api.apiGetAccounts.mockResolvedValue([account()])
     api.apiGetOwnerHistory.mockResolvedValue([])
     api.apiGetRecoveryRequest.mockResolvedValue(null)
@@ -123,8 +123,9 @@ describe('recovery page load', () => {
     const ctx = pageContext()
     await RecoveryPage.methods.load.call(ctx)
 
-    expect(ctx.historyRows).toHaveLength(1)
-    expect(api.apiGetAccountHistory).toHaveBeenCalledWith('alice', -1, 1000)
+    expect(ctx.historyRows).toEqual([])
+    expect(ctx.partialErrors).toContain('Authority history (unsupported)')
+    expect(api.apiGetAccountHistory).not.toHaveBeenCalled()
   })
 })
 

@@ -46,4 +46,49 @@ describe('post snapshots', () => {
     expect(trimJsonMetadata('{oops')).toEqual({})
     expect(trimPost({ author: '', permlink: 'x' })).toBeNull()
   })
+
+  it('preserves paid-row table fields and caps vote lists', () => {
+    const votes = Array.from({ length: 60 }, (_, index) => ({
+      voter: 'v' + index,
+      rshares: index,
+      percent: 100,
+      weight: 1,
+      time: '2026-01-01T00:00:00',
+      extra: 'drop'
+    }))
+    const post = trimPost({
+      ...POST,
+      payout: 2.5,
+      pending_payout_value: '0.000 HBD',
+      is_paidout: true,
+      payout_at: '2026-02-01T00:00:00',
+      author_payout_value: '1.250 HBD',
+      post_id: 123,
+      updated: '2026-02-02T00:00:00',
+      url: 'https://hive.blog/@alice/hello',
+      beneficiaries: [{ account: 'bob', weight: 500 }],
+      active_votes: votes,
+      reblogged_by: votes.map((_, index) => 'r' + index)
+    })
+    expect(post).toMatchObject({
+      payout: 2.5,
+      is_paidout: true,
+      payout_at: '2026-02-01T00:00:00',
+      author_payout_value: '1.250 HBD',
+      post_id: 123,
+      updated: '2026-02-02T00:00:00',
+      url: 'https://hive.blog/@alice/hello',
+      beneficiaries: [{ account: 'bob', weight: 500 }]
+    })
+    expect(post.active_votes).toHaveLength(50)
+    expect(post.active_votes[0]).toEqual({
+      voter: 'v0',
+      rshares: 0,
+      percent: 100,
+      weight: 1,
+      time: '2026-01-01T00:00:00'
+    })
+    expect(post.reblogged_by).toHaveLength(50)
+    expect(trimPost({ ...POST, is_paidout: undefined }).is_paidout).toBeNull()
+  })
 })
