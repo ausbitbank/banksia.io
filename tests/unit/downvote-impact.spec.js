@@ -89,6 +89,54 @@ describe('downvote impact', () => {
     expect(annotated.curatorImpactUsd).toBeCloseTo(0.4, 6)
   })
 
+  it('keeps a settled paid post effective when the chain returns the 1969 cashout sentinel', () => {
+    const [annotated] = annotateDownvoteImpact([row()], {
+      'alice/post': post({
+        cashout: '1969-12-31T23:59:59',
+        pending: '0.000 HBD',
+        authorPayout: '8.000 HBD',
+        curatorPayout: '2.000 HBD'
+      })
+    }, { now: NOW })
+    expect(annotated.afterPayout).toBe(false)
+    expect(annotated.payoutState).toBe('paid')
+    expect(annotated.impactSource).toBe('chain')
+    expect(annotated.impactHbd).toBeCloseTo(2, 6)
+    expect(annotated.effective).toBe(true)
+  })
+
+  it('uses the payout window for after-payout signals when the chain returns the 1969 sentinel', () => {
+    const before = row({ time: Date.parse('2026-11-28T10:00:00Z'), index: 1 })
+    const after = row({ time: Date.parse('2026-12-04T11:00:00Z'), index: 2 })
+    const annotated = annotateDownvoteImpact([before, after], {
+      'alice/post': post({
+        cashout: '1969-12-31T23:59:59',
+        pending: '0.000 HBD',
+        authorPayout: '8.000 HBD',
+        curatorPayout: '2.000 HBD'
+      })
+    }, { now: Date.parse('2026-12-05T00:00:00Z') })
+    expect(annotated[0].afterPayout).toBe(false)
+    expect(annotated[0].superseded).toBe(false)
+    expect(annotated[0].impactHbd).toBeCloseTo(2, 6)
+    expect(annotated[1].afterPayout).toBe(true)
+    expect(annotated[1].impactSource).toBe('signal')
+  })
+
+  it('treats a zero-payout post with the 1969 cashout sentinel as settled', () => {
+    const [annotated] = annotateDownvoteImpact([row({ time: Date.parse('2026-11-28T10:00:00Z') })], {
+      'alice/post': post({
+        cashout: '1969-12-31T23:59:59',
+        pending: '0.000 HBD',
+        authorPayout: '0.000 HBD',
+        curatorPayout: '0.000 HBD'
+      })
+    }, { now: Date.parse('2026-12-05T00:00:00Z') })
+    expect(annotated.afterPayout).toBe(false)
+    expect(annotated.payoutState).toBe('paid')
+    expect(annotated.impactSource).toBe('estimate')
+  })
+
   it('recovers net rshares from the vote list when a paid post clears it', () => {
     const [annotated] = annotateDownvoteImpact([row()], {
       'alice/post': post({
@@ -207,6 +255,45 @@ describe('upvote impact', () => {
     expect(annotated.impactSource).toBe('chain')
     expect(annotated.impactHbd).toBeCloseTo(2, 6)
     expect(annotated.effective).toBe(true)
+  })
+
+  it('does not let an after-payout downvote offset a pre-payout upvote', () => {
+    const [annotated] = annotateUpvoteImpact([
+      row({ weight: 10000, time: Date.parse('2026-11-28T10:00:00Z') })
+    ], {
+      'alice/post': post({
+        cashout: '1969-12-31T23:59:59',
+        pending: '0.000 HBD',
+        authorPayout: '8.000 HBD',
+        curatorPayout: '2.000 HBD',
+        votes: [{ voter: 'bob', rshares: -200, percent: -10000, time: '2026-12-04T11:00:00' }]
+      })
+    }, { now: Date.parse('2026-12-05T00:00:00Z') })
+    expect(annotated.afterPayout).toBe(false)
+    expect(annotated.offset).toBe(false)
+    expect(annotated.inactive).toBe(false)
+    expect(annotated.effective).toBe(true)
+    expect(annotated.impactSource).toBe('estimate')
+    expect(annotated.impactUsd).toBeCloseTo(0.25, 6)
+  })
+
+  it('does not let a zero-rshares post-payout downvote turn a pre-payout downvote into an offset', () => {
+    const [annotated] = annotateDownvoteImpact([
+      row({ time: Date.parse('2026-11-28T10:00:00Z') })
+    ], {
+      'alice/post': post({
+        cashout: '1969-12-31T23:59:59',
+        pending: '0.000 HBD',
+        authorPayout: '8.000 HBD',
+        curatorPayout: '2.000 HBD',
+        votes: [{ voter: 'bob', rshares: 0, percent: -10000, time: '2026-12-04T11:00:00' }]
+      })
+    }, { now: Date.parse('2026-12-05T00:00:00Z') })
+    expect(annotated.offset).toBe(false)
+    expect(annotated.inactive).toBe(false)
+    expect(annotated.effective).toBe(true)
+    expect(annotated.impactSource).toBe('estimate')
+    expect(annotated.impactUsd).toBeCloseTo(0.25, 6)
   })
 
   it('marks an upvote replaced by a later downvote as offset', () => {
