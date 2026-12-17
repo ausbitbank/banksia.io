@@ -337,6 +337,70 @@ describe('downvote timing', () => {
     expect(timeline.buckets[2].cumulativeUsd).toBeCloseTo(4, 6)
   })
 
+  it('uses lightweight target timing metadata for age and payout boundaries', () => {
+    const rows = annotateDownvoteImpact([
+      row({ time: Date.parse('2026-11-27T10:00:00Z'), index: 1 }),
+      row({ voter: 'carol', time: Date.parse('2026-12-04T10:00:00Z'), index: 2 })
+    ], {}, {
+      now: Date.parse('2026-12-05T00:00:00Z'),
+      timingByTarget: {
+        'alice/post': {
+          created: '2026-11-26T10:00:00',
+          payout_at: '2026-12-03T10:00:00',
+          pending_payout_value: '10.000 HBD',
+          author_payout_value: '0.000 HBD',
+          curator_payout_value: '0.000 HBD'
+        }
+      }
+    })
+    expect(rows[0].postAgeHours).toBeCloseTo(24, 6)
+    expect(rows[0].afterPayout).toBe(false)
+    expect(rows[1].afterPayout).toBe(true)
+    expect(rows[1].impactSource).toBe('signal')
+    const buckets = postAgeBuckets(rows)
+    expect(buckets.find(bucket => bucket.key === 'unknown')).toBeUndefined()
+    expect(buckets.find(bucket => bucket.key === 'after-payout')?.count).toBe(1)
+  })
+
+  it('recovers paid payout from lightweight bridge metadata without total_payout_value', () => {
+    const [annotated] = annotateDownvoteImpact([row({ time: Date.parse('2026-12-02T10:00:00Z') })], {}, {
+      now: Date.parse('2026-12-09T00:00:00Z'),
+      timingByTarget: {
+        'alice/post': {
+          created: '2026-12-01T23:06:39',
+          payout_at: '2026-12-08T23:06:39',
+          pending_payout_value: '0.000 HBD',
+          author_payout_value: '2.194 HBD',
+          curator_payout_value: '2.190 HBD'
+        }
+      }
+    })
+    expect(annotated.payoutState).toBe('paid')
+    expect(annotated.postPaidHbd).toBeCloseTo(4.384, 3)
+    expect(annotated.postTotalHbd).toBeCloseTo(4.384, 3)
+  })
+
+  it('does not supersede a pre-payout vote with a post-payout vote using metadata', () => {
+    const rows = annotateDownvoteImpact([
+      row({ time: Date.parse('2026-11-27T10:00:00Z'), index: 1 }),
+      row({ time: Date.parse('2026-12-04T10:00:00Z'), index: 2 })
+    ], {}, {
+      now: Date.parse('2026-12-05T00:00:00Z'),
+      timingByTarget: {
+        'alice/post': {
+          created: '2026-11-26T10:00:00',
+          payout_at: '2026-12-03T10:00:00',
+          pending_payout_value: '10.000 HBD',
+          author_payout_value: '0.000 HBD',
+          curator_payout_value: '0.000 HBD'
+        }
+      }
+    })
+    expect(rows[0].superseded).toBe(false)
+    expect(rows[0].effective).toBe(true)
+    expect(rows[1].impactSource).toBe('signal')
+  })
+
   it('buckets post age and hour of day', () => {
     const rows = annotateDownvoteImpact([
       row({ time: Date.parse('2026-11-26T10:30:00Z'), index: 1 }),
