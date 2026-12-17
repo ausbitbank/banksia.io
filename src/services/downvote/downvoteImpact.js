@@ -48,10 +48,30 @@ function postFor (posts, target) {
   return posts[target] || null
 }
 
+/**
+ * Effective cashout timestamp for payout boundaries. Paid posts replace
+ * `cashout_time` with the chain's 1969/1970 sentinel, so reject timestamps
+ * that do not fall after creation and fall back to the fixed payout window.
+ */
+function postCashoutMs (post) {
+  const createdMs = parseChainTime(post?.created)
+  for (const candidate of [post?.cashout_time, post?.payout_at]) {
+    const time = parseChainTime(candidate)
+    if (time > 0 && (!createdMs || time > createdMs)) return time
+  }
+  return createdMs ? createdMs + CASHOUT_WINDOW_MS : 0
+}
+
 function activeVote (post, voter) {
   if (!post || !Array.isArray(post.active_votes)) return null
   const name = String(voter || '').toLowerCase()
   return post.active_votes.find(vote => String(vote?.voter || '').toLowerCase() === name) || null
+}
+
+function isPostPayoutVote (vote, cashoutMs) {
+  if (!vote || !(cashoutMs > 0)) return false
+  const time = parseChainTime(vote.time)
+  return time > 0 && time > cashoutMs
 }
 
 function postPayout (post) {
@@ -107,8 +127,7 @@ function lastEffectiveRow (rows, postsByTarget) {
   const last = new Map()
   for (const [key, group] of groups) {
     const post = postFor(postsByTarget, group[0]?.target)
-    const createdMs = parseChainTime(post?.created)
-    const cashoutMs = parseChainTime(post?.cashout_time || post?.payout_at) || (createdMs ? createdMs + CASHOUT_WINDOW_MS : 0)
+    const cashoutMs = postCashoutMs(post)
     const eligible = cashoutMs
       ? group.filter(row => (Number(row.time) || 0) <= cashoutMs)
       : group
@@ -185,9 +204,10 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
       ? (Array.isArray(post.beneficiaries) ? post.beneficiaries.length : 0)
       : 0
 
+    let cashoutMs = 0
     if (post) {
       const createdMs = parseChainTime(post.created)
-      const cashoutMs = parseChainTime(post.cashout_time || post.payout_at) || (createdMs ? createdMs + CASHOUT_WINDOW_MS : 0)
+      cashoutMs = postCashoutMs(post)
       const payout = postPayout(post)
       out.postCreatedMs = createdMs
       out.postCashoutMs = cashoutMs
@@ -222,7 +242,8 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
     }
 
     const vote = activeVote(post, row.voter)
-    if (vote) {
+    const changedAfterPayout = isPostPayoutVote(vote, cashoutMs)
+    if (vote && !changedAfterPayout) {
       const rshares = Number(vote.rshares) || 0
       const voteKind = rshares < 0 ? 'down' : 'up'
       out.activeRshares = rshares
@@ -264,7 +285,7 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
       return out
     }
 
-    if (post && Array.isArray(post.active_votes)) {
+    if (post && Array.isArray(post.active_votes) && !vote) {
       out.inactive = true
       out.impactSource = 'inactive'
       out.impactReason = 'The vote is no longer active on the target post; current payout excludes it.'
@@ -277,9 +298,11 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
     out.impactConfidence = estimate > 0 ? 'estimated' : 'none'
     out.impactSource = estimate > 0 ? 'estimate' : 'none'
     out.effective = estimate > 0
-    out.impactReason = estimate > 0
-      ? 'Target post or vote rshares unavailable; value is estimated at current stake.'
-      : 'No target post or stake data available.'
+    out.impactReason = changedAfterPayout
+      ? 'Vote changed after payout; value is estimated at current stake.'
+      : estimate > 0
+        ? 'Target post or vote rshares unavailable; value is estimated at current stake.'
+        : 'No target post or stake data available.'
     return out
   })
 }
