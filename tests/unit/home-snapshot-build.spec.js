@@ -42,7 +42,7 @@ describe('home snapshot shaping', () => {
       is_pinned: false,
       muted_reasons: undefined
     })
-    expect(post.active_votes).toEqual([])
+    expect(post.active_votes).toEqual([{ voter: 'bob' }])
     expect(post.json_metadata.image).toEqual(['https://images.example/a.png'])
     expect(post.json_metadata.tags).toEqual(['hive', 'test'])
     expect(post.json_metadata.secret).toBeUndefined()

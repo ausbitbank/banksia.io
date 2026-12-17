@@ -82,7 +82,6 @@ export function buildDirectoryCard (record, index = 0) {
     authors: communityNumber(record.num_authors),
     pendingRewards: communityNumber(record.sum_pending),
     pendingPosts: communityNumber(record.num_pending),
-    weeklyInteractions: communityNumber(record.num_pending),
     nsfw: Boolean(record.is_nsfw),
     restricted: type !== 'topic',
     settings,

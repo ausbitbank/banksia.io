@@ -18,6 +18,35 @@ function numberOrNull (value) {
   return Number.isFinite(number) ? number : null
 }
 
+/** Compact vote rows so vote dialogs and the viewer's own vote survive a snapshot. */
+function trimActiveVotes (votes, limit = 50) {
+  return (Array.isArray(votes) ? votes : [])
+    .slice(0, limit)
+    .map(vote => {
+      if (!vote || typeof vote !== 'object') return null
+      const voter = String(vote.voter || '').trim()
+      if (!voter) return null
+      const trimmed = { voter }
+      for (const key of ['rshares', 'percent', 'weight', 'time']) {
+        if (vote[key] !== undefined && vote[key] !== null) trimmed[key] = vote[key]
+      }
+      return trimmed
+    })
+    .filter(Boolean)
+}
+
+function trimBeneficiaries (beneficiaries, limit = 50) {
+  return (Array.isArray(beneficiaries) ? beneficiaries : [])
+    .slice(0, limit)
+    .map(beneficiary => {
+      if (!beneficiary || typeof beneficiary !== 'object') return null
+      const account = String(beneficiary.account || '').trim()
+      if (!account) return null
+      return { account, weight: Number(beneficiary.weight) || 0 }
+    })
+    .filter(Boolean)
+}
+
 /** Keep only the metadata keys a preview card renders. */
 export function trimJsonMetadata (value) {
   let metadata = value
@@ -44,8 +73,8 @@ export function trimJsonMetadata (value) {
 
 /**
  * A post as the card needs it: text for the summary, metadata for the image,
- * and the counters shown in the footer. Vote rows are omitted (the card reads
- * `stats.total_votes`) because bridge already reports the total.
+ * the counters shown in the footer, and the fields the table/dialog read.
+ * Vote rows are capped because bridge already reports the total.
  */
 export function trimPost (post, { bodyLimit = DEFAULT_BODY_LIMIT } = {}) {
   if (!post || typeof post !== 'object') return null
@@ -73,16 +102,23 @@ export function trimPost (post, { bodyLimit = DEFAULT_BODY_LIMIT } = {}) {
     author_title: post.author_title || '',
     blacklists: Array.isArray(post.blacklists) ? post.blacklists.filter(Boolean).slice(0, 20) : [],
     payout: numberOrNull(post.payout) ?? 0,
+    is_paidout: typeof post.is_paidout === 'boolean' ? post.is_paidout : null,
+    payout_at: post.payout_at || '',
+    post_id: post.post_id ?? null,
+    updated: post.updated || '',
+    url: post.url || '',
+    beneficiaries: trimBeneficiaries(post.beneficiaries),
     pending_payout_value: post.pending_payout_value || '0.000 HBD',
     total_payout_value: post.total_payout_value || '0.000 HBD',
+    author_payout_value: post.author_payout_value || '0.000 HBD',
     curator_payout_value: post.curator_payout_value || '0.000 HBD',
     max_accepted_payout: post.max_accepted_payout || '',
     percent_hbd: Number(post.percent_hbd) || 0,
     cashout_time: post.cashout_time || '',
     json_metadata: trimJsonMetadata(post.json_metadata),
     body: truncate(post.body, bodyLimit),
-    active_votes: [],
-    reblogged_by: [],
+    active_votes: trimActiveVotes(post.active_votes),
+    reblogged_by: Array.isArray(post.reblogged_by) ? post.reblogged_by.filter(Boolean).slice(0, 50) : [],
     stats: post.stats && typeof post.stats === 'object'
       ? {
           total_votes: Number(post.stats.total_votes) || 0,

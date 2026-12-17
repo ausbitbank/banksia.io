@@ -400,7 +400,6 @@ import {
   apiFindChangeRecoveryAccountRequests,
   apiFindDeclineVotingRightsRequests,
   apiFindRecurrentTransfers,
-  apiGetAccountHistory,
   apiGetAccountHistoryFiltered,
   apiGetAccounts,
   apiGetKeyReferences,
@@ -762,8 +761,7 @@ export default {
           apiGetOwnerHistory(name),
           apiGetRecoveryRequest(name),
           apiFindChangeRecoveryAccountRequests([name]),
-          apiGetAccountHistoryFiltered(name, { from: -1, limit: 1000, low: RECOVERY_HISTORY_FILTER[0], high: RECOVERY_HISTORY_FILTER[1] })
-            .catch(() => apiGetAccountHistory(name, -1, 1000)),
+          apiGetAccountHistoryFiltered(name, { from: -1, limit: 1000, low: RECOVERY_HISTORY_FILTER[0], high: RECOVERY_HISTORY_FILTER[1] }),
           apiFindDeclineVotingRightsRequests([name])
         ])
         if (token !== this.loadToken) return

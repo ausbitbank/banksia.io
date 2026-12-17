@@ -155,6 +155,7 @@ export default {
         { name: 'time', label: 'When', field: 'time', sortable: true, align: 'right' }
       ],
       activeVotes: [],
+      activeLoaded: false,
       activeLoading: false,
       activeError: ''
     }
@@ -168,11 +169,24 @@ export default {
     permlink: { type: String, default: '' }
   },
   mounted () {
-    if (!this.votes.length && this.author && this.permlink) this.loadActiveVotes()
+    if (this.needsVoteDetail && this.author && this.permlink) this.loadActiveVotes()
   },
   computed: {
+    needsVoteDetail () {
+      const votes = Array.isArray(this.votes) ? this.votes : []
+      if (!votes.length) return true
+      return votes.some(vote => {
+        if (!vote || typeof vote !== 'object') return true
+        const percent = vote.percent
+        const hasPercent = percent !== undefined && percent !== null && percent !== '' && Number.isFinite(Number(percent))
+        const time = vote.time
+        const hasTime = (typeof time === 'string' && time.trim() !== '') ||
+          (typeof time === 'number' && Number.isFinite(time) && time > 0)
+        return !hasPercent || !hasTime
+      })
+    },
     safeVotes () {
-      return normalizeVotes(this.votes.length ? this.votes : this.activeVotes)
+      return normalizeVotes(this.activeLoaded ? this.activeVotes : this.votes)
     },
     sortedVotes () {
       return [...this.safeVotes].sort(this.sortByRshares)
@@ -198,6 +212,7 @@ export default {
       this.activeError = ''
       try {
         this.activeVotes = await fetchActiveVotes(this.author, this.permlink)
+        this.activeLoaded = true
       } catch (error) {
         this.activeError = error?.message || 'Could not load active votes.'
       } finally {

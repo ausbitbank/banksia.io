@@ -105,6 +105,34 @@ describe('loadMergedPosts', () => {
     expect(first.exhausted).toBe(false)
   })
 
+  it('caps each source request at 20 while preserving larger merged pages', async () => {
+    const limits = []
+    const fetchSource = async (source, { limit }) => {
+      limits.push(limit)
+      return Array.from({ length: limit }, (_, index) =>
+        post(source.value, 'p' + index, { created: '2026-12-01T00:00:0' + (index % 10) }))
+    }
+    const page = await loadMergedPosts({
+      sources: [{ type: 'tag', value: 'hive' }],
+      limit: 50,
+      fetchSource
+    })
+    expect(limits).toEqual([20])
+    expect(page.posts).toHaveLength(20)
+    expect(page.exhausted).toBe(false)
+    expect(page.state.cursors['tag:hive']).toMatchObject({
+      start_author: 'hive',
+      start_permlink: 'p19'
+    })
+
+    const shortPage = await loadMergedPosts({
+      sources: [{ type: 'tag', value: 'hive' }],
+      limit: 50,
+      fetchSource: async () => Array.from({ length: 19 }, (_, index) => post('hive', 'short-' + index))
+    })
+    expect(shortPage.exhausted).toBe(true)
+  })
+
   it('serves overflow before fetching another page', async () => {
     let calls = 0
     const fetchSource = async (source, { startAuthor }) => {

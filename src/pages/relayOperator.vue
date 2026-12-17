@@ -926,7 +926,7 @@ export default {
         const post = await fetchPostContent(reference.author, reference.permlink, { force })
         return parseRelayProvider(post)
       }
-      const posts = await fetchAccountPosts({ sort: 'posts', account: user, limit: 100 }, { force })
+      const posts = await fetchAccountPosts({ sort: 'posts', account: user, limit: 20 }, { force })
       for (const post of Array.isArray(posts) ? posts : []) {
         const provider = parseRelayProvider(post)
         if (provider) return provider

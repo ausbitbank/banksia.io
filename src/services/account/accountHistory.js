@@ -154,7 +154,10 @@ export async function collectHistorySinceIndex ({
   let complete = false
 
   while (usedPages < pageCount) {
-    const batch = await fetchPage(name, { from, limit: pageSize, force })
+    // Hive rejects a page whose `start` is below `limit - 1`, so a scan
+    // continuing near the oldest operation can only ask for reachable rows.
+    const requestLimit = from >= 0 ? Math.min(pageSize, from + 1) : pageSize
+    const batch = await fetchPage(name, { from, limit: requestLimit, force })
     usedPages++
     if (!Array.isArray(batch) || batch.length === 0) {
       complete = true
@@ -172,7 +175,7 @@ export async function collectHistorySinceIndex ({
       complete = true
       break
     }
-    if (batch.length < pageSize) {
+    if (batch.length < requestLimit) {
       complete = true
       break
     }

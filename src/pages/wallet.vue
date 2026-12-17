@@ -1004,10 +1004,14 @@ export default {
       const requestedUser = this.username
       let retry = false
       try {
+        const pointer = this.accountHistoryPointer
+        const requestLimit = pointer >= 0
+          ? Math.min(this.accountHistoryLimit, pointer + 1)
+          : this.accountHistoryLimit
         const response = await this.$hive.api.callAsync('condenser_api.get_account_history', [
           this.username,
-          this.accountHistoryPointer,
-          this.accountHistoryLimit,
+          pointer,
+          requestLimit,
           ...this.bitmask
         ])
         if (this.username !== requestedUser) return
@@ -1019,7 +1023,7 @@ export default {
           const seen = new Set(this.hiveTransactions.map(entry => entry[0]))
           const batch = rows.slice().reverse().filter(entry => !seen.has(entry[0]))
           this.hiveTransactions = this.hiveTransactions.concat(batch)
-          if (rows.length < this.accountHistoryLimit) this.historyDone = true
+          if (rows.length < requestLimit || this.accountHistoryPointer < 0) this.historyDone = true
         }
       } catch (err) {
         const sequence = err?.data?.stack?.[0]?.data?.sequence

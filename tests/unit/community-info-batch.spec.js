@@ -55,4 +55,16 @@ describe('fetchCommunityInfoBatch', () => {
     expect(apiListCommunities).toHaveBeenCalledTimes(1)
     expect(bridgeRequest).not.toHaveBeenCalled()
   })
+
+  it('clamps the ranked page size to the bridge maximum', async () => {
+    const data = await chainData()
+    await data.fetchCommunityInfoBatch(['hive-111111'], { limit: 500, fallback: false })
+
+    expect(apiListCommunities).toHaveBeenCalledWith({
+      last: '',
+      limit: 100,
+      query: null,
+      sort: 'rank'
+    })
+  })
 })

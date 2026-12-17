@@ -382,7 +382,7 @@ export default {
       else this.loadMoreError = ''
 
       const lastId = reset ? null : this.notifications[this.notifications.length - 1]?.id
-      const params = { account, limit: this.limit }
+      const params = { account, limit: this.limit, min_score: 0 }
       if (lastId) params.last_id = lastId
 
       try {

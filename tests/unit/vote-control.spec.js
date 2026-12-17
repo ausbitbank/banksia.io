@@ -167,6 +167,19 @@ describe('vote control', () => {
     expect(up.attributes('title')).toContain('adjust')
   })
 
+  it('does not draw a fake weight bar for bridge votes without percent or weight', () => {
+    setActivePinia(createPinia())
+    const store = reactive(useHiveStore())
+    const wrapper = mountVote(store, [{ voter: 'alice', rshares: 100 }])
+
+    const up = wrapper.find('.vote-control__btn--up')
+    expect(up.classes()).toContain('is-active')
+    expect(up.attributes('style') || '').not.toContain('--vote-weight')
+
+    const weighted = mountVote(store, [{ voter: 'alice', rshares: 100, percent: 5000 }])
+    expect(weighted.find('.vote-control__btn--up').attributes('style') || '').toContain('--vote-weight')
+  })
+
   it('offers unvote for an existing vote and queues a zero-weight operation', async () => {
     setActivePinia(createPinia())
     const store = reactive(useHiveStore())

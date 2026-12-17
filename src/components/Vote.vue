@@ -306,10 +306,16 @@ export default {
       return verb + ' this post (' + total + ' ' + direction + 'votes so far)'
     },
     voteWeightStyle (vote) {
-      // Weight is stored in basis points (10000 = 100%) on chain.
-      const pct = vote && vote.percent !== undefined
-        ? Number(vote.percent) / 100
-        : Math.abs(Number(vote && vote.weight) || 0) / 100
+      if (!vote) return {}
+      // Percent and weight are both basis points (10000 = 100%) when present.
+      // Bridge feed rows carry only rshares, so leave the bar unset rather than
+      // drawing a fake 1% width.
+      const finite = value => value !== undefined && value !== null && value !== '' && Number.isFinite(Number(value))
+      let raw
+      if (finite(vote.percent)) raw = Number(vote.percent)
+      else if (finite(vote.weight)) raw = Math.abs(Number(vote.weight))
+      else return {}
+      const pct = raw / 100
       return { '--vote-weight': Math.min(100, Math.max(1, pct)) + '%' }
     },
     voteClicked (d) {

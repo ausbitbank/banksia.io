@@ -13,6 +13,7 @@ import { isCommunityName, normalizeCommunityName } from './community/communityId
 
 export const MAX_MERGE_SOURCES = 10
 export const MAX_MERGE_LIMIT = 50
+export const MAX_SOURCE_LIMIT = 20
 export const MERGE_CONCURRENCY = 4
 export const MERGE_SORTS = ['created', 'top']
 
@@ -161,6 +162,7 @@ export async function loadMergedPosts ({
 } = {}) {
   const cleanSources = normalizeMergeSources(sources)
   const pageSize = Math.max(1, Math.min(MAX_MERGE_LIMIT, Number(limit) || 20))
+  const sourceLimit = Math.max(1, Math.min(MAX_SOURCE_LIMIT, pageSize))
   const next = {
     cursors: { ...(state?.cursors || {}) },
     exhausted: { ...(state?.exhausted || {}) },
@@ -184,7 +186,7 @@ export async function loadMergedPosts ({
       attempted.add(source.key)
       const cursor = next.cursors[source.key] || {}
       return fetchSource(source, {
-        limit: pageSize,
+        limit: sourceLimit,
         sort,
         startAuthor: cursor.start_author,
         startPermlink: cursor.start_permlink
@@ -199,7 +201,7 @@ export async function loadMergedPosts ({
         return
       }
       const list = Array.isArray(result?.value) ? result.value : []
-      if (list.length < pageSize) next.exhausted[source.key] = true
+      if (list.length < sourceLimit) next.exhausted[source.key] = true
       const last = list[list.length - 1]
       if (last && last.author && last.permlink) {
         next.cursors[source.key] = { start_author: last.author, start_permlink: last.permlink }

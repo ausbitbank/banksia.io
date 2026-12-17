@@ -166,7 +166,7 @@ export function fetchDownvoteDiscussion (author, permlink, { force = false } = {
 /** Recent comments written by one voter, newest first. */
 export function fetchVoterComments (voter, { limit = 20, force = false } = {}) {
   const name = String(voter || '').toLowerCase()
-  const count = Math.max(1, Math.min(50, Number(limit) || 20))
+  const count = Math.max(1, Math.min(20, Number(limit) || 20))
   if (!name) return Promise.resolve([])
   return loadCached('downvote:voter-comments:' + name + ':' + count, async () => {
     const posts = await bridgeRequest('get_account_posts', { sort: 'comments', account: name, limit: count })

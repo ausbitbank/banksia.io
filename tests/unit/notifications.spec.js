@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { shallowMount } from '@vue/test-utils'
+import Notifications from '../../src/components/Notifications.vue'
 import {
   filterNotifications,
   mergeNotifications,
@@ -60,11 +62,19 @@ describe('notification helpers', () => {
     expect(notificationTimestamp('nope')).toBe(0)
   })
 
-  it('finds unread notifications by last-read time or unread count', () => {
+  it('finds unread notifications by last-read time or a full unread count', () => {
     expect([...unreadNotificationIds(notifications, '2026-11-17 13:30:00', 2)].sort())
       .toEqual(['4'])
-    expect([...unreadNotificationIds(notifications, null, 2)].sort()).toEqual(['3', '4'])
     expect([...unreadNotificationIds(notifications, null, 99)].sort()).toEqual(['1', '2', '3', '4'])
+    expect([...unreadNotificationIds(notifications, null, 4)].sort()).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('does not guess a prefix of unread rows when last-read time is missing', () => {
+    expect([...unreadNotificationIds(notifications, null, 2)]).toEqual([])
+    expect([...unreadNotificationIds(notifications, 0, 0)]).toEqual([])
+    expect([...unreadNotificationIds(notifications, null, 3)]).toEqual([])
+    expect([...unreadNotificationIds(notifications, 0, 2)]).toEqual([])
+    expect([...unreadNotificationIds([], null, 0)]).toEqual([])
   })
 
   it('filters by category and unread state', () => {
@@ -86,6 +96,36 @@ describe('notification helpers', () => {
       limit: 5,
       min_score: 0
     })
+  })
+
+  it('requests low-score notifications for the inbox while keeping unread reads intact', async () => {
+    const callAsync = vi.fn(async method => method === 'bridge.account_notifications' ? [] : { unread: 0 })
+    const store = {
+      user: { username: 'alice', notifications: [], unreadNotificationCount: 0, notificationsLastRead: null },
+      queue: [],
+      queueMeta: [],
+      updateNotifications: vi.fn(),
+      updateUnreadNotificationCount: vi.fn(),
+      updateNotificationsLastRead: vi.fn()
+    }
+    const wrapper = shallowMount(Notifications, {
+      global: {
+        mocks: {
+          $hiveStore: store,
+          $hive: { api: { callAsync } },
+          $router: { push: vi.fn() },
+          $q: { notify: vi.fn() }
+        },
+        directives: { 'close-popup': () => {} }
+      }
+    })
+    await wrapper.vm.loadNotifications({ reset: true })
+    expect(callAsync).toHaveBeenCalledWith('bridge.account_notifications', {
+      account: 'alice',
+      limit: 20,
+      min_score: 0
+    })
+    wrapper.unmount()
   })
 
   it('merges pages by id and keeps newest first', () => {

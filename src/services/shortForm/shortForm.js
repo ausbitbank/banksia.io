@@ -18,7 +18,7 @@
 
 import { byteLength } from '../../utils/markdownEditor'
 import { extractMarkdownImages, stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
-import { postMetadata } from '../post/posts'
+import { postMetadata, postPayoutValue } from '../post/posts'
 import { reblogOperation } from '../queue/queue'
 
 export const SHORT_FORM_FORMATS = ['snaps', 'waves', 'threads', 'dbuzz', 'moments']
@@ -528,12 +528,32 @@ async function defaultRequest (method, params, options) {
 
 /** Hive's bridge rejects ranked-post limits outside 1..20. */
 const RANKED_LIMIT = 20
+const CONTAINER_LIMIT = 20
+const MAX_CONTAINER_LISTING_PAGES = 4
 
-
-
-async function containerPosts (request, profile, limit, options) {
-  const posts = await request('bridge.get_account_posts', { sort: 'posts', account: profile.containerAuthor, limit }, options)
-  return (Array.isArray(posts) ? posts : []).filter(post => String(post.permlink || '').startsWith(profile.containerPrefix))
+async function containerListingPage (request, profile, cursor, options) {
+  const params = { sort: 'posts', account: profile.containerAuthor, limit: CONTAINER_LIMIT }
+  if (cursor && cursor.author && cursor.permlink) {
+    params.start_author = cursor.author
+    params.start_permlink = cursor.permlink
+  }
+  const posts = await request('bridge.get_account_posts', params, options)
+  const rows = Array.isArray(posts) ? posts : []
+  const last = rows[rows.length - 1]
+  const lastCursor = last && last.author && last.permlink
+    ? { author: last.author, permlink: last.permlink }
+    : null
+  const moved = Boolean(lastCursor) && (
+    !cursor || lastCursor.author !== cursor.author || lastCursor.permlink !== cursor.permlink
+  )
+  const containers = rows
+    .filter(post => post && typeof post.permlink === 'string' && post.permlink.startsWith(profile.containerPrefix))
+    .map(post => ({ author: post.author, permlink: post.permlink, title: post.title || '' }))
+  return {
+    containers,
+    cursor: lastCursor || cursor,
+    done: rows.length < CONTAINER_LIMIT || !moved
+  }
 }
 
 
@@ -657,17 +677,39 @@ async function containerPage (request, profile, { wanted, observer, state, sort 
   const seen = new Set((state && state.containers) || [])
   const items = []
   let current = state && state.current ? state.current : null
-  let pages = 0
-  const maxContainers = 6
+  let queue = Array.isArray(state && state.queue) ? state.queue.slice() : []
+  let listing = state && state.listing && state.listing.author && state.listing.permlink
+    ? { author: state.listing.author, permlink: state.listing.permlink }
+    : null
+  let listingDone = Boolean(state && state.listingDone)
+  let visits = 0
+  const maxContainers = Math.max(6, wanted)
 
-  while (items.length < wanted && pages < maxContainers) {
-    pages++
+  while (items.length < wanted && visits < maxContainers) {
     if (!current) {
-      const containers = await containerPosts(request, profile, maxContainers + seen.size)
-      const next = containers.find(post => !seen.has(post.permlink))
+      let next = null
+      for (let page = 0; page < MAX_CONTAINER_LISTING_PAGES && !next; page++) {
+        while (queue.length) {
+          const candidate = queue.shift()
+          if (!seen.has(candidate.permlink)) {
+            next = candidate
+            break
+          }
+        }
+        if (next || listingDone) break
+        const result = await containerListingPage(request, profile, listing)
+        if (result.cursor) listing = result.cursor
+        if (result.done) listingDone = true
+        for (const container of result.containers) {
+          if (seen.has(container.permlink)) continue
+          if (queue.some(item => item.permlink === container.permlink)) continue
+          queue.push(container)
+        }
+      }
       if (!next) break
       current = { author: next.author, permlink: next.permlink, title: next.title, cursor: '' }
       seen.add(next.permlink)
+      visits++
     }
 
     const discussion = await request('bridge.get_discussion', {
@@ -679,7 +721,7 @@ async function containerPage (request, profile, { wanted, observer, state, sort 
     const timeline = containerTimeline(discussion, key, { limit: 0 })
     let ordered = timeline.items
     if (sort === 'top') {
-      ordered = ordered.slice().sort((a, b) => Number(b.pending_payout_value && parseFloat(b.pending_payout_value) || 0) - Number(a.pending_payout_value && parseFloat(a.pending_payout_value) || 0))
+      ordered = ordered.slice().sort((a, b) => postPayoutValue(b) - postPayoutValue(a))
     }
     const from = current.cursor ? ordered.findIndex(post => post.author + '/' + post.permlink === current.cursor) + 1 : 0
     const slice = ordered.slice(from, from + (wanted - items.length))
@@ -698,10 +740,17 @@ async function containerPage (request, profile, { wanted, observer, state, sort 
     if (items.length >= wanted) break
   }
 
-  const done = !current && items.length === 0 && seen.size > 0
+  const hasMore = Boolean(current) || queue.length > 0 || !listingDone
+  const done = !hasMore
   return {
     items,
-    cursor: done ? null : JSON.stringify({ containers: [...seen], current }),
+    cursor: done ? null : JSON.stringify({
+      containers: [...seen],
+      current,
+      queue,
+      listing,
+      listingDone
+    }),
     done
   }
 }

@@ -106,10 +106,14 @@ export function unreadNotificationIds (notifications, lastReadAt, unreadCount = 
         .map(item => item.id)
     )
   }
-  // `unread_notifications` gives a count but not per-item flags. The API
-  // returns newest first, so the first N entries are the unread ones.
-  const count = Math.max(0, Math.min(Number(unreadCount) || 0, list.length))
-  return new Set(list.slice(0, count).map(item => item.id))
+  // `unread_notifications` gives a count but not per-item flags, and read and
+  // unread rows are interleaved. Only mark the displayed rows when every one of
+  // them is covered by the unread count; otherwise make no per-item claim.
+  const count = Number(unreadCount) || 0
+  if (list.length > 0 && count >= list.length) {
+    return new Set(list.map(item => item.id))
+  }
+  return new Set()
 }
 
 export function filterNotifications (notifications, {

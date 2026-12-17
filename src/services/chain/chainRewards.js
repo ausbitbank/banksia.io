@@ -97,8 +97,11 @@ export function fetchAccountRewardHistory (account, {
 
     while (pages < pageCount) {
       let response
+      const requestLimit = cursor >= 0
+        ? Math.min(KE_REWARD_HISTORY_PAGE_SIZE, cursor + 1)
+        : KE_REWARD_HISTORY_PAGE_SIZE
       try {
-        response = await readRewardHistoryPage(name, cursor, KE_REWARD_HISTORY_PAGE_SIZE, signal, filter)
+        response = await readRewardHistoryPage(name, cursor, requestLimit, signal, filter)
         pages += 1
       } catch (error) {
         if (signal?.aborted || error?.name === 'AbortError') throw error
@@ -142,7 +145,7 @@ export function fetchAccountRewardHistory (account, {
         break
       }
       cursor = firstIndex - 1
-      if (response.length < KE_REWARD_HISTORY_PAGE_SIZE) {
+      if (response.length < requestLimit) {
         exhausted = true
         break
       }

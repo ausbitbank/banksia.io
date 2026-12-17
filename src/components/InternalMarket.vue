@@ -103,6 +103,12 @@
           :stats="stats"
         />
 
+        <div v-if="accountWarning" class="market-warning" role="status">
+          <q-icon name="warning" size="15px" aria-hidden="true" />
+          {{ accountWarning }}
+          <q-btn flat dense no-caps color="primary" label="Retry" @click="refreshAccount()" />
+        </div>
+
         <market-open-orders
           :orders="openOrders"
           :stats="stats"
@@ -136,6 +142,12 @@
       </div>
 
       <aside class="market-side" aria-label="Order form and balances">
+        <div v-if="accountWarning" class="market-warning market-warning--side" role="status">
+          <q-icon name="warning" size="15px" aria-hidden="true" />
+          {{ accountWarning }}
+          <q-btn flat dense no-caps color="primary" label="Retry" @click="refreshAccount()" />
+        </div>
+
         <market-trade-panel
           ref="tradePanel"
           :logged-in="Boolean(loggedInUser)"
@@ -224,6 +236,8 @@ export default {
       book: { ...EMPTY_BOOK },
       trades: [],
       openOrders: [],
+      openOrdersError: '',
+      accountError: '',
       prices: null,
       medianHistory: null,
       loading: true,
@@ -294,12 +308,18 @@ export default {
     },
     updatedLabel () {
       return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : 'Not updated yet'
+    },
+    accountWarning () {
+      return this.accountError || this.openOrdersError
     }
   },
   watch: {
     loggedInUser (value, previous) {
-      if (value !== previous) this.refreshAccount()
-      if (!value) this.openOrders = []
+      if (value === previous) return
+      this.openOrders = []
+      this.openOrdersError = ''
+      this.accountError = ''
+      this.refreshAccount()
     }
   },
   methods: {
@@ -340,7 +360,12 @@ export default {
       if (medianResult.status === 'fulfilled') this.medianHistory = medianResult.value
 
       if (this.loggedInUser && !this.account) {
-        await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
+        try {
+          await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
+          this.accountError = ''
+        } catch {
+          this.accountError = 'Account balances could not be loaded. Showing the latest available values.'
+        }
       }
       await this.loadOpenOrders()
       this.$refs.priceAlert?.check(this.stats.latest)
@@ -362,7 +387,12 @@ export default {
       if (typeof document !== 'undefined' && document.hidden) return
       this.refreshingAccount = true
       try {
-        await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
+        try {
+          await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
+          this.accountError = ''
+        } catch {
+          this.accountError = 'Account balances could not be refreshed. Showing the latest available values.'
+        }
         await this.loadOpenOrders()
       } finally {
         this.refreshingAccount = false
@@ -379,12 +409,14 @@ export default {
     async loadOpenOrders () {
       if (!this.loggedInUser) {
         this.openOrders = []
+        this.openOrdersError = ''
         return
       }
       try {
         this.openOrders = normalizeOpenOrders(await this.$hive.api.getOpenOrdersAsync(this.loggedInUser))
+        this.openOrdersError = ''
       } catch {
-        this.openOrders = []
+        this.openOrdersError = 'Open orders could not be loaded. Refresh before cancelling or replacing an order.'
       }
     },
     onBookSelect ({ price, side }) {
@@ -419,6 +451,18 @@ export default {
       const orders = Array.isArray(payload?.orders) ? payload.orders : []
       const cancels = [...new Set(Array.isArray(payload?.cancels) ? payload.cancels : [])]
       if (!orders.length) return
+
+      if (cancels.length && this.openOrdersError) {
+        const known = id => this.openOrders.some(row => String(row.orderid) === String(id) || String(row.id) === String(id))
+        if (cancels.some(id => !known(id))) {
+          this.$q.notify({
+            message: 'Open orders could not be loaded. Refresh your open orders before cancelling or replacing an order.',
+            color: 'orange',
+            icon: 'warning'
+          })
+          return
+        }
+      }
 
       const account = this.account || {}
       const available = {
@@ -605,6 +649,10 @@ export default {
   border-radius: var(--radius-sm);
   color: var(--c-warning);
   font-size: var(--fs-2xs);
+}
+
+.market-warning--side {
+  margin: 0 0 var(--space-3);
 }
 
 .market-layout {

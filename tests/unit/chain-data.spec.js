@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeBitMaskFilter, operations } from '../../src/services/hive/hiveOperations'
 
 const {
+  apiGetAccountHistory,
   apiGetAccounts,
   apiGetAccountHistoryFiltered,
   apiGetGlobalProps,
@@ -11,6 +12,7 @@ const {
   apiRankedPosts
 } = vi.hoisted(() => ({
   apiGetAccounts: vi.fn(),
+  apiGetAccountHistory: vi.fn(),
   apiGetAccountHistoryFiltered: vi.fn(),
   apiGetGlobalProps: vi.fn(),
   apiGetWitnessesByVote: vi.fn(),
@@ -21,7 +23,7 @@ const {
 
 vi.mock('../../src/services/api', () => ({
   apiGetAccounts,
-  apiGetAccountHistory: vi.fn(),
+  apiGetAccountHistory,
   apiGetAccountHistoryFiltered,
   apiGetGlobalProps,
   apiGetWitnessesByVote,
@@ -44,6 +46,7 @@ describe('chain data cache', () => {
   beforeEach(() => {
     vi.resetModules()
     apiGetAccounts.mockReset()
+    apiGetAccountHistory.mockReset()
     apiGetAccountHistoryFiltered.mockReset()
     apiGetGlobalProps.mockReset()
     apiGetWitnessesByVote.mockReset()
@@ -78,6 +81,20 @@ describe('chain data cache', () => {
     expect(apiGetAccountHistoryFiltered).toHaveBeenCalledWith(
       'alice', { from: -1, limit: 1000, low, high: null }
     )
+  })
+
+  it('rejects a filtered history failure instead of caching unfiltered rows', async () => {
+    apiGetAccountHistoryFiltered.mockRejectedValue(new Error('filter unsupported'))
+    apiGetAccountHistory.mockResolvedValue([[1, { op: ['transfer', {}] }]])
+    const data = await chainData()
+
+    await expect(data.fetchAccountHistoryFiltered('alice', { from: -1, limit: 1000, low: '1' }))
+      .rejects.toThrow('filter unsupported')
+    expect(apiGetAccountHistory).not.toHaveBeenCalled()
+
+    await expect(data.fetchAccountHistoryFiltered('alice', { from: -1, limit: 1000, low: '1' }))
+      .rejects.toThrow('filter unsupported')
+    expect(apiGetAccountHistoryFiltered).toHaveBeenCalledTimes(2)
   })
 
   it('treats an unknown-tag bridge rejection as an empty post search', async () => {
@@ -361,6 +378,25 @@ describe('reward history window', () => {
     expect(result.rows).toHaveLength(5)
     expect(apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(
       2, 'alice', { from: 42, limit: 1000, low: expect.any(String), high: expect.any(String), signal: null }
+    )
+  })
+
+  it('clamps the final reward page limit and treats a full clamped page as exhausted', async () => {
+    const first = page(501, 1000, NOW - 60 * 60 * 1000)
+    const tail = page(0, 501, NOW - 60 * 60 * 1000)
+    apiGetAccountHistoryFiltered
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(tail)
+    const data = await chainData()
+
+    const result = await data.fetchAccountRewardHistory('alice', { windowDays: 30, now: NOW })
+
+    expect(result.rows).toHaveLength(1501)
+    expect(result.pages).toBe(2)
+    expect(result.complete).toBe(true)
+    expect(result.truncated).toBe(false)
+    expect(apiGetAccountHistoryFiltered).toHaveBeenNthCalledWith(
+      2, 'alice', { from: 500, limit: 501, low: expect.any(String), high: expect.any(String), signal: null }
     )
   })
 })

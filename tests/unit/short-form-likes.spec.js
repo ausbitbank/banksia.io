@@ -42,7 +42,7 @@ describe('fetchReactionNotifications', () => {
 
     const rows = await fetchReactionNotifications('@Alice', { request })
     expect(request).toHaveBeenCalledTimes(1)
-    expect(request).toHaveBeenCalledWith('bridge.account_notifications', { account: 'alice', limit: 100 })
+    expect(request).toHaveBeenCalledWith('bridge.account_notifications', { account: 'alice', limit: 100, min_score: 0 })
     expect(rows).toEqual([
       { author: 'bob', permlink: 'one', created: '2026-01-01T00:01:00', type: 'vote' },
       { author: 'carol', permlink: 'two', created: '2026-01-01T00:03:00', type: 'mention' },
@@ -50,16 +50,30 @@ describe('fetchReactionNotifications', () => {
     ])
   })
 
-  it('passes last_id on the next page and stops when a short page arrives', async () => {
+  it('pages with the oldest row id and requests low-score notifications', async () => {
     const request = vi.fn(async (method, params) => {
       if (!params.last_id) {
-        return Array.from({ length: 3 }, (_, index) => notification(String(index + 1), 'mention', '/@bob/p' + index))
+        return [
+          notification('6', 'mention', '/@bob/p6'),
+          notification('5', 'vote', '/@bob/p5'),
+          notification('4', 'reply', '/@bob/p4')
+        ]
       }
-      return [notification('9', 'mention', '/@bob/last')]
+      return [notification('3', 'mention', '/@bob/p3')]
     })
     const rows = await fetchReactionNotifications('alice', { request, pages: 3, limit: 3 })
     expect(rows).toHaveLength(4)
-    expect(request).toHaveBeenLastCalledWith('bridge.account_notifications', { account: 'alice', limit: 3, last_id: 3 })
+    expect(request).toHaveBeenNthCalledWith(1, 'bridge.account_notifications', {
+      account: 'alice',
+      limit: 3,
+      min_score: 0
+    })
+    expect(request).toHaveBeenLastCalledWith('bridge.account_notifications', {
+      account: 'alice',
+      limit: 3,
+      min_score: 0,
+      last_id: 4
+    })
   })
 
   it('stops quietly when the request fails or returns no rows', async () => {

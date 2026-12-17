@@ -372,7 +372,7 @@ export function fetchAccountHistoryFiltered (account, {
     : () => apiGetAccountHistory(name, from, count)
   return loadCached(
     'history-filter:' + name + ':' + from + ':' + count + ':' + (lowMask || '0') + ':' + (highMask || '0'),
-    () => read().catch(() => apiGetAccountHistory(name, from, count)),
+    read,
     { ttl: CACHE_TTL.accountHistory, force }
   ).then(rows => (Array.isArray(rows) ? rows : []))
 }

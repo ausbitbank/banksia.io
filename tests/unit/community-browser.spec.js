@@ -58,7 +58,6 @@ describe('buildDirectoryCards', () => {
       subscribers: 1200,
       authors: 18,
       pendingRewards: 12.5,
-      weeklyInteractions: 44,
       type: 'topic',
       typeLabel: 'Topic',
       nsfw: false,
@@ -80,6 +79,11 @@ describe('buildDirectoryCards', () => {
     ], { aboutLength: 40 })
     expect(cards.map(card => card.name)).toEqual(['hive-100001', 'hive-200002', 'hive-300003', 'hive-999999'])
     expect(cards[3].about.length).toBeLessThanOrEqual(40)
+  })
+
+  it('does not expose num_pending as weekly interactions', () => {
+    const [card] = buildDirectoryCards([{ name: 'hive-100001', num_pending: 44, type_id: 1 }])
+    expect(card).not.toHaveProperty('weeklyInteractions')
   })
 
   it('carries the observer context, assets and joined state into cards', () => {

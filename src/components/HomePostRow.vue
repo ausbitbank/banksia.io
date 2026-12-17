@@ -264,6 +264,7 @@ import {
   postCommunityTitle,
   postDisplayTitle,
   postPayoutLabel,
+  postUserVote,
   postVotes
 } from 'src/services/post/posts'
 import { isPollPost } from 'src/services/polls'
@@ -297,8 +298,18 @@ export default {
     },
     votedByMe () {
       const user = this.$hiveStore.user.username
-      if (!user || !Array.isArray(this.post.active_votes)) return false
-      return this.post.active_votes.some(vote => vote.voter === user && Number(vote.percent) > 0)
+      if (!user) return false
+      const vote = postUserVote(this.post, user)
+      if (!vote) return false
+      const percent = vote.percent
+      if (percent !== undefined && percent !== null && percent !== '' && Number.isFinite(Number(percent))) {
+        return Number(percent) > 0
+      }
+      const weight = vote.weight
+      if (weight !== undefined && weight !== null && weight !== '' && Number.isFinite(Number(weight))) {
+        return Number(weight) > 0
+      }
+      return Number(vote.rshares) > 0
     },
     displayTitle () {
       return postDisplayTitle(this.post)

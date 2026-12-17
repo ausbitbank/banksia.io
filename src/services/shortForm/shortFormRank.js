@@ -10,7 +10,7 @@
 // Everything here is pure. The UI passes in the cached follow list and the
 // locally stored preferences; nothing reads the network or storage itself.
 
-import { postMetadata } from '../post/posts'
+import { postMetadata, postPayoutValue } from '../post/posts'
 import { detectShortForm, getShortFormat } from './shortForm'
 
 /** Front ends, games and utilities seen in `json_metadata.app`. */
@@ -228,12 +228,6 @@ export function clusterDuplicates (posts) {
   })
 }
 
-function payoutOf (post) {
-  const pending = parseFloat(post && post.pending_payout_value)
-  const total = parseFloat(post && post.total_payout_value)
-  return Number.isFinite(pending) ? pending : Number.isFinite(total) ? total : 0
-}
-
 function ageHours (post, now) {
   const created = Date.parse(post && post.created)
   if (!Number.isFinite(created)) return 24
@@ -245,7 +239,7 @@ function engagementOf (post) {
   const voters = new Set(votes.map(vote => lower(vote && vote.voter)).filter(Boolean))
   const reblogs = new Set((Array.isArray(post && post.reblogged_by) ? post.reblogged_by : []).map(lower).filter(Boolean))
   const children = Number(post && post.children) || 0
-  return voters.size + children * 2 + reblogs.size * 3 + Math.min(payoutOf(post), 100) * 0.2
+  return voters.size + children * 2 + reblogs.size * 3 + Math.min(postPayoutValue(post), 100) * 0.2
 }
 
 function qualityOf (post) {
