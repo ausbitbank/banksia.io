@@ -8,8 +8,8 @@
       </div>
       <h2 id="wrapped-banner-title" class="wrapped-banner__title">Your year on Hive, in one card.</h2>
       <p class="wrapped-banner__text">
-        Top tags, who you replied to most, sats tipped, HP grown, and your first and last post.
-        Computed in your browser from public chain history.
+        Your archetype, writing rhythm, top communities, boosters, rewards and the posts
+        that stood out. Computed in your browser from public chain history.
       </p>
     </div>
     <div class="wrapped-banner__actions">

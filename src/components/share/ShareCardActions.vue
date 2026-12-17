@@ -9,6 +9,15 @@
       :loading="busy"
       @click="download"
     />
+    <q-btn
+      v-if="getStoryBlob"
+      outline
+      no-caps
+      icon="smartphone"
+      label="9:16 Story PNG"
+      :loading="storyBusy"
+      @click="downloadStory"
+    />
     <q-btn outline no-caps icon="share" label="Share" :loading="busy">
       <q-menu auto-close>
         <q-list dense class="share-card-actions__menu" role="menu" aria-label="Share card">
@@ -62,12 +71,16 @@ export default {
     title: { type: String, default: '' },
     text: { type: String, default: '' },
     url: { type: String, default: '' },
-    getBlob: { type: Function, required: true }
+    getBlob: { type: Function, required: true },
+    getStoryBlob: { type: Function, default: null },
+    storyFilename: { type: String, default: 'banksia-story.png' }
   },
   data () {
     return {
       busy: false,
-      cachedBlob: null
+      storyBusy: false,
+      cachedBlob: null,
+      cachedStoryBlob: null
     }
   },
   computed: {
@@ -104,6 +117,25 @@ export default {
         this.notify(error?.message || 'Could not generate the PNG.', 'negative', 'warning')
       } finally {
         this.busy = false
+      }
+    },
+    async resolveStoryBlob () {
+      if (this.cachedStoryBlob) return this.cachedStoryBlob
+      const blob = await this.getStoryBlob()
+      if (!(blob instanceof Blob)) throw new Error('The story renderer did not return a PNG.')
+      this.cachedStoryBlob = blob
+      return blob
+    },
+    async downloadStory () {
+      this.storyBusy = true
+      try {
+        const blob = await this.resolveStoryBlob()
+        if (!downloadBlob(blob, this.storyFilename)) throw new Error('Download failed')
+        this.notify('Story PNG downloaded.', 'green', 'download')
+      } catch (error) {
+        this.notify(error?.message || 'Could not generate the story PNG.', 'negative', 'warning')
+      } finally {
+        this.storyBusy = false
       }
     },
     async copyImage () {

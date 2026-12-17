@@ -8,8 +8,8 @@
         </div>
         <h1 class="wrapped-index__title">Your year on Hive.</h1>
         <p class="wrapped-index__intro">
-          Top tags, who you replied to most, your most-discussed post, the post that
-          split the room, HP grown, and your first and last post of the year. Everything is computed
+          A six-chapter year in review: your archetype, writing rhythm, communities,
+          top boosters, rewards and votes, plus the posts that stood out. Everything is computed
           in your browser from public chain history — there is no Wrapped backend.
         </p>
       </header>
@@ -84,10 +84,11 @@ export default {
       year: wrappedSeasonYear(),
       error: '',
       features: [
-        { icon: 'sell', label: 'Top tags', detail: 'The subjects you returned to most.' },
-        { icon: 'forum', label: 'Who you replied to', detail: 'The conversation partner of your year.' },
-        { icon: 'chat_bubble', label: 'Most-discussed post', detail: 'The post that started the biggest conversation.' },
-        { icon: 'trending_up', label: 'HP grown', detail: 'Rewards and power-ups over the year.' }
+        { icon: 'auto_awesome', label: 'Your archetype', detail: 'A trait profile built from how you posted, replied, voted and powered up.' },
+        { icon: 'edit_note', label: 'Writing rhythm', detail: 'Posts, words, active days, streaks and your busiest month.' },
+        { icon: 'groups', label: 'Communities & boosters', detail: 'Where you posted, who you replied to and who lifted your posts.' },
+        { icon: 'trending_up', label: 'Impact', detail: 'HP growth, rewards, votes cast and governance participation.' },
+        { icon: 'chat_bubble', label: 'Moments', detail: 'Most-discussed post, top post and the first and last posts of the year.' }
       ]
     }
   },
@@ -100,7 +101,7 @@ export default {
   created () {
     setPageMeta({
       title: 'Hive Wrapped — your year on Hive',
-      description: 'Build a shareable year in review from public Hive history: top tags, replies, most-discussed post, HP grown and your first and last post. No backend, no keys.',
+      description: 'Build a shareable year in review from public Hive history: your archetype, writing rhythm, communities, boosters, rewards, votes and top posts. No backend, no keys.',
       url: '/wrapped'
     })
   },
