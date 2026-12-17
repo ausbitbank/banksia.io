@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-09
+Last updated: 2026-12-16
 
 This is the active roadmap. It lists the current state, the work that is still
 open and the principles that constrain it. Delivered work and its verification
@@ -14,18 +14,19 @@ the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261208T102625Z-336b3f1f2f80` (commit `336b3f1f`, 2026-12-08). It carries W215 (front page polish, OPML import, JSON Feed and feed paging) on top of W213/W214. |
+| **Production build** | `20261216T111300Z-7b547145ce09` (commit `7b547145`, built 2026-12-16). It runs current `master` through PR #350 and carries W216 slice 3, W217, W218 and the post-December-9 fixes listed below. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
-| **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and its on-chain listing awaits signature. |
+| **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and listed on chain at 30 HBD, while its public listing still shows payments disabled pending testing. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |
 | **Entitlements** | `deploy/entitlements` runs in `shadow` mode behind `/api/entitlements`; the domain plane has not been cut over to authoritative mode. |
-| **Analytics** | `deploy/analytics` v2 is live behind `/api/analytics`. `/analytics` is direct-address only until the 1 HBD / 30-day product is published. |
-| **Origin metadata** | `deploy/origin` replaced the Cloudflare Worker on 2026-11-29. It serves link previews, blog hosts, RSS/sitemap/robots, custom-domain shells, public feeds and CSP reports on port 8790. |
+| **Analytics** | `deploy/analytics` v2 is live behind `/api/analytics`. `/analytics` is linked from the Blog Settings tools card and remains directly reachable, but it is not in the main navigation and the 1 HBD / 30-day product is not published. |
+| **Origin metadata** | `deploy/origin` replaced the Cloudflare Worker on 2026-11-29. It serves link previews, blog hosts, RSS/sitemap/robots, custom-domain shells, public feeds and CSP reports on port 8790, with a 32 MiB byte cap on its metadata cache. |
 | **Optional relay** | Self-hostable at <https://github.com/ausbitbank/banksia-vault-relay>. Managed hosting design: [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md). |
 
 ### Current branch
 
-The deployed build carries W213, W214 and W215. The newest slices are:
+Production runs `master` at `7b547145` (built 2026-12-16). The newest merged
+work includes:
 
 - **W218** adds Hive Open Polls: a post-page, feed, peek and short-form card
   with results, posting-key voting and a composer panel. Both interpretations
@@ -35,33 +36,50 @@ The deployed build carries W213, W214 and W215. The newest slices are:
   site/profile/blog/library tabs and redirects from the old routes. It adds
   explicit scopes, live blog previews in Skin Studio, Blog Settings, Claim and
   the design library, the claim wizard's `auto` default and custom-CSS
-  provenance warnings.
+  provenance warnings, with integration and in-app demo-looks follow-ups.
+- **W216 slice 3** adds hardfork readiness: account history and `/delegations`
+  recognise the injected `delegate_rc` operation without double counting, and
+  proposals and the DHF ledger accept HBD or HIVE `ConvertDHFProposal` payouts
+  while keeping the two assets separate. Slice 3 is covered by synthetic
+  pre/post-fork unit fixtures; slices 1–2 (lite accounts, HAF REST adapter)
+  remain planned.
+- **Giphy GIF search** adds opt-in GIF search to the post composer and comment
+  form, hidden unless `VITE_GIPHY_API_KEY` is configured (`93804232`,
+  `569bad4b`; provider and privacy notes in
+  [`docs/integrations/giphy.md`](integrations/giphy.md)).
+- **Explicit Unvote** adds an unvote action (vote weight 0) and optimistic
+  unvote state across post, peek, preview and short-form surfaces.
+- **DHF ledger categories** adds the "One-offs & corrections" bucket and
+  paid-proposal-only funded/receiver accounting.
+- **Lightning rate cushion** (W100) adds a 1% exact-spend safety margin so sats
+  quotes stay ahead of settlement-rate drift (`64e15b3b`).
+- **Safety floor** folds the visible `@hiveio` list into the default phishing
+  safety floor and adds `hive-recovery.github.io` and `wallet-hive.blog` to the
+  blocked-link list.
+- **Direct video and UX fixes** include direct `.mp4/.m4v/.webm/.ogv/.ogg/.mov`
+  links playing inline, unified PeakD/HiveBuzz badge editing (W66), the
+  SmartLock setup dialog, and PWA update prompts suppressed on account blogs.
 - **W215** adds the front page tab count and memory, OPML import, JSON Feed,
-  feed cursors and a `/front` performance budget. It is deployed in the build
-  above.
+  feed cursors and a `/front` performance budget.
 - **W214** is Theme System 2: portable `banksia.io/theme-pack@1` packs,
   generated blog skins from a profile manifest, rendered textures, hero focal
   points, designer/version credits, profile links and a latest-plus-pinned shelf.
-  It ships with the merge that carries this note.
 - **W213** adds the content-first `/front`, browser-local tag and community
-  follows and public RSS feeds. It is deployed in the build above.
-- **W208** adds a default-on, visible `@hiveio` blacklist. It is now applied
-  as part of the phishing safety floor: a match collapses the item, disables
-  links and media, and keeps a local opt-out. It writes nothing to the chain.
+  follows and public RSS feeds.
 - **W209** adds portable Markdown galleries to the composer and a read-only
   cross-client metadata verifier (`bun run verify:post-metadata`).
 - **W206/W207** complete the Vault membership work: up to three support levels, a
   reader-facing level chooser and per-tier encrypted post sections.
-- **W205** adds the creator claim wizard, public showcase and blog importer. It
-  is deployed and served by the production build above.
+- **W205** adds the creator claim wizard, public showcase and blog importer.
 - W196, W197, W198, W199, W201, W202 and W204 are also deployed. Their records
   keep the local verification notes from when they were written.
 
 The next free implementation workstream number is **W219** (W210 and W211 are
 the deployment-status and documentation-guard passes, W212 is the DHF ledger
 work, W213 is the front page/local-follow slice, W214 is Theme System 2, W215
-is the front page polish/JSON Feed slice, W216 is the planned
-core-dev-meeting follow-ups, W217 is the customisation IA/preview pass and W218
+is the front page polish/JSON Feed slice, W216 is the in-progress
+core-dev-meeting follow-ups (slice 3 shipped; slices 1–2 planned), W217 is the
+customisation IA/preview pass and W218
 is Hive Open Polls).
 **W90** remains the separate self-hosted relay implementation; its client-side
 companion is
@@ -80,15 +98,16 @@ and ships under W89.
   charts, HBD peg tools, the swap quote surface, Lightning receive/pay/keepsats
   and the Hive Open Market shop.
 - **Publishing.** Markdown and lazy Tiptap visual modes, drafts/history,
-  autosave, media uploads, portable galleries, snippets, templates, reminders,
+  autosave, media uploads, opt-in Giphy GIF search in posts and comments,
+  portable galleries, direct video playback, snippets, templates, reminders,
   beneficiaries, cross-posting and publishing checks.
 - **Blogs, shop and Vault.** Free account blogs, custom domains, showcase,
   importer, portfolio, product authoring, cart/checkout/orders, purchase-bound
   reviews, memberships, tiered encrypted sections and the optional relay.
 - **Social and moderation.** Community discovery and management, five short-form
-  formats, local-first moderation policy, the default `@hiveio` safety-floor source,
-  profile skins, ten site themes, portable theme packs, generated blog skins
-  and the theme wall.
+  formats, explicit unvote, local-first moderation policy, the default `@hiveio`
+  safety-floor source, profile skins, ten site themes, portable theme packs,
+  generated blog skins and the theme wall.
 - **Identity and safety.** Keychain, HiveAuth and SmartLock, account creation
   and gifting, recovery and owner-authority tooling, and an authority-aware
   signing queue.
@@ -96,21 +115,17 @@ and ships under W89.
   text-to-speech, Silero/Moonshine dictation and Harper grammar, all opt-in.
 - **Network and governance.** Witness directory and public witness pages,
   network health and node failover, Magi contract inspection, DHF proposals and
-  verified Hive signup providers.
+  ledger, and verified Hive signup providers.
 
 ### Verification snapshot
 
-On 2026-12-07 the suite contained:
-
-| Lane | Size |
-| --- | --- |
-| Unit (`bun run test`) | 3,965 tests in 423 files, all passing |
-| Fast functional Chromium (`bun run test:e2e`) | 288 tests in 36 files |
-| Full Chromium release gate (`bun run test:e2e:full`) | 389 tests in 45 files |
-
-Unit counts include `slow`-tagged KDF and reconnect coverage. Rerun the suites
-before quoting a count; the workstream records keep their own historical
-numbers.
+Counts were not re-measured for this roadmap update. The latest recorded full
+unit run is W218 (2026-12-09): 4,155 tests in 435 files. The mocked functional
+E2E lane now gates pull requests and was recorded as 301 passing tests in commit
+`1308e10e` (2026-12-14). The last archived full Chromium snapshot (2026-12-07)
+was 389 tests in 45 files; the tree now has 49 E2E spec files. Unit counts
+include `slow`-tagged KDF and reconnect coverage. Rerun the suites before
+quoting a count; workstream records keep their own historical numbers.
 
 ### Documentation map
 
@@ -186,12 +201,16 @@ community picker, checklist and publishing review. W196 delivered the Visual
 WYSIWYG mode with Markdown/Visual/HTML parity. W209 delivered portable Markdown
 galleries and a read-only cross-client metadata verifier
 (`bun run verify:post-metadata`), which used `condenser_api.get_content` on two
-nodes and the PeakD-rendered description/cover for a live Banksia post. The
-umbrella issue #82 is therefore closed; only optional product ideas remain:
+nodes and the PeakD-rendered description/cover for a live Banksia post. GIF search shipped after the last roadmap update (commits `93804232` and
+`569bad4b`, 2026-12-10): the post composer and comment form offer opt-in GIPHY
+search, hidden unless `VITE_GIPHY_API_KEY` is configured. Provider, attribution
+and privacy notes live in [`docs/integrations/giphy.md`](integrations/giphy.md).
 
-- Richer media types (3Speak upload; GIF search needs a provider, key and
-  privacy posture).
-- Per-post analytics inside the composer.
+The umbrella issue #82 is therefore closed; only optional product ideas remain:
+
+- Richer media types: 3Speak upload remains optional (3Speak is embed/link only).
+- Per-post analytics inside the composer remains optional (the plan-gated
+  `/analytics` page is separate).
 
 Cloud/shared drafts and true scheduled publishing are **not** planned: both need
 server-side key custody, which conflicts with the local-first signing model.
@@ -215,8 +234,10 @@ global downvoter leaderboard.
 ### 4. Lightning operator checks — issue #87
 
 The bridge client, keepsats reads, on-chain keepsats actions, POS/zaps, search
-and tax legibility are implemented and covered by unit/E2E tests. Remaining
-operator work:
+and tax legibility are implemented and covered by unit/E2E tests. Issue #87 is
+closed as a planning gate; these operator checks were never performed or
+recorded. W100 also shipped a 1% exact-spend safety cushion for sats quotes
+(`64e15b3b`, 2026-12-14). Remaining operator work:
 
 - A live smoke of a small keepsats deposit, conversion and payment.
 - Repeat the HiveAuth matrix above for the Lightning signing paths.
@@ -225,15 +246,17 @@ Records: [`W54`](workstreams/W54-keepsats-onchain-actions.md),
 [`W55`](workstreams/W55-pos-zaps.md),
 [`W58`](workstreams/W58-keepsats-send-summary.md).
 
-### 5. Research: the KE accountability ratio — issue #86
+### 5. KE accountability ratio validation — issue #86
 
-W65 shipped an opt-in contextual accountability widget built on the KE ratio —
-`(author + curation rewards) / staked HP`. The open work is narrower than the
-original research question: validate the data source, the history-window
-truncation behaviour and the failure modes before treating the numbers as
-authoritative. The widget already states that the ratio ignores witness,
-proposal and staking income, beneficiary splits and legitimate reasons rewards
-leave the account, and it is explicitly not a score, badge or ranking.
+GitHub issue #86 was closed as not planned on 2026-12-10. W65 shipped an
+opt-in contextual accountability widget built on the KE ratio — `(author +
+curation rewards) / staked HP`. No live validation is recorded; the unit tests
+use synthetic/mocked history. Decide whether to validate the data source, the
+history-window truncation behaviour and the failure modes before treating the
+numbers as authoritative, or drop this item. The widget already states that
+the ratio ignores witness, proposal and staking income, beneficiary splits and
+legitimate reasons rewards leave the account, and it is explicitly not a score,
+badge or ranking.
 
 ### 6. CI and delivery hygiene
 
@@ -246,11 +269,18 @@ leave the account, and it is explicitly not a score, badge or ranking.
 - `bun run verify:deploy` is the post-deploy gate. It checks CSP, the legacy
   host, route resolution, runtime asset MIME types, origin metadata and an
   inline-handler probe against the live edge.
+- Pull-request gate: the `verify` job runs lint, typecheck, unit coverage, build
+  and the mocked functional E2E lane (`1308e10e`, 2026-12-14). Live-node full
+  E2E, axe and `perf:check` run post-merge/nightly, and a non-blocking
+  `mobile-perf` job measures a throttled phone profile.
 - Remaining: make the build and performance checks deterministic enough for a PR
-  gate. The home snapshot, feed and route measurements currently read live Hive
-  and market hosts; W95 made LCP/CLS advisory while keeping bundle-size budgets
-  blocking. The remaining options are stubbing those hosts in CI or replacing
-  the live snapshot with a recorded fixture.
+  gate. The home snapshot, feed, LCP shell and route measurements still read
+  live Hive and market hosts (`scripts/generate-home-snapshot.mjs`,
+  `generate-feed.mjs`, `inject-lcp-shell.mjs`, `perf-baseline.mjs`); W95 made
+  LCP/CLS advisory while keeping bundle-size budgets blocking, and live
+  LCP-shell image bytes are excluded from the transfer budget. Options remain
+  stubbing those hosts in CI or replacing the live snapshot with a recorded
+  fixture.
 
 ### 7. Account creation follow-ups — W82
 
@@ -263,9 +293,11 @@ no stored active authority. Remaining work:
 - Run one small live Hivedex payment smoke (invoice → pay → account → status)
   before advertising the paid flow.
 - ~~Add opt-in `delegate_rc` / `delegate_vesting_shares` after account creation.~~
-  Delivered for `/create`, `/create/claim` and `/create/batch` in
-  [`W107`](workstreams/W107-account-delegation.md); the batch page wires both
-  delegation paths in `src/pages/batchCreate.vue`.
+  Delivered for `/create` and `/create/claim` in
+  [`W107`](workstreams/W107-account-delegation.md) and for `/create/batch` in
+  [`W118`](workstreams/W118-batch-delegation.md), with ordering tests and the
+  operator checklist in [`W124`](workstreams/W124-batch-testnet-checklist.md).
+  The batch page wires both delegation paths in `src/pages/batchCreate.vue`.
 - Keyless Worker queue deferred by the operator; the static batch page is the
   current substitute.
 - Later experiments: Butter Auth Google/GitHub/Discord signup and v4vapp
@@ -295,7 +327,9 @@ previews, and the claim flow is verified. Remaining work:
   that blog publishes the post. `src/services/blog/blogPostPolicy.js` owns the rule
   and `src/pages/post.vue` applies the canonical tag.
 - Decide whether unclaimed previews stay public or become claim-only after the
-  first abuse report.
+  first abuse report. Current behaviour: previews are public, unclaimed blogs
+  and feeds are `noindex, follow`, and unclaimed blogs are excluded from the
+  sitemap.
 
 Record: [`W84`](workstreams/W84-blog-hosting.md).
 
@@ -334,7 +368,8 @@ checkout and orders). Explicitly deferred or out of scope:
   delivered opt-in purchase-bound reviews, but the open-market MVP still has no
   escrow, shipping or fiat path; every payment surface warns and relies on direct
   transfers.
-- Automatic portfolio inclusion via a post flag and topic filters.
+- Portfolio topic filters. The composer "Show in portfolio" flag shipped in W194
+  and merges flagged posts into the published portfolio.
 - A background subscription scheduler or any server-side order database. The
   cart is local and orders are re-read from public history.
 - Order history beyond the most recent 3,000 account-history rows.
@@ -352,25 +387,35 @@ section and whole post, HOM product plus hidden container,
 AES-256-GCM/P-256/HKDF and a 0% fee. W206 added up to three support levels and a
 reader-facing chooser; W207 added per-tier encrypted sections. Remaining work:
 
-- Keep the deployed Vault smoke checklist current when Vault code changes. (The
-  old `compose.vue` import blocker is fixed.)
+- Refresh the deployed Vault smoke checklist when Vault code changes.
+  [`docs/promotion/vault-launch.md`](promotion/vault-launch.md) (2026-11-30)
+  still describes one plan per blog and no multi-tier, trial, gift, claim-code,
+  annual or lifetime plans after W197/W198/W206/W207. (The old `compose.vue`
+  import blocker is fixed.)
 - Bulletin signing is bound to the blog account; delegated bulletins require a
   valid relay certificate (see `docs/integrations/vault-relay.md`).
 - The self-hosted relay is at <https://github.com/ausbitbank/banksia-vault-relay>.
   The dashboard creates the certificate, exports the bundle and generates the
   operator `init` / `doctor` / `run` handoff.
-- A paid hosted relay needs a write control plane, bundle upload, monthly
-  rotation and billing; the design and phases are in
-  [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md).
+- Paid hosted relay: `deploy/relay-portal` implements the tokenized
+  claim/upload/status portal, worker tenant bundle/secret/config writes, lazy
+  rotation and upload retry, payment audit/grace/suspension/restoration and a
+  read-only operator console. Still open: the authenticated tenant/operator
+  write control-plane API described in
+  [`docs/integrations/vault-relay-hosting.md`](integrations/vault-relay-hosting.md)
+  (`/v1/tenants`, bundle PUT, suspend/resume/delete) and dashboard-side
+  control-plane status.
 - Encrypted media (encrypted blobs or signed URLs); v1 is text-only and media
   URLs leak.
-- Trials, gifts/claim codes, annual and lifetime plans. W206 delivered up to
-  three membership levels with a reader-facing chooser; W197/W198 delivered the
-  per-tier key isolation and relay `tierKeys`. A relay that packages every named
-  tier as a separate product remains a follow-up.
+- Trials, gifts/claim codes, annual and lifetime plans remain absent. W206
+  delivered up to three named membership levels, each a HOM product with a
+  reader-facing chooser; W197/W198/W206/W207 deliver per-tier key isolation,
+  relay `tierKeys` and multi-product relay support.
 - HF28 zero-amount cancel matching was verified live; multi-pair cancellation
   still needs a testnet confirmation before promising every wallet/browser path.
-- Full axe coverage for every theme and variant remains deferred.
+- Full axe coverage for every theme and variant remains deferred: the E2E theme
+  matrix covers 4 of 10 site themes, and blog E2E axe checks cover Paper
+  light/dark only.
 
 Record: [`W89`](workstreams/W89-premium-memberships.md). Protocol:
 [`docs/integrations/vault-protocol.md`](integrations/vault-protocol.md).
@@ -383,7 +428,10 @@ and pay no RC), REST variants of the Hive APIs with vote-free responses, and RC
 delegations appearing in account history as a real operation. The same run
 flagged two hardfork changes that will corrupt displayed values if unhandled.
 
-Slice 3 (hardfork readiness) has shipped; the other two slices are planned:
+Slice 3 (hardfork readiness) shipped in commit `2e3fffab`; its tests use
+synthetic pre/post-fork fixtures, and the testnet confirmation and post-deploy
+live smoke in the W216 verification plan are not recorded. The other two
+slices are planned:
 
 - **Lite accounts:** a `lite.*` client with `lite.get_info` probing, native-mode
   rendering of lite authors, and a guest-comment entry point that does not
