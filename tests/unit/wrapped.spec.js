@@ -174,7 +174,7 @@ describe('buildWrappedSummary', () => {
         operation(2, 'curation_reward', { reward: '20.000000 VESTS' }),
         operation(3, 'comment_benefactor_reward', { reward: '10.000000 VESTS' }),
         operation(4, 'transfer_to_vesting', { amount: '25.000 HIVE' }),
-        operation(5, 'fill_vesting_withdraw', { deposited: '5.000 HIVE' }),
+        operation(5, 'fill_vesting_withdraw', { from_account: 'alice', to_account: 'alice', deposited: '5.000 HIVE' }),
         operation(6, 'author_reward', { vesting_payout: '999.000000 VESTS' }, '2025-12-31T23:00:00')
       ]
     })
@@ -186,6 +186,42 @@ describe('buildWrappedSummary', () => {
     expect(summary.hp.poweredUp).toBe(25)
     expect(summary.hp.poweredDown).toBe(5)
     expect(summary.hp.grown).toBe(90)
+  })
+
+  it('only counts the account’s own power-downs and converts VESTS routes to HP', () => {
+    const summary = buildWrappedSummary({
+      year: 2026,
+      account: { name: 'alice' },
+      globalProps: GLOBAL_PROPS,
+      history: [
+        operation(1, 'fill_vesting_withdraw', {
+          from_account: 'alice',
+          to_account: 'alice',
+          deposited: '5.000 HIVE',
+          withdrawn: '10.000000 VESTS'
+        }),
+        operation(2, 'fill_vesting_withdraw', {
+          from_account: 'bob',
+          to_account: 'alice',
+          deposited: '7400000.000000 VESTS',
+          withdrawn: '7400000.000000 VESTS'
+        }),
+        operation(3, 'fill_vesting_withdraw', {
+          from_account: 'carol',
+          to_account: 'alice',
+          deposited: '999.000 HIVE',
+          withdrawn: '1998.000000 VESTS'
+        }),
+        operation(4, 'fill_vesting_withdraw', {
+          from_account: 'alice',
+          to_account: 'carol',
+          deposited: '20.000000 VESTS',
+          withdrawn: '20.000000 VESTS'
+        })
+      ]
+    })
+
+    expect(summary.hp.poweredDown).toBe(15)
   })
 
   it('picks the post with the heaviest downvote signal', () => {
@@ -257,6 +293,31 @@ describe('buildWrappedSummary', () => {
       { account: 'carol', count: 1 }
     ])
     expect(summary.replies.distinctPartners).toBe(1)
+  })
+
+  it('ignores short-form containers when ranking conversation partners', () => {
+    const containers = ['peak.snaps', 'peakd.snaps', 'ecency.waves', 'liketu.moments']
+    const summary = buildWrappedSummary({
+      year: 2026,
+      account: { name: 'alice' },
+      history: [
+        ...containers.map((parent, index) => (
+          operation(index + 1, 'comment', { author: 'alice', parent_author: parent, body: 'a short post' })
+        )),
+        operation(10, 'comment', { author: 'alice', parent_author: 'bob', body: 'reply to bob' }),
+        operation(11, 'comment', { author: 'alice', parent_author: 'carol', body: 'reply to carol' }),
+        operation(12, 'comment', { author: 'alice', parent_author: 'carol', body: 'again to carol' }),
+        operation(13, 'comment', { author: 'dave', parent_author: 'alice', body: 'reply to alice' })
+      ]
+    })
+
+    expect(summary.replies.top).toEqual({ account: 'carol', count: 2 })
+    expect(summary.replies.topPartners).toEqual([
+      { account: 'carol', count: 2 },
+      { account: 'bob', count: 1 }
+    ])
+    expect(summary.replies.distinctPartners).toBe(2)
+    expect(summary.replies.topCommenters).toEqual([{ account: 'dave', count: 1 }])
   })
 
   it('builds monthly rhythm, active days, longest streak and peak writing time', () => {
