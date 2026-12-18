@@ -472,8 +472,10 @@ export function shortFormQueueItem ({
 
 /** A one-line summary for the signing queue. */
 export function shortFormQueueSummary (item) {
-  const op = Array.isArray(item) && Array.isArray(item[2]) ? item[2] : []
-  if (op[0] !== 'comment' || !isObject(op[1])) return ''
+  const payload = Array.isArray(item) && Array.isArray(item[2]) ? item[2] : []
+  const operations = Array.isArray(payload[0]) ? payload : [payload]
+  const op = operations.find(operation => Array.isArray(operation) && operation[0] === 'comment')
+  if (!op || !isObject(op[1])) return ''
   const data = op[1]
   return data.parent_author
     ? 'Reply to @' + data.parent_author + '/' + data.permlink

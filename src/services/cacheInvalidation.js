@@ -80,24 +80,32 @@ const ACCOUNT_OPERATIONS = new Set([
   'account_update2'
 ])
 
-function operationParts (operation) {
+function singleOperationParts (operation) {
   if (Array.isArray(operation)) {
-    // Accept a queue item (`[user, authority, [name, data]]`) as well as a
-    // bare operation (`[name, data]`).
-    if (
-      operation.length === 3 &&
-      typeof operation[0] === 'string' &&
-      (operation[1] === 'posting' || operation[1] === 'active') &&
-      Array.isArray(operation[2])
-    ) {
-      return [operation[2][0], operation[2][1] || {}]
-    }
     if (Array.isArray(operation[0])) return [operation[0][0], operation[0][1] || {}]
     return [operation[0], operation[1] || {}]
   }
   const nested = operation?.op
   if (Array.isArray(nested)) return [nested[0], nested[1] || {}]
   return [operation?.name || '', operation?.data || {}]
+}
+
+function operationParts (operation) {
+  if (!Array.isArray(operation)) return [singleOperationParts(operation)]
+  // Accept a queue item (`[user, authority, operationOrBatch]`), a bare
+  // operation (`[name, data]`), or an array of operations.
+  if (
+    operation.length === 3 &&
+    typeof operation[0] === 'string' &&
+    (operation[1] === 'posting' || operation[1] === 'active') &&
+    Array.isArray(operation[2])
+  ) {
+    const payload = operation[2]
+    if (Array.isArray(payload[0])) return payload.map(singleOperationParts)
+    return [singleOperationParts(payload)]
+  }
+  if (Array.isArray(operation[0])) return operation.map(singleOperationParts)
+  return [singleOperationParts(operation)]
 }
 
 function accountNames (data, signer) {
@@ -130,9 +138,9 @@ function customJsonCommunity (data) {
  * Returns a small summary so telemetry/debug panels can show what was cleared.
  */
 export function invalidateOperationCaches (operation, { signer = '' } = {}) {
-  const [name, data] = operationParts(operation)
-  const accounts = accountNames(data, signer)
-  let accountsRemoved = 0
+  const parts = operationParts(operation)
+  const accounts = new Set()
+  const names = []
   let postsRemoved = 0
   let witnessRemoved = 0
   let ordersRemoved = 0
@@ -142,53 +150,58 @@ export function invalidateOperationCaches (operation, { signer = '' } = {}) {
   let snapshotsRemoved = 0
   let pollsRemoved = 0
 
-  if (POST_OPERATIONS.has(name)) {
-    postsRemoved += invalidatePostCache()
-    snapshotsRemoved += removeSnapshotsByPrefix('home:posts:')
-  }
+  for (const [name, data] of parts) {
+    names.push(name)
+    for (const account of accountNames(data, signer)) accounts.add(account)
 
-  if (name === 'custom_json') {
-    // Follows, reblogs and community subscriptions all surface in post lists.
-    postsRemoved += invalidatePostCache()
-    followCountsRemoved += invalidateFollowCountCache()
-    snapshotsRemoved += removeSnapshotsByPrefix('home:posts:')
-    const community = customJsonCommunity(data)
-    if (community) communitiesRemoved += invalidateCommunityCache(community)
-    if (data?.id === 'follow') {
-      const actor = data.required_posting_auths?.[0] || signer
-      if (actor) invalidateFollowingCache(actor)
+    if (POST_OPERATIONS.has(name)) {
+      postsRemoved += invalidatePostCache()
+      snapshotsRemoved += removeSnapshotsByPrefix('home:posts:')
     }
-    // Poll votes change the tallies the post card reads from the indexer. The
-    // payload carries the poll transaction id, not the author/permlink, so the
-    // small poll cache is cleared wholesale.
-    if (data?.id === 'polls') pollsRemoved += clearPollCache()
+
+    if (name === 'custom_json') {
+      // Follows, reblogs and community subscriptions all surface in post lists.
+      postsRemoved += invalidatePostCache()
+      followCountsRemoved += invalidateFollowCountCache()
+      snapshotsRemoved += removeSnapshotsByPrefix('home:posts:')
+      const community = customJsonCommunity(data)
+      if (community) communitiesRemoved += invalidateCommunityCache(community)
+      if (data?.id === 'follow') {
+        const actor = data.required_posting_auths?.[0] || signer
+        if (actor) invalidateFollowingCache(actor)
+      }
+      // Poll votes change the tallies the post card reads from the indexer. The
+      // payload carries the poll transaction id, not the author/permlink, so the
+      // small poll cache is cleared wholesale.
+      if (data?.id === 'polls') pollsRemoved += clearPollCache()
+    }
+
+    if (WITNESS_OPERATIONS.has(name)) {
+      witnessRemoved += invalidateWitnessCache()
+      globalPropsRemoved += invalidateGlobalPropsCache()
+      if (removeSnapshot('home:witnesses')) snapshotsRemoved += 1
+      if (removeSnapshot('health:summary')) snapshotsRemoved += 1
+    }
+
+    if (ACCOUNT_OPERATIONS.has(name)) {
+      postsRemoved += invalidatePostCache()
+      snapshotsRemoved += removeSnapshotsByPrefix('home:posts:')
+    }
+
+    if (BALANCE_OPERATIONS.has(name)) {
+      globalPropsRemoved += invalidateGlobalPropsCache()
+      globalPropsRemoved += invalidateTickerCache()
+      globalPropsRemoved += invalidateMedianCache()
+      if (removeSnapshot('health:summary')) snapshotsRemoved += 1
+      const orderOwners = new Set([data?.owner, data?.account, data?.from, signer].filter(Boolean))
+      for (const owner of orderOwners) ordersRemoved += invalidateOpenOrderCache(owner)
+    }
   }
 
-  if (WITNESS_OPERATIONS.has(name)) {
-    witnessRemoved += invalidateWitnessCache()
-    globalPropsRemoved += invalidateGlobalPropsCache()
-    if (removeSnapshot('home:witnesses')) snapshotsRemoved += 1
-    if (removeSnapshot('health:summary')) snapshotsRemoved += 1
-  }
-
-  if (ACCOUNT_OPERATIONS.has(name)) {
-    postsRemoved += invalidatePostCache()
-    snapshotsRemoved += removeSnapshotsByPrefix('home:posts:')
-  }
-
-  if (BALANCE_OPERATIONS.has(name)) {
-    globalPropsRemoved += invalidateGlobalPropsCache()
-    globalPropsRemoved += invalidateTickerCache()
-    globalPropsRemoved += invalidateMedianCache()
-    if (removeSnapshot('health:summary')) snapshotsRemoved += 1
-    const orderOwners = new Set([data?.owner, data?.account, data?.from, signer].filter(Boolean))
-    for (const owner of orderOwners) ordersRemoved += invalidateOpenOrderCache(owner)
-  }
-
-  accountsRemoved += invalidateAccounts(accounts)
+  const accountsRemoved = invalidateAccounts(accounts)
 
   return {
-    operation: name,
+    operation: names.length > 1 ? 'batch' : (names[0] || ''),
     accounts: [...accounts],
     accountsRemoved,
     postsRemoved,

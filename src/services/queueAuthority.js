@@ -1,3 +1,5 @@
+import { batchOperationError, isBatchAction, queueOperations } from './queue/queue'
+
 // Who must sign a queued Hive operation?
 //
 // The queue tuple carries its own `posting`/`active` label. That label is
@@ -61,20 +63,9 @@ const OWNER_OPERATIONS = new Set([
   'set_reset_account'
 ])
 
-function operationOf (action) {
-  if (Array.isArray(action) && action.length === 3 && Array.isArray(action[2])) return action[2]
-  if (Array.isArray(action) && action.length === 2 && typeof action[0] === 'string') return action
-  return null
-}
-
-/**
- * The chain's required role for an operation array, or `null` when this app
- * does not know the operation. Unknown operations are rejected by the caller.
- */
-export function requiredAuthority (operation) {
-  const op = operationOf(operation)
-  if (!op) return null
-  const [name, body] = op
+function operationAuthority (operation) {
+  if (!Array.isArray(operation)) return null
+  const [name, body] = operation
   if (typeof name !== 'string' || !name) return null
 
   if (name === 'custom_json') {
@@ -101,9 +92,37 @@ export function requiredAuthority (operation) {
   return null
 }
 
+function operationsOf (input) {
+  if (!Array.isArray(input)) return []
+  if (Array.isArray(input[0])) return input
+  if (input.length === 2 && typeof input[0] === 'string') return [input]
+  return queueOperations(input)
+}
+
 /**
- * Build the queue tuple with its key type derived from the chain rule.
- * Unknown or owner-only operations get an empty label so they fail closed.
+ * The chain's required role for an operation or operation batch, or `null`
+ * when this app does not know one of the operations. A batch mixing posting
+ * and active operations returns `'mixed'` and must fail closed.
+ */
+export function requiredAuthority (operation) {
+  const operations = operationsOf(operation)
+  if (!operations.length) return null
+  const roles = new Set()
+  for (const op of operations) {
+    if (!Array.isArray(op) || typeof op[0] !== 'string' || !op[0]) return null
+    const required = operationAuthority(op)
+    if (!required) return null
+    if (required === 'owner') return 'owner'
+    roles.add(required)
+  }
+  if (roles.size > 1) return 'mixed'
+  return [...roles][0]
+}
+
+/**
+ * Build the queue tuple with its key type derived from the chain rule. Pass one
+ * operation for a single action or an array of operations for an atomic batch.
+ * Unknown, mixed or owner-only actions get an empty label so they fail closed.
  */
 export function buildQueueItem (owner, operation) {
   const required = requiredAuthority(operation)
@@ -112,21 +131,43 @@ export function buildQueueItem (owner, operation) {
 }
 
 /**
- * Return an error string when an action's declared authority, operation and
+ * Return an error string when an action's declared authority, operations and
  * owner cannot be reconciled with the signed-in account. `''` means valid.
  */
 export function queueAuthorityError (action, user = '') {
   if (!Array.isArray(action) || action.length !== 3) return 'Malformed queue item.'
-  const [owner, keyType, operation] = action
+  const [owner, keyType, payload] = action
   if (!owner || typeof owner !== 'string') return 'Queue item has no owner.'
   if (keyType !== 'posting' && keyType !== 'active') return 'Queue item has an unknown authority.'
-  const required = requiredAuthority(operation)
-  if (!required) return 'This operation has no known signing authority.'
-  if (required === 'owner') {
-    return 'This operation needs owner authority. Banksia cannot queue owner signing; use the owner-operation handoff.'
+  const batch = isBatchAction(action)
+  const operations = queueOperations(action)
+  if (!operations.length) return 'Malformed queue item.'
+  if (batch) {
+    const batchError = batchOperationError(operations)
+    if (batchError) return batchError
+  } else if (!Array.isArray(payload) || payload.length === 0) {
+    return 'Malformed queue item.'
   }
+
+  const roles = new Set()
+  for (const operation of operations) {
+    if (!Array.isArray(operation) || operation.length < 2 || typeof operation[0] !== 'string' ||
+      !operation[0] || !operation[1] || typeof operation[1] !== 'object' || Array.isArray(operation[1])) {
+      return 'Malformed queue item.'
+    }
+    const required = operationAuthority(operation)
+    if (!required) return 'This operation has no known signing authority.'
+    if (required === 'owner') {
+      return 'This operation needs owner authority. Banksia cannot queue owner signing; use the owner-operation handoff.'
+    }
+    roles.add(required)
+  }
+  if (roles.size > 1) return 'A batch cannot mix posting and active operations.'
+  const required = [...roles][0]
   if (required !== keyType) {
-    return 'This operation needs the ' + required + ' key, not the ' + keyType + ' key.'
+    return batch
+      ? 'This batch needs the ' + required + ' key, not the ' + keyType + ' key.'
+      : 'This operation needs the ' + required + ' key, not the ' + keyType + ' key.'
   }
   const signedIn = String(user || '').trim().replace(/^@/, '').toLowerCase()
   const ownerName = String(owner).trim().replace(/^@/, '').toLowerCase()

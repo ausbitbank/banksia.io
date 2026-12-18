@@ -111,10 +111,13 @@ export function hasQueuedVaultBulletin (queue, meta, account) {
   for (let index = 0; index < queue.length; index++) {
     const item = queue[index]
     if (!Array.isArray(item) || String(item[0] || '').toLowerCase() !== name) continue
-    const operation = item[2]
-    if (!Array.isArray(operation) || operation[0] !== 'comment') continue
-    const permlink = String(operation[1] && operation[1].permlink || '')
-    if (!permlink.startsWith('vault-')) continue
+    const payload = item[2]
+    const operations = Array.isArray(payload) && Array.isArray(payload[0]) ? payload : [payload]
+    const hasBulletin = operations.some(operation => {
+      if (!Array.isArray(operation) || operation[0] !== 'comment') return false
+      return String(operation[1] && operation[1].permlink || '').startsWith('vault-')
+    })
+    if (!hasBulletin) continue
     const status = Array.isArray(meta) ? meta[index]?.status : ''
     if (status === 'pending' || status === 'broadcasting') return true
   }

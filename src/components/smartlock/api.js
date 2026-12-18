@@ -50,6 +50,9 @@ const broadcastAsync = async (username, operations, role = 'posting', password) 
   const needsEncryption = operation => operation?.[0] === 'transfer' &&
     typeof operation[1]?.memo === 'string' &&
     operation[1].memo.startsWith('#')
+  if (operations.length > 1 && chainOperations.some(needsEncryption)) {
+    throw new Error('Encrypted # memos are not supported in batch actions. Nothing was broadcast.')
+  }
   const unsupportedMemo = chainOperations.find(operation =>
     operation?.[1]?.memo?.startsWith?.('#') && operation[0] !== 'transfer')
   if (unsupportedMemo) {

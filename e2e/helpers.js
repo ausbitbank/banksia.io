@@ -63,7 +63,11 @@ export async function readQueue (page) {
   return page.evaluate(() => {
     const storedOwner = String(sessionStorage.getItem('loggedInUser') || '')
     const owner = storedOwner.replace(/^__q_strn\|/, '').trim().toLowerCase()
-    const keys = owner ? ['queuedActions:' + owner, 'queuedActions'] : ['queuedActions']
+    // Named queues moved to the versioned key; keep the legacy keys as a
+    // fallback for migration and older fixtures.
+    const keys = owner
+      ? ['queuedActions:v2:' + owner, 'queuedActions:' + owner, 'queuedActions']
+      : ['queuedActions', 'queuedActions:v2']
     for (const key of keys) {
       const raw = localStorage.getItem(key)
       if (!raw) continue
@@ -91,9 +95,10 @@ export async function seedQueue (page, { items, meta }) {
   await page.addInitScript(({ items, meta }) => {
     const now = Date.now()
     const owner = String(items[0]?.[0] || '').trim().toLowerCase()
-    const key = owner ? 'queuedActions:' + owner : 'queuedActions'
+    const key = owner ? 'queuedActions:v2:' + owner : 'queuedActions'
     localStorage.setItem(key, '__q_objt|' + JSON.stringify({
       savedAt: now,
+      version: 2,
       owner: items[0]?.[0] || null,
       items,
       meta

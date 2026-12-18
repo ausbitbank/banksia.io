@@ -43,6 +43,7 @@ import {
   restoreQueue,
   restoreQueueState,
   QUEUE_STORAGE_KEY,
+  QUEUE_STORAGE_KEY_V2,
   QUEUE_TTL_MS
 } from '../../src/stores/hive/state'
 import { addToQueue, updateLoggedInUser } from '../../src/stores/hive/mutations'
@@ -108,6 +109,14 @@ describe('queue persistence', () => {
 
       expect(persistQueue([validItem()])).toBe(false)
       expect(persistQueue([validItem()])).toBe(true)
+    })
+
+    it('writes named queues under the v2 key', () => {
+      expect(queueStorageKey('alice')).toBe(QUEUE_STORAGE_KEY_V2 + ':alice')
+      const items = [validItem('alice')]
+      persistQueue(items)
+      expect(localStore.has(QUEUE_STORAGE_KEY + ':alice')).toBe(false)
+      expect(localStore.get(QUEUE_STORAGE_KEY_V2 + ':alice')).toMatchObject({ version: 2, owner: 'alice' })
     })
 
     it('persists aligned per-item status metadata when provided', () => {
@@ -231,6 +240,38 @@ describe('queue persistence', () => {
       expect(restored.meta[0].error).toContain('interrupted')
       expect(restored.meta[0].attempted).toBe(true)
       expect(restored.meta[0].attemptedAt).toBeGreaterThan(0)
+    })
+
+    it('restores a batch action with its metadata', () => {
+      const batch = ['alice', 'active', [
+        ['transfer_from_savings', { from: 'alice', to: 'alice', request_id: 1, amount: '0.001 HBD' }],
+        ['cancel_transfer_from_savings', { from: 'alice', request_id: 1 }]
+      ]]
+      persistQueue([batch], [{ status: 'pending', manualOnly: true, addedAt: 1, updatedAt: 1 }])
+
+      const restored = restoreQueueState('alice')
+      expect(restored.queue).toEqual([batch])
+      expect(restored.meta[0]).toMatchObject({ status: 'pending', manualOnly: true })
+    })
+
+    it('migrates the old per-account key to v2', () => {
+      const legacyKey = QUEUE_STORAGE_KEY + ':alice'
+      localStore.set(legacyKey, {
+        savedAt: NOW.getTime(),
+        owner: 'alice',
+        items: [validItem('alice')]
+      })
+
+      expect(restoreQueue('alice')).toEqual([validItem('alice')])
+      expect(localStore.has(legacyKey)).toBe(false)
+      expect(localStore.has(queueStorageKey('alice'))).toBe(true)
+    })
+
+    it('drops a corrupt batch and removes the stored queue', () => {
+      persistQueue([['alice', 'active', [['transfer', { from: 'alice' }], 'not-an-operation']]])
+
+      expect(restoreQueue('alice')).toEqual([])
+      expect(localStore.has(queueStorageKey('alice'))).toBe(false)
     })
   })
 

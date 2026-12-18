@@ -99,6 +99,9 @@ export function normalizeOperation ([name, body]) {
  * requested authority. Returns hive-tx's `{ tx_id, status }` result.
  */
 export async function broadcastOperations (operations, wif) {
+  if (!Array.isArray(operations) || operations.length === 0) {
+    throw new Error('No operations to broadcast.')
+  }
   const { Transaction, PrivateKey } = await getHiveTx()
   const tx = new Transaction()
   for (const operation of operations) {

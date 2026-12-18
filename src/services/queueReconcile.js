@@ -14,7 +14,7 @@
 // history, a missing attempt time or an empty response is `uncertain`, never
 // `absent`.
 
-import { operationData, operationType } from './queue/queue'
+import { isBatchAction, operationData, operationType } from './queue/queue'
 
 /** Newest rows requested from `condenser_api.get_account_history`. */
 export const HISTORY_LOOKUP_LIMIT = 200
@@ -44,6 +44,7 @@ function normalizeField (field, value) {
  * Returns `null` when the operation cannot be matched safely.
  */
 export function reconcileIdentity (action) {
+  if (isBatchAction(action)) return null
   const kind = operationType(action)
   const fields = IDENTITY_FIELDS[kind]
   if (!fields) return null
@@ -184,7 +185,14 @@ export function reconcileFailedBroadcast ({ action, attemptedAt, tx = null, rows
 
   const identity = reconcileIdentity(action)
   if (!identity) {
-    return { verdict: 'unsupported', txId: '', reason: 'This operation has no safe history identity.', source: '' }
+    return {
+      verdict: 'unsupported',
+      txId: '',
+      reason: isBatchAction(action)
+        ? 'Batch broadcasts cannot be matched safely against account history.'
+        : 'This operation has no safe history identity.',
+      source: ''
+    }
   }
 
   const history = reconcileHistory({ action, rows, attemptedAt, now })

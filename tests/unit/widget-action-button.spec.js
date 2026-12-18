@@ -47,19 +47,15 @@ describe('WidgetActionButton', () => {
     wrapper.unmount()
   })
 
-  it('queues every operation with its declared authority', async () => {
+  it('queues claim interest as one atomic active batch', async () => {
     const action = claimInterestAction('ausbitbank')
     const { wrapper, addToQueue, notify } = mountButton(action)
     await wrapper.vm.confirm()
 
-    expect(addToQueue).toHaveBeenCalledTimes(2)
-    expect(addToQueue).toHaveBeenNthCalledWith(1, ['ausbitbank', 'active', [
-      'transfer_from_savings',
-      expect.objectContaining({ from: 'ausbitbank', request_id: 42069420 })
-    ]])
-    expect(addToQueue).toHaveBeenNthCalledWith(2, ['ausbitbank', 'active', [
-      'cancel_transfer_from_savings',
-      { from: 'ausbitbank', request_id: 42069420 }
+    expect(addToQueue).toHaveBeenCalledTimes(1)
+    expect(addToQueue).toHaveBeenCalledWith(['ausbitbank', 'active', [
+      ['transfer_from_savings', expect.objectContaining({ from: 'ausbitbank', request_id: 42069420 })],
+      ['cancel_transfer_from_savings', { from: 'ausbitbank', request_id: 42069420 }]
     ]])
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({
       message: 'Claim interest queued for signing'

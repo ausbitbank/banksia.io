@@ -86,4 +86,15 @@ describe('hasQueuedVaultBulletin', () => {
     expect(hasQueuedVaultBulletin(queue, [{ status: 'pending' }, { status: 'pending' }], 'bob')).toBe(false)
     expect(hasQueuedVaultBulletin(queue, undefined, 'alice')).toBe(false)
   })
+
+  it('finds a Vault bulletin inside a posting batch', () => {
+    const batchQueue = [
+      ['alice', 'posting', [
+        ['comment', { permlink: 'normal-post' }],
+        ['comment', { permlink: 'vault-2026-11-3' }]
+      ]]
+    ]
+    expect(hasQueuedVaultBulletin(batchQueue, [{ status: 'pending' }], 'alice')).toBe(true)
+    expect(hasQueuedVaultBulletin(batchQueue, [{ status: 'sent' }], 'alice')).toBe(false)
+  })
 })

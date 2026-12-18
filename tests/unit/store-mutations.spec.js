@@ -132,6 +132,30 @@ describe('hive store mutations', () => {
       expect(state.queueEntries[0].meta.error).toContain('no known signing authority')
     })
 
+    it('canonicalises a batch authority and holds it for manual review by default', () => {
+      const state = makeState()
+      const batchOperations = [
+        ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+        ['limit_order_create', { owner: 'alice', amount_to_sell: '2.000 HBD', min_to_receive: '50.000 HIVE' }]
+      ]
+
+      addToQueue.call(state, ['alice', 'posting', batchOperations])
+
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].action).toEqual(['alice', 'active', batchOperations])
+      expect(state.queueEntries[0].meta).toMatchObject({ status: 'pending', manualOnly: true })
+    })
+
+    it('fails closed for a mixed-authority batch', () => {
+      const state = makeState()
+
+      addToQueue.call(state, ['alice', 'active', [['vote', {}], ['transfer', {}]]])
+
+      expect(state.queueEntries).toHaveLength(1)
+      expect(state.queueEntries[0].meta.status).toBe('failed')
+      expect(state.queueEntries[0].meta.error).toContain('cannot mix posting and active')
+    })
+
     it('updates, retries and clears item statuses', () => {
       const state = makeState()
       addToQueue.call(state, ['alice', 'posting', ['vote', {}]])

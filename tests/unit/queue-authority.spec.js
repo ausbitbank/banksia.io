@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { queueAuthorityError, requiredAuthority } from '../../src/services/queueAuthority'
+import { buildQueueItem, queueAuthorityError, requiredAuthority } from '../../src/services/queueAuthority'
 
 describe('requiredAuthority', () => {
   it('maps posting operations', () => {
@@ -46,6 +46,17 @@ describe('requiredAuthority', () => {
     expect(requiredAuthority([])).toBeNull()
     expect(requiredAuthority(['unknown_op', {}])).toBeNull()
   })
+
+  it('requires every operation in a batch to share one authority', () => {
+    const activeBatch = [['transfer', {}], ['limit_order_create', {}]]
+    const postingBatch = [['vote', {}], ['comment', {}]]
+    expect(requiredAuthority(activeBatch)).toBe('active')
+    expect(requiredAuthority(postingBatch)).toBe('posting')
+    expect(requiredAuthority([['vote', {}], ['transfer', {}]])).toBe('mixed')
+    expect(requiredAuthority([['transfer', {}], ['unknown_op', {}]])).toBeNull()
+    expect(requiredAuthority([['transfer', {}], ['recover_account', {}]])).toBe('owner')
+    expect(buildQueueItem('alice', activeBatch)).toEqual(['alice', 'active', activeBatch])
+  })
 })
 
 describe('queueAuthorityError', () => {
@@ -74,5 +85,25 @@ describe('queueAuthorityError', () => {
     expect(queueAuthorityError(['alice', 'posting'], 'alice')).toBe('Malformed queue item.')
     expect(queueAuthorityError(['alice', 'owner', ['vote', {}]], 'alice')).toContain('unknown authority')
     expect(queueAuthorityError(['alice', 'posting', ['made_up', {}]], 'alice')).toContain('no known signing authority')
+  })
+
+  it('accepts homogeneous batches and rejects mixed, owner or malformed batches', () => {
+    const activeBatch = ['alice', 'active', [
+      ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' }],
+      ['limit_order_create', { owner: 'alice', amount_to_sell: '1.000 HBD', min_to_receive: '1.000 HIVE' }]
+    ]]
+    expect(queueAuthorityError(activeBatch, 'alice')).toBe('')
+    expect(queueAuthorityError(['alice', 'posting', activeBatch[2]], 'alice')).toContain('This batch needs the active key')
+    expect(queueAuthorityError(['alice', 'active', [['vote', {}], ['transfer', {}]]], 'alice')).toContain('cannot mix posting and active')
+    expect(queueAuthorityError(['alice', 'active', [['transfer', {}], ['recover_account', {}]]], 'alice')).toContain('owner authority')
+    expect(queueAuthorityError(['alice', 'active', []], 'alice')).toContain('Malformed')
+    expect(queueAuthorityError(['alice', 'active', [['transfer', {}], 'not-an-op']], 'alice')).toContain('Malformed')
+  })
+
+  it('allows a single # memo transfer but rejects # memos inside a batch', () => {
+    const transfer = ['transfer', { from: 'alice', to: 'bob', amount: '1.000 HBD', memo: '#private' }]
+    expect(queueAuthorityError(['alice', 'active', transfer], 'alice')).toBe('')
+    expect(queueAuthorityError(['alice', 'active', [transfer, ['limit_order_create', { owner: 'alice' }]]], 'alice'))
+      .toContain('Encrypted # memos')
   })
 })

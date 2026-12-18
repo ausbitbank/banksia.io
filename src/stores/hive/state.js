@@ -1,6 +1,6 @@
 import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { LocalStorage, SessionStorage } from 'quasar'
-import { normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue/queue'
+import { MAX_QUEUE_BATCH_OPERATIONS, normalizeQueueAction, normalizeQueueMeta, normalizeQueueMetaEntry, QUEUE_STATUSES } from '../../services/queue/queue'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE } from '../../services/hive/hiveNodes'
 import { DEFAULT_IMAGE_PROXY } from '../../services/imageProxy'
 import { BRAND } from '../../config/brand'
@@ -28,13 +28,21 @@ export const DEFAULT_SETTINGS = {
 }
 
 export const QUEUE_STORAGE_KEY = 'queuedActions'
+export const QUEUE_STORAGE_KEY_V2 = 'queuedActions:v2'
 export const QUEUE_TTL_MS = 24 * 60 * 60 * 1000
 
 /**
  * Queues are owner-scoped so switching identities cannot overwrite another
- * account's pending actions. The unsuffixed key is the legacy/guest slot.
+ * account's pending actions. Named accounts use the v2 key so an older tab
+ * cannot mistake a batch payload for corruption and delete the queue. The
+ * unsuffixed key remains the legacy/guest slot.
  */
 export function queueStorageKey (username) {
+  const name = String(username || '').trim().toLowerCase()
+  return name ? QUEUE_STORAGE_KEY_V2 + ':' + name : QUEUE_STORAGE_KEY
+}
+
+function legacyQueueStorageKey (username) {
   const name = String(username || '').trim().toLowerCase()
   return name ? QUEUE_STORAGE_KEY + ':' + name : QUEUE_STORAGE_KEY
 }
@@ -123,13 +131,29 @@ function readScopedSession (base, username, fallback) {
   return fallback
 }
 
+function isValidOperation (operation) {
+  return Array.isArray(operation) &&
+    operation.length >= 2 &&
+    typeof operation[0] === 'string' &&
+    operation[1] !== null &&
+    typeof operation[1] === 'object' &&
+    !Array.isArray(operation[1])
+}
+
 function isValidQueueItem (item) {
-  return Array.isArray(item) &&
-    item.length === 3 &&
-    typeof item[0] === 'string' &&
-    (item[1] === 'posting' || item[1] === 'active') &&
-    Array.isArray(item[2]) &&
-    typeof item[2][0] === 'string'
+  if (
+    !Array.isArray(item) ||
+    item.length !== 3 ||
+    typeof item[0] !== 'string' ||
+    (item[1] !== 'posting' && item[1] !== 'active') ||
+    !Array.isArray(item[2]) ||
+    item[2].length === 0
+  ) return false
+  if (typeof item[2][0] === 'string') return isValidOperation(item[2])
+  if (Array.isArray(item[2][0])) {
+    return item[2].length <= MAX_QUEUE_BATCH_OPERATIONS && item[2].every(isValidOperation)
+  }
+  return false
 }
 
 function isValidMetaEntry (entry) {
@@ -151,8 +175,17 @@ export function restoreQueueState (currentUsername) {
     let stored = LocalStorage.getItem(ownKey)
     let migratedFromLegacy = false
 
-    // Adopt the pre-scoping queue for its owner once. A guest or a different
-    // owner must not claim and delete it.
+    // Adopt the old per-account key, then the pre-scoping queue for its owner.
+    // A guest or a different owner must not claim and delete someone else's.
+    if (!stored && owner) {
+      const legacyScopedKey = legacyQueueStorageKey(owner)
+      const legacyScoped = LocalStorage.getItem(legacyScopedKey)
+      if (legacyScoped) {
+        stored = legacyScoped
+        readKey = legacyScopedKey
+        migratedFromLegacy = true
+      }
+    }
     if (!stored && owner) {
       const legacy = LocalStorage.getItem(QUEUE_STORAGE_KEY)
       if (legacy && typeof legacy === 'object' && String(legacy.owner || '').trim().toLowerCase() === owner) {
@@ -207,8 +240,8 @@ export function restoreQueueState (currentUsername) {
 
     if (migratedFromLegacy) {
       try {
-        LocalStorage.set(ownKey, { savedAt, owner, entries })
-        LocalStorage.remove(QUEUE_STORAGE_KEY)
+        LocalStorage.set(ownKey, { savedAt, version: 2, owner, entries })
+        LocalStorage.remove(readKey)
       } catch { ignoreError() }
     }
 
@@ -240,6 +273,7 @@ export function persistQueueEntries (entries, owner = '') {
     }
     const payload = {
       savedAt: Date.now(),
+      version: 2,
       owner: ownerName || null,
       entries: list.map(entry => ({
         action: entry.action,
@@ -248,10 +282,15 @@ export function persistQueueEntries (entries, owner = '') {
     }
     LocalStorage.set(key, payload)
 
-    // Drop a legacy copy belonging to the same owner now that the scoped queue
-    // is the source of truth.
+    // Drop legacy copies belonging to the same owner now that the v2 queue is
+    // the source of truth.
     if (key !== QUEUE_STORAGE_KEY) {
       try {
+        const legacyScopedKey = legacyQueueStorageKey(ownerName)
+        const legacyScoped = LocalStorage.getItem(legacyScopedKey)
+        if (legacyScoped && String(legacyScoped.owner || '').trim().toLowerCase() === ownerName) {
+          LocalStorage.remove(legacyScopedKey)
+        }
         const legacy = LocalStorage.getItem(QUEUE_STORAGE_KEY)
         if (legacy && String(legacy.owner || '').trim().toLowerCase() === ownerName) {
           LocalStorage.remove(QUEUE_STORAGE_KEY)
