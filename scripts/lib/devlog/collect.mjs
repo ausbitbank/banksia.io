@@ -35,6 +35,13 @@ import {
 } from './util.mjs'
 
 const SCOPE_TO_SURFACE = {
+  wrapped: 'wrapped',
+  theme: 'theme',
+  themes: 'theme',
+  vote: 'moderation',
+  votes: 'moderation',
+  downvote: 'moderation',
+  downvotes: 'moderation',
   dashboard: 'home',
   home: 'home',
   post: 'post',
@@ -85,6 +92,7 @@ const SCOPE_TO_SURFACE = {
 }
 
 export const SURFACE_TAGS = {
+  wrapped: 'wrapped',
   home: 'dashboard',
   front: 'feeds',
   theme: 'themes',
@@ -696,6 +704,7 @@ function daysLabel (days) {
 }
 
 const SECTION_LABELS = {
+  wrapped: 'Hive Wrapped',
   theme: 'themes',
   home: 'a home you can arrange',
   writing: 'writing',
@@ -714,6 +723,7 @@ const SECTION_LABELS = {
 }
 
 const SECTION_TAGS = {
+  wrapped: 'wrapped',
   theme: 'themes',
   home: 'dashboard',
   writing: 'writing',

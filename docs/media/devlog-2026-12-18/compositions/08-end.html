@@ -1,0 +1,35 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; color: #f3f8f9; }
+    .bg { position: absolute; inset: 0; background: radial-gradient(1300px 820px at 50% 38%, #0b1217 0%, #080d11 64%), #080d11; }
+    .bg::after { content: ""; position: absolute; inset: 0; background-image: url(assets/brand/pattern.svg); background-size: 156px 156px; opacity: .05; }
+    .wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .mark { width: 152px; height: 152px; }
+    .word { margin-top: 22px; font-family: Inter, sans-serif; font-weight: 900; font-size: 108px; line-height: .95; letter-spacing: -.04em; }
+    .rule { margin-top: 24px; width: 124px; height: 2px; background: #e31337; transform-origin: 0 50%; }
+    .url { margin-top: 24px; font-family: "Space Mono", monospace; font-size: 32px; letter-spacing: .02em; color: #e8eef1; }
+    .tag { margin-top: 14px; font-family: Inter, sans-serif; font-weight: 500; font-size: 28px; color: #a3b6c0; }
+    .discord { margin-top: 12px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: .04em; color: #ff526d; }
+  </style>
+  <div id="root" data-composition-id="s08-end" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+    <div class="wrap">
+      <img id="e-mark" class="mark" src="assets/brand/mark.svg" alt="Banksia mark">
+      <div id="e-word" class="word">Banksia</div>
+      <div id="e-rule" class="rule"></div>
+      <div id="e-url" class="url">banksia.io</div>
+      <div id="e-tag" class="tag">Open source · built on Hive</div>
+      <div id="e-discord" class="discord">Questions? discord.gg/wBVFKaGEuk</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#e-mark", { scale: .9, opacity: 0, filter: "blur(9px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: .55, ease: "expo.out" }, .04);
+    tl.fromTo("#e-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: .62, ease: "expo.out" }, .18);
+    tl.fromTo("#e-rule", { scaleX: 0 }, { scaleX: 1, duration: .45, ease: "power2.out" }, .34);
+    tl.fromTo("#e-url", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .2, ease: "power2.out" }, .22);
+    tl.fromTo("#e-tag", { opacity: 0 }, { opacity: 1, duration: .2, ease: "none" }, .4);
+    tl.fromTo("#e-discord", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .25, ease: "power2.out" }, .56);
+    window.__timelines["s08-end"] = tl;
+  </script>
+</template>

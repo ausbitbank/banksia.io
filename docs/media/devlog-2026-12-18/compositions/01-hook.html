@@ -1,0 +1,33 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; color: #f3f8f9; }
+    .bg { position: absolute; inset: 0; background: radial-gradient(1300px 820px at 50% 38%, #0b1217 0%, #080d11 64%), #080d11; }
+    .bg::after { content: ""; position: absolute; inset: 0; background-image: url(assets/brand/pattern.svg); background-size: 156px 156px; opacity: .05; }
+    .wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .mark { width: 122px; height: 122px; }
+    .word { margin-top: 22px; font-family: Inter, sans-serif; font-weight: 900; font-size: 108px; line-height: .95; letter-spacing: -.04em; }
+    .rule { margin-top: 22px; width: 112px; height: 2px; background: #e31337; transform-origin: 0 50%; }
+    .sub { margin-top: 20px; font-family: Inter, sans-serif; font-weight: 600; font-size: 34px; letter-spacing: -.01em; color: #dfe8ec; }
+    .line { margin-top: 34px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: .13em; text-transform: uppercase; color: #9fb1bb; }
+    .line b { color: #ff526d; font-weight: 400; }
+  </style>
+  <div id="root" data-composition-id="s01-hook" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+    <div class="wrap">
+      <img id="h-mark" class="mark" src="assets/brand/mark.svg" alt="Banksia mark">
+      <div id="h-word" class="word">Banksia</div>
+      <div id="h-rule" class="rule"></div>
+      <div id="h-sub" class="sub">What changed this week</div>
+      <div id="h-line" class="line" data-layout-ignore><b>Hive Wrapped</b> · Seasonal themes · Faster pages · Moderation</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#h-mark", { scale: 1 }, { scale: 1.035, duration: 2.5, ease: "none" }, 0);
+    tl.fromTo("#h-rule", { scaleX: 0 }, { scaleX: 1, duration: .4, ease: "power2.out" }, .12);
+    tl.fromTo("#h-sub", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .3, ease: "power2.out" }, .22);
+    tl.fromTo("#h-line", { opacity: 0 }, { opacity: 1, duration: .3, ease: "none" }, .42);
+    tl.to("#root", { opacity: 0, duration: .18, ease: "power1.in" }, 2.3);
+    window.__timelines["s01-hook"] = tl;
+  </script>
+</template>

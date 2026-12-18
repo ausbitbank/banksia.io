@@ -52,6 +52,10 @@ should I try first?" It is a briefing, not a manual.
   have shipped. Do not publish one per commit burst.
 - Budget: **3–5 main sections**, 1,200–2,200 words, **15–30 KB**, one or two
   screenshots per section. The 65 KB chain limit is a rail, not a target.
+- **Hero video:** every range devlog opens with a 30-second recap video above
+  the short version. This is a standing requirement, not an optional extra.
+  `draft` scaffolds the block and `check --strict` fails without it. See
+  [Hero video](#hero-video).
 - Every section ends with a route and one short **Under the hood** line.
 - Small fixes go in **Also shipped**, not in their own section.
 - A section that needs more than about 350 words, more than two screenshots, or
@@ -159,6 +163,8 @@ concrete number is enough.>
 
 **Try it:** [banksia.io](https://banksia.io). **Feedback:** [open an issue](...).
 
+[![<Specific alt text for the 30-second recap>](<https://files.banksia.io/...-poster-720.png>)](<https://files.banksia.io/...-720.mp4>)
+
 The short version:
 
 - **<Section title>.** <One line, ideally under 15 words.>
@@ -217,11 +223,18 @@ Questions, bug reports and feature arguments happen in the [Banksia Discord](htt
 The poll is an on-chain Hive Open Polls question, not a UI-only widget. The
 draft writes the prompt, `.devlog/<slug>/poll.json` carries the definition, and
 `scripts/publish-devlog-posts.mjs` merges it into `json_metadata` so the poll
-survives on other front ends. Ask about the range's own work: a poll about a
-feature nobody shipped is noise.
+survives on other front ends. Default to asking about the range's own work: a
+poll about a feature nobody shipped is noise. When the range has a seasonal or
+community hook, a lighter prompt tied to those themes works too.
 
 ### What makes a good devlog
 
+- The post opens with the **30-second hero video** (below the intro and above
+  the short version). A reader who watches only the video should understand
+  the three or four headline changes.
+- The post finishes with a **poll** tied to this range or its seasonal theme.
+  Together, the hero video and poll are the default formula now; do not wait to
+  be asked for either.
 - The title is an outcome. "Looks, words and sats" is better than "107 commits
   across 657 files". Put the commit and file totals in the intro or omit them.
 - The first 100 words contain no implementation detail, no protocol jargon and
@@ -239,7 +252,8 @@ feature nobody shipped is noise.
   generic "thanks to everyone".
 - **What's next** is three concrete steps, never dates.
 - The post **finishes with a poll**. It must be the last H2, it must ask a
-  question ending in `?`, and the choices must fit the range. `check --strict`
+  question ending in `?`, and the choices must fit the post — usually the
+  range's work, or a seasonal/community prompt tied to the range. `check --strict`
   fails a devlog without one.
 - **Always close with the Banksia Discord invite.** It sits after the poll at the
   very bottom of the post. `check --strict` fails a post without it.
@@ -249,6 +263,34 @@ feature nobody shipped is noise.
 - A `chore`, `refactor` or `fix` PR can still ship a user-visible change. Read
   `.devlog/<slug>/pr-notes.md` (PR descriptions, review bodies and inline review
   comments) before deciding what is missing; commit subjects hide the intent.
+
+### Raising the bar
+
+The baseline formula for a range devlog is now: hero video, outcome title,
+short version, three to five sections with real screenshots, **Try it** and
+**Under the hood** lines, contributor thanks, **What's next**, AI disclosure and
+a closing poll. Vary the poll prompt: most weeks ask which shipped change
+readers will use; seasonal weeks can ask about the themes themselves (for
+example, seasonal greetings). Keep raising the bar with one or two of these per
+post rather than turning every post into the same checklist:
+
+- **Report the previous poll.** Say how the last question went and what it
+  changed; it closes the loop and gives readers a reason to vote again.
+- **Add one "why we chose this" note.** A short paragraph on a tradeoff or
+  something deliberately not shipped builds more trust than another feature
+  bullet.
+- **Use one number as proof.** Lead a section with the concrete before/after or
+  count (for example Home LCP 524 ms, −72%) instead of adjectives.
+- **Give the reader one action.** A poll, a reply prompt or a specific thing to
+  try in the first section; not every section needs one.
+- **Make a vertical cut** from the hero video for Shorts/Reels when the range
+  has a visual highlight. Keep the 16:9 cut as the canonical hero.
+- **Ask for one question.** Invite readers to reply with what they want next;
+  the best answers become the next post's **What's next** or a feature tour.
+
+Do not add engagement mechanics that fake urgency, do not put a second poll
+inside the body (the closing poll is the only Hive Open Poll), and do not let a
+format extra crowd out the plain-English explanation.
 
 ## The feature tour template
 
@@ -360,23 +402,26 @@ node scripts/devlog.mjs shots --slug 2026-12-01
 # 4. Publish the images to the asset host
 node scripts/devlog.mjs sync --slug 2026-12-01
 
-# 5. Scaffold the draft. Name the main sections if the score-based pick is wrong.
+# 5. Render the 30-second hero video and save its URLs in
+#    .devlog/2026-12-01/video.json (see Hero video)
+
+# 6. Scaffold the draft. Name the main sections if the score-based pick is wrong.
 node scripts/devlog.mjs draft --slug 2026-12-01 --sections blog,vault,platform
 
-# 6. Write the real post in docs/blog/2026-12-01.md
+# 7. Write the real post in docs/blog/2026-12-01.md
 #    Replace every <!-- DEVLOG: ... --> placeholder.
 #    Move any section that is too big into a tour. Keep the final poll section.
 
-# 7. Prove that every feature scope in the range is in a section or Also shipped
+# 8. Prove that every feature scope in the range is in a section or Also shipped
 node scripts/devlog.mjs coverage --slug 2026-12-01 --strict
 
-# 8. Validate size, images, links, description, the final poll and budget
+# 9. Validate size, images, links, description, final poll, hero video and budget
 node scripts/devlog.mjs check docs/blog/2026-12-01.md --strict
 
-# 9. Optional: put a copy of the screenshots in git. `sync` is the required step.
+# 10. Optional: put a copy of the screenshots in git. `sync` is the required step.
 node scripts/devlog.mjs package --slug 2026-12-01 --amend --tag
 
-# 10. Record the published URL so the next post links back to it
+# 11. Record the published URL so the next post links back to it
 node scripts/devlog.mjs record --slug 2026-12-01 \
   --url https://banksia.io/@banksia-io/... \
   --type devlog --account banksia-io
@@ -490,11 +535,11 @@ draft reads `tour.json`, not `context.json`.
 
 ### Surfaces
 
-`collect` maps changed files and commit scopes to product surfaces: theme, home,
-post, compose, search, communities, account, join, moderation, blog, shop,
-vault, domains, wallet, connections, delegations, witnesses, proposals, nodes,
-magi, markets, lightning, blocks and platform. A surface with no changed files
-is dropped.
+`collect` maps changed files and commit scopes to product surfaces: wrapped,
+theme, home, post, compose, search, communities, account, join, moderation,
+blog, shop, vault, domains, wallet, connections, delegations, witnesses,
+proposals, nodes, magi, markets, lightning, blocks and platform. A surface with
+no changed files is dropped.
 
 For each surface the brief gives you:
 
@@ -622,6 +667,70 @@ block and mobile home.
 
 Add a recipe in `scripts/lib/devlog/config.mjs` when a new surface becomes
 important. Keep the default crop honest; the plan can override it per post.
+Wrapped and seasonal theme coverage use `wrapped-cover`, `wrapped-share` and
+`appearance-seasonal`.
+
+## Hero video
+
+Two different videos exist; do not confuse them:
+
+- **Product tour** — `docs/media/tour/`, rendered to `banksia-tour.mp4`
+  (37.5 seconds, 1920×1080). It lives in the README and feature-tour posts.
+- **Devlog hero recap** — the 30-second promo cut that opens every range
+  devlog. Use the dated names `banksia-devlog-<slug>-30s.mp4` (1080p master),
+  `banksia-devlog-<slug>-30s-720.mp4` (Hive delivery, keep it under ~4 MB) and
+  `banksia-devlog-<slug>-30s-poster-720.png`. The 2026-12-13 post uses the
+  older shared names `banksia-devlog-30s*.mp4`; do not overwrite them.
+
+Build the recap from real captures of the running app (the post's screenshots
+plus any extra app clips), not stock footage or generated UI. An 8-scene,
+30-second rhythm works: a two-second brand hook, six short feature beats, and a
+three-second end card with `banksia.io` and the Discord invite. Each beat has a
+short title on screen, the real screen behind it, and no voiceover required.
+Render with HyperFrames in a dated source directory under `docs/media/` (for
+example `docs/media/devlog-<slug>/`), so the cut is reproducible.
+
+```bash
+# inside the HyperFrames project
+npx --yes hyperframes@0.10.40 check
+npx --yes hyperframes@0.10.40 render --quality looks -o ../banksia-devlog-2026-12-18-30s.mp4
+ffmpeg -y -i ../banksia-devlog-2026-12-18-30s.mp4 -vf scale=1280:720 \
+  -c:v libx264 -crf 21 -preset medium -movflags +faststart \
+  ../banksia-devlog-2026-12-18-30s-720.mp4
+ffmpeg -y -ss 2 -i ../banksia-devlog-2026-12-18-30s-720.mp4 -frames:v 1 \
+  ../banksia-devlog-2026-12-18-30s-poster-720.png
+```
+
+Upload the MP4 and poster to the asset host after rendering:
+
+```bash
+rsync -a --chmod=F644 docs/screenshots/devlog/promo/banksia-devlog-<slug>-30s-720.mp4 \
+  docs/screenshots/devlog/promo/banksia-devlog-<slug>-30s-poster-720.png \
+  "$BANKSIA_ASSET_HOST:/var/www/files.banksia.io/docs/screenshots/devlog/promo/"
+curl -I https://files.banksia.io/docs/screenshots/devlog/promo/banksia-devlog-<slug>-30s-720.mp4
+```
+
+Publish the 720p MP4 with the poster linked as a thumbnail, not an inline
+`<video>` tag (Hive front ends differ in what they allow):
+
+```md
+[![A 30-second recap of Banksia: Hive Wrapped, seasonal themes, Unvote and faster pages](https://files.banksia.io/docs/screenshots/devlog/promo/banksia-devlog-<slug>-30s-poster-720.png)](https://files.banksia.io/docs/screenshots/devlog/promo/banksia-devlog-<slug>-30s-720.mp4)
+```
+
+Save the URLs in `.devlog/<slug>/video.json`:
+
+```json
+{
+  "src": "https://files.banksia.io/docs/screenshots/devlog/promo/banksia-devlog-2026-12-18-30s-720.mp4",
+  "poster": "https://files.banksia.io/docs/screenshots/devlog/promo/banksia-devlog-2026-12-18-30s-poster-720.png",
+  "alt": "A 30-second recap of Banksia: Hive Wrapped, seasonal themes, Unvote and faster pages"
+}
+```
+
+`draft` reads `video.json` (or `--video`, `--poster` and `--video-alt`) and
+places the block above **The short version**. If nothing is supplied, the draft
+keeps a visible `<!-- DEVLOG: Add the 30-second recap video ... -->`
+placeholder, and `check --strict` fails until a real poster/video link exists.
 
 ## Writing the draft
 
@@ -653,8 +762,8 @@ Then the agent replaces the placeholders. The scaffold is not the post.
 - more than five tags.
 
 `--strict` also fails on leftover `<!-- DEVLOG: ... -->` comments, `TODO`, a
-missing **AI usage:** disclosure, and the draft's `_Write the user-visible
-change…_` placeholder.
+missing **AI usage:** disclosure, a missing devlog hero video, and the draft's
+`_Write the user-visible change…_` placeholder.
 
 Prefer running without `--strict` first; the quality warnings are the useful
 part:
@@ -854,6 +963,7 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 - [ ] **What's next** has no dates.
 - [ ] The body carries the **AI usage:** line.
 - [ ] `json_metadata.ai_tools` matches the actual AI help (default: `post_draft`, `writing_edit`, `research`).
+- [ ] The 30-second hero video is rendered from real captures, its 720p MP4 and poster are uploaded, and the video block is above the short version.
 - [ ] No leftover `<!-- DEVLOG: ... -->`, `TODO` or scaffold text.
 - [ ] `coverage --strict` passes; every `feat` scope is in a section or **Also shipped**, or explicitly skipped with a reason.
 - [ ] `check --strict` passes.
@@ -875,7 +985,9 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 > `docs/blog/<slug>.md` using the scaffold: plain-English first, one **Try it**
 > route and one short **Under the hood** line per section, contributor thanks
 > with handles, the suggested 120-character description, and the **AI usage:**
-> line. Replace every `<!-- DEVLOG: ... -->` placeholder. Run `coverage --strict` before
+> line. Render the 30-second hero video and embed it above the short version
+> (see Hero video), and finish with the poll and Discord invite. Replace every
+> `<!-- DEVLOG: ... -->` placeholder. Run `coverage --strict` before
 > `check --strict`; it is the guard against a polished post that silently omits
 > a whole feature cluster. Then run `check --strict`, fix the warnings, and show
 > the user the draft and the image contact sheet. If editing a published post,

@@ -109,6 +109,21 @@ function renderRoute (route) {
   return value.startsWith('http') ? value : `https://banksia.io${value.startsWith('/') ? '' : '/'}${value}`
 }
 
+function heroVideoBlock (args, slug, meta) {
+  const fromArgs = args.video
+    ? { src: args.video, poster: args.poster, alt: args['video-alt'] }
+    : null
+  const fromFile = readJson(`${WORK_DIR}/${slug}/video.json`, null)
+  const video = fromArgs?.src ? fromArgs : fromFile || meta.heroVideo || null
+  if (!video?.src) {
+    return '<!-- DEVLOG: Add the 30-second recap video above the short version: [![specific alt text](poster)](video). Render it with HyperFrames from real app captures, upload the MP4 and poster to files.banksia.io/docs/screenshots/devlog/promo/, then save their URLs in .devlog/' + slug + '/video.json or pass --video and --poster. -->'
+  }
+  if (!video.poster || !video.alt) {
+    throw new Error('Hero video needs src, poster and alt (use video.json or --video/--poster/--video-alt).')
+  }
+  return `[![${video.alt}](${video.poster})](${video.src})`
+}
+
 function tryItForSection (section, context) {
   const routes = unique(section.surfaces.flatMap(key => {
     const surface = context.surfaces.find(item => item.key === key)
@@ -199,7 +214,7 @@ export function draft (args) {
   const stats = context.stats
   const { primary, secondary } = selectSections(context, args)
   const pollSections = primary.length >= 2 ? primary : [...primary, ...secondary]
-  const poll = makePoll(pollSections, meta.poll || {})
+  const poll = makePoll(pollSections, meta.poll || meta.pollSuggestion || {})
   const lines = []
   lines.push(`# ${meta.title}`)
   lines.push('')
@@ -214,6 +229,8 @@ export function draft (args) {
   lines.push('**Status:** <!-- DEVLOG: Live / Preview / Not yet deployed. Be exact and do not claim a deploy that was not smoke-tested. -->')
   lines.push('')
   lines.push(`**Try it:** [banksia.io](https://banksia.io). **Feedback:** [open an issue](https://github.com/ausbitbank/banksia.io/issues).`)
+  lines.push('')
+  lines.push(heroVideoBlock(args, slug, meta))
   lines.push('')
   lines.push('The short version:')
   lines.push('')
