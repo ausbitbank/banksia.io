@@ -289,6 +289,14 @@ function replySummary (ops, accountName) {
   const commenterCounts = new Map()
   let count = 0
   let received = 0
+  // Short-form containers publish periodical feeds; comments addressed to
+  // them are microblogs, not replies to a person in a conversation.
+  const containerAccounts = new Set([
+    'peak.snaps',
+    'peakd.snaps',
+    'ecency.waves',
+    'liketu.moments'
+  ])
 
   for (const op of ops) {
     if (op.type !== 'comment') continue
@@ -299,7 +307,7 @@ function replySummary (ops, accountName) {
 
     if (authored) {
       count += 1
-      if (parent === accountName) continue
+      if (parent === accountName || containerAccounts.has(parent)) continue
       const row = partnerCounts.get(parent) || { account: parent, count: 0 }
       row.count += 1
       partnerCounts.set(parent, row)
@@ -372,7 +380,7 @@ function controversyFor (post) {
   }
 }
 
-function hpSummary (ops, globalProps) {
+function hpSummary (ops, globalProps, accountName = '') {
   let authorHp = 0
   let curationHp = 0
   let benefactorHp = 0
@@ -403,7 +411,12 @@ function hpSummary (ops, globalProps) {
         poweredUp += parseAmount(op.data.amount)
         break
       case 'fill_vesting_withdraw':
-        poweredDown += parseAmount(op.data.deposited)
+        if (accountName && normalizeAccount(op.data.from_account) === accountName) {
+          const deposited = String(op.data.deposited ?? '').trim()
+          const unit = deposited.split(/\s+/).pop().toUpperCase()
+          const amount = parseAmount(deposited)
+          poweredDown += unit === 'VESTS' ? vestsToHp(amount, globalProps) : amount
+        }
         break
       default:
         break
@@ -734,7 +747,7 @@ export function buildWrappedSummary ({
   const authoredComments = authoredCommentsFor(activityOps, accountName)
   const replies = replySummary(activityOps, accountName)
   const words = wordsSummary(yearPosts, authoredComments)
-  const hp = hpSummary(activityOps, globalProps)
+  const hp = hpSummary(activityOps, globalProps, accountName)
   const governance = governanceSummary(activityOps)
   const communitySummary = communitiesFor(yearPosts)
   const supporters = voterSummary(yearPosts, accountName)
