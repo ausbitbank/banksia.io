@@ -457,6 +457,59 @@ describe('buildWrappedArchetype', () => {
       window
     }).title).toBe('The Newcomer')
   })
+
+  it('keeps archetypes distinct for realistic activity mixes', () => {
+    const window = wrappedWindow(2026)
+
+    const storyteller = baseSummary()
+    storyteller.posts = { count: 12 }
+    storyteller.replies = { count: 5, received: 10, distinctPartners: 2 }
+    storyteller.words = { posts: 18000, averagePerPost: 1500 }
+    storyteller.communitiesTotal = 1
+    storyteller.votes = { cast: 50 }
+    storyteller.hp = { curation: 10 }
+    expect(buildWrappedArchetype({ summary: storyteller, window }).title).toBe('The Storyteller')
+
+    const conversationalist = baseSummary()
+    conversationalist.posts = { count: 10 }
+    conversationalist.replies = { count: 77, received: 118, distinctPartners: 30 }
+    conversationalist.words = { posts: 22668, averagePerPost: 2267 }
+    conversationalist.communitiesTotal = 1
+    conversationalist.votes = { cast: 120 }
+    conversationalist.hp = { curation: 20 }
+    expect(buildWrappedArchetype({ summary: conversationalist, window }).title).toBe('The Conversationalist')
+
+    const curator = baseSummary()
+    curator.posts = { count: 5 }
+    curator.replies = { count: 12, received: 20, distinctPartners: 4 }
+    curator.words = { posts: 2000, averagePerPost: 400 }
+    curator.communitiesTotal = 2
+    curator.votes = { cast: 900 }
+    curator.hp = { curation: 250 }
+    expect(buildWrappedArchetype({ summary: curator, window }).title).toBe('The Curator')
+
+    const community = baseSummary()
+    community.posts = { count: 15 }
+    community.replies = { count: 30, received: 50, distinctPartners: 12 }
+    community.words = { posts: 3000, averagePerPost: 200 }
+    community.communitiesTotal = 4
+    community.votes = { cast: 100 }
+    community.hp = { curation: 20 }
+    expect(buildWrappedArchetype({ summary: community, window }).title).toBe('The Community Pillar')
+
+    const newcomer = baseSummary()
+    newcomer.posts = { count: 10 }
+    newcomer.replies = { count: 20, received: 30, distinctPartners: 5 }
+    newcomer.words = { posts: 20000, averagePerPost: 2000 }
+    newcomer.communitiesTotal = 2
+    newcomer.votes = { cast: 100 }
+    newcomer.hp = { curation: 20 }
+    expect(buildWrappedArchetype({
+      summary: newcomer,
+      account: { created: '2026-05-01T00:00:00' },
+      window
+    }).title).toBe('The Newcomer')
+  })
 })
 
 describe('fetchWrappedSummary', () => {
