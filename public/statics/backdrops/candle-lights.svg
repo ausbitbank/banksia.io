@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#060d1c"/>
+      <stop offset="0.58" stop-color="#0b1a34"/>
+      <stop offset="1" stop-color="#12233f"/>
+    </linearGradient>
+    <radialGradient id="warmHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd978" stop-opacity="0.34"/>
+      <stop offset="0.5" stop-color="#f2c14e" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#f2c14e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="frostHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#a9c8f0" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#8fb8e8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="candle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff1c2"/>
+      <stop offset="0.5" stop-color="#e9c26d"/>
+      <stop offset="1" stop-color="#b88936"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7da"/>
+      <stop offset="0.55" stop-color="#f7cb63"/>
+      <stop offset="1" stop-color="#e69a2e"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7b85c" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#8d6524" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#night)"/>
+
+  <g fill="none" stroke="#8fb8e8" stroke-opacity="0.12" stroke-width="1.5">
+    <path d="M-60 500 C300 250 560 210 800 360 C1040 210 1300 250 1660 500"/>
+    <path d="M-60 550 C300 300 560 260 800 410 C1040 260 1300 300 1660 550"/>
+    <path d="M-60 600 C300 350 560 310 800 460 C1040 310 1300 350 1660 600"/>
+  </g>
+
+  <circle cx="310" cy="200" r="260" fill="url(#frostHalo)"/>
+  <circle cx="1290" cy="250" r="220" fill="url(#frostHalo)"/>
+
+  <g fill="#dfe9fa">
+    <circle cx="140" cy="120" r="1.6" opacity="0.58"/>
+    <circle cx="280" cy="82" r="1.3" opacity="0.5"/>
+    <circle cx="438" cy="168" r="1.8" opacity="0.56"/>
+    <circle cx="592" cy="96" r="1.3" opacity="0.52"/>
+    <circle cx="760" cy="144" r="1.5" opacity="0.55"/>
+    <circle cx="940" cy="76" r="1.7" opacity="0.46"/>
+    <circle cx="1104" cy="166" r="1.3" opacity="0.54"/>
+    <circle cx="1252" cy="94" r="1.6" opacity="0.5"/>
+    <circle cx="1428" cy="180" r="1.8" opacity="0.48"/>
+    <circle cx="1510" cy="72" r="1.2" opacity="0.42"/>
+    <circle cx="214" cy="334" r="1.4" opacity="0.38"/>
+    <circle cx="486" cy="292" r="1.2" opacity="0.36"/>
+    <circle cx="1046" cy="320" r="1.5" opacity="0.4"/>
+    <circle cx="1376" cy="366" r="1.2" opacity="0.36"/>
+  </g>
+
+  <circle cx="800" cy="676" r="460" fill="url(#warmHalo)"/>
+
+  <g fill="none" stroke="#f2c14e" stroke-opacity="0.1" stroke-width="1.4">
+    <path d="M430 740 C520 660 630 640 800 640 C970 640 1080 660 1170 740"/>
+    <path d="M460 770 C560 700 650 680 800 680 C950 680 1040 700 1140 770"/>
+  </g>
+
+  <g opacity="0.95">
+    <g transform="translate(560 714)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(615 706)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(670 700)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(725 706)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(875 706)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(930 700)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(985 706)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(1040 714)">
+      <circle cx="0" cy="-58" r="50" fill="#ffd978" opacity="0.2"/>
+      <rect x="-10" y="-28" width="20" height="82" rx="4" fill="url(#candle)"/>
+      <path d="M0 -82 C-15 -62 -12 -42 0 -34 C12 -42 15 -62 0 -82 Z" fill="url(#flame)"/>
+    </g>
+    <g transform="translate(800 660)">
+      <circle cx="0" cy="-64" r="60" fill="#ffd978" opacity="0.22"/>
+      <rect x="-11" y="-34" width="22" height="92" rx="4" fill="url(#candle)"/>
+      <path d="M0 -96 C-18 -73 -14 -47 0 -38 C14 -47 18 -73 0 -96 Z" fill="url(#flame)"/>
+    </g>
+    <rect x="526" y="768" width="548" height="18" rx="9" fill="url(#base)"/>
+    <rect x="760" y="786" width="80" height="26" rx="10" fill="url(#base)" opacity="0.8"/>
+  </g>
+
+  <g fill="#f6e7bd" opacity="0.5">
+    <circle cx="196" cy="472" r="2"/>
+    <circle cx="384" cy="560" r="1.5"/>
+    <circle cx="1180" cy="530" r="1.8"/>
+    <circle cx="1398" cy="470" r="1.4"/>
+    <circle cx="1270" cy="640" r="1.6"/>
+    <circle cx="340" cy="660" r="1.3"/>
+  </g>
+</svg>

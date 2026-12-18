@@ -23,7 +23,7 @@ function manifest (data) {
     remixedFrom: null,
     type: { body: 'sans', display: 'sans', mono: 'mono' },
     shape: { radius: 'soft', border: 'hairline', shadow: 'soft' },
-    effects: { texture: 'none', motion: 'subtle', ambient: 'none' },
+    effects: { texture: 'none', motion: 'subtle', ambient: 'none', backdrop: 'none' },
     profile: { ...BASE_PROFILE },
     ...data
   }
@@ -407,7 +407,7 @@ export const THEMES = [
     mood: 'Pine, candlelight and a quiet snowfall',
     tags: ['dark', 'seasonal', 'christmas', 'warm'],
     mode: 'dark',
-    description: 'Deep pine, candle gold and a berry-red accent with a soft twinkle of snow.',
+    description: 'Deep pine, candle gold and a berry-red accent over a snowy pine forest, with a soft twinkle of snow.',
     tokens: {
       bg: '#0b1f18',
       surface: '#122b21',
@@ -425,7 +425,7 @@ export const THEMES = [
     },
     type: { body: 'sans', display: 'serif', mono: 'mono' },
     shape: { radius: 'round', border: 'hairline', shadow: 'glow' },
-    effects: { texture: 'stars', motion: 'subtle', ambient: 'shimmer' },
+    effects: { texture: 'stars', motion: 'subtle', ambient: 'shimmer', backdrop: 'pine-forest' },
     overrides: {
       '--c-link': '#f2cc7a',
       '--c-link-hover': '#ffe3a6',
@@ -440,7 +440,7 @@ export const THEMES = [
     mood: 'Midnight blue, candle gold and eight nights of light',
     tags: ['dark', 'seasonal', 'hanukkah', 'glow'],
     mode: 'dark',
-    description: 'A Hanukkah-inspired midnight blue with warm candle gold and frost-white highlights.',
+    description: 'A Hanukkah-inspired midnight blue with warm candle gold and frost-white highlights over eight glowing lights.',
     tokens: {
       bg: '#0b1426',
       surface: '#13213c',
@@ -458,7 +458,7 @@ export const THEMES = [
     },
     type: { body: 'sans', display: 'serif', mono: 'mono' },
     shape: { radius: 'soft', border: 'hairline', shadow: 'glow' },
-    effects: { texture: 'stars', motion: 'subtle', ambient: 'shimmer' },
+    effects: { texture: 'stars', motion: 'subtle', ambient: 'shimmer', backdrop: 'candle-lights' },
     overrides: {
       '--c-link': '#f5cf72',
       '--c-link-hover': '#fff0be',
@@ -473,7 +473,7 @@ export const THEMES = [
     mood: 'Cream, harvest red and green with a kinara glow',
     tags: ['light', 'seasonal', 'kwanzaa', 'warm', 'paper'],
     mode: 'light',
-    description: 'Warm cream, harvest reds and living greens inspired by the kinara and first-fruits tables of Kwanzaa.',
+    description: 'Warm cream, harvest reds and living greens inspired by the kinara and first-fruits tables of Kwanzaa, framed by a woven harvest table.',
     tokens: {
       bg: '#f4ecdc',
       surface: '#fbf6ea',
@@ -491,7 +491,7 @@ export const THEMES = [
     },
     type: { body: 'sans', display: 'serif', mono: 'mono' },
     shape: { radius: 'round', border: 'hairline', shadow: 'soft' },
-    effects: { texture: 'grain', motion: 'subtle', ambient: 'none' },
+    effects: { texture: 'grain', motion: 'subtle', ambient: 'none', backdrop: 'harvest-table' },
     overrides: {
       '--c-link': '#a11d13',
       '--c-link-hover': '#7c140d',
@@ -507,7 +507,7 @@ export const THEMES = [
     mood: 'Frost, still air and the first ember of returning light',
     tags: ['dark', 'seasonal', 'solstice', 'calm'],
     mode: 'dark',
-    description: 'A quiet charcoal night, frost-blue text and a low ember sun for the longest night and the turn back toward light.',
+    description: 'A quiet charcoal night, frost-blue text and a low ember sun over frosted hills for the longest night and the turn back toward light.',
     tokens: {
       bg: '#0d1418',
       surface: '#151f24',
@@ -525,7 +525,7 @@ export const THEMES = [
     },
     type: { body: 'sans', display: 'serif', mono: 'mono' },
     shape: { radius: 'soft', border: 'hairline', shadow: 'soft' },
-    effects: { texture: 'aurora', motion: 'subtle', ambient: 'drift' },
+    effects: { texture: 'aurora', motion: 'subtle', ambient: 'drift', backdrop: 'ember-solstice' },
     overrides: {
       '--c-link': '#bfe3ef',
       '--c-link-hover': '#e3f6fb',
@@ -540,7 +540,7 @@ export const THEMES = [
     mood: 'Champagne gold and confetti under a midnight sky',
     tags: ['dark', 'seasonal', 'new-year', 'glow'],
     mode: 'dark',
-    description: 'Ink-black midnight, champagne gold and rose-gold sparkle for the last countdown of the year.',
+    description: 'Ink-black midnight, champagne gold and rose-gold sparkle with fireworks and a midnight city skyline for the last countdown of the year.',
     tokens: {
       bg: '#0d0b14',
       surface: '#181423',
@@ -558,7 +558,7 @@ export const THEMES = [
     },
     type: { body: 'sans', display: 'serif', mono: 'mono' },
     shape: { radius: 'round', border: 'hairline', shadow: 'glow' },
-    effects: { texture: 'grain', motion: 'subtle', ambient: 'shimmer' },
+    effects: { texture: 'grain', motion: 'subtle', ambient: 'shimmer', backdrop: 'midnight-fireworks' },
     overrides: {
       '--c-link': '#f3cf7a',
       '--c-link-hover': '#fff0c3',

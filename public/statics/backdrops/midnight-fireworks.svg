@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080711"/>
+      <stop offset="0.58" stop-color="#151126"/>
+      <stop offset="1" stop-color="#1f1835"/>
+    </linearGradient>
+    <radialGradient id="burstGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f0c86a" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#f0c86a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="city" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#231b39"/>
+      <stop offset="1" stop-color="#110d1e"/>
+    </linearGradient>
+    <g id="firework">
+      <g fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M0 -74 V-38 M0 74 V38 M-74 0 H-38 M74 0 H38"/>
+        <path d="M-52 -52 L-27 -27 M52 -52 L27 -27 M-52 52 L-27 27 M52 52 L27 27"/>
+        <path d="M-29 -68 L-15 -35 M29 -68 L15 -35 M-29 68 L-15 35 M29 68 L15 35"/>
+        <path d="M-68 -29 L-35 -15 M68 -29 L35 -15 M-68 29 L-35 15 M68 29 L35 15"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="0" cy="-88" r="2.2"/>
+        <circle cx="0" cy="88" r="2.2"/>
+        <circle cx="-88" cy="0" r="2.2"/>
+        <circle cx="88" cy="0" r="2.2"/>
+        <circle cx="-62" cy="-62" r="1.8"/>
+        <circle cx="62" cy="-62" r="1.8"/>
+        <circle cx="-62" cy="62" r="1.8"/>
+        <circle cx="62" cy="62" r="1.8"/>
+        <circle cx="-35" cy="-82" r="1.5"/>
+        <circle cx="35" cy="-82" r="1.5"/>
+        <circle cx="-35" cy="82" r="1.5"/>
+        <circle cx="35" cy="82" r="1.5"/>
+        <circle cx="-82" cy="-35" r="1.5"/>
+        <circle cx="82" cy="-35" r="1.5"/>
+        <circle cx="-82" cy="35" r="1.5"/>
+        <circle cx="82" cy="35" r="1.5"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)"/>
+
+  <g opacity="0.12" fill="none" stroke="#f0c86a" stroke-width="1.5">
+    <circle cx="1110" cy="280" r="220"/>
+    <circle cx="1110" cy="280" r="236"/>
+    <path d="M1110 60 V500 M890 280 H1330"/>
+    <path d="M1110 280 L1028 132 M1110 280 L1192 428"/>
+  </g>
+
+  <circle cx="1110" cy="280" r="310" fill="url(#burstGlow)"/>
+  <circle cx="360" cy="250" r="260" fill="url(#burstGlow)"/>
+  <circle cx="760" cy="150" r="220" fill="url(#burstGlow)"/>
+
+  <use href="#firework" transform="translate(360 250) scale(2.15)" color="#f0c86a" opacity="0.74"/>
+  <use href="#firework" transform="translate(1110 280) scale(2.5)" color="#f4a7b9" opacity="0.62"/>
+  <use href="#firework" transform="translate(760 150) scale(1.35)" color="#a7c7e7" opacity="0.62"/>
+  <use href="#firework" transform="translate(1360 470) scale(1.05)" color="#f0c86a" opacity="0.45"/>
+  <use href="#firework" transform="translate(160 520) scale(0.95)" color="#f4a7b9" opacity="0.4"/>
+
+  <g opacity="0.6">
+    <rect x="220" y="360" width="7" height="16" rx="1" fill="#f0c86a" transform="rotate(24 220 360)"/>
+    <rect x="470" y="430" width="6" height="14" rx="1" fill="#f4a7b9" transform="rotate(-18 470 430)"/>
+    <rect x="610" y="300" width="8" height="17" rx="1" fill="#a7c7e7" transform="rotate(40 610 300)"/>
+    <rect x="900" y="170" width="6" height="14" rx="1" fill="#f0c86a" transform="rotate(-30 900 170)"/>
+    <rect x="1280" y="190" width="8" height="16" rx="1" fill="#f4a7b9" transform="rotate(18 1280 190)"/>
+    <rect x="1440" y="350" width="6" height="14" rx="1" fill="#a7c7e7" transform="rotate(-42 1440 350)"/>
+    <rect x="700" y="460" width="6" height="13" rx="1" fill="#f0c86a" transform="rotate(52 700 460)"/>
+    <rect x="150" y="440" width="5" height="12" rx="1" fill="#a7c7e7" transform="rotate(-12 150 440)"/>
+    <path d="M84 300 C120 340 100 378 132 420 M1450 260 C1412 304 1436 340 1404 386" fill="none" stroke="#f0c86a" stroke-opacity="0.34" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <g fill="url(#city)">
+    <path d="M0 700 L0 640 L60 640 L60 610 L110 610 L110 660 L160 660 L160 590 L200 590 L200 630 L250 630 L250 700 Z"/>
+    <path d="M1150 700 L1150 620 L1196 620 L1196 584 L1242 584 L1242 640 L1290 640 L1290 598 L1340 598 L1340 660 L1390 660 L1390 622 L1440 622 L1440 680 L1490 680 L1490 610 L1540 610 L1540 650 L1600 650 L1600 700 Z"/>
+    <path d="M-20 900 L-20 748 L70 748 L70 720 L130 720 L130 770 L220 770 L220 730 L300 730 L300 790 L400 790 L400 750 L470 750 L470 810 L560 810 L560 770 L640 770 L640 830 L760 830 L760 790 L860 790 L860 840 L960 840 L960 800 L1060 800 L1060 760 L1160 760 L1160 820 L1270 820 L1270 780 L1370 780 L1370 830 L1470 830 L1470 760 L1580 760 L1600 760 L1600 900 Z"/>
+  </g>
+
+  <g fill="#f0c86a" opacity="0.45">
+    <rect x="72" y="744" width="6" height="9"/><rect x="104" y="756" width="6" height="9"/>
+    <rect x="232" y="768" width="6" height="9"/><rect x="270" y="736" width="6" height="9"/>
+    <rect x="416" y="786" width="6" height="9"/><rect x="576" y="806" width="6" height="9"/>
+    <rect x="776" y="826" width="6" height="9"/><rect x="976" y="836" width="6" height="9"/>
+    <rect x="1076" y="796" width="6" height="9"/><rect x="1176" y="816" width="6" height="9"/>
+    <rect x="1286" y="816" width="6" height="9"/><rect x="1486" y="796" width="6" height="9"/>
+    <rect x="1270" y="632" width="6" height="9"/><rect x="1338" y="612" width="6" height="9"/>
+    <rect x="1406" y="678" width="6" height="9"/><rect x="1514" y="626" width="6" height="9"/>
+    <rect x="174" y="634" width="6" height="9"/><rect x="206" y="608" width="6" height="9"/>
+  </g>
+</svg>

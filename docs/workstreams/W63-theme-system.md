@@ -11,7 +11,8 @@ skin format.
 - Fifteen built-in themes: Hive Dark (default), Hive Light, Honeycomb, Solarpunk,
   Cyberdeck, Neon Tide, Paper & Ink, Aurora, Retro Relay, Graphite and the
   seasonal set — Evergreen Noel, Festival of Lights, Kinara Harvest, Winter
-  Solstice and Midnight Countdown.
+  Solstice and Midnight Countdown. The seasonal themes add app-owned SVG
+  backdrop scenes through `effects.backdrop`.
 - An Appearance page (`/appearance`) with theme previews, system-follow,
   profile-skin visibility, motion and high-contrast settings.
 - A Theme Wall (`/themes`) with built-in themes and skins published by accounts
@@ -38,6 +39,9 @@ The validator also enforces:
 - a 6 KB theme cap, depth cap, control-character and bidi rejection;
 - a closed profile enum set and a curated sticker list;
 - `https:` image URLs only (rendered as `<img>`, never as CSS backgrounds);
+- `effects.backdrop` accepts only a closed list of app-owned scene ids; scenes
+  render from bundled SVG art behind the app shell with a theme-colour scrim,
+  and high-contrast or print output disables them;
 - plain-text tickers (no `<`/`>`), 140 characters maximum.
 
 The renderer adds `isolation: isolate` and `contain: paint` to the skin scope,
@@ -50,7 +54,9 @@ security-sensitive surfaces entirely.
 
 - `color.js` — hex parsing, mixing, alpha, luminance/contrast, contrast repair,
   deterministic HSL palettes and avatar colour extraction helpers.
-- `registry.js` — ten built-in manifests and lookup helpers.
+- `registry.js` — fifteen built-in manifests and lookup helpers.
+- `backdrops.js` — closed catalogue of app-owned SVG backdrop scenes plus
+  theme/high-contrast resolution helpers.
 - `tokens.js` — primitives to derived app tokens, Quasar variables, chart
   palette, font stacks and high-contrast overrides.
 - `schema.js` — strict validator and hostile-input limits.
@@ -61,15 +67,15 @@ security-sensitive surfaces entirely.
 
 - Device preferences persisted under `ausbit:appearance`.
 - A tiny `ausbit:appearance:boot` cache for the pre-paint script.
-- Applies tokens, `data-theme`/`data-mode`/`data-texture`/`data-motion`,
+- Applies tokens, `data-theme`/`data-mode`/`data-texture`/`data-backdrop`/`data-motion`,
   `color-scheme`, Quasar dark mode and `<meta name="theme-color">`.
 - Fixes Quasar's Dark plugin hand-off by applying the real app `$q` after
   mount; the boot `$q` is a different instance.
 
 `src/boot/theme.js`, `src/css/tokens.scss`, `src/App.vue`
 
-- Theme boot, token defaults, Quasar surface overrides, texture layer, motion
-  and high-contrast rules, skin-scope decoration, avatar frames, nameplates,
+- Theme boot, token defaults, Quasar surface overrides, texture and backdrop
+  layers, motion and high-contrast rules, skin-scope decoration, avatar frames, nameplates,
   card materials, ticker and sticker styles.
 - `index.html` applies the last cached background/text before first paint so a
   light theme does not flash the dark splash.
@@ -154,8 +160,8 @@ Deployed on 2026-11-22 with `./scripts/deploy.sh`.
   `/settings/skin`; the Cloudflare metadata Worker serves their prerendered
   shells with `x-hive-meta: theme-shell` until the nginx vhost config is
   reloaded. The repo nginx config now has exact locations for those routes.
-- Live smoke: all ten theme cards render; Hive Light switches the document and
-  body classes and persists across reload; the Theme Wall renders ten built-in
+- Live smoke: all fifteen theme cards render; Hive Light switches the document and
+  body classes and persists across reload; the Theme Wall renders fifteen built-in
   cards; the signed-out Skin Studio shows its sign-in state; the profile page
   loads with no page errors.
 - Publish fix: `account_update2` now sends an empty legacy `json_metadata`

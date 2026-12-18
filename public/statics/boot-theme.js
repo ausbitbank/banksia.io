@@ -12,6 +12,7 @@
     var root = document.documentElement
     root.dataset.theme = theme.id || 'hive-dark'
     root.dataset.mode = theme.mode === 'light' ? 'light' : 'dark'
+    root.dataset.backdrop = theme.backdrop || 'none'
     root.style.colorScheme = theme.mode === 'light' ? 'light' : 'dark'
     root.style.setProperty('--c-bg', theme.bg)
     root.style.setProperty('--c-text', theme.text)
