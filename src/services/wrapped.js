@@ -642,14 +642,14 @@ export function buildWrappedArchetype ({ summary = null, account = null, window 
   const receivedPerPost = posts ? received / posts : received
   const createdInYear = Boolean(window && account && inWindow(wrappedTimestamp(account.created), window))
 
-  // Each trait is normalised so a strong, realistic year approaches 100 rather
-  // than requiring extreme counts (the previous word/vote scales saturated for
-  // ordinary accounts and made Storyteller win almost every time).
+  // Scales are calibrated against active Hive accounts so a heavy year
+  // approaches 100 without every long-lived account saturating Curation and
+  // Storyteller at the same time and falling back to array-order ties.
   const scores = {
     newcomer: createdInYear ? 100 : 0,
-    storyteller: clampScore(Math.min(70, postWords / 400) + Math.min(30, averagePerPost / 40)),
+    storyteller: clampScore(Math.min(70, postWords / 1000) + Math.min(30, averagePerPost / 20)),
     conversationalist: clampScore(commentRatio * 70 + Math.min(30, receivedPerPost * 3)),
-    curator: clampScore(Math.min(60, votesCast / 15) + Math.min(40, curationHp / 12)),
+    curator: clampScore(Math.min(60, votesCast / 100) + Math.min(40, curationHp / 500)),
     community: clampScore(Math.min(70, communities * 14) + Math.min(30, partners * 2))
   }
 
