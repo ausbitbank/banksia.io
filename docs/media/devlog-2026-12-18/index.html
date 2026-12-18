@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <title>Banksia — what changed this week</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground: #080d11; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 1080px; background: var(--ground); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1920" data-height="1080">
+      <div id="s01-hook" data-composition-id="s01-hook" data-composition-src="compositions/01-hook.html" data-start="0" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s02-wrapped" data-composition-id="s02-wrapped" data-composition-src="compositions/02-wrapped.html" data-start="2.5" data-duration="4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s03-seasonal" data-composition-id="s03-seasonal" data-composition-src="compositions/03-seasonal.html" data-start="6.5" data-duration="4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s04-skins" data-composition-id="s04-skins" data-composition-src="compositions/04-skins.html" data-start="10.5" data-duration="4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s05-home" data-composition-id="s05-home" data-composition-src="compositions/05-home.html" data-start="14.5" data-duration="4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s06-moderation" data-composition-id="s06-moderation" data-composition-src="compositions/06-moderation.html" data-start="18.5" data-duration="4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s07-speed" data-composition-id="s07-speed" data-composition-src="compositions/07-speed.html" data-start="22.5" data-duration="4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s08-end" data-composition-id="s08-end" data-composition-src="compositions/08-end.html" data-start="26.5" data-duration="3.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <audio id="bed" class="clip" src="assets/audio/bed.m4a" data-start="0" data-duration="30" data-volume="1.1" data-track-index="20"></audio>
+      <audio id="sfx-1" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="2.33" data-duration="0.57" data-volume="0.26" data-track-index="21"></audio>
+      <audio id="sfx-2" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="6.33" data-duration="0.57" data-volume="0.26" data-track-index="21"></audio>
+      <audio id="sfx-3" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="10.33" data-duration="0.57" data-volume="0.26" data-track-index="21"></audio>
+      <audio id="sfx-4" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="14.33" data-duration="0.57" data-volume="0.26" data-track-index="21"></audio>
+      <audio id="sfx-5" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="18.33" data-duration="0.57" data-volume="0.26" data-track-index="21"></audio>
+      <audio id="sfx-6" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="22.33" data-duration="0.57" data-volume="0.26" data-track-index="21"></audio>
+      <audio id="sfx-7" class="clip" src="assets/audio/sfx/whoosh-short.mp3" data-start="26.34" data-duration="0.57" data-volume="0.24" data-track-index="21"></audio>
+      <audio id="click" class="clip" src="assets/audio/sfx/click-soft.mp3" data-start="22.68" data-duration="0.37" data-volume="0.2" data-track-index="22"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

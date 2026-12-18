@@ -1,0 +1,43 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; color: #f3f8f9; }
+    .bg { position: absolute; inset: 0; background: radial-gradient(1300px 820px at 50% 38%, #0b1217 0%, #080d11 64%), #080d11; }
+    .bg::after { content: ""; position: absolute; inset: 0; background-image: url(assets/brand/pattern.svg); background-size: 156px 156px; opacity: .05; }
+    .plate { position: absolute; left: 107px; top: 16px; width: 1706px; height: 960px; border-radius: 12px; border: 1px solid rgba(228,234,237,.14); background: #0b1116; overflow: hidden; }
+    .blur { position: absolute; inset: -50px; background: url(assets/stills/wrapped.png) center/cover; filter: blur(28px) saturate(.8); opacity: .32; }
+    .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,13,17,.12), rgba(8,13,17,.48)); }
+    .media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .shot { max-width: 92%; max-height: 92%; object-fit: contain; border-radius: 8px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+    .rail { position: absolute; left: 107px; top: 984px; width: 1706px; height: 2px; background: rgba(228,234,237,.1); overflow: hidden; }
+    .progress { width: 100%; height: 100%; background: #e31337; transform: scaleX(0); transform-origin: 0 50%; }
+    .band { position: absolute; left: 107px; top: 996px; width: 1706px; height: 76px; display: flex; align-items: center; gap: 22px; }
+    .idx { font-family: "Space Mono", monospace; font-size: 15px; letter-spacing: .12em; color: #e31337; width: 34px; flex: none; }
+    .cap { font-family: Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 1; letter-spacing: -.025em; color: #f3f8f9; white-space: nowrap; }
+    .cap .w { display: inline-block; }
+    .tax { margin-left: auto; font-family: "Space Mono", monospace; font-size: 13px; letter-spacing: .22em; text-transform: uppercase; color: #9fb1bb; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="s02-wrapped" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+    <div class="plate">
+      <div class="blur" data-layout-allow-overflow></div>
+      <div class="scrim"></div>
+      <div class="media" id="w-media"><img id="w-shot" class="shot" src="assets/stills/wrapped.png" alt="Hive Wrapped 2026 cover"></div>
+    </div>
+    <div class="rail"><div class="progress" id="w-progress"></div></div>
+    <div class="band">
+      <div class="idx" id="w-idx" data-layout-ignore>01</div>
+      <div class="cap" id="w-cap"><span class="w">Your</span> <span class="w">year</span> <span class="w">on</span> <span class="w">Hive,</span> <span class="w">in</span> <span class="w">six</span> <span class="w">chapters.</span></div>
+      <div class="tax" id="w-tax" data-layout-ignore>HIVE WRAPPED 2026</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#w-media", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out" }, 0);
+    tl.fromTo("#w-shot", { scale: .97 }, { scale: 1.025, duration: 4, ease: "none" }, 0);
+    tl.fromTo("#w-progress", { scaleX: 0 }, { scaleX: 1, duration: 4, ease: "none" }, 0);
+    tl.fromTo("#w-idx", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: .3, ease: "expo.out" }, .06);
+    tl.fromTo("#w-cap .w", { opacity: 0, filter: "blur(6px)", y: 10 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .22, stagger: .045, ease: "power3.out" }, .11);
+    tl.fromTo("#w-tax", { opacity: 0 }, { opacity: 1, duration: .28, ease: "none" }, .32);
+    window.__timelines["s02-wrapped"] = tl;
+  </script>
+</template>

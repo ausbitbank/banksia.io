@@ -100,6 +100,18 @@ export function check (args) {
     else warnings.push(message)
   }
 
+  const videoMatch = text.match(/\[!\[([^\]]+)\]\(([^)\s]+)\)\]\(([^)\s]+\.(?:mp4|webm)(?:[?#][^)]*)?)\)/i)
+  if (type === 'devlog') {
+    if (!videoMatch) {
+      const message = 'No hero video link. Open every range devlog with the 30-second recap video: [![alt](poster)](video.mp4).'
+      if (strict) errors.push(message)
+      else warnings.push(message)
+    } else {
+      if (!videoMatch[1].trim()) errors.push(`Hero video has no alt text: ${truncate(videoMatch[3], 100)}`)
+      if (!/^https?:\/\//.test(videoMatch[3])) warnings.push('Hero video is not a public URL.')
+    }
+  }
+
   const images = [...text.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
     .map(match => ({ alt: match[1].trim(), url: match[2].trim() }))
   let imageBytes = 0
@@ -205,6 +217,7 @@ export function check (args) {
     headroom: maxBytes - bytes,
     images: images.length,
     imageBytes,
+    heroVideo: videoMatch ? videoMatch[3] : '',
     headings: h1.length,
     h2: h2Count,
     descriptionLength: description.length,
@@ -218,6 +231,7 @@ export function check (args) {
   console.log(`  body      ${bytes.toLocaleString()} / ${maxBytes.toLocaleString()} bytes (${formatBytes(maxBytes - bytes)} headroom)`)
   console.log(`  length    ${words} words (budget ${editorial.minWords}–${editorial.maxWords})`)
   console.log(`  images    ${images.length} (${formatBytes(imageBytes)})`)
+  console.log(`  hero video ${report.heroVideo || '(none)'}`)
   console.log(`  headings  ${h1.length} H1, ${h2Count} H2 (budget ${editorial.maxH2})`)
   if (description) console.log(`  preview   ${description.length}/${DESCRIPTION_MAX} chars`)
   console.log('')

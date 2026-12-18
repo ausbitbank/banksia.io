@@ -55,7 +55,8 @@ export const POLL_PROTOCOL_DEFAULTS = {
 
 // Short option labels. Section titles are headlines, not poll choices.
 export const SECTION_POLL_LABELS = {
-  theme: 'Themes and skins',
+  wrapped: 'Hive Wrapped',
+  theme: 'Themes and seasonal scenes',
   home: 'Home dashboard',
   front: 'Local feeds',
   writing: 'Writing and replies',
@@ -110,12 +111,20 @@ export const POST_TYPES = ['devlog', 'tour']
 
 export const SURFACES = [
   {
+    key: 'wrapped',
+    label: 'Hive Wrapped',
+    patterns: ['src/pages/wrapped.vue', 'src/pages/wrappedIndex.vue', 'src/components/wrapped/', 'src/components/share/', 'src/services/wrapped.js', 'src/services/wrappedCard.js'],
+    routes: ['/wrapped', '/@{{account}}/wrapped/2026'],
+    docs: [],
+    shots: ['wrapped-cover', 'wrapped-share']
+  },
+  {
     key: 'theme',
     label: 'Themes and profile skins',
-    patterns: ['src/pages/appearance.vue', 'src/pages/themeWall.vue', 'src/pages/skinStudio.vue', 'src/components/theme/', 'src/stores/appearance.js', 'src/services/badges.js', 'src/services/themePack.js', 'src/themes/'],
-    routes: ['/appearance', '/themes', '/settings/skin'],
+    patterns: ['src/pages/appearance.vue', 'src/pages/themeWall.vue', 'src/pages/skinStudio.vue', 'src/components/theme/', 'src/stores/appearance.js', 'src/services/badges.js', 'src/services/themePack.js', 'src/themes/registry.js', 'src/themes/backdrops.js', 'src/themes/schema.js'],
+    routes: ['/customise/appearance', '/customise/library', '/customise/profile'],
     docs: ['W63', 'W66', 'W67', 'W67b', 'W214'],
-    shots: ['theme-wall', 'theme-wall-demos', 'skin-studio', 'skin-pack-import', 'skin-blog-site', 'skin-badges', 'profile-skin']
+    shots: ['appearance-seasonal', 'theme-wall', 'theme-wall-demos', 'skin-studio', 'skin-pack-import', 'skin-blog-site', 'skin-badges', 'profile-skin']
   },
   {
     key: 'home',
@@ -321,6 +330,12 @@ export const SURFACES = [
 
 export const SECTIONS = [
   {
+    key: 'wrapped',
+    title: 'Your year on Hive, in six chapters',
+    surfaces: ['wrapped'],
+    promise: 'Lead with Hive Wrapped: the six-chapter recap, archetype, writing rhythm, community, rewards, moments, share cards, keyboard/swipe presentation and the public-read privacy model. Explain what is computed in the browser and what is not uploaded.'
+  },
+  {
     key: 'theme',
     title: 'A Hive that looks like you',
     surfaces: ['theme'],
@@ -443,8 +458,40 @@ const GALLERY_BODY = `## A day at the market
 ![The long way home](https://files.banksia.io/docs/screenshots/devlog/2026-12-05-part-two/01-reader-listen.png)`
 
 export const SHOT_RECIPES = {
+  'wrapped-cover': {
+    route: '/@{{account}}/wrapped/2026',
+    waitForText: 'Your 2026 archetype',
+    timeout: 45000,
+    waitMs: 1500,
+    viewport: { width: 1440, height: 1200 },
+    crop: '1280x1040+80+50',
+    alt: 'The Hive Wrapped 2026 cover for @ausbitbank with its archetype, trait bars and year-at-a-glance stats',
+    caption: 'Hive Wrapped opens on your archetype, the traits that shaped it and a year at a glance; the recap is computed in your browser from public chain history.'
+  },
+  'wrapped-share': {
+    route: '/@{{account}}/wrapped/2026?chapter=share',
+    waitForText: 'Share your year',
+    timeout: 45000,
+    waitMs: 1500,
+    viewport: { width: 1440, height: 1250 },
+    crop: '1280x1080+80+50',
+    alt: 'The Hive Wrapped share chapter with a 1200×630 recap card, share text and download actions',
+    caption: 'The share chapter renders a 1200×630 card and a 9:16 story PNG from the same recap, with copy and download actions.'
+  },
+  'appearance-seasonal': {
+    route: '/customise/appearance',
+    waitMs: 7000,
+    actions: [
+      { scrollToText: 'Evergreen Noel', offset: 180 },
+      { waitMs: 800 }
+    ],
+    viewport: { width: 1440, height: 1250 },
+    crop: '1280x1080+80+80',
+    alt: 'The Appearance page showing the seasonal year-end themes with Seasonal and Scene badges and preview swatches',
+    caption: 'Five seasonal themes ship with app-owned backdrop scenes; appearance previews the scene and marks it Seasonal and Scene.'
+  },
   appearance: {
-    route: '/appearance',
+    route: '/customise/appearance',
     waitMs: 6000,
     viewport: { width: 1440, height: 1300 },
     crop: '1280x1200+80+50',
@@ -452,7 +499,7 @@ export const SHOT_RECIPES = {
     caption: 'Site theme, mode and profile skin are separate: change how the site looks without changing your profile.'
   },
   'theme-wall': {
-    route: '/themes',
+    route: '/customise/library',
     waitMs: 7000,
     viewport: { width: 1440, height: 1200 },
     crop: '1280x1050+80+50',
@@ -460,7 +507,7 @@ export const SHOT_RECIPES = {
     caption: 'The theme wall browses built-in palettes and, when signed in, skins from people you follow.'
   },
   'theme-wall-demos': {
-    route: '/themes',
+    route: '/customise/library',
     waitMs: 7000,
     actions: [
       { clickText: 'Demo skins', exact: true },
@@ -472,7 +519,7 @@ export const SHOT_RECIPES = {
     caption: 'Each demo is a complete design study: a profile manifest, a generated blog stylesheet, settings and a preview gallery.'
   },
   'skin-studio': {
-    route: '/settings/skin',
+    route: '/customise/profile',
     sessionStorage: { loggedInUser: 'ausbitbank' },
     waitMs: 12000,
     viewport: { width: 1440, height: 1450 },
@@ -481,7 +528,7 @@ export const SHOT_RECIPES = {
     caption: 'Every control updates the live preview; nothing is published until the posting-key operation is approved.'
   },
   'skin-pack-import': {
-    route: '/settings/skin',
+    route: '/customise/profile',
     sessionStorage: { loggedInUser: 'ausbitbank' },
     waitMs: 12000,
     actions: [
@@ -496,7 +543,7 @@ export const SHOT_RECIPES = {
     caption: 'A pack can carry a profile theme, blog settings and CSS; the preview runs before anything is applied.'
   },
   'skin-blog-site': {
-    route: '/settings/skin',
+    route: '/customise/profile',
     sessionStorage: { loggedInUser: 'ausbitbank' },
     waitMs: 12000,
     actions: [{ scrollToText: 'Blog site', offset: 100 }],
@@ -506,7 +553,7 @@ export const SHOT_RECIPES = {
     caption: 'The same skin generates a matching blog stylesheet, so the profile header and the blog do not drift apart.'
   },
   'skin-badges': {
-    route: '/settings/skin',
+    route: '/customise/profile',
     sessionStorage: { loggedInUser: 'ausbitbank' },
     waitMs: 14000,
     actions: [{ scrollToText: 'Badges', offset: 100 }],
