@@ -5577,6 +5577,9 @@ export default {
           : list
       }
     },
+    '$route.params.draftId' () {
+      this.applyPageMeta()
+    },
     'draft.body' () {
       this.schedulePreview()
       this.closeGrammarFix()
@@ -5660,11 +5663,7 @@ export default {
     })
   },
   mounted () {
-    setPageMeta({
-      title: 'Write a Hive post — drafts, preview and publishing',
-      description: 'Compose a Hive post with local drafts, markdown preview, media uploads, community selection, beneficiaries, a publish checklist and posting-key signing.',
-      url: '/compose'
-    })
+    this.applyPageMeta()
     window.addEventListener('scroll', this.closeGrammarFix, { passive: true })
     document.addEventListener('pointerdown', this.onGrammarPointerDown)
     this.loadCommunitySubscriptions()
@@ -5711,6 +5710,21 @@ export default {
     this.leavePromptOpen = true
   },
   methods: {
+    applyPageMeta () {
+      const draftId = this.$route?.params?.draftId
+      setPageMeta(draftId
+        ? {
+            title: 'Edit draft — banksia.io',
+            description: 'Edit a local Hive draft in Banksia before publishing.',
+            url: '/compose/' + draftId,
+            noindex: true
+          }
+        : {
+            title: 'Write a Hive post — drafts, preview and publishing',
+            description: 'Compose a Hive post with local drafts, markdown preview, media uploads, community selection, beneficiaries, a publish checklist and posting-key signing.',
+            url: '/compose'
+          })
+    },
     wordCount,
     draftDisplayTitle,
     draftHasContent,

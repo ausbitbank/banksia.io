@@ -72,9 +72,18 @@ describe('nginx blog hosts', () => {
     expect(CONFIG).toContain('try_files /index.html =500;')
   })
 
-  it('has a metadata shell for the apex blog settings page', () => {
+  it('redirects the legacy apex blog settings path to the customise surface', () => {
     expect(CONFIG).toContain('location = /settings/blog {')
-    expect(CONFIG).toContain('set $page_path "/settings/blog";')
+    expect(CONFIG).toContain('return 301 /customise/blog$is_args$args;')
+  })
+
+  it('serves the app routes that previously fell through to the 404 shell', () => {
+    expect(CONFIG).toContain('location = /saved {')
+    expect(CONFIG).toContain('location ^~ /customise/ {')
+    expect(CONFIG).toContain('location = /customise {')
+    expect(CONFIG).toContain('location ~ "^/compose/(?<draft>[A-Za-z0-9_-]+)$" {')
+    expect(CONFIG).toContain('location = /start-blog {')
+    expect(CONFIG).toContain('return 301 /claim$is_args$args;')
   })
 
   it('has a metadata shell for the blog landing page', () => {

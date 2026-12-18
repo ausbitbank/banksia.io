@@ -73,7 +73,15 @@ grep -q 'include snippets/banksia-metadata-proxy.conf;' "$CONF" || {
   exit 1
 }
 grep -Eq 'location = /settings/blog[[:space:]]*\{' "$CONF" || {
-  echo "error: $CONF is missing the /settings/blog location" >&2
+  echo "error: $CONF is missing the /settings/blog alias" >&2
+  exit 1
+}
+grep -Fq 'location ^~ /customise/ {' "$CONF" || {
+  echo "error: $CONF is missing the /customise/ location" >&2
+  exit 1
+}
+grep -Fq 'location = /saved {' "$CONF" || {
+  echo "error: $CONF is missing the /saved location" >&2
   exit 1
 }
 grep -Eq 'location = /recovery[[:space:]]*\{' "$CONF" || {

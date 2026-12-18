@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMetadata, buildMetadataTemplate, MARKER } from '../../scripts/lib/prerender-meta.mjs'
+import { applyMetadata, buildMetadataTemplate, injectRoutePreloads, MARKER } from '../../scripts/lib/prerender-meta.mjs'
 
 const SHELL = `<!DOCTYPE html>
 <html>
@@ -54,6 +54,51 @@ describe('applyMetadata', () => {
     expect(html).toContain('<a href="/witnesses">Witnesses</a>')
     expect(html).not.toContain('q-header')
     expect(html).not.toContain('Prerendered live content')
+  })
+
+  it('replaces a previous route preview when prerender runs twice', () => {
+    const home = applyMetadata(SHELL, {
+      title: 'Home title',
+      description: 'Home description'
+    }, { route: '/' })
+    const saved = applyMetadata(home, META, { route: '/saved' })
+    expect(saved).toContain('<h1>New &lt;title&gt;</h1>')
+    expect(saved).not.toContain('<h1>Home title</h1>')
+    expect(saved).not.toContain('Home description')
+  })
+
+  it('renders a branded route preview instead of a bare link list', () => {
+    const html = applyMetadata(SHELL, META, { route: '/saved' })
+    expect(html).toContain('seo-preview__bar')
+    expect(html).toContain('<h1>New &lt;title&gt;</h1><p>A new description</p>')
+    expect(html).toContain('seo-preview__skeleton')
+    expect(html).toContain('Loading live Hive data')
+    expect(html).not.toContain('max-width:960px')
+  })
+
+  it('uses the home snapshot to render useful home preview data', () => {
+    const html = applyMetadata(SHELL, META, {
+      route: '/',
+      homeSnapshot: {
+        globalProps: { head_block_number: 123456, current_witness: 'alice' },
+        block: { blockNum: 123456, block: { witness: 'alice' } },
+        feeds: { 'global:trending': { posts: [{ author: 'bob', permlink: 'hello', title: 'Hello <world>' }] } }
+      }
+    })
+    expect(html).toContain('#123,456')
+    expect(html).toContain('@alice')
+    expect(html).toContain('Hello &lt;world&gt;')
+    expect(html).toContain('href="/@bob/hello"')
+  })
+
+  it('injects route modulepreloads without duplicating shell assets', () => {
+    const html = injectRoutePreloads(
+      '<head><link rel="modulepreload" href="/assets/app.js"></head><body><script src="/assets/app.js"></script></body>',
+      ['/assets/app.js', '/assets/route.js', '/assets/route.js']
+    )
+    expect(count(html, '<link[^>]*rel="modulepreload"')).toBe(2)
+    expect(count(html, '/assets/route.js')).toBe(1)
+    expect(html).toContain('href="/assets/route.js"')
   })
 
   it('adds JSON-LD and the metadata-only marker', () => {
@@ -117,6 +162,8 @@ describe('buildMetadataTemplate', () => {
     expect(html).toContain('<!--# echo var="page_image"')
     expect(html).toContain('<h1><!--# echo var="page_title"')
     expect(html).toContain('<a href="/blocks">Blocks</a>')
+    expect(html).toContain('seo-preview__bar')
+    expect(html).toContain('Loading live Hive data')
     expect(count(html, '<link[^>]*rel=("?)canonical')).toBe(1)
     expect(count(html, '<meta[^>]*name=("?)description')).toBe(1)
     expect(html).not.toContain('<script type="application/ld+json">')
