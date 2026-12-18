@@ -8,8 +8,10 @@ Status: complete — implemented, deployed and live-smoked
 A token-first theming layer for the whole app, plus a safe, on-chain profile
 skin format.
 
-- Ten built-in themes: Hive Dark (default), Hive Light, Honeycomb, Solarpunk,
-  Cyberdeck, Neon Tide, Paper & Ink, Aurora, Retro Relay and Graphite.
+- Fifteen built-in themes: Hive Dark (default), Hive Light, Honeycomb, Solarpunk,
+  Cyberdeck, Neon Tide, Paper & Ink, Aurora, Retro Relay, Graphite and the
+  seasonal set — Evergreen Noel, Festival of Lights, Kinara Harvest, Winter
+  Solstice and Midnight Countdown.
 - An Appearance page (`/appearance`) with theme previews, system-follow,
   profile-skin visibility, motion and high-contrast settings.
 - A Theme Wall (`/themes`) with built-in themes and skins published by accounts
