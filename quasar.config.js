@@ -8,8 +8,45 @@ import { gitShortSha } from './scripts/build-commit.mjs'
 const root = dirname(fileURLToPath(import.meta.url))
 const src = (...parts) => resolve(root, 'src', ...parts)
 
+// Emit a small source-to-chunk map so scripts/prerender.mjs can warm the
+// layout and page chunks of each static route without preloading every lazy
+// chunk in the application.
+function routeChunkManifest () {
+  return {
+    name: 'banksia-route-chunk-manifest',
+    apply: 'build',
+    generateBundle (_outputOptions, bundle) {
+      const map = {}
+      for (const [fileName, chunk] of Object.entries(bundle)) {
+        if (chunk.type !== 'chunk') continue
+        const moduleIds = chunk.moduleIds || Object.keys(chunk.modules || {})
+        for (const id of moduleIds) {
+          const normalized = String(id).replaceAll('\\', '/')
+          const index = normalized.lastIndexOf('/src/')
+          if (index < 0) continue
+          const key = normalized.slice(index + 5)
+          if (key.includes('?')) continue
+          if (key === 'layouts/MainLayout.vue' || key.startsWith('pages/')) {
+            map[key] = {
+              file: '/' + fileName.replace(/^\/+/, ''),
+              imports: (chunk.imports || []).map(file => '/' + file.replace(/^\/+/, ''))
+            }
+          }
+        }
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'asset-manifest.json',
+        source: JSON.stringify(map)
+      })
+    }
+  }
+}
+
 export default defineConfig(() => ({
-  boot: ['i18n', 'theme', 'hivejs', 'hiveStore', 'imageProxy', 'smartlock', 'pwa', 'ttsCleanup', 'chunkRecovery', 'safetyFloor', 'prefetch', 'routeFocus'],
+  // Prefetch the current route's chunks first so layout/page downloads start
+  // before the async i18n and store boot steps.
+  boot: ['prefetch', 'i18n', 'theme', 'hivejs', 'hiveStore', 'imageProxy', 'smartlock', 'pwa', 'ttsCleanup', 'chunkRecovery', 'safetyFloor', 'routeFocus'],
 
   // The Material Icons font is self-hosted and subset to the icons the app
   // uses; see scripts/subset-icons.mjs and src/css/material-icons.scss.
@@ -50,14 +87,16 @@ export default defineConfig(() => ({
       crypto: src('shims/crypto.js'),
       querystring: src('shims/querystring.js'),
       'remarkable/linkify': src('utils/remarkableLinkify.js')
+    },
+    extendViteConf () {
+      // The browser target already supports modulepreload; the injected
+      // polyfill is dead weight in the initial shell. Merging tiny shared
+      // chunks also trims the request count on first load.
+      return {
+        build: { modulePreload: { polyfill: false } },
+        plugins: [routeChunkManifest()]
+      }
     }
-  },
-
-  extendViteConf () {
-    // The browser target already supports modulepreload; the injected
-    // polyfill is dead weight in the initial shell. Merging tiny shared
-    // chunks also trims the request count on first load.
-    return { build: { modulePreload: { polyfill: false } } }
   },
 
   devServer: {

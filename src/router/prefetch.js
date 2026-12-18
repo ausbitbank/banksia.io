@@ -74,11 +74,19 @@ export function installRoutePrefetch (router, win = window) {
   }
 
   const onPointer = event => intent(event, false)
+  const onPress = event => {
+    if (event.button > 0) return
+    intent(event, true)
+  }
   const onFocus = event => intent(event, true)
   document.addEventListener('pointerover', onPointer, { passive: true })
+  document.addEventListener('pointerdown', onPress, { passive: true, capture: true })
+  document.addEventListener('touchstart', onPress, { passive: true, capture: true })
   document.addEventListener('focusin', onFocus)
   return () => {
     document.removeEventListener('pointerover', onPointer)
+    document.removeEventListener('pointerdown', onPress, true)
+    document.removeEventListener('touchstart', onPress, true)
     document.removeEventListener('focusin', onFocus)
   }
 }

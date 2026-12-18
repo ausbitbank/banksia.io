@@ -98,7 +98,8 @@ const PAGES = {
   },
   '/customise/blog': {
     title: 'Blog look and settings — banksia.io',
-    description: 'Design and manage the public reading page at yourname.banksia.io, with a live preview before saving.'
+    description: 'Design and manage the public reading page at yourname.banksia.io, with a live preview before saving.',
+    noindex: true
   },
   '/customise/library': {
     title: 'Design library — site themes, profile skins and blog looks',
@@ -123,7 +124,8 @@ export default {
       setPageMeta({
         title: page.title,
         description: page.description,
-        url: PAGES[path] ? path : '/customise'
+        url: PAGES[path] ? path : '/customise',
+        noindex: Boolean(page.noindex)
       })
     }
   }
