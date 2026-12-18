@@ -67,6 +67,12 @@ const TIME_PERIODS = Object.freeze([
 
 const ARCHETYPE_DEFINITIONS = Object.freeze([
   {
+    id: 'newcomer',
+    label: 'Newcomer',
+    title: 'The Newcomer',
+    tagline: 'Your first year on Hive is already on record.'
+  },
+  {
     id: 'storyteller',
     label: 'Storytelling',
     title: 'The Storyteller',
@@ -89,12 +95,6 @@ const ARCHETYPE_DEFINITIONS = Object.freeze([
     label: 'Community',
     title: 'The Community Pillar',
     tagline: 'A steady presence in the places you call home on Hive.'
-  },
-  {
-    id: 'newcomer',
-    label: 'Newcomer',
-    title: 'The Newcomer',
-    tagline: 'Your first year on Hive is already on record.'
   }
 ])
 
@@ -621,7 +621,8 @@ function rhythmSummary ({ yearPosts, authoredComments, voteOps }) {
 /**
  * Pick the year's archetype from the computed summary. Every score is a
  * transparent 0-100 heuristic over observable activity; the highest trait
- * wins, ties follow the ARCHETYPE_DEFINITIONS order.
+ * wins, ties follow the ARCHETYPE_DEFINITIONS order (Newcomer first, so a
+ * first-year account's 100 beats a saturated writing score).
  */
 export function buildWrappedArchetype ({ summary = null, account = null, window = null } = {}) {
   const posts = Number(summary?.posts?.count) || 0
@@ -641,12 +642,15 @@ export function buildWrappedArchetype ({ summary = null, account = null, window 
   const receivedPerPost = posts ? received / posts : received
   const createdInYear = Boolean(window && account && inWindow(wrappedTimestamp(account.created), window))
 
+  // Each trait is normalised so a strong, realistic year approaches 100 rather
+  // than requiring extreme counts (the previous word/vote scales saturated for
+  // ordinary accounts and made Storyteller win almost every time).
   const scores = {
-    storyteller: clampScore(postWords / 100 + (averagePerPost >= 500 ? 10 : 0)),
+    newcomer: createdInYear ? 100 : 0,
+    storyteller: clampScore(Math.min(70, postWords / 400) + Math.min(30, averagePerPost / 40)),
     conversationalist: clampScore(commentRatio * 70 + Math.min(30, receivedPerPost * 3)),
-    curator: clampScore(Math.min(60, votesCast / 25) + Math.min(40, curationHp / 25)),
-    community: clampScore(Math.min(70, communities * 14) + Math.min(30, partners * 2)),
-    newcomer: createdInYear ? 100 : 0
+    curator: clampScore(Math.min(60, votesCast / 15) + Math.min(40, curationHp / 12)),
+    community: clampScore(Math.min(70, communities * 14) + Math.min(30, partners * 2))
   }
 
   const ranked = ARCHETYPE_DEFINITIONS
