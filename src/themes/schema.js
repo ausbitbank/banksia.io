@@ -7,6 +7,7 @@
 import { isPlainObject } from 'src/utils/primitives'
 import { contrast, isHexColor } from './color'
 import { THEME_SCHEMA, LEGACY_THEME_SCHEMA } from '../config/brand'
+import { SITE_BACKDROP_IDS } from './backdrops'
 
 
 export { THEME_SCHEMA }
@@ -34,7 +35,8 @@ export const SHAPE_VALUES = {
 export const EFFECT_VALUES = {
   texture: ['none', 'hex', 'grid', 'scanlines', 'grain', 'paper', 'leaves', 'aurora', 'stars', 'damask', 'topography', 'circuit'],
   motion: ['none', 'subtle', 'lively'],
-  ambient: ['none', 'drift', 'shimmer', 'pulse']
+  ambient: ['none', 'drift', 'shimmer', 'pulse'],
+  backdrop: ['none', ...SITE_BACKDROP_IDS]
 }
 
 export const PROFILE_VALUES = {
@@ -476,7 +478,7 @@ export function validateTheme (input, { requireProfile = false } = {}) {
 
   checkKeys(input.type, ['body', 'display', 'mono'], 'type', errors)
   checkKeys(input.shape, ['radius', 'border', 'shadow'], 'shape', errors)
-  checkKeys(input.effects, ['texture', 'motion', 'ambient'], 'effects', errors)
+  checkKeys(input.effects, ['texture', 'motion', 'ambient', 'backdrop'], 'effects', errors)
 
   const type = {
     body: enumValue(input.type?.body, TYPE_VALUES.body, 'type.body', errors, 'sans'),
@@ -491,7 +493,8 @@ export function validateTheme (input, { requireProfile = false } = {}) {
   const effects = {
     texture: enumValue(input.effects?.texture, EFFECT_VALUES.texture, 'effects.texture', errors, 'none'),
     motion: enumValue(input.effects?.motion, EFFECT_VALUES.motion, 'effects.motion', errors, 'subtle'),
-    ambient: enumValue(input.effects?.ambient, EFFECT_VALUES.ambient, 'effects.ambient', errors, 'none')
+    ambient: enumValue(input.effects?.ambient, EFFECT_VALUES.ambient, 'effects.ambient', errors, 'none'),
+    backdrop: enumValue(input.effects?.backdrop, EFFECT_VALUES.backdrop, 'effects.backdrop', errors, 'none')
   }
 
   const profile = normalizeProfile(input.profile, errors, warnings)

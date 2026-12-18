@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { contrast, ensureContrast, hslToHex, mix, parseHex } from '../../src/themes/color'
 import { THEMES, getTheme, DEFAULT_THEME_ID } from '../../src/themes/registry'
 import { highContrastTokens, shapeVarsFor, tokensFor } from '../../src/themes/tokens'
+import { backdropForTheme, backdropUrlForTheme, isKnownBackdrop } from '../../src/themes/backdrops'
 import {
   MAX_THEME_BYTES,
   THEME_SCHEMA,
@@ -77,13 +78,13 @@ describe('built-in themes', () => {
 
   it('ships seasonal site themes for Christmas and other year-end celebrations', () => {
     const seasonal = [
-      ['evergreen-noel', 'christmas', 'dark'],
-      ['festival-of-lights', 'hanukkah', 'dark'],
-      ['kinara-harvest', 'kwanzaa', 'light'],
-      ['winter-solstice', 'solstice', 'dark'],
-      ['midnight-countdown', 'new-year', 'dark']
+      ['evergreen-noel', 'christmas', 'dark', 'pine-forest'],
+      ['festival-of-lights', 'hanukkah', 'dark', 'candle-lights'],
+      ['kinara-harvest', 'kwanzaa', 'light', 'harvest-table'],
+      ['winter-solstice', 'solstice', 'dark', 'ember-solstice'],
+      ['midnight-countdown', 'new-year', 'dark', 'midnight-fireworks']
     ]
-    for (const [id, celebration, mode] of seasonal) {
+    for (const [id, celebration, mode, backdrop] of seasonal) {
       const theme = getTheme(id)
       expect(theme.id, id).toBe(id)
       expect(theme.scope, id).toBe('site')
@@ -91,6 +92,14 @@ describe('built-in themes', () => {
       expect(theme.tags, id).toEqual(expect.arrayContaining(['seasonal', celebration]))
       expect(theme.description, id).toBeTruthy()
       expect(theme.tokens.primary, id).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(theme.effects.backdrop, id).toBe(backdrop)
+      expect(isKnownBackdrop(backdrop), id).toBe(true)
+      expect(backdropForTheme(theme), id).toMatchObject({
+        id: backdrop,
+        url: `/statics/backdrops/${backdrop}.svg`
+      })
+      expect(backdropUrlForTheme(theme), id).toBe(`/statics/backdrops/${backdrop}.svg`)
+      expect(backdropForTheme(theme, { highContrast: true }), id).toBeNull()
     }
   })
 
@@ -351,13 +360,19 @@ describe('theme schema', () => {
     input.type.body = 'editorial'
     input.type.display = 'clean'
     input.effects.texture = 'damask'
+    input.effects.backdrop = 'pine-forest'
     input.profile.background = 'topography'
     const result = validateTheme(input)
     expect(result.ok).toBe(true)
     expect(result.theme.type.body).toBe('editorial')
     expect(result.theme.type.display).toBe('clean')
     expect(result.theme.effects.texture).toBe('damask')
+    expect(result.theme.effects.backdrop).toBe('pine-forest')
     expect(result.theme.profile.background).toBe('topography')
+
+    const bad = profileTheme()
+    bad.effects.backdrop = 'https://example.com/tracker.svg'
+    expect(validateTheme(bad).ok).toBe(false)
   })
 
   it('normalises and preserves the atmosphere focal point', () => {

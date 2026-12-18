@@ -7,6 +7,7 @@
 import { defineStore } from 'pinia'
 import { getTheme, DEFAULT_THEME_ID } from 'src/themes/registry'
 import { validateTheme } from 'src/themes/schema'
+import { backdropForTheme } from 'src/themes/backdrops'
 import { quasarVarsFor, themeModeOf, tokensFor } from 'src/themes/tokens'
 import { ignoreError } from 'src/utils/bestEffort'
 
@@ -101,16 +102,18 @@ function persist (state) {
   }
 }
 
-function writeBootCache (theme) {
+function writeBootCache (theme, { highContrast = false } = {}) {
   const store = storage()
   if (!store) return
   try {
+    const backdrop = backdropForTheme(theme, { highContrast })
     store.setItem(APPEARANCE_BOOT_KEY, JSON.stringify({
       id: theme.id,
       mode: theme.mode,
       bg: theme.tokens.bg,
       text: theme.tokens.text,
-      primary: theme.tokens.primary
+      primary: theme.tokens.primary,
+      backdrop: backdrop ? backdrop.id : 'none'
     }))
   } catch {
     // Ignore.
@@ -162,13 +165,14 @@ export function applyThemeToDocument (theme, { highContrast = false, motion = 's
   root.dataset.theme = theme.id
   root.dataset.mode = mode
   root.dataset.texture = theme.effects?.texture || 'none'
+  root.dataset.backdrop = backdropForTheme(theme, { highContrast })?.id || 'none'
   root.dataset.motion = motion === 'reduced' ? 'reduced' : 'full'
   root.dataset.contrast = highContrast ? 'high' : 'normal'
   root.style.colorScheme = mode
 
   if (quasar) quasar.dark.set(mode === 'dark')
   setMetaThemeColor(theme.tokens.bg)
-  writeBootCache(theme)
+  writeBootCache(theme, { highContrast })
 }
 
 export const useAppearanceStore = defineStore('appearance', {

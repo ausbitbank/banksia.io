@@ -55,6 +55,7 @@
               <span class="theme-card__badges">
                 <span class="theme-card__badge">{{ item.mode === 'light' ? 'Light' : 'Dark' }}</span>
                 <span v-if="item.tags.includes('seasonal')" class="theme-card__badge">Seasonal</span>
+                <span v-if="item.effects?.backdrop && item.effects.backdrop !== 'none'" class="theme-card__badge">Scene</span>
                 <span v-if="item.tags.includes('high-contrast')" class="theme-card__badge">High contrast</span>
               </span>
             </span>
@@ -432,22 +433,32 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary) 24%, transparent);
 }
 
-.theme-card__preview {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--preview-border);
-  border-radius: calc(var(--radius-card) - 2px);
-  background: var(--preview-bg);
-}
+ .theme-card__preview {
+   display: block;
+   overflow: hidden;
+   border: 1px solid var(--preview-border);
+   border-radius: calc(var(--radius-card) - 2px);
+   background-color: var(--preview-bg);
+   background-image:
+     linear-gradient(
+       180deg,
+       color-mix(in srgb, var(--preview-bg) 58%, transparent),
+       color-mix(in srgb, var(--preview-bg) 74%, transparent)
+     ),
+     var(--preview-image, none);
+   background-position: center;
+   background-size: cover;
+   background-repeat: no-repeat;
+ }
 
 .theme-card__chrome {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
-  border-bottom: 1px solid var(--preview-border);
-  background: var(--preview-surface);
-}
+   border-bottom: 1px solid var(--preview-border);
+   background: color-mix(in srgb, var(--preview-surface) 80%, transparent);
+ }
 
 .theme-card__dot {
   width: 6px;
@@ -689,8 +700,9 @@
 </style>
 
 <script>
-import { THEMES, DEFAULT_THEME_ID } from 'src/themes/registry'
-import { setPageMeta } from 'src/utils/pageMeta'
+ import { THEMES, DEFAULT_THEME_ID } from 'src/themes/registry'
+ import { backdropUrlForTheme } from 'src/themes/backdrops'
+ import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
 import CustomisePanelHeader from 'components/customise/CustomisePanelHeader.vue'
 
@@ -799,18 +811,20 @@ export default {
         timeout: 2200
       })
     },
-    previewStyle (theme) {
-      const t = theme.tokens
-      return {
-        '--preview-bg': t.bg,
-        '--preview-surface': t.surface,
-        '--preview-text': t.text,
-        '--preview-muted': t.muted,
-        '--preview-primary': t.primary,
-        '--preview-accent': t.accent,
-        '--preview-border': t.border
-      }
-    },
+     previewStyle (theme) {
+       const t = theme.tokens
+       const backdrop = backdropUrlForTheme(theme)
+       return {
+         '--preview-bg': t.bg,
+         '--preview-surface': t.surface,
+         '--preview-text': t.text,
+         '--preview-muted': t.muted,
+         '--preview-primary': t.primary,
+         '--preview-accent': t.accent,
+         '--preview-border': t.border,
+         '--preview-image': backdrop ? `url("${backdrop}")` : 'none'
+       }
+     },
     swatches (theme) {
       return [theme.tokens.bg, theme.tokens.surface, theme.tokens.primary, theme.tokens.accent, theme.tokens.text]
     }

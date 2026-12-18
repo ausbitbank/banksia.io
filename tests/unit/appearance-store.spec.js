@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { getTheme } from '../../src/themes/registry'
-import { useAppearanceStore, APPEARANCE_STORAGE_KEY } from '../../src/stores/appearance'
+import { applyThemeToDocument, useAppearanceStore, APPEARANCE_STORAGE_KEY } from '../../src/stores/appearance'
 
 function stored () {
   return JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')
@@ -31,6 +31,19 @@ describe('viewer skin controls', () => {
     expect(restored.skinEffects).toBe('calm')
     expect(restored.showSkinStatus).toBe(false)
     expect(restored.showSkinExtras).toBe(false)
+  })
+
+  it('applies theme backdrop artwork and disables it for high contrast', () => {
+    applyThemeToDocument(getTheme('evergreen-noel'))
+    expect(document.documentElement.dataset.backdrop).toBe('pine-forest')
+    expect(JSON.parse(localStorage.getItem('ausbit:appearance:boot')).backdrop).toBe('pine-forest')
+
+    applyThemeToDocument(getTheme('evergreen-noel'), { highContrast: true })
+    expect(document.documentElement.dataset.backdrop).toBe('none')
+    expect(JSON.parse(localStorage.getItem('ausbit:appearance:boot')).backdrop).toBe('none')
+
+    applyThemeToDocument(getTheme('hive-dark'))
+    expect(document.documentElement.dataset.backdrop).toBe('none')
   })
 
   it('reverses ignore and hide-all preferences', () => {
