@@ -75,6 +75,9 @@
       />
     </div>
 
+    <!-- The poll closes the article: readers finish the post, then vote. -->
+    <PollCard v-if="isPoll" :post="post" :metadata="postMeta" anchor-id="post-poll" />
+
     <footer class="blog-post__foot">
       <ul v-if="showTags && tags.length" class="blog-post__tags" aria-label="Tags">
         <li v-for="tag in tags" :key="tag">#{{ tag }}</li>
@@ -475,8 +478,11 @@ import {
   formatBlogDate,
   vaultSummary
 } from 'src/services/blog/blogPosts'
+import { blogPostMetadata } from 'src/services/blog/blogPostPolicy'
+import { isPollPost } from 'src/services/polls'
 import Render from 'components/Render.vue'
 import BlogImage from 'components/blog/BlogImage.vue'
+import PollCard from 'components/PollCard.vue'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
 
 export default {
@@ -484,6 +490,7 @@ export default {
   components: {
     Render,
     BlogImage,
+    PollCard,
     VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue')),
     VaultTieredSections: defineAsyncComponent(() => import('components/blog/VaultTieredSections.vue'))
   },
@@ -520,6 +527,12 @@ export default {
     },
     title () {
       return this.post ? blogPostTitle(this.post) : ''
+    },
+    postMeta () {
+      return blogPostMetadata(this.post)
+    },
+    isPoll () {
+      return isPollPost(this.postMeta)
     },
     cover () {
       return this.post ? blogPostImage(this.post) : ''

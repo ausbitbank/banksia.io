@@ -653,6 +653,64 @@ test('blog host exposes page hooks for custom CSS', async ({ page }) => {
   await expect(page.locator('.blog-post__share-status')).toContainText(/Link copied|https?:\/\//)
 })
 
+test('blog host renders Hive Open Polls on a poll post', async ({ page }) => {
+  const pollPost = {
+    author: 'alice',
+    permlink: 'poll-post',
+    title: 'Which release should ship first?',
+    body: 'A short introduction before the poll.',
+    created: '2026-11-21T10:00:00',
+    depth: 0,
+    json_metadata: JSON.stringify({
+      app: 'banksia.io',
+      format: 'markdown',
+      tags: ['hive-167922'],
+      content_type: 'poll',
+      version: 1.1,
+      question: 'Which release should ship first?',
+      choices: ['Polls', 'Short form'],
+      preferred_interpretation: 'number_of_votes',
+      end_time: 4102444800,
+      max_choices_voted: 1,
+      allow_vote_changes: true,
+      filters: { account_age: 0 },
+      ui_hide_res_until_voted: true
+    }),
+    stats: { total_votes: 2 }
+  }
+  await mockHive(page, { posts: [pollPost] })
+  await page.route('https://polls.hivehub.dev/**', async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{
+        author: 'alice',
+        permlink: 'poll-post',
+        question: 'Which release should ship first?',
+        preferred_interpretation: 'number_of_votes',
+        token: null,
+        status: 'Active',
+        poll_trx_id: '7a27069a3e97b98bc0b2f4fd52cfd58aa0981b',
+        poll_stats: { total_voting_accounts_num: 2 },
+        poll_choices: [
+          { choice_num: 1, choice_text: 'Polls', votes: { total_votes: 1 } },
+          { choice_num: 2, choice_text: 'Short form', votes: { total_votes: 1 } }
+        ],
+        poll_voters: []
+      }])
+    })
+  })
+
+  await page.goto('http://alice.localhost:4173/poll-post', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.blog-post__title')).toHaveText('Which release should ship first?')
+  const poll = page.locator('#post-poll')
+  await expect(poll).toBeVisible({ timeout: 30000 })
+  await expect(poll.locator('.poll-card__question')).toHaveText('Which release should ship first?')
+  await expect(poll.locator('.poll-choice')).toHaveCount(2)
+  await expect(poll).toContainText('Results are hidden until you vote.')
+  await axeAtBothWidths(page, 'blog poll post')
+})
+
 test('a missing post replaces the previous canonical card with noindex metadata', async ({ page }) => {
   await mockHive(page, { postFallback: 'null' })
   await page.goto('http://alice.localhost:4173/a-post', { waitUntil: 'domcontentloaded' })
