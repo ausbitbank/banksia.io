@@ -484,8 +484,8 @@ describe('buildWrappedArchetype', () => {
     curator.replies = { count: 12, received: 20, distinctPartners: 4 }
     curator.words = { posts: 2000, averagePerPost: 400 }
     curator.communitiesTotal = 2
-    curator.votes = { cast: 900 }
-    curator.hp = { curation: 250 }
+    curator.votes = { cast: 6000 }
+    curator.hp = { curation: 25000 }
     expect(buildWrappedArchetype({ summary: curator, window }).title).toBe('The Curator')
 
     const community = baseSummary()
@@ -509,6 +509,41 @@ describe('buildWrappedArchetype', () => {
       account: { created: '2026-05-01T00:00:00' },
       window
     }).title).toBe('The Newcomer')
+  })
+
+  it('separates heavy accounts by their strongest trait instead of saturating one', () => {
+    const window = wrappedWindow(2026)
+
+    // A long-time account that writes, replies and curates heavily. Curation
+    // should not saturate and hide a much stronger conversational year.
+    const conversationalist = baseSummary()
+    conversationalist.posts = { count: 10 }
+    conversationalist.replies = { count: 78, received: 119, distinctPartners: 26 }
+    conversationalist.words = { posts: 16970, averagePerPost: 1697 }
+    conversationalist.communitiesTotal = 1
+    conversationalist.votes = { cast: 5038 }
+    conversationalist.hp = { curation: 3621 }
+    expect(buildWrappedArchetype({ summary: conversationalist, window }).title).toBe('The Conversationalist')
+
+    // A major curation account with a small posting footprint.
+    const curator = baseSummary()
+    curator.posts = { count: 5 }
+    curator.replies = { count: 3, received: 112, distinctPartners: 1 }
+    curator.words = { posts: 2265, averagePerPost: 453 }
+    curator.communitiesTotal = 2
+    curator.votes = { cast: 3638 }
+    curator.hp = { curation: 19069 }
+    expect(buildWrappedArchetype({ summary: curator, window }).title).toBe('The Curator')
+
+    // A prolific writer that also curates heavily; writing breaks the tie.
+    const storyteller = baseSummary()
+    storyteller.posts = { count: 130 }
+    storyteller.replies = { count: 378, received: 1328, distinctPartners: 137 }
+    storyteller.words = { posts: 100761, averagePerPost: 775 }
+    storyteller.communitiesTotal = 2
+    storyteller.votes = { cast: 19164 }
+    storyteller.hp = { curation: 137323 }
+    expect(buildWrappedArchetype({ summary: storyteller, window }).title).toBe('The Storyteller')
   })
 })
 
