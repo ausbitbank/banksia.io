@@ -75,6 +75,25 @@ describe('built-in themes', () => {
     expect(getTheme('not-a-theme').id).toBe('hive-dark')
   })
 
+  it('ships seasonal site themes for Christmas and other year-end celebrations', () => {
+    const seasonal = [
+      ['evergreen-noel', 'christmas', 'dark'],
+      ['festival-of-lights', 'hanukkah', 'dark'],
+      ['kinara-harvest', 'kwanzaa', 'light'],
+      ['winter-solstice', 'solstice', 'dark'],
+      ['midnight-countdown', 'new-year', 'dark']
+    ]
+    for (const [id, celebration, mode] of seasonal) {
+      const theme = getTheme(id)
+      expect(theme.id, id).toBe(id)
+      expect(theme.scope, id).toBe('site')
+      expect(theme.mode, id).toBe(mode)
+      expect(theme.tags, id).toEqual(expect.arrayContaining(['seasonal', celebration]))
+      expect(theme.description, id).toBeTruthy()
+      expect(theme.tokens.primary, id).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+  })
+
   it('keeps body and muted text at AA contrast in every theme', () => {
     for (const theme of THEMES) {
       expect(contrast(theme.tokens.text, theme.tokens.surface), theme.id).toBeGreaterThanOrEqual(4.5)

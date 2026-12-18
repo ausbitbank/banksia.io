@@ -106,7 +106,7 @@ and ships under W89.
   reviews, memberships, tiered encrypted sections and the optional relay.
 - **Social and moderation.** Community discovery and management, five short-form
   formats, explicit unvote, local-first moderation policy, the default `@hiveio`
-  safety-floor source, profile skins, ten site themes, portable theme packs,
+  safety-floor source, profile skins, fifteen site themes, portable theme packs,
   generated blog skins and the theme wall.
 - **Identity and safety.** Keychain, HiveAuth and SmartLock, account creation
   and gifting, recovery and owner-authority tooling, and an authority-aware
@@ -414,7 +414,7 @@ reader-facing chooser; W207 added per-tier encrypted sections. Remaining work:
 - HF28 zero-amount cancel matching was verified live; multi-pair cancellation
   still needs a testnet confirmation before promising every wallet/browser path.
 - Full axe coverage for every theme and variant remains deferred: the E2E theme
-  matrix covers 4 of 10 site themes, and blog E2E axe checks cover Paper
+  matrix covers 4 of 15 site themes, and blog E2E axe checks cover Paper
   light/dark only.
 
 Record: [`W89`](workstreams/W89-premium-memberships.md). Protocol:

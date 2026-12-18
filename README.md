@@ -90,7 +90,7 @@ See [Development](#development) for the full command and test matrix.
 
 | | | | |
 | --- | --- | --- | --- |
-| **10** site themes | **16** interface locales | **3** signing methods | **0** server-held keys |
+| **15** site themes | **16** interface locales | **3** signing methods | **0** server-held keys |
 | **5** short-form formats | **5** blog themes | **8** search categories | **4** loopback services |
 
 ## Project status
@@ -134,7 +134,7 @@ live, what is still open and what is deliberately deferred.
 | **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, upvote/downvote history and a unified search across eight chain categories plus Lightning invoice/address jumps. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
 | **Create and publish**<br>A local-first markdown composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
 | **Trade and earn**<br>The internal Hive market, external charts, HBD peg tools, witness and proposal governance, and sats quotes. | **Sign your way**<br>Keychain, HiveAuth or SmartLock. Posting and active actions stay separated, reviewed and queued. |
-| **Make it yours**<br>Ten built-in themes, draggable dashboard layouts, profile skins, one-click theme packs, generated blog skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
+| **Make it yours**<br>Fifteen built-in themes, including seasonal year-end palettes, plus draggable dashboard layouts, profile skins, one-click theme packs, generated blog skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
 | **Publish your own site**<br>Free account blogs, paid custom domains, creator analytics and member-only posts, with a creator claim/showcase/import path. | **Use it your way**<br>Sixteen interface locales, plus optional on-device dictation, Harper grammar and Pocket text-to-speech that download only when you ask. |
 
 ## Screenshots

@@ -60,6 +60,23 @@ test('appearance switches to Hive Light and persists after reload', async ({ pag
   await expect(page.locator('body')).toHaveClass(/body--light/)
 })
 
+test('seasonal year-end themes are labelled and switch the site palette', async ({ page }) => {
+  await page.goto('/customise/appearance')
+  await waitForApp(page)
+
+  const evergreen = page.locator('.theme-card').filter({ hasText: 'Evergreen Noel' })
+  await expect(evergreen).toContainText('Seasonal')
+  await evergreen.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'evergreen-noel')
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+
+  const harvest = page.locator('.theme-card').filter({ hasText: 'Kinara Harvest' })
+  await expect(harvest).toContainText('Seasonal')
+  await harvest.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'kinara-harvest')
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
+})
+
 test('a published profile skin is scoped and can be hidden', async ({ page }) => {
   test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura does not rewrite mocked API responses')
 

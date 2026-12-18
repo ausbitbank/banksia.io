@@ -54,6 +54,7 @@
               <span class="theme-card__name">{{ item.name }}</span>
               <span class="theme-card__badges">
                 <span class="theme-card__badge">{{ item.mode === 'light' ? 'Light' : 'Dark' }}</span>
+                <span v-if="item.tags.includes('seasonal')" class="theme-card__badge">Seasonal</span>
                 <span v-if="item.tags.includes('high-contrast')" class="theme-card__badge">High contrast</span>
               </span>
             </span>

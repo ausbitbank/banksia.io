@@ -400,6 +400,172 @@ export const THEMES = [
       '--c-shadow-card': 'none',
       '--c-shadow-pop': 'none'
     }
+  }),
+  manifest({
+    id: 'evergreen-noel',
+    name: 'Evergreen Noel',
+    mood: 'Pine, candlelight and a quiet snowfall',
+    tags: ['dark', 'seasonal', 'christmas', 'warm'],
+    mode: 'dark',
+    description: 'Deep pine, candle gold and a berry-red accent with a soft twinkle of snow.',
+    tokens: {
+      bg: '#0b1f18',
+      surface: '#122b21',
+      surfaceAlt: '#19392b',
+      text: '#f4ead2',
+      muted: '#b5c7b7',
+      border: '#365b45',
+      primary: '#e7b85c',
+      secondary: '#e05263',
+      accent: '#e98a7a',
+      positive: '#8fd19e',
+      negative: '#f28b82',
+      warning: '#f6c76f',
+      info: '#8fc7d9'
+    },
+    type: { body: 'sans', display: 'serif', mono: 'mono' },
+    shape: { radius: 'round', border: 'hairline', shadow: 'glow' },
+    effects: { texture: 'stars', motion: 'subtle', ambient: 'shimmer' },
+    overrides: {
+      '--c-link': '#f2cc7a',
+      '--c-link-hover': '#ffe3a6',
+      '--c-link-visited': '#f3a7b2',
+      '--c-border-subtle': 'rgba(231, 184, 92, 0.16)',
+      '--c-focus': '#ffe3a6'
+    }
+  }),
+  manifest({
+    id: 'festival-of-lights',
+    name: 'Festival of Lights',
+    mood: 'Midnight blue, candle gold and eight nights of light',
+    tags: ['dark', 'seasonal', 'hanukkah', 'glow'],
+    mode: 'dark',
+    description: 'A Hanukkah-inspired midnight blue with warm candle gold and frost-white highlights.',
+    tokens: {
+      bg: '#0b1426',
+      surface: '#13213c',
+      surfaceAlt: '#1b2d4d',
+      text: '#f8f1df',
+      muted: '#b9c4d8',
+      border: '#334a70',
+      primary: '#f2c14e',
+      secondary: '#8fb8e8',
+      accent: '#a9c8f0',
+      positive: '#8fd3a8',
+      negative: '#f08c8c',
+      warning: '#f2c14e',
+      info: '#8fc9f0'
+    },
+    type: { body: 'sans', display: 'serif', mono: 'mono' },
+    shape: { radius: 'soft', border: 'hairline', shadow: 'glow' },
+    effects: { texture: 'stars', motion: 'subtle', ambient: 'shimmer' },
+    overrides: {
+      '--c-link': '#f5cf72',
+      '--c-link-hover': '#fff0be',
+      '--c-link-visited': '#c5d7f4',
+      '--c-border-subtle': 'rgba(242, 193, 78, 0.15)',
+      '--c-focus': '#fff0be'
+    }
+  }),
+  manifest({
+    id: 'kinara-harvest',
+    name: 'Kinara Harvest',
+    mood: 'Cream, harvest red and green with a kinara glow',
+    tags: ['light', 'seasonal', 'kwanzaa', 'warm', 'paper'],
+    mode: 'light',
+    description: 'Warm cream, harvest reds and living greens inspired by the kinara and first-fruits tables of Kwanzaa.',
+    tokens: {
+      bg: '#f4ecdc',
+      surface: '#fbf6ea',
+      surfaceAlt: '#ebe0c9',
+      text: '#1d1a16',
+      muted: '#5e5547',
+      border: '#c9b99a',
+      primary: '#b42318',
+      secondary: '#1f5c3a',
+      accent: '#b7791f',
+      positive: '#1f5c3a',
+      negative: '#b42318',
+      warning: '#8a5a00',
+      info: '#1f5c6e'
+    },
+    type: { body: 'sans', display: 'serif', mono: 'mono' },
+    shape: { radius: 'round', border: 'hairline', shadow: 'soft' },
+    effects: { texture: 'grain', motion: 'subtle', ambient: 'none' },
+    overrides: {
+      '--c-link': '#a11d13',
+      '--c-link-hover': '#7c140d',
+      '--c-text-strong': '#0f0d0a',
+      '--c-text-inverse': '#ffffff',
+      '--c-focus': '#1f5c3a',
+      '--c-field-border': 'color-mix(in srgb, var(--c-text) 55%, transparent)'
+    }
+  }),
+  manifest({
+    id: 'winter-solstice',
+    name: 'Winter Solstice',
+    mood: 'Frost, still air and the first ember of returning light',
+    tags: ['dark', 'seasonal', 'solstice', 'calm'],
+    mode: 'dark',
+    description: 'A quiet charcoal night, frost-blue text and a low ember sun for the longest night and the turn back toward light.',
+    tokens: {
+      bg: '#0d1418',
+      surface: '#151f24',
+      surfaceAlt: '#1c2930',
+      text: '#eef3f4',
+      muted: '#a8b8bf',
+      border: '#33444d',
+      primary: '#a9d6e5',
+      secondary: '#f2b880',
+      accent: '#d8c7a3',
+      positive: '#8fcfc0',
+      negative: '#e89a9a',
+      warning: '#e9c27a',
+      info: '#9bcbe0'
+    },
+    type: { body: 'sans', display: 'serif', mono: 'mono' },
+    shape: { radius: 'soft', border: 'hairline', shadow: 'soft' },
+    effects: { texture: 'aurora', motion: 'subtle', ambient: 'drift' },
+    overrides: {
+      '--c-link': '#bfe3ef',
+      '--c-link-hover': '#e3f6fb',
+      '--c-link-visited': '#edc9b2',
+      '--c-border-subtle': 'rgba(169, 214, 229, 0.14)',
+      '--c-focus': '#f2b880'
+    }
+  }),
+  manifest({
+    id: 'midnight-countdown',
+    name: 'Midnight Countdown',
+    mood: 'Champagne gold and confetti under a midnight sky',
+    tags: ['dark', 'seasonal', 'new-year', 'glow'],
+    mode: 'dark',
+    description: 'Ink-black midnight, champagne gold and rose-gold sparkle for the last countdown of the year.',
+    tokens: {
+      bg: '#0d0b14',
+      surface: '#181423',
+      surfaceAlt: '#221b33',
+      text: '#f7f1e6',
+      muted: '#c6bdd2',
+      border: '#3d3354',
+      primary: '#f0c86a',
+      secondary: '#f4a7b9',
+      accent: '#a7c7e7',
+      positive: '#9dd9b3',
+      negative: '#f08e9a',
+      warning: '#f0c86a',
+      info: '#9ccfe8'
+    },
+    type: { body: 'sans', display: 'serif', mono: 'mono' },
+    shape: { radius: 'round', border: 'hairline', shadow: 'glow' },
+    effects: { texture: 'grain', motion: 'subtle', ambient: 'shimmer' },
+    overrides: {
+      '--c-link': '#f3cf7a',
+      '--c-link-hover': '#fff0c3',
+      '--c-link-visited': '#f2b3c4',
+      '--c-border-subtle': 'rgba(240, 200, 106, 0.15)',
+      '--c-focus': '#f3cf7a'
+    }
   })
 ]
 
