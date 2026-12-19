@@ -3,12 +3,12 @@
 This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
-Everything listed here is part of the deployed app in production build
-`20261216T111300Z-7b547145ce09` (commit `7b547145`, 2026-12-16), unless a row
-says otherwise. The `/front` route and the public RSS and JSON feeds are
-deployed in that build. A workstream record's `Status` line describes the state
-when it was written; use
-[`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
+This map tracks the current `master` branch (`d706071e`). The last recorded
+production build is `20261216T111300Z-7b547145ce09` (commit `7b547145`,
+2026-12-16); routes added or changed on `master` after that build are not live
+until deployed. The `/front` route and the public RSS and JSON feeds are in that
+build. A workstream record's `Status` line describes the state when it was
+written; use [`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
 
 `/browse` redirects to `/created`; `/blog` redirects to `/blogs`; `/c` redirects
 to `/communities`; `/profile` opens the remembered account or the newcomer

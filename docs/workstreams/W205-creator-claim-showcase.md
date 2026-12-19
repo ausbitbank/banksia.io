@@ -170,8 +170,8 @@ live two-account claim should be run before the wizard is advertised.
 
 - Re-upload imported images to Hive/IPFS instead of keeping the old public URLs.
 - Add a first-party newsletter option that does not require a third-party form.
-- Add creator-dashboard metrics (MRR, active members, next renewal) rather than
-  only studio links.
+- Creator-dashboard metrics are now on the Vault dashboard: MRR, active members,
+  next renewal and the per-level breakdown.
 - Consider a `Powered by Banksia` badge variant that is removable for supporters;
   the footer already carries the attribution.
 - Run the claim wizard through the functional E2E suite and axe at 390/1440.

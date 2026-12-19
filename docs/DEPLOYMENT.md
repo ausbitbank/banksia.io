@@ -25,10 +25,9 @@ security headers, the no-trailing-slash redirect, real 404 statuses, the
 manifest content type and the SSI metadata shell for dynamic routes.
 
 The same vhost also lists `www.banksia.io` and the legacy `hive.ausbit.dev`.
-Both are compatibility names: `www` 301s to the apex, and the legacy host's
-non-`@` paths also 301 while its literal `@` paths stay behind Cloudflare's
-managed challenge. Canonical, Open Graph, sitemap and robots URLs always point
-at `banksia.io`.
+Both are compatibility names and both permanently 301 to the apex, preserving
+the request URI. Canonical, Open Graph, sitemap and robots URLs always point at
+`banksia.io`.
 
 ## Configuration
 
@@ -255,10 +254,10 @@ scratch.
    `deploy/nginx/` conf.d and snippet files, issue the `*.banksia.io` wildcard
    certificate, and remove any legacy Worker routes. The origin vhost now
    handles account/post metadata, blog hosts, RSS, sitemap, robots and CSP.
-6. Confirm `https://banksia.io` returns the app. `https://www.banksia.io` must
-   301 to the apex, and `https://hive.ausbit.dev/` must either 301 or keep its
-   existing edge challenge; it is never advertised or canonical. Canonical,
-   Open Graph and JSON-LD URLs must always be `banksia.io`.
+6. Confirm `https://banksia.io` returns the app. `https://www.banksia.io` and
+   `https://hive.ausbit.dev/` must both 301 to the apex; the legacy host is
+   never advertised or canonical. Canonical, Open Graph and JSON-LD URLs must
+   always be `banksia.io`.
 
 ## Real visitor IPs and logs
 

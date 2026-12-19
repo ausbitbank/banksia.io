@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-16
+Last updated: 2026-12-19
 
 This is the active roadmap. It lists the current state, the work that is still
 open and the principles that constrain it. Delivered work and its verification
@@ -13,8 +13,8 @@ the canonical implementation history.
 
 | Surface | State |
 | --- | --- |
-| **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> is a compatibility alias; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261216T111300Z-7b547145ce09` (commit `7b547145`, built 2026-12-16). It runs current `master` through PR #350 and carries W216 slice 3, W217, W218 and the post-December-9 fixes listed below. |
+| **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> permanently redirects to the apex; canonical, sitemap and robots entries are apex-only. |
+| **Production build** | Last recorded production build: `20261216T111300Z-7b547145ce09` (commit `7b547145`, built 2026-12-16). It runs `master` through PR #350 and carries W216 slice 3, W217, W218 and the post-December-9 fixes listed below. Current `master` (`d706071e`) includes PRs #351–#364 merged after that build; deploy and refresh this row when they ship. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | Edge live: HAProxy SNI split plus Caddy on-demand TLS. The monthly `@banksia-io` product is active; the annual product is deployed and listed on chain at 30 HBD, while its public listing still shows payments disabled pending testing. |
 | **Banksia Vault** | Members-only posts, membership levels (W206), tiered sections (W207) and per-tier relay bundles are deployed. |
@@ -25,8 +25,12 @@ the canonical implementation history.
 
 ### Current branch
 
-Production runs `master` at `7b547145` (built 2026-12-16). The newest merged
-work includes:
+The last recorded production build is `7b547145` (built 2026-12-16). Current
+`master` is `d706071e` (2026-12-19) with PRs #351–#364 merged after that build:
+theme and Vault docs refreshes, wrapped archetype and seasonal-theme fixes,
+queue batch fixes, route preview performance, blog poll rendering and incoming
+power-down handling. Deploy before marking those surfaces live. The newest
+merged work through the production build includes:
 
 - **W218** adds Hive Open Polls: a post-page, feed, peek and short-form card
   with results, posting-key voting and a composer panel. Both interpretations

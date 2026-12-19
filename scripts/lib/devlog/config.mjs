@@ -24,12 +24,14 @@ export const AI_TOOL_KEYS = ['media_generation', 'translation', 'post_draft', 'w
 export const AI_USAGE_TOOLS = ['post_draft', 'writing_edit', 'research']
 export const AI_USAGE_LINE = '**AI usage:** This post was drafted and edited with AI assistance, including research across the changelog and workstream docs. Screenshots are captures of the running app, not generated images.'
 
-// Every range devlog finishes with an on-chain Hive Open Polls question. The
-// draft carries the prompt in the body; `.devlog/<slug>/poll.json` carries the
-// definition the publisher merges into `json_metadata`.
-export const POLL_SECTION_TITLE = "This week's poll"
+// Every devlog finishes with an on-chain Hive Open Polls question. The draft
+// carries the prompt in the body; `.devlog/<slug>/poll.json` carries the
+// definition the publisher merges into `json_metadata`. Cadence is driven by
+// shipped work, not a calendar, so the heading does not say "this week".
+export const POLL_SECTION_TITLE = 'What should we build next?'
+export const POLL_SECTION_LEGACY_TITLES = ["This week's poll"]
 export const POLL_SECTION_HINT = 'Vote below — one account, one vote.'
-export const POLL_QUESTION = "Which of this week's changes will you use first?"
+export const POLL_QUESTION = 'Which of these changes will you use first?'
 export const POLL_QUESTION_MAX = 280
 export const POLL_CHOICE_MAX = 120
 export const POLL_MIN_CHOICES = 2
@@ -90,7 +92,7 @@ export const EDITORIAL = {
     maxWords: 2600,
     targetWords: 1800,
     maxSections: 5,
-    maxH2: 7,
+    maxH2: 9,
     maxImages: 8,
     maxSectionImages: 2,
     maxUnderTheHoodLinks: 2

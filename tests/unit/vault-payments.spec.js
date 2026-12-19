@@ -10,6 +10,7 @@ import {
   parseVaultMemo,
   periodFor,
   subscriptionExpiry,
+  summarizeSubscriberLevels,
   summarizeSubscribers,
   VAULT_CANCEL_MATCHING,
   vaultRecurrenceLabel,
@@ -531,6 +532,90 @@ describe('date and subscriber helpers', () => {
       expired: 0,
       mrr: 5,
       currency: 'HBD'
+    })
+  })
+
+  it('breaks active members, revenue and the next renewal down by level', () => {
+    const plans = [
+      { id: 'member', title: 'Base', priceLabel: '5.000 HBD' },
+      { id: 'vip', title: 'VIP', priceLabel: '10.000 HBD' },
+      { id: 'empty', title: 'Empty', priceLabel: '20.000 HBD' }
+    ]
+    const metrics = summarizeSubscriberLevels([
+      { account: 'bob', planId: 'member', amount: '5.000 HBD', nextPayment: '2026-12-01T00:00:00.000Z', active: true },
+      { account: 'alice', planId: 'member', amount: '5.000 HBD', nextPayment: '2026-12-10T00:00:00.000Z', active: true },
+      { account: 'erin', planId: 'member', amount: '5.000 HBD', nextPayment: '2026-12-04T00:00:00.000Z', active: true },
+      { account: 'old', planId: 'member', amount: '5.000 HBD', nextPayment: '2026-11-01T00:00:00.000Z', active: false },
+      { account: 'carol', planId: 'vip', amount: '10.000 HBD', nextPayment: '2026-12-27T00:00:00.000Z', active: true },
+      { account: 'frank', planId: 'vip', amount: '10.000 HBD', nextPayment: '', expires: '2026-12-20T00:00:00.000Z', active: true }
+    ], plans, { now: NOW })
+
+    expect(metrics.levels).toEqual([
+      {
+        id: 'member',
+        title: 'Base',
+        priceLabel: '5.000 HBD',
+        active: 3,
+        expiring: 2,
+        expired: 1,
+        mrr: 15,
+        nextRenewal: '2026-12-01T00:00:00.000Z',
+        nextRenewalAccount: 'bob'
+      },
+      {
+        id: 'vip',
+        title: 'VIP',
+        priceLabel: '10.000 HBD',
+        active: 2,
+        expiring: 0,
+        expired: 0,
+        mrr: 20,
+        nextRenewal: '2026-12-27T00:00:00.000Z',
+        nextRenewalAccount: 'carol'
+      },
+      {
+        id: 'empty',
+        title: 'Empty',
+        priceLabel: '20.000 HBD',
+        active: 0,
+        expiring: 0,
+        expired: 0,
+        mrr: 0,
+        nextRenewal: '',
+        nextRenewalAccount: ''
+      }
+    ])
+    expect(metrics.nextRenewal).toEqual({
+      at: '2026-12-01T00:00:00.000Z',
+      account: 'bob',
+      planId: 'member',
+      title: 'Base',
+      amount: '5.000 HBD'
+    })
+  })
+
+  it('keeps subscriptions from removed plans visible in the level breakdown', () => {
+    const metrics = summarizeSubscriberLevels([
+      {
+        account: 'gina',
+        planId: 'legacy',
+        planTitle: 'Legacy',
+        amount: '7.000 HBD',
+        nextPayment: '2026-12-03T00:00:00.000Z',
+        active: true
+      }
+    ], [{ id: 'member', title: 'Base', priceLabel: '5.000 HBD' }], { now: NOW })
+
+    expect(metrics.levels).toEqual([
+      expect.objectContaining({ id: 'member', title: 'Base', active: 0, mrr: 0 }),
+      expect.objectContaining({ id: 'legacy', title: 'Legacy', active: 1, mrr: 7 })
+    ])
+    expect(metrics.nextRenewal).toEqual({
+      at: '2026-12-03T00:00:00.000Z',
+      account: 'gina',
+      planId: 'legacy',
+      title: 'Legacy',
+      amount: '7.000 HBD'
     })
   })
 })

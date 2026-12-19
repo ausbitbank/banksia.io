@@ -423,7 +423,7 @@ export default {
             }
           })
           .catch(() => {
-            this.loadError = 'Token data could not be loaded. Try again in a dayjs.'
+            this.loadError = 'Token data could not be loaded. Try again in a moment.'
           })
           .finally(() => { this.loading = false })
       }
@@ -433,10 +433,10 @@ export default {
       getHiveEngine().find('market', 'metrics', { symbol: { $in: tokens } }, 1000, 0, [])
         .then((response) => {
           this.mi = Array.isArray(response) ? response[0] : null
-          if (!this.mi && !this.error) this.loadError = 'Market data is unavailable right now. Try again in a dayjs.'
+          if (!this.mi && !this.error) this.loadError = 'Market data is unavailable right now. Try again in a moment.'
         })
         .catch(() => {
-          if (!this.error) this.loadError = 'Market data could not be loaded. Try again in a dayjs.'
+          if (!this.error) this.loadError = 'Market data could not be loaded. Try again in a moment.'
         })
     },
     getHiveEngineBalanceInfo () {

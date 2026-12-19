@@ -903,6 +903,12 @@ test('creator dashboard derives subscribers, revenue and masked keys', async ({ 
 
   const activeCard = page.locator('.vault-card').filter({ hasText: 'Active members' })
   await expect(activeCard.locator('.vault-metric')).toHaveText('2')
+  await expect(page.locator('.vault-card').filter({ hasText: 'Next renewal' })).toContainText('@bob')
+  await expect(page.getByRole('heading', { name: 'Membership levels' })).toBeVisible()
+  const levelTable = page.locator('.vault-level-table')
+  await expect(levelTable.locator('tbody tr')).toHaveCount(1)
+  await expect(levelTable.locator('tbody tr').first()).toContainText('The Orchid Letter')
+  await expect(levelTable.locator('tbody tr').first()).toContainText('10.000 HBD')
   await expect(page.getByRole('heading', { name: 'Subscribers' })).toBeVisible()
   await expect(page.locator('.vault-table').first().locator('tbody tr')).toHaveCount(2)
   await expect(page.locator('.vault-table').first().locator('tbody tr').first()).toContainText('@bob')

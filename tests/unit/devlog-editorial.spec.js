@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { selectSections } from '../../scripts/lib/devlog/draft.mjs'
 import { check } from '../../scripts/lib/devlog/check.mjs'
+import { auditCoverage } from '../../scripts/lib/devlog/coverage.mjs'
 import { makePoll } from '../../scripts/lib/devlog/poll.mjs'
+import { splitSections } from '../../scripts/lib/devlog/repeat.mjs'
 
 function context (scores) {
   return {
@@ -64,7 +66,13 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-function checkDraft (extra = '', { poll = true, discord = true, thanks = 'Thanks @someone for the report.' } = {}) {
+function checkDraft (extra = '', {
+  poll = true,
+  discord = true,
+  thanks = 'Thanks @someone for the report.',
+  video = true,
+  pollHeading = "This week's poll"
+} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'devlog-ai-usage-'))
   tempDirs.push(dir)
   const file = join(dir, '2026-12-07.md')
@@ -72,7 +80,7 @@ function checkDraft (extra = '', { poll = true, discord = true, thanks = 'Thanks
 
 Build update for 1 December to 7 December.
 
-**Status:** Live.
+${video ? '[![Recap video](https://files.banksia.io/docs/screenshots/devlog/2026-12-07/hero-poster.png)](https://files.banksia.io/docs/screenshots/devlog/2026-12-07/hero.mp4)\n\n' : ''}**Status:** Live.
 
 **Try it:** [wallet](https://banksia.io/wallet).
 
@@ -87,7 +95,7 @@ ${thanks}
 
 - Tune the wallet.
 
-${poll ? `## This week's poll\n\n**Which change matters most?** Vote below — one account, one vote.\n\n` : ''}${discord ? 'Questions, bug reports and feature arguments happen in the [Banksia Discord](https://discord.gg/wBVFKaGEuk). Come say hi.\n\n' : ''}${extra}
+${poll ? `## ${pollHeading}\n\n**Which change matters most?** Vote below — one account, one vote.\n\n` : ''}${discord ? 'Questions, bug reports and feature arguments happen in the [Banksia Discord](https://discord.gg/wBVFKaGEuk). Come say hi.\n\n' : ''}${extra}
 `)
   return check({ file, type: 'devlog', strict: true, description: 'A better wallet.' })
 }
@@ -103,6 +111,87 @@ describe('devlog AI usage disclosure', () => {
     const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.')
 
     expect(report.errors.some(error => /AI usage/.test(error))).toBe(false)
+  })
+
+  it('requires a hero video above the sections in strict mode', () => {
+    const report = checkDraft('**AI usage:** Drafted and edited with AI assistance.', { video: false })
+
+    expect(report.errors.some(error => /hero video/i.test(error))).toBe(true)
+  })
+})
+
+describe('devlog repeat gate', () => {
+  it('ignores recurring closing sections and the poll heading', () => {
+    const { sections } = splitSections(`## Also shipped
+
+- A small fix.
+
+## Thanks
+
+Thanks @someone.
+
+## What should we build next?
+
+**What next?** Vote below.
+`)
+
+    expect(sections.every(section => section.generic)).toBe(true)
+  })
+})
+
+describe('devlog coverage audit', () => {
+  function coverageFixture (post) {
+    const dir = mkdtempSync(join(tmpdir(), 'devlog-coverage-'))
+    tempDirs.push(dir)
+    const postPath = join(dir, '2026-12-07.md')
+    const contextPath = join(dir, 'context.json')
+    writeFileSync(postPath, post)
+    writeFileSync(contextPath, JSON.stringify({
+      commits: [{
+        hash: 'abc1234567890',
+        short: 'abc1234',
+        type: 'feat',
+        scope: 'wallet',
+        subject: 'show delegation fee',
+        files: ['src/pages/wallet.vue']
+      }]
+    }))
+    return { postPath, contextPath }
+  }
+
+  it('reports a product commit the post does not mention', () => {
+    const { postPath, contextPath } = coverageFixture('# Better pages\n\nA summary of other work.\n')
+    const report = auditCoverage({
+      slug: 'coverage-test',
+      postPath,
+      contextPath,
+      write: false,
+      quiet: true
+    })
+
+    expect(report.total).toBe(1)
+    expect(report.gaps).toHaveLength(1)
+  })
+
+  it('accepts coverage or an explicit skip reason', () => {
+    const covered = coverageFixture('# Better wallet\n\nSee the wallet delegation fee display.\n')
+    expect(auditCoverage({
+      slug: 'coverage-test',
+      postPath: covered.postPath,
+      contextPath: covered.contextPath,
+      write: false,
+      quiet: true
+    }).gaps).toHaveLength(0)
+
+    const skipped = coverageFixture('# Better pages\n\nA summary of other work.\n')
+    expect(auditCoverage({
+      slug: 'coverage-test',
+      postPath: skipped.postPath,
+      contextPath: skipped.contextPath,
+      skip: ['wallet=covered in the linked tour'],
+      write: false,
+      quiet: true
+    }).gaps).toHaveLength(0)
   })
 })
 

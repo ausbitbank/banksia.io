@@ -1,7 +1,8 @@
 # Cloudflare rules — banksia.io
 
-The examples use `banksia.io`. The legacy `hive.ausbit.dev` host serves the same
-app during the transition; duplicate any host-scoped rule for that host.
+The examples use `banksia.io`. The legacy `hive.ausbit.dev` host permanently
+redirects to the apex; add host-scoped rules for it only when they must run
+before that redirect (for example, abuse blocks).
 
 Draft rules based on the traffic analysis in [`docs/analytics-review.md`](../../docs/analytics-review.md).
 Apply in **Security → WAF → Custom rules** and **Security → WAF → Rate limiting rules**.

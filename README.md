@@ -102,9 +102,9 @@ live, what is still open and what is deliberately deferred.
 
 | Surface | Current state |
 | --- | --- |
-| **Apex app** | Live at <https://banksia.io>. The legacy `hive.ausbit.dev` host serves the same build as a compatibility alias. |
+| **Apex app** | Live at <https://banksia.io>. The legacy `hive.ausbit.dev` host permanently redirects to `banksia.io`. |
 | **Account blogs** | Live on `*.banksia.io`. Paid custom domains use the separate HAProxy + Caddy control plane. |
-| **Banksia Vault** | Members-only posts and tiered sections are deployed. The relay is optional and self-hostable. |
+| **Banksia Vault** | Members-only posts, membership levels and tiered sections, including per-tier relay bundles, are deployed. The relay is optional and self-hostable. |
 | **Creator analytics** | Deployed at `/analytics` behind the 1 HBD / 30-day analytics plan; direct-address until the product is published. |
 | **Origin services** | nginx, the metadata/CSP service, the entitlement plane, the analytics collector and the custom-domain control plane run on the origin host. |
 | **Latest work** | See the [roadmap](docs/ROADMAP.md) and the [workstream index](docs/workstreams/README.md) for the current delivery log and deployment status. |
@@ -353,7 +353,7 @@ policy, and [`SECURITY.md`](SECURITY.md) for the private reporting process.
 | --- | --- |
 | **Custody** | Banksia never holds funds, keys or escrow. Every transfer, order and subscription is a normal Hive operation you approve. |
 | **Shop** | Hive Open Market has no escrow, shipping calculation or fiat checkout. Reviews are opt-in and purchase-bound; seller context is contextual, not buyer protection. |
-| **Vault** | v1 is text-only; media URLs are not encrypted. Membership levels and tiered sections are deployed, but a relay that packages every tier as a separate product is still a follow-up. |
+| **Vault** | v1 is text-only; media URLs are not encrypted. Membership levels, tiered sections and per-tier relay bundles are deployed. |
 | **Analytics** | `/analytics` is direct-address until the 1 HBD / 30-day product is published on chain. |
 | **Moderation** | There is no global ban list. The default `@hiveio` list is a local, opt-out label. |
 | **HiveAuth** | The client resume/queue flow is implemented and mocked; the repeatable physical-device matrix is still open. |
@@ -368,8 +368,10 @@ Everyday development:
 | Command | Description |
 | --- | --- |
 | `bun run dev` | Start the Quasar dev server on port 8080 |
-| `bun run build` | Build the SPA into `dist/spa`, stamp the service worker, and write the changelog, feed, sitemaps, home snapshot and LCP shell |
-| `bun run lint` | Run ESLint plus the theme-token and ARIA-label scanners |
+| `bun run build` | Copy the TTS runtime, build the SPA into `dist/spa`, run the Cloudflare compatibility check, stamp the service worker, and write the changelog, feed, sitemaps, home snapshot and LCP shell |
+| `bun run lint` | Run ESLint plus the theme-token, ARIA-label, security-sink and docs scanners |
+| `bun run lint:security` | Run the security-sink scanner alone |
+| `bun run docs:check` | Check doc links, commands and stale deployment markers |
 | `bun run lint:fix` | Run ESLint with fixes |
 | `bun run serve:dist` | Serve the built SPA with history fallback and compression |
 
@@ -416,11 +418,10 @@ Operations:
 ### Testing
 
 Unit tests live in `tests/unit/`; the Playwright suite lives in `e2e/` and runs
-against a built production bundle served by `scripts/serve-dist.mjs`. As of
-2026-12-08 the suite contains **3,965 unit tests across 423 files** (all passing
-in the current worktree), **288 fast functional Chromium tests in 36 files** and
-**389 checks in the full Chromium release gate across 45 files**. Counts move
-with each workstream; rerun the suite rather than trusting a stale number.
+against a built production bundle served by `scripts/serve-dist.mjs`. The fast
+functional Chromium suite is a subset of the full release gate. Counts move with
+each workstream; run the suites or check the latest verification snapshot in
+[`docs/ROADMAP.md`](docs/ROADMAP.md) rather than trusting a hardcoded number.
 
 ```bash
 bun run test:affected   # changed files only, slow coverage excluded
@@ -590,8 +591,8 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 The 2026 revamp modernized the abandoned Quasar 1 / Vue 2 / webpack codebase.
 It was merged to `master` on 2026-11-17; the pre-revamp state is preserved as the
 `archive/pre-revamp-2026-11-17` tag. The app was renamed from `hive.ausbit.dev`
-to **Banksia** at `banksia.io` on 2026-11-26; the old subdomain remains a legacy
-host that serves the same build.
+to **Banksia** at `banksia.io` on 2026-11-26; the old subdomain permanently
+redirects to `banksia.io`.
 
 ## Community
 

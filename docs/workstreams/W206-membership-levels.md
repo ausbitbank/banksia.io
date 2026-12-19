@@ -124,7 +124,8 @@ File:
   sections and inherited tier grants, so a level can now act as a content tier.
 - All levels still share one access container. The relay supports multiple
   products with different tiers after the W207 relay change.
-- The dashboard aggregates levels but does not yet show a per-level breakdown.
+- The dashboard shows active members, recurring revenue and next renewal per
+  level.
 - A published level id is immutable; changing it requires a new level.
 - A live two-level setup should be smoke-tested with two product posts before
   the feature is advertised.
