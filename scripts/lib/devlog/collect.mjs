@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs'
-import { latestPublishedPost } from './history.mjs'
+import { latestPublishedPost, publishedPostsNewestFirst } from './history.mjs'
 import {
   BLOG_DIR,
   BLOB_BASE,
   DEFAULTS,
   DESCRIPTION_MAX,
   OWNER,
+  POLL_SECTION_TITLE,
   REPO,
   SECTIONS,
   SHOT_RECIPES,
@@ -131,10 +132,36 @@ function latestDevlogTag () {
   return tags[0] || ''
 }
 
+function isAncestor (ancestor, descendant) {
+  if (!ancestor || !descendant) return false
+  return run('git', ['merge-base', '--is-ancestor', ancestor, descendant], { allowFail: true }).status === 0
+}
+
+function publishedOverlaps (range) {
+  const overlaps = []
+  for (const post of publishedPostsNewestFirst()) {
+    const priorHead = post.range?.head || post.commit || ''
+    if (priorHead) {
+      // A published head that is already an ancestor of the new base is
+      // settled history. Anything else means this collection reaches back
+      // into work a reader has already been told about.
+      if (isAncestor(priorHead, range.base)) continue
+      overlaps.push(`${post.slug} (${post.title || post.type}, ${post.publishedAt || 'published'}, head ${String(priorHead).slice(0, 8)})`)
+      continue
+    }
+    if (post.publishedAt && post.publishedAt >= range.sinceDate && post.publishedAt <= range.untilDate) {
+      overlaps.push(`${post.slug} (${post.title || post.type}, published ${post.publishedAt}; no commit recorded)`)
+    }
+  }
+  return overlaps
+}
+
 function resolveRange (args) {
   const from = args.from
   const to = args.to
-  const tag = !from && !args.since && !args.last ? latestDevlogTag() : ''
+  const sinceArg = args.since || (args.last ? `${new Date(Date.now() - Number(args.last) * 86400000).toISOString().slice(0, 10)}` : '')
+  const useDefaultTag = !from && !sinceArg && !args.last && !args.until
+  const tag = useDefaultTag ? latestDevlogTag() : ''
   let rangeArgs
   let base
   let label
@@ -144,15 +171,15 @@ function resolveRange (args) {
     base = from
     label = `${from}..${to || 'HEAD'}`
   } else if (tag) {
-    rangeArgs = [`${tag}..HEAD`]
+    rangeArgs = [`${tag}..${to || 'HEAD'}`]
     base = tag
-    label = `${tag}..HEAD`
+    label = `${tag}..${to || 'HEAD'}`
   } else {
-    const since = parseDayStart(args.since) || parseDayStart(args.last ? `${new Date(Date.now() - Number(args.last) * 86400000).toISOString().slice(0, 10)}` : '')
+    const since = parseDayStart(sinceArg) || parseDayStart(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10))
     const until = parseDayEnd(args.until)
-    rangeArgs = ['--since=' + (since || '1970-01-01T00:00:00')]
+    rangeArgs = ['--since=' + since]
     if (until) rangeArgs.push('--until=' + until)
-    label = `${args.since || 'last 3 days'}..${args.until || 'HEAD'}`
+    label = `${sinceArg || 'last 3 days'}..${args.until || 'HEAD'}`
   }
 
   const commits = readCommits(rangeArgs)
@@ -164,7 +191,7 @@ function resolveRange (args) {
   }
 
   const head = to || commits[commits.length - 1].hash
-  const sinceDate = args.since || commits[0].date.slice(0, 10)
+  const sinceDate = (from ? commits[0].date.slice(0, 10) : sinceArg || commits[0].date.slice(0, 10))
   const untilDate = args.until || commits[commits.length - 1].date.slice(0, 10)
   const start = new Date(`${sinceDate}T00:00:00`)
   const end = new Date(`${untilDate}T00:00:00`)
@@ -297,21 +324,34 @@ function inDateRange (value, sinceDate, untilDate) {
   return day >= sinceDate && day <= untilDate
 }
 
-function ghJson (args, fallback = []) {
-  if (!hasCommand('gh')) return fallback
+function ghJson (args, fallback = [], warnings = null, label = 'gh request') {
+  if (!hasCommand('gh')) {
+    if (warnings) warnings.push(`${label}: gh CLI not found; GitHub facts are empty.`)
+    return fallback
+  }
   const result = run('gh', args, { allowFail: true })
-  if (result.status !== 0 || !result.stdout.trim()) return fallback
+  if (result.status !== 0 || !result.stdout.trim()) {
+    if (warnings) warnings.push(`${label} failed: ${truncate((result.stderr || result.stdout || `exit ${result.status}`).trim(), 160)}`)
+    return fallback
+  }
   try {
     return JSON.parse(result.stdout)
   } catch {
+    if (warnings) warnings.push(`${label}: response was not valid JSON; GitHub facts are empty.`)
     return fallback
   }
 }
 
-function ghLines (args) {
-  if (!hasCommand('gh')) return []
+function ghLines (args, warnings = null, label = 'gh request') {
+  if (!hasCommand('gh')) {
+    if (warnings) warnings.push(`${label}: gh CLI not found; GitHub facts are empty.`)
+    return []
+  }
   const result = run('gh', args, { allowFail: true })
-  if (result.status !== 0) return []
+  if (result.status !== 0) {
+    if (warnings) warnings.push(`${label} failed: ${truncate((result.stderr || result.stdout || `exit ${result.status}`).trim(), 160)}`)
+    return []
+  }
   return result.stdout.split('\n').map(line => line.trim()).filter(Boolean)
 }
 
@@ -325,13 +365,18 @@ function isBot (login) {
 }
 
 function loadGithub (range, args) {
-  if (args['no-github']) return { issues: [], prs: [], comments: [] }
+  if (args['no-github']) return { issues: [], prs: [], comments: [], prNotes: [], warnings: [], available: hasCommand('gh') }
   const sinceDate = range.sinceDate
   const untilDate = range.untilDate
-  const issues = ghJson([
+  const warnings = []
+  const available = hasCommand('gh')
+  if (!available) warnings.push('gh CLI not found; GitHub issues, PRs, comments and contributors are empty.')
+  const rawIssues = ghJson([
     'issue', 'list', '--state', 'all', '--limit', '500',
     '--json', 'number,title,author,createdAt,closedAt,state,url,labels'
-  ])
+  ], [], warnings, 'GitHub issues')
+  if (rawIssues.length >= 500) warnings.push('GitHub issues hit the 500-row CLI cap; older issues in this range may be missing.')
+  const issues = rawIssues
     .filter(issue => inDateRange(issue.createdAt, sinceDate, untilDate) || inDateRange(issue.closedAt, sinceDate, untilDate))
     .map(issue => ({
       number: issue.number,
@@ -344,10 +389,12 @@ function loadGithub (range, args) {
       labels: (issue.labels || []).map(label => label.name)
     }))
 
-  const prs = ghJson([
+  const rawPrs = ghJson([
     'pr', 'list', '--state', 'all', '--limit', '300',
     '--json', 'number,title,author,createdAt,mergedAt,state,url,reviews,body,comments'
-  ])
+  ], [], warnings, 'GitHub pull requests')
+  if (rawPrs.length >= 300) warnings.push('GitHub pull requests hit the 300-row CLI cap; older PRs in this range may be missing.')
+  const prs = rawPrs
     .filter(pr => inDateRange(pr.createdAt, sinceDate, untilDate) || inDateRange(pr.mergedAt, sinceDate, untilDate))
     .map(pr => {
       const reviews = (pr.reviews || []).map(review => ({
@@ -383,7 +430,7 @@ function loadGithub (range, args) {
   if (!args['no-pr-comments']) {
     for (const pr of prs) {
       if (!pr.reviewCount) continue
-      const lines = ghLines(['api', `repos/${REPO}/pulls/${pr.number}/comments`, '--paginate', '--jq', '.[] | @json'])
+      const lines = ghLines(['api', `repos/${REPO}/pulls/${pr.number}/comments`, '--paginate', '--jq', '.[] | @json'], warnings, `PR #${pr.number} review comments`)
       pr.reviewComments = lines.map(line => {
         try {
           const comment = JSON.parse(line)
@@ -417,8 +464,9 @@ function loadGithub (range, args) {
 
   const comments = []
   if (!args['no-comments']) {
+    if (issues.length > 80) warnings.push(`Only the first 80 of ${issues.length} issues had comments fetched; later commenters may be missing.`)
     for (const issue of issues.slice(0, 80)) {
-      const authors = ghLines(['api', `repos/${REPO}/issues/${issue.number}/comments`, '--jq', '.[].user.login'])
+      const authors = ghLines(['api', `repos/${REPO}/issues/${issue.number}/comments`, '--jq', '.[].user.login'], warnings, `Issue #${issue.number} comments`)
       for (const login of authors) {
         if (login && !isOwner({ login }) && !isBot(login)) {
           comments.push({ number: issue.number, login })
@@ -427,7 +475,7 @@ function loadGithub (range, args) {
     }
   }
 
-  return { issues, prs, comments, prNotes }
+  return { issues, prs, comments, prNotes, warnings, available }
 }
 
 function addContributor (map, key, base) {
@@ -788,7 +836,7 @@ function makeDescriptionOptions (range, surfaces) {
   const labels = sectionLabels(surfaces, 4)
   const options = [
     `New on banksia.io: ${labels.join(', ')}.`,
-    `What changed this week on banksia.io: ${labels.slice(0, 2).join(' and ')}.`,
+    `What changed on banksia.io: ${labels.slice(0, 2).join(' and ')}.`,
     `${range.commits.length} commits in ${daysLabel(range.days)}. Here is what changed on banksia.io.`
   ]
   return unique(options.map(option => option.length <= DESCRIPTION_MAX ? option : truncate(option, DESCRIPTION_MAX)))
@@ -883,7 +931,7 @@ function suggestedPoll (surfaces) {
   return makePoll(ranked)
 }
 
-function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, prNotes, contributors, metrics, meta, plan }) {
+function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, prNotes, contributors, metrics, meta, plan, githubWarnings = [] }) {
   const lines = []
   const docById = new Map(workstreams.map(doc => [doc.id, doc]))
   lines.push(`# Devlog brief — ${slug}`)
@@ -1013,27 +1061,34 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, p
   lines.push('')
   lines.push('## Writing rules')
   lines.push('')
+  lines.push('- Publish when there is a story a reader cares about, not on a calendar. No weekly filler when nothing notable shipped; wait and fold the quiet work into the next real story.')
+  lines.push('- One story, told once. Do not re-explain a feature from a previous post; link it and write only what changed. check --strict fails repeated section headings or phrasing.')
   lines.push('- Open with the user-visible change, not the implementation. Put the commit count in the intro, not the title.')
   lines.push('- Keep 3–5 main sections. The rest go in **Also shipped** as one-line items.')
-  lines.push(`- Run \`node scripts/devlog.mjs coverage --slug ${slug} --strict\` before writing; every \`feat\` scope must be in a section or **Also shipped**.`)
-  lines.push('- Every main section gets 2–3 short paragraphs, a **Try it** route, then one short **Under the hood** line with at most two links.')
-  lines.push('- A section that needs more than ~350 words, more than two screenshots, or a money/key/identity explanation is a feature tour. Split it out.')
+  lines.push(`- Every interesting user-visible change in \`${WORK_DIR}/${slug}/context.json\` must be named in a main section or **Also shipped**. Run \`node scripts/devlog.mjs coverage --slug ${slug} --strict\`; if a change is not worth prose, record a written reason in \`.devlog/${slug}/coverage-skip.json\` (for example {"scope":"internal-only reason"}). Uninteresting internal commits are ignored automatically.`)
+  lines.push('- Every main section gets 2–3 short paragraphs, a **Try it** route, then one short **Under the hood** line with at most two links. A section that needs more than ~350 words, more than two screenshots, or a money/key/identity explanation is a feature tour. Split it out.')
   lines.push('- Keep the body under 65,535 bytes, but aim for 15–30 KB with images as URLs.')
   lines.push('- State the deployment status plainly: live, preview or not yet deployed.')
   lines.push('- Use the 120-character description from this brief.')
   lines.push('- Praise external issue reporters, PR authors, reviewers and commenters by handle.')
   lines.push('- Read the PR descriptions and comments before coverage. A `chore`, `refactor` or `fix` subject can still ship a user-visible change; the PR text is where it is named.')
-  lines.push(`- Finish with \`## This week's poll\` and a question ending in "?". Attach the poll in \`.devlog/${slug}/poll.json\` when publishing.`)
+  lines.push(`- Finish with \`## ${meta.pollSectionTitle || "What should we build next?"}\` and a question ending in "?". Attach the poll in \`.devlog/${slug}/poll.json\` when publishing.`)
   lines.push('- Screenshots should show the feature, not the whole browser. Prefer a crop that removes global chrome.')
   lines.push('- Do not commit the draft. Screenshots must be synced; committing them is optional.')
   lines.push('')
+  if (githubWarnings.length) {
+    lines.push('## Source warnings')
+    lines.push('')
+    for (const warning of githubWarnings) lines.push(`- ${warning}`)
+    lines.push('')
+  }
   lines.push('## Next commands')
   lines.push('')
   lines.push('```sh')
   lines.push(`node scripts/devlog.mjs shots --plan ${WORK_DIR}/${slug}/shots.json`)
   lines.push(`node scripts/devlog.mjs draft --slug ${slug}`)
   lines.push(`node scripts/devlog.mjs coverage --slug ${slug} --strict`)
-  lines.push(`node scripts/devlog.mjs check ${BLOG_DIR}/${slug}.md`)
+  lines.push(`node scripts/devlog.mjs check ${BLOG_DIR}/${slug}.md --strict`)
   lines.push('```')
   lines.push('')
   writeText(`${WORK_DIR}/${slug}/brief.md`, lines.join('\n'))
@@ -1041,8 +1096,17 @@ function writeBrief ({ slug, range, stats, surfaces, workstreams, issues, prs, p
 
 export async function collect (args) {
   const slug = slugify(args.slug || `${new Date().toISOString().slice(0, 10)}-devlog`)
-  ensureDir(`${WORK_DIR}/${slug}`)
   const range = resolveRange(args)
+  const overlaps = publishedOverlaps(range)
+  if (overlaps.length) {
+    const detail = overlaps.join('; ')
+    if (args['allow-overlap']) {
+      console.warn(`⚠ Commit range overlaps already published work: ${detail}`)
+    } else {
+      throw new Error(`Commit range overlaps already published work: ${detail}. Start after the previous post (--from ${range.base.slice(0, 8)} or the newest devlog-* tag), or pass --allow-overlap to publish a deliberate follow-up.`)
+    }
+  }
+  ensureDir(`${WORK_DIR}/${slug}`)
   const commitFiles = readCommitFiles(range.rangeArgs)
   for (const commit of range.commits) commit.files = commitFiles.get(commit.hash) || []
 
@@ -1064,6 +1128,7 @@ export async function collect (args) {
     slug,
     previousPost,
     pollSuggestion: poll,
+    pollSectionTitle: POLL_SECTION_TITLE,
     range: {
       sinceDate: range.sinceDate,
       untilDate: range.untilDate,
@@ -1077,6 +1142,10 @@ export async function collect (args) {
   const context = {
     slug,
     generatedAt: new Date().toISOString(),
+    githubStatus: {
+      available: github.available !== false,
+      warnings: github.warnings || []
+    },
     range: {
       label: range.label,
       sinceDate: range.sinceDate,
@@ -1157,7 +1226,7 @@ export async function collect (args) {
   writeJson(`${WORK_DIR}/${slug}/poll.json`, poll)
   writeText(`${WORK_DIR}/${slug}/praise.md`, `${praiseParagraph(contributors)}\n`)
   const prNotesPath = writePrNotes(slug, github.prNotes)
-  writeBrief({ slug, range, stats: metrics, surfaces, workstreams, issues: github.issues, prs: github.prs, prNotes: github.prNotes, contributors, metrics, meta, plan })
+  writeBrief({ slug, range, stats: metrics, surfaces, workstreams, issues: github.issues, prs: github.prs, prNotes: github.prNotes, contributors, metrics, meta, plan, githubWarnings: github.warnings || [] })
 
   console.log(`Collected ${range.commits.length} commits (${formatBytes(Buffer.byteLength(JSON.stringify(context)))} context)`)
   console.log(`  ${surfaces.slice(0, 6).map(surface => surface.label).join(', ')}`)
@@ -1166,5 +1235,7 @@ export async function collect (args) {
   console.log(`  ${WORK_DIR}/${slug}/brief.md`)
   console.log(`  poll: ${poll.question} (${poll.choices.join(' / ')})`)
   console.log(`  ${WORK_DIR}/${slug}/shots.json`)
+  for (const warning of github.warnings || []) console.warn(`  ⚠ ${warning}`)
+  for (const overlap of overlaps) console.warn(`  ⚠ overlap allowed: ${overlap}`)
   return context
 }

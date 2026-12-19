@@ -4,13 +4,16 @@
 // Dry run by default: prints the exact operations and metadata, never asks for
 // a key. The key is read from HIVE_POSTING_WIF in the gitignored .env and is
 // never logged, echoed, passed as a CLI argument, or written to disk.
+// Publishing runs check --strict (coverage + repeat + editorial gates) first,
+// records the published URL in docs/devlog-posts.json automatically, and
+// discovers prepared posts from .devlog/<slug>/ instead of a hand-edited list.
 //
 //   node scripts/publish-devlog-posts.mjs
 //   node scripts/publish-devlog-posts.mjs --only tour-composer-visual
 //   HIVE_POSTING_WIF=... node scripts/publish-devlog-posts.mjs --broadcast
-//   node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05 \
+//   node scripts/publish-devlog-posts.mjs --edit --broadcast --only 2026-12-05 \
 //     --insert-after "Last time: ..." --insert "This is part one of two. ..."
-//   node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05-part-two \
+//   node scripts/publish-devlog-posts.mjs --edit --broadcast --only 2026-12-05-part-two \
 //     --replace-old "get-hive.blog" --replace-new 'get-hive.b\*\*g'
 //
 // The script verifies the WIF is in @banksia-io's posting authority, refuses to
@@ -26,10 +29,12 @@
 // no comment_options and no duplicate reblog.
 
 import './lib/env.mjs'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Transaction, PrivateKey, config as hiveConfig } from 'hive-tx'
-import { AI_TOOL_KEYS, AI_USAGE_LINE, AI_USAGE_TOOLS } from './lib/devlog/config.mjs'
+import { AI_TOOL_KEYS, AI_USAGE_LINE, AI_USAGE_TOOLS, DESCRIPTION_MAX } from './lib/devlog/config.mjs'
+import { check } from './lib/devlog/check.mjs'
+import { readPublishedPosts, recordPublishedPost } from './lib/devlog/history.mjs'
 import { pollProblems } from './lib/devlog/poll.mjs'
 import { ignoreError } from '../src/utils/bestEffort.js'
 
@@ -43,13 +48,16 @@ const HIVE_NODES = [
 ]
 const MAX_BODY_BYTES = 65_535
 const MAX_TITLE_CHARS = 255
-const MAX_DESCRIPTION_CHARS = 160
+const MAX_DESCRIPTION_CHARS = DESCRIPTION_MAX
 const MAX_TAGS = 5
 // The build series is drafted and edited with AI help. Every prepared post must
 // carry this declaration; override per post only when the actual usage differs.
 const DEFAULT_AI_TOOLS = AI_USAGE_TOOLS
 const AI_USAGE_MARKER = /\*\*AI usage:\*\*/i
 
+// Optional metadata overrides for legacy posts and tours. New posts take their
+// tags, type and AI declarations from .devlog/<slug>/meta.json, so publishing
+// no longer needs a hand-edited list.
 const POSTS = [
   {
     slug: '2026-12-18',
@@ -116,6 +124,37 @@ const POSTS = [
     aiTools: DEFAULT_AI_TOOLS
   }
 ]
+
+function discoverPosts (only) {
+  const overrides = new Map(POSTS.map(post => [post.slug, post]))
+  const publishedSlugs = new Set(readPublishedPosts().map(post => post.slug))
+  const slugs = readdirSync(resolve('docs/blog'))
+    .filter(file => file.endsWith('.md'))
+    .map(file => file.replace(/\.md$/, ''))
+    .filter(slug => {
+      if (only) return slug === only
+      if (publishedSlugs.has(slug)) return false
+      return existsSync(resolve(`.devlog/${slug}/meta.json`))
+    })
+    .sort()
+    .reverse()
+  return slugs.map(slug => {
+    const override = overrides.get(slug) || {}
+    const metaPath = resolve(`.devlog/${slug}/meta.json`)
+    const meta = existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, 'utf8')) : {}
+    const type = override.type || meta.type ||
+      (slug.startsWith('tour-') || existsSync(resolve(`.devlog/${slug}/tour.json`)) ? 'tour' : 'devlog')
+    return {
+      slug,
+      permlink: override.permlink || slug,
+      file: `docs/blog/${slug}.md`,
+      type,
+      tags: override.tags || meta.tags || [],
+      users: override.users || meta.users || [],
+      aiTools: override.aiTools || meta.aiTools || DEFAULT_AI_TOOLS
+    }
+  })
+}
 
 hiveConfig.nodes = HIVE_NODES
 hiveConfig.timeout = 30_000
@@ -191,7 +230,10 @@ function readPost (post) {
   const images = [...new Set(
     [...body.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map(match => match[1])
   )]
-  return { ...post, title, body, description, images, meta, poll: readPoll(post.slug) }
+  const videos = [...new Set(
+    [...body.matchAll(/https?:\/\/[^)\s]+\.(?:mp4|webm)(?:[?#][^)\s]*)?/gi)].map(match => match[0])
+  )]
+  return { ...post, title, body, description, images, videos, meta, poll: readPoll(post.slug) }
 }
 
 function buildMetadata (post) {
@@ -285,9 +327,9 @@ function validatePost (post) {
 }
 
 async function checkImages (post) {
-  for (const url of post.images) {
+  for (const url of [...post.images, ...(post.videos || [])]) {
     const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(20_000) })
-    assert(response.ok, `${post.permlink}: image is not reachable (${response.status}): ${url}`)
+    assert(response.ok, `${post.permlink}: media is not reachable (${response.status}): ${url}`)
   }
 }
 
@@ -416,7 +458,7 @@ async function main () {
   const broadcast = has('--broadcast')
   const reblogOnly = has('--reblog')
   const replace = has('--replace')
-  const selected = POSTS.filter(post => !only || post.permlink === only || post.slug === only)
+  const selected = discoverPosts(only)
   assert(selected.length, `No prepared post matches --only ${only}`)
 
   const posts = selected.map(readPost)
@@ -427,9 +469,9 @@ async function main () {
     const insertText = arg('--insert')
     const replaceOld = arg('--replace-old')
     const replaceNew = arg('--replace-new')
-    const dryRun = has('--dry-run')
+    const dryRun = !has('--broadcast')
     console.log(`Editing existing posts for @${ACCOUNT}`)
-    console.log(`Mode: ${dryRun ? 'EDIT dry run' : 'EDIT'}`)
+    console.log(`Mode: ${dryRun ? 'EDIT dry run' : 'EDIT BROADCAST'}`)
     for (const post of posts) console.log(`  ${post.permlink} — ${post.title}`)
 
     let wif = ''
@@ -570,7 +612,17 @@ async function main () {
     return
   }
 
-  for (const post of posts) validatePost(post)
+  for (const post of posts) {
+    const report = check({
+      file: post.file,
+      slug: post.slug,
+      type: post.type,
+      description: post.description,
+      strict: true
+    })
+    assert(report.ok, `${post.permlink}: check --strict failed; fix the errors above before publishing`)
+    validatePost(post)
+  }
 
   console.log(`Prepared posts for @${ACCOUNT}`)
   console.log(`Mode: ${broadcast ? 'BROADCAST' : 'dry run'}`)
@@ -599,11 +651,7 @@ async function main () {
 
   if (!broadcast) {
     console.log('\nDry run only. Set HIVE_POSTING_WIF, or point HIVE_POSTING_WIF_FILE at a private 600-mode file, review the output, then run with --broadcast.')
-    console.log('Record after publishing:')
-    for (const post of posts) {
-      const type = post.slug.startsWith('tour-') ? 'tour' : 'devlog'
-      console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date ${publishedDate(post)} --title "${post.title}"`)
-    }
+    console.log('After --broadcast, docs/devlog-posts.json is recorded automatically.')
     return
   }
 
@@ -627,12 +675,14 @@ async function main () {
       console.log('    broadcast accepted; the API has not indexed the post yet')
     }
     if (shouldReblog(post)) console.log('    reblog included in the same transaction')
-  }
-
-  console.log('\nRecord the published URLs:')
-  for (const post of posts) {
-    const type = post.slug.startsWith('tour-') ? 'tour' : 'devlog'
-    console.log(`  node scripts/devlog.mjs record --slug ${post.slug} --url https://banksia.io/@${ACCOUNT}/${post.permlink} --type ${type} --account ${ACCOUNT} --date ${publishedDate(post)} --title "${post.title}"`)
+    recordPublishedPost({
+      slug: post.slug,
+      url: `https://banksia.io/@${ACCOUNT}/${post.permlink}`,
+      type: post.type,
+      account: ACCOUNT,
+      date: publishedDate(post),
+      title: post.title
+    })
   }
 }
 

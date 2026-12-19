@@ -279,6 +279,15 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
+                <p class="vault-metric-label">Next renewal</p>
+                <p class="vault-metric vault-metric--small">{{ nextRenewal ? shortDate(nextRenewal.at) : 'None scheduled' }}</p>
+                <p v-if="nextRenewal" class="vault-muted vault-muted--small">
+                  @{{ nextRenewal.account }} · {{ nextRenewal.title }}
+                </p>
+              </q-card-section>
+            </q-card>
+            <q-card flat bordered class="vault-card">
+              <q-card-section>
                 <p class="vault-metric-label">Expired access</p>
                 <p class="vault-metric">{{ summary.expired }}</p>
               </q-card-section>
@@ -290,12 +299,46 @@
               </q-card-section>
             </q-card>
           </div>
-          <p v-if="!planError && plans.length" class="vault-muted">
-            {{ plans.length }} membership level{{ plans.length === 1 ? '' : 's' }} ·
-            <span v-for="(item, index) in plans" :key="item.id || item.product">
-              {{ item.title || item.id }} {{ item.priceLabel }}{{ index < plans.length - 1 ? ' · ' : '' }}
-            </span>
-          </p>
+          <div v-if="!planError && membershipLevels.length" class="vault-subsection vault-levels">
+            <h3 id="vault-levels-title" class="vault-subtitle">Membership levels</h3>
+            <div class="vault-table-wrap" role="region" aria-label="Membership levels" tabindex="0">
+              <table class="vault-level-table" aria-labelledby="vault-levels-title">
+                <caption class="vault-visually-hidden">
+                  Active members, recurring revenue and next renewal by membership level
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Level</th>
+                    <th scope="col">Active members</th>
+                    <th scope="col">Recurring revenue</th>
+                    <th scope="col">Next renewal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="level in membershipLevels" :key="level.id">
+                    <th scope="row">
+                      <strong>{{ level.title }}</strong>
+                      <span class="vault-muted vault-muted--small vault-level-price">{{ level.priceLabel || '—' }}</span>
+                    </th>
+                    <td>
+                      {{ level.active }}
+                      <span v-if="level.expiring" class="vault-level-note">· {{ level.expiring }} renewing soon</span>
+                    </td>
+                    <td>{{ level.mrr.toFixed(3) }} HBD</td>
+                    <td>
+                      <template v-if="level.nextRenewal">
+                        {{ shortDate(level.nextRenewal) }}
+                        <span v-if="level.nextRenewalAccount" class="vault-muted vault-muted--small vault-level-price">
+                          @{{ level.nextRenewalAccount }}
+                        </span>
+                      </template>
+                      <span v-else class="vault-muted">—</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <section v-if="!vault && isOwner" aria-labelledby="vault-unlock-title">
@@ -1785,14 +1828,17 @@
   overflow-wrap: anywhere;
 }
 
-.vault-table {
+.vault-table,
+.vault-level-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-xs);
 }
 
 .vault-table th,
-.vault-table td {
+.vault-table td,
+.vault-level-table th,
+.vault-level-table td {
   padding: 0.5rem 0.55rem;
   border-bottom: 1px solid var(--c-border-subtle);
   text-align: left;
@@ -1800,12 +1846,31 @@
   white-space: nowrap;
 }
 
-.vault-table th {
+.vault-table th,
+.vault-level-table th {
   color: var(--c-text-muted);
   font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+
+.vault-level-table tbody th {
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+}
+
+.vault-level-price {
+  display: block;
+}
+
+.vault-level-note {
+  color: var(--c-text-muted);
+  white-space: normal;
 }
 
 .vault-table code {
@@ -2119,7 +2184,7 @@ import {
 } from 'src/services/vault/vaultDismissals'
 import { formatOrderDate, parseProductRef } from 'src/services/shop/shopOrders'
 import { deriveVaultPlan, parseVaultProduct } from 'src/services/vault/vaultProduct'
-import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vault/vaultPayments'
+import { buildOneTimeTransferOperation, collectVaultPayments, periodFor, summarizeSubscriberLevels, summarizeSubscribers, vaultRecurrencePhrase } from 'src/services/vault/vaultPayments'
 import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/account/accountHistory'
 import {
   AUTO_ISSUE_BATCH_OPTIONS,
@@ -2459,6 +2524,15 @@ export default {
     },
     newMembers () {
       return newMembersThisPeriod(this.payments, this.period)
+    },
+    membershipMetrics () {
+      return summarizeSubscriberLevels(this.rows, this.plans, { now: this.clockNow })
+    },
+    membershipLevels () {
+      return this.membershipMetrics.levels
+    },
+    nextRenewal () {
+      return this.membershipMetrics.nextRenewal
     },
     revenueSummary () {
       const valueOf = payment => {

@@ -206,6 +206,9 @@ export function draft (args) {
   if (args.title) meta.title = args.title
   if (args.description) meta.description = args.description
   if (args.tags) meta.tags = String(args.tags).split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 5)
+  // Overrides passed to draft must survive into check/publish; meta.json is
+  // the single source the later gates read.
+  writeJson(metaPath, meta)
 
   const out = args.out || `${BLOG_DIR}/${slug}.md`
   if (exists(out) && !args.force) throw new Error(`${out} already exists. Pass --force to overwrite.`)

@@ -39,7 +39,8 @@ Every post has to satisfy four readers at once:
    commented with a reproduction or helped in any other way gets named.
 4. **The chain.** A Hive comment body is capped at **65,535 bytes**. The preview
    description is capped at **120 characters**. Images are URLs, not base64.
-   Aim for 15–30 KB with 6–12 images.
+   Aim for 15–30 KB with at most 8 images total (the hero poster counts),
+   at most 2 images per section.
 
 ## Two formats
 
@@ -48,16 +49,22 @@ Every post has to satisfy four readers at once:
 A time-boxed release note. It answers "what changed since last time, and what
 should I try first?" It is a briefing, not a manual.
 
-- Cadence: every one to two weeks, or when three or more user-visible changes
-  have shipped. Do not publish one per commit burst.
-- Budget: **3–5 main sections**, 1,200–2,200 words, **15–30 KB**, one or two
-  screenshots per section. The 65 KB chain limit is a rail, not a target.
+- Cadence follows shipped work, not a calendar. Publish a range devlog when
+  there are 3–5 user-visible changes worth showing; wait when there is less,
+  split into a feature tour or two posts when a batch is too large, and never
+  publish one per commit burst. A quiet week is not a reason to pad a post.
+- Budget: **3–5 main sections**, 900–2,600 words (target 1,800), **15–30 KB**,
+  at most 8 images total and 2 per section, and at most 9 H2 headings including
+  the closing blocks. The 65 KB chain limit is a rail, not a target.
 - **Hero video:** every range devlog opens with a 30-second recap video above
   the short version. This is a standing requirement, not an optional extra.
   `draft` scaffolds the block and `check --strict` fails without it. See
   [Hero video](#hero-video).
 - Every section ends with a route and one short **Under the hood** line.
 - Small fixes go in **Also shipped**, not in their own section.
+- One story, once. If a published post already showed the feature, do not give
+  it a new headline section or repeat the tour: link the earlier post and write
+  only the new delta.
 - A section that needs more than about 350 words, more than two screenshots, or
   a step-by-step explanation is a feature tour wearing a devlog costume.
 
@@ -68,9 +75,10 @@ why is it useful, and how do I get there?" It should still make sense in three
 months, when the range update is stale.
 
 - Publish when the feature ships, or in the days after the range devlog that
-  mentions it.
-- Budget: **1 feature**, 700–1,600 words, **12–22 KB**, **5–8 screenshots**,
-  one screenshot per step.
+  mentions it. The tour owns the walkthrough; a later devlog links it rather
+  than re-explaining it.
+- Budget: **1 feature**, 650–1,900 words (target 1,300), **12–22 KB**,
+  5–8 screenshots (at most 10 and 3 per section), one screenshot per step.
 - Required blocks: the short version, who it is for, how to get there, a
   walkthrough, why it works this way, limits and status, and a feedback link.
 - Link the workstream document and the latest range devlog at the end.
@@ -98,6 +106,17 @@ Rules of thumb:
 - Do not split a feature into a tour and a devlog section that repeat each
   other. The devlog gives the two-sentence version and the link; the tour owns
   the detail.
+- Every post is checked against every other post in `docs/blog/`, whether or
+  not it has a history entry. Before drafting, run `check --strict`: the repeat
+  gate flags a title, a non-generic section heading that repeats a heading or
+  tour title, near-identical section phrasing, reused screenshot alt text or
+  captions, an **Also shipped** entry naming a feature that already had its own
+  story, or an overlapping commit range. Rewrite the new delta, link the
+  earlier post, or move the story to one place. Recurring headings (`Also
+  shipped`, `Thanks`, `What's next`, the poll) are ignored as headings, but
+  their repeated feature entries are still checked.
+- Each feature has one canonical story: its tour or its launch/range section.
+  A later post may link to it and report only what changed since.
 
 ### Launch notes are a third format
 
@@ -121,11 +140,12 @@ must declare it. The declaration lives in two places:
 - `json_metadata.ai_tools` on chain, which drives the AI badge in Banksia.
 
 `draft` scaffolds the visible line. `check --strict` fails without it.
-`scripts/publish-devlog-posts.mjs` builds `ai_tools` from the `aiTools` field on
-each prepared post (default: `post_draft`, `writing_edit`, `research`) and will
-not publish without the visible line: a new post is refused, and an edit appends
-the line and adds the missing `ai_tools` field. If the actual usage differs,
-change that post's `aiTools` list; do not remove the disclosure.
+`scripts/publish-devlog-posts.mjs` builds `ai_tools` from the `aiTools` field in
+`.devlog/<slug>/meta.json` (with the legacy override list for older posts;
+default: `post_draft`, `writing_edit`, `research`) and will not publish without
+the visible line: a new post is refused, and an edit appends the line and adds
+the missing `ai_tools` field. If the actual usage differs, change that post's
+`aiTools` list; do not remove the disclosure.
 
 ## Worked example: the 27 November – 1 December range
 
@@ -212,7 +232,7 @@ the running app, not generated images.
 
 The code is open source at [github.com/ausbitbank/banksia.io](...).
 
-## This week's poll
+## What should we build next?
 
 **<Question about this range's work, ending in ?>** Vote below — one account,
 one vote.
@@ -223,9 +243,11 @@ Questions, bug reports and feature arguments happen in the [Banksia Discord](htt
 The poll is an on-chain Hive Open Polls question, not a UI-only widget. The
 draft writes the prompt, `.devlog/<slug>/poll.json` carries the definition, and
 `scripts/publish-devlog-posts.mjs` merges it into `json_metadata` so the poll
-survives on other front ends. Default to asking about the range's own work: a
-poll about a feature nobody shipped is noise. When the range has a seasonal or
-community hook, a lighter prompt tied to those themes works too.
+survives on other front ends. The heading is `## What should we build next?`;
+the legacy `## This week's poll` heading is still accepted. Default to asking
+about the range's own work: a poll about a feature nobody shipped is noise. When
+the range has a seasonal or community hook, a lighter prompt tied to those
+themes works too.
 
 ### What makes a good devlog
 
@@ -251,10 +273,11 @@ community hook, a lighter prompt tied to those themes works too.
 - **Thanks** names handles and says what the feedback changed. It is not a
   generic "thanks to everyone".
 - **What's next** is three concrete steps, never dates.
-- The post **finishes with a poll**. It must be the last H2, it must ask a
-  question ending in `?`, and the choices must fit the post — usually the
-  range's work, or a seasonal/community prompt tied to the range. `check --strict`
-  fails a devlog without one.
+- The post **finishes with a poll** under `## What should we build next?` (the
+  legacy `## This week's poll` heading is accepted). It must be the last H2, it
+  must ask a question ending in `?`, and the choices must fit the post — usually
+  the range's work, or a seasonal/community prompt tied to the range.
+  `check --strict` fails a devlog without one.
 - **Always close with the Banksia Discord invite.** It sits after the poll at the
   very bottom of the post. `check --strict` fails a post without it.
 - **Never thank GitHub bots.** `@github-advanced-security`, Dependabot and friends
@@ -412,26 +435,41 @@ node scripts/devlog.mjs draft --slug 2026-12-01 --sections blog,vault,platform
 #    Replace every <!-- DEVLOG: ... --> placeholder.
 #    Move any section that is too big into a tour. Keep the final poll section.
 
-# 8. Prove that every feature scope in the range is in a section or Also shipped
+# 8. Prove that every user-visible change in the range is in a section or Also shipped
 node scripts/devlog.mjs coverage --slug 2026-12-01 --strict
 
-# 9. Validate size, images, links, description, final poll, hero video and budget
+# 9. Validate the publishing gate: size, media, links, editorial budget, hero
+#    video, final poll, coverage gaps and repeat findings
 node scripts/devlog.mjs check docs/blog/2026-12-01.md --strict
 
 # 10. Optional: put a copy of the screenshots in git. `sync` is the required step.
 node scripts/devlog.mjs package --slug 2026-12-01 --amend --tag
 
-# 11. Record the published URL so the next post links back to it
+# 11. Publishing through publish-devlog-posts.mjs records the URL automatically.
+#     Record by hand only when posting another way:
 node scripts/devlog.mjs record --slug 2026-12-01 \
   --url https://banksia.io/@banksia-io/... \
   --type devlog --account banksia-io
 ```
 
 `coverage --strict` is the guard against a polished post that silently omits a
-whole feature cluster. It lists every `feat` commit scope in the range and fails
-if the scope is not mentioned in the post. Use `--skip <scope>` only when that
-scope is deliberately covered in a linked post (for example, the first half of a
-two-part update) or is not user-facing.
+user-visible change. It audits every product commit (`feat`, `fix`, `perf`,
+`revert`, `security` outside docs/tests) in the range: each commit needs its
+scope or description reflected in the post, or an explicit written reason in
+`.devlog/<slug>/coverage-skip.json`:
+
+```json
+{
+  "wallet": "covered in the linked tour",
+  "scope:docs": "not user-visible"
+}
+```
+
+Keys are a scope, short hash, full hash or `#issue`; values are the reason.
+`--skip <scope>=<why>` works inline for one run. A skip is for work deliberately
+covered in a linked post or work that is not reader-facing, never for work the
+post forgot. `check --strict` runs the same audit whenever `context.json`
+exists, so a gap fails the publishing gate.
 
 ### Feature tour
 
@@ -459,7 +497,8 @@ node scripts/devlog.mjs check docs/blog/tour-blog.md --type tour --strict
 # 8. Optional: put a copy of the screenshots in git. `sync` is the required step.
 node scripts/devlog.mjs package --slug tour-blog --type tour --amend --tag
 
-# 9. Record it
+# 9. Publishing through publish-devlog-posts.mjs records it automatically.
+#    Record by hand only when posting another way:
 node scripts/devlog.mjs record --slug tour-blog \
   --url https://banksia.io/@banksia-io/... \
   --type tour --account banksia-io
@@ -756,30 +795,46 @@ Then the agent replaces the placeholders. The scaffold is not the post.
 `check` fails on:
 
 - body over 65,535 bytes;
-- missing local images;
+- missing local images or hero video/poster;
 - missing workstream documents;
 - descriptions over 120 characters;
-- more than five tags.
+- more than five tags;
+- invalid `poll.json`.
 
-`--strict` also fails on leftover `<!-- DEVLOG: ... -->` comments, `TODO`, a
-missing **AI usage:** disclosure, a missing devlog hero video, and the draft's
-`_Write the user-visible change…_` placeholder.
+`--strict` is the publishing gate and also fails on:
 
-Prefer running without `--strict` first; the quality warnings are the useful
-part:
-
-- word count outside the format budget;
-- too many H2 sections;
-- a paragraph over 110 words;
+- word count or H2 count outside the format budget;
+- too many images overall or in one section;
 - more than two links in an **Under the hood** line;
-- a title that leads with a commit count.
+- leftover `<!-- DEVLOG: ... -->` comments, `TODO`, or the draft's
+  `_Write the user-visible change…_` placeholder;
+- a missing **AI usage:** disclosure;
+- a missing devlog **Try it** line, hero video (above the first section and
+  "The short version"), final poll with a question, or closing Discord invite;
+- uncovered user-visible commits when `context.json` exists;
+- repeat findings: a title, non-generic heading, near-identical section or
+  overlapping commit range already published, or bot handles in **Thanks**.
 
-`coverage --strict` is separate from `check` and catches a different failure: a
-polished post that omits a whole feature cluster. It reads the range context,
-groups every `feat` commit by scope, and fails if the post never mentions that
-scope. The checklist is written to `.devlog/<slug>/coverage.md`. Run it before
-`check --strict`. Use `--skip <scope>` only for a scope that is deliberately
-covered in a linked post or is not user-facing.
+Run without `--strict` first for advisory warnings; run with `--strict` before
+publishing. `publish-devlog-posts.mjs` runs it automatically and refuses to
+broadcast a failing post.
+
+The coverage checklist is written to `.devlog/<slug>/coverage.md` and
+`coverage.json`. `coverage --strict` is still useful for seeing the per-commit
+detail before `check`. Use a skip only for work deliberately covered in a linked
+post or not user-facing.
+
+The repeat gate compares the draft against every published post in
+`docs/devlog-posts.json` (when `docs/blog/<slug>.md` exists):
+
+- identical or heavily overlapping titles;
+- a non-generic H2 heading already used in a published post;
+- a section whose wording overlaps a published section at 32% of 5-word
+  phrases (minimum 10 shared phrases);
+- a commit range that starts inside or overlaps a published post's range.
+
+When it fires, do not tweak synonyms to get past it. Link the earlier post,
+write only the new delta, move the detail to a tour once, or omit the rehash.
 
 The check does not prove the prose is good. Read it once for tone: does the
 first paragraph make sense to someone who has never used Hive? Does every
@@ -826,30 +881,42 @@ repository for comparison, but the published post embeds the asset host.
 `raw.githubusercontent.com` forms back to local files, so drafts written before
 the move still validate.
 
-After proof-reading and posting:
+After proof-reading and posting through the publisher, the history entry is
+written automatically. The publisher still expects a `devlog-<slug>` or
+`tour-<slug>` tag for range selection; create and push it as usual:
 
 ```sh
 git tag devlog-2026-12-01
-git push --tags
+git push origin refs/tags/devlog-2026-12-01
+```
+
+If a post was published another way, record it manually:
+
+```sh
 node scripts/devlog.mjs record --slug 2026-12-01 \
   --url https://banksia.io/@banksia-io/... \
   --type devlog --account banksia-io
 ```
 
-`docs/devlog-posts.json` is the published-post history. `collect` reads the
-newest **devlog** entry and puts a **Last time:** link into the draft, so the
-next update continues the series without anyone pasting the previous URL by
-hand. `record` stores the range head as the entry's `commit` when the context
-still exists. The tag is still the source of truth for the commit range; the
-JSON is the source of truth for the public URL and the publishing account.
+`docs/devlog-posts.json` is the published-post history and the repeat gate's
+source of truth. `collect` reads the newest **devlog** entry and puts a
+**Last time:** link into the draft, so the next update continues the series
+without anyone pasting the previous URL by hand. `record` stores the range head
+as the entry's `commit` when the context still exists. The tag is the source of
+truth for the commit range; the JSON is the source of truth for the public URL
+and the publishing account.
 
 ### Publishing with the account posting key
 
-`scripts/publish-devlog-posts.mjs` posts the prepared files as `@banksia-io`.
-It is a dry run unless `--broadcast` is passed, and it never prints the key.
+`scripts/publish-devlog-posts.mjs` posts prepared files as `@banksia-io`. It is
+a dry run unless `--broadcast` is passed, and it never prints the key. Prepared
+posts are discovered from `.devlog/<slug>/meta.json`: a `docs/blog/<slug>.md`
+that is not already in `docs/devlog-posts.json` and has a `.devlog` metadata
+file. `--only <slug>` selects any specific prepared file (including legacy
+posts with an override in the script).
 
 ```sh
-# dry run: prints the exact comment/comment_options, metadata and record commands
+# dry run: prints the exact comment/comment_options and metadata
 node scripts/publish-devlog-posts.mjs
 
 # broadcast one prepared post
@@ -857,13 +924,15 @@ BANKSIA_ENV_FILE=/path/to/posting.env node scripts/publish-devlog-posts.mjs --br
 ```
 
 The script reads the title from the H1 and the body from the rest of
-`docs/blog/<slug>.md`; builds `json_metadata` with `app`, `format`, `tags`,
-`language`, `image`, `description`, `ai_tools` and the devlog's `users`; checks
-every image URL; refuses to broadcast without an AI usage declaration; refuses
-to overwrite an existing permlink unless `--replace` is passed;
-verifies the key is in the account's posting authority before broadcasting;
-waits out the 5-minute root-post interval; and prints the on-chain URL plus the
-exact `record` commands.
+`docs/blog/<slug>.md`; takes tags, type and AI declarations from
+`.devlog/<slug>/meta.json` (with the legacy override list for older posts);
+builds `json_metadata` with `app`, `format`, `tags`, `language`, `image`,
+`description`, `ai_tools` and the devlog's `users`; runs `check --strict`
+(editorial budgets, poll, hero video, coverage and repeat gates); checks every
+image and video URL; refuses to overwrite an existing permlink unless
+`--replace` is passed; verifies the key is in the account's posting authority
+before broadcasting; waits out the 5-minute root-post interval; records the
+published URL in `docs/devlog-posts.json`; and prints the on-chain URL.
 
 A top-level post whose first tag is a community (`hive-<digits>`) also gets a
 same-transaction `follow`/`reblog` operation, so it appears on the author's blog
@@ -888,7 +957,8 @@ minutes later.
 
 ### Editing a live post without losing manual edits
 
-Use `--edit` to update a published post. It fetches the live body and metadata,
+Use `--edit` to update a published post. It is a dry run unless `--broadcast`
+is passed. It fetches the live body and metadata,
 applies a targeted insertion, preserves `json_metadata` (except to add a missing
 `ai_tools` declaration), appends the **AI usage:** line when an older post lacks
 it, and refuses to remove any live image. It sends only the `comment` operation:
@@ -896,7 +966,7 @@ no `comment_options` and no duplicate reblog.
 
 ```sh
 BANKSIA_ENV_FILE=/path/to/posting.env \
-  node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05 \
+  node scripts/publish-devlog-posts.mjs --edit --broadcast --only 2026-12-05 \
   --insert-after "Last time: [Your blog, your members, your shop](https://banksia.io/@banksia-io/2026-12-01)." \
   --insert "This is part one of two. [Part two covers recovery, listening, markets and the witness console](https://banksia.io/@banksia-io/2026-12-05-part-two)."
 ```
@@ -906,7 +976,7 @@ To replace one unique phrase instead of inserting, use
 
 ```sh
 BANKSIA_ENV_FILE=/path/to/posting.env \
-  node scripts/publish-devlog-posts.mjs --edit --only 2026-12-05-part-two \
+  node scripts/publish-devlog-posts.mjs --edit --broadcast --only 2026-12-05-part-two \
   --replace-old "get-hive.blog" --replace-new 'get-hive.b\*\*g'
 ```
 
@@ -965,8 +1035,8 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 - [ ] `json_metadata.ai_tools` matches the actual AI help (default: `post_draft`, `writing_edit`, `research`).
 - [ ] The 30-second hero video is rendered from real captures, its 720p MP4 and poster are uploaded, and the video block is above the short version.
 - [ ] No leftover `<!-- DEVLOG: ... -->`, `TODO` or scaffold text.
-- [ ] `coverage --strict` passes; every `feat` scope is in a section or **Also shipped**, or explicitly skipped with a reason.
-- [ ] `check --strict` passes.
+- [ ] `coverage --strict` passes; every user-visible change is in a section or **Also shipped**, or explicitly skipped with a reason in `coverage-skip.json`.
+- [ ] `check --strict` passes with no coverage gaps or repeat findings.
 - [ ] The images are synced to `files.banksia.io`; committing them is optional.
 - [ ] `record` has the right `type` and `account`.
 - [ ] A range devlog got a `devlog-*` tag on the **range head**; a tour did not

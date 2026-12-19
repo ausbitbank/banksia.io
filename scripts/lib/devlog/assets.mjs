@@ -42,15 +42,15 @@ export async function syncAssets (args) {
   const dir = args.dir || `${SHOT_ROOT}/${slug}`
   if (!exists(dir)) throw new Error(`No screenshot directory: ${dir}`)
 
-  const files = listFiles(dir, path => /\.(png|jpe?g|webp)$/i.test(path))
-  if (!files.length) throw new Error(`No images in ${dir}`)
+  const files = listFiles(dir, path => /\.(png|jpe?g|webp|mp4|webm)$/i.test(path))
+  if (!files.length) throw new Error(`No images or videos in ${dir}`)
 
   const host = args.host || ASSET_HOST
   if (!host) throw new Error('Set BANKSIA_ASSET_HOST in .env or pass --host <ssh-host>')
   const remoteDir = `${ASSET_ROOT}/${dir}/`
   const total = files.length
 
-  console.log(`Syncing ${total} images (${formatBytes(files.reduce((sum, file) => sum + (exists(file) ? fileSize(file) : 0), 0))})`)
+  console.log(`Syncing ${total} media files (${formatBytes(files.reduce((sum, file) => sum + (exists(file) ? fileSize(file) : 0), 0))})`)
   console.log(`  ${dir}/ -> ${host}:${remoteDir}`)
   if (args['dry-run']) {
     console.log(`  rsync -a --chmod=D755,F644 ${dir}/ ${host}:${remoteDir}`)

@@ -645,6 +645,22 @@ export function collectVaultPayments (history, plan, { now = Date.now(), limit =
   return { payments, subscribers, gifts, duplicates, invalid }
 }
 
+function subscriberState (subscriber, nowMs) {
+  const next = parseTimestampMs(subscriber.nextPayment)
+  const accessUntil = parseTimestampMs(subscriber.expires || subscriber.accessUntil)
+  return {
+    next,
+    accessUntil,
+    entitled: subscriber.active === true || accessUntil > nowMs || next > nowMs
+  }
+}
+
+function subscriberHbdMilli (subscriber) {
+  const amount = parseVaultAmount(subscriber.amount)
+  if (!amount || amount.currency !== 'HBD') return 0
+  return Number(amount.value.replace('.', '')) || 0
+}
+
 /**
  * Aggregate subscriber health for a dashboard.
  *
@@ -661,9 +677,7 @@ export function summarizeSubscribers (subscribers, { now = Date.now() } = {}) {
   const currencies = new Set()
   for (const subscriber of list) {
     if (!isPlainObject(subscriber)) continue
-    const next = parseTimestampMs(subscriber.nextPayment)
-    const accessUntil = parseTimestampMs(subscriber.expires || subscriber.accessUntil)
-    const entitled = subscriber.active === true || accessUntil > nowMs || next > nowMs
+    const { next, accessUntil, entitled } = subscriberState(subscriber, nowMs)
     if (!entitled) {
       expired++
       continue
@@ -687,6 +701,103 @@ export function summarizeSubscribers (subscribers, { now = Date.now() } = {}) {
     mrr: milli / 1000,
     currency: currencies.size === 1 ? [...currencies][0] : 'HBD'
   }
+}
+
+/**
+ * Break active subscription health down by membership level and find the next
+ * scheduled renewal across all levels.
+ *
+ * Rows without a matching plan are kept under their plan id or title, so a
+ * level that disappeared from settings does not silently vanish from revenue.
+ * One-time grants without a nextPayment count as active members and revenue,
+ * but are not reported as renewals.
+ */
+export function summarizeSubscriberLevels (subscribers, plans, { now = Date.now() } = {}) {
+  const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now()
+  const list = Array.isArray(subscribers) ? subscribers : []
+  const planList = Array.isArray(plans) ? plans : []
+  const levels = []
+  const byId = new Map()
+
+  const ensureLevel = (id, plan = {}) => {
+    const key = String(id || 'member')
+    if (byId.has(key)) return byId.get(key)
+    const level = {
+      id: key,
+      title: String(plan.title || plan.id || plan.plan || key),
+      priceLabel: String(plan.priceLabel || plan.amount ||
+        (plan.price !== undefined && plan.price !== null ? formatVaultPrice(plan.price) : '') || ''),
+      active: 0,
+      expiring: 0,
+      expired: 0,
+      milli: 0,
+      nextRenewalMs: 0,
+      nextRenewalAccount: '',
+      nextRenewalAmount: ''
+    }
+    byId.set(key, level)
+    levels.push(level)
+    return level
+  }
+
+  for (const plan of planList) {
+    if (!isPlainObject(plan)) continue
+    ensureLevel(plan.id || plan.plan || plan.tier || 'member', plan)
+  }
+
+  for (const subscriber of list) {
+    if (!isPlainObject(subscriber)) continue
+    const planId = String(subscriber.planId || subscriber.plan || '').trim()
+    const key = planId || (levels.length === 1 ? levels[0].id : 'unassigned')
+    const level = byId.get(key) ||
+      ensureLevel(key, {
+        id: key,
+        title: subscriber.planTitle || subscriber.plan || 'Other',
+        priceLabel: subscriber.amount || ''
+      })
+    const { next, accessUntil, entitled } = subscriberState(subscriber, nowMs)
+    if (!entitled) {
+      level.expired++
+      continue
+    }
+    level.active++
+    if ((next && next - nowMs <= EXPIRING_WINDOW_MS) || (!next && accessUntil &&
+      accessUntil - nowMs <= EXPIRING_WINDOW_MS)) {
+      level.expiring++
+    }
+    level.milli += subscriberHbdMilli(subscriber)
+    if (next > nowMs && (!level.nextRenewalMs || next < level.nextRenewalMs)) {
+      level.nextRenewalMs = next
+      level.nextRenewalAccount = normalizeAccountName(subscriber.account)
+      level.nextRenewalAmount = String(subscriber.amount || '')
+    }
+  }
+
+  let nextRenewal = null
+  const result = levels.map(level => {
+    const nextRenewalAt = level.nextRenewalMs ? new Date(level.nextRenewalMs).toISOString() : ''
+    if (level.nextRenewalMs && (!nextRenewal || level.nextRenewalMs < Date.parse(nextRenewal.at))) {
+      nextRenewal = {
+        at: nextRenewalAt,
+        account: level.nextRenewalAccount,
+        planId: level.id,
+        title: level.title,
+        amount: level.nextRenewalAmount
+      }
+    }
+    return {
+      id: level.id,
+      title: level.title,
+      priceLabel: level.priceLabel,
+      active: level.active,
+      expiring: level.expiring,
+      expired: level.expired,
+      mrr: level.milli / 1000,
+      nextRenewal: nextRenewalAt,
+      nextRenewalAccount: level.nextRenewalMs ? level.nextRenewalAccount : ''
+    }
+  })
+  return { levels: result, nextRenewal }
 }
 
 /**

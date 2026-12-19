@@ -396,7 +396,7 @@ export default {
       } catch (error) {
         if (this.loggedInUser !== account) return
         console.error('Failed to load notifications', error)
-        if (reset) this.loadError = 'Notifications could not be loaded. Try again in a dayjs.'
+        if (reset) this.loadError = 'Notifications could not be loaded. Try again in a moment.'
         else this.loadMoreError = 'Older notifications could not be loaded.'
       } finally {
         if (this.loggedInUser === account) {

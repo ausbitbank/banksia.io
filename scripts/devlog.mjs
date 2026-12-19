@@ -20,8 +20,8 @@ Usage:
   node scripts/devlog.mjs shots    --slug <slug> [--only home,wallet] [--build]
   node scripts/devlog.mjs sync     --slug <slug> [--dry-run] [--host <ssh-host>]
   node scripts/devlog.mjs draft    --slug <slug> [--type devlog|tour] [--sections blog,vault] [--max-sections 5] [--force] [--out <file>]
-  node scripts/devlog.mjs check    <post.md> [--type devlog|tour] [--description "..."] [--strict]
-  node scripts/devlog.mjs coverage --slug <slug> [--context <context.json>] [--post <post.md>] [--skip <scopes>] [--strict]
+  node scripts/devlog.mjs check    <post.md> [--slug <slug>] [--type devlog|tour] [--description "..."] [--strict]
+  node scripts/devlog.mjs coverage --slug <slug> [--context <context.json>] [--post <post.md>] [--skip <scope|hash|#pr>=<why>] [--strict]
   node scripts/devlog.mjs package  --slug <slug> [--amend] [--tag] [--tag-target <commit>] [--push]
   node scripts/devlog.mjs record   --slug <slug> --url <hive-post-url> [--type devlog|tour] [--account banksia-io]
   node scripts/devlog.mjs status
@@ -50,8 +50,14 @@ Outputs:
   docs/devlog-posts.json               published-post history and previous-post link
 
 Rules:
+  - Cadence follows shipped work, not a calendar. Publish a range devlog when
+    there are 3–5 user-visible changes worth showing; split a larger batch or
+    cover a single feature with a tour instead of padding a post.
   - One post, one job. A range devlog covers 3–5 user-visible changes; a
-    feature tour covers one feature or page.
+    feature tour covers one feature or page. Tell each story once: a feature
+    already shown in a published post belongs in "Also shipped" or not at all,
+    not in a new headline section. check --strict flags repeated titles,
+    headings and near-identical sections.
   - Split a section into a feature tour when it needs more than ~350 words,
     more than two screenshots, or explains money, keys, identity or moderation.
   - Body limit ${HIVE_MAX_BODY_BYTES} bytes, but aim for 15–30 KB. The limit is
@@ -62,8 +68,14 @@ Rules:
   - Thank external issue reporters, PR authors, reviewers and commenters.
   - Read pr-notes.md before coverage; a chore, refactor or fix PR can still ship
     a user-visible change that its commit subject hides.
-  - Finish every range devlog with "## This week's poll" and a question ending
-    in "?". poll.json carries the choices for json_metadata at publish.
+  - check --strict audits every product commit in context.json: each one must be
+    reflected in the post or given an explicit reason in
+    ${WORK_DIR}/<slug>/coverage-skip.json ({"scope|hash|#issue": "why"}). check
+    --strict is the publishing gate; collect also refuses a range whose head is
+    already inside an earlier published post's range.
+  - Finish every devlog with the poll section ("## What should we build next?"
+    or the legacy "## This week's poll") and a question ending in "?".
+    poll.json carries the choices for json_metadata at publish.
   - Close with the Banksia Discord invite after the poll. check --strict fails
     without it.
   - Thank people, never GitHub bots. check --strict rejects bot handles in the
@@ -84,7 +96,7 @@ Examples:
   node scripts/devlog.mjs sync --slug 2026-12-01
   node scripts/devlog.mjs draft --slug 2026-12-01
   node scripts/devlog.mjs draft --slug tour-blog --type tour
-  node scripts/devlog.mjs check docs/blog/2026-12-01.md
+  node scripts/devlog.mjs check docs/blog/2026-12-01.md --strict
   node scripts/devlog.mjs check docs/blog/tour-blog.md --type tour --strict
   node scripts/devlog.mjs coverage --slug 2026-12-01 --strict
   node scripts/devlog.mjs package --slug 2026-12-01 --amend
@@ -141,7 +153,8 @@ async function main () {
     return
   }
   if (command === 'check') {
-    check({ ...args, file: args.file || args._[1] })
+    const report = check({ ...args, file: args.file || args._[1] })
+    if (!report.ok) process.exitCode = 1
     return
   }
   if (command === 'coverage') {
@@ -150,7 +163,7 @@ async function main () {
       postPath: args.post,
       contextPath: args.context,
       strict: Boolean(args.strict),
-      skip: args.skip ? String(args.skip).split(',').map(scope => scope.trim()).filter(Boolean) : []
+      skip: args.skip ? [String(args.skip)] : []
     })
     return
   }

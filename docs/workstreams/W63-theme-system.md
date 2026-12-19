@@ -196,9 +196,10 @@ site palette. See `docs/workstreams/W71-theme-safety.md`.
 
 ## Follow-ups
 
-- Install the updated `deploy/nginx/hive.ausbit.dev.conf` with sudo and reload
-  nginx. The edge Worker already covers the three routes, so this is an
-  infrastructure tidy-up rather than a functional blocker.
+- Install the updated `deploy/nginx/banksia.io.conf` with sudo and reload
+  nginx (the vhost was renamed from `hive.ausbit.dev.conf` in W81). The edge
+  Worker already covers the three routes, so this is an infrastructure tidy-up
+  rather than a functional blocker.
 - Community skins (the community account already has metadata; the mechanism is
   ready, the route scope is intentionally disabled). This was a phase 4
   extension in #91, not a launch requirement.
