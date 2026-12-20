@@ -13,7 +13,7 @@ export const STALE_BUNDLE_RELOAD_KEY = 'hive:stale-bundle-reload-at'
 
 // One automatic reload per minute. Deploys are not frequent enough for a
 // healthy tab to hit this twice; a repeat inside the window means something
-// else is broken and the user should get a prompt instead of a reload loop.
+// else is broken, so the tab stays put instead of entering a reload loop.
 export const STALE_BUNDLE_RELOAD_COOLDOWN_MS = 60 * 1000
 
 const STALE_BUNDLE_ERRORS = [

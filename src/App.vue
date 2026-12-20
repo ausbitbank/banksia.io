@@ -2,20 +2,18 @@
   <div id="app-root">
     <div id="route-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <router-view />
-    <update-banner />
     <analytics-consent />
   </div>
 </template>
 
 <script>
-import UpdateBanner from 'components/ui/UpdateBanner.vue'
 import AnalyticsConsent from 'components/AnalyticsConsent.vue'
 import { installAnalyticsFlush } from 'src/services/usageAnalytics'
 import { clearLcpShell } from 'src/utils/lcpShell'
 
 export default {
   name: 'App',
-  components: { UpdateBanner, AnalyticsConsent },
+  components: { AnalyticsConsent },
   mounted () {
     installAnalyticsFlush()
     // Quasar initialises its Dark plugin during app creation and can apply the

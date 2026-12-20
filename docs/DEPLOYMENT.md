@@ -141,14 +141,16 @@ fixed Browser Cache TTL), set it back to "Respect Existing Headers": a pinned
 shell defeats all of the above.
 
 The build stamps a unique id into `sw.js` and `version.json`
-([`scripts/stamp-build.mjs`](../scripts/stamp-build.mjs)), which is what makes
-the existing "new version" notice fire for normal deploys rather than only when
-`sw.js` is edited. The notice is non-modal, appears once per waiting worker, and
-applies the update automatically when the tab is backgrounded. It is suppressed
-when the page already loaded the deployed build (the waiting worker only
-refreshes the offline cache), and account blogs (`*.banksia.io`) never show it:
-each subdomain has its own origin and worker, so a waiting worker activates when
-the reader closes or leaves the tab instead of interrupting a blog visit.
+([`scripts/stamp-build.mjs`](../scripts/stamp-build.mjs)), so the worker's cache
+name changes on every deploy. Banksia deliberately shows no update prompt or
+banner: a waiting worker activates naturally when the reader closes or leaves
+the tab, ordinary navigation serves the new shell, and a tab that outlives a
+deploy and hits a missing lazy chunk reloads once via
+[`src/boot/chunkRecovery.js`](../src/boot/chunkRecovery.js) (with a one-minute
+cooldown to avoid reload loops). The About build panel and footer build stamp
+still compare `/version.json` with the running commit for manual inspection.
+Account blogs (`*.banksia.io`) use the same silent worker behavior; custom
+domains never install a worker.
 
 [`scripts/changelog.mjs`](../scripts/changelog.mjs) writes `/changelog.json` with
 the newest `feat`, `fix` and `perf` commits (docs, tests, chores, refactors and

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { test, expect } from './fixtures.js'
-import { runAxe, waitForApp, waitForSettledPage } from './helpers.js'
+import { waitForApp, waitForSettledPage } from './helpers.js'
 
 const SW_PATH = resolve(process.cwd(), 'dist/spa/sw.js')
 const VERSION_PATH = resolve(process.cwd(), 'dist/spa/version.json')
@@ -62,7 +62,7 @@ test('offline navigation is served by the cached app shell', async ({ page }) =>
   }
 })
 
-test('service-worker update notice reloads only after confirmation', async ({ page }) => {
+test('service-worker updates stay silent and never reload an open tab', async ({ page }) => {
   test.setTimeout(120000)
   const originalWorker = await readFile(SW_PATH, 'utf8')
   const originalVersion = await readFile(VERSION_PATH, 'utf8')
@@ -79,11 +79,14 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
     return Boolean(registration?.active && navigator.serviceWorker.controller)
   }), { timeout: 30000 }).toBe(true)
 
-  // A changed worker alone is offline-cache housekeeping while this page runs
-  // the deployed build, so it must not prompt.
-  await writeFile(SW_PATH, originalWorker + '\n// e2e update marker\n', 'utf8')
   const version = JSON.parse(originalVersion)
   try {
+    await writeFile(SW_PATH, originalWorker + '\n// e2e update marker\n', 'utf8')
+    await writeFile(VERSION_PATH, JSON.stringify({
+      ...version,
+      id: 'e2e-20000101T000000Z-stale'
+    }, null, 2) + '\n', 'utf8')
+
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForApp(page)
     await expect.poll(async () => page.evaluate(async () => {
@@ -91,37 +94,12 @@ test('service-worker update notice reloads only after confirmation', async ({ pa
       return Boolean(registration?.waiting)
     }), { timeout: 40000 }).toBe(true)
 
-    const banner = page.getByRole('status', { name: 'App update' })
+    const loadsBeforeSettle = await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))
     await waitForSettledPage(page)
-    await expect(banner).toHaveCount(0)
-
-    // Now simulate the rest of the deploy: the origin reports a newer build, so
-    // the same waiting worker is a real app update and may prompt.
-    await writeFile(VERSION_PATH, JSON.stringify({
-      ...version,
-      id: 'e2e-20000101T000000Z-stale'
-    }, null, 2) + '\n', 'utf8')
-    await page.reload({ waitUntil: 'domcontentloaded' })
-    await waitForApp(page)
-
-    await expect(banner.getByText('A new version of Banksia is ready')).toBeVisible({ timeout: 40000 })
-    const loadsBeforeConfirm = await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))
-    await waitForSettledPage(page)
-    expect(await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))).toBe(loadsBeforeConfirm)
-    await expect(banner).toBeVisible()
-    await waitForSettledPage(page)
-    expect(await runAxe(page)).toEqual([])
-
-    await banner.getByRole('button', { name: 'Reload now' }).click()
-    await page.waitForFunction(
-      expected => Number(sessionStorage.getItem('swUpdateLoads')) > expected,
-      loadsBeforeConfirm,
-      { timeout: 30000 }
-    )
-    await page.waitForFunction(async () => {
-      const registration = await navigator.serviceWorker.getRegistration()
-      return Boolean(registration?.active && !registration.waiting)
-    }, null, { timeout: 30000 })
+    await expect(page.getByRole('status', { name: 'App update' })).toHaveCount(0)
+    await expect(page.getByText('A new version of Banksia is ready')).toHaveCount(0)
+    await expect(page.getByText('This tab is running an older version')).toHaveCount(0)
+    expect(await page.evaluate(() => Number(sessionStorage.getItem('swUpdateLoads')))).toBe(loadsBeforeSettle)
   } finally {
     await writeFile(SW_PATH, originalWorker, 'utf8')
     await writeFile(VERSION_PATH, originalVersion, 'utf8')
