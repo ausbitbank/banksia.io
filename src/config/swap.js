@@ -32,23 +32,44 @@ export function swapEnv (name) {
 // the internal-market leg, but none of the instant exchangers in this phase
 // list HBD (verified 2026-12-06), so it is marked unsupported below.
 export const SWAP_FROM_ASSETS = Object.freeze([
-  { id: 'hive', symbol: 'HIVE', label: 'HIVE', coingecko: 'hive' },
+  { id: 'hive', symbol: 'HIVE', label: 'HIVE', coingecko: 'hive', swapspace: { coin: 'hive', network: 'HIVE' } },
   { id: 'hbd', symbol: 'HBD', label: 'HBD', coingecko: 'hive_dollar' }
 ])
 
 // Assets the site can receive. `changenow` is the URL slug ChangeNOW uses for
 // its pair pages; SimpleSwap and Changelly use the ticker.
 export const SWAP_TO_ASSETS = Object.freeze([
-  { id: 'btc', symbol: 'BTC', label: 'Bitcoin', coingecko: 'bitcoin', changenow: 'bitcoin' },
-  { id: 'eth', symbol: 'ETH', label: 'Ethereum', coingecko: 'ethereum', changenow: 'ethereum' },
-  { id: 'usdt', symbol: 'USDT', label: 'Tether (TRC20)', coingecko: 'tether', changenow: 'tether-trc20' },
-  { id: 'sol', symbol: 'SOL', label: 'Solana', coingecko: 'solana', changenow: 'solana' },
-  { id: 'ltc', symbol: 'LTC', label: 'Litecoin', coingecko: 'litecoin', changenow: 'litecoin' },
-  { id: 'doge', symbol: 'DOGE', label: 'Dogecoin', coingecko: 'dogecoin', changenow: 'dogecoin' },
-  { id: 'xmr', symbol: 'XMR', label: 'Monero', coingecko: 'monero', changenow: 'monero' }
+  { id: 'btc', symbol: 'BTC', label: 'Bitcoin', coingecko: 'bitcoin', changenow: 'bitcoin', swapspace: { coin: 'btc', network: 'BTC' } },
+  { id: 'eth', symbol: 'ETH', label: 'Ethereum', coingecko: 'ethereum', changenow: 'ethereum', swapspace: { coin: 'eth', network: 'ETH' } },
+  { id: 'usdt', symbol: 'USDT', label: 'Tether (TRC20)', coingecko: 'tether', changenow: 'tether-trc20', swapspace: { coin: 'usdt', network: 'TRX' } },
+  { id: 'sol', symbol: 'SOL', label: 'Solana', coingecko: 'solana', changenow: 'solana', swapspace: { coin: 'sol', network: 'SOL' } },
+  { id: 'ltc', symbol: 'LTC', label: 'Litecoin', coingecko: 'litecoin', changenow: 'litecoin', swapspace: { coin: 'ltc', network: 'LTC' } },
+  { id: 'doge', symbol: 'DOGE', label: 'Dogecoin', coingecko: 'dogecoin', changenow: 'dogecoin', swapspace: { coin: 'doge', network: 'DOGE' } },
+  { id: 'xmr', symbol: 'XMR', label: 'Monero', coingecko: 'monero', changenow: 'monero', swapspace: { coin: 'xmr', network: 'XMR' } }
 ])
 
 const ALL_TO = SWAP_TO_ASSETS.map(asset => asset.id)
+
+// SwapSpace hosts the embedded bridge widget and order tracking. The widget
+// key is public (it appears in client HTML) and attributes completed swaps to
+// the Banksia affiliate account.
+export const SWAPSPACE = Object.freeze({
+  site: 'https://swapspace.co',
+  referralUrl: 'https://swapspace.co?ref=banksia',
+  widgetUrl: 'https://swapspace.co/widget',
+  widgetKey: 'zj2xJSB4iVel6ey',
+  contactsUrl: 'https://swapspace.co/contacts',
+  faqUrl: 'https://swapspace.co/faq',
+  termsUrl: 'https://swapspace.co/terms',
+  privacyUrl: 'https://swapspace.co/privacy-policy',
+  exchangeUrl: 'https://swapspace.co/exchange/'
+})
+
+const SWAPSPACE_ASSETS = Object.fromEntries(
+  [...SWAP_FROM_ASSETS, ...SWAP_TO_ASSETS]
+    .filter(asset => asset.swapspace)
+    .map(asset => [asset.id, asset.swapspace])
+)
 
 // Per-provider defaults. The commission figures are the published partner
 // defaults on 2026-12-06 (ChangeNOW 0.4%, SimpleSwap 0.4%, Changelly 50% of
@@ -147,6 +168,32 @@ export const SWAP_PROVIDERS = Object.freeze([
     }
   }
 ])
+
+export function swapSpaceAsset (id) {
+  return SWAPSPACE_ASSETS[id] || null
+}
+
+export function buildSwapSpaceWidgetUrl ({ from = 'hive', to = 'btc' } = {}) {
+  let fromAsset = swapSpaceAsset(from)
+  let toAsset = swapSpaceAsset(to)
+  if (!fromAsset || !toAsset || from === to) {
+    fromAsset = swapSpaceAsset('hive')
+    toAsset = swapSpaceAsset('btc')
+  }
+  const url = new URL(SWAPSPACE.widgetUrl)
+  url.searchParams.set('key', SWAPSPACE.widgetKey)
+  url.searchParams.set('direction', 'direct')
+  url.searchParams.set('from', fromAsset.coin)
+  url.searchParams.set('fromNetwork', fromAsset.network)
+  url.searchParams.set('to', toAsset.coin)
+  url.searchParams.set('toNetwork', toAsset.network)
+  return url.toString()
+}
+
+export function buildSwapSpaceTrackUrl (exchangeId) {
+  const id = String(exchangeId || '').trim()
+  return id ? SWAPSPACE.exchangeUrl + encodeURIComponent(id) : ''
+}
 
 export function providerFeePct (provider) {
   const raw = swapEnv(provider.feeEnv)

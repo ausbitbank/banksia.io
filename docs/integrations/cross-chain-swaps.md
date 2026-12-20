@@ -1,10 +1,13 @@
 # Cross-chain swap integrations study
 
-Status: **Phase 1–2 shipped** (W204, 2026-12-06) — the read-only contract check
-and the public `/swap` link-out with estimates. Phase 3+ is not built. Items
-marked **unverified** below could not be confirmed live during research and must
-be re-checked before any commitment — see §9. Live contract results from the
-implementation pass are recorded in §11.
+Status: **Phase 1–2 + Phase 5 widget shipped** (W204, 2026-12-06; SwapSpace
+bridge updated 2026-12-20) — the read-only contract check, the public `/swap`
+link-out with estimates, and the embedded SwapSpace widget iframe
+(both directions, 1,500+ assets, Banksia affiliate key) with exchange-ID
+tracking. The native deposit
+flow (Phase 3) is not built. Items marked **unverified** below could not be
+confirmed live during research and must be re-checked before any commitment —
+see §9. Live contract results from the implementation pass are recorded in §11.
 
 Scope: how Banksia could let users move **to and from other chains** (BTC,
 Lightning, ETH, USDT, SOL, …) while staying inside the site, and which of those
@@ -114,13 +117,16 @@ it is not a signing secret — verify per partner), `connect-src https:` already
 allows the API calls, everything testable with mocked fetch + E2E like the
 Lightning specs.
 
-### B. Embedded widget iframe
+### B. Embedded widget iframe (shipped 2026-12-20)
 
-Fastest path to breadth (Changelly's widget covers 1,200+ assets and fiat).
-Costs: `frame-src` CSP addition in `deploy/nginx/banksia.io.conf` +
-`docs/SECURITY.md` (+ Cloudflare edge copy), weaker a11y/theme control, and on
-some providers **no partner attribution at all** (SwapsPro's widget explicitly
-has none). Keep as a fallback panel, not the default.
+`/swap` embeds the SwapSpace widget iframe with our partner `key` as the primary
+bridge, covering both directions and 1,500+ assets. The key is public (it
+appears in client HTML) and attributes completed swaps to the Banksia affiliate
+account; the header CTA uses the `?ref=banksia` referral link. Costs:
+`https://swapspace.co` added to `frame-src` in the nginx configs and
+`docs/SECURITY.md` (+ Cloudflare edge copy), fixed dark theme, weaker a11y
+control, and SwapSpace's partner-support/KYC policies apply to every order. The
+direct-partner quote comparison stays below as a fallback for HIVE-out pairs.
 
 ### C. Comparison / deep-link `/swap`
 

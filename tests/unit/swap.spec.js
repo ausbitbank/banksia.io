@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  SWAPSPACE,
   SWAP_PROVIDERS,
   buildQuoteRequest,
+  buildSwapSpaceTrackUrl,
+  buildSwapSpaceWidgetUrl,
   getProvider,
   providerFeePct,
-  providerSupportsPair
+  providerSupportsPair,
+  swapSpaceAsset
 } from '../../src/config/swap'
 import {
   SwapQuoteError,
@@ -260,5 +264,49 @@ describe('swap formatting', () => {
     expect(swapStatusLabel('link-only')).toBe('At partner')
     expect(swapStatusLabel('pair-unavailable')).toBe('Pair offline')
     expect(swapStatusLabel('no-key')).toBe('Estimate')
+  })
+})
+
+describe('SwapSpace bridge widget', () => {
+  it('uses the Banksia referral link and attributed widget URL', () => {
+    expect(SWAPSPACE.referralUrl).toBe('https://swapspace.co?ref=banksia')
+    const url = new URL(buildSwapSpaceWidgetUrl({ from: 'hive', to: 'btc' }))
+    expect(url.searchParams.get('key')).toBe('zj2xJSB4iVel6ey')
+  })
+
+  it('maps Hive and Tether TRC20 to SwapSpace coin and network slugs', () => {
+    const url = new URL(buildSwapSpaceWidgetUrl({ from: 'hive', to: 'usdt' }))
+    expect(url.origin + url.pathname).toBe(SWAPSPACE.widgetUrl)
+    expect(url.searchParams.get('key')).toBe('zj2xJSB4iVel6ey')
+    expect(url.searchParams.get('direction')).toBe('direct')
+    expect(url.searchParams.get('from')).toBe('hive')
+    expect(url.searchParams.get('fromNetwork')).toBe('HIVE')
+    expect(url.searchParams.get('to')).toBe('usdt')
+    expect(url.searchParams.get('toNetwork')).toBe('TRX')
+    expect(url.searchParams.has('amount')).toBe(false)
+  })
+
+  it('supports swapping from another chain back to Hive', () => {
+    const url = new URL(buildSwapSpaceWidgetUrl({ from: 'btc', to: 'hive' }))
+    expect(url.searchParams.get('from')).toBe('btc')
+    expect(url.searchParams.get('fromNetwork')).toBe('BTC')
+    expect(url.searchParams.get('to')).toBe('hive')
+    expect(url.searchParams.get('toNetwork')).toBe('HIVE')
+  })
+
+  it('falls back to HIVE to BTC for HBD, unknown and identical pairs', () => {
+    for (const pair of [{ from: 'hbd', to: 'btc' }, { from: 'nope', to: 'eth' }, { from: 'eth', to: 'eth' }]) {
+      const url = new URL(buildSwapSpaceWidgetUrl(pair))
+      expect(url.searchParams.get('from')).toBe('hive')
+      expect(url.searchParams.get('to')).toBe('btc')
+    }
+    expect(swapSpaceAsset('hive')).toEqual({ coin: 'hive', network: 'HIVE' })
+    expect(swapSpaceAsset('hbd')).toBeNull()
+  })
+
+  it('builds an encoded order-tracking URL and rejects empty ids', () => {
+    expect(buildSwapSpaceTrackUrl(' AB/12 ')).toBe('https://swapspace.co/exchange/AB%2F12')
+    expect(buildSwapSpaceTrackUrl('   ')).toBe('')
+    expect(buildSwapSpaceTrackUrl(null)).toBe('')
   })
 })
