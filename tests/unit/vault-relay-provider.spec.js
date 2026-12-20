@@ -193,15 +193,18 @@ describe('relayHealthSummary', () => {
     })
   })
 
-  it('reports an unhealthy relay and a stale report distinctly', () => {
+  it('reports an unhealthy relay and keeps a quiet healthy snapshot healthy', () => {
     expect(relayHealthSummary(status({ ok: false }), { now })).toMatchObject({
       tone: 'negative',
       label: 'Relay reports a problem'
     })
-    expect(relayHealthSummary(status({ updatedAtMs: now - 2 * 24 * 60 * 60 * 1000 }), { now })).toMatchObject({
-      tone: 'warning',
-      label: 'Status is stale'
+    const quiet = relayHealthSummary(status({ updatedAtMs: now - 8 * 24 * 60 * 60 * 1000 }), { now })
+    expect(quiet).toMatchObject({
+      tone: 'positive',
+      label: 'Healthy'
     })
+    expect(quiet.detail).toContain('3/7 tenants')
+    expect(quiet.detail).toContain('Last report 8d ago')
   })
 
   it('reports a fresh, healthy relay with capacity', () => {

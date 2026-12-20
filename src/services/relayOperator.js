@@ -10,13 +10,12 @@
 
 import { parseTimestampMs } from 'src/utils/primitives'
 
-import { relayHealthSummary, relayStatusFresh } from './vault/vaultRelayProvider'
+import { relayHealthSummary } from './vault/vaultRelayProvider'
 
 // Cover the longest HOM recurrence (365 days) plus a grace margin.
 export const RELAY_OPERATOR_HISTORY_DAYS = 400
 export const RELAY_OPERATOR_HISTORY_PAGES = 5
 export const RELAY_OPERATOR_PAYMENT_WINDOW_DAYS = 30
-export const RELAY_OPERATOR_STALE_STATUS_MS = 24 * 60 * 60 * 1000
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const PRODUCT_RE = /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9._-]{0,255}$/
@@ -359,10 +358,7 @@ export function buildRelayOperatorSnapshot ({
   const shortTenants = tenants.filter(tenant => tenant.payment.state === 'short').length
   const unmatchedTenants = tenants.filter(tenant => tenant.payment.state === 'unmatched').length
   const attentionTenants = tenants.filter(tenant => tenant.needsAttention).length
-  const health = relayHealthSummary(status, {
-    now,
-    maxAgeMs: RELAY_OPERATOR_STALE_STATUS_MS
-  })
+  const health = relayHealthSummary(status, { now })
 
   const warnings = []
   if (!status) {
@@ -376,14 +372,7 @@ export function buildRelayOperatorSnapshot ({
       warnings.push({
         tone: 'negative',
         label: 'Relay reports a problem',
-        detail: relayHealthSummary(status, { now, maxAgeMs: RELAY_OPERATOR_STALE_STATUS_MS }).detail
-      })
-    }
-    if (!relayStatusFresh(status, { now, maxAgeMs: RELAY_OPERATOR_STALE_STATUS_MS })) {
-      warnings.push({
-        tone: 'warning',
-        label: 'Status is stale',
-        detail: 'The relay has not refreshed its public status in the last 24 hours.'
+        detail: health.detail
       })
     }
   }

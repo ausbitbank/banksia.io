@@ -311,12 +311,14 @@ export function relayStatusAge (status, now = Date.now()) {
   return Math.max(0, now - status.updatedAtMs)
 }
 
-export function relayStatusFresh (status, { now = Date.now(), maxAgeMs = 7 * 24 * 60 * 60 * 1000 } = {}) {
-  return relayStatusAge(status, now) <= maxAgeMs
-}
-
-/** A dashboard health line built from the relay's published status. */
-export function relayHealthSummary (status, { now = Date.now(), maxAgeMs = 24 * 60 * 60 * 1000 } = {}) {
+/**
+ * A dashboard health line built from the relay's published status.
+ *
+ * The relay rewrites its snapshot only when the meaningful state changes, so
+ * `updatedAt` is the age of the last change, not a heartbeat. A healthy but
+ * quiet relay can go days without a write; do not report that as unhealthy.
+ */
+export function relayHealthSummary (status, { now = Date.now() } = {}) {
   if (!status) {
     return {
       tone: 'warning',
@@ -324,12 +326,9 @@ export function relayHealthSummary (status, { now = Date.now(), maxAgeMs = 24 * 
       detail: 'The relay has not published a status document yet, so health cannot be confirmed.'
     }
   }
-  const detail = relayProviderStatusLabel(status, { now, maxAgeMs })
+  const detail = relayProviderStatusLabel(status, { now })
   if (!status.ok) {
     return { tone: 'negative', label: 'Relay reports a problem', detail }
-  }
-  if (!relayStatusFresh(status, { now, maxAgeMs })) {
-    return { tone: 'warning', label: 'Status is stale', detail }
   }
   return { tone: 'positive', label: 'Healthy', detail }
 }

@@ -215,7 +215,7 @@ describe('relay operator snapshot', () => {
     ]))
   })
 
-  it('flags a stale status, missing certificate, queued grants, an old bundle and full capacity', () => {
+  it('flags an unhealthy status, missing certificate, queued grants, an old bundle and full capacity', () => {
     const snapshot = buildRelayOperatorSnapshot({
       status: status({
         ok: false,
@@ -238,13 +238,13 @@ describe('relay operator snapshot', () => {
     const labels = snapshot.warnings.map(warning => warning.label)
     expect(labels).toEqual(expect.arrayContaining([
       'Relay reports a problem',
-      'Status is stale',
       'At capacity',
       '@alice has no certificate',
       '@alice has 3 queued grants',
       '@alice bundle is 2026-10',
       'Payment scan was truncated'
     ]))
+    expect(labels).not.toContain('Status is stale')
     expect(snapshot.tenants[0]).toMatchObject({
       ok: false,
       certificate: false,
