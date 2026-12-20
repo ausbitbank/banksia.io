@@ -85,7 +85,7 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 | `/@:username/tip` | Hive and Lightning tip page with Lightning address, QR code and receive dialog. |
 | `/market` | Hive internal market: order book, trades, open orders, balances, fees and limit orders. |
 | `/markets` | External charts, HBD peg/premium, savings APR, HIVE/HBD conversion calculator and a live sats quote. |
-| `/swap` | Cross-chain swap estimates for HIVE → BTC, ETH, USDT, SOL, LTC, DOGE and XMR, with partner quotes, fee/custody disclosure and referral links; HBD routes through the internal market. No custody or keys. |
+| `/swap` | Cross-chain bridge powered by the embedded SwapSpace widget (both directions, 1,500+ assets) with exchange-ID tracking, plus direct-partner HIVE → BTC, ETH, USDT, SOL, LTC, DOGE and XMR quote comparison and referral links; HBD routes through the internal market. No custody or keys. |
 | `/hbd`, `/hbdstabilizer` | HBD debt ratio, haircut conditions and the HBD Stabilizer monitor. |
 | `/lightning`, `/@:account/lightning` | Lightning addresses, receive invoices, payment links and Hive/HBD → Lightning payments bridged by v4v.app; the wallet adds the opt-in keepsats panel and zap buttons appear on posts. |
 | `/pay`, `/cart`, `/checkout`, `/orders` | Review a Hive Open Market product, derive the seller, amount and purchase memo from chain data, and queue a direct Hive transfer or subscription. `/cart` and `/checkout` handle multiple products with one re-fetched post and one queued operation per line; `/orders` reads purchases, sales, failed renewals and active subscriptions from public history, with receipts, CSV export, calendar reminders and cancellations. |

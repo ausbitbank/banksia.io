@@ -124,6 +124,19 @@ describe('CSP and inline-script discipline', () => {
     'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
     'deploy/nginx/snippets/banksia-security-headers.conf',
     'docs/SECURITY.md'
+  ])('allows the SwapSpace bridge widget frame in %s', (file) => {
+    const text = read(file)
+    const csp = text.match(/Content-Security-Policy "([^"]+)"/)?.[1] || ''
+    const frame = csp.match(/frame-src\s+([^;]+)/)?.[1] || ''
+
+    expect(frame).toContain('https://swapspace.co')
+  })
+
+  it.each([
+    'deploy/nginx/banksia.io.conf',
+    'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
+    'deploy/nginx/snippets/banksia-security-headers.conf',
+    'docs/SECURITY.md'
   ])('keeps frame-src in parity with the embed allowlist in %s', (file) => {
     const text = read(file)
     const csp = text.match(/Content-Security-Policy "([^"]+)"/)?.[1] || ''

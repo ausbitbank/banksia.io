@@ -1,8 +1,11 @@
-# W204 — Cross-chain swap quotes (Phase 1–2)
+# W204 — Cross-chain swap quotes (Phase 1–2 + Phase 5 widget)
 
-Status: Phase 1 (contract check) and Phase 2 (public `/swap` link-out with
-quotes) implemented on 2026-12-06. Phase 3+ (native deposit flow) is not built;
-see [`docs/integrations/cross-chain-swaps.md`](../integrations/cross-chain-swaps.md)
+Status: Phase 1 (contract check), Phase 2 (public `/swap` link-out with quotes)
+and the Phase 5 SwapSpace bridge widget with its public affiliate key and
+exchange-ID tracking are implemented (2026-12-06; widget updated 2026-12-20).
+Phase 3 (native deposit
+flow) is not built; see
+[`docs/integrations/cross-chain-swaps.md`](../integrations/cross-chain-swaps.md)
 for the phased plan.
 
 ## Scope
