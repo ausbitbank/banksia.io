@@ -4,12 +4,11 @@
  * The app remains a static SPA. Navigations are network-first with a cached
  * index.html fallback; same-origin assets and API-independent images use
  * stale-while-revalidate. Chain data is intentionally not cached here — the app
- * has its own read cache and offline snapshots. Updates wait for an explicit
- * SKIP_WAITING message so an open tab is never reloaded mid-action.
+ * has its own read cache and offline snapshots. A waiting worker activates
+ * naturally when its tabs close, so an open tab is never reloaded mid-action.
  */
 // scripts/stamp-build.mjs replaces the placeholder on every production build.
-// The changed worker is what tells an open tab (and the update notice in
-// src/boot/pwa.js) that a new version is live.
+// The changed worker refreshes the offline cache on the next deploy.
 const CACHE = 'banksia-shell-__HIVE_BUILD_ID__'
 const SHELL = ['/', '/index.html', '/offline.html', '/manifest.webmanifest']
 const OFFLINE_FALLBACK = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Offline — Banksia</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121212;color:#e4eaed;font-family:Roboto,Helvetica,Arial,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}a{color:#4fc3f7}</style></head><body><main><h1>Offline</h1><p>Banksia could not load this page. Reconnect and try again.</p><p><a href="/">Retry</a></p></main></body></html>'
@@ -68,6 +67,7 @@ self.addEventListener('activate', event => {
 })
 
 self.addEventListener('message', event => {
+  // Kept for pages loaded from builds that still requested an immediate update.
   if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting()
   }
@@ -112,8 +112,8 @@ self.addEventListener('fetch', event => {
     url.pathname.endsWith('.wasm')
   ) return
 
-  // Build metadata must always come from the network: the update notice and the
-  // About build panel compare it with the running commit, so a cached copy
+  // Build metadata must always come from the network: the About build panel and
+  // footer build stamp compare it with the running commit, so a cached copy
   // would hide a deploy. The same applies to the generated changelog.
   if (url.pathname === '/version.json' || url.pathname === '/changelog.json') return
 

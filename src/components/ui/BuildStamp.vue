@@ -21,7 +21,6 @@ import {
   runningBuild,
   DEV_BUILD_COMMIT
 } from 'src/services/buildInfo'
-import { updateNotice } from 'src/services/updateNotice'
 
 export default {
   name: 'BuildStamp',
@@ -33,13 +32,11 @@ export default {
   },
   computed: {
     status () {
-      if (updateNotice.applying) return 'applying'
-      if (updateNotice.visible) return 'stale'
       return buildInfo.status
     },
     tone () {
       if (this.status === 'current') return 'current'
-      if (this.status === 'stale' || this.status === 'applying') return 'pending'
+      if (this.status === 'stale') return 'pending'
       return 'unknown'
     },
     commitLabel () {
@@ -57,7 +54,6 @@ export default {
       switch (this.status) {
         case 'current': return 'up to date'
         case 'stale': return 'update available'
-        case 'applying': return 'applying update'
         case 'dev': return 'development build'
         case 'error': return 'build check failed'
         default: return 'build status unknown'

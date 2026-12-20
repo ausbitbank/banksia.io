@@ -415,7 +415,6 @@ import {
   ensureChangelog,
   runningBuild
 } from 'src/services/buildInfo'
-import { applyUpdateNow, updateNotice } from 'src/services/updateNotice'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {
@@ -432,18 +431,15 @@ export default {
   },
   computed: {
     status () {
-      if (updateNotice.applying) return 'applying'
-      if (updateNotice.visible) return 'stale'
       return buildInfo.status
     },
     tone () {
       if (this.status === 'current') return 'current'
-      if (this.status === 'stale' || this.status === 'applying') return 'pending'
+      if (this.status === 'stale') return 'pending'
       return 'unknown'
     },
     statusLabel () {
       switch (this.status) {
-        case 'applying': return 'Applying update…'
         case 'stale': return 'Update available'
         case 'current': return 'Up to date'
         case 'dev': return 'Development build'
@@ -454,10 +450,7 @@ export default {
     },
     statusNote () {
       switch (this.status) {
-        case 'applying': return 'Banksia is switching to the new build.'
-        case 'stale':
-          if (updateNotice.visible) return 'The new build is downloaded and waiting for a reload.'
-          return 'The origin has a newer build. Reload to apply it.'
+        case 'stale': return 'The origin has a newer build. Reload to apply it.'
         case 'current': return 'This tab is running the latest deployed build.'
         case 'dev': return 'The dev server does not publish /version.json.'
         case 'error': return buildInfo.error
@@ -551,7 +544,7 @@ export default {
       return new Date(entry.date).toISOString()
     },
     reloadBuild () {
-      applyUpdateNow()
+      window.location.reload()
     }
   }
 }
