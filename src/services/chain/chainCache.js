@@ -15,5 +15,6 @@ export const CACHE_TTL = {
   subscriptions: 60000,
   searchPosts: 60000,
   blockHeader: 600000,
-  accountHistory: 60000
+  accountHistory: 60000,
+  revisions: 120000
 }

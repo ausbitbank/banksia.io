@@ -11,7 +11,7 @@ index is the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> permanently redirects to the apex; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261220T134608Z-3326b98694ac` from merge `3326b986` (2026-12-20). Production and `master` match. Next free workstream: **W220**. |
+| **Production build** | `20261220T134608Z-3326b98694ac` from merge `3326b986` (2026-12-20). Production and `master` match. Next free workstream: **W221**. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | HAProxy SNI split plus Caddy on-demand TLS is live. The monthly `@banksia-io` plan is active; the annual plan is deployed and listed on chain at 30 HBD, with payments disabled pending smoke testing. |
 | **Banksia Vault** | Members-only posts, up to three membership levels (W206), per-tier encrypted sections (W207) and per-tier relay bundles are live. The creator dashboard shows MRR, active members, next renewal and per-level breakdown. |
@@ -22,7 +22,7 @@ index is the canonical implementation history.
 
 ### Capability map
 
-- **Explore and search:** blocks, transactions, accounts, authorities, delegations, vote history, Hive Wrapped, profile vibes, content-first `/front` with local tag/community follows and RSS, faceted search, saved searches and HiveSense semantic search.
+- **Explore and search:** blocks, transactions, accounts, authorities, delegations, vote history, on-chain post and comment revision history, Hive Wrapped, profile vibes, content-first `/front` with local tag/community follows and RSS, faceted search, saved searches and HiveSense semantic search.
 - **Wallet and markets:** HIVE/HBD/Hive Power, savings, Hive-Engine and Magi balances, transfers, tax CSV, internal market, charts, HBD peg tools, `/swap`, Lightning keepsats and Hive Open Market.
 - **Publishing:** Markdown and lazy Tiptap visual modes, drafts/history, autosave, media uploads, opt-in Giphy search, portable galleries, direct video playback, snippets, templates, reminders and cross-posting.
 - **Blogs, shop and Vault:** free blogs, custom domains, showcase, importer, portfolio, product authoring, cart/checkout/orders, purchase-bound reviews, memberships, tiered sections and the optional relay.

@@ -21,6 +21,17 @@
       >
         <time class="comment__time" :datetime="comment.created">{{ timeDelta(comment.created) }}</time>
       </router-link>
+      <template v-if="isEdited">
+        <span class="comment__dot">·</span>
+        <router-link
+          :to="revisionLink"
+          class="comment__edited-link"
+          :title="'Edited ' + revisionTime + ' - view revision history'"
+          :aria-label="'View revision history for this comment, edited ' + revisionTime"
+        >
+          edited
+        </router-link>
+      </template>
       <span v-if="comment.children" class="comment__reply-count">
         {{ comment.children }} {{ comment.children === 1 ? 'reply' : 'replies' }}
       </span>
@@ -140,6 +151,19 @@ export default {
     reputation () {
       return formatReputation(this.comment.author_reputation)
     },
+    isEdited () {
+      const created = this.comment && this.comment.created
+      const updated = this.comment && (this.comment.updated || this.comment.last_update)
+      if (!created || !updated) return false
+      return Math.abs(dayjs.utc(updated).diff(dayjs.utc(created), 'minutes')) > 1
+    },
+    revisionLink () {
+      return '/@' + this.comment.author + '/' + this.comment.permlink + '/revisions'
+    },
+    revisionTime () {
+      const updated = this.comment && (this.comment.updated || this.comment.last_update)
+      return updated ? dayjs.utc(updated).format('D MMM YYYY, HH:mm') + ' UTC' : ''
+    },
     indentLevel () {
       return Math.min(Math.max((this.depth || 1) - 1, 0), 4)
     }
@@ -212,6 +236,19 @@ export default {
 
 .comment__time-link:hover .comment__time {
   color: var(--c-text);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.comment__edited-link {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  text-decoration: none;
+}
+
+.comment__edited-link:hover,
+.comment__edited-link:focus-visible {
+  color: var(--c-link-hover);
   text-decoration: underline;
   text-underline-offset: 0.14em;
 }
