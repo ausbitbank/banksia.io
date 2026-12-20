@@ -228,6 +228,7 @@
       <q-card-section class="home-panel__footer home-market__footer">
         <span class="home-market__footer-links">
           <router-link to="/market">Internal market</router-link>
+          <router-link to="/swap">Cross-chain swap</router-link>
           <router-link to="/markets#hbd-tools">HBD peg</router-link>
           <span v-if="satsLabel" class="home-market__sats" :title="'HIVE priced in Bitcoin sats from the same price feed'">
             <q-icon name="bolt" size="12px" aria-hidden="true" />

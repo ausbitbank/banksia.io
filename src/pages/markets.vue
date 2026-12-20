@@ -16,6 +16,7 @@
         </div>
         <div class="market-actions">
           <q-btn no-caps outline color="primary" icon="store" label="Internal market" to="/market" />
+          <q-btn no-caps outline color="primary" icon="currency_exchange" label="Cross-chain swap" to="/swap" />
           <q-btn no-caps outline color="primary" icon="attach_money" label="HBD monitor" to="/hbd" />
         </div>
       </header>

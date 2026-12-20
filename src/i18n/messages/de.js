@@ -381,6 +381,8 @@ export default {
   'palette.cmd.hbd.description': 'Peg, Savings und Zinsen',
   'palette.cmd.hbdStabilizer.label': 'HBD-Stabilisator',
   'palette.cmd.hbdStabilizer.description': 'DAO-Konto zur Peg-Unterstützung und Aufträge',
+  'palette.cmd.swap.label': 'Cross-Chain-Tausch',
+  'palette.cmd.swap.description': 'HIVE zu BTC, ETH, USDT und über 1.500 weitere Assets überbrücken',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'sats als HIVE/HBD empfangen oder eine Lightning-Rechnung bezahlen',
   'palette.cmd.nodes.label': 'API-Nodes',

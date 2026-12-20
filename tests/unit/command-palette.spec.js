@@ -129,6 +129,12 @@ describe('command palette catalog', () => {
     ])
   })
 
+  it('finds the cross-chain swap from swap and bridge queries', () => {
+    for (const query of ['swap', 'bridge', 'cross-chain']) {
+      expect(rankCommands(COMMANDS, query).map(command => command.path)).toContain('/swap')
+    }
+  })
+
   it('matches synonym keywords so hidden pages stay discoverable', () => {
     expect(rankCommands(COMMANDS, 'dhf').map(command => command.path)).toContain('/proposals')
     expect(rankCommands(COMMANDS, 'preferences').map(command => command.path)).toContain('/customise/appearance')

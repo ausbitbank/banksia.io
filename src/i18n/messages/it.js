@@ -381,6 +381,8 @@ export default {
   'palette.cmd.hbd.description': 'Peg, risparmi e interessi',
   'palette.cmd.hbdStabilizer.label': 'Stabilizzatore HBD',
   'palette.cmd.hbdStabilizer.description': 'Account DAO di supporto al peg e ordini',
+  'palette.cmd.swap.label': 'Scambio tra reti',
+  'palette.cmd.swap.description': 'Collega HIVE a BTC, ETH, USDT e oltre 1.500 asset',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Ricevi sats come HIVE/HBD o paga una fattura Lightning',
   'palette.cmd.nodes.label': 'Nodi API',

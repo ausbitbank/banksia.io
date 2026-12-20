@@ -53,6 +53,8 @@ test.describe('Cross-chain swap bridge', () => {
     await expect(page.getByRole('heading', { level: 2, name: /move value to or from hive/i })).toBeVisible()
     await expect(page.locator('.swap-widget__brand'))
       .toHaveAttribute('href', 'https://swapspace.co?ref=banksia')
+    await expect(page.locator('iframe.swap-widget__frame'))
+      .toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-top-navigation-by-user-activation')
 
     const params = widgetParams(await page.locator('iframe.swap-widget__frame').getAttribute('src'))
     expect(params.get('direction')).toBe('direct')

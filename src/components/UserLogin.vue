@@ -993,6 +993,7 @@ export default {
         { title: 'Memberships', icon: 'workspace_premium', to: '/subscriptions?account=' + user },
         { title: 'Wallet', icon: 'account_balance', to: this.getWalletLink(user) },
         { title: 'Internal market', icon: 'store', to: '/market' },
+        { title: 'Cross-chain swap', icon: 'currency_exchange', to: '/swap' },
         { title: 'Recovery check', icon: 'health_and_safety', to: '/recovery', badge: recoveryBadge, badgeLabel: this.recoveryRequestActive ? this.recoveryRequestLabel : '' }
       ]
     },

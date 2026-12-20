@@ -381,6 +381,8 @@ export default {
   'palette.cmd.hbd.description': 'ペッグ、貯蓄、利息',
   'palette.cmd.hbdStabilizer.label': 'HBDスタビライザー',
   'palette.cmd.hbdStabilizer.description': 'DAOのペッグ支援アカウントと注文',
+  'palette.cmd.swap.label': 'クロスチェーン交換',
+  'palette.cmd.swap.description': 'HIVEをBTC、ETH、USDTなど1,500以上の資産とブリッジ',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'satsをHIVE/HBDで受け取るかLightningインボイスを支払う',
   'palette.cmd.nodes.label': 'APIノード',
