@@ -32,7 +32,26 @@
         </q-card>
       </div>
 
-      <div v-else-if="!post" class="post-loading" aria-label="Loading post" role="status" aria-busy="true">
+      <div v-else-if="isRevisionView && revisionError" class="post-error">
+        <q-card flat bordered class="post-state-card">
+          <q-icon name="history" size="2.2em" color="primary" aria-hidden="true" />
+          <h1 class="post-state-card__title">Revision not available</h1>
+          <p class="post-state-card__text">{{ revisionError }}</p>
+          <div class="row q-gutter-sm justify-center">
+            <q-btn unelevated no-caps color="primary" icon="article" :label="'Read the current ' + contentNoun" :to="postLink" />
+            <q-btn outline no-caps color="primary" icon="history" label="All revisions" :to="revisionLink" />
+            <q-btn flat no-caps color="primary" icon="refresh" label="Retry" @click="retryRevision" />
+          </div>
+        </q-card>
+      </div>
+
+      <div
+        v-else-if="!post || (isRevisionView && !activeRevision)"
+        class="post-loading"
+        :aria-label="isRevisionView ? 'Loading archived revision' : 'Loading post'"
+        role="status"
+        aria-busy="true"
+      >
         <div class="post-loading__article">
           <q-skeleton type="rect" height="30px" width="68%" />
           <q-skeleton type="rect" height="16px" width="42%" class="q-mt-md" />
@@ -57,6 +76,29 @@
           @ignore-voter="moderationToggleIgnoredVoter"
         />
       </div>
+      <div v-if="isRevisionView && activeRevision" class="post-revision-banner" role="status">
+        <div class="post-revision-banner__copy">
+          <div class="post-revision-banner__eyebrow">
+            <q-icon name="history" size="16px" aria-hidden="true" />
+            Archived revision {{ activeRevision.version }} of {{ revisionHistory.versions.length }}
+          </div>
+          <p class="post-revision-banner__text">
+            This is an earlier version of the {{ contentNoun }}, recorded on the Hive blockchain on
+            <time :datetime="activeRevision.timestamp">{{ formatRevisionDate(activeRevision.timestamp) }}</time>.
+            Votes, replies and the current text apply to the latest version.
+          </p>
+          <p
+            v-if="revisionHistory.verification && revisionHistory.verification.checked && !revisionHistory.verification.matches"
+            class="post-revision-banner__warn"
+          >
+            History may be incomplete: the latest indexed revision does not match the current {{ contentNoun }}.
+          </p>
+        </div>
+        <div class="post-revision-banner__actions">
+          <q-btn unelevated no-caps color="primary" icon="article" label="Read latest" :to="postLink" />
+          <q-btn outline no-caps color="primary" icon="history" label="All revisions" :to="revisionLink" />
+        </div>
+      </div>
       <div class="post-grid">
           <article class="post-article">
             <q-card flat bordered class="post-article-card">
@@ -70,13 +112,20 @@
                   </router-link>
                   <span class="post-hero__dot">·</span>
                   <time :datetime="post.created">{{ formattedCreated }}</time>
-                  <template v-if="isEdited">
+                  <template v-if="isRevisionView && activeRevision">
                     <span class="post-hero__dot">·</span>
-                    <span class="post-hero__muted">edited {{ timeDelta(post.last_update) }}</span>
+                    <span class="post-hero__muted">revision {{ activeRevision.version }} · {{ formatRevisionDate(activeRevision.timestamp) }}</span>
+                  </template>
+                  <template v-else-if="isEdited">
+                    <span class="post-hero__dot">·</span>
+                    <span class="post-hero__muted">
+                      edited {{ timeDelta(post.last_update) }}
+                      <template v-if="revisionLink"> · <router-link :to="revisionLink">history</router-link></template>
+                    </span>
                   </template>
                 </div>
 
-                <h1 class="post-hero__title" :lang="contentLanguage || null" dir="auto">{{ stripHtml(post.title) || ('Comment by @' + author) }}</h1>
+                <h1 class="post-hero__title" :lang="contentLanguage || null" dir="auto">{{ stripHtml(displayTitle) || ('Comment by @' + author) }}</h1>
 
                 <div class="post-reply-to" v-if="post.parent_author">
                   Reply to
@@ -92,7 +141,7 @@
                   </router-link>
                 </div>
 
-                <div v-if="hasAiDisclosure || hasHumanDisclosure || isPortfolio || isCollection || countdownLabel || isPoll" class="post-badges">
+                <div v-if="!isRevisionView && (hasAiDisclosure || hasHumanDisclosure || isPortfolio || isCollection || countdownLabel || isPoll)" class="post-badges">
                   <a
                     v-if="isPoll"
                     href="#post-poll"
@@ -139,15 +188,17 @@
                   <span>{{ readingTime }} min read</span>
                   <span class="post-hero__dot">·</span>
                   <span>{{ tidyNumber(wordCount) }} words</span>
-                  <span class="post-hero__dot">·</span>
-                  <button type="button" class="post-hero__linkbtn" @click="scrollToComments">{{ commentCount }} comments</button>
-                  <template v-if="reblogCount">
+                  <template v-if="!isRevisionView">
                     <span class="post-hero__dot">·</span>
-                    <span>{{ reblogCount }} reblogs</span>
+                    <button type="button" class="post-hero__linkbtn" @click="scrollToComments">{{ commentCount }} comments</button>
+                    <template v-if="reblogCount">
+                      <span class="post-hero__dot">·</span>
+                      <span>{{ reblogCount }} reblogs</span>
+                    </template>
                   </template>
                 </div>
 
-                <div class="post-hero__actions">
+                <div v-if="!isRevisionView" class="post-hero__actions">
                   <vote
                     v-if="loggedInUser"
                     quick-vote
@@ -206,7 +257,7 @@
                 <render v-if="bodyVisible && displayBody && richBody" :input="displayBody" class="postbody" preload :links-disabled="postQuarantine" :hide-media="postQuarantine" @headings="onHeadings" @rendered="onBodyRendered" />
                 <p v-else-if="bodyVisible && displayBody" class="postbody postbody--plain">{{ plainBody }}</p>
                 <VaultTieredSections
-                  v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
+                  v-if="!isRevisionView && vaultMetadata && Array.isArray(vaultMetadata.sections)"
                   :metadata="vaultMetadata"
                   :sections="vaultSections"
                   :state="vaultState"
@@ -222,7 +273,7 @@
                   @retry="onVaultRetry"
                 />
                 <VaultLockedSection
-                  v-else-if="vaultMetadata"
+                  v-else-if="!isRevisionView && vaultMetadata"
                   :metadata="vaultMetadata"
                   :plaintext="vaultPlaintext"
                   :state="vaultState"
@@ -237,12 +288,12 @@
                   @restore="onVaultRestore"
                   @retry="onVaultRetry"
                 />
-                <q-skeleton v-if="!displayBody && !vaultMetadata" type="rect" height="220px" />
+                <q-skeleton v-if="!displayBody && !vaultMetadata && !isRevisionView" type="rect" height="220px" />
               </div>
 
               <!-- The poll closes the article: readers finish the post, then vote.
                    The hero badge links down to this anchor. -->
-              <PollCard v-if="isPoll" :post="post" :metadata="postMeta" anchor-id="post-poll" />
+              <PollCard v-if="isPoll && !isRevisionView" :post="post" :metadata="postMeta" anchor-id="post-poll" />
 
               <!-- The plain-text fallback is shorter than the rich article. Keep the
                    content below the body out of layout until the rich render lands
@@ -265,7 +316,7 @@
               </footer>
             </q-card>
 
-            <section v-if="richBody" class="post-after home-card" aria-labelledby="post-after-title">
+            <section v-if="richBody && !isRevisionView" class="post-after home-card" aria-labelledby="post-after-title">
               <div class="post-after__head">
                 <div>
                   <div class="home-eyebrow">Before you go</div>
@@ -371,7 +422,10 @@
                   </div>
                   <div class="post-fact" v-if="isEdited">
                     <dt><q-icon name="edit" aria-hidden="true" /><span>Edited</span></dt>
-                    <dd>{{ timeDelta(post.last_update) }}</dd>
+                    <dd>
+                      <router-link v-if="revisionLink" :to="revisionLink">{{ timeDelta(post.last_update) }}</router-link>
+                      <span v-else>{{ timeDelta(post.last_update) }}</span>
+                    </dd>
                   </div>
                   <div class="post-fact" v-if="communityTitle">
                     <dt><q-icon name="forum" aria-hidden="true" /><span>Community</span></dt>
@@ -420,13 +474,14 @@
                 <h2 class="post-side-card__title">Actions</h2>
               </div>
               <div class="post-side-card__body post-side-card__actions">
-                <tip-button :account="post.author" :permlink="post.permlink" />
-                <template v-if="isOwnPost">
+                <tip-button v-if="!isRevisionView" :account="post.author" :permlink="post.permlink" />
+                <template v-if="isOwnPost && !isRevisionView">
                   <q-btn outline no-caps color="primary" icon="edit" label="Edit post" class="post-side-card__action" :to="editLink" />
                   <q-btn outline no-caps color="negative" icon="delete_outline" label="Delete post" class="post-side-card__action" :disable="hasReplies" @click="deleteOpen = true" />
                   <span v-if="hasReplies" class="post-side-card__hint">Replies must be removed before this post can be deleted.</span>
                 </template>
-                <q-btn outline no-caps color="primary" icon="code" label="Full post metadata" class="post-side-card__action">
+                <q-btn outline no-caps color="primary" icon="history" label="Revision history" class="post-side-card__action" :to="revisionLink" />
+                <q-btn outline no-caps color="primary" icon="code" :label="isRevisionView ? 'Current ' + contentNoun + ' metadata' : 'Full post metadata'" class="post-side-card__action">
                   <q-popup-proxy>
                     <q-card class="post-meta-card">
                       <json-viewer :data="post" :deep="1" title="Post metadata" />
@@ -447,9 +502,9 @@
           </div>
         </aside>
 
-        <comments v-if="richBody" ref="comments" class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
+        <comments v-if="richBody && !isRevisionView" ref="comments" class="post-comments" :author="author" :permlink="permlink" :comment-count="commentCount" :refresh-token="commentRefreshToken" />
 
-        <section v-if="similarPosts.length" class="home-card home-panel post-similar" aria-labelledby="post-similar-title">
+        <section v-if="similarPosts.length && !isRevisionView" class="home-card home-panel post-similar" aria-labelledby="post-similar-title">
           <div class="home-panel__head">
             <div>
               <div class="home-eyebrow">Semantic</div>
@@ -1622,6 +1677,75 @@
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
 }
+
+.post-revision-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--c-link) 32%, var(--border-subtle));
+  border-left: 3px solid var(--c-link);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--c-link) 7%, transparent);
+}
+
+.post-revision-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.post-revision-banner__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--c-text);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.post-revision-banner__text {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
+
+.post-revision-banner__text time {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.post-revision-banner__warn {
+  margin: 0;
+  color: var(--c-warning);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.post-revision-banner__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .post-revision-banner {
+    padding: 0.75rem;
+  }
+
+  .post-revision-banner__actions {
+    width: 100%;
+  }
+}
 </style>
 
 <script>
@@ -1652,6 +1776,7 @@ import { isPollPost } from 'src/services/polls'
 import { aiDisclosureKind, postAiToolLabels } from 'src/utils/aiDisclosure'
 import { fetchAccount, fetchAccountPosts, fetchPostContent } from 'src/services/chain/chainData'
 import { fetchHiveSenseSimilar } from 'src/services/hive/hiveSenseSearch'
+import { fetchPostRevisions, revisionHistoryErrorMessage } from 'src/services/hive/revisions'
 import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { scrollToElement } from 'src/utils/scroll'
 import { isValidTag } from 'src/utils/hiveTag'
@@ -1677,6 +1802,23 @@ const CommentForm = defineAsyncComponent(() => import('components/CommentForm.vu
 const shareButtons = defineAsyncComponent(() => import('components/ShareButtons.vue'))
 const votesDialog = defineAsyncComponent(() => import('components/VotesDialog.vue'))
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
+
+function parseRevisionVersion (value) {
+  if (Array.isArray(value)) value = value[0]
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1) return value
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+function routeRevisionState (route) {
+  const params = (route && route.params) || {}
+  const rawVersion = params.version
+  return {
+    revisionRoute: Boolean(rawVersion) || Boolean(route && route.name === 'post-revision'),
+    revisionVersion: parseRevisionVersion(rawVersion)
+  }
+}
 
 export default {
   name: 'postView',
@@ -1704,6 +1846,7 @@ export default {
   },
   data () {
     return {
+      ...routeRevisionState(this.$route),
       post: null,
       author: this.$route.params.author,
       permlink: this.$route.params.permlink,
@@ -1738,7 +1881,10 @@ export default {
       richBody: false,
       deferredFor: null,
       richTimer: 0,
-      richIdleHandle: 0
+      richIdleHandle: 0,
+      revisionHistory: null,
+      revisionError: '',
+      revisionRequestId: 0
     }
   },
   watch: {
@@ -1757,6 +1903,30 @@ export default {
     }
   },
   computed: {
+    isRevisionView () {
+      return this.revisionRoute === true
+    },
+    isComment () {
+      return Boolean(this.post && this.post.parent_author)
+    },
+    contentNoun () {
+      return this.isComment ? 'comment' : 'post'
+    },
+    postLink () {
+      return '/@' + this.author + '/' + this.permlink
+    },
+    revisionLink () {
+      return this.postLink + '/revisions'
+    },
+    activeRevision () {
+      if (!this.isRevisionView || !this.revisionHistory || !this.revisionVersion) return null
+      const versions = this.revisionHistory.versions || []
+      return versions.find(item => item.version === this.revisionVersion) || null
+    },
+    displayTitle () {
+      if (this.isRevisionView) return (this.activeRevision && this.activeRevision.title) || ''
+      return (this.post && this.post.title) || ''
+    },
     postModeration () {
       if (!this.post) return { display: 'show', primary: null, reasons: [], overrides: [] }
       return this.moderationDecision({
@@ -1819,6 +1989,7 @@ export default {
       return dayjs.utc() > dayjs.utc(this.post.cashout_time)
     },
     postMeta () {
+      if (this.isRevisionView) return (this.activeRevision && this.activeRevision.metadata) || {}
       return this.getPostMeta(this.post)
     },
     aiToolLabels () {
@@ -1869,8 +2040,11 @@ export default {
       return tags.filter(tag => typeof tag === 'string' && tag.length > 0).slice(0, 8)
     },
     wordCount () {
-      if (!this.post || !this.post.body) return 0
-      return stripTags(this.post.body).split(/\s+/).filter(Boolean).length
+      const body = this.isRevisionView
+        ? ((this.activeRevision && this.activeRevision.body) || '')
+        : (this.post && this.post.body) || ''
+      if (!body) return 0
+      return stripTags(body).split(/\s+/).filter(Boolean).length
     },
     readingTime () {
       return Math.max(1, Math.ceil(this.wordCount / 200))
@@ -1954,6 +2128,7 @@ export default {
       return Boolean(reader && author && reader === author)
     },
     displayBody () {
+      if (this.isRevisionView) return (this.activeRevision && this.activeRevision.body) || ''
       if (this.vaultMetadata) return this.publicBody
       return (this.post && this.post.body) || ''
     },
@@ -2009,6 +2184,7 @@ export default {
       if (!post || this.deferredFor === post) return
       this.deferredFor = post
       this.updatePageMeta(post)
+      if (this.isRevisionView) return
       this.applyApexCanonical(post)
       this.loadRebloggedBy()
       this.loadSimilarPosts()
@@ -2022,6 +2198,44 @@ export default {
       this.$hive.api.callAsync('condenser_api.get_reblogged_by', [this.author, this.permlink])
         .then(list => { this.rebloggers = Array.isArray(list) ? list : [] })
         .catch(() => { this.rebloggers = [] })
+    },
+    async loadRevision (token = this.postToken, force = false) {
+      if (!this.isRevisionView) return
+      this.revisionError = ''
+      const version = this.revisionVersion
+      if (!version) {
+        this.revisionError = 'That revision number is not valid. Choose a version from the revision history.'
+        return
+      }
+      if (!this.post) return
+      const requestId = ++this.revisionRequestId
+      try {
+        const history = await fetchPostRevisions(this.author, this.permlink, {
+          expectedBody: this.post.body || '',
+          expectedTitle: this.post.title || '',
+          force
+        })
+        if (token !== this.postToken || requestId !== this.revisionRequestId) return
+        this.revisionHistory = history
+        if (!history.versions.length) {
+          this.revisionError = history.totalOperations > 0
+            ? 'The revision index returned activity for this post, but no usable comment edits. Try again in a moment.'
+            : 'No revision history is indexed for this post yet. Indexing can lag right after publishing, and this does not mean the post was never edited.'
+          return
+        }
+        if (!history.versions.some(item => item.version === version)) {
+          const count = history.versions.length
+          this.revisionError = `Revision ${version} is not available. This post has ${count} indexed ${count === 1 ? 'revision' : 'revisions'}.`
+          return
+        }
+        this.updatePageMeta(this.post)
+      } catch (error) {
+        if (token !== this.postToken || requestId !== this.revisionRequestId) return
+        this.revisionError = revisionHistoryErrorMessage(error)
+      }
+    },
+    retryRevision () {
+      this.loadRevision(this.postToken, true)
     },
     getPost (author, permlink, token = this.postToken) {
       fetchPostContent(author, permlink)
@@ -2046,8 +2260,12 @@ export default {
       this.post = post
       setHighlightScope(this.postKey)
       if (this.richBody) this.runDeferredPostWork()
-      this.prepareVault(post).catch(() => {})
-      this.startCountdownTimer()
+      if (this.isRevisionView) {
+        this.loadRevision(this.postToken)
+      } else {
+        this.prepareVault(post).catch(() => {})
+        this.startCountdownTimer()
+      }
       const category = post && post.category
       if (category && category.startsWith('hive-') && !this.$hiveStore.$state.communityInfo[category]) {
         this.$hiveStore.getCommunityInfo(category)
@@ -2217,7 +2435,7 @@ export default {
      * server's canonical with the self-referential apex URL.
      */
     async applyApexCanonical (post) {
-      if (!post || !post.author) return
+      if (!post || !post.author || this.isRevisionView) return
       const token = this.postToken
       let account
       try {
@@ -2232,20 +2450,35 @@ export default {
     updatePageMeta (post, canonical = '') {
       const author = (post && post.author) || this.author
       const permlink = (post && post.permlink) || this.permlink
-      const metadata = this.getPostMeta(post)
-      const title = post && post.title ? stripHtmlForMeta(post.title, 120) : ''
-      const pageTitle = title || ('Hive post by @' + author)
-      const vault = vaultSummary(metadata)
-      const publicBody = vault && post && post.body
-        ? vaultPublicBody(post.body, vault.mode)
-        : (post && post.body) || ''
+      const revisionView = Boolean(this.isRevisionView)
+      const revision = revisionView ? this.activeRevision : null
+      const revisionVersion = this.revisionVersion
+      const metadata = revisionView
+        ? ((revision && revision.metadata) || {})
+        : this.getPostMeta(post)
+      const title = revisionView
+        ? stripHtmlForMeta((revision && revision.title) || '', 120)
+        : (post && post.title ? stripHtmlForMeta(post.title, 120) : '')
+      const contentNoun = post && post.parent_author ? 'comment' : 'post'
+      const basePageTitle = title || ('Hive ' + contentNoun + ' by @' + author)
+      const pageTitle = revisionView
+        ? `Revision ${revisionVersion || 'unavailable'} · ${basePageTitle}`
+        : basePageTitle
+      const vault = revisionView ? null : vaultSummary(metadata)
+      const publicBody = revisionView
+        ? ((revision && revision.body) || '')
+        : (vault && post && post.body
+            ? vaultPublicBody(post.body, vault.mode)
+            : (post && post.body) || '')
       const body = publicBody ? stripHtmlForMeta(publicBody.slice(0, 4000), 160) : ''
       const metaDescription = typeof metadata.description === 'string'
         ? stripHtmlForMeta(metadata.description, 160)
         : ''
-      const description = metaDescription || body || ('Read @' + author + "'s post on the Hive blockchain — blocks, accounts, posts and tools at banksia.io.")
+      const description = metaDescription || body || ('Read @' + author + "'s " + contentNoun + ' on the Hive blockchain — blocks, accounts, posts and tools at banksia.io.')
       const image = Array.isArray(metadata.image) ? metadata.image[0] : metadata.image
-      const pageUrl = canonical || (BASE_URL + '/@' + author + '/' + permlink)
+      const pageUrl = revisionView
+        ? (BASE_URL + '/@' + author + '/' + permlink + (revisionVersion ? '/v/' + revisionVersion : '/revisions'))
+        : (canonical || (BASE_URL + '/@' + author + '/' + permlink))
       // Posts keep their author's language; never fall back to the interface
       // language. Unknown stays unknown so the head does not claim English.
       const language = post ? resolveContentLanguage(post) : ''
@@ -2257,7 +2490,7 @@ export default {
         { name: '@' + author, url: BASE_URL + '/@' + author },
         { name: (title || permlink).slice(0, 90), url: pageUrl }
       ])
-      const articleJsonLd = post
+      const articleJsonLd = post && !revisionView
         ? {
             '@context': 'https://schema.org',
             '@type': 'Article',
@@ -2292,10 +2525,13 @@ export default {
         type: 'article',
         language: language || null,
         publishedTime: post && post.created ? post.created : undefined,
-        modifiedTime: post ? (post.last_update || post.created || undefined) : undefined,
+        modifiedTime: revisionView
+          ? ((revision && revision.timestamp) || undefined)
+          : (post ? (post.last_update || post.created || undefined) : undefined),
         authorUrl: BASE_URL + '/@' + author,
         section: section || undefined,
-        jsonLd: articleJsonLd ? [articleJsonLd, breadcrumbs] : breadcrumbs
+        jsonLd: articleJsonLd ? [articleJsonLd, breadcrumbs] : breadcrumbs,
+        ...(revisionView ? { noindex: true } : {})
       })
     },
     resetVault () {
@@ -2539,6 +2775,9 @@ export default {
       const diff = stamp.diff(now, 'minutes')
       return dayjs.duration(diff, 'minutes').humanize(true)
     },
+    formatRevisionDate (timestamp) {
+      return timestamp ? dayjs.utc(timestamp).format('D MMM YYYY, HH:mm') + ' UTC' : ''
+    },
     formatDate (timestamp) {
       return dayjs.utc(timestamp).format('D MMM YYYY')
     },
@@ -2620,8 +2859,15 @@ export default {
       }
       this.resetVault()
       this.stopCountdownTimer()
+      const revisionState = routeRevisionState(this.$route)
+      this.revisionRoute = revisionState.revisionRoute
+      this.revisionVersion = revisionState.revisionVersion
+      this.revisionHistory = null
+      this.revisionError = ''
+      this.revisionRequestId += 1
       this.post = null
       this.error = null
+      this.deferredFor = null
       this.rebloggers = []
       this.headings = []
       this.readingProgress = 0

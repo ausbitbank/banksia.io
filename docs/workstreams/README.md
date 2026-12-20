@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W220**), use
+Give the workstream the next free number (currently **W221**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -45,8 +45,9 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W220**; **W219** removes
-the app update prompt and banner, **W218** is Hive Open Polls, **W216** is the
+The next free implementation workstream number is **W221**; **W220** adds the
+read-only revision lens, **W219** removes the app update prompt and banner,
+**W218** is Hive Open Polls, **W216** is the
 core-dev-meeting follow-up slice and **W195** is the optional-features
 exploration brief. **W90** remains the separate
 self-hosted relay implementation; its client-side companion is documented in
@@ -292,3 +293,4 @@ service.
 | [W217-customisation-ia](W217-customisation-ia.md) | Design hub, explicit site/profile/blog scopes, live blog previews, claim `auto` default and custom-CSS provenance |
 | [W218-hive-open-polls](W218-hive-open-polls.md) | Hive Open Polls display, posting-key voting, composer, token weighting and a default-on results privacy setting |
 | [W219-update-notice-removal](W219-update-notice-removal.md) | Remove the proactive app update prompt and banner while keeping silent service-worker updates and stale-chunk recovery |
+| [W220-revision-lens](W220-revision-lens.md) | Read-only on-chain post and comment revision history with frozen views, diffs and verification |

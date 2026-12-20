@@ -112,6 +112,36 @@ describe('apex post metadata', () => {
     expect(ctx.updatePageMeta).toHaveBeenCalledWith(POST, 'https://alice.banksia.io/a-post')
   })
 
+  it('gives an archived revision a self URL, noindex, and no Article JSON-LD', () => {
+    const revision = {
+      version: 2,
+      title: 'An older title',
+      body: 'Old revision body',
+      timestamp: '2026-11-20T10:05:00',
+      metadata: { tags: ['hive-123456', 'history'] }
+    }
+    const ctx = {
+      ...context(),
+      isRevisionView: true,
+      revisionVersion: 2,
+      activeRevision: revision
+    }
+
+    Post.methods.updatePageMeta.call(ctx, POST)
+
+    expect(document.title).toContain('Revision 2')
+    expect(document.title).toContain('An older title')
+    expect(canonical()).toBeUndefined()
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow')
+    expect(document.head.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe('https://banksia.io/@alice/a-post/v/2')
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain('Old revision body')
+
+    const jsonLd = JSON.parse(document.getElementById('page-json-ld').textContent)
+    const nodes = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+    expect(nodes.some(node => node['@type'] === 'Article')).toBe(false)
+    expect(nodes.some(node => node['@type'] === 'BreadcrumbList')).toBe(true)
+  })
+
   it('does not rewrite a later post when an earlier account read wins the race', async () => {
     const ctx = context()
     ctx.post = POST
