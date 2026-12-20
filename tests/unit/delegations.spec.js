@@ -101,6 +101,41 @@ describe('delegation amounts', () => {
     expect(availableDelegationVests({ vesting_shares: '10.000000 VESTS', delegated_vesting_shares: '20.000000 VESTS' })).toBe(0)
     expect(availableDelegationVests(null)).toBe(0)
   })
+
+  it('limits delegation to voting mana and regenerates it over five days', () => {
+    const account = {
+      vesting_shares: '1000000.000000 VESTS',
+      voting_manabar: { current_mana: '20000000000', last_update_time: 1000 }
+    }
+    // Only 20,000 VESTS of mana, so 35,000 HP cannot be delegated yet.
+    expect(availableDelegationVests(account, 1000)).toBeCloseTo(20000)
+    // Half a regeneration window later: +500,000 VESTS.
+    expect(availableDelegationVests(account, 1000 + 216000)).toBeCloseTo(520000)
+    // Capped at full mana once a full window has passed.
+    expect(availableDelegationVests(account, 1000 + 500000)).toBeCloseTo(1000000)
+  })
+
+  it('does not allow delegating received VESTS even at full mana', () => {
+    const account = {
+      vesting_shares: '1000000.000000 VESTS',
+      delegated_vesting_shares: '100000.000000 VESTS',
+      received_vesting_shares: '400000.000000 VESTS',
+      voting_manabar: { current_mana: '999999999999999', last_update_time: 1000 }
+    }
+    expect(availableDelegationVests(account, 1000)).toBeCloseTo(900000)
+  })
+
+  it('reserves an active powerdown from regenerated voting mana', () => {
+    const account = {
+      vesting_shares: '1000000.000000 VESTS',
+      vesting_withdraw_rate: '100000.000000 VESTS',
+      to_withdraw: '400000000000',
+      withdrawn: '0',
+      voting_manabar: { current_mana: '450000000000', last_update_time: 1000 }
+    }
+    // 450,000 mana, minus the 300,000 still powering down beyond this week.
+    expect(availableDelegationVests(account, 1000)).toBeCloseTo(150000)
+  })
 })
 
 describe('summarizeDelegations', () => {
