@@ -150,25 +150,49 @@
         </aside>
       </div>
 
-      <section class="swap-section swap-direct" aria-labelledby="swap-quotes-title">
+      <div v-if="inboundRoute" class="home-card swap-inbound-cta">
+        <p>Sending HIVE outbound instead? Direct partner comparisons cover HIVE to BTC, ETH, USDT and four more.</p>
+        <q-btn
+          no-caps
+          outline
+          color="primary"
+          icon="compare_arrows"
+          label="Compare outbound partners"
+          @click="startOutboundCompare"
+        />
+      </div>
+
+      <section v-else class="swap-section swap-direct" aria-labelledby="swap-quotes-title">
         <div class="swap-section__head">
           <div>
             <div class="home-eyebrow">Direct partners</div>
-            <h2 id="swap-quotes-title" class="swap-section__title">Sending HIVE? Compare partner quotes</h2>
+            <h2 id="swap-quotes-title" class="swap-section__title">Sending HIVE out? Compare partner routes</h2>
           </div>
-          <span class="swap-section__hint">Rates refresh every minute</span>
+          <div class="swap-section__tools">
+            <span v-if="updatedLabel" class="swap-updated">Spot prices {{ updatedLabel }}</span>
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="primary"
+              icon="refresh"
+              label="Refresh"
+              :loading="pricesLoading"
+              aria-label="Refresh swap estimates"
+              @click="refresh()"
+            />
+          </div>
         </div>
 
         <div class="home-card swap-pair">
           <div class="swap-pair__head">
             <div>
-              <h3 class="swap-pair__title">Choose a pair</h3>
+              <h3 class="swap-pair__title">Outbound pair</h3>
               <p class="swap-pair__hint">
-                HIVE to BTC, ETH, USDT and five more. Use the bridge above for
-                every other pair or the reverse direction.
+                HIVE outbound to 7 assets. For incoming swaps or 1,500+ other
+                assets, use the SwapSpace bridge above.
               </p>
             </div>
-            <span v-if="updatedLabel" class="swap-updated">Prices {{ updatedLabel }}</span>
           </div>
 
           <div class="swap-form">
@@ -188,6 +212,7 @@
                   hide-bottom-space
                   aria-label="Amount to send"
                   aria-describedby="swap-amount-hint"
+                  :aria-invalid="amountValid ? null : 'true'"
                 />
                 <q-select
                   v-model="fromAsset"
@@ -202,15 +227,23 @@
                   aria-label="Asset to send"
                 />
               </div>
-              <p id="swap-amount-hint" class="swap-hint">
-                HIVE and HBD are on-chain transfers; you sign them in your wallet.
+              <p id="swap-amount-hint" class="swap-hint" :class="{ 'swap-hint--warn': !amountValid }">
+                <template v-if="!amountValid">
+                  Enter an amount greater than 0 to compare estimates.
+                </template>
+                <template v-else>
+                  <template v-if="sendUsd">&asymp; {{ formatUsd(sendUsd) }} at current spot. </template>
+                  You send {{ fromMeta.symbol }} to the partner's deposit address; Banksia never holds funds.
+                </template>
               </p>
             </div>
 
             <q-icon name="arrow_downward" size="22px" class="swap-arrow" aria-hidden="true" />
 
             <div class="swap-field">
-              <span class="swap-label">You receive (estimated)</span>
+              <span class="swap-label">
+                You receive ({{ fromAsset === 'hbd' ? 'not listed' : headlineRow && headlineRow.status === 'live' ? 'live quote' : 'estimated' }})
+              </span>
               <div class="swap-controls">
                 <div id="swap-receive" class="swap-receive" aria-live="polite">
                   <template v-if="headlineRow && headlineRow.output">
@@ -233,109 +266,127 @@
                 />
               </div>
               <p class="swap-hint">
-                <template v-if="headlineRow && headlineRow.output">
-                  Estimated at {{ headlineRow.provider.label }} after its partner fee. The final rate is shown at checkout.
+                <template v-if="fromAsset === 'hbd'">
+                  HBD is not quoted by direct partners; convert it to HIVE first.
                 </template>
-                <template v-else>
-                  Choose an amount and a partner to see an estimate.
-                </template>
+                <template v-else-if="headlineSummary">{{ headlineSummary }}</template>
+                <template v-else>Enter an amount to see an estimate.</template>
+                <template v-if="receiveUsd"> Worth about {{ formatUsd(receiveUsd) }} at current spot.</template>
               </p>
             </div>
           </div>
 
-          <div class="swap-list" role="list">
-            <article
-              v-for="row in rows"
-              :key="row.provider.id"
-              class="swap-provider"
-              role="listitem"
-              :aria-labelledby="'swap-provider-' + row.provider.id"
-            >
-              <div class="swap-provider__main">
-                <header class="swap-provider__head">
-                  <h3 :id="'swap-provider-' + row.provider.id" class="swap-provider__name">
-                    {{ row.provider.label }}
-                  </h3>
-                  <span class="swap-badge" :class="'swap-badge--' + row.badgeKind">{{ row.badge }}</span>
-                </header>
+          <p v-if="fromAsset !== 'hbd'" class="swap-compare__note" :class="{ 'swap-compare__note--warn': !hasLiveQuote }" role="note">
+            <q-icon name="info" size="15px" aria-hidden="true" />
+            <span>{{ compareBasis }}</span>
+          </p>
 
-                <p class="swap-provider__blurb">{{ row.provider.blurb }}</p>
+          <div v-if="fromAsset === 'hbd'" class="swap-hbd-route">
+            <div class="swap-hbd-route__icon" aria-hidden="true">
+              <q-icon name="swap_horiz" size="22px" />
+            </div>
+            <div>
+              <h3 class="swap-hbd-route__title">Cross-chain partners list HIVE, not HBD</h3>
+              <p class="swap-hbd-route__text">
+                Convert HBD to HIVE on Banksia's internal market first &mdash; there is no
+                trading fee &mdash; then come back and send HIVE out through any direct partner.
+              </p>
+            </div>
+            <div class="swap-hbd-route__actions">
+              <q-btn no-caps unelevated color="primary" icon="store" label="Convert HBD to HIVE" to="/market" />
+              <q-btn flat no-caps color="primary" label="Compare with HIVE instead" @click="fromAsset = 'hive'" />
+            </div>
+          </div>
 
-                <p v-if="fromAsset === 'hbd'" class="swap-provider__note">
-                  HBD is not listed. Convert HBD &rarr; HIVE first.
-                </p>
-                <p v-else-if="!row.supported" class="swap-provider__note">
-                  This pair is not available at this partner right now.
-                </p>
-                <p v-else-if="row.live && row.live.status === 'pair-unavailable'" class="swap-provider__note">
-                  The partner reports this pair as offline. Try another partner.
-                </p>
-                <p v-else-if="row.live && row.live.status === 'rate-limit'" class="swap-provider__note">
-                  The partner is rate limiting quotes. Try again in a minute.
-                </p>
-              </div>
+          <template v-else>
+            <div class="swap-compare__columns" aria-hidden="true">
+              <span>Partner</span>
+              <span>You receive</span>
+              <span>Fee &amp; limits</span>
+              <span>Next step</span>
+            </div>
 
-              <div class="swap-provider__value">
-                <span class="swap-provider__label">You receive</span>
-                <div class="swap-provider__output">
-                  <template v-if="row.output">
+            <div class="swap-list" role="list">
+              <article
+                v-for="row in rows"
+                :key="row.provider.id"
+                class="swap-provider"
+                :class="{ 'swap-provider--top': row.isTop }"
+                role="listitem"
+                :aria-labelledby="'swap-provider-' + row.provider.id"
+              >
+                <div class="swap-provider__main">
+                  <header class="swap-provider__head">
+                    <h3 :id="'swap-provider-' + row.provider.id" class="swap-provider__name">
+                      {{ row.provider.label }}
+                    </h3>
+                    <span v-if="!row.isTop" class="swap-badge" :class="'swap-badge--' + row.badgeKind">{{ row.badge }}</span>
+                    <span v-if="row.isTop" class="swap-provider__rank">
+                      {{ row.status === 'live' ? 'Best live quote' : 'Top estimate' }}
+                    </span>
+                  </header>
+
+                  <p class="swap-provider__blurb">{{ row.provider.blurb }}</p>
+
+                  <p v-if="row.note" class="swap-provider__note" :class="'swap-provider__note--' + row.noteKind">
+                    {{ row.note }}
+                  </p>
+                </div>
+
+                <div class="swap-provider__value">
+                  <span class="swap-provider__label">You receive</span>
+                  <div v-if="row.output" class="swap-provider__output">
                     {{ formatAmount(row.output) }}
                     <span class="swap-provider__symbol">{{ toMeta.symbol }}</span>
-                  </template>
-                  <template v-else>&mdash;</template>
+                  </div>
+                  <div v-else class="swap-provider__output swap-provider__output--muted">
+                    {{ row.status === 'link-only' ? 'At partner' : '\u2014' }}
+                  </div>
+                  <span v-if="row.outputUsd" class="swap-provider__usd">&asymp; {{ formatUsd(row.outputUsd) }}</span>
                 </div>
-              </div>
 
-              <dl class="swap-provider__meta">
-                <div>
-                  <dt>Fee</dt>
-                  <dd v-if="row.feePct !== null">{{ row.feePct }}% included in the rate</dd>
-                  <dd v-else>{{ row.provider.feeNote || 'Partner rate at checkout' }}</dd>
-                </div>
-                <div v-if="row.live && row.live.status === 'live'">
-                  <dt>Rate</dt>
-                  <dd>{{ formatAmount(row.live.amountOut) }} {{ toMeta.symbol }} for {{ formatAmount(amountValue) }} {{ fromMeta.symbol }}</dd>
-                </div>
-                <div v-if="row.live && row.live.minAmount">
-                  <dt>Partner minimum</dt>
-                  <dd>{{ formatAmount(row.live.minAmount) }} {{ fromMeta.symbol }}</dd>
-                </div>
-              </dl>
+                <dl class="swap-provider__meta">
+                  <div>
+                    <dt>Partner fee</dt>
+                    <dd v-if="row.feePct !== null">{{ row.feePct }}% included in the rate</dd>
+                    <dd v-else>{{ row.provider.feeNote || 'Partner rate at checkout' }}</dd>
+                  </div>
+                  <div v-if="row.live && row.live.status === 'live'">
+                    <dt>Rate</dt>
+                    <dd>{{ formatAmount(row.live.amountOut) }} {{ toMeta.symbol }} for {{ formatAmount(amountValue) }} {{ fromMeta.symbol }}</dd>
+                  </div>
+                  <div v-if="row.live && row.live.minAmount">
+                    <dt>Partner minimum</dt>
+                    <dd>{{ formatAmount(row.live.minAmount) }} {{ fromMeta.symbol }}</dd>
+                  </div>
+                </dl>
 
-              <div class="swap-provider__actions">
-                <q-btn
-                  v-if="fromAsset !== 'hbd' && row.supported"
-                  no-caps
-                  unelevated
-                  color="primary"
-                  icon="open_in_new"
-                  :label="'Continue at ' + row.provider.label"
-                  :href="row.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="swap-provider__button"
-                />
-                <q-btn
-                  v-else-if="fromAsset === 'hbd'"
-                  no-caps
-                  outline
-                  color="primary"
-                  icon="store"
-                  label="Convert HBD to HIVE"
-                  to="/market"
-                  class="swap-provider__button"
-                />
-                <span v-else class="swap-provider__unavailable">Choose another asset.</span>
-                <a
-                  v-if="fromAsset !== 'hbd' && row.supported"
-                  :href="row.provider.termsUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="swap-provider__terms"
-                >Partner terms</a>
-              </div>
-            </article>
-          </div>
+                <div class="swap-provider__actions">
+                  <q-btn
+                    v-if="row.supported"
+                    no-caps
+                    :unelevated="row.isTop"
+                    :outline="!row.isTop"
+                    color="primary"
+                    :icon="row.provider.id === 'swapzone' ? 'compare_arrows' : 'open_in_new'"
+                    :label="row.ctaLabel"
+                    :href="row.link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="swap-provider__button"
+                  />
+                  <span v-else class="swap-provider__unavailable">Choose another asset.</span>
+                  <a
+                    v-if="row.supported"
+                    :href="row.provider.termsUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="swap-provider__terms"
+                  >Partner terms</a>
+                </div>
+              </article>
+            </div>
+          </template>
         </div>
       </section>
     </div>
@@ -424,6 +475,16 @@ export default {
     toMeta () {
       return SWAP_TO_ASSETS.find(asset => asset.id === this.toAsset) || SWAP_TO_ASSETS[0]
     },
+    inboundRoute () {
+      return this.widgetFrom !== 'hive'
+    },
+    amountValid () {
+      return this.amountValue > 0
+    },
+    sendUsd () {
+      const price = this.prices?.[this.fromAsset]?.usd
+      return this.amountValid && Number.isFinite(price) ? this.amountValue * price : null
+    },
     updatedLabel () {
       if (!this.lastUpdated) return ''
       return new Date(this.lastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -432,7 +493,7 @@ export default {
       return buildSwapSpaceWidgetUrl({ from: this.widgetFrom, to: this.widgetTo })
     },
     rows () {
-      return SWAP_PROVIDERS.map(provider => {
+      const list = SWAP_PROVIDERS.map((provider, index) => {
         const live = this.liveQuotes[provider.id] || null
         const supported = providerSupportsPair(provider, this.fromAsset, this.toAsset)
         const feePct = providerFeePct(provider)
@@ -445,25 +506,112 @@ export default {
           })
           : null
         const status = live?.status || (supported ? (provider.quote ? 'no-key' : 'link-only') : 'unsupported')
+        // A partner that reports the pair offline must not still show a
+        // locally estimated number that the user cannot actually get.
+        const output = live?.status === 'live'
+          ? live.amountOut
+          : (live?.status === 'pair-unavailable' ? null : estimate)
+        const hasOutput = Number.isFinite(output) && output > 0
+        let badge = swapStatusLabel(status)
+        let badgeKind = BADGE_KINDS[status] || 'neutral'
+        if (status === 'live') {
+          badge = 'Live quote'
+          badgeKind = 'live'
+        } else if (hasOutput) {
+          badge = 'Estimate'
+          badgeKind = 'neutral'
+        } else if (status === 'link-only') {
+          badge = 'Link out'
+          badgeKind = 'neutral'
+        }
+
+        let note = ''
+        let noteKind = 'warn'
+        if (!supported) {
+          note = 'This pair is not available at this partner right now.'
+          noteKind = 'neutral'
+        } else if (status === 'pair-unavailable') {
+          note = 'The partner reports this pair as offline. Try another partner.'
+        } else if (status === 'rate-limit') {
+          note = 'The partner is rate limiting quotes; showing a spot-based estimate.'
+        } else if (status === 'unauthorized') {
+          note = 'The partner quote feed rejected its key; showing a spot-based estimate.'
+        } else if (['timeout', 'unreachable', 'offline', 'provider-error', 'error'].includes(status)) {
+          note = 'The live quote is unavailable; showing a spot-based estimate.'
+        }
+
+        const toUsd = this.prices?.[this.toAsset]?.usd
+        const outputUsd = hasOutput && Number.isFinite(toUsd) ? output * toUsd : null
         return {
+          index,
           provider,
           supported,
           feePct,
           live,
           status,
-          badge: swapStatusLabel(status),
-          badgeKind: BADGE_KINDS[status] || 'neutral',
-          // A partner that reports the pair offline must not still show a
-          // locally estimated number that the user cannot actually get.
-          output: live?.status === 'live'
-            ? live.amountOut
-            : (live?.status === 'pair-unavailable' ? null : estimate),
-          link: provider.link({ from: this.fromAsset, to: this.toAsset, amount: this.amountValue })
+          badge,
+          badgeKind,
+          output: hasOutput ? output : null,
+          outputUsd,
+          note,
+          noteKind,
+          link: provider.link({ from: this.fromAsset, to: this.toAsset, amount: this.amountValue }),
+          ctaLabel: provider.id === 'swapzone'
+            ? 'View offers at SwapZone'
+            : 'Continue at ' + provider.label
         }
       })
+
+      // Live quotes lead, then estimates high-to-low, then link-only partners.
+      const rankGroup = row => row.status === 'live' ? 0 : row.output ? 1 : 2
+      list.sort((a, b) => {
+        const groupDelta = rankGroup(a) - rankGroup(b)
+        if (groupDelta !== 0) return groupDelta
+        const outputDelta = (b.output || 0) - (a.output || 0)
+        if (outputDelta !== 0) return outputDelta
+        return a.index - b.index
+      })
+
+      const best = list.find(row => row.output) || null
+      const bestGroup = best ? rankGroup(best) : -1
+      for (const row of list) {
+        row.isTop = Boolean(best && row.output && rankGroup(row) === bestGroup &&
+          Math.abs(row.output - best.output) <= best.output * 1e-9)
+      }
+      return list
     },
     headlineRow () {
-      return this.rows.find(row => row.supported && row.output) || null
+      return this.rows.find(row => row.output) || null
+    },
+    receiveUsd () {
+      const output = this.headlineRow?.output
+      const price = this.prices?.[this.toAsset]?.usd
+      return output && Number.isFinite(price) ? output * price : null
+    },
+    topRows () {
+      return this.rows.filter(row => row.isTop)
+    },
+    headlineSummary () {
+      const row = this.headlineRow
+      if (!row) return ''
+      if (row.status === 'live') {
+        return `Live quote from ${row.provider.label}. Final rate and network fees are confirmed at checkout.`
+      }
+      const names = this.topRows.map(item => item.provider.label)
+      const via = names.length === 0
+        ? row.provider.label
+        : names.length === 1
+          ? names[0]
+          : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
+      return `Top estimate via ${via}, based on live spot prices and each partner's published fee. Not a firm quote; final rate is shown at checkout.`
+    },
+    hasLiveQuote () {
+      return this.rows.some(row => row.status === 'live')
+    },
+    compareBasis () {
+      return this.hasLiveQuote
+        ? 'Live quotes come directly from partner APIs and are shown first. Estimates use live spot prices plus each partner\'s published fee; network fees and final rates are confirmed at checkout.'
+        : 'No live partner quote is available right now. Outputs are ranked estimates from live spot prices and each partner\'s published fee — not firm quotes. Network fees and final rates are confirmed at partner checkout.'
     }
   },
   watch: {
@@ -472,10 +620,12 @@ export default {
     },
     fromAsset () {
       this.queueQuotes()
+      this.syncWidgetWithPair()
       this.syncQuery()
     },
     toAsset () {
       this.queueQuotes()
+      this.syncWidgetWithPair()
       this.syncQuery()
     }
   },
@@ -503,7 +653,14 @@ export default {
       if (SWAP_TO_ASSETS.some(asset => asset.id === query.to)) this.toAsset = String(query.to)
       if (Number(query.amount) > 0) this.amountInput = String(query.amount)
     },
+    syncWidgetWithPair () {
+      if (this.widgetFrom !== 'hive') return
+      this.widgetTo = swapSpaceAsset(this.toAsset) ? this.toAsset : 'btc'
+    },
     syncQuery () {
+      // Inbound routes keep the query params that loaded them; the direct
+      // partner comparator only covers outbound HIVE routes.
+      if (this.widgetFrom !== 'hive') return
       this.$router.replace({
         query: {
           ...this.$route.query,
@@ -512,6 +669,13 @@ export default {
           ...(this.amountValue ? { amount: String(this.amountValue) } : {})
         }
       }).catch(() => {})
+    },
+    startOutboundCompare () {
+      if (!SWAP_TO_ASSETS.some(asset => asset.id === this.toAsset)) this.toAsset = 'btc'
+      this.fromAsset = 'hive'
+      this.widgetFrom = 'hive'
+      this.widgetTo = this.toAsset
+      this.syncQuery()
     },
     trackOrder () {
       const url = buildSwapSpaceTrackUrl(this.exchangeId)
@@ -559,6 +723,17 @@ export default {
     },
     formatAmount (value) {
       return formatSwapAmount(value)
+    },
+    formatUsd (value) {
+      const num = Number(value)
+      if (!Number.isFinite(num) || num <= 0) return ''
+      if (num < 0.01) return '< $0.01'
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: num < 1 ? 4 : 2
+      }).format(num)
     }
   }
 }
@@ -820,9 +995,11 @@ export default {
   font-size: var(--fs-lg);
 }
 
-.swap-section__hint {
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
+.swap-section__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  flex-wrap: wrap;
 }
 
 .swap-pair {
@@ -927,23 +1104,91 @@ export default {
   line-height: 1.4;
 }
 
+.swap-hint--warn {
+  color: var(--c-warning);
+}
+
+.swap-inbound-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+  padding: 0.85rem 1rem;
+}
+
+.swap-inbound-cta p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.swap-compare__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.85rem 0 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+}
+
+.swap-compare__note .q-icon {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+  color: var(--c-link);
+}
+
+.swap-compare__note--warn {
+  border-color: color-mix(in srgb, var(--c-warning) 30%, var(--c-border));
+}
+
+.swap-compare__note--warn .q-icon {
+  color: var(--c-warning);
+}
+
+.swap-compare__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 0.85fr) minmax(170px, 0.95fr) 196px;
+  gap: var(--space-3);
+  margin-top: 0.85rem;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
 .swap-list {
   display: flex;
   flex-direction: column;
-  margin-top: 0.8rem;
 }
 
 .swap-provider {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(140px, 0.8fr) minmax(170px, 1fr) minmax(160px, auto);
+  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 0.85fr) minmax(170px, 0.95fr) 196px;
   gap: var(--space-3);
   align-items: center;
-  padding: 0.7rem 0;
+  padding: 0.75rem 0.55rem;
   border-top: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
 }
 
 .swap-provider:first-child {
   border-top: 0;
+}
+
+.swap-provider--top {
+  box-shadow: inset 3px 0 0 var(--c-primary);
 }
 
 .swap-provider__main {
@@ -998,6 +1243,19 @@ export default {
   line-height: 1.45;
 }
 
+.swap-provider__rank {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 35%, transparent);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .swap-provider__note {
   margin: 0;
   color: var(--c-warning);
@@ -1005,11 +1263,29 @@ export default {
   line-height: 1.4;
 }
 
+.swap-provider__note--neutral {
+  color: var(--c-text-subtle);
+}
+
 .swap-provider__value {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .swap-provider__value .swap-provider__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
 }
 
 .swap-provider__label {
@@ -1024,6 +1300,18 @@ export default {
   color: var(--c-text);
   font-size: var(--fs-md);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.swap-provider__output--muted {
+  color: var(--c-text-faint);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.swap-provider__usd {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1077,9 +1365,61 @@ export default {
   font-size: var(--fs-2xs);
 }
 
+.swap-hbd-route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.55rem 0.75rem;
+  align-items: start;
+  margin-top: 0.9rem;
+  padding: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 25%, var(--c-border));
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+}
+
+.swap-hbd-route__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+.swap-hbd-route__title {
+  margin: 0 0 0.25rem;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+
+.swap-hbd-route__text {
+  margin: 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.55;
+}
+
+.swap-hbd-route__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 @media (max-width: 900px) {
   .swap-bridge {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .swap-compare__columns {
+    display: none;
+  }
+
+  .swap-list {
+    margin-top: 0.8rem;
   }
 
   .swap-provider {
@@ -1093,6 +1433,7 @@ export default {
   }
 
   .swap-provider__actions {
+    grid-column: 1 / -1;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -1121,8 +1462,8 @@ export default {
 
 @media (max-width: 600px) {
   .swap-provider {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.35rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 0.45rem var(--space-3);
   }
 
   .swap-provider__actions {
@@ -1136,6 +1477,19 @@ export default {
 
   .swap-provider__terms {
     text-align: left;
+  }
+
+  .swap-hbd-route {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .swap-hbd-route__icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .swap-inbound-cta {
+    align-items: flex-start;
   }
 }
 </style>

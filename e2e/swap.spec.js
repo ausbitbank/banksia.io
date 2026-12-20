@@ -66,13 +66,18 @@ test.describe('Cross-chain swap bridge', () => {
 
     const providers = page.locator('.swap-provider')
     await expect(providers).toHaveCount(4)
-    await expect(page.getByRole('heading', { level: 3, name: 'ChangeNOW' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 3, name: 'SimpleSwap' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 3, name: 'SwapZone' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: /sending hive out\? compare partner routes/i })).toBeVisible()
+    const providerNames = await page.locator('.swap-provider__name').allTextContents()
+    expect(providerNames.map(name => name.trim())).toEqual(['ChangeNOW', 'SimpleSwap', 'Changelly', 'SwapZone'])
+    await expect(providers.nth(0)).toHaveClass(/swap-provider--top/)
+    await expect(providers.nth(1)).toHaveClass(/swap-provider--top/)
+    await expect(providers.nth(2)).not.toHaveClass(/swap-provider--top/)
 
     // 10 HIVE at $0.30 into BTC at $60,000 with the 0.4% partner fee.
     await expect(page.locator('.swap-receive')).toContainText('0.0000498', { timeout: 30000 })
     await expect(providers.filter({ hasText: 'ChangeNOW' })).toContainText('0.0000498')
+    await expect(providers.filter({ hasText: 'ChangeNOW' })).toContainText('Top estimate')
+    await expect(page.locator('.swap-compare__note')).toContainText('No live partner quote is available right now')
 
     const firstLink = providers.first().getByRole('link', { name: /continue at changenow/i })
     await expect(firstLink).toHaveAttribute('href', /changenow\.io\/currencies\/hive\/bitcoin/)
@@ -82,9 +87,11 @@ test.describe('Cross-chain swap bridge', () => {
     // Referral ids recovered from the removed navigation drawer.
     await expect(providers.filter({ hasText: 'SimpleSwap' }).getByRole('link', { name: /continue at simpleswap/i }))
       .toHaveAttribute('href', /simpleswap\.io\/crypto-to-crypto\/hive-btc\?ref=95c23a08220b/)
-    await expect(providers.filter({ hasText: 'SwapZone' }).getByRole('link', { name: /continue at swapzone/i }))
+    const swapZone = providers.filter({ hasText: 'SwapZone' })
+    await expect(swapZone.getByRole('link', { name: /view offers at swapzone/i }))
       .toHaveAttribute('href', /swapzone\.io\/exchange\/hive\/btc\?refId=HQhLzavlXg/)
-    await expect(providers.filter({ hasText: 'SwapZone' })).toContainText('Rate shown at SwapZone')
+    await expect(swapZone).toContainText('Rate shown at SwapZone')
+    await expect(swapZone.locator('.swap-provider__output')).toHaveText('At partner')
 
     if (!process.env.OBSCURA_CDP) {
       const violations = await runAxe(page)
@@ -103,6 +110,18 @@ test.describe('Cross-chain swap bridge', () => {
     expect(params.get('fromNetwork')).toBe('BTC')
     expect(params.get('to')).toBe('hive')
     expect(params.get('toNetwork')).toBe('HIVE')
+
+    await expect(page.getByRole('heading', { level: 2, name: /compare partner routes/i })).toHaveCount(0)
+    const inbound = page.locator('.swap-inbound-cta')
+    await expect(inbound).toContainText('Sending HIVE outbound instead?')
+    await inbound.getByRole('button', { name: 'Compare outbound partners' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: /sending hive out\? compare partner routes/i })).toBeVisible()
+    await expect(page).toHaveURL(/from=hive/)
+    await expect(page).toHaveURL(/to=btc/)
+    await expect(page).toHaveURL(/amount=0.01/)
+    const outbound = widgetParams(await page.locator('iframe.swap-widget__frame').getAttribute('src'))
+    expect(outbound.get('from')).toBe('hive')
+    expect(outbound.get('to')).toBe('btc')
   })
 
   test('opens SwapSpace order tracking from an exchange id', async ({ page }) => {
@@ -128,9 +147,15 @@ test.describe('Cross-chain swap bridge', () => {
     await waitForApp(page)
 
     await expect(page.locator('.swap-note')).toContainText('HBD is not listed')
-    await expect(page.getByRole('link', { name: 'Convert HBD to HIVE' }).first()).toBeVisible()
+    await expect(page.locator('.swap-provider')).toHaveCount(0)
+    const hbdRoute = page.locator('.swap-hbd-route')
+    await expect(hbdRoute).toContainText('Cross-chain partners list HIVE, not HBD')
+    await expect(hbdRoute.getByRole('link', { name: 'Convert HBD to HIVE' })).toBeVisible()
     // The receive field must not invent a cross-chain number for HBD.
     await expect(page.locator('.swap-receive')).toContainText('—')
+    await hbdRoute.getByRole('button', { name: 'Compare with HIVE instead' }).click()
+    await expect(page.locator('.swap-provider')).toHaveCount(4)
+    await expect(page.locator('.swap-receive')).toContainText('0.0000498')
   })
 
   test('stays usable at 390px without horizontal overflow', async ({ page }) => {
