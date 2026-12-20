@@ -52,7 +52,7 @@
               class="swap-widget__frame"
               :src="widgetSrc"
               title="SwapSpace cross-chain swap widget"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-top-navigation-by-user-activation"
               allow="clipboard-write"
               referrerpolicy="no-referrer-when-downgrade"
             ></iframe>

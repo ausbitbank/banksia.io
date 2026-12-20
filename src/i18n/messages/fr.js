@@ -381,6 +381,8 @@ export default {
   'palette.cmd.hbd.description': 'Ancrage, épargne et intérêts',
   'palette.cmd.hbdStabilizer.label': 'Stabilisateur HBD',
   'palette.cmd.hbdStabilizer.description': 'Compte de soutien à l’ancrage de la DAO et ordres',
+  'palette.cmd.swap.label': 'Échange inter-chaînes',
+  'palette.cmd.swap.description': 'Relier HIVE à BTC, ETH, USDT et plus de 1 500 actifs',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Recevoir des sats en HIVE/HBD ou payer une facture Lightning',
   'palette.cmd.nodes.label': 'Nœuds API',

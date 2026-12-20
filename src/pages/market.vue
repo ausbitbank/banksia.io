@@ -15,6 +15,7 @@
           </p>
         </div>
         <div class="market-actions">
+          <q-btn no-caps outline color="primary" icon="currency_exchange" label="Cross-chain swap" to="/swap" />
           <q-btn no-caps outline color="primary" icon="show_chart" label="Price charts" to="/markets" />
           <q-btn no-caps outline color="primary" icon="attach_money" label="HBD tools" to="/markets#hbd-tools" />
         </div>

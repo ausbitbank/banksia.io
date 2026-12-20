@@ -381,6 +381,8 @@ export default {
   'palette.cmd.hbd.description': '锚定、储蓄和利息',
   'palette.cmd.hbdStabilizer.label': 'HBD 稳定器',
   'palette.cmd.hbdStabilizer.description': 'DAO 锚定支持账户和订单',
+  'palette.cmd.swap.label': '跨链兑换',
+  'palette.cmd.swap.description': '将 HIVE 跨链兑换为 BTC、ETH、USDT 及 1,500 多种资产',
   'palette.cmd.lightning.label': '闪电网络',
   'palette.cmd.lightning.description': '以 HIVE/HBD 接收 sats 或支付闪电发票',
   'palette.cmd.nodes.label': 'API 节点',
