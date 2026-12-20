@@ -55,18 +55,49 @@ export function delegationOperation (delegator, delegatee, vests) {
   }]
 }
 
+// Hive regenerates voting mana over five days (HIVE_VOTING_MANA_REGENERATION_SECONDS).
+const VOTING_MANA_REGEN_SECONDS = 5 * 24 * 60 * 60
+
+function regeneratedVotingMana (account, maxMana, nowSeconds) {
+  const manabar = account?.voting_manabar
+  if (!manabar) return maxMana
+  const current = numberFrom(manabar.current_mana)
+  if (!Number.isFinite(current) || current <= 0) return 0
+  if (current >= maxMana) return maxMana
+  const lastUpdate = Number(manabar.last_update_time) || 0
+  const elapsed = Math.min(Math.max(0, nowSeconds - lastUpdate), VOTING_MANA_REGEN_SECONDS)
+  if (elapsed <= 0) return Math.min(maxMana, current)
+  return Math.min(maxMana, current + Math.floor((maxMana * elapsed) / VOTING_MANA_REGEN_SECONDS))
+}
+
 /**
- * VESTS the account can delegate right now: owned stake minus outgoing
- * delegations and the part already committed to an active powerdown.
+ * VESTS the account can delegate right now, matching the chain's HF20
+ * `delegate_vesting_shares` check: regenerated voting mana capped by effective
+ * stake (excluding received delegations), and reduced by an active powerdown.
  */
-export function availableDelegationVests (account) {
+export function availableDelegationVests (account, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (!account) return 0
   const vesting = numberFrom(account.vesting_shares)
   const delegatedOut = numberFrom(account.delegated_vesting_shares)
+  const received = numberFrom(account.received_vesting_shares)
   const toWithdraw = Number(account.to_withdraw || 0) / 1e6
   const withdrawn = Number(account.withdrawn || 0) / 1e6
-  const powerdown = Math.max(0, toWithdraw - withdrawn)
-  return Math.max(0, vesting - delegatedOut - powerdown)
+  const totalWithdrawal = Math.max(0, toWithdraw - withdrawn)
+  const withdrawRate = numberFrom(account.vesting_withdraw_rate)
+  const weeklyWithdrawal = totalWithdrawal > 0 ? Math.min(withdrawRate, totalWithdrawal) : 0
+
+  const effectiveVests = Math.max(0, vesting - delegatedOut + received - weeklyWithdrawal)
+  const maxMana = effectiveVests * 1e6
+  const regenerated = regeneratedVotingMana(account, maxMana, Number(nowSeconds))
+  let availableMana = Math.min(regenerated, maxMana - received * 1e6)
+
+  if (totalWithdrawal > withdrawRate) {
+    // Current mana excludes this week's withdrawal; add it back once so the
+    // remaining powerdown is not subtracted twice.
+    availableMana += (weeklyWithdrawal - totalWithdrawal) * 1e6
+  }
+
+  return Math.max(0, availableMana / 1e6)
 }
 
 function historyEntry (item) {
