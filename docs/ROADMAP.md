@@ -11,7 +11,7 @@ index is the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> permanently redirects to the apex; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261219T164412Z-3fba80be2304` from merge `3fba80be` (2026-12-19). Production and `master` match. Next free workstream: **W219**. |
+| **Production build** | `20261220T134608Z-3326b98694ac` from merge `3326b986` (2026-12-20). Production and `master` match. Next free workstream: **W220**. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | HAProxy SNI split plus Caddy on-demand TLS is live. The monthly `@banksia-io` plan is active; the annual plan is deployed and listed on chain at 30 HBD, with payments disabled pending smoke testing. |
 | **Banksia Vault** | Members-only posts, up to three membership levels (W206), per-tier encrypted sections (W207) and per-tier relay bundles are live. The creator dashboard shows MRR, active members, next renewal and per-level breakdown. |
