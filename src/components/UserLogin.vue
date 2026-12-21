@@ -795,12 +795,16 @@ a.account-menu__name:hover {
 <script>
 import { defineAsyncComponent } from 'vue'
 import { copyToClipboard } from 'quasar'
-import { keychain } from '@hiveio/keychain'
 import AccountLoginForm from 'components/account/AccountLoginForm.vue'
 import SmartLockImportDialog from 'components/account/SmartLockImportDialog.vue'
 import SavedAccountList from 'components/account/SavedAccountList.vue'
 import { apiGetMedianHistoryPrice, apiGetRecoveryRequest, apiGetRewardFund } from 'src/services/api'
 import { clearAllSessions as clearAllHiveAuthSessions, clearPending, clearSession as clearHiveAuthSession, loadPending, loadSession as loadHiveAuthSession } from 'src/services/hiveauth/session'
+import {
+  KEYCHAIN_INJECTION_TIMEOUT_MS,
+  KEYCHAIN_RESPONSE_TIMEOUT_MS,
+  requestHiveKeychain
+} from 'src/services/hiveKeychain'
 import {
   forgetSavedLogin,
   isRememberingAccounts,
@@ -870,6 +874,7 @@ export default {
       hiveauthAccount: '',
       hiveauthBusy: false,
       keychainBusy: false,
+      keychainAttempt: 0,
       hiveauthError: '',
       hiveauthQr: '',
       hiveauthQrError: '',
@@ -1383,6 +1388,7 @@ export default {
     async completeLogin (user, method, { silent = false } = {}) {
       const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
       if (!isValidAccountName(account)) return
+      this.keychainAttempt += 1
       const previous = String(this.loggedInUser || '').toLowerCase()
       const switching = Boolean(previous && previous !== account)
       if (this.hiveauthBusy && this.hiveauthAccount && this.hiveauthAccount !== account) {
@@ -1450,27 +1456,34 @@ export default {
     async checkLoginKeychain (user) {
       const account = String(user || '').trim().replace(/^@/, '').toLowerCase()
       if (!account || this.keychainBusy) return
+      const attempt = ++this.keychainAttempt
       this.keychainBusy = true
-      // The extension injects into the page asynchronously. Without this short
-      // wait, the first click after opening the menu can race the injection and
-      // be dropped, forcing the reader to click the same account again.
-      if (typeof window !== 'undefined' && !window.hive_keychain) {
-        const started = Date.now()
-        while (!window.hive_keychain && Date.now() - started < 500) {
-          await new Promise(resolve => setTimeout(resolve, 50))
-        }
-      }
       let result
       try {
-        result = await keychain(window, 'requestSignBuffer', account, 'banksia.io login for ' + account, 'Posting')
+        result = await requestHiveKeychain(
+          'requestSignBuffer',
+          [account, 'banksia.io login for ' + account, 'Posting'],
+          {
+            waitMs: KEYCHAIN_INJECTION_TIMEOUT_MS,
+            timeoutMs: KEYCHAIN_RESPONSE_TIMEOUT_MS,
+            onLateResult: lateResult => {
+              if (this.keychainAttempt !== attempt) return
+              void this.handleKeychainLoginResult(account, lateResult, attempt)
+            }
+          }
+        )
       } catch (error) {
         console.error('Hive Keychain login failed', error)
         this.$q.notify({ type: 'negative', message: 'Hive Keychain login failed. Try again.', position: 'top' })
         return
       } finally {
-        this.keychainBusy = false
+        if (this.keychainAttempt === attempt) this.keychainBusy = false
       }
-      const { success, msg, cancel, notInstalled, notActive } = result
+      await this.handleKeychainLoginResult(account, result, attempt)
+    },
+    async handleKeychainLoginResult (account, result, attempt) {
+      if (this.keychainAttempt !== attempt) return
+      const { success, msg, cancel, notInstalled, notActive, timedOut, unavailable } = result || {}
       if (success) {
         await this.completeLogin(account, 'keychain')
         return
@@ -1478,6 +1491,15 @@ export default {
       if (cancel) return
       if (notInstalled) {
         this.openKeychainInstallPage()
+      } else if (timedOut || unavailable) {
+        this.$q.notify({
+          type: 'warning',
+          message: timedOut
+            ? 'Hive Keychain did not respond. Open the Hive Keychain extension to unlock it, then try signing in again.'
+            : (msg || 'Hive Keychain did not respond. Reload the page, then try again.'),
+          position: 'top',
+          timeout: 10000
+        })
       } else if (notActive) {
         this.$q.notify({
           type: 'warning',
@@ -1736,6 +1758,8 @@ export default {
       // Only this account's HiveAuth session expired. Other saved identities may
       // still have a usable in-memory session for a later switch.
       clearHiveAuthSession(account)
+      this.keychainAttempt += 1
+      this.keychainBusy = false
       this.loggedInUser = ''
       this.loginType = ''
       this.$hiveStore.clearNotificationsState()
@@ -1790,6 +1814,8 @@ export default {
       this.addingAccount = false
       this.username = ''
       this.switchHint = ''
+      this.keychainAttempt += 1
+      this.keychainBusy = false
       this.loggedInUser = ''
       this.loginType = ''
       this.$hiveStore.clearNotificationsState()
