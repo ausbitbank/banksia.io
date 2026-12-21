@@ -313,6 +313,66 @@ export async function importReaderPrivateKey (jwk, { extractable = false } = {})
 }
 
 /**
+ * Verify a reader private JWK actually belongs to its public point and return
+ * the canonical `p256:<base64url>` public key.
+ *
+ * WebCrypto imports a JWK's `d` without checking it against `x`/`y`. An
+ * adversarial transfer or recovery payload could otherwise provide a valid
+ * public key with a different private scalar and corrupt the recipient's key.
+ * ECDH is bilinear: `e * Q == d * (e * G)` holds iff `Q == d * G`.
+ */
+export async function validateReaderKeyPair (privateJwk) {
+  if (
+    !isPlainObject(privateJwk) ||
+    privateJwk.kty !== 'EC' ||
+    privateJwk.crv !== 'P-256' ||
+    typeof privateJwk.d !== 'string' ||
+    typeof privateJwk.x !== 'string' ||
+    typeof privateJwk.y !== 'string'
+  ) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', 'The reader private key does not match its public key.')
+  }
+  let privateKey
+  try {
+    privateKey = await importReaderPrivateKey(privateJwk)
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', 'The reader private key does not match its public key.', { cause: error })
+  }
+  let publicKey
+  try {
+    publicKey = await importReaderPublicKey({
+      kty: 'EC',
+      crv: 'P-256',
+      x: privateJwk.x,
+      y: privateJwk.y
+    })
+    const publicKeyB64 = await exportReaderPublicKey(publicKey)
+    const ephemeral = await subtle().generateKey(
+      { name: 'ECDH', namedCurve: 'P-256' },
+      false,
+      ['deriveBits']
+    )
+    const fromPeer = new Uint8Array(await subtle().deriveBits(
+      { name: 'ECDH', public: publicKey },
+      ephemeral.privateKey,
+      256
+    ))
+    const fromPrivate = new Uint8Array(await subtle().deriveBits(
+      { name: 'ECDH', public: ephemeral.publicKey },
+      privateKey,
+      256
+    ))
+    if (fromPeer.length !== fromPrivate.length || fromPeer.some((byte, index) => byte !== fromPrivate[index])) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', 'The reader private key does not match its public key.')
+    }
+    return publicKeyB64
+  } catch (error) {
+    if (error instanceof VaultCryptoError) throw error
+    throw new VaultCryptoError('VAULT_BAD_KEY', 'The reader private key does not match its public key.', { cause: error })
+  }
+}
+
+/**
  * Generate a P-256 ECDH reader keypair.
  *
  * `extractable` controls the private key only; WebCrypto always makes the

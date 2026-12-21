@@ -18,10 +18,12 @@
 
     <p v-else-if="loading" class="smartlock-device__hint">{{ t('smartlock.loading') }}</p>
 
-    <div v-else-if="!summary?.count" class="smartlock-device__empty">
-      <q-icon name="phonelink_lock" size="22px" aria-hidden="true" />
-      <span>{{ t('smartlock.empty') }}</span>
-    </div>
+    <template v-else-if="!summary?.count">
+      <div class="smartlock-device__empty">
+        <q-icon name="phonelink_lock" size="22px" aria-hidden="true" />
+        <span>{{ t('smartlock.empty') }}</span>
+      </div>
+    </template>
 
     <ul v-else class="smartlock-device__list">
       <li v-for="row in summary.rows" :key="row.account" class="smartlock-device__row">
@@ -52,6 +54,18 @@
           </div>
         </div>
         <div class="smartlock-device__actions">
+          <q-btn
+            v-if="row.hasPosting"
+            flat
+            dense
+            no-caps
+            size="sm"
+            color="primary"
+            icon="qr_code_2"
+            :label="t('pairing.transfer')"
+            :aria-label="t('pairing.transferAria', { account: row.account })"
+            @click="openSmartlockTransfer(row.account)"
+          />
           <q-btn
             v-if="passkeySupported"
             flat
@@ -94,21 +108,64 @@
     <p v-if="summary?.hasAccounts" class="smartlock-device__hint">
       {{ t('smartlock.removeHint') }}
     </p>
+
+    <div v-if="!loading && !error" class="smartlock-device__pairing-actions">
+      <q-btn
+        flat
+        dense
+        no-caps
+        size="sm"
+        color="primary"
+        icon="qr_code_2"
+        :label="t('pairing.receive')"
+        :disable="!passkeySupported"
+        @click="openSmartlockReceive"
+      />
+    </div>
+    <p v-if="!passkeySupported" class="smartlock-device__hint">
+      {{ t('pairing.requiresPasskey') }}
+    </p>
+
+    <DevicePairingDialog
+      v-model="pairingOpen"
+      :mode="pairingMode"
+      :scope="'smartlock'"
+      :context="pairingContext"
+      :title="pairingTitle"
+      :complete-target="completeSmartlockPairing"
+      :source-payload="buildSmartlockPairingPayload"
+    />
   </div>
 </template>
 
 <script>
 import { t } from 'src/i18n'
 import { isPasskeySupported } from 'src/services/passkeyPrf'
+import { normalizePairingContext } from 'src/services/devicePairing'
+import DevicePairingDialog from 'src/components/DevicePairingDialog.vue'
 
 export default {
   name: 'SmartLockDeviceCard',
+  components: { DevicePairingDialog },
   data () {
     return {
       summary: null,
       loading: false,
       passkeySupported: isPasskeySupported(),
-      error: ''
+      error: '',
+      pairingOpen: false,
+      pairingMode: 'target',
+      pairingContext: {},
+      pairingTitle: '',
+      pairingTargetPassword: ''
+    }
+  },
+  watch: {
+    pairingOpen (open) {
+      if (!open) {
+        this.pairingTargetPassword = ''
+        this.pairingContext = {}
+      }
     }
   },
   mounted () {
@@ -117,6 +174,97 @@ export default {
   methods: {
     t (key, params) {
       return t(key, params)
+    },
+    pairingPasswordTitle (username) {
+      return this.t('pairing.smartlockPasswordTitle', { username })
+    },
+    promptPairingUsername () {
+      const suggested = String(this.$hiveStore?.user?.username || '').trim()
+      return new Promise((resolve, reject) => {
+        this.$q.dialog({
+          title: this.t('pairing.smartlockReceiveTitle'),
+          message: this.t('pairing.smartlockReceivePrompt'),
+          prompt: { model: suggested, label: this.t('pairing.smartlockUsernameLabel') },
+          cancel: true,
+          persistent: true
+        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
+      })
+    },
+    promptNewPairingPassword (username) {
+      return new Promise((resolve, reject) => {
+        this.$q.dialog({
+          title: this.pairingPasswordTitle(username),
+          message: this.t('pairing.smartlockNewPasswordMessage', { username }),
+          prompt: {
+            model: '',
+            type: 'password',
+            outlined: true,
+            label: this.t('pairing.newPasswordLabel')
+          },
+          cancel: true,
+          persistent: true
+        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
+      })
+    },
+    async openSmartlockReceive () {
+      if (!this.passkeySupported) {
+        this.$q.notify({ type: 'warning', message: this.t('pairing.requiresPasskey') })
+        return
+      }
+      try {
+        const raw = await this.promptPairingUsername()
+        const context = normalizePairingContext('smartlock', { username: raw })
+        if (this.summary?.rows?.some(row => row.account === context.username)) {
+          this.$q.notify({ type: 'warning', message: this.t('pairing.smartlockAccountExists', { username: context.username }) })
+          return
+        }
+        const password = await this.promptNewPairingPassword(context.username)
+        if (!password) throw new Error(this.t('smartlock.error.passwordRequired'))
+        this.pairingTargetPassword = password
+        this.pairingMode = 'target'
+        this.pairingContext = context
+        this.pairingTitle = this.t('pairing.smartlockReceiveTitle')
+        this.pairingOpen = true
+      } catch (error) {
+        if (error?.message === 'Cancelled by user.') return
+        this.$q.notify({ type: 'negative', message: error?.message || this.t('pairing.errorGeneric') })
+      }
+    },
+    openSmartlockTransfer (account) {
+      this.pairingMode = 'source'
+      this.pairingContext = { username: account }
+      this.pairingTitle = this.t('pairing.smartlockTransferTitle', { account })
+      this.pairingOpen = true
+    },
+    async completeSmartlockPairing (payload) {
+      const username = String(payload?.username || this.pairingContext?.username || '').trim()
+      try {
+        const smartlock = await this.loadSmartlock()
+        const label = this.t('smartlock.passkey.defaultLabel') + ' 1'
+        await smartlock.importAccountForTransfer(payload, this.pairingTargetPassword, { label })
+        this.pairingTargetPassword = ''
+        await this.reload()
+        const message = this.t('pairing.smartlockReceived', { username })
+        this.$q.notify({ type: 'positive', message })
+        return message
+      } catch (error) {
+        throw error instanceof Error ? error : new Error(this.t('pairing.errorGeneric'))
+      }
+    },
+    async buildSmartlockPairingPayload (request) {
+      const username = String(request?.c?.username || '').trim()
+      const password = await new Promise((resolve, reject) => {
+        this.$q.dialog({
+          title: this.pairingPasswordTitle(username),
+          message: this.t('smartlock.passkey.passwordMessage', { account: username }),
+          prompt: { model: '', type: 'password' },
+          cancel: true,
+          persistent: true
+        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
+      })
+      if (!password) throw new Error(this.t('smartlock.error.passwordRequired'))
+      const smartlock = await this.loadSmartlock()
+      return smartlock.exportAccountForTransfer(username, password)
     },
     sessionLabel (row) {
       if (!row?.unlocked) return this.t('smartlock.session.locked')
@@ -253,17 +401,24 @@ export default {
   font-size: var(--fs-2xs);
 }
 
-.smartlock-device__empty {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.6rem;
-  padding: 0.55rem 0.6rem;
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-}
+ .smartlock-device__empty {
+   display: flex;
+   align-items: center;
+   gap: 0.4rem;
+   margin-top: 0.6rem;
+   padding: 0.55rem 0.6rem;
+   border: 1px dashed var(--border-subtle);
+   border-radius: var(--radius-sm);
+   color: var(--c-text-subtle);
+   font-size: var(--fs-2xs);
+ }
+
+ .smartlock-device__pairing-actions {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 0.35rem;
+   margin-top: 0.6rem;
+ }
 
 .smartlock-device__list {
   display: flex;

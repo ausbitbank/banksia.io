@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W222**), use
+Give the workstream the next free number (currently **W223**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -45,8 +45,9 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W222**; **W221** adds
-passkey-protected SmartLock and Vault reader keys, **W220** adds the
+The next free implementation workstream number is **W223**; **W222** adds
+local QR device pairing for SmartLock accounts and Vault reader keys, **W221**
+adds passkey-protected SmartLock and Vault reader keys, **W220** adds the
 read-only revision lens, **W219** removes the app update prompt and banner,
 **W218** is Hive Open Polls, **W216** is the
 core-dev-meeting follow-up slice and **W195** is the optional-features
@@ -296,3 +297,4 @@ service.
 | [W219-update-notice-removal](W219-update-notice-removal.md) | Remove the proactive app update prompt and banner while keeping silent service-worker updates and stale-chunk recovery |
 | [W220-revision-lens](W220-revision-lens.md) | Read-only on-chain post and comment revision history with frozen views, diffs and verification |
 | [W221-passkey-vault-keys](W221-passkey-vault-keys.md) | Passkey-protected SmartLock role keys and Vault reader keys with password/device-key fallbacks |
+| [W222-device-pairing](W222-device-pairing.md) | Local QR device pairing for SmartLock accounts and Vault reader keys with on-device camera scanning and passkey enrollment |

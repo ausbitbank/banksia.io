@@ -27,7 +27,7 @@ add_header Reporting-Endpoints 'csp-endpoint="https://banksia.io/csp-report"' al
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-add_header Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), interest-cohort=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), midi=()" always;
+add_header Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), interest-cohort=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), midi=()" always;
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
@@ -107,8 +107,10 @@ Notes:
 - `microphone=(self)` is required by local dictation in the post composer. An
   empty allowlist (`microphone=()`) makes `getUserMedia` fail with
   `NotAllowedError` before any permission prompt appears, so the writer cannot
-  grant access in browser settings. Keep `camera=()`; nothing calls
-  `getUserMedia` for video.
+  grant access in browser settings. `camera=(self)` is required by the local QR
+  scanner for passkey device pairing. Camera frames are decoded on-device with
+  `jsQR`; the stream is never uploaded or recorded, and the camera stops as
+  soon as a code is read or the dialog closes.
 - If nginx sits behind Cloudflare, do not duplicate headers that Cloudflare
   already sets; either let nginx own them (Cloudflare "Transform Rules" off) or
   configure them in Cloudflare and skip the nginx `add_header` lines. Duplicate
@@ -259,6 +261,20 @@ Rules:
   AES-256-GCM). A signed-in reader whose device key is passkey-protected can
   unlock it directly from a members-only post paywall; the fresh passkey tap
   caches the non-extractable key in memory for that page session only.
+- **Device-to-device QR pairing:** moving a SmartLock account or Vault reader
+  key between two local devices uses a short-lived P-256 ECDH session between
+  the two browsers (`banksia.pair.v1`). The request and reply are encrypted with
+  HKDF-SHA256/AES-256-GCM bound to the scope, session id, ephemeral public keys
+  and target/source transcript; the target's ECDH private key stays in memory
+  and is discarded after one accepted reply. Neither payload is sent to a
+  server, and the six-digit confirmation code is derived from the QR transcript
+  for visual comparison. The target stores only a passkey-wrapped Vault record
+  or a SmartLock password blob plus passkey slot; it never writes raw received
+  key material to storage. The QR scanner decodes camera frames locally and
+  stops the stream as soon as a code is accepted or the dialog closes. Pairing
+  a legacy unprotected Vault reader key asks for explicit confirmation first.
+  This flow trusts physical proximity and the local displays/cameras; it does
+  not replace passkey or password verification on the source device.
 - **Plaintext content:** decrypted text lives in the Pinia store / component
   memory for the life of the page. It is dropped on `lockPost`, `lockAll`,
   route change and unmount. It is never written to storage, the service worker,
