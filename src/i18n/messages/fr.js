@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Impossible de lire le stockage SmartLock local.',
   'smartlock.error.lock': 'Impossible de verrouiller le compte.',
   'smartlock.error.remove': 'Impossible de retirer le compte.',
+  'smartlock.error.passwordRequired': 'Saisissez votre mot de passe SmartLock.',
+  'smartlock.passkey.add': 'Ajouter une clé d’accès',
+  'smartlock.passkey.addAria': 'Ajouter une clé d’accès pour @{account}',
+  'smartlock.passkey.defaultLabel': 'Clé d’accès',
+  'smartlock.passkey.remove': 'Retirer {label} de @{account}',
+  'smartlock.passkey.added': 'Clé d’accès ajoutée pour @{account}.',
+  'smartlock.passkey.removed': 'Clé d’accès retirée pour @{account}.',
+  'smartlock.passkey.addTitle': 'Ajouter une clé d’accès pour @{account}',
+  'smartlock.passkey.removeTitle': 'Retirer une clé d’accès de @{account} ?',
+  'smartlock.passkey.passwordMessage': 'Saisissez le mot de passe SmartLock de @{account}. Il sert uniquement à vérifier votre identité avant de modifier les clés d’accès.',
+  'smartlock.passkey.addFailed': 'Impossible d’ajouter la clé d’accès.',
+  'smartlock.passkey.removeFailed': 'Impossible de retirer la clé d’accès.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Clavier',

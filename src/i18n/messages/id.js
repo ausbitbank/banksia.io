@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Tidak dapat membaca penyimpanan SmartLock lokal.',
   'smartlock.error.lock': 'Tidak dapat mengunci akun.',
   'smartlock.error.remove': 'Tidak dapat menghapus akun.',
+  'smartlock.error.passwordRequired': 'Masukkan kata sandi SmartLock Anda.',
+  'smartlock.passkey.add': 'Tambah passkey',
+  'smartlock.passkey.addAria': 'Tambah passkey untuk @{account}',
+  'smartlock.passkey.defaultLabel': 'Passkey',
+  'smartlock.passkey.remove': 'Hapus {label} dari @{account}',
+  'smartlock.passkey.added': 'Passkey ditambahkan untuk @{account}.',
+  'smartlock.passkey.removed': 'Passkey dihapus untuk @{account}.',
+  'smartlock.passkey.addTitle': 'Tambah passkey untuk @{account}',
+  'smartlock.passkey.removeTitle': 'Hapus passkey dari @{account}?',
+  'smartlock.passkey.passwordMessage': 'Masukkan kata sandi SmartLock untuk @{account}. Hanya digunakan untuk memverifikasi Anda sebelum mengubah passkey.',
+  'smartlock.passkey.addFailed': 'Tidak dapat menambahkan passkey.',
+  'smartlock.passkey.removeFailed': 'Tidak dapat menghapus passkey.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Papan ketik',

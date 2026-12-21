@@ -4320,6 +4320,7 @@ import ProductFields from 'src/components/ProductFields.vue'
 import PollFields from 'src/components/PollFields.vue'
 import dayjs from 'src/utils/dayjs'
 import { signImageUploadChallenge } from 'src/services/imageSigning'
+import { promptSmartlockUnlock } from 'src/services/smartlockUnlockPrompt'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
 import { insertDictationSegment, resolveDictationAnchor } from 'src/services/dictation/insert'
 import { grammarController } from 'src/services/grammar/controller'
@@ -7176,15 +7177,12 @@ export default {
         this.$q.notify({ type: 'negative', message: 'Could not copy the image URL' })
       }
     },
-    promptSmartlockPassword () {
-      return new Promise(resolve => {
-        this.$q.dialog({
-          title: 'Unlock SmartLock',
-          message: 'Enter the SmartLock password to sign the image upload.',
-          prompt: { model: '', type: 'password', outlined: true, label: 'Password' },
-          cancel: true,
-          persistent: true
-        }).onOk(resolve).onCancel(() => resolve(''))
+    promptSmartlockUnlock () {
+      return promptSmartlockUnlock(this.$q, {
+        username: this.loggedInUser,
+        title: 'Unlock SmartLock',
+        passwordMessage: 'Enter the SmartLock password to sign the image upload.',
+        prompt: { outlined: true, label: 'Password' }
       })
     },
     async signImagePayload (payload) {
@@ -7194,7 +7192,7 @@ export default {
         loginType: this.loginType,
         payload,
         smartlockSessionMs: minutes * 60 * 1000,
-        promptPassword: () => this.promptSmartlockPassword()
+        promptUnlock: () => this.promptSmartlockUnlock()
       })
     },
     async uploadSelectedImages () {

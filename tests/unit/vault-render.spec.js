@@ -46,6 +46,7 @@ import { useVaultStore } from '../../src/stores/vault'
 import VaultLockedSection from '../../src/components/blog/VaultLockedSection.vue'
 import VaultTieredSections from '../../src/components/blog/VaultTieredSections.vue'
 import VaultPaywall from '../../src/components/blog/VaultPaywall.vue'
+const { default: BlogPost } = await import('../../src/pages/blog/BlogPost.vue')
 import {
   BULLETIN_SHARD_ALG_WIDE,
   buildBulletinShard,
@@ -1147,6 +1148,142 @@ describe('VaultPaywall', () => {
     expect(wrapper.findAll('button')).toHaveLength(0)
     expect(wrapper.text()).not.toContain('Use my membership on this device')
     expect(wrapper.text()).not.toContain('Restore access')
+  })
+
+  it('offers a passkey unlock to a signed-in reader whose device key is locked', async () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        readerAccount: 'bob',
+        status: 'reader-locked',
+        message: 'Unlock this device key with its passkey to read the full post.'
+      }
+    })
+
+    expect(wrapper.get('button.banksia-locked__button--primary').text()).toBe('Unlock with passkey')
+    expect(wrapper.text()).toContain('Subscribe instead')
+    expect(wrapper.text()).not.toContain('Join for')
+    expect(wrapper.text()).not.toContain('Membership includes')
+    expect(wrapper.text()).not.toContain('5.000 HBD')
+    await wrapper.get('button.banksia-locked__button--primary').trigger('click')
+    expect(wrapper.emitted('unlock-reader')).toHaveLength(1)
+  })
+
+  it('shows unlock progress while waiting for the passkey', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        readerAccount: 'bob',
+        status: 'reader-unlocking',
+        message: 'Waiting for your passkey…'
+      }
+    })
+
+    const action = wrapper.get('button.banksia-locked__button--primary')
+    expect(action.text()).toBe('Unlocking…')
+    expect(action.attributes('disabled')).toBeDefined()
+    expect(wrapper.get('section.banksia-locked').attributes('aria-busy')).toBe('true')
+  })
+
+  it('keeps the join and sign-in actions when no reader account is signed in', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        status: 'reader-locked'
+      }
+    })
+
+    expect(wrapper.get('button.banksia-locked__button--primary').text()).toContain('Join for')
+    expect(wrapper.text()).toContain('Sign in to restore')
+    expect(wrapper.text()).not.toContain('Unlock with passkey')
+  })
+
+  it('sends a reader-locked blog host to Banksia to unlock', () => {
+    const wrapper = mount(VaultPaywall, {
+      props: {
+        plan: { author: 'alice', permlink: 'membership', priceLabel: '5.000 HBD' },
+        metadata: { paywall: { title: 'Members-only', body: 'A subscriber essay.' } },
+        blog: 'alice',
+        readerAccount: 'bob',
+        status: 'reader-locked',
+        apexUrl: 'https://banksia.io/@alice/members-post'
+      }
+    })
+
+    const link = wrapper.get('a.banksia-locked__button--primary')
+    expect(link.text()).toBe('Unlock on Banksia')
+    expect(link.attributes('href')).toBe('https://banksia.io/@alice/members-post')
+    expect(wrapper.text()).toContain('Unlock your device key on Banksia')
+    expect(wrapper.findAll('button')).toHaveLength(0)
+  })
+})
+
+describe('BlogPost reader passkey unlock', () => {
+  function context () {
+    const notify = vi.fn()
+    return {
+      notify,
+      $q: { notify },
+      readerAccount: 'bob',
+      vaultApexRequired: false,
+      blogAccountName: 'alice',
+      post: { author: 'alice', permlink: 'members-post' },
+      vaultMetadata: { v: 1 },
+      vaultSettings: {},
+      vaultStateData: { status: 'reader-locked', message: 'old message', expires: '2026-12-31T00:00:00Z' },
+      vaultStoreRef: null,
+      vaultUnlockArguments: BlogPost.methods.vaultUnlockArguments
+    }
+  }
+
+  it('unlocks the device key and retries the post in place', async () => {
+    setActivePinia(createPinia())
+    const store = useVaultStore()
+    const unlockReader = vi.spyOn(store, 'unlockReaderKeyPasskey').mockResolvedValue({})
+    const unlockPost = vi.spyOn(store, 'unlockPost').mockResolvedValue({ ok: true })
+    const postState = vi.spyOn(store, 'postState').mockReturnValue({ status: 'unlocked', message: '' })
+    const ctx = context()
+    try {
+      await BlogPost.methods.onVaultUnlockReader.call(ctx)
+
+      expect(unlockReader).toHaveBeenCalledWith('alice', { account: 'bob' })
+      expect(unlockPost).toHaveBeenCalledWith(expect.objectContaining({ force: true, readerAccount: 'bob' }))
+      expect(postState).toHaveBeenCalledWith('alice', 'members-post')
+      expect(ctx.vaultStateData).toEqual({ status: 'unlocked', message: '' })
+      expect(ctx.notify).not.toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('returns to reader-locked with the error when the passkey fails', async () => {
+    setActivePinia(createPinia())
+    const store = useVaultStore()
+    vi.spyOn(store, 'unlockReaderKeyPasskey').mockRejectedValue(new Error('Passkey authentication was cancelled.'))
+    const unlockPost = vi.spyOn(store, 'unlockPost').mockResolvedValue({ ok: true })
+    const ctx = context()
+    try {
+      await BlogPost.methods.onVaultUnlockReader.call(ctx)
+
+      expect(unlockPost).not.toHaveBeenCalled()
+      expect(ctx.vaultStateData).toMatchObject({
+        status: 'reader-locked',
+        message: 'Passkey authentication was cancelled.',
+        expires: '2026-12-31T00:00:00Z'
+      })
+      expect(ctx.notify).toHaveBeenCalledWith({
+        type: 'negative',
+        message: 'Passkey authentication was cancelled.'
+      })
+    } finally {
+      vi.restoreAllMocks()
+    }
   })
 })
 

@@ -23,6 +23,8 @@ export function vaultStatusMessage (code) {
       return 'This reader key cannot unlock this post. Use the device you subscribed with, or restore access.'
     case 'unsupported':
       return 'This browser cannot unlock Vault.'
+    case 'reader-locked':
+      return 'Unlock this device key with its passkey to read the full post.'
     case 'no-plan':
       return 'The membership plan could not be loaded. Try again later.'
     case 'unlocked':

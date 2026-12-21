@@ -46,12 +46,22 @@ export function loadHiveAuth () {
  * string when cancelled). Keeping it injected means this module has no Quasar
  * dependency and can be reused from non-component code.
  */
-export async function ensureSmartlockUnlocked ({ username, sessionMs, promptPassword } = {}) {
+export async function ensureSmartlockUnlocked ({ username, sessionMs, promptPassword, promptUnlock } = {}) {
   const user = String(username || '').trim().toLowerCase()
   if (!user) throw new Error('Log in to upload images.')
   const smartlock = await loadSmartlock()
   if (smartlock.isAccountUnlocked(user, sessionMs)) return
-  const password = typeof promptPassword === 'function' ? await promptPassword() : ''
+  let auth
+  if (typeof promptUnlock === 'function') {
+    auth = await promptUnlock()
+  } else {
+    auth = { method: 'password', password: typeof promptPassword === 'function' ? await promptPassword() : '' }
+  }
+  if (auth === 'passkey' || auth?.method === 'passkey') {
+    await smartlock.unlockAccountWithPasskey(user)
+    return
+  }
+  const password = typeof auth === 'string' ? auth : auth?.password
   if (!password) throw new Error('SmartLock is locked. Unlock it to upload images.')
   await smartlock.unlockAccount(user, password, false)
 }
@@ -67,7 +77,8 @@ export async function signImageUploadChallenge ({
   loginType,
   payload,
   smartlockSessionMs,
-  promptPassword
+  promptPassword,
+  promptUnlock
 } = {}) {
   const user = String(username || '').trim().toLowerCase()
   if (!user) throw new Error('Log in with Keychain, SmartLock or HiveAuth to upload images.')
@@ -96,7 +107,7 @@ export async function signImageUploadChallenge ({
   }
 
   if (loginType === 'smartlock') {
-    await ensureSmartlockUnlocked({ username: user, sessionMs: smartlockSessionMs, promptPassword })
+    await ensureSmartlockUnlocked({ username: user, sessionMs: smartlockSessionMs, promptPassword, promptUnlock })
     try {
       const smartlock = await loadSmartlock()
       return await smartlock.api.signBuffer(user, payload)

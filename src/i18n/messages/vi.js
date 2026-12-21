@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Không thể đọc kho SmartLock cục bộ.',
   'smartlock.error.lock': 'Không thể khóa tài khoản.',
   'smartlock.error.remove': 'Không thể xóa tài khoản.',
+  'smartlock.error.passwordRequired': 'Nhập mật khẩu SmartLock của bạn.',
+  'smartlock.passkey.add': 'Thêm khóa truy cập',
+  'smartlock.passkey.addAria': 'Thêm khóa truy cập cho @{account}',
+  'smartlock.passkey.defaultLabel': 'Khóa truy cập',
+  'smartlock.passkey.remove': 'Xóa {label} khỏi @{account}',
+  'smartlock.passkey.added': 'Đã thêm khóa truy cập cho @{account}.',
+  'smartlock.passkey.removed': 'Đã xóa khóa truy cập cho @{account}.',
+  'smartlock.passkey.addTitle': 'Thêm khóa truy cập cho @{account}',
+  'smartlock.passkey.removeTitle': 'Xóa khóa truy cập khỏi @{account}?',
+  'smartlock.passkey.passwordMessage': 'Nhập mật khẩu SmartLock cho @{account}. Mật khẩu chỉ được dùng để xác minh bạn trước khi thay đổi khóa truy cập.',
+  'smartlock.passkey.addFailed': 'Không thể thêm khóa truy cập.',
+  'smartlock.passkey.removeFailed': 'Không thể xóa khóa truy cập.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Bàn phím',

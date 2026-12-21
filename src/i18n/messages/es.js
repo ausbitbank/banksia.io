@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'No se pudo leer el almacén local de SmartLock.',
   'smartlock.error.lock': 'No se pudo bloquear la cuenta.',
   'smartlock.error.remove': 'No se pudo quitar la cuenta.',
+  'smartlock.error.passwordRequired': 'Introduce tu contraseña de SmartLock.',
+  'smartlock.passkey.add': 'Añadir passkey',
+  'smartlock.passkey.addAria': 'Añadir una passkey para @{account}',
+  'smartlock.passkey.defaultLabel': 'Passkey',
+  'smartlock.passkey.remove': 'Quitar {label} de @{account}',
+  'smartlock.passkey.added': 'Passkey añadida para @{account}.',
+  'smartlock.passkey.removed': 'Passkey quitada para @{account}.',
+  'smartlock.passkey.addTitle': 'Añadir una passkey para @{account}',
+  'smartlock.passkey.removeTitle': '¿Quitar una passkey de @{account}?',
+  'smartlock.passkey.passwordMessage': 'Introduce la contraseña de SmartLock para @{account}. Solo se usa para verificar tu identidad antes de cambiar passkeys.',
+  'smartlock.passkey.addFailed': 'No se pudo añadir la passkey.',
+  'smartlock.passkey.removeFailed': 'No se pudo quitar la passkey.',
 
   // Atajos de teclado
   'shortcuts.eyebrow': 'Teclado',

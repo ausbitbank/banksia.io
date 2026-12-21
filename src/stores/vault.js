@@ -23,12 +23,17 @@ import {
 } from 'src/services/vault/vaultUnlock'
 import { decryptVaultForEditStatus } from 'src/services/vault/vaultCompose'
 import {
+  enrollReaderKeyPasskey as enrollStoredReaderKeyPasskey,
   forgetReaderKey as forgetStoredReaderKey,
   getReaderKey,
   ensureReaderKey as ensureStoredReaderKey,
   exportReaderKeyRecovery,
   importReaderKeyRecovery,
-  listReaderKeys
+  isReaderKeyUnlocked as isStoredReaderKeyUnlocked,
+  listReaderKeys,
+  lockReaderKey as lockStoredReaderKey,
+  removeReaderKeyPasskey as removeStoredReaderKeyPasskey,
+  unlockReaderKeyWithPasskey as unlockStoredReaderKeyWithPasskey
 } from 'src/services/vault/vaultReaderKey'
 
 const DEFAULT_POLL_TIMEOUT_MS = 120000
@@ -143,6 +148,48 @@ export const useVaultStore = defineStore('vault', {
       return forgetStoredReaderKey(name, account)
     },
 
+    async unlockReaderKeyPasskey (blog, options = {}) {
+      const name = normalizeBlog(blog)
+      const record = await unlockStoredReaderKeyWithPasskey(name, options)
+      this.readerKeys[readerKeyId(record.blog, record.account)] = record
+      return record
+    },
+
+    lockReaderKey (blog, account = '') {
+      const name = normalizeBlog(blog)
+      const wanted = normalizeAccountName(account)
+      const locked = lockStoredReaderKey(name, wanted)
+      if (wanted) {
+        delete this.readerKeys[readerKeyId(name, wanted)]
+      } else {
+        const prefix = name + '\u0000'
+        for (const id of Object.keys(this.readerKeys)) {
+          if (id.startsWith(prefix)) delete this.readerKeys[id]
+        }
+      }
+      return locked
+    },
+
+    isReaderKeyUnlocked (blog, account = '') {
+      return isStoredReaderKeyUnlocked(normalizeBlog(blog), account)
+    },
+
+    async enrollReaderKeyPasskey (blog, options = {}) {
+      const name = normalizeBlog(blog)
+      const result = await enrollStoredReaderKeyPasskey(name, options)
+      const record = result.record
+      this.readerKeys[readerKeyId(record.blog, record.account)] = record
+      return result
+    },
+
+    async removeReaderKeyPasskey (blog, credentialId, options = {}) {
+      const name = normalizeBlog(blog)
+      const result = await removeStoredReaderKeyPasskey(name, credentialId, options)
+      const record = result.record
+      this.readerKeys[readerKeyId(record.blog, record.account)] = record
+      return result
+    },
+
     exportRecovery (blog, passphrase, options = {}) {
       return exportReaderKeyRecovery(normalizeBlog(blog), passphrase, options)
     },
@@ -223,6 +270,16 @@ export const useVaultStore = defineStore('vault', {
             return { ok: false, ...state }
           }
           this.readerKeys[readerKeyId(record.blog, record.account)] = record
+          if (record.passkey && !record.privateKey) {
+            const state = this.setPostState(key, {
+              status: 'reader-locked',
+              code: 'reader-locked',
+              message: vaultStatusMessage('reader-locked'),
+              error: '',
+              bulletinAt: 0
+            })
+            return { ok: false, ...state }
+          }
 
           const resolved = await resolveBulletin({ blog: name, settings, force, allowRelay: true })
           if (!resolved || !resolved.bulletin) {

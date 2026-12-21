@@ -277,6 +277,18 @@ export default {
   'smartlock.error.read': 'Nie udało się odczytać lokalnego magazynu SmartLock.',
   'smartlock.error.lock': 'Nie udało się zablokować konta.',
   'smartlock.error.remove': 'Nie udało się usunąć konta.',
+  'smartlock.error.passwordRequired': 'Wprowadź hasło SmartLock.',
+  'smartlock.passkey.add': 'Dodaj klucz dostępu',
+  'smartlock.passkey.addAria': 'Dodaj klucz dostępu dla @{account}',
+  'smartlock.passkey.defaultLabel': 'Klucz dostępu',
+  'smartlock.passkey.remove': 'Usuń {label} z @{account}',
+  'smartlock.passkey.added': 'Dodano klucz dostępu dla @{account}.',
+  'smartlock.passkey.removed': 'Usunięto klucz dostępu dla @{account}.',
+  'smartlock.passkey.addTitle': 'Dodaj klucz dostępu dla @{account}',
+  'smartlock.passkey.removeTitle': 'Usunąć klucz dostępu z @{account}?',
+  'smartlock.passkey.passwordMessage': 'Wprowadź hasło SmartLock dla @{account}. Służy ono tylko do weryfikacji przed zmianą kluczy dostępu.',
+  'smartlock.passkey.addFailed': 'Nie udało się dodać klucza dostępu.',
+  'smartlock.passkey.removeFailed': 'Nie udało się usunąć klucza dostępu.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Klawiatura',

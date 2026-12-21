@@ -235,7 +235,10 @@
                 browser and is never displayed here. Export an encrypted recovery
                 file before changing devices. A new device key can be added
                 without losing access: the old key keeps working until you finish
-                the rotation and the creator has issued the new one.
+                the rotation and the creator has issued the new one. You can also
+                protect a device key with a passkey: the private key is then only
+                decrypted after a passkey tap, and recovery export asks for the
+                passkey again.
               </p>
               <p v-if="readerKeyError" class="subs-error" role="alert">{{ readerKeyError }}</p>
               <div v-else-if="!readerKeys.length" class="subs-muted">
@@ -263,13 +266,72 @@
                         <code>{{ shortKey(key.rkt) }}</code>
                         <span v-if="key.pendingRkt" class="subs-pill subs-pill--active subs-key-pill">New key waiting</span>
                         <span v-else-if="key.previousRkt" class="subs-pill subs-pill--expired subs-key-pill">Old key cleanup</span>
+                        <span v-if="key.hasPasskey" class="subs-pill subs-pill--active subs-key-pill">Passkey protected</span>
+                        <span v-if="key.hasPasskey && !key.unlocked" class="subs-pill subs-pill--expired subs-key-pill">Locked</span>
                       </td>
                       <td>{{ key.created ? shortDate(key.created) : '—' }}</td>
                       <td>
                         <div class="subs-row-actions">
+                          <template v-if="key.own && key.hasPasskey">
+                            <q-btn
+                              v-if="!key.unlocked"
+                              flat
+                              dense
+                              no-caps
+                              size="sm"
+                              color="primary"
+                              label="Unlock with passkey"
+                              :disable="readonly"
+                              :loading="busy === 'passkey'"
+                              @click="unlockReaderPasskey(key)"
+                            />
+                            <q-btn
+                              v-else
+                              flat
+                              dense
+                              no-caps
+                              size="sm"
+                              label="Lock"
+                              :disable="readonly"
+                              @click="lockReaderPasskey(key)"
+                            />
+                          </template>
+                          <q-btn
+                            v-if="key.own && passkeySupported && !key.pendingRkt"
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            color="primary"
+                            label="Add passkey"
+                            :disable="readonly"
+                            :loading="busy === 'passkey'"
+                            @click="addReaderPasskey(key)"
+                          />
+                          <q-btn-dropdown
+                            v-if="key.own && key.hasPasskey && key.passkeySlots.length"
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            label="Remove passkey"
+                            :disable="readonly || busy === 'passkey'"
+                          >
+                            <q-list dense>
+                              <q-item
+                                v-for="slot in key.passkeySlots"
+                                :key="slot.credentialId"
+                                clickable
+                                v-close-popup
+                                @click="removeReaderPasskey(key, slot)"
+                              >
+                                <q-item-section>{{ slot.label }}</q-item-section>
+                              </q-item>
+                            </q-list>
+                          </q-btn-dropdown>
                           <q-btn flat dense no-caps size="sm" label="Export recovery" :disable="readonly" @click="exportRecovery(key)" />
                           <q-btn
-                            v-if="key.own && !key.pendingRkt && !key.previousRkt"
+                            v-if="key.own && !key.pendingRkt && !key.previousRkt && !key.hasPasskey"
                             flat
                             dense
                             no-caps
@@ -354,7 +416,8 @@
                 Losing a reader key means the creator has to re-issue access. Keep
                 the recovery file somewhere safe. Rotation keeps the current key
                 active until the creator has issued the new one, so you can start
-                a rotation without losing access.
+                a rotation without losing access. Remove passkey protection before
+                rotating a key; you can add it again after the new key is active.
               </p>
             </q-card-section>
           </q-card>
@@ -698,6 +761,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { isPasskeySupported } from 'src/services/passkeyPrf'
 import { fetchAccount, fetchAccountHistoryFiltered } from 'src/services/chain/chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/account/accountHistory'
 import { hive } from 'src/services/hive/hive'
@@ -1059,6 +1123,7 @@ export default {
       historyScanned: 0,
       readerKeys: [],
       readerKeyError: '',
+      passkeySupported: false,
       recoveryFile: null,
       busy: '',
       notice: '',
@@ -1184,6 +1249,7 @@ export default {
     },
     async loadReaderKeys () {
       this.readerKeyError = ''
+      this.passkeySupported = isPasskeySupported()
       try {
         const modules = READER_KEY_MODULES
         const path = '../services/vault/vaultReaderKey.js'
@@ -1203,6 +1269,16 @@ export default {
           .filter(item => item && typeof item === 'object')
           .map(item => {
             const account = normalizeAccount(item.account || '')
+            const passkeySlots = Array.isArray(item.passkeySlots)
+              ? item.passkeySlots
+                .filter(slot => slot && typeof slot.credentialId === 'string' && slot.credentialId)
+                .map(slot => ({
+                  credentialId: slot.credentialId,
+                  label: typeof slot.label === 'string' && slot.label.trim() ? slot.label : 'Passkey',
+                  createdAt: Number(slot.createdAt) || 0
+                }))
+              : []
+            const hasPasskey = Boolean(item.hasPasskey || passkeySlots.length)
             return {
               blog: normalizeAccount(item.blog || item.blogAccount),
               account,
@@ -1211,7 +1287,10 @@ export default {
               created: typeof item.created === 'string' ? item.created : (item.createdAt || ''),
               pendingRkt: item.pending && typeof item.pending.rkt === 'string' ? item.pending.rkt : '',
               previousRkt: item.previous && typeof item.previous.rkt === 'string' ? item.previous.rkt : '',
-              label: typeof item.label === 'string' ? item.label : ''
+              label: typeof item.label === 'string' ? item.label : '',
+              hasPasskey,
+              unlocked: hasPasskey ? Boolean(item.unlocked) : true,
+              passkeySlots
             }
           })
           .filter(item => item.blog || item.rkt)
@@ -1535,6 +1614,96 @@ export default {
           persistent: true
         }).onOk(value => resolve(value)).onCancel(() => resolve(''))
       })
+    },
+    async addReaderPasskey (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      const fn = module && module.enrollReaderKeyPasskey
+      if (typeof fn !== 'function') {
+        this.actionError = 'Passkey settings are not available in this build.'
+        return
+      }
+      this.busy = 'passkey'
+      try {
+        const blog = key.blog || this.subject
+        const account = key.account || this.subject || ''
+        const label = 'Passkey ' + ((key.passkeySlots && key.passkeySlots.length) + 1)
+        await fn(blog, { account, label })
+        this.notice = key.hasPasskey
+          ? 'New passkey added for @' + blog + '.'
+          : 'Reader key protected with a passkey for @' + blog + '.'
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The passkey could not be added.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    async unlockReaderPasskey (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      const fn = module && module.unlockReaderKeyWithPasskey
+      if (typeof fn !== 'function') {
+        this.actionError = 'Passkey unlock is not available in this build.'
+        return
+      }
+      this.busy = 'passkey'
+      try {
+        const blog = key.blog || this.subject
+        const account = key.account || this.subject || ''
+        await fn(blog, { account })
+        this.notice = 'Reader key unlocked for this page session.'
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The reader key could not be unlocked with a passkey.'
+      } finally {
+        this.busy = ''
+      }
+    },
+    async lockReaderPasskey (key) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      const fn = module && module.lockReaderKey
+      if (typeof fn !== 'function') {
+        this.actionError = 'Reader key locking is not available in this build.'
+        return
+      }
+      try {
+        const blog = key.blog || this.subject
+        const account = key.account || this.subject || ''
+        await fn(blog, account)
+        this.notice = 'Reader key locked for this page session.'
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The reader key could not be locked.'
+      }
+    },
+    async removeReaderPasskey (key, slot) {
+      this.actionError = ''
+      this.notice = ''
+      const module = this.readerKeyModule
+      const fn = module && module.removeReaderKeyPasskey
+      if (typeof fn !== 'function') {
+        this.actionError = 'Passkey settings are not available in this build.'
+        return
+      }
+      this.busy = 'passkey'
+      try {
+        const blog = key.blog || this.subject
+        const account = key.account || this.subject || ''
+        const result = await fn(blog, slot.credentialId, { account })
+        this.notice = result && result.remaining
+          ? 'Passkey removed for @' + blog + '.'
+          : 'Passkey removed. The reader key is no longer passkey-protected.'
+        await this.loadReaderKeys()
+      } catch (error) {
+        this.actionError = error && error.message ? error.message : 'The passkey could not be removed.'
+      } finally {
+        this.busy = ''
+      }
     },
     async exportRecovery (key) {
       this.actionError = ''

@@ -1,14 +1,30 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { exportReaderPrivateJwk } from '../../src/services/vault/vaultCrypto'
+import {
+  createReaderPasskeySlot,
+  openReaderPasskeySlot,
+  unlockReaderPasskeySlot
+} from '../../src/services/vault/vaultReaderPasskey'
 import {
   clearPreviousReaderKey,
   clearReaderKeyMemory,
   createPendingReaderKey,
   discardPendingReaderKey,
+  enrollReaderKeyPasskey,
   ensureReaderKey,
+  exportReaderKeyRecovery,
   getPendingReaderKey,
   getReaderKey,
-  promotePendingReaderKey
+  hasReaderKeyPasskey,
+  isReaderKeyUnlocked,
+  listReaderKeyPasskeySlots,
+  listReaderKeys,
+  lockReaderKey,
+  promotePendingReaderKey,
+  removeReaderKeyPasskey,
+  unlockReaderKeyWithPasskey
 } from '../../src/services/vault/vaultReaderKey'
+import { installFakePasskeys } from './fakePasskey'
 
 const BLOG = 'rotation-a'
 const ACCOUNT = 'alice'
@@ -87,5 +103,181 @@ describe('vault reader key rotation', () => {
     await createPendingReaderKey(BLOG, ACCOUNT)
 
     await expect(promotePendingReaderKey(BLOG, ACCOUNT)).rejects.toThrow(/Finish removing/)
+  })
+})
+
+describe('vault reader key passkey protection', { tags: ['slow'] }, () => {
+  const PASSKEY_BLOG = 'passkey-a'
+  let fake
+
+  beforeEach(() => {
+    clearReaderKeyMemory()
+    fake = installFakePasskeys()
+  })
+
+  afterEach(() => {
+    clearReaderKeyMemory()
+    fake.restore()
+  })
+
+  it('protects the private key at rest and unlocks it only in memory', async () => {
+    const original = await ensureReaderKey(PASSKEY_BLOG, { account: ACCOUNT })
+    const enrolled = await enrollReaderKeyPasskey(PASSKEY_BLOG, { account: ACCOUNT, label: 'Laptop' })
+
+    expect(enrolled.slot).toMatchObject({ label: 'Laptop' })
+    expect(await hasReaderKeyPasskey(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+    expect(await listReaderKeyPasskeySlots(PASSKEY_BLOG, ACCOUNT)).toEqual([
+      expect.objectContaining({ credentialId: enrolled.slot.credentialId, label: 'Laptop' })
+    ])
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+    expect((await getReaderKey(PASSKEY_BLOG, ACCOUNT)).privateKey.extractable).toBe(false)
+
+    expect(lockReaderKey(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(false)
+    const locked = await getReaderKey(PASSKEY_BLOG, ACCOUNT)
+    expect(locked.publicKeyB64).toBe(original.publicKeyB64)
+    expect(locked.privateKey).toBeUndefined()
+    expect(locked.passkey.slots).toHaveLength(1)
+
+    const [listed] = await listReaderKeys()
+    expect(listed).toMatchObject({ hasPasskey: true, unlocked: false })
+
+    const unlocked = await unlockReaderKeyWithPasskey(PASSKEY_BLOG, { account: ACCOUNT })
+    expect(unlocked.privateKey.type).toBe('private')
+    expect(unlocked.privateKey.extractable).toBe(false)
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+  })
+
+  it('rejects a wrong passkey and tampered or wrongly bound wrapped key material', async () => {
+    const original = await ensureReaderKey(PASSKEY_BLOG, { account: ACCOUNT })
+    const privateJwk = await exportReaderPrivateJwk(original.privateKey)
+    const enrolled = await enrollReaderKeyPasskey(PASSKEY_BLOG, { account: ACCOUNT, label: 'Laptop' })
+    const entry = fake.byCredentialId(enrolled.slot.credentialId)
+    const correctOutput = entry.prfOutput
+
+    entry.prfOutput = new Uint8Array(32).fill(9)
+    lockReaderKey(PASSKEY_BLOG, ACCOUNT)
+    await expect(unlockReaderKeyWithPasskey(PASSKEY_BLOG, { account: ACCOUNT }))
+      .rejects.toMatchObject({ code: 'unlock-failed' })
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(false)
+    entry.prfOutput = correctOutput
+
+    const slot = await createReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: ACCOUNT,
+      privateJwk,
+      label: 'Tampered'
+    })
+    const slotOutput = fake.byCredentialId(slot.credentialId).prfOutput
+    const ciphertext = slot.wrappedKey.ct
+    const tampered = {
+      ...slot,
+      wrappedKey: {
+        ...slot.wrappedKey,
+        ct: (ciphertext[0] === 'A' ? 'B' : 'A') + ciphertext.slice(1)
+      }
+    }
+    await expect(openReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: ACCOUNT,
+      slot: tampered,
+      prfOutput: slotOutput
+    })).rejects.toMatchObject({ code: 'unlock-failed' })
+    await expect(openReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: 'bob',
+      slot,
+      prfOutput: slotOutput
+    })).rejects.toMatchObject({ code: 'unlock-failed' })
+  })
+
+  it('adds and removes passkey slots and restores the legacy record on removal of the last', async () => {
+    await ensureReaderKey(PASSKEY_BLOG, { account: ACCOUNT })
+    const first = await enrollReaderKeyPasskey(PASSKEY_BLOG, { account: ACCOUNT, label: 'Laptop' })
+    const second = await enrollReaderKeyPasskey(PASSKEY_BLOG, { account: ACCOUNT, label: 'Phone' })
+    expect((await listReaderKeyPasskeySlots(PASSKEY_BLOG, ACCOUNT)).map(slot => slot.credentialId))
+      .toEqual([first.slot.credentialId, second.slot.credentialId])
+
+    lockReaderKey(PASSKEY_BLOG, ACCOUNT)
+    fake.select(second.slot.credentialId)
+    await unlockReaderKeyWithPasskey(PASSKEY_BLOG, { account: ACCOUNT })
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+
+    const removedFirst = await removeReaderKeyPasskey(PASSKEY_BLOG, first.slot.credentialId, { account: ACCOUNT })
+    expect(removedFirst).toMatchObject({ remaining: 1, removed: { credentialId: first.slot.credentialId } })
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+
+    lockReaderKey(PASSKEY_BLOG, ACCOUNT)
+    await unlockReaderKeyWithPasskey(PASSKEY_BLOG, {
+      account: ACCOUNT,
+      credentialId: second.slot.credentialId
+    })
+    expect(isReaderKeyUnlocked(PASSKEY_BLOG, ACCOUNT)).toBe(true)
+
+    await expect(createPendingReaderKey(PASSKEY_BLOG, ACCOUNT))
+      .rejects.toThrow(/Remove passkey protection/)
+    expect(await getPendingReaderKey(PASSKEY_BLOG, ACCOUNT)).toBeNull()
+
+    const removedLast = await removeReaderKeyPasskey(PASSKEY_BLOG, second.slot.credentialId, { account: ACCOUNT })
+    expect(removedLast.remaining).toBe(0)
+    expect(await hasReaderKeyPasskey(PASSKEY_BLOG, ACCOUNT)).toBe(false)
+    const restored = await getReaderKey(PASSKEY_BLOG, ACCOUNT)
+    expect(restored.privateKey.extractable).toBe(true)
+    expect(restored.passkey).toBeUndefined()
+
+    const rotation = await createPendingReaderKey(PASSKEY_BLOG, ACCOUNT)
+    expect(rotation.created).toBe(true)
+  })
+
+  it('requires a fresh matching passkey tap to export recovery after locking', async () => {
+    await ensureReaderKey(PASSKEY_BLOG, { account: ACCOUNT })
+    const enrolled = await enrollReaderKeyPasskey(PASSKEY_BLOG, { account: ACCOUNT, label: 'Laptop' })
+    const entry = fake.byCredentialId(enrolled.slot.credentialId)
+    const correctOutput = entry.prfOutput
+    lockReaderKey(PASSKEY_BLOG, ACCOUNT)
+
+    entry.prfOutput = new Uint8Array(32).fill(9)
+    await expect(exportReaderKeyRecovery(PASSKEY_BLOG, 'recovery passphrase', { account: ACCOUNT }))
+      .rejects.toMatchObject({ code: 'unlock-failed' })
+
+    entry.prfOutput = correctOutput
+    const recovery = await exportReaderKeyRecovery(PASSKEY_BLOG, 'recovery passphrase', { account: ACCOUNT })
+    expect(recovery).toMatchObject({ type: 'banksia.vault.recovery@1' })
+  })
+
+  it('unlocks mixed-salt slots with evalByCredential', async () => {
+    const original = await ensureReaderKey(PASSKEY_BLOG, { account: ACCOUNT })
+    const privateJwk = await exportReaderPrivateJwk(original.privateKey)
+    const first = await createReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: ACCOUNT,
+      privateJwk,
+      label: 'Legacy'
+    })
+    const second = await createReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: ACCOUNT,
+      privateJwk,
+      label: 'New'
+    })
+    expect(first.prfSalt).not.toBe(second.prfSalt)
+
+    fake.select(second.credentialId)
+    const unlocked = await unlockReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: ACCOUNT,
+      record: { v: 1, slots: [first, second] }
+    })
+    expect(unlocked.slot.credentialId).toBe(second.credentialId)
+    expect(unlocked.privateJwk.d).toBe(privateJwk.d)
+
+    fake.select(first.credentialId)
+    const legacy = await unlockReaderPasskeySlot({
+      blog: PASSKEY_BLOG,
+      account: ACCOUNT,
+      record: { v: 1, slots: [first, second] }
+    })
+    expect(legacy.slot.credentialId).toBe(first.credentialId)
+    expect(legacy.privateJwk.d).toBe(privateJwk.d)
   })
 })

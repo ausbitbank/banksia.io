@@ -2225,6 +2225,7 @@ import { readerKeyThumbprint, sha256Hex } from 'src/services/vault/vaultCrypto'
 import { readReaderDevices, readRevokedReaderDevices } from 'src/services/vault/vaultDevices'
 import { loadBulletinEntries, verifyBulletin } from 'src/services/vault/vaultUnlock'
 import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vault/vaultSigning'
+import { promptSmartlockUnlock } from 'src/services/smartlockUnlockPrompt'
 import { getCreatorVault, lockCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vault/vaultSession'
 import { exportCreatorVault, importCreatorVault, rotatePeriod, saveCreatorVault } from 'src/services/vault/vaultKeys'
 import {
@@ -3856,7 +3857,7 @@ export default {
           smartlockSessionMs: this.$hiveStore.user.settings && this.$hiveStore.user.settings.smartlockSessionMinutes
             ? this.$hiveStore.user.settings.smartlockSessionMinutes * 60 * 1000
             : undefined,
-          promptPassword: this.promptSmartlockPassword
+          promptUnlock: this.promptSmartlockUnlock
         })
       }
       const bulletin = await buildVaultShardedBulletin({
@@ -4057,7 +4058,7 @@ export default {
                 smartlockSessionMs: this.$hiveStore.user.settings && this.$hiveStore.user.settings.smartlockSessionMinutes
                   ? this.$hiveStore.user.settings.smartlockSessionMinutes * 60 * 1000
                   : undefined,
-                promptPassword: this.promptSmartlockPassword
+                promptUnlock: this.promptSmartlockUnlock
               })
             }
           })
@@ -4210,15 +4211,12 @@ export default {
         this.cleanupBusy = ''
       }
     },
-    promptSmartlockPassword () {
-      return new Promise((resolve, reject) => {
-        this.$q.dialog({
-          title: 'Unlock SmartLock',
-          message: 'Enter the SmartLock password to sign the Vault bulletin.',
-          prompt: { model: '', type: 'password' },
-          cancel: true,
-          persistent: true
-        }).onOk(value => resolve(value)).onCancel(() => reject(new Error('Signing was cancelled.')))
+    promptSmartlockUnlock () {
+      return promptSmartlockUnlock(this.$q, {
+        username: this.accountName,
+        title: 'Unlock SmartLock',
+        passwordMessage: 'Enter the SmartLock password to sign the Vault bulletin.',
+        cancelMessage: 'Signing was cancelled.'
       })
     },
     /**
@@ -4251,7 +4249,7 @@ export default {
           smartlockSessionMs: this.$hiveStore.user.settings && this.$hiveStore.user.settings.smartlockSessionMinutes
             ? this.$hiveStore.user.settings.smartlockSessionMinutes * 60 * 1000
             : undefined,
-          promptPassword: this.promptSmartlockPassword
+          promptUnlock: this.promptSmartlockUnlock
         })
       })
       const checked = await verifyRelayCertificate({

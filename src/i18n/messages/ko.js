@@ -262,6 +262,18 @@ export default {
   'smartlock.error.read': '로컬 SmartLock 저장소를 읽을 수 없습니다.',
   'smartlock.error.lock': '계정을 잠글 수 없습니다.',
   'smartlock.error.remove': '계정을 삭제할 수 없습니다.',
+  'smartlock.error.passwordRequired': 'SmartLock 비밀번호를 입력하세요.',
+  'smartlock.passkey.add': '패스키 추가',
+  'smartlock.passkey.addAria': '@{account}의 패스키 추가',
+  'smartlock.passkey.defaultLabel': '패스키',
+  'smartlock.passkey.remove': '@{account}에서 {label} 제거',
+  'smartlock.passkey.added': '@{account}의 패스키를 추가했습니다.',
+  'smartlock.passkey.removed': '@{account}의 패스키를 제거했습니다.',
+  'smartlock.passkey.addTitle': '@{account}의 패스키 추가',
+  'smartlock.passkey.removeTitle': '@{account}에서 패스키를 제거할까요?',
+  'smartlock.passkey.passwordMessage': '@{account}의 SmartLock 비밀번호를 입력하세요. 패스키를 변경하기 전 본인 확인에만 사용됩니다.',
+  'smartlock.passkey.addFailed': '패스키를 추가할 수 없습니다.',
+  'smartlock.passkey.removeFailed': '패스키를 제거할 수 없습니다.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': '키보드',

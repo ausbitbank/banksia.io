@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Kon de lokale SmartLock-opslag niet lezen.',
   'smartlock.error.lock': 'Kon het account niet vergrendelen.',
   'smartlock.error.remove': 'Kon het account niet verwijderen.',
+  'smartlock.error.passwordRequired': 'Voer je SmartLock-wachtwoord in.',
+  'smartlock.passkey.add': 'Passkey toevoegen',
+  'smartlock.passkey.addAria': 'Een passkey voor @{account} toevoegen',
+  'smartlock.passkey.defaultLabel': 'Passkey',
+  'smartlock.passkey.remove': '{label} van @{account} verwijderen',
+  'smartlock.passkey.added': 'Passkey toegevoegd voor @{account}.',
+  'smartlock.passkey.removed': 'Passkey verwijderd voor @{account}.',
+  'smartlock.passkey.addTitle': 'Een passkey voor @{account} toevoegen',
+  'smartlock.passkey.removeTitle': 'Een passkey van @{account} verwijderen?',
+  'smartlock.passkey.passwordMessage': 'Voer het SmartLock-wachtwoord voor @{account} in. Het wordt alleen gebruikt om je te verifiëren voordat je passkeys wijzigt.',
+  'smartlock.passkey.addFailed': 'Kon de passkey niet toevoegen.',
+  'smartlock.passkey.removeFailed': 'Kon de passkey niet verwijderen.',
 
   // Sneltoetsen
   'shortcuts.eyebrow': 'Toetsenbord',

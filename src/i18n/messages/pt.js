@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Não foi possível ler o armazenamento local do SmartLock.',
   'smartlock.error.lock': 'Não foi possível bloquear a conta.',
   'smartlock.error.remove': 'Não foi possível remover a conta.',
+  'smartlock.error.passwordRequired': 'Digite sua senha do SmartLock.',
+  'smartlock.passkey.add': 'Adicionar chave de acesso',
+  'smartlock.passkey.addAria': 'Adicionar uma chave de acesso para @{account}',
+  'smartlock.passkey.defaultLabel': 'Chave de acesso',
+  'smartlock.passkey.remove': 'Remover {label} de @{account}',
+  'smartlock.passkey.added': 'Chave de acesso adicionada para @{account}.',
+  'smartlock.passkey.removed': 'Chave de acesso removida para @{account}.',
+  'smartlock.passkey.addTitle': 'Adicionar uma chave de acesso para @{account}',
+  'smartlock.passkey.removeTitle': 'Remover uma chave de acesso de @{account}?',
+  'smartlock.passkey.passwordMessage': 'Digite a senha do SmartLock para @{account}. Ela só é usada para verificar você antes de alterar as chaves de acesso.',
+  'smartlock.passkey.addFailed': 'Não foi possível adicionar a chave de acesso.',
+  'smartlock.passkey.removeFailed': 'Não foi possível remover a chave de acesso.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Teclado',

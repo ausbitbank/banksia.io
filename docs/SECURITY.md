@@ -202,7 +202,7 @@ plaintext, Hive key or platform balance.
 | Keyring | JSON `{kid: K_kid}` | Grows with the archive | Creator vault; sealed once per bulletin with `K_ring` | Let a member read current and past posts |
 | Ring key `K_ring` | AES-256-GCM, 32 bytes | One period; lazy rotation on the first publish in a new month, plus dashboard **Rotate period** | Creator vault; wrapped per reader | Seal the keyring blob |
 | Tier key set `tierKeys[tier]` | `{K_kid, K_ring, keyring, ringKid, ringId}` | One period per named tier | Creator vault only; sealed into `tierKeyrings[tier]` for the bulletin | Isolate a named tier's content from lower tiers. `member` stays in the top-level fields for compatibility. |
-| Reader key | P-256 ECDH | Per device/origin | Reader browser (IndexedDB `CryptoKey`, memory fallback); public half on chain in the payment memo | Receive a wrapped `K_ring` |
+| Reader key | P-256 ECDH | Per device/origin | Reader browser (IndexedDB `CryptoKey`, or passkey-wrapped JWK slots and a memory-only `CryptoKey` when protected); public half on chain in the payment memo | Receive a wrapped `K_ring` |
 | Vault passphrase | User secret | Long-lived | Creator's password manager / memory | Encrypt the creator vault at rest |
 | Grant signing key | Hive posting key (secp256k1) | Account lifetime | Existing Keychain/HiveAuth/SmartLock signer | Authenticate bulletins |
 
@@ -238,27 +238,45 @@ Rules:
   to another account fails closed. The plaintext vault lives in a module-level
   session object only while the creator has unlocked it; a reload or explicit
   lock clears it. The passphrase is not retained.
-- **Reader private key:** stored as a `CryptoKey` in IndexedDB
+- **Reader private key:** by default, stored as a `CryptoKey` in IndexedDB
   (`banksia-vault` / `reader-keys`), with a module-level memory fallback when
   IndexedDB is unavailable. It is **generated extractable** so the reader can
-  export a passphrase-wrapped recovery file. There is no plaintext key,
+  export a passphrase-wrapped recovery file. Readers can instead protect a
+  device key with a WebAuthn passkey: the stored record then contains only the
+  public metadata plus `passkey` slots holding the private JWK wrapped by a
+  non-extractable AES-256-GCM key derived from that passkey's PRF output
+  (HKDF-SHA256 info `banksia.vault.reader.v1|kek`). Each slot's AAD is
+  `banksia.vault.reader.v1|blog|account|credentialId`, so a wrapped key cannot
+  be moved between blogs, accounts or credentials. Unlocking caches a
+  non-extractable `CryptoKey` in memory for the page session only; the stored
+  record has no raw private key. Recovery export and removing a passkey require
+  a fresh passkey tap and re-check the unwrapped public key against the record.
+  Removing the last passkey restores the legacy extractable-key record; rotation
+  is refused until passkey protection is removed. There is no plaintext key,
   passphrase or private JWK in `localStorage`, `sessionStorage`, the service
   worker, logs or analytics. The recovery file is as sensitive as the private
   key and is protected only by the reader's passphrase (PBKDF2 310k +
-  AES-256-GCM).
+  AES-256-GCM). A signed-in reader whose device key is passkey-protected can
+  unlock it directly from a members-only post paywall; the fresh passkey tap
+  caches the non-extractable key in memory for that page session only.
 - **Plaintext content:** decrypted text lives in the Pinia store / component
   memory for the life of the page. It is dropped on `lockPost`, `lockAll`,
   route change and unmount. It is never written to storage, the service worker,
   analytics or logs. The service worker caches only the app shell and static
   assets; chain reads have their own cache and no decrypted response is a
   cacheable request.
-- **XSS residual risk:** because the reader key must be exportable, any script
-  executing on the Banksia origin can export the private key and decrypt content
-  for that reader. A non-extractable key would remove the recovery path for
-  anonymous readers, so the beta chooses recovery. This makes the CSP and the
-  sanitised-rendering rules part of the Vault threat model. The creator vault,
-  by contrast, is never exportable without the passphrase and remains exposed to
-  an offline password attack if the encrypted envelope is stolen.
+- **XSS residual risk:** because an unprotected reader key must be exportable,
+  any script executing on the Banksia origin can export the private key and
+  decrypt content for that reader. A non-extractable key would remove the
+  recovery path for anonymous readers, so the beta chooses recovery by default.
+  Passkey protection removes the exportable private key at rest and requires a
+  passkey ceremony to unlock or export, but it does not make the origin
+  script-free: script running while the key is unlocked in memory can still use
+  that session key to decrypt in-page content, and script can start a WebAuthn
+  prompt. This makes the CSP and the sanitised-rendering rules part of the Vault
+  threat model. The creator vault, by contrast, is never exportable without the
+  passphrase and remains exposed to an offline password attack if the encrypted
+  envelope is stolen.
 - No new storage keys are introduced for entitlement. `blog.vault` is public
   advertising metadata and never grants access.
 
@@ -286,6 +304,13 @@ Rules:
   register its public half, wait for the creator to issue a grant, then promote
   it. The active key stays usable throughout the pending phase; a client that
   forgets it early can lock the reader out.
+- **Passkey-protected keys need a fresh tap.** A passkey slot protects the
+  private JWK at rest; it does not replace the recovery file. Losing the passkey
+  or its authenticator means the reader must restore from their recovery file
+  (or register a new device key). Adding another passkey authenticates an
+  existing slot first. Passkey protection must be removed before starting or
+  finishing a rotation, and the record cannot be passkey-protected while a
+  rotation is pending.
 - **Posting-key compromise is future-content access.** The device registry is
   writable with the reader's posting key. An attacker with that key can register
   a new reader key and receive future grants. Treat a posting-key compromise as
@@ -616,6 +641,15 @@ does not add a fourth signer or an owner-key custody path.
   encrypted blobs and attempt an offline password attack. This makes the header
   policy above (especially CSP) part of the key-storage threat model, not just
   general hardening.
+- Accounts can also enroll WebAuthn passkeys. Each passkey slot wraps the
+  posting/active/memo role keys with an AES-256-GCM key derived from the
+  passkey's PRF output (HKDF-SHA256 info `banksia.smartlock.passkey.v1|kek`);
+  AAD is `banksia.smartlock.passkey.v1|username|role|credentialId`. The original
+  password blobs remain in place as a fallback, so a lost or unsupported
+  passkey never locks the account out. Enrolling or removing a passkey still
+  requires the SmartLock password, passkey unlock is a fresh tap per ceremony
+  (active/memo actions still confirm explicitly), and the device review card
+  shows only passkey labels and public metadata, never wrapped key material.
 
 ## HiveAuth key model
 

@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Impossibile leggere l\'archivio SmartLock locale.',
   'smartlock.error.lock': 'Impossibile bloccare l\'account.',
   'smartlock.error.remove': 'Impossibile rimuovere l\'account.',
+  'smartlock.error.passwordRequired': 'Inserisci la password di SmartLock.',
+  'smartlock.passkey.add': 'Aggiungi passkey',
+  'smartlock.passkey.addAria': 'Aggiungi una passkey per @{account}',
+  'smartlock.passkey.defaultLabel': 'Passkey',
+  'smartlock.passkey.remove': 'Rimuovi {label} da @{account}',
+  'smartlock.passkey.added': 'Passkey aggiunta per @{account}.',
+  'smartlock.passkey.removed': 'Passkey rimossa per @{account}.',
+  'smartlock.passkey.addTitle': 'Aggiungi una passkey per @{account}',
+  'smartlock.passkey.removeTitle': 'Rimuovere una passkey da @{account}?',
+  'smartlock.passkey.passwordMessage': 'Inserisci la password SmartLock per @{account}. Serve solo a verificare la tua identità prima di modificare le passkey.',
+  'smartlock.passkey.addFailed': 'Impossibile aggiungere la passkey.',
+  'smartlock.passkey.removeFailed': 'Impossibile rimuovere la passkey.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Tastiera',

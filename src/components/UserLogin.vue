@@ -99,6 +99,7 @@
             />
             <div class="account-menu__unlock-actions">
               <q-btn flat dense no-caps label="Cancel" @click="cancelUnlock" />
+              <q-btn v-if="unlockPasskeys.length" flat dense no-caps type="button" color="primary" icon="key" label="Use passkey" :disable="unlockBusy" @click="submitUnlockWithPasskey" />
               <q-btn unelevated dense no-caps color="primary" label="Unlock" :loading="unlockBusy" @click="submitUnlock" />
             </div>
           </form>
@@ -217,6 +218,7 @@
             />
             <div class="account-menu__unlock-actions">
               <q-btn flat dense no-caps label="Cancel" @click="cancelUnlock" />
+              <q-btn v-if="unlockPasskeys.length" flat dense no-caps type="button" color="primary" icon="key" label="Use passkey" :disable="unlockBusy" @click="submitUnlockWithPasskey" />
               <q-btn unelevated dense no-caps color="primary" label="Unlock" :loading="unlockBusy" @click="submitUnlock" />
             </div>
           </form>
@@ -858,6 +860,7 @@ export default {
       smartlockUnlocked: false,
       unlockTarget: '',
       unlockPassword: '',
+      unlockPasskeys: [],
       unlockBusy: false,
       unlockError: '',
       rewardFund: null,
@@ -1265,16 +1268,36 @@ export default {
     },
     askUnlock (user) {
       if (!user) return
-      this.unlockTarget = String(user).toLowerCase()
+      const target = String(user).toLowerCase()
+      this.unlockTarget = target
       this.unlockPassword = ''
+      this.unlockPasskeys = []
       this.unlockError = ''
       this.$refs.menu?.show?.()
       this.$nextTick(() => this.$refs.unlockInput?.focus?.())
+      loadSmartlock().then(smartlock => {
+        if (this.unlockTarget !== target) return
+        this.unlockPasskeys = smartlock.listPasskeySlots(target)
+      }).catch(() => {})
     },
     cancelUnlock () {
       this.unlockTarget = ''
       this.unlockPassword = ''
+      this.unlockPasskeys = []
       this.unlockError = ''
+    },
+    async completeSmartlockUnlock (user, smartlock) {
+      this.unlockTarget = ''
+      this.unlockPassword = ''
+      this.unlockPasskeys = []
+      this.unlockError = ''
+      this.smartlockStates = { ...this.smartlockStates, [user]: true }
+      if (user === this.loggedInUser) {
+        this.smartlockUnlocked = true
+        this.refreshSmartlockStates(smartlock)
+      } else {
+        await this.completeLogin(user, 'smartlock')
+      }
     },
     async submitUnlock () {
       const user = this.unlockTarget
@@ -1289,17 +1312,25 @@ export default {
       try {
         const smartlock = await loadSmartlock()
         await smartlock.unlockAccount(user, password, false)
-        this.unlockTarget = ''
-        this.unlockPassword = ''
-        this.smartlockStates = { ...this.smartlockStates, [user]: true }
-        if (user === this.loggedInUser) {
-          this.smartlockUnlocked = true
-          this.refreshSmartlockStates(smartlock)
-        } else {
-          await this.completeLogin(user, 'smartlock')
-        }
+        await this.completeSmartlockUnlock(user, smartlock)
       } catch {
         this.unlockError = 'Could not unlock @' + user + '. Check the password.'
+      } finally {
+        this.unlockPassword = ''
+        this.unlockBusy = false
+      }
+    },
+    async submitUnlockWithPasskey () {
+      const user = this.unlockTarget
+      if (!user || this.unlockBusy) return
+      this.unlockBusy = true
+      this.unlockError = ''
+      try {
+        const smartlock = await loadSmartlock()
+        await smartlock.unlockAccountWithPasskey(user)
+        await this.completeSmartlockUnlock(user, smartlock)
+      } catch (error) {
+        this.unlockError = error?.message || 'Could not unlock @' + user + ' with a passkey. Use your password instead.'
       } finally {
         this.unlockPassword = ''
         this.unlockBusy = false
