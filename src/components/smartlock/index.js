@@ -20,6 +20,7 @@ import {
   readAccountKeys,
   getPasskeyRecord,
   writePasskeyRecord,
+  saveWithPasskey,
   unlockWithPasskey,
   listPasskeySlots as listStoredPasskeySlots
 } from './store'
@@ -142,6 +143,80 @@ const removePasskeySlot = async (username, credentialId, password) => {
   return slots.length
 }
 
+/**
+ * Export the decrypted SmartLock roles for a local QR transfer. The returned
+ * payload is plaintext and must only go straight into the pairing service's
+ * `buildPairingResponse`, never storage or logs.
+ */
+const exportAccountForTransfer = async (username, password) => {
+  validateUsername(username)
+  validatePassword(password)
+  const keys = await readAccountKeys(username, password)
+  const name = String(username).trim().replace(/^@/, '').toLowerCase()
+  return {
+    v: 1,
+    scope: 'smartlock',
+    username: name,
+    keys
+  }
+}
+
+/**
+ * Create a new SmartLock account on this device from a QR pairing payload.
+ * The user chooses a fresh local password for the password fallback and the
+ * account is stored atomically with a newly registered PRF passkey.
+ */
+const importAccountForTransfer = async (payload, password, { label = '' } = {}) => {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('The pairing reply did not contain a SmartLock account.')
+  }
+  if (Number(payload.v) !== 1 || payload.scope !== 'smartlock') {
+    throw new Error('The pairing reply did not contain a SmartLock account.')
+  }
+  const username = String(payload.username || '').trim().replace(/^@/, '').toLowerCase()
+  validateUsername(username)
+  validatePassword(password)
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new Error('Use at least ' + MIN_PASSWORD_LENGTH + ' characters for the new SmartLock password.')
+  }
+  if (allUsers().some(name => String(name).trim().replace(/^@/, '').toLowerCase() === username)) {
+    throw new Error('A SmartLock account for @' + username + ' is already stored on this device. Remove it before receiving another.')
+  }
+  const rawKeys = payload.keys
+  if (!rawKeys || typeof rawKeys !== 'object' || Array.isArray(rawKeys)) {
+    throw new Error('The pairing reply did not contain SmartLock keys.')
+  }
+  const keys = {}
+  for (const role of ['posting', 'active', 'memo']) {
+    const value = rawKeys[role]
+    if (typeof value === 'string' && value) keys[role] = value
+  }
+  if (!keys.posting) {
+    throw new Error('The pairing reply did not contain a SmartLock posting key.')
+  }
+
+  const credential = await registerPrfCredential({
+    username,
+    label,
+    displayName: label ? '@' + username + ' · ' + label : '@' + username
+  })
+  const record = await addPasskeySlot({
+    record: null,
+    username,
+    credentialId: credential.credentialId,
+    prfSalt: credential.prfSalt,
+    prfOutput: credential.prfOutput,
+    keys,
+    label: credential.label,
+    transports: credential.transports
+  })
+  if (!(await saveWithPasskey(username, password, keys, record))) {
+    throw new Error('The browser blocked local storage, so the SmartLock account could not be saved.')
+  }
+  const slot = listPasskeySlots(username).find(item => item.credentialId === credential.credentialId)
+  return slot || { credentialId: credential.credentialId, label: credential.label, createdAt: Date.now(), transports: [] }
+}
+
 const importAccount = async (username, password, posting, active, memo) => {
   // validate params
   if (!username || typeof username !== 'string' || validateAccountName(username)) {
@@ -205,7 +280,9 @@ export {
   unlockAccountWithPasskey,
   removePasskeySlot,
   hasPasskey,
-  listPasskeySlots
+  listPasskeySlots,
+  exportAccountForTransfer,
+  importAccountForTransfer
 }
 
 export default {
@@ -218,6 +295,8 @@ export default {
   removePasskeySlot,
   listPasskeySlots,
   hasPasskey,
+  exportAccountForTransfer,
+  importAccountForTransfer,
   lockAccount,
   importAccount,
   removeAccount,

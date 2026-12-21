@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   enrollPasskey,
+  exportAccountForTransfer,
+  importAccountForTransfer,
   listPasskeySlots,
   removePasskeySlot,
   unlockAccountWithPasskey
 } from '../../src/components/smartlock/index'
+import { buildPairingResponse, createPairingTarget } from '../../src/services/devicePairing'
 import { promptSmartlockUnlock } from '../../src/services/smartlockUnlockPrompt'
 import {
   getPosting,
@@ -144,6 +147,36 @@ describe('SmartLock passkey unlock', { tags: ['slow'] }, () => {
       .resolves.toEqual({ method: 'password', password: PASSWORD })
     expect(choosePassword.calls).toHaveLength(2)
     expect(choosePassword.calls[1].prompt).toMatchObject({ type: 'password' })
+  })
+
+  it('transfers an account over QR and creates a fresh passkey slot on the target', async () => {
+    const target = await createPairingTarget({ scope: 'smartlock', context: { username: USER } })
+    const exported = await exportAccountForTransfer(USER, PASSWORD)
+    const { encoded } = await buildPairingResponse(target.requestEncoded, exported)
+    expect(encoded).not.toContain(POSTING)
+    expect(encoded).not.toContain(ACTIVE)
+    const payload = await target.accept(encoded)
+
+    localStorage.clear()
+    lock(USER)
+    const slot = await importAccountForTransfer(payload, 'newpassword123', { label: 'Phone' })
+    expect(listPasskeySlots(USER)).toEqual([
+      expect.objectContaining({ credentialId: slot.credentialId, label: 'Phone' })
+    ])
+
+    await unlock(USER, 'newpassword123')
+    expect(getPosting(USER)).toBe(POSTING)
+    expect(await readPasskeyKeys(USER, ['active'])).toEqual({ active: ACTIVE })
+
+    lock(USER)
+    await unlockAccountWithPasskey(USER)
+    expect(getPosting(USER)).toBe(POSTING)
+
+    await expect(importAccountForTransfer(payload, 'newpassword123'))
+      .rejects.toThrow(/already stored on this device/i)
+    localStorage.clear()
+    await expect(importAccountForTransfer({ ...payload, keys: {} }, 'newpassword123'))
+      .rejects.toThrow(/posting key/i)
   })
 
   it('removes one passkey slot and requires the password to remove the last one', async () => {

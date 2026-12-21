@@ -55,6 +55,19 @@ describe('CSP and inline-script discipline', () => {
     'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
     'deploy/nginx/snippets/banksia-security-headers.conf',
     'docs/SECURITY.md'
+  ])('allows same-origin camera access for QR pairing in %s', (file) => {
+    const text = read(file)
+    const policy = text.match(/Permissions-Policy "([^"]+)"/)?.[1] || ''
+
+    expect(policy).toContain('camera=(self)')
+    expect(policy).not.toMatch(/camera=\(\)/)
+  })
+
+  it.each([
+    'deploy/nginx/banksia.io.conf',
+    'deploy/nginx/snippets/banksia-custom-domain-headers.conf',
+    'deploy/nginx/snippets/banksia-security-headers.conf',
+    'docs/SECURITY.md'
   ])('allows external HTTPS newsletter form actions in %s', (file) => {
     const text = read(file)
     const csp = text.match(/Content-Security-Policy "([^"]+)"/)?.[1] || ''

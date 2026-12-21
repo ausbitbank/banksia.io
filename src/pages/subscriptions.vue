@@ -238,13 +238,16 @@
                 the rotation and the creator has issued the new one. You can also
                 protect a device key with a passkey: the private key is then only
                 decrypted after a passkey tap, and recovery export asks for the
-                passkey again.
+                passkey again. To move a key to another device, use local QR
+                pairing: the key is encrypted for the receiving device and
+                wrapped with a new passkey there.
               </p>
               <p v-if="readerKeyError" class="subs-error" role="alert">{{ readerKeyError }}</p>
               <div v-else-if="!readerKeys.length" class="subs-muted">
                 No reader keys on this device yet. A key is created when you
-                subscribe on this device; on another device, subscribe again or
-                import its encrypted recovery file below.
+                subscribe on this device; on another device, subscribe again,
+                receive a key by QR pairing, or import its encrypted recovery
+                file below.
               </div>
               <div v-else class="subs-table-wrap" role="region" aria-label="Reader keys on this device" tabindex="0">
                 <table class="subs-table">
@@ -329,6 +332,18 @@
                               </q-item>
                             </q-list>
                           </q-btn-dropdown>
+                          <q-btn
+                            v-if="key.own && !key.pendingRkt"
+                            flat
+                            dense
+                            no-caps
+                            size="sm"
+                            color="primary"
+                            icon="qr_code_2"
+                            label="Transfer to device"
+                            :disable="readonly || busy === 'pairing'"
+                            @click="openReaderTransfer(key)"
+                          />
                           <q-btn flat dense no-caps size="sm" label="Export recovery" :disable="readonly" @click="exportRecovery(key)" />
                           <q-btn
                             v-if="key.own && !key.pendingRkt && !key.previousRkt && !key.hasPasskey"
@@ -412,6 +427,31 @@
                 <input id="subs-recovery-file" type="file" accept="application/json,.json" :disabled="readonly" @change="pickRecoveryFile" />
                 <q-btn outline no-caps color="primary" label="Import recovery" :disable="readonly || !recoveryFile" :loading="busy === 'import'" @click="importRecovery" />
               </div>
+
+              <div class="subs-import subs-pairing">
+                <div class="subs-pairing__copy">
+                  <div class="subs-import-label">Pair a device</div>
+                  <p class="subs-muted subs-muted--small">
+                    Receive a reader key from another device with local QR
+                    pairing. The key is encrypted for this device and wrapped
+                    with a new passkey.
+                  </p>
+                  <p v-if="!passkeySupported" class="subs-muted subs-muted--small">
+                    This browser does not support passkeys. Use the encrypted
+                    recovery file to move a reader key instead.
+                  </p>
+                </div>
+                <q-btn
+                  outline
+                  no-caps
+                  color="primary"
+                  icon="qr_code_2"
+                  label="Receive reader key"
+                  :disable="readonly || !passkeySupported || !loggedInUser"
+                  :loading="busy === 'pairing'"
+                  @click="openReaderReceive"
+                />
+              </div>
               <p class="subs-muted subs-muted--small">
                 Losing a reader key means the creator has to re-issue access. Keep
                 the recovery file somewhere safe. Rotation keeps the current key
@@ -422,6 +462,15 @@
             </q-card-section>
           </q-card>
         </section>
+        <DevicePairingDialog
+          v-model="pairingOpen"
+          :mode="pairingMode"
+          :scope="'vault'"
+          :context="pairingContext"
+          :title="pairingTitle"
+          :complete-target="completeReaderPairing"
+          :source-payload="buildReaderPairingPayload"
+        />
       </template>
     </div>
   </q-page>
@@ -717,6 +766,26 @@
   margin-top: 0.9rem;
 }
 
+ .subs-pairing {
+   display: flex;
+   align-items: flex-start;
+   justify-content: space-between;
+   gap: 0.75rem;
+   flex-wrap: wrap;
+   margin-top: 0.75rem;
+   padding-top: 0.75rem;
+   border-top: 1px solid var(--border-subtle);
+ }
+
+ .subs-pairing__copy {
+   flex: 1 1 260px;
+   min-width: 0;
+ }
+
+ .subs-pairing__copy .subs-muted--small {
+   margin-top: 0.25rem;
+ }
+
 .subs-import-label {
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
@@ -762,6 +831,8 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { isPasskeySupported } from 'src/services/passkeyPrf'
+import { normalizePairingContext } from 'src/services/devicePairing'
+import DevicePairingDialog from 'src/components/DevicePairingDialog.vue'
 import { fetchAccount, fetchAccountHistoryFiltered } from 'src/services/chain/chainData'
 import { collectAccountHistory, VAULT_HISTORY_FILTER, vaultHistorySince } from 'src/services/account/accountHistory'
 import { hive } from 'src/services/hive/hive'
@@ -1112,6 +1183,7 @@ function download (filename, text, type = 'application/json') {
 
 export default {
   name: 'SubscriptionsPage',
+  components: { DevicePairingDialog },
   data () {
     return {
       subject: '',
@@ -1127,7 +1199,11 @@ export default {
       recoveryFile: null,
       busy: '',
       notice: '',
-      actionError: ''
+      actionError: '',
+      pairingOpen: false,
+      pairingMode: 'target',
+      pairingContext: {},
+      pairingTitle: ''
     }
   },
   computed: {
@@ -1603,6 +1679,102 @@ export default {
       } finally {
         this.busy = ''
       }
+    },
+    promptPairingValue (title, message, label) {
+      return new Promise((resolve, reject) => {
+        this.$q.dialog({
+          title,
+          message,
+          prompt: { model: '', label, outlined: true },
+          cancel: true,
+          persistent: true
+        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
+      })
+    },
+    async openReaderReceive () {
+      this.actionError = ''
+      if (!this.passkeySupported) {
+        this.$q.notify({ type: 'warning', message: 'This browser does not support passkeys.' })
+        return
+      }
+      if (!this.loggedInUser) {
+        openLogin()
+        return
+      }
+      try {
+        const rawBlog = await this.promptPairingValue(
+          'Receive a reader key',
+          'Enter the creator blog account whose reader key you want to receive on this device.',
+          'Blog account'
+        )
+        const context = normalizePairingContext('vault', {
+          blog: rawBlog,
+          account: this.loggedInUser
+        })
+        if (this.readerKeys.some(key => key.blog === context.blog && (key.account || '') === context.account)) {
+          this.$q.notify({ type: 'warning', message: 'A reader key for @' + context.blog + ' is already on this device. Forget it before receiving another.' })
+          return
+        }
+        this.pairingMode = 'target'
+        this.pairingContext = context
+        this.pairingTitle = 'Receive reader key for @' + context.blog
+        this.pairingOpen = true
+      } catch (error) {
+        if (error?.message === 'Cancelled by user.') return
+        this.$q.notify({ type: 'negative', message: error?.message || 'The pairing could not be started.' })
+      }
+    },
+    openReaderTransfer (key) {
+      if (!key || !key.own || this.readonly) return
+      const blog = key.blog || this.subject
+      const account = key.account || this.subject
+      if (!blog || !account) {
+        this.$q.notify({ type: 'warning', message: 'This reader key has no blog or reader account to pair.' })
+        return
+      }
+      const launch = () => {
+        this.pairingMode = 'source'
+        this.pairingContext = { blog, account }
+        this.pairingTitle = 'Transfer reader key for @' + blog
+        this.pairingOpen = true
+      }
+      if (key.hasPasskey) {
+        launch()
+        return
+      }
+      this.$q.dialog({
+        title: 'Transfer an unprotected reader key?',
+        message: 'This reader key is not protected by a passkey. Anyone with access to this device can transfer it. Add a passkey first when possible, or continue only if you trust both devices.',
+        cancel: true,
+        persistent: true,
+        ok: { label: 'Continue', color: 'primary', unelevated: true, noCaps: true }
+      }).onOk(launch)
+    },
+    async completeReaderPairing (payload) {
+      const module = this.readerKeyModule
+      const fn = module && module.importReaderKeyTransfer
+      if (typeof fn !== 'function') {
+        throw new Error('Reader key transfer is not available in this build.')
+      }
+      const account = this.pairingContext.account || this.loggedInUser
+      await fn(payload, { account, label: 'Passkey 1' })
+      await this.loadReaderKeys()
+      const blog = payload?.blog || this.pairingContext.blog
+      const message = 'Reader key for @' + blog + ' received and protected with a new passkey.'
+      this.notice = message
+      this.$q.notify({ type: 'positive', message })
+      return message
+    },
+    async buildReaderPairingPayload (request) {
+      const module = this.readerKeyModule
+      const fn = module && module.exportReaderKeyForTransfer
+      if (typeof fn !== 'function') {
+        throw new Error('Reader key transfer is not available in this build.')
+      }
+      const context = request?.c || {}
+      return fn(context.blog || this.pairingContext.blog, {
+        account: context.account || this.pairingContext.account
+      })
     },
     promptPassphrase (title, message) {
       return new Promise(resolve => {

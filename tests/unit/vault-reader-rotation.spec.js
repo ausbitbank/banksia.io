@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { exportReaderPrivateJwk } from '../../src/services/vault/vaultCrypto'
+import { exportReaderPrivateJwk, generateReaderKeyPair } from '../../src/services/vault/vaultCrypto'
 import {
   createReaderPasskeySlot,
   openReaderPasskeySlot,
@@ -12,10 +12,13 @@ import {
   discardPendingReaderKey,
   enrollReaderKeyPasskey,
   ensureReaderKey,
+  exportReaderKeyForTransfer,
   exportReaderKeyRecovery,
+  forgetReaderKey,
   getPendingReaderKey,
   getReaderKey,
   hasReaderKeyPasskey,
+  importReaderKeyTransfer,
   isReaderKeyUnlocked,
   listReaderKeyPasskeySlots,
   listReaderKeys,
@@ -24,6 +27,7 @@ import {
   removeReaderKeyPasskey,
   unlockReaderKeyWithPasskey
 } from '../../src/services/vault/vaultReaderKey'
+import { buildPairingResponse, createPairingTarget } from '../../src/services/devicePairing'
 import { installFakePasskeys } from './fakePasskey'
 
 const BLOG = 'rotation-a'
@@ -279,5 +283,96 @@ describe('vault reader key passkey protection', { tags: ['slow'] }, () => {
     })
     expect(legacy.slot.credentialId).toBe(first.credentialId)
     expect(legacy.privateJwk.d).toBe(privateJwk.d)
+  })
+})
+
+describe('vault reader key QR transfer', { tags: ['slow'] }, () => {
+  const TRANSFER_BLOG = 'pair-transfer'
+  let fake
+
+  beforeEach(() => {
+    clearReaderKeyMemory()
+    fake = installFakePasskeys()
+  })
+
+  afterEach(() => {
+    clearReaderKeyMemory()
+    fake.restore()
+  })
+
+  it('transfers a legacy reader key and stores only a new passkey-wrapped record', async () => {
+    const original = await ensureReaderKey(TRANSFER_BLOG, { account: ACCOUNT })
+    const exported = await exportReaderKeyForTransfer(TRANSFER_BLOG, { account: ACCOUNT })
+    expect(exported).toMatchObject({
+      v: 1,
+      scope: 'vault',
+      blog: TRANSFER_BLOG,
+      account: ACCOUNT,
+      publicKeyB64: original.publicKeyB64,
+      rkt: original.rkt
+    })
+    expect(exported.privateJwk.d).toBeTruthy()
+
+    await forgetReaderKey(TRANSFER_BLOG, ACCOUNT)
+    const target = await createPairingTarget({
+      scope: 'vault',
+      context: { blog: TRANSFER_BLOG, account: ACCOUNT }
+    })
+    const { encoded } = await buildPairingResponse(target.requestEncoded, exported)
+    expect(encoded).not.toContain(exported.privateJwk.d)
+    const payload = await target.accept(encoded)
+
+    const imported = await importReaderKeyTransfer(payload, { account: ACCOUNT, label: 'Phone' })
+    expect(imported.record).toMatchObject({
+      blog: TRANSFER_BLOG,
+      account: ACCOUNT,
+      publicKeyB64: original.publicKeyB64,
+      rkt: original.rkt
+    })
+    expect(imported.record.privateKey).toBeUndefined()
+    expect(imported.record.passkey.slots).toHaveLength(1)
+    expect(imported.slot.label).toBe('Phone')
+
+    const stored = await getReaderKey(TRANSFER_BLOG, ACCOUNT)
+    expect(stored.privateKey.extractable).toBe(false)
+    expect(stored.publicKeyB64).toBe(original.publicKeyB64)
+    const listed = (await listReaderKeys()).find(key => key.blog === TRANSFER_BLOG)
+    expect(listed).toMatchObject({ hasPasskey: true, unlocked: true })
+
+    lockReaderKey(TRANSFER_BLOG, ACCOUNT)
+    const unlocked = await unlockReaderKeyWithPasskey(TRANSFER_BLOG, { account: ACCOUNT })
+    expect(unlocked.publicKeyB64).toBe(original.publicKeyB64)
+  })
+
+  it('requires a matching account and a fresh passkey tap to export a protected key', async () => {
+    const blog = 'pair-prot'
+    const original = await ensureReaderKey(blog, { account: ACCOUNT })
+    await enrollReaderKeyPasskey(blog, { account: ACCOUNT, label: 'Laptop' })
+    lockReaderKey(blog, ACCOUNT)
+
+    const exported = await exportReaderKeyForTransfer(blog, { account: ACCOUNT })
+    expect(exported.publicKeyB64).toBe(original.publicKeyB64)
+    expect(exported.privateJwk.d).toBeTruthy()
+
+    await expect(importReaderKeyTransfer(
+      { ...exported, publicKeyB64: 'mismatch' },
+      { account: ACCOUNT, label: 'Phone' }
+    )).rejects.toThrow(/public and private keys do not match/i)
+    const other = await generateReaderKeyPair({ extractable: true })
+    const otherJwk = await exportReaderPrivateJwk(other.privateKey)
+    await expect(importReaderKeyTransfer(
+      { ...exported, privateJwk: { ...exported.privateJwk, d: otherJwk.d } },
+      { account: ACCOUNT, label: 'Phone' }
+    )).rejects.toThrow(/private key does not match its public key/i)
+    await expect(importReaderKeyTransfer(exported, { account: ACCOUNT, label: 'Phone' }))
+      .rejects.toThrow(/already stored on this device/i)
+    await expect(importReaderKeyTransfer(exported, { account: 'bob', label: 'Phone' }))
+      .rejects.toThrow(/belongs to/i)
+
+    const pendingBlog = 'pair-pending'
+    await ensureReaderKey(pendingBlog, { account: ACCOUNT })
+    await createPendingReaderKey(pendingBlog, ACCOUNT)
+    await expect(exportReaderKeyForTransfer(pendingBlog, { account: ACCOUNT }))
+      .rejects.toThrow(/pending reader key rotation/i)
   })
 })

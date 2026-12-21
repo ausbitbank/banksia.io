@@ -325,6 +325,39 @@ export function remove (username) {
 }
 
 /**
+ * Persist a new account with both password-encrypted role blobs and a
+ * passkey-wrapped section in one locker write. Used by QR account transfer so
+ * the target device never stores the account without its passkey.
+ */
+export async function saveWithPasskey (username, password, keys = {}, passkeyRecord) {
+  const normalized = normalizePasskeyRecord(passkeyRecord)
+  if (!normalized) throw new Error('A passkey record is required to save this SmartLock account.')
+  if (!keys || typeof keys !== 'object' || typeof keys.posting !== 'string' || !keys.posting) {
+    throw new Error('SmartLock posting key is required')
+  }
+  const roles = [
+    ['posting', keys.posting],
+    ['active', keys.active],
+    ['memo', keys.memo]
+  ].filter(([, value]) => typeof value === 'string' && value)
+  const storedUser = {}
+  const encrypted = await Promise.all(roles.map(async ([role, value]) => [
+    role,
+    await encryptKey(value, password, { role })
+  ]))
+  for (const [role, value] of encrypted) storedUser[role] = value
+  storedUser.passkey = normalized
+
+  const locker = getLocker()
+  locker[username] = storedUser
+  if (!writeLocker(locker)) return false
+
+  unlocked[username] = keys.posting
+  lastActivity[username] = Date.now()
+  return true
+}
+
+/**
  * Account metadata for the device review card. This reads the encrypted locker
  * but returns only names, permission presence and in-memory session state.
  */

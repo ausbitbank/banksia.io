@@ -19,11 +19,10 @@ import { normalizeAccountName } from 'src/utils/primitives'
 import {
   VaultCryptoError,
   exportReaderPrivateJwk,
-  exportReaderPublicKey,
   generateReaderKeyPair,
   importReaderPrivateKey,
-  importReaderPublicKey,
-  readerKeyThumbprint
+  readerKeyThumbprint,
+  validateReaderKeyPair
 } from './vaultCrypto'
 import { exportReaderRecovery, importReaderRecovery } from './vaultKeys'
 import { PasskeyError } from '../passkeyPrf'
@@ -656,17 +655,11 @@ export async function importReaderKeyRecovery (blog, textOrObject, passphrase) {
     name = normalizeBlog(payload.blog)
   }
 
-  const privateKey = await importReaderPrivateKey(payload.privateJwk, { extractable: true })
-  const publicKey = await importReaderPublicKey({
-    kty: 'EC',
-    crv: 'P-256',
-    x: payload.privateJwk.x,
-    y: payload.privateJwk.y
-  })
-  const publicKeyB64 = await exportReaderPublicKey(publicKey)
+  const publicKeyB64 = await validateReaderKeyPair(payload.privateJwk)
   if (payload.publicKeyB64 && payload.publicKeyB64 !== publicKeyB64) {
     throw new Error('The recovery file public and private keys do not match.')
   }
+  const privateKey = await importReaderPrivateKey(payload.privateJwk, { extractable: true })
   const rkt = await readerKeyThumbprint(publicKeyB64)
 
   const account = normalizeAccountName(payload.account)
@@ -685,14 +678,119 @@ export async function importReaderKeyRecovery (blog, textOrObject, passphrase) {
   return remember(record)
 }
 
-async function assertJwkMatchesRecord (privateJwk, record) {
-  const publicKey = await importReaderPublicKey({
-    kty: 'EC',
-    crv: 'P-256',
-    x: privateJwk.x,
-    y: privateJwk.y
+/**
+ * Export the active reader key for a local cross-device QR transfer. The
+ * returned payload is plaintext and must only be passed straight to the
+ * pairing service's `buildPairingResponse`; it is never persisted or logged.
+ */
+export async function exportReaderKeyForTransfer (blog, { account = '' } = {}) {
+  const name = normalizeBlog(blog)
+  const readerAccount = normalizeAccountName(account)
+  const record = await getReaderKey(name, readerAccount)
+  if (!record) throw new Error('No reader key is stored on this device for @' + name + '.')
+  if (pendingMaterial(record)) {
+    throw new Error('Finish or discard the pending reader key rotation before moving this key.')
+  }
+  let privateJwk
+  if (record.passkey) {
+    const unlocked = await unlockReaderPasskeySlot({
+      blog: record.blog,
+      account: record.account || '',
+      record: record.passkey
+    })
+    await assertJwkMatchesRecord(unlocked.privateJwk, record)
+    privateJwk = unlocked.privateJwk
+  } else {
+    if (!hasPrivateKey(record.privateKey)) {
+      throw new Error('The reader key is locked and has no passkey to unlock it.')
+    }
+    privateJwk = await exportReaderPrivateJwk(record.privateKey)
+  }
+  return {
+    v: 1,
+    scope: 'vault',
+    blog: record.blog,
+    account: record.account || '',
+    publicKeyB64: record.publicKeyB64,
+    rkt: record.rkt,
+    privateJwk
+  }
+}
+
+/**
+ * Install a reader key received over the local QR pairing flow. The target
+ * device creates a new passkey and stores only the passkey-wrapped record;
+ * plaintext private key material never reaches IndexedDB or localStorage.
+ */
+export async function importReaderKeyTransfer (payload, { account = '', label = '' } = {}) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('The pairing reply did not contain a reader key.')
+  }
+  if (Number(payload.v) !== 1 || payload.scope !== 'vault') {
+    throw new Error('The pairing reply did not contain a Banksia Vault reader key.')
+  }
+  const name = normalizeBlog(payload.blog)
+  const targetAccount = normalizeAccountName(account) || normalizeAccountName(payload.account)
+  if (!targetAccount) {
+    throw new Error('Sign in to the reader account on this device before receiving a reader key.')
+  }
+  const sourceAccount = normalizeAccountName(payload.account)
+  if (sourceAccount && sourceAccount !== targetAccount) {
+    throw new Error('This reader key belongs to @' + sourceAccount + ', not @' + targetAccount + '.')
+  }
+  const privateJwk = payload.privateJwk
+  if (!privateJwk || typeof privateJwk !== 'object' || Array.isArray(privateJwk)) {
+    throw new Error('The pairing reply did not contain a valid reader key.')
+  }
+  const publicKeyB64 = await validateReaderKeyPair(privateJwk)
+  if (payload.publicKeyB64 && payload.publicKeyB64 !== publicKeyB64) {
+    throw new Error('The pairing reply public and private keys do not match.')
+  }
+  const rkt = await readerKeyThumbprint(publicKeyB64)
+  if (payload.rkt && payload.rkt !== rkt) {
+    throw new Error('The pairing reply key fingerprint does not match its key.')
+  }
+  const existing = await getReaderKey(name, targetAccount)
+  if (existing) {
+    throw new Error('A reader key for @' + name + ' is already stored on this device. Forget it before receiving another.')
+  }
+
+  const slot = await createReaderPasskeySlot({
+    blog: name,
+    account: targetAccount,
+    privateJwk,
+    label
   })
-  const publicKeyB64 = await exportReaderPublicKey(publicKey)
+  const id = recordId(name, targetAccount)
+  const record = {
+    id,
+    blog: name,
+    account: targetAccount,
+    publicKeyB64,
+    rkt,
+    createdAt: new Date().toISOString(),
+    passkey: { v: READER_PASSKEY_VERSION, slots: [slot] }
+  }
+  const saved = await saveRecord(record)
+  if (!saved) throw new Error('The received reader key could not be stored on this device.')
+  const privateKey = await importReaderPrivateKey(privateJwk, { extractable: false })
+  unlockedKeys.set(idFor(saved), privateKey)
+  return { record: saved, slot }
+}
+
+async function assertJwkMatchesRecord (privateJwk, record) {
+  let publicKeyB64
+  try {
+    publicKeyB64 = await validateReaderKeyPair(privateJwk)
+  } catch (error) {
+    if (error instanceof VaultCryptoError && error.code === 'VAULT_BAD_KEY') {
+      throw new PasskeyError(
+        'key-mismatch',
+        'The passkey unlocked a reader key that does not match this device record.'
+      )
+    }
+    throw error
+  }
   if (publicKeyB64 !== record.publicKeyB64) {
     throw new PasskeyError(
       'key-mismatch',
