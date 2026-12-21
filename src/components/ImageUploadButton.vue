@@ -52,6 +52,7 @@ import {
   validateImageFile
 } from 'src/services/imageHost'
 import { signImageUploadChallenge } from 'src/services/imageSigning'
+import { promptSmartlockUnlock } from 'src/services/smartlockUnlockPrompt'
 
 export default {
   name: 'ImageUploadButton',
@@ -182,7 +183,7 @@ export default {
               loginType: this.mode,
               payload,
               smartlockSessionMs: this.smartlockSessionMs,
-              promptPassword: () => this.promptSmartlockPassword()
+              promptUnlock: () => this.promptSmartlockUnlock()
             })
             const url = await uploadImage({
               username: this.account,
@@ -227,15 +228,12 @@ export default {
       }
       return uploaded.length
     },
-    promptSmartlockPassword () {
-      return new Promise(resolve => {
-        this.$q.dialog({
-          title: 'Unlock SmartLock',
-          message: 'Enter the SmartLock password to sign the image upload.',
-          prompt: { model: '', type: 'password', outlined: true, label: 'Password' },
-          cancel: true,
-          persistent: true
-        }).onOk(resolve).onCancel(() => resolve(''))
+    promptSmartlockUnlock () {
+      return promptSmartlockUnlock(this.$q, {
+        username: this.account,
+        title: 'Unlock SmartLock',
+        passwordMessage: 'Enter the SmartLock password to sign the image upload.',
+        prompt: { outlined: true, label: 'Password' }
       })
     }
   }

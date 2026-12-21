@@ -72,6 +72,7 @@
     @use-device="$emit('use-device')"
     @restore="$emit('restore')"
     @retry="$emit('retry')"
+    @unlock-reader="$emit('unlock-reader')"
   />
 </template>
 
@@ -101,7 +102,7 @@ export default {
     owner: { type: Boolean, default: false },
     permlink: { type: String, default: '' }
   },
-  emits: ['subscribe', 'use-device', 'restore', 'retry'],
+  emits: ['subscribe', 'use-device', 'restore', 'retry', 'unlock-reader'],
   computed: {
     isUnlocked () {
       return Boolean(this.state && this.state.status === 'unlocked' && this.sections.length)

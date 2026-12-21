@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Не удалось прочитать локальное хранилище SmartLock.',
   'smartlock.error.lock': 'Не удалось заблокировать аккаунт.',
   'smartlock.error.remove': 'Не удалось удалить аккаунт.',
+  'smartlock.error.passwordRequired': 'Введите пароль SmartLock.',
+  'smartlock.passkey.add': 'Добавить ключ доступа',
+  'smartlock.passkey.addAria': 'Добавить ключ доступа для @{account}',
+  'smartlock.passkey.defaultLabel': 'Ключ доступа',
+  'smartlock.passkey.remove': 'Удалить {label} у @{account}',
+  'smartlock.passkey.added': 'Ключ доступа добавлен для @{account}.',
+  'smartlock.passkey.removed': 'Ключ доступа удалён для @{account}.',
+  'smartlock.passkey.addTitle': 'Добавить ключ доступа для @{account}',
+  'smartlock.passkey.removeTitle': 'Удалить ключ доступа у @{account}?',
+  'smartlock.passkey.passwordMessage': 'Введите пароль SmartLock для @{account}. Он используется только для проверки перед изменением ключей доступа.',
+  'smartlock.passkey.addFailed': 'Не удалось добавить ключ доступа.',
+  'smartlock.passkey.removeFailed': 'Не удалось удалить ключ доступа.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Клавиатура',

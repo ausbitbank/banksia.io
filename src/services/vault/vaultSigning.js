@@ -41,12 +41,22 @@ function loadSha256 () {
  * `promptPassword` is injected by the caller so this module stays free of
  * Quasar dependencies and can run from services and tests.
  */
-export async function ensureVaultSignerUnlocked ({ username, sessionMs, promptPassword } = {}) {
+export async function ensureVaultSignerUnlocked ({ username, sessionMs, promptPassword, promptUnlock } = {}) {
   const user = String(username || '').trim().toLowerCase()
   if (!user) throw new Error('Log in to sign a Vault bulletin.')
   const smartlock = await loadSmartlock()
   if (smartlock.isAccountUnlocked(user, sessionMs)) return
-  const password = typeof promptPassword === 'function' ? await promptPassword() : ''
+  let auth
+  if (typeof promptUnlock === 'function') {
+    auth = await promptUnlock()
+  } else {
+    auth = { method: 'password', password: typeof promptPassword === 'function' ? await promptPassword() : '' }
+  }
+  if (auth === 'passkey' || auth?.method === 'passkey') {
+    await smartlock.unlockAccountWithPasskey(user)
+    return
+  }
+  const password = typeof auth === 'string' ? auth : auth?.password
   if (!password) throw new Error('SmartLock is locked. Unlock it to sign the bulletin.')
   await smartlock.unlockAccount(user, password, false)
 }
@@ -62,7 +72,8 @@ export async function signVaultPayload ({
   loginType,
   payload,
   smartlockSessionMs,
-  promptPassword
+  promptPassword,
+  promptUnlock
 } = {}) {
   const user = String(username || '').trim().toLowerCase()
   if (!user) throw new Error('Log in with Keychain, SmartLock or HiveAuth to sign a bulletin.')
@@ -87,7 +98,7 @@ export async function signVaultPayload ({
   }
 
   if (loginType === 'smartlock') {
-    await ensureVaultSignerUnlocked({ username: user, sessionMs: smartlockSessionMs, promptPassword })
+    await ensureVaultSignerUnlocked({ username: user, sessionMs: smartlockSessionMs, promptPassword, promptUnlock })
     const smartlock = await loadSmartlock()
     return smartlock.api.signBuffer(user, payload)
   }

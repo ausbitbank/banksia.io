@@ -36,7 +36,34 @@
           <q-badge v-for="label in row.permissionLabels" :key="label" color="grey-8" :label="label" />
           <span v-if="!row.permissionLabels.length" class="smartlock-device__muted">{{ t('smartlock.noPermissions') }}</span>
         </div>
+        <div v-if="row.hasPasskeys" class="smartlock-device__passkeys">
+          <div v-for="slot in row.passkeys" :key="slot.credentialId" class="smartlock-device__passkey">
+            <q-icon name="key" size="12px" aria-hidden="true" />
+            <span>{{ slot.label || t('smartlock.passkey.defaultLabel') }}</span>
+            <q-btn
+              flat
+              dense
+              round
+              size="xs"
+              icon="close"
+              :aria-label="t('smartlock.passkey.remove', { label: slot.label || t('smartlock.passkey.defaultLabel'), account: row.account })"
+              @click="removePasskey(row.account, slot)"
+            />
+          </div>
+        </div>
         <div class="smartlock-device__actions">
+          <q-btn
+            v-if="passkeySupported"
+            flat
+            dense
+            no-caps
+            size="sm"
+            color="primary"
+            icon="key"
+            :label="t('smartlock.passkey.add')"
+            :aria-label="t('smartlock.passkey.addAria', { account: row.account })"
+            @click="addPasskey(row.account)"
+          />
           <q-btn
             flat
             dense
@@ -72,6 +99,7 @@
 
 <script>
 import { t } from 'src/i18n'
+import { isPasskeySupported } from 'src/services/passkeyPrf'
 
 export default {
   name: 'SmartLockDeviceCard',
@@ -79,6 +107,7 @@ export default {
     return {
       summary: null,
       loading: false,
+      passkeySupported: isPasskeySupported(),
       error: ''
     }
   },
@@ -126,6 +155,44 @@ export default {
         await this.reload()
       } catch (error) {
         this.$q.notify({ type: 'negative', message: error?.message || this.t('smartlock.error.lock') })
+      }
+    },
+    promptPasskeyPassword (account, title) {
+      return new Promise((resolve, reject) => {
+        this.$q.dialog({
+          title,
+          message: this.t('smartlock.passkey.passwordMessage', { account }),
+          prompt: { model: '', type: 'password' },
+          cancel: true,
+          persistent: true
+        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
+      })
+    },
+    async addPasskey (account) {
+      try {
+        const password = await this.promptPasskeyPassword(account, this.t('smartlock.passkey.addTitle', { account }))
+        if (!password) throw new Error(this.t('smartlock.error.passwordRequired'))
+        const smartlock = await this.loadSmartlock()
+        const label = this.t('smartlock.passkey.defaultLabel') + ' ' + (smartlock.listPasskeySlots(account).length + 1)
+        await smartlock.enrollPasskey(account, password, { label })
+        this.$q.notify({ type: 'positive', message: this.t('smartlock.passkey.added', { account }) })
+        await this.reload()
+      } catch (error) {
+        if (error?.message === 'Cancelled by user.') return
+        this.$q.notify({ type: 'negative', message: error?.message || this.t('smartlock.passkey.addFailed') })
+      }
+    },
+    async removePasskey (account, slot) {
+      try {
+        const password = await this.promptPasskeyPassword(account, this.t('smartlock.passkey.removeTitle', { account }))
+        if (!password) throw new Error(this.t('smartlock.error.passwordRequired'))
+        const smartlock = await this.loadSmartlock()
+        await smartlock.removePasskeySlot(account, slot.credentialId, password)
+        this.$q.notify({ type: 'positive', message: this.t('smartlock.passkey.removed', { account }) })
+        await this.reload()
+      } catch (error) {
+        if (error?.message === 'Cancelled by user.') return
+        this.$q.notify({ type: 'negative', message: error?.message || this.t('smartlock.passkey.removeFailed') })
       }
     },
     confirmRemove (account) {
@@ -253,6 +320,25 @@ export default {
 
 .smartlock-device__muted {
   color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.smartlock-device__passkeys {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  grid-column: 1;
+}
+
+.smartlock-device__passkey {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.05rem 0.15rem 0.05rem 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
 }
 

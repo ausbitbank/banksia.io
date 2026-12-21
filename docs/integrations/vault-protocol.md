@@ -1466,6 +1466,7 @@ The reader-facing state codes and the exact copy in
 | `signature` | This grant could not be verified. |
 | `tampered` | This content could not be unlocked. |
 | `wrong-key` | This reader key cannot unlock this post. Use the device you subscribed with, or restore access. |
+| `reader-locked` | Unlock this device key with its passkey to read the full post. |
 | `unsupported` | This browser cannot unlock Vault. |
 | `no-plan` | The membership plan could not be loaded. Try again later. |
 | `unlocked` | Members-only content unlocked. |
@@ -1482,7 +1483,9 @@ account or server detail beyond what the reader already knows.
    malformed `kid`/mode/hash/ciphertext/`cbytes`.
 2. Load the reader key for this blog/origin/account. A reader MAY auto-unlock
    only when the visitor is signed in as the key's recorded owner; otherwise
-   require an explicit Restore action. A different account on the same origin
+   require an explicit Restore action. A passkey-protected key whose private
+   half is not unlocked MAY be unlocked in place from the locked post with a
+   fresh passkey tap. A different account on the same origin
    gets its own key and must be granted separately. A new device with no key can
    register its public key in the reader's account metadata and wait for the
    creator to wrap the next bulletin to it.

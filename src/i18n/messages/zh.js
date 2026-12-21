@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': '无法读取本地 SmartLock 存储。',
   'smartlock.error.lock': '无法锁定账户。',
   'smartlock.error.remove': '无法移除账户。',
+  'smartlock.error.passwordRequired': '请输入 SmartLock 密码。',
+  'smartlock.passkey.add': '添加通行密钥',
+  'smartlock.passkey.addAria': '为 @{account} 添加通行密钥',
+  'smartlock.passkey.defaultLabel': '通行密钥',
+  'smartlock.passkey.remove': '从 @{account} 移除 {label}',
+  'smartlock.passkey.added': '已为 @{account} 添加通行密钥。',
+  'smartlock.passkey.removed': '已为 @{account} 移除通行密钥。',
+  'smartlock.passkey.addTitle': '为 @{account} 添加通行密钥',
+  'smartlock.passkey.removeTitle': '从 @{account} 移除通行密钥？',
+  'smartlock.passkey.passwordMessage': '请输入 @{account} 的 SmartLock 密码。该密码仅用于在更改通行密钥前验证您的身份。',
+  'smartlock.passkey.addFailed': '无法添加通行密钥。',
+  'smartlock.passkey.removeFailed': '无法移除通行密钥。',
 
   // 键盘快捷键
   'shortcuts.eyebrow': '键盘',

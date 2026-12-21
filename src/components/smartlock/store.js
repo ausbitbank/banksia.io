@@ -1,5 +1,12 @@
 import { encryptKey, decryptKey, isLegacyRecord } from './utils'
 import { summariseSmartlockAccounts } from '../../services/smartlockAudit'
+import { authenticatePrfCredential } from '../../services/passkeyPrf'
+import {
+  normalizePasskeyRecord,
+  openPasskeySlot,
+  publicPasskeySlots,
+  selectPasskeySlot
+} from '../../services/smartlockPasskey'
 
 export const LOCKER_LOCALSTORAGE_KEY = 'ausbitdev_peaklock_v2'
 export const DEFAULT_SESSION_TIMEOUT_MS = 15 * 60 * 1000
@@ -169,6 +176,90 @@ export function hasUnlocked (timeoutMs = DEFAULT_SESSION_TIMEOUT_MS) {
 
 export function readMemoKey (username, password) {
   return getAccountKey(username, 'memo', password)
+}
+
+/** Decrypt every role stored for the account. Used to enroll a passkey. */
+export async function readAccountKeys (username, password) {
+  const storedUser = getUser(username)
+  if (!storedUser || typeof storedUser !== 'object') {
+    throw new Error('No SmartLock account is stored for this account.')
+  }
+  const keys = {}
+  for (const role of ['posting', 'active', 'memo']) {
+    if (!storedUser[role]) continue
+    const value = await getAccountKey(username, role, password)
+    if (value) keys[role] = value
+  }
+  if (!keys.posting) {
+    throw new Error('No SmartLock posting key is stored for this account.')
+  }
+  return keys
+}
+
+/** Validated passkey section for the account, including wrapped secrets. */
+export function getPasskeyRecord (username) {
+  const user = getUser(username)
+  return normalizePasskeyRecord(user && user.passkey)
+}
+
+/** Public metadata for the passkeys enrolled on a SmartLock account. */
+export function listPasskeySlots (username) {
+  return publicPasskeySlots(getPasskeyRecord(username))
+}
+
+/** Persist (or clear, when `record` is falsy) the account's passkey section. */
+export function writePasskeyRecord (username, record) {
+  const locker = getLocker()
+  const current = locker[username]
+  if (!current || typeof current !== 'object') return false
+  const normalized = normalizePasskeyRecord(record)
+  if (normalized) current.passkey = normalized
+  else delete current.passkey
+  return writeLocker(locker)
+}
+
+async function authenticateSlotKeys (username, { roles, credentialId } = {}) {
+  const record = getPasskeyRecord(username)
+  if (!record) {
+    throw new Error('No passkey is enrolled for this SmartLock account.')
+  }
+  if (credentialId) {
+    const slot = selectPasskeySlot(record, credentialId)
+    const { prfOutput } = await authenticatePrfCredential({
+      credentialId: slot.credentialId,
+      prfSalt: slot.prfSalt,
+      transports: slot.transports
+    })
+    return openPasskeySlot({ username, slot, prfOutput, roles })
+  }
+  const assertion = await authenticatePrfCredential({
+    credentials: record.slots.map(slot => ({
+      credentialId: slot.credentialId,
+      prfSalt: slot.prfSalt,
+      transports: slot.transports
+    }))
+  })
+  const slot = selectPasskeySlot(record, assertion.credentialId)
+  return openPasskeySlot({ username, slot, prfOutput: assertion.prfOutput, roles })
+}
+
+/** Authenticate with a passkey and unlock the in-memory posting session. */
+export async function unlockWithPasskey (username, { credentialId } = {}) {
+  const keys = await authenticateSlotKeys(username, { roles: ['posting'], credentialId })
+  if (!keys.posting) {
+    throw new Error('No SmartLock posting key is stored for this account.')
+  }
+  unlocked[username] = keys.posting
+  lastActivity[username] = Date.now()
+  return true
+}
+
+/**
+ * Decrypt specific roles with one passkey tap. Used for active/memo signing so
+ * those keys are never cached in memory.
+ */
+export async function readPasskeyKeys (username, roles, { credentialId } = {}) {
+  return authenticateSlotKeys(username, { roles, credentialId })
 }
 
 export function readActiveKey (username, password) {

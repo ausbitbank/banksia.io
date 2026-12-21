@@ -208,6 +208,7 @@
 import { keychain } from '@hiveio/keychain'
 import dayjs from 'src/utils/dayjs'
 import smartlock from 'components/smartlock/index.js'
+import { promptSmartlockUnlock } from 'src/services/smartlockUnlockPrompt'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import {
@@ -827,8 +828,12 @@ export default {
           if (auto) {
             return { success: false, error: 'SmartLock is locked. Unlock it and press retry.' }
           }
-          const password = await this.promptPassword(user, 'Unlock SmartLock')
-          await smartlock.unlockAccount(user, password, false)
+          const auth = await this.promptSmartlockAuth(user, 'Unlock SmartLock')
+          if (auth.method === 'passkey') {
+            await smartlock.unlockAccountWithPasskey(user)
+          } else {
+            await smartlock.unlockAccount(user, auth.password, false)
+          }
         }
         const result = await smartlock.api.broadcastAsync(user, operationList, 'posting')
         return {
@@ -844,23 +849,23 @@ export default {
           error: 'SmartLock needs individual review. Press send on this action.'
         }
       }
-      const password = await this.promptPassword(user, 'Confirm active key')
-      const result = await smartlock.api.broadcastAsync(user, operationList, 'active', password)
+      const auth = await this.promptSmartlockAuth(user, 'Confirm active key')
+      const result = auth.method === 'passkey'
+        ? await smartlock.api.broadcastAsync(user, operationList, 'active', undefined, {
+          passkey: true
+        })
+        : await smartlock.api.broadcastAsync(user, operationList, 'active', auth.password)
       return {
         success: Boolean(result?.success),
         txId: result?.result?.id || '',
         error: result?.success ? '' : 'SmartLock did not broadcast the action.'
       }
     },
-    promptPassword (user, title) {
-      return new Promise((resolve, reject) => {
-        this.$q.dialog({
-          title,
-          message: 'Enter the SmartLock password for @' + user + '. The password is only used to decrypt the key for this action.',
-          prompt: { model: '', type: 'password' },
-          cancel: true,
-          persistent: true
-        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
+    promptSmartlockAuth (user, title) {
+      return promptSmartlockUnlock(this.$q, {
+        username: user,
+        title,
+        passwordMessage: 'Enter the SmartLock password for @' + user + '. The password is only used to decrypt the key for this action.'
       })
     },
     /**

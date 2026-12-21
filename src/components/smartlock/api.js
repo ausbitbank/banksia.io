@@ -7,7 +7,7 @@ import {
   toPublicKey
 } from 'src/services/hive/hiveTx'
 import { expandQueueOperation } from 'src/services/queue/queue'
-import { getPosting, readActiveKey, readMemoKey } from './store'
+import { getPosting, readActiveKey, readMemoKey, readPasskeyKeys } from './store'
 import { ignoreError } from 'src/utils/bestEffort'
 
 const signBuffer = async (username, data) => {
@@ -43,7 +43,7 @@ const signBufferWithPublicKey = async (username, data) => {
   }
 }
 
-const broadcastAsync = async (username, operations, role = 'posting', password) => {
+const broadcastAsync = async (username, operations, role = 'posting', password, options = {}) => {
   // Strip queue-only markers, split comment options and append an optional
   // self-reblog so the chain receives plain operations in the right order.
   const chainOperations = operations.flatMap(operation => expandQueueOperation(operation, username))
@@ -58,16 +58,36 @@ const broadcastAsync = async (username, operations, role = 'posting', password) 
   if (unsupportedMemo) {
     throw new Error('Encrypted memos are only supported on direct transfers. Nothing was broadcast.')
   }
+
+  const normalizedRole = String(role || '').toLowerCase()
+  const passkeyMode = Boolean(options && options.passkey)
+  const needsMemo = chainOperations.some(needsEncryption)
+  let passkeyKeys = null
+  if (passkeyMode) {
+    if (normalizedRole !== 'posting' && normalizedRole !== 'active') {
+      throw new Error('SmartLock cannot sign this permission with a passkey.')
+    }
+    const needed = []
+    if (needsMemo) needed.push('memo')
+    if (normalizedRole === 'active') needed.push('active')
+    if (normalizedRole === 'posting' && !getPosting(username)) needed.push('posting')
+    if (needed.length) {
+      passkeyKeys = await readPasskeyKeys(username, needed, { credentialId: options.credentialId })
+    }
+  }
+
   for (const operation of chainOperations) {
     if (!needsEncryption(operation)) continue
-    if (!password) {
+    if (!password && !passkeyMode) {
       throw new Error('SmartLock needs the memo password to encrypt this #memo; nothing was broadcast.')
     }
     try {
       const receiver = await hive.api.getAccountsAsync([operation[1].to])
       if (!receiver?.length) throw new Error('Failed to load memo key of receiver')
       const receiverMemoKey = receiver[0].memo_key
-      const senderMemoKey = await readMemoKey(username, password)
+      const senderMemoKey = passkeyMode
+        ? (passkeyKeys && passkeyKeys.memo)
+        : await readMemoKey(username, password)
       if (!senderMemoKey) throw new Error('Failed to load own memo key')
       operation[1].memo = await encodeMemo(senderMemoKey, receiverMemoKey, operation[1].memo)
     } catch (error) {
@@ -75,13 +95,14 @@ const broadcastAsync = async (username, operations, role = 'posting', password) 
     }
   }
 
-  const normalizedRole = String(role || '').toLowerCase()
   let wif = null
   if (normalizedRole === 'posting') {
-    wif = getPosting(username)
+    wif = getPosting(username) || (passkeyKeys && passkeyKeys.posting)
   } else if (normalizedRole === 'active') {
     if (password) {
       wif = await readActiveKey(username, password)
+    } else if (passkeyKeys && passkeyKeys.active) {
+      wif = passkeyKeys.active
     }
   }
 

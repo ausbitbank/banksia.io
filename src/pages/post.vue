@@ -271,6 +271,7 @@
                   @use-device="onVaultUseDevice"
                   @restore="onVaultRestore"
                   @retry="onVaultRetry"
+                  @unlock-reader="onVaultUnlockReader"
                 />
                 <VaultLockedSection
                   v-else-if="!isRevisionView && vaultMetadata"
@@ -287,6 +288,7 @@
                   @use-device="onVaultUseDevice"
                   @restore="onVaultRestore"
                   @retry="onVaultRetry"
+                  @unlock-reader="onVaultUnlockReader"
                 />
                 <q-skeleton v-if="!displayBody && !vaultMetadata && !isRevisionView" type="rect" height="220px" />
               </div>
@@ -2738,6 +2740,31 @@ export default {
       this.vaultStoreRef = store
       await store.unlockPost({ ...args, force: true }).catch(() => {})
       this.vaultStateData = store.postState(this.blogAccountName, this.post.permlink)
+    },
+    async onVaultUnlockReader () {
+      if (!this.readerAccount) {
+        this.$q.notify({ type: 'info', message: 'Sign in with the Hive account you subscribed with to unlock this device key.' })
+        openLogin()
+        return
+      }
+      const args = this.vaultUnlockArguments()
+      if (!args) return
+      const previous = this.vaultStateData
+      this.vaultStateData = { ...(previous || {}), status: 'reader-unlocking', message: 'Waiting for your passkey…' }
+      let store
+      try {
+        const module = await import('src/stores/vault')
+        store = module.useVaultStore()
+        this.vaultStoreRef = store
+        await store.unlockReaderKeyPasskey(this.blogAccountName, { account: this.readerAccount })
+        await store.unlockPost({ ...args, force: true }).catch(() => {})
+        this.vaultStateData = store.postState(this.blogAccountName, this.post.permlink)
+      } catch (error) {
+        const message = error && error.message ? error.message : 'Could not unlock this device key with a passkey.'
+        this.vaultStateData = { ...(previous || {}), status: 'reader-locked', message }
+        this.$q.notify({ type: 'negative', message })
+        if (store) this.vaultStoreRef = store
+      }
     },
     linkHiveBlogPost (author, permlink) {
       return 'https://hive.blog/@' + author + '/' + permlink

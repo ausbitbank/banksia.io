@@ -52,6 +52,7 @@
     @use-device="$emit('use-device')"
     @restore="$emit('restore')"
     @retry="$emit('retry')"
+    @unlock-reader="$emit('unlock-reader')"
   />
 </template>
 
@@ -80,7 +81,7 @@ export default {
     // Injectable clock for tests; 0 means "use the current time".
     now: { type: Number, default: 0 }
   },
-  emits: ['subscribe', 'use-device', 'restore', 'retry'],
+  emits: ['subscribe', 'use-device', 'restore', 'retry', 'unlock-reader'],
   computed: {
     isUnlocked () {
       return Boolean(this.state && this.state.status === 'unlocked' && this.plaintext)

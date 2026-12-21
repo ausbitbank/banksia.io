@@ -256,6 +256,18 @@ export default {
   'smartlock.error.read': 'Could not read the local SmartLock store.',
   'smartlock.error.lock': 'Could not lock the account.',
   'smartlock.error.remove': 'Could not remove the account.',
+  'smartlock.error.passwordRequired': 'Enter your SmartLock password.',
+  'smartlock.passkey.add': 'Add passkey',
+  'smartlock.passkey.addAria': 'Add a passkey for @{account}',
+  'smartlock.passkey.defaultLabel': 'Passkey',
+  'smartlock.passkey.remove': 'Remove {label} from @{account}',
+  'smartlock.passkey.added': 'Passkey added for @{account}.',
+  'smartlock.passkey.removed': 'Passkey removed for @{account}.',
+  'smartlock.passkey.addTitle': 'Add a passkey for @{account}',
+  'smartlock.passkey.removeTitle': 'Remove a passkey from @{account}?',
+  'smartlock.passkey.passwordMessage': 'Enter the SmartLock password for @{account}. It is only used to verify you before changing passkeys.',
+  'smartlock.passkey.addFailed': 'Could not add the passkey.',
+  'smartlock.passkey.removeFailed': 'Could not remove the passkey.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Keyboard',

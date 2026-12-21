@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Lokaler SmartLock-Speicher konnte nicht gelesen werden.',
   'smartlock.error.lock': 'Konto konnte nicht gesperrt werden.',
   'smartlock.error.remove': 'Konto konnte nicht entfernt werden.',
+  'smartlock.error.passwordRequired': 'Gib dein SmartLock-Passwort ein.',
+  'smartlock.passkey.add': 'Passkey hinzufügen',
+  'smartlock.passkey.addAria': 'Passkey für @{account} hinzufügen',
+  'smartlock.passkey.defaultLabel': 'Passkey',
+  'smartlock.passkey.remove': '{label} von @{account} entfernen',
+  'smartlock.passkey.added': 'Passkey für @{account} hinzugefügt.',
+  'smartlock.passkey.removed': 'Passkey für @{account} entfernt.',
+  'smartlock.passkey.addTitle': 'Passkey für @{account} hinzufügen',
+  'smartlock.passkey.removeTitle': 'Passkey von @{account} entfernen?',
+  'smartlock.passkey.passwordMessage': 'Gib das SmartLock-Passwort für @{account} ein. Es wird nur verwendet, um dich vor Änderungen an Passkeys zu bestätigen.',
+  'smartlock.passkey.addFailed': 'Passkey konnte nicht hinzugefügt werden.',
+  'smartlock.passkey.removeFailed': 'Passkey konnte nicht entfernt werden.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Tastatur',

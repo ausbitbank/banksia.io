@@ -26,6 +26,14 @@ import {
   readerKeyThumbprint
 } from './vaultCrypto'
 import { exportReaderRecovery, importReaderRecovery } from './vaultKeys'
+import { PasskeyError } from '../passkeyPrf'
+import {
+  READER_PASSKEY_VERSION,
+  createReaderPasskeySlot,
+  normalizeReaderPasskey,
+  publicReaderPasskeySlots,
+  unlockReaderPasskeySlot
+} from './vaultReaderPasskey'
 import { ignoreError } from 'src/utils/bestEffort'
 
 export const READER_KEY_DB = 'banksia-vault'
@@ -38,7 +46,10 @@ const ACCOUNT_SEPARATOR = '\u0000'
 
 // Memory mirror: also the whole store when IndexedDB is unavailable (tests,
 // private mode, some embedded webviews). Keyed by the same id as IndexedDB.
+// For passkey-protected records `memory` never holds `privateKey`; unlocked
+// session keys live only in `unlockedKeys`.
 const memory = new Map()
+const unlockedKeys = new Map()
 
 let dbPromise = null
 
@@ -60,6 +71,14 @@ function idFor (record) {
   return recordId(blog, record && record.account)
 }
 
+function hasPrivateKey (value) {
+  return Boolean(
+    value &&
+    typeof value === 'object' &&
+    value.type === 'private'
+  )
+}
+
 function isRecord (value) {
   return Boolean(
     value &&
@@ -69,9 +88,7 @@ function isRecord (value) {
     value.publicKeyB64.startsWith('p256:') &&
     typeof value.rkt === 'string' &&
     value.rkt.length === 16 &&
-    value.privateKey &&
-    typeof value.privateKey === 'object' &&
-    value.privateKey.type === 'private'
+    (hasPrivateKey(value.privateKey) || normalizeReaderPasskey(value.passkey))
   )
 }
 
@@ -202,11 +219,31 @@ async function idbDeleteLegacy (blog) {
   return withWrite(database, READER_KEY_STORE, store => store.delete(blog))
 }
 
+function storableRecord (record) {
+  const stored = { ...record, id: idFor(record) }
+  const passkey = normalizeReaderPasskey(stored.passkey)
+  if (passkey) {
+    stored.passkey = passkey
+    // Protected records never persist a raw private key. The unlocked copy is
+    // an overlay held only in memory for this page session.
+    delete stored.privateKey
+  } else {
+    delete stored.passkey
+  }
+  return stored
+}
+
+function exposeUnlocked (record) {
+  if (!record) return null
+  const key = unlockedKeys.get(idFor(record))
+  return key && !record.privateKey ? { ...record, privateKey: key } : record
+}
+
 function remember (record) {
   if (!isRecord(record)) return null
-  const stored = { ...record, id: idFor(record) }
+  const stored = storableRecord(record)
   memory.set(stored.id, stored)
-  return stored
+  return exposeUnlocked(stored)
 }
 
 function newestRecord (records) {
@@ -243,7 +280,7 @@ export async function getReaderKey (blog, account = '') {
   }
   const wanted = normalizeAccountName(account)
   const id = recordId(name, wanted)
-  if (memory.has(id)) return memory.get(id)
+  if (memory.has(id)) return exposeUnlocked(memory.get(id))
 
   try {
     const stored = await idbGetAccount(id)
@@ -350,7 +387,15 @@ export async function listReaderKeys () {
     ignoreError()
   }
   for (const [id, row] of memory) records.set(id, row)
-  return [...records.values()].sort((left, right) => {
+  return [...records.values()].map(row => {
+    const passkeySlots = publicReaderPasskeySlots(row.passkey)
+    return {
+      ...exposeUnlocked(row),
+      passkeySlots,
+      hasPasskey: passkeySlots.length > 0,
+      unlocked: row.passkey ? unlockedKeys.has(idFor(row)) : true
+    }
+  }).sort((left, right) => {
     const leftTime = Date.parse(left.createdAt || '') || 0
     const rightTime = Date.parse(right.createdAt || '') || 0
     return rightTime - leftTime
@@ -371,6 +416,7 @@ export async function forgetReaderKey (blog, account = '') {
   const wanted = normalizeAccountName(account)
   if (wanted) {
     const id = recordId(name, wanted)
+    unlockedKeys.delete(id)
     const had = memory.delete(id)
     const removed = await idbDeleteAccount(id)
     let legacyRemoved = false
@@ -391,6 +437,9 @@ export async function forgetReaderKey (blog, account = '') {
       memory.delete(id)
       had = true
     }
+  }
+  for (const id of [...unlockedKeys.keys()]) {
+    if (id.startsWith(name + ACCOUNT_SEPARATOR)) unlockedKeys.delete(id)
   }
   let removed = false
   try {
@@ -443,8 +492,9 @@ async function saveRecord (record) {
   // IndexedDB can be unavailable in private mode or an embedded webview. The
   // memory mirror is still a working session; the caller sees the record and
   // can export it before the page closes.
-  await idbPutAccount(record)
-  return remember(record)
+  const stored = storableRecord(record)
+  await idbPutAccount(stored)
+  return remember(stored)
 }
 
 /**
@@ -465,6 +515,9 @@ export async function createPendingReaderKey (blog, account = '') {
   }
   const existing = pendingMaterial(record)
   if (existing) return { record, pending: existing, created: false }
+  if (record.passkey) {
+    throw new Error('Remove passkey protection before starting a reader key rotation.')
+  }
 
   const pair = await generateReaderKeyPair({ extractable: true })
   const rkt = await readerKeyThumbprint(pair.publicKeyB64)
@@ -499,6 +552,9 @@ export async function promotePendingReaderKey (blog, account = '') {
   }
   const pending = pendingMaterial(record)
   if (!pending) return { record, promoted: false, previous: null }
+  if (record.passkey) {
+    throw new Error('Remove passkey protection before activating a new reader key.')
+  }
   if (previousMaterial(record)) {
     throw new Error('Finish removing the previous device key before rotating again.')
   }
@@ -555,7 +611,18 @@ export async function clearPreviousReaderKey (blog, account = '') {
 export async function exportReaderKeyRecovery (blog, passphrase, { account = '' } = {}) {
   const record = await getReaderKey(blog, account)
   if (!record) throw new Error('No reader key is stored on this device for @' + normalizeBlog(blog) + '.')
-  const privateJwk = await exportReaderPrivateJwk(record.privateKey)
+  let privateJwk
+  if (record.passkey) {
+    const unlocked = await unlockReaderPasskeySlot({
+      blog: record.blog,
+      account: record.account || '',
+      record: record.passkey
+    })
+    await assertJwkMatchesRecord(unlocked.privateJwk, record)
+    privateJwk = unlocked.privateJwk
+  } else {
+    privateJwk = await exportReaderPrivateJwk(record.privateKey)
+  }
   const readerAccount = normalizeAccountName(account) || record.account || record.blog
   return exportReaderRecovery({
     account: readerAccount,
@@ -603,8 +670,10 @@ export async function importReaderKeyRecovery (blog, textOrObject, passphrase) {
   const rkt = await readerKeyThumbprint(publicKeyB64)
 
   const account = normalizeAccountName(payload.account)
+  const id = recordId(name, account)
+  unlockedKeys.delete(id)
   const record = {
-    id: recordId(name, account),
+    id,
     blog: name,
     publicKeyB64,
     privateKey,
@@ -616,7 +685,220 @@ export async function importReaderKeyRecovery (blog, textOrObject, passphrase) {
   return remember(record)
 }
 
+async function assertJwkMatchesRecord (privateJwk, record) {
+  const publicKey = await importReaderPublicKey({
+    kty: 'EC',
+    crv: 'P-256',
+    x: privateJwk.x,
+    y: privateJwk.y
+  })
+  const publicKeyB64 = await exportReaderPublicKey(publicKey)
+  if (publicKeyB64 !== record.publicKeyB64) {
+    throw new PasskeyError(
+      'key-mismatch',
+      'The passkey unlocked a reader key that does not match this device record.'
+    )
+  }
+}
+
+/**
+ * Whether this passkey-protected reader key currently has an unlocked private
+ * key in memory. Unprotected keys are always immediately usable.
+ */
+export function isReaderKeyUnlocked (blog, account = '') {
+  try {
+    const name = normalizeBlog(blog)
+    const wanted = normalizeAccountName(account)
+    if (wanted) return unlockedKeys.has(recordId(name, wanted))
+    const prefix = name + ACCOUNT_SEPARATOR
+    return [...unlockedKeys.keys()].some(id => id.startsWith(prefix))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Enroll a passkey for an existing reader key. The private JWK is wrapped by a
+ * key derived from the passkey PRF output and the stored record is replaced by
+ * public metadata plus the wrapped slot. Adding another passkey re-verifies an
+ * existing passkey first, so an attacker with local storage access cannot add
+ * a slot silently.
+ */
+export async function enrollReaderKeyPasskey (blog, { account = '', label = '' } = {}) {
+  const name = normalizeBlog(blog)
+  const readerAccount = normalizeAccountName(account)
+  const record = await getReaderKey(name, readerAccount)
+  if (!record) {
+    throw new Error('No reader key is stored on this device for @' + name + '.')
+  }
+  if (pendingMaterial(record)) {
+    throw new Error('Finish or discard the pending reader key rotation before adding a passkey.')
+  }
+
+  let privateJwk
+  if (record.passkey) {
+    const unlocked = await unlockReaderPasskeySlot({
+      blog: record.blog,
+      account: record.account || '',
+      record: record.passkey
+    })
+    privateJwk = unlocked.privateJwk
+  } else {
+    if (!hasPrivateKey(record.privateKey)) {
+      throw new Error('The reader key is locked and has no passkey to unlock it.')
+    }
+    privateJwk = await exportReaderPrivateJwk(record.privateKey)
+  }
+  await assertJwkMatchesRecord(privateJwk, record)
+
+  const normalized = normalizeReaderPasskey(record.passkey)
+  const sharedSalt = normalized && normalized.slots.length ? normalized.slots[0].prfSalt : undefined
+  const slot = await createReaderPasskeySlot({
+    blog: record.blog,
+    account: record.account || '',
+    privateJwk,
+    label,
+    prfSalt: sharedSalt
+  })
+  const slots = normalized
+    ? normalized.slots.filter(item => item.credentialId !== slot.credentialId)
+    : []
+  const next = {
+    ...record,
+    passkey: { v: READER_PASSKEY_VERSION, slots: [...slots, slot] }
+  }
+  delete next.privateKey
+  const saved = await saveRecord(next)
+  if (!saved) {
+    throw new Error('The passkey-protected reader key could not be stored on this device.')
+  }
+  const privateKey = await importReaderPrivateKey(privateJwk, { extractable: false })
+  unlockedKeys.set(idFor(saved), privateKey)
+  return {
+    record: { ...saved, privateKey },
+    slot: {
+      credentialId: slot.credentialId,
+      label: slot.label,
+      createdAt: slot.createdAt,
+      transports: [...slot.transports]
+    }
+  }
+}
+
+/**
+ * Tap an enrolled passkey and cache the unwrapped reader key in memory for the
+ * rest of this page session. The stored record stays passkey-protected.
+ */
+export async function unlockReaderKeyWithPasskey (blog, { account = '', credentialId = '' } = {}) {
+  const name = normalizeBlog(blog)
+  const readerAccount = normalizeAccountName(account)
+  const record = await getReaderKey(name, readerAccount)
+  if (!record) {
+    throw new Error('No reader key is stored on this device for @' + name + '.')
+  }
+  if (!record.passkey) {
+    throw new Error('This reader key is not protected by a passkey.')
+  }
+  const unlocked = await unlockReaderPasskeySlot({
+    blog: record.blog,
+    account: record.account || '',
+    record: record.passkey,
+    credentialId
+  })
+  await assertJwkMatchesRecord(unlocked.privateJwk, record)
+  const privateKey = await importReaderPrivateKey(unlocked.privateJwk, { extractable: false })
+  const id = idFor(record)
+  unlockedKeys.set(id, privateKey)
+  const stored = memory.get(id) || storableRecord(record)
+  return { ...stored, privateKey }
+}
+
+/** Drop the in-memory unlocked key for one key (or all keys of a blog). */
+export function lockReaderKey (blog, account = '') {
+  try {
+    const name = normalizeBlog(blog)
+    const wanted = normalizeAccountName(account)
+    if (wanted) return unlockedKeys.delete(recordId(name, wanted))
+    const prefix = name + ACCOUNT_SEPARATOR
+    let removed = false
+    for (const id of [...unlockedKeys.keys()]) {
+      if (id.startsWith(prefix)) {
+        unlockedKeys.delete(id)
+        removed = true
+      }
+    }
+    return removed
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Remove one passkey slot after verifying it. Removing the last slot restores
+ * the legacy extractable-key record so the reader can keep using the key and
+ * export recovery files without the passkey.
+ */
+export async function removeReaderKeyPasskey (blog, credentialId, { account = '' } = {}) {
+  const name = normalizeBlog(blog)
+  const readerAccount = normalizeAccountName(account)
+  const record = await getReaderKey(name, readerAccount)
+  if (!record) {
+    throw new Error('No reader key is stored on this device for @' + name + '.')
+  }
+  const normalized = normalizeReaderPasskey(record.passkey)
+  if (!normalized) {
+    throw new Error('This reader key is not protected by a passkey.')
+  }
+  const unlocked = await unlockReaderPasskeySlot({
+    blog: record.blog,
+    account: record.account || '',
+    record: normalized,
+    credentialId
+  })
+  await assertJwkMatchesRecord(unlocked.privateJwk, record)
+  const remaining = normalized.slots.filter(slot => slot.credentialId !== unlocked.slot.credentialId)
+  const id = idFor(record)
+  const removed = {
+    credentialId: unlocked.slot.credentialId,
+    label: unlocked.slot.label,
+    createdAt: unlocked.slot.createdAt,
+    transports: [...unlocked.slot.transports]
+  }
+
+  if (remaining.length) {
+    const privateKey = await importReaderPrivateKey(unlocked.privateJwk, { extractable: false })
+    const next = {
+      ...record,
+      passkey: { v: normalized.v, slots: remaining }
+    }
+    delete next.privateKey
+    const saved = await saveRecord(next)
+    if (!saved) throw new Error('The updated passkey settings could not be stored on this device.')
+    unlockedKeys.set(saved.id, privateKey)
+    return { record: exposeUnlocked(saved), removed, remaining: remaining.length }
+  }
+
+  const privateKey = await importReaderPrivateKey(unlocked.privateJwk, { extractable: true })
+  const next = { ...record, privateKey }
+  delete next.passkey
+  unlockedKeys.delete(id)
+  const saved = await saveRecord(next)
+  if (!saved) throw new Error('The reader key could not be saved without the passkey.')
+  return { record: saved, removed, remaining: 0 }
+}
+
+/** Public passkey slot metadata for a reader key. */
+export async function listReaderKeyPasskeySlots (blog, account = '') {
+  const record = await getReaderKey(blog, account)
+  return record ? publicReaderPasskeySlots(record.passkey) : []
+}
+
+export async function hasReaderKeyPasskey (blog, account = '') {
+  return (await listReaderKeyPasskeySlots(blog, account)).length > 0
+}
+
 /** Test hook: drop the memory mirror (IndexedDB rows are left untouched). */
 export function clearReaderKeyMemory () {
   memory.clear()
+  unlockedKeys.clear()
 }

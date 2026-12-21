@@ -119,6 +119,7 @@ import {
   loadKeepsats
 } from 'src/services/v4vappAuth'
 import smartlock from 'components/smartlock/index.js'
+import { promptSmartlockUnlock } from 'src/services/smartlockUnlockPrompt'
 import KeepsatsActions from 'components/lightning/KeepsatsActions.vue'
 
 const DEFAULT_SMARTLOCK_TIMEOUT_MS = 15 * 60 * 1000
@@ -213,22 +214,19 @@ export default {
       clearAuthSession(this.account)
       this.reset()
     },
-    async promptPassword () {
-      return new Promise((resolve, reject) => {
-        this.$q.dialog({
-          title: 'Unlock SmartLock',
-          message: 'Enter the SmartLock password for @' + this.account + '. It is only used to unlock the posting key in this tab.',
-          prompt: { model: '', type: 'password' },
-          cancel: true,
-          persistent: true
-        }).onOk(resolve).onCancel(() => reject(new Error('Cancelled by user.')))
-      })
-    },
     async ensureSmartlock () {
       if (this.loginType !== 'smartlock') return
       if (smartlock.isAccountUnlocked(this.account, this.smartlockTimeoutMs)) return
-      const password = await this.promptPassword()
-      await smartlock.unlockAccount(this.account, password, false)
+      const auth = await promptSmartlockUnlock(this.$q, {
+        username: this.account,
+        title: 'Unlock SmartLock',
+        passwordMessage: 'Enter the SmartLock password for @' + this.account + '. It is only used to unlock the posting key in this tab.'
+      })
+      if (auth.method === 'passkey') {
+        await smartlock.unlockAccountWithPasskey(this.account)
+      } else {
+        await smartlock.unlockAccount(this.account, auth.password, false)
+      }
     },
     async connect () {
       if (this.busy || !this.canConnect) return

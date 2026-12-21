@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'ローカルのSmartLockストアを読み込めませんでした。',
   'smartlock.error.lock': 'アカウントをロックできませんでした。',
   'smartlock.error.remove': 'アカウントを削除できませんでした。',
+  'smartlock.error.passwordRequired': 'SmartLockのパスワードを入力してください。',
+  'smartlock.passkey.add': 'パスキーを追加',
+  'smartlock.passkey.addAria': '@{account} のパスキーを追加',
+  'smartlock.passkey.defaultLabel': 'パスキー',
+  'smartlock.passkey.remove': '@{account} から {label} を削除',
+  'smartlock.passkey.added': '@{account} のパスキーを追加しました。',
+  'smartlock.passkey.removed': '@{account} のパスキーを削除しました。',
+  'smartlock.passkey.addTitle': '@{account} のパスキーを追加',
+  'smartlock.passkey.removeTitle': '@{account} からパスキーを削除しますか？',
+  'smartlock.passkey.passwordMessage': '@{account} のSmartLockパスワードを入力してください。パスキーを変更する前の確認にのみ使用されます。',
+  'smartlock.passkey.addFailed': 'パスキーを追加できませんでした。',
+  'smartlock.passkey.removeFailed': 'パスキーを削除できませんでした。',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'キーボード',

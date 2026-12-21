@@ -31,6 +31,7 @@
     </div>
 
     <template v-if="status !== 'checking'">
+    <template v-if="!canUnlockReader">
     <div class="banksia-locked__offer">
       <p v-if="priceLabel" class="banksia-locked__price">
         <strong>{{ priceLabel }}</strong>
@@ -58,6 +59,7 @@
         <span>{{ option.priceLabel }} {{ cadenceFor(option.recurrence) }}</span>
       </a>
     </div>
+    </template>
 
     <p v-if="message && !endedNote" class="banksia-locked__status" role="status" aria-live="polite">{{ message }}</p>
 
@@ -71,6 +73,16 @@
       </a>
       <template v-else>
         <button
+          v-if="canUnlockReader"
+          type="button"
+          class="banksia-locked__button banksia-locked__button--primary"
+          :disabled="busy"
+          @click="$emit('unlock-reader')"
+        >
+          {{ readerUnlocking ? 'Unlocking…' : 'Unlock with passkey' }}
+        </button>
+        <button
+          v-else
           type="button"
           class="banksia-locked__button banksia-locked__button--primary"
           :disabled="busy || !plan"
@@ -99,6 +111,17 @@
               Use this device
             </button>
           </template>
+          <template v-if="canUnlockReader">
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              class="banksia-locked__button banksia-locked__button--link"
+              :disabled="busy || !plan"
+              @click="$emit('subscribe', plan)"
+            >
+              Subscribe instead
+            </button>
+          </template>
         </div>
         <button
           v-if="showRetry"
@@ -117,12 +140,12 @@
     </p>
 
     <p v-if="apexUrl" class="banksia-locked__notice">
-      This blog is read-only. Your membership unlocks this post on Banksia.
+      {{ apexNotice }}
     </p>
 
     <p class="banksia-locked__micro">
-      <span v-if="priceLabel">Cancel anytime</span>
-      <span v-if="priceLabel" aria-hidden="true">·</span>
+      <span v-if="priceLabel && !canUnlockReader">Cancel anytime</span>
+      <span v-if="priceLabel && !canUnlockReader" aria-hidden="true">·</span>
       <span>Secure keys stay on your device</span>
       <span aria-hidden="true">·</span>
       <span>Powered by Hive</span>
@@ -203,7 +226,7 @@ export default {
     readerAccount: { type: String, default: '' },
     apexUrl: { type: String, default: '' }
   },
-  emits: ['subscribe', 'use-device', 'restore', 'retry'],
+  emits: ['subscribe', 'use-device', 'restore', 'retry', 'unlock-reader'],
   computed: {
     paywall () {
       return this.metadata && this.metadata.paywall ? this.metadata.paywall : null
@@ -224,6 +247,9 @@ export default {
       return 'Read the rest of this post'
     },
     lede () {
+      if (this.canUnlockReader) {
+        return 'Your membership key is stored on this device, but it is locked. Tap your passkey to read the full post.'
+      }
       const body = this.paywall && this.paywall.body
       if (body) return body
       if (this.authorName) {
@@ -262,8 +288,17 @@ export default {
       if (!this.plan) return 'per period'
       return recurrencePhrase(this.plan.recurrence)
     },
+    readerLocked () {
+      return this.status === 'reader-locked' || this.status === 'reader-unlocking'
+    },
+    readerUnlocking () {
+      return this.status === 'reader-unlocking'
+    },
+    canUnlockReader () {
+      return this.readerLocked && Boolean(this.readerAccount) && !this.apexUrl
+    },
     busy () {
-      return this.status === 'checking' || this.status === 'unlocking'
+      return this.status === 'checking' || this.status === 'unlocking' || this.status === 'reader-unlocking'
     },
     endedNote () {
       if (this.status !== 'expired') return ''
@@ -276,7 +311,15 @@ export default {
       return this.status === 'payment-pending' || this.status === 'error' || this.status === 'expired'
     },
     apexLabel () {
-      return this.status === 'expired' ? 'Renew on Banksia' : 'Read on Banksia'
+      if (this.status === 'expired') return 'Renew on Banksia'
+      if (this.readerLocked) return 'Unlock on Banksia'
+      return 'Read on Banksia'
+    },
+    apexNotice () {
+      if (this.readerLocked) {
+        return 'This blog is read-only. Unlock your device key on Banksia to read this post.'
+      }
+      return 'This blog is read-only. Your membership unlocks this post on Banksia.'
     },
     primaryLabel () {
       if (this.status === 'expired') return 'Renew membership'

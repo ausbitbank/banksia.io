@@ -3,6 +3,7 @@
 // The locker only ever holds encrypted key blobs. This module reads the account
 // names and which roles are present; it never returns, logs or compares the
 // ciphertext, and it never has access to an unlocked private key.
+import { publicPasskeySlots } from './smartlockPasskey'
 
 export const SMARTLOCK_PERMISSION_LABELS = {
   posting: 'Posting',
@@ -34,6 +35,7 @@ export function summariseSmartlockAccounts ({
     const account = normaliseName(rawName)
     if (!account || !record || typeof record !== 'object') continue
     const permissions = ['posting', 'active', 'memo'].filter(role => Boolean(record[role]))
+    const passkeys = publicPasskeySlots(record.passkey)
     const lastActiveAt = Number(session?.[account]) || 0
     const unlocked = lastActiveAt > 0 && (idleLimit <= 0 || at - lastActiveAt <= idleLimit)
     rows.push({
@@ -43,6 +45,8 @@ export function summariseSmartlockAccounts ({
       hasPosting: permissions.includes('posting'),
       hasActive: permissions.includes('active'),
       hasMemo: permissions.includes('memo'),
+      hasPasskeys: passkeys.length > 0,
+      passkeys,
       unlocked,
       lastActiveAt,
       idleMinutes: lastActiveAt ? Math.max(0, Math.floor((at - lastActiveAt) / 60000)) : null

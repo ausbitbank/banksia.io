@@ -252,6 +252,18 @@ export default {
   'smartlock.error.read': 'Yerel SmartLock deposu okunamadı.',
   'smartlock.error.lock': 'Hesap kilitlenemedi.',
   'smartlock.error.remove': 'Hesap kaldırılamadı.',
+  'smartlock.error.passwordRequired': 'SmartLock parolanızı girin.',
+  'smartlock.passkey.add': 'Geçiş anahtarı ekle',
+  'smartlock.passkey.addAria': '@{account} için geçiş anahtarı ekle',
+  'smartlock.passkey.defaultLabel': 'Geçiş anahtarı',
+  'smartlock.passkey.remove': '{label} öğesini @{account} hesabından kaldır',
+  'smartlock.passkey.added': '@{account} için geçiş anahtarı eklendi.',
+  'smartlock.passkey.removed': '@{account} için geçiş anahtarı kaldırıldı.',
+  'smartlock.passkey.addTitle': '@{account} için geçiş anahtarı ekle',
+  'smartlock.passkey.removeTitle': '@{account} hesabından geçiş anahtarı kaldırılsın mı?',
+  'smartlock.passkey.passwordMessage': '@{account} için SmartLock parolasını girin. Yalnızca geçiş anahtarlarını değiştirmeden önce kimliğinizi doğrulamak için kullanılır.',
+  'smartlock.passkey.addFailed': 'Geçiş anahtarı eklenemedi.',
+  'smartlock.passkey.removeFailed': 'Geçiş anahtarı kaldırılamadı.',
 
   // Keyboard shortcuts
   'shortcuts.eyebrow': 'Klavye',
