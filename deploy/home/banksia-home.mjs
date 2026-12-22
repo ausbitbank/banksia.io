@@ -236,7 +236,7 @@ function randomSecret () {
 }
 
 function escapedRegexDirectory (domain) {
-  return domain.replace(/\./g, '\\.')
+  return String(domain).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 function escapeYamlDouble (value) {
