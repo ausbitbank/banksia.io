@@ -79,7 +79,7 @@
               icon="send"
               label="Send all"
               :loading="bulkSending"
-              :disable="offline || !canSendAll || recoveryModeActive"
+              :disable="offline || !canSendAll || recoveryModeActive || guardCheckingIndex !== null"
               @click="sendAll"
             />
             <q-btn
@@ -173,8 +173,8 @@
                     :color="metaFor(index).status === QUEUE_STATUS.FAILED ? 'orange' : 'primary'"
                     :aria-label="(metaFor(index).status === QUEUE_STATUS.FAILED ? 'Retry ' : 'Broadcast ') + operationLabel(action)"
                     :title="metaFor(index).status === QUEUE_STATUS.FAILED ? 'Retry action' : 'Broadcast now'"
-                    :loading="metaFor(index).status === QUEUE_STATUS.BROADCASTING || reconcilingIndex === index"
-                    :disable="offline || broadcastingIndex !== null || reconcilingIndex !== null"
+                    :loading="metaFor(index).status === QUEUE_STATUS.BROADCASTING || reconcilingIndex === index || guardCheckingIndex === index"
+                    :disable="offline || broadcastingIndex !== null || reconcilingIndex !== null || guardCheckingIndex !== null"
                     @click="manualBroadcast(index)"
                   />
                   <q-spinner-dots v-if="metaFor(index).status === QUEUE_STATUS.BROADCASTING" color="primary" size="20px" aria-label="Broadcasting" />
@@ -197,6 +197,7 @@
           <q-card-section class="home-panel__footer queue-footer">
             <span><strong>Posting key</strong> · votes, comments and notifications</span>
             <span><strong>Active key</strong> · funds and account authority</span>
+            <router-link to="/guard" class="queue-guard-link" @click="queueOpen = false">Banksia Guard</router-link>
           </q-card-section>
         </q-card>
       </q-popup-proxy>
@@ -230,6 +231,11 @@ import {
   statusMeta
 } from 'src/services/queue/queue'
 import { queueAuthorityError } from 'src/services/queueAuthority'
+import {
+  GUARD_CONFIRMATION_PHRASE,
+  evaluateQueueAction,
+  recordGuardAudit
+} from 'src/services/security/signingGuard'
 import { invalidateOperationCaches } from 'src/services/cacheInvalidation'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -238,6 +244,140 @@ import { consumePendingSigningQueue } from 'src/utils/openSigningQueue'
 let hiveauthPromise = null
 function loadHiveAuth () {
   return (hiveauthPromise ||= import('src/services/hiveauth').then(module => module.default))
+}
+
+function guardNotify (vm, options) {
+  try {
+    vm?.$q?.notify?.(options)
+  } catch {
+    // A notify failure must never let an unapproved action proceed.
+  }
+}
+
+function promptGuardConfirmation (vm, action, evaluation) {
+  return new Promise(resolve => {
+    let settled = false
+    const finish = value => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    const q = vm?.$q
+    if (!q || typeof q.dialog !== 'function') {
+      finish(false)
+      return
+    }
+    let dialog
+    try {
+      dialog = q.dialog({
+        title: 'Banksia Guard: confirm this signing action',
+        message: [
+          evaluation?.summary || operationSummary(action),
+          evaluation?.reasons?.length ? evaluation.reasons.join(' ') : '',
+          `Type ${GUARD_CONFIRMATION_PHRASE} exactly to sign this action.`
+        ].filter(Boolean).join(' '),
+        prompt: {
+          model: '',
+          type: 'text',
+          label: `Type ${GUARD_CONFIRMATION_PHRASE} to confirm`
+        },
+        persistent: true,
+        ok: { label: 'Confirm', color: 'primary', noCaps: true },
+        cancel: { label: 'Cancel', flat: true, noCaps: true }
+      })
+    } catch {
+      finish(false)
+      return
+    }
+    if (!dialog || typeof dialog.onOk !== 'function' || typeof dialog.onCancel !== 'function') {
+      finish(false)
+      return
+    }
+    dialog.onOk(value => {
+      if (value === GUARD_CONFIRMATION_PHRASE) {
+        finish(true)
+        return
+      }
+      guardNotify(vm, {
+        message: 'Confirmation phrase did not match. Nothing was sent.',
+        color: 'orange',
+        icon: 'shield',
+        position: 'top',
+        timeout: 4000
+      })
+      finish(false)
+    })
+    dialog.onCancel(() => finish(false))
+  })
+}
+
+async function runGuardGate (vm, action, { auto = false, confirm } = {}) {
+  const actionOperations = queueOperations(action)
+  if (!actionOperations.length) return { ok: true, skipped: true }
+  const account = String(vm?.loggedInUser || action?.[0] || '').trim().toLowerCase()
+  const origin = typeof window !== 'undefined' && window.location ? window.location.origin : ''
+  const now = Date.now()
+  const evaluation = evaluateQueueAction({ account, action, origin, now })
+  const auditBase = {
+    account,
+    keyType: Array.isArray(action) && typeof action[1] === 'string' ? action[1] : '',
+    summary: evaluation.summary || operationSummary(action),
+    timestamp: now,
+    aggregate: evaluation.aggregate,
+    reasons: evaluation.reasons,
+    warnings: evaluation.warnings,
+    origin
+  }
+
+  if (!evaluation.allow) {
+    recordGuardAudit({ ...auditBase, decision: 'blocked' })
+    guardNotify(vm, {
+      message: 'Banksia Guard blocked this action: ' + (evaluation.reasons[0] || 'Signing policy did not approve it.'),
+      caption: evaluation.reasons[1] || 'Review the policy on /guard.',
+      color: 'red',
+      icon: 'shield',
+      position: 'top',
+      timeout: 7000
+    })
+    return { ok: false, blocked: true, cancelled: false, evaluation }
+  }
+
+  if (evaluation.requiresConfirmation) {
+    if (auto) {
+      recordGuardAudit({ ...auditBase, decision: 'review-required' })
+      guardNotify(vm, {
+        message: 'Banksia Guard needs confirmation before this action can be sent.',
+        caption: evaluation.reasons[0] || 'Auto-send is paused. Send this action manually from the queue.',
+        color: 'orange',
+        icon: 'shield',
+        position: 'top',
+        timeout: 7000
+      })
+      return { ok: false, blocked: false, cancelled: false, reviewRequired: true, evaluation }
+    }
+    const approve = typeof confirm === 'function'
+      ? confirm
+      : (act, ev) => (typeof vm?.confirmGuard === 'function'
+          ? vm.confirmGuard(act, ev)
+          : promptGuardConfirmation(vm, act, ev))
+    const approved = await approve(action, evaluation)
+    if (!approved) {
+      recordGuardAudit({ ...auditBase, decision: 'cancelled' })
+      guardNotify(vm, {
+        message: 'Cancelled — Banksia Guard confirmation was not entered.',
+        color: 'orange',
+        icon: 'shield',
+        position: 'top',
+        timeout: 4000
+      })
+      return { ok: false, blocked: false, cancelled: true, evaluation }
+    }
+    recordGuardAudit({ ...auditBase, decision: 'confirmed' })
+    return { ok: true, blocked: false, cancelled: false, evaluation }
+  }
+
+  recordGuardAudit({ ...auditBase, decision: 'allowed' })
+  return { ok: true, blocked: false, cancelled: false, evaluation }
 }
 
 export default {
@@ -252,6 +392,7 @@ export default {
       bulkSending: false,
       broadcastingIndex: null,
       reconcilingIndex: null,
+      guardCheckingIndex: null,
       broadcastTimer: null,
       accountRefreshTimers: new Map(),
       hiveauthStatus: null,
@@ -608,7 +749,7 @@ export default {
       }
     },
     async broadcastAt (index, { auto = false } = {}) {
-      if (this.broadcastingIndex !== null) return
+      if (this.broadcastingIndex !== null || this.guardCheckingIndex !== null) return
       if (auto && this.recoveryModeActive) {
         this.$q.notify({
           message: 'Recovery mode is active. Auto-send is paused; send each action explicitly.',
@@ -633,6 +774,28 @@ export default {
       const status = this.metaFor(index).status
       if (!canBroadcast(status)) return
 
+      let guardChecked = false
+      // Authority validation runs before the signer in sendAction. Skip the
+      // guard dialog for authority-invalid items so that existing error path
+      // remains the first thing the user sees.
+      if (!queueAuthorityError(action, this.loggedInUser)) {
+        this.guardCheckingIndex = index
+        let gate
+        try {
+          gate = await this.checkSigningGuard(action, { auto })
+        } finally {
+          this.guardCheckingIndex = null
+        }
+        if (!gate.ok) {
+          if (auto) {
+            this.timerEnabled = false
+            this.bulkSending = false
+          }
+          return
+        }
+        guardChecked = true
+      }
+
       if (auto && this.loginType === 'hiveauth' && !this.hiveauthBatchWarned) {
         this.hiveauthBatchWarned = true
         this.$q.notify({
@@ -650,7 +813,7 @@ export default {
       this.clearBroadcastTimer()
 
       try {
-        const result = await this.sendAction(action, { auto })
+        const result = await this.sendAction(action, { auto, guardChecked })
         // The queue may have been spliced while the wallet was open. Find the
         // original item instead of writing to a stale array index.
         const currentIndex = this.queue.indexOf(action)
@@ -692,13 +855,24 @@ export default {
         this.scheduleNext()
       }
     },
-    async sendAction (action, { auto }) {
+    async sendAction (action, { auto = false, guardChecked = false } = {}) {
       const authorityError = queueAuthorityError(action, this.loggedInUser)
       if (authorityError) return { success: false, error: authorityError }
       const user = this.loggedInUser
       const keyType = action[1]
       const operations = JSON.parse(JSON.stringify(queueOperations(action)))
       if (!operations.length) return { success: false, error: 'Malformed queue item.' }
+      if (!guardChecked) {
+        const gate = typeof this.checkSigningGuard === 'function'
+          ? await this.checkSigningGuard(action, { auto })
+          : await runGuardGate(this, action, { auto })
+        if (!gate.ok) {
+          return {
+            success: false,
+            error: 'Banksia Guard did not approve this action: ' + (gate.evaluation?.reasons?.[0] || 'signing policy blocked it.')
+          }
+        }
+      }
       const batch = isBatchAction(action)
 
       if (this.loginType === 'keychain') {
@@ -711,6 +885,15 @@ export default {
         return this.sendWithHiveAuth(user, keyType, operations, { batch })
       }
       return { success: false, error: 'Log in with Keychain, SmartLock or HiveAuth before broadcasting.' }
+    },
+    checkSigningGuard (action, options = {}) {
+      return runGuardGate(this, action, {
+        ...options,
+        confirm: (act, ev) => this.confirmGuard(act, ev)
+      })
+    },
+    confirmGuard (action, evaluation) {
+      return promptGuardConfirmation(this, action, evaluation)
     },
     async sendWithKeychain (user, keyType, operations, { batch = false } = {}) {
       let result
@@ -1137,5 +1320,17 @@ export default {
 .queue-footer strong {
   color: var(--c-text-soft);
   font-weight: 600;
+}
+
+.queue-guard-link {
+  color: var(--c-link);
+  font-size: var(--fs-2xs);
+  text-decoration: none;
+}
+
+.queue-guard-link:hover,
+.queue-guard-link:focus-visible {
+  color: var(--c-link-hover);
+  text-decoration: underline;
 }
 </style>
