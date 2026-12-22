@@ -36,6 +36,40 @@ describe('nginx prerender coverage', () => {
   })
 })
 
+describe('nginx W224-W229 routes', () => {
+  it('serves every client-only product surface instead of falling into the apex 404', () => {
+    const markers = [
+      'location = /guard {',
+      'location = /security/approvals {',
+      'location = /devices {',
+      'location = /kit {',
+      'location = /drafts/rooms {',
+      'location = /studio/media {',
+      'location = /portfolio/ledger {',
+      'location = /treasury {',
+      'location = /payout-studio {',
+      'location = /wire {',
+      'location = /assistant {',
+      'location = /recipes {',
+      'location = /actions/review {',
+      'location = /developers/actions {',
+      'location = /developers/embed {',
+      'location = /developers/query {',
+      'location = /margin-notes {'
+    ]
+    for (const marker of markers) expect(CONFIG).toContain(marker)
+  })
+
+  it('serves the dynamic Till and Margin Notes routes before the generic account regexes', () => {
+    const till = 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<page>wallet|lightning|pos|communities|tip|till)$" {'
+    const notes = 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)/notes$" {'
+    expect(CONFIG).toContain(till)
+    expect(CONFIG).toContain(notes)
+    expect(CONFIG.indexOf(till)).toBeLessThan(CONFIG.indexOf('location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)$" {'))
+    expect(CONFIG.indexOf(notes)).toBeLessThan(CONFIG.indexOf('location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)$" {'))
+  })
+})
+
 describe('nginx token routes', () => {
   it('accepts the uppercase Hive-Engine symbols the app links to', () => {
     expect(CONFIG).toContain('location ~ "^/token/(?<token>[A-Za-z0-9._-]+)$" {')
