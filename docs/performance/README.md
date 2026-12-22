@@ -55,15 +55,15 @@ The home shell also carries the pre-warmed snapshot: **8.7 KB Brotli** (38.5 KB 
 
 | Route | Initial JS KB | Route JS KB | CSS KB | Total KB | LCP ms | CLS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Home | 165 | 262 | 60 | 585 | 2500 | 0.1 |
+| Home | 165 | 272 | 60 | 585 | 2500 | 0.1 |
 | Browse | 165 | 230 | 60 | 700 | 4200 | 0.1 |
 | Front | 165 | 235 | 60 | 560 | 4200 | 0.1 |
 | Block 1 | 165 | 210 | 60 | 540 | 2500 | 0.1 |
-| Post | 165 | 442 | 60 | 800 | 3500 | 0.1 |
-| Wallet | 165 | 259 | 60 | 720 | 3500 | 0.1 |
+| Post | 165 | 463 | 60 | 800 | 3500 | 0.1 |
+| Wallet | 165 | 273 | 60 | 720 | 3500 | 0.1 |
 | Internal market | 165 | 215 | 60 | 520 | 2000 | 0.1 |
-| Compose | 165 | 330 | 60 | 610 | 2000 | 0.1 |
-| Search | 165 | 202 | 60 | 520 | 2000 | 0.1 |
+| Compose | 165 | 364 | 60 | 642 | 2000 | 0.1 |
+| Search | 165 | 224 | 60 | 520 | 2000 | 0.1 |
 
 ## Largest chunks
 
