@@ -1,11 +1,104 @@
 import { DEFAULT_HIVE_ENGINE_NODE, HIVE_ENGINE_NODES } from './hiveNodes'
 import { readStoredSettings } from '../userSettings'
 import { pickFastestHealthy } from '../network'
+import { hiveEngineOperation, parseAssetAmount } from '../signingInputs'
 
 let client = null
 let clientUrl = null
 
 export const HIVE_ENGINE_PROBE_TIMEOUT_MS = 4000
+
+// Hive-Engine's HIVE peg: main-chain HIVE is sent to the pegged account with a
+// Hive-Engine memo, and SWAP.HIVE is returned by custom_json against the
+// `hivepegged` contract. The contract charges 0.75% (minimum 0.001) in both
+// directions and rejects withdrawals below 0.002.
+export const HIVE_PEGGED_ACCOUNT = 'honey-swap'
+export const HIVE_PEGGED_CONTRACT = 'hivepegged'
+export const HIVE_PEGGED_MIN_AMOUNT = 0.002
+export const HIVE_PEGGED_FEE_RATE = 0.0075
+export const HIVE_PEGGED_MIN_FEE = 0.001
+const HIVE_PEGGED_DECIMALS = 3
+
+function formatHivePegMills (mills) {
+  return (mills / 1000).toFixed(HIVE_PEGGED_DECIMALS)
+}
+
+function hivePegFeeMills (mills) {
+  // Mirror the contract's BigNumber.toFixed(3) fee with the 0.001 minimum.
+  return Math.max(Math.round(HIVE_PEGGED_MIN_FEE * 1000), Math.round(mills * HIVE_PEGGED_FEE_RATE))
+}
+
+/**
+ * Quote a HIVE -> SWAP.HIVE wrap or SWAP.HIVE -> HIVE unwrap. All amounts are
+ * fixed to 3 decimals because the Hive-Engine contract rejects finer precision.
+ */
+export function hivePegQuote ({ direction = 'wrap', amount, balance = null } = {}) {
+  const side = direction === 'unwrap' ? 'unwrap' : 'wrap'
+  const text = String(amount ?? '').trim()
+  const max = balance === null || balance === undefined || balance === ''
+    ? null
+    : Number(balance)
+  if (!/^\d+(\.\d+)?$/.test(text) || !(Number(text) > 0)) {
+    return { valid: false, reason: 'invalid', direction: side, amount: '', fee: '', receive: '' }
+  }
+  const fixed = parseAssetAmount(text, { precision: HIVE_PEGGED_DECIMALS })
+  const mills = fixed ? Math.round(Number(fixed) * 1000) : 0
+  if (!fixed || mills < HIVE_PEGGED_MIN_AMOUNT * 1000) {
+    return { valid: false, reason: 'minimum', direction: side, amount: fixed || '', fee: '', receive: '' }
+  }
+  // parseAssetAmount floors to the requested precision; a peg operation must
+  // not silently wrap/unwrap less than the amount the user typed.
+  if (Number(text) > Number(fixed) + 1e-12) {
+    return { valid: false, reason: 'precision', direction: side, amount: fixed, fee: '', receive: '' }
+  }
+  if (Number.isFinite(max) && Number(fixed) > max + 1e-9) {
+    return { valid: false, reason: 'insufficient', direction: side, amount: fixed, fee: '', receive: '' }
+  }
+  const feeMills = hivePegFeeMills(mills)
+  const receiveMills = Math.max(0, mills - feeMills)
+  const valid = receiveMills > 0
+  return {
+    valid,
+    reason: valid ? '' : 'minimum',
+    direction: side,
+    amount: fixed,
+    fee: formatHivePegMills(feeMills),
+    receive: formatHivePegMills(receiveMills),
+    amountNumber: Number(fixed),
+    feeNumber: feeMills / 1000,
+    receiveNumber: receiveMills / 1000
+  }
+}
+
+export function hiveWrapMemo () {
+  return JSON.stringify({
+    id: 'ssc-mainnet-hive',
+    json: {
+      contractName: HIVE_PEGGED_CONTRACT,
+      contractAction: 'buy',
+      contractPayload: {}
+    }
+  })
+}
+
+/** Native Hive `transfer` to honey-swap, signed with the active key. */
+export function buildHiveWrapOperation (account, amount, { balance = null } = {}) {
+  const quote = hivePegQuote({ direction: 'wrap', amount, balance })
+  if (!quote.valid || !account) return null
+  return ['transfer', {
+    from: String(account),
+    to: HIVE_PEGGED_ACCOUNT,
+    amount: quote.amount + ' HIVE',
+    memo: hiveWrapMemo()
+  }]
+}
+
+/** Hive-Engine `hivepegged` withdraw custom_json, signed with the active key. */
+export function buildHiveUnwrapOperation (account, amount, { balance = null } = {}) {
+  const quote = hivePegQuote({ direction: 'unwrap', amount, balance })
+  if (!quote.valid || !account) return null
+  return hiveEngineOperation(account, HIVE_PEGGED_CONTRACT, 'withdraw', { quantity: quote.amount })
+}
 
 // Hive-Engine rate-limits bursts with responses that lack CORS headers, which
 // browsers surface as CORS errors. Keep request concurrency low and retry

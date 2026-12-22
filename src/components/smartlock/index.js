@@ -22,8 +22,17 @@ import {
   writePasskeyRecord,
   saveWithPasskey,
   unlockWithPasskey,
-  listPasskeySlots as listStoredPasskeySlots
+  listPasskeySlots as listStoredPasskeySlots,
+  lockAll,
+  exportLockerRecords,
+  importLockerRecords,
+  updateAccountKey as updateStoredAccountKey
 } from './store'
+import {
+  BACKUP_MIN_PASSPHRASE,
+  createEncryptedBackup,
+  readEncryptedBackup
+} from './backup'
 import { registerPrfCredential } from 'src/services/passkeyPrf'
 import { addPasskeySlot } from 'src/services/smartlockPasskey'
 import api from './api'
@@ -253,6 +262,31 @@ const removeAccount = async username => {
   return remove(username)
 }
 
+const lockAllAccounts = async () => lockAll()
+
+const updateAccountKey = async (username, password, role, key) => {
+  validateUsername(username)
+  validatePassword(password)
+  return updateStoredAccountKey(username, password, role, key)
+}
+
+const createBackup = async passphrase => {
+  if (typeof passphrase !== 'string' || passphrase.length < BACKUP_MIN_PASSPHRASE) {
+    throw new Error('Use a backup passphrase of at least ' + BACKUP_MIN_PASSPHRASE + ' characters.')
+  }
+  const records = exportLockerRecords()
+  if (!Object.keys(records).length) {
+    throw new Error('No SmartLock accounts are stored on this device to back up.')
+  }
+  return createEncryptedBackup(records, passphrase)
+}
+
+const restoreBackup = async (fileText, passphrase, { overwrite = false } = {}) => {
+  const opened = await readEncryptedBackup(fileText, passphrase)
+  const result = importLockerRecords(opened.accounts, { overwrite })
+  return { ...result, createdAt: opened.createdAt, total: Object.keys(opened.accounts).length }
+}
+
 const validateKey = async (account, role, privateKey) => {
   try {
     const publicKey = await toPublicKey(privateKey)
@@ -282,7 +316,12 @@ export {
   hasPasskey,
   listPasskeySlots,
   exportAccountForTransfer,
-  importAccountForTransfer
+  importAccountForTransfer,
+  lockAllAccounts,
+  updateAccountKey,
+  createBackup,
+  restoreBackup,
+  BACKUP_MIN_PASSPHRASE
 }
 
 export default {
@@ -300,6 +339,10 @@ export default {
   lockAccount,
   importAccount,
   removeAccount,
+  lockAllAccounts,
+  updateAccountKey,
+  createBackup,
+  restoreBackup,
   touchActivity,
   lockExpired,
   deviceAccounts,

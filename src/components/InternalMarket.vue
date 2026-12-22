@@ -81,6 +81,8 @@
 
         <market-depth-chart :book="book" :stats="stats" :loading="loading" @select="onBookSelect" />
 
+        <market-dca-planner @prefill="prefillDcaPlan" />
+
         <div class="market-data-grid">
           <market-order-book
             :asks="book.asks"
@@ -133,6 +135,8 @@
               </ul>
               <p class="market-info__links">
                 <router-link to="/markets">Price charts and HBD tools</router-link>
+                <router-link to="/markets#price-alerts">Price alert center</router-link>
+                <a href="#dca-planner">DCA reminder planner</a>
                 <router-link to="/hbdstabilizer">HBD stabilizer</router-link>
                 <a href="https://wallet.hive.blog/market" target="_blank" rel="noopener noreferrer">Original market interface</a>
               </p>
@@ -183,6 +187,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
+import MarketDcaPlanner from 'components/market/MarketDcaPlanner.vue'
 import MarketDepthChart from 'components/market/MarketDepthChart.vue'
 import MarketInventory from 'components/market/MarketInventory.vue'
 import MarketOpenOrders from 'components/market/MarketOpenOrders.vue'
@@ -216,6 +221,7 @@ const EMPTY_BOOK = { asks: [], bids: [] }
 export default {
   name: 'internalMarket',
   components: {
+    MarketDcaPlanner,
     MarketDepthChart,
     MarketInventory,
     MarketOpenOrders,
@@ -431,6 +437,20 @@ export default {
     openTicket (side) {
       this.$refs.tradePanel?.openTicket(side)
       this.$nextTick(() => this.scrollToTicket())
+    },
+    prefillDcaPlan (plan) {
+      if (!plan) return
+      this.$refs.tradePanel?.prefillPlan({ side: plan.side, amount: plan.amount })
+      this.$nextTick(() => this.scrollToTicket())
+      this.$q.notify({
+        message: `Ticket prefilled from “${plan.name}”. Review it yourself — nothing is signed or broadcast until you submit it.`,
+        caption: 'DCA reminder only',
+        color: 'primary',
+        textColor: 'black',
+        icon: 'edit',
+        position: 'top',
+        timeout: 7000
+      })
     },
     onAlert (alert) {
       this.$q.notify({

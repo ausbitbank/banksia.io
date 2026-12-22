@@ -37,7 +37,7 @@
       />
     </header>
 
-    <div class="postbody blog-post__body" :lang="contentLanguage || null" :dir="contentDirection">
+    <div class="postbody blog-post__body" :style="readerBodyStyle" :lang="contentLanguage || null" :dir="contentDirection">
       <render :input="displayBody" prioritize resize-direct-images />
       <VaultTieredSections
         v-if="vaultMetadata && Array.isArray(vaultMetadata.sections)"
@@ -81,6 +81,25 @@
     <PollCard v-if="isPoll" :post="post" :metadata="postMeta" anchor-id="post-poll" />
 
     <footer class="blog-post__foot">
+      <nav v-if="neighbors.previous || neighbors.next" class="blog-post__neighbors" aria-label="Post navigation">
+        <router-link
+          v-if="neighbors.previous"
+          :to="postPathFor(neighbors.previous)"
+          class="blog-post__neighbor"
+        >
+          <span class="blog-post__neighbor-label">← Newer post</span>
+          <span class="blog-post__neighbor-title">{{ postTitleOf(neighbors.previous) }}</span>
+        </router-link>
+        <router-link
+          v-if="neighbors.next"
+          :to="postPathFor(neighbors.next)"
+          class="blog-post__neighbor blog-post__neighbor--next"
+        >
+          <span class="blog-post__neighbor-label">Older post →</span>
+          <span class="blog-post__neighbor-title">{{ postTitleOf(neighbors.next) }}</span>
+        </router-link>
+      </nav>
+
       <ul v-if="showTags && tags.length" class="blog-post__tags" aria-label="Tags">
         <li v-for="tag in tags" :key="tag">#{{ tag }}</li>
       </ul>
@@ -92,10 +111,28 @@
         <button type="button" class="blog-post__action blog-post__action--button" @click="sharePost">
           Share
         </button>
+        <reader-tools
+          class="blog-post__action blog-post__action--button"
+          :post-key="postKey"
+          :text="speechText"
+          :language="contentLanguage"
+        />
       </div>
       <p v-if="shareMessage" class="blog-post__share-status" role="status">{{ shareMessage }}</p>
 
       <p v-if="showPayout && payout" class="blog-post__payout">Hive payout: {{ payout }}</p>
+
+      <section v-if="relatedPosts.length" class="blog-post__related" aria-labelledby="blog-post-related-title">
+        <h2 id="blog-post-related-title" class="blog-post__related-title">Related posts</h2>
+        <ul class="blog-post__related-list">
+          <li v-for="item in relatedPosts" :key="postKeyFor(item)" class="blog-post__related-item">
+            <router-link :to="postPathFor(item)" class="blog-post__related-link">
+              {{ postTitleOf(item) }}
+            </router-link>
+            <p v-if="postExcerptOf(item)" class="blog-post__related-excerpt">{{ postExcerptOf(item) }}</p>
+          </li>
+        </ul>
+      </section>
     </footer>
   </article>
 
@@ -218,8 +255,11 @@
 }
 
 .blog-post__body {
-  font-size: var(--fs-base);
-  line-height: 1.78;
+  max-width: var(--reader-measure, 100%);
+  margin-right: auto;
+  margin-left: auto;
+  font-size: var(--reader-font-size, var(--fs-base));
+  line-height: var(--reader-line-height, 1.78);
   color: var(--c-text);
 }
 
@@ -375,6 +415,106 @@
   overflow-wrap: anywhere;
 }
 
+.blog-post__neighbors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.blog-post__neighbor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: calc(var(--skin-radius-card, 12px) - 2px);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.blog-post__neighbor:hover {
+  border-color: var(--c-primary);
+  color: var(--c-link);
+}
+
+.blog-post__neighbor--next {
+  text-align: right;
+}
+
+.blog-post__neighbor-label {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.blog-post__neighbor-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.blog-post__related {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.blog-post__related-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-muted);
+}
+
+.blog-post__related-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-post__related-item {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: calc(var(--skin-radius-card, 12px) - 2px);
+  background: var(--c-surface);
+}
+
+.blog-post__related-link {
+  color: var(--c-text);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.blog-post__related-link:hover {
+  color: var(--c-link);
+}
+
+.blog-post__related-excerpt {
+  margin: 0.35rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.blog-post__actions :deep(.reader-tools__trigger) {
+  min-height: 0;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+
 .blog-post-state {
   max-width: 640px;
   margin: 2rem auto;
@@ -481,8 +621,12 @@ import {
   vaultSummary
 } from 'src/services/blog/blogPosts'
 import { blogPostMetadata } from 'src/services/blog/blogPostPolicy'
+import { blogPostNeighbors, relatedBlogPosts } from 'src/services/blog/blogDiscovery'
+import { readerPrefs, readerStyle as buildReaderStyle } from 'src/services/readerPrefs'
 import { isPollPost } from 'src/services/polls'
+import { markdownToText } from 'src/utils/media'
 import Render from 'components/Render.vue'
+import ReaderTools from 'components/ReaderTools.vue'
 import BlogImage from 'components/blog/BlogImage.vue'
 import PollCard from 'components/PollCard.vue'
 import { contentLanguage as resolveContentLanguage, languageDirection } from 'src/utils/contentLanguage'
@@ -491,6 +635,7 @@ export default {
   name: 'BlogPost',
   components: {
     Render,
+    ReaderTools,
     BlogImage,
     PollCard,
     VaultLockedSection: defineAsyncComponent(() => import('components/blog/VaultLockedSection.vue')),
@@ -590,6 +735,35 @@ export default {
       if (this.vaultMetadata) return this.publicBody
       return this.post ? this.post.body : ''
     },
+    postKey () {
+      if (!this.post) return ''
+      return String(this.post.author || '') + '/' + String(this.post.permlink || '')
+    },
+    speechText () {
+      return markdownToText(this.displayBody || '')
+    },
+    readerBodyStyle () {
+      try {
+        return buildReaderStyle(readerPrefs || {})
+      } catch {
+        return {}
+      }
+    },
+    relatedPosts () {
+      if (!this.post) return []
+      return relatedBlogPosts(this.blog.posts || [], this.post, {
+        limit: 3,
+        settings: this.blog.settings || {},
+        owner: this.blog.accountName || ''
+      })
+    },
+    neighbors () {
+      if (!this.post) return { previous: null, next: null, known: false }
+      return blogPostNeighbors(this.blog.posts || [], this.post, {
+        settings: this.blog.settings || {},
+        owner: this.blog.accountName || ''
+      })
+    },
     contentLanguage () {
       return resolveContentLanguage(this.post)
     },
@@ -676,6 +850,19 @@ export default {
         this.shareTimer = null
         this.shareMessage = ''
       }, 4000)
+    },
+    postKeyFor (item) {
+      if (!item) return ''
+      return String(item.author || '').toLowerCase() + '/' + String(item.permlink || '').toLowerCase()
+    },
+    postPathFor (item) {
+      return blogPostPathFor(item, this.blog.accountName)
+    },
+    postTitleOf (item) {
+      return blogPostTitle(item)
+    },
+    postExcerptOf (item) {
+      return blogPostExcerpt(item, 130)
     },
     async sharePost () {
       const url = typeof window !== 'undefined' ? window.location.href : ''

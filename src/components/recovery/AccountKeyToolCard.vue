@@ -67,6 +67,8 @@
       <p class="recovery-keys__note">
         Never paste an owner private key into a site you do not trust. Prefer a downloadable offline signer or an owner-capable wallet.
       </p>
+
+      <key-backup-verifier-card :account="account" class="q-mt-md" />
     </q-card-section>
   </q-card>
 </template>
@@ -76,9 +78,11 @@ import { copyToClipboard, exportFile } from 'quasar'
 import { createAccountKeySet, createRandomKeypair } from 'src/services/keyTools'
 import { authorityFromPublicKey } from 'src/services/recovery/recoveryOperations'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
+import KeyBackupVerifierCard from 'src/components/security/KeyBackupVerifierCard.vue'
 
 export default {
   name: 'AccountKeyToolCard',
+  components: { KeyBackupVerifierCard },
   props: {
     account: { type: Object, default: null }
   },

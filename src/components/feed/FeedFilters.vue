@@ -45,6 +45,13 @@
               <q-item-section side><q-toggle :model-value="filter.hideGray" dense color="primary" aria-label="Hide moderated posts" @update:model-value="value => setFilter('hideGray', value)" /></q-item-section>
             </q-item>
             <q-item>
+              <q-item-section>
+                <q-item-label>Hide seen posts</q-item-label>
+                <q-item-label caption>Posts you have already opened</q-item-label>
+              </q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideSeen" dense color="primary" aria-label="Hide seen posts" @update:model-value="value => setFilter('hideSeen', value)" /></q-item-section>
+            </q-item>
+            <q-item>
               <q-item-section><q-item-label>Hide rewards outside range</q-item-label></q-item-section>
               <q-item-section side><q-toggle :model-value="filter.hideRewardsFilter" dense color="primary" aria-label="Hide rewards outside range" @update:model-value="value => setFilter('hideRewardsFilter', value)" /></q-item-section>
             </q-item>

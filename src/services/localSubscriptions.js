@@ -9,16 +9,18 @@
 import { BRAND } from '../config/brand'
 import { isValidTag } from '../utils/hiveTag'
 import { isCommunityName, normalizeCommunityName } from './community/communityIdentity'
+import { isValidHiveAccountName } from './blog/blogHost'
 
 export const LOCAL_SUBSCRIPTIONS_STORAGE_KEY = 'localSubscriptions'
 export const LOCAL_SUBSCRIPTIONS_EXPORT_TYPE = 'hive-local-subscriptions'
-export const LOCAL_SUBSCRIPTIONS_VERSION = 1
+export const LOCAL_SUBSCRIPTIONS_VERSION = 2
 export const MAX_LOCAL_TAGS = 50
 export const MAX_LOCAL_COMMUNITIES = 50
+export const MAX_LOCAL_BLOGS = 50
 
 /** The empty payload returned for missing, corrupt or signed-out storage. */
 export function emptyLocalSubscriptions () {
-  return { version: LOCAL_SUBSCRIPTIONS_VERSION, tags: [], communities: [], updatedAt: 0 }
+  return { version: LOCAL_SUBSCRIPTIONS_VERSION, tags: [], communities: [], blogs: [], updatedAt: 0 }
 }
 
 /** Normalize one tag for storage. Invalid Hivemind tags are dropped. */
@@ -34,6 +36,15 @@ export function normalizeLocalTag (value) {
 export function normalizeLocalCommunity (value) {
   const name = normalizeCommunityName(value)
   return isCommunityName(name) ? name : ''
+}
+
+/** Normalize one blog account for storage. Invalid Hive accounts are dropped. */
+export function normalizeLocalBlog (value) {
+  const account = String(value ?? '')
+    .trim()
+    .replace(/^@+/, '')
+    .toLowerCase()
+  return isValidHiveAccountName(account) ? account : ''
 }
 
 function uniqueList (list, normalize, cap) {
@@ -66,6 +77,7 @@ export function normalizeLocalSubscriptions (raw) {
     version: LOCAL_SUBSCRIPTIONS_VERSION,
     tags: uniqueList(nested.tags, normalizeLocalTag, MAX_LOCAL_TAGS),
     communities: uniqueList(nested.communities, normalizeLocalCommunity, MAX_LOCAL_COMMUNITIES),
+    blogs: uniqueList(nested.blogs, normalizeLocalBlog, MAX_LOCAL_BLOGS),
     updatedAt: Number.isFinite(updatedAt) && updatedAt > 0 ? updatedAt : 0
   }
 }
@@ -73,15 +85,16 @@ export function normalizeLocalSubscriptions (raw) {
 /** Total follows, used for badges and empty states. */
 export function localSubscriptionCount (state) {
   const clean = normalizeLocalSubscriptions(state)
-  return clean.tags.length + clean.communities.length
+  return clean.tags.length + clean.communities.length + clean.blogs.length
 }
 
-/** `[{ type: 'tag'|'community', value }]`, the shape the merge service expects. */
+/** `[{ type: 'tag'|'community'|'blog', value }]`, the shape the merge service expects. */
 export function localSubscriptionSources (state) {
   const clean = normalizeLocalSubscriptions(state)
   return [
     ...clean.tags.map(value => ({ type: 'tag', value })),
-    ...clean.communities.map(value => ({ type: 'community', value }))
+    ...clean.communities.map(value => ({ type: 'community', value })),
+    ...clean.blogs.map(value => ({ type: 'blog', value }))
   ]
 }
 
@@ -119,6 +132,22 @@ export function removeLocalCommunity (state, community) {
   return { ...clean, communities: clean.communities.filter(item => item !== value) }
 }
 
+export function addLocalBlog (state, blog, now = Date.now()) {
+  const clean = normalizeLocalSubscriptions(state)
+  const value = normalizeLocalBlog(blog)
+  if (!value) return clean
+  return withUpdatedAt({
+    ...clean,
+    blogs: uniqueList([...clean.blogs, value], normalizeLocalBlog, MAX_LOCAL_BLOGS)
+  }, now)
+}
+
+export function removeLocalBlog (state, blog) {
+  const clean = normalizeLocalSubscriptions(state)
+  const value = normalizeLocalBlog(blog)
+  return { ...clean, blogs: clean.blogs.filter(item => item !== value) }
+}
+
 /** Union two follow sets, deduped and capped. Used by OPML import. */
 export function mergeLocalSubscriptions (base, incoming, now = Date.now()) {
   const left = normalizeLocalSubscriptions(base)
@@ -127,6 +156,7 @@ export function mergeLocalSubscriptions (base, incoming, now = Date.now()) {
     version: LOCAL_SUBSCRIPTIONS_VERSION,
     tags: uniqueList([...left.tags, ...right.tags], normalizeLocalTag, MAX_LOCAL_TAGS),
     communities: uniqueList([...left.communities, ...right.communities], normalizeLocalCommunity, MAX_LOCAL_COMMUNITIES),
+    blogs: uniqueList([...left.blogs, ...right.blogs], normalizeLocalBlog, MAX_LOCAL_BLOGS),
     updatedAt: now
   }
 }
@@ -145,6 +175,15 @@ export function toggleLocalCommunity (state, community, now = Date.now()) {
   return clean.communities.includes(value)
     ? removeLocalCommunity(clean, value)
     : addLocalCommunity(clean, value, now)
+}
+
+export function toggleLocalBlog (state, blog, now = Date.now()) {
+  const clean = normalizeLocalSubscriptions(state)
+  const value = normalizeLocalBlog(blog)
+  if (!value) return clean
+  return clean.blogs.includes(value)
+    ? removeLocalBlog(clean, value)
+    : addLocalBlog(clean, value, now)
 }
 
 function parseStored (stored) {
@@ -176,11 +215,13 @@ export function readLocalSubscriptions (storage) {
 /** Persist the payload. Returns false when storage is missing or blocked. */
 export function writeLocalSubscriptions (storage, state) {
   if (!storage) return false
+  const clean = normalizeLocalSubscriptions(state)
   const payload = {
     version: LOCAL_SUBSCRIPTIONS_VERSION,
     updatedAt: Date.now(),
-    tags: normalizeLocalSubscriptions(state).tags,
-    communities: normalizeLocalSubscriptions(state).communities
+    tags: clean.tags,
+    communities: clean.communities,
+    blogs: clean.blogs
   }
   try {
     if (typeof storage.set === 'function') {
@@ -225,18 +266,19 @@ export function importLocalSubscriptions (text) {
     : source
   const tags = Array.isArray(nested.tags) ? nested.tags : []
   const communities = Array.isArray(nested.communities) ? nested.communities : []
-  const state = normalizeLocalSubscriptions({ tags, communities })
-  const found = state.tags.length + state.communities.length
+  const blogs = Array.isArray(nested.blogs) ? nested.blogs : []
+  const state = normalizeLocalSubscriptions({ tags, communities, blogs })
+  const found = state.tags.length + state.communities.length + state.blogs.length
   if (!found) {
     return {
       state,
-      skipped: tags.length + communities.length,
-      error: 'No valid tag or community follows were found in this file.'
+      skipped: tags.length + communities.length + blogs.length,
+      error: 'No valid tag, community or blog follows were found in this file.'
     }
   }
   return {
     state,
-    skipped: Math.max(0, tags.length + communities.length - found),
+    skipped: Math.max(0, tags.length + communities.length + blogs.length - found),
     error: ''
   }
 }

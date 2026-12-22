@@ -200,12 +200,69 @@ function removePendingStored () {
   bestEffort(() => store.removeItem(PENDING_KEY))
 }
 
+/**
+ * Inventory HiveAuth sessions without exposing tokens or the shared AES key.
+ * Memory sessions are the only ones that can sign in this tab; persisted
+ * records are metadata-only reminders and must be re-approved by the wallet.
+ */
+export function listSessions ({ includeExpired = true } = {}) {
+  const now = Date.now()
+  const rows = new Map()
+
+  const add = (account, value, persisted) => {
+    if (!account || typeof account !== 'string') return
+    const expire = normalizeExpire(value?.expire)
+    const host = typeof value?.host === 'string' && value.host ? value.host : ''
+    if (!host) return
+    const expired = expire !== null && expire <= now
+    const existing = rows.get(account)
+    const status = !persisted
+      ? (expired ? 'expired' : 'active')
+      : (!expired ? 'stored' : 'expired')
+    if (existing && existing.status === 'active' && status !== 'active') return
+    rows.set(account, {
+      account,
+      host,
+      expire,
+      status,
+      persisted: Boolean(persisted || existing?.persisted)
+    })
+  }
+
+  for (const [account, value] of memory.entries()) {
+    const session = normalize(value, account)
+    if (session) add(account, session, false)
+    else memory.delete(account)
+  }
+
+  const store = storage()
+  if (store) {
+    try {
+      for (let index = 0; index < store.length; index++) {
+        const key = store.key(index)
+        if (!key?.startsWith(SESSION_PREFIX)) continue
+        const account = key.slice(SESSION_PREFIX.length)
+        try {
+          const parsed = JSON.parse(store.getItem(key) || 'null')
+          if (!parsed || typeof parsed !== 'object' || parsed.account !== account) continue
+          add(account, parsed, true)
+        } catch { ignoreError() }
+      }
+    } catch { ignoreError() }
+  }
+
+  return [...rows.values()]
+    .filter(row => includeExpired || row.status !== 'expired')
+    .sort((a, b) => a.account.localeCompare(b.account))
+}
+
 export function clearAllSessions () {
+  const removed = memory.size
   memory.clear()
   pendingMemory = null
   removePendingStored()
   const store = storage()
-  if (!store) return
+  if (!store) return removed
   try {
     const keys = []
     for (let index = 0; index < store.length; index++) {
@@ -213,5 +270,9 @@ export function clearAllSessions () {
       if (key?.startsWith(SESSION_PREFIX)) keys.push(key)
     }
     for (const key of keys) store.removeItem(key)
-  } catch { ignoreError() }
+    return removed + keys.length
+  } catch {
+    ignoreError()
+    return removed
+  }
 }

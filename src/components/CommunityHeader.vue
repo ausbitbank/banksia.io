@@ -242,6 +242,7 @@ import { fetchCommunitySubscribers } from 'src/services/chain/chainData'
 import { communityAvatarUrl, communityCoverUrl } from 'src/services/community/communityAssets'
 import { communityTheme, parseCommunitySettings } from 'src/services/community/communitySettings'
 import { communityTypeLabel } from 'src/services/community/communityIdentity'
+import { markCommunityVisitedInBrowser } from 'src/services/localVisits'
 import {
   canModerateCommunity,
   canPostInCommunity,
@@ -450,6 +451,7 @@ export default {
     loadCommunity () {
       const name = this.account?.name
       if (!name) return
+      markCommunityVisitedInBrowser(name)
       const info = this.communityInfo
       const hasViewerContext = Boolean(
         this.loggedInUser &&

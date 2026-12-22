@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_LOCAL_BLOGS,
   MAX_LOCAL_COMMUNITIES,
   MAX_LOCAL_TAGS,
+  addLocalBlog,
   addLocalCommunity,
   addLocalTag,
   emptyLocalSubscriptions,
@@ -9,13 +11,16 @@ import {
   localSubscriptionCount,
   localSubscriptionSources,
   mergeLocalSubscriptions,
+  normalizeLocalBlog,
   normalizeLocalCommunity,
   normalizeLocalSubscriptions,
   normalizeLocalTag,
   readLocalSubscriptions,
+  removeLocalBlog,
   removeLocalCommunity,
   removeLocalTag,
   serializeLocalSubscriptions,
+  toggleLocalBlog,
   toggleLocalCommunity,
   toggleLocalTag,
   writeLocalSubscriptions
@@ -55,6 +60,14 @@ describe('local subscription values', () => {
     expect(normalizeLocalCommunity('alice')).toBe('')
     expect(normalizeLocalCommunity('hive-9999999')).toBe('')
   })
+
+  it('normalizes blog accounts and rejects invalid names', () => {
+    expect(normalizeLocalBlog('@Alice')).toBe('alice')
+    expect(normalizeLocalBlog('  hive.blog ')).toBe('hive.blog')
+    expect(normalizeLocalBlog('ab')).toBe('')
+    expect(normalizeLocalBlog('not a blog')).toBe('')
+    expect(normalizeLocalBlog('')).toBe('')
+  })
 })
 
 describe('normalizeLocalSubscriptions', () => {
@@ -78,12 +91,37 @@ describe('normalizeLocalSubscriptions', () => {
     expect(normalizeLocalSubscriptions('nope')).toEqual(emptyLocalSubscriptions())
   })
 
+  it('migrates v1 payloads without blogs and caps blog follows', () => {
+    const legacy = normalizeLocalSubscriptions({
+      version: 1,
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      updatedAt: 500
+    })
+    expect(legacy).toEqual({
+      version: 2,
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      blogs: [],
+      updatedAt: 500
+    })
+    const many = Array.from({ length: MAX_LOCAL_BLOGS + 5 }, (_, index) => 'blog' + String(index).padStart(2, '0'))
+    const state = normalizeLocalSubscriptions({ blogs: [...many, ...many, 'bad name'] })
+    expect(state.blogs).toHaveLength(MAX_LOCAL_BLOGS)
+    expect(normalizeLocalSubscriptions({ subscriptions: { blogs: ['@Alice'] } }).blogs).toEqual(['alice'])
+  })
+
   it('counts and flattens follows into merge sources', () => {
-    const state = normalizeLocalSubscriptions({ tags: ['art'], communities: ['hive-1234556'] })
-    expect(localSubscriptionCount(state)).toBe(2)
+    const state = normalizeLocalSubscriptions({
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      blogs: ['alice']
+    })
+    expect(localSubscriptionCount(state)).toBe(3)
     expect(localSubscriptionSources(state)).toEqual([
       { type: 'tag', value: 'art' },
-      { type: 'community', value: 'hive-1234556' }
+      { type: 'community', value: 'hive-1234556' },
+      { type: 'blog', value: 'alice' }
     ])
   })
 })
@@ -114,30 +152,66 @@ describe('local subscription mutations', () => {
     const state = addLocalTag(emptyLocalSubscriptions(), 'not a tag', 1000)
     expect(state.tags).toEqual([])
     expect(addLocalCommunity(state, 'alice').communities).toEqual([])
+    expect(addLocalBlog(state, 'bad name').blogs).toEqual([])
+  })
+
+  it('adds, removes and toggles blog follows', () => {
+    let state = addLocalBlog(emptyLocalSubscriptions(), '@Alice', 1000)
+    expect(state.blogs).toEqual(['alice'])
+    expect(state.updatedAt).toBe(1000)
+    state = toggleLocalBlog(state, 'bob', 2000)
+    expect(state.blogs).toEqual(['alice', 'bob'])
+    state = toggleLocalBlog(state, 'ALICE', 3000)
+    expect(state.blogs).toEqual(['bob'])
+    expect(removeLocalBlog(state, 'bob').blogs).toEqual([])
   })
 
   it('merges two follow sets without duplicates', () => {
     const merged = mergeLocalSubscriptions(
-      { tags: ['art', 'hive'], communities: ['hive-123456'] },
-      { tags: ['HIVE', 'music'], communities: ['hive-123456', 'hive-234567'] },
+      { tags: ['art', 'hive'], communities: ['hive-123456'], blogs: ['alice', '@alice'] },
+      { tags: ['HIVE', 'music'], communities: ['hive-123456', 'hive-234567'], blogs: ['Alice', 'bob'] },
       5000
     )
     expect(merged.tags).toEqual(['art', 'hive', 'music'])
     expect(merged.communities).toEqual(['hive-123456', 'hive-234567'])
+    expect(merged.blogs).toEqual(['alice', 'bob'])
     expect(merged.updatedAt).toBe(5000)
   })
 })
 
 describe('local subscription storage', () => {
   it('round-trips through raw and Quasar storage', () => {
-    const state = addLocalTag(addLocalCommunity(emptyLocalSubscriptions(), 'hive-1234556'), 'art', 1000)
+    let state = addLocalTag(addLocalCommunity(emptyLocalSubscriptions(), 'hive-1234556'), 'art', 1000)
+    state = addLocalBlog(state, 'alice', 2000)
     const raw = memoryStorage()
     expect(writeLocalSubscriptions(raw, state)).toBe(true)
-    expect(readLocalSubscriptions(raw)).toMatchObject({ tags: ['art'], communities: ['hive-1234556'] })
+    expect(readLocalSubscriptions(raw)).toMatchObject({
+      version: 2,
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      blogs: ['alice']
+    })
 
     const quasar = quasarStorage()
     expect(writeLocalSubscriptions(quasar, state)).toBe(true)
-    expect(readLocalSubscriptions(quasar)).toMatchObject({ tags: ['art'] })
+    expect(readLocalSubscriptions(quasar)).toMatchObject({ tags: ['art'], blogs: ['alice'] })
+  })
+
+  it('migrates stored v1 payloads without blogs', () => {
+    const storage = memoryStorage()
+    storage.setItem('localSubscriptions', JSON.stringify({
+      version: 1,
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      updatedAt: 10
+    }))
+    expect(readLocalSubscriptions(storage)).toEqual({
+      version: 2,
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      blogs: [],
+      updatedAt: 10
+    })
   })
 
   it('tolerates missing or corrupt storage', () => {
@@ -151,21 +225,30 @@ describe('local subscription storage', () => {
 
 describe('local subscription export and import', () => {
   it('exports a versioned envelope', () => {
-    const text = serializeLocalSubscriptions({ tags: ['art'], communities: ['hive-1234556'] })
+    const text = serializeLocalSubscriptions({
+      tags: ['art'],
+      communities: ['hive-1234556'],
+      blogs: ['alice']
+    })
     const parsed = JSON.parse(text)
     expect(parsed.type).toBe('hive-local-subscriptions')
-    expect(parsed.version).toBe(1)
+    expect(parsed.version).toBe(2)
     expect(parsed.subscriptions.tags).toEqual(['art'])
+    expect(parsed.subscriptions.blogs).toEqual(['alice'])
   })
 
   it('imports envelopes, bare state and reports skipped rows', () => {
     expect(importLocalSubscriptions('').error).toMatch(/empty/)
     expect(importLocalSubscriptions('nope').error).toMatch(/valid JSON/)
     expect(importLocalSubscriptions(JSON.stringify({
-      subscriptions: { tags: ['art'], communities: ['hive-1234556'] }
-    })).state).toMatchObject({ tags: ['art'], communities: ['hive-1234556'] })
-    expect(importLocalSubscriptions(JSON.stringify({ tags: ['art', 'bad tag'] })))
-      .toMatchObject({ state: { tags: ['art'] }, skipped: 1 })
+      subscriptions: { tags: ['art'], communities: ['hive-1234556'], blogs: ['alice'] }
+    })).state).toMatchObject({ tags: ['art'], communities: ['hive-1234556'], blogs: ['alice'] })
+    expect(importLocalSubscriptions(JSON.stringify({
+      version: 1,
+      subscriptions: { tags: ['art'] }
+    })).state).toMatchObject({ version: 2, tags: ['art'], blogs: [] })
+    expect(importLocalSubscriptions(JSON.stringify({ tags: ['art', 'bad tag'], blogs: ['@Alice', 'bad blog'] })))
+      .toMatchObject({ state: { tags: ['art'], blogs: ['alice'] }, skipped: 2 })
     expect(importLocalSubscriptions(JSON.stringify({ tags: ['bad tag'] })).error).toMatch(/No valid/)
   })
 })

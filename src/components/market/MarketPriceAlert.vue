@@ -85,31 +85,23 @@
 
 <script>
 import {
-  alertCrossed,
-  depthWithin,
+  MARKET_ALERT_KINDS,
+  addAlertRule,
+  alertRuleLabel,
+  createAlertRule,
+  emptyAlertCenterState,
+  evaluateAlertRules,
+  loadAlertCenter,
+  recordTriggeredAlerts,
+  removeAlertRule,
+  subscribeAlertCenter
+} from 'src/services/market/priceAlertCenter'
+import {
   findWalls,
   formatAmount,
   formatPrice,
-  numberOrNull,
   wallKey
 } from 'src/services/market/market'
-
-const STORAGE_KEY = 'hive.market.priceAlerts.v2'
-const LEGACY_KEY = 'hive.market.priceAlerts.v1'
-
-function readAlerts () {
-  if (typeof window === 'undefined' || !window.localStorage) return []
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_KEY) || '[]'
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed
-      .filter(alert => alert && Number(alert.price) > 0 || alert?.type === 'imbalance' || alert?.type === 'wall')
-      .map(alert => ({ ...alert, type: alert.type || 'price' }))
-  } catch {
-    return []
-  }
-}
 
 export default {
   name: 'MarketPriceAlert',
@@ -121,7 +113,8 @@ export default {
   emits: ['trigger'],
   data () {
     return {
-      alerts: [],
+      state: emptyAlertCenterState(),
+      unsubscribe: null,
       type: 'price',
       direction: 'above',
       price: '',
@@ -133,6 +126,9 @@ export default {
     }
   },
   computed: {
+    alerts () {
+      return this.state.rules.filter(rule => MARKET_ALERT_KINDS.includes(rule.kind))
+    },
     canAdd () {
       if (this.type === 'price') return Number(this.price) > 0
       if (this.type === 'imbalance') {
@@ -143,97 +139,84 @@ export default {
     }
   },
   mounted () {
-    this.alerts = readAlerts()
+    this.applyState(loadAlertCenter())
+    this.unsubscribe = subscribeAlertCenter(state => this.applyState(state))
+  },
+  beforeUnmount () {
+    if (typeof this.unsubscribe === 'function') this.unsubscribe()
+    this.unsubscribe = null
   },
   methods: {
     formatPrice,
     formatAmount,
-    persist () {
-      if (typeof window === 'undefined' || !window.localStorage) return
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.alerts))
-      } catch {}
+    applyState (state) {
+      this.state = state
+      const wallRules = new Set(state.rules.filter(rule => rule.kind === 'wall').map(rule => rule.id))
+      const seen = {}
+      for (const [id, map] of Object.entries(this.wallSeen)) {
+        if (wallRules.has(id)) seen[id] = map
+      }
+      this.wallSeen = seen
     },
-    currentWalls (size) {
-      return findWalls(this.book, this.stats.mid, { pct: 2, minHive: size })
+    currentWalls (target) {
+      return findWalls(this.book, this.stats.mid, { pct: 2, minHive: target })
     },
-    seedWallSeen (alert) {
+    seedWallSeen (rule) {
       const map = new Map()
-      for (const wall of this.currentWalls(alert.size)) map.set(wallKey(wall), wall)
-      this.wallSeen = { ...this.wallSeen, [alert.id]: map }
+      for (const wall of this.currentWalls(rule.target)) map.set(wallKey(wall), wall)
+      this.wallSeen = { ...this.wallSeen, [rule.id]: map }
     },
     add () {
       if (!this.canAdd) return
-      const id = Date.now() + '-' + Math.random().toString(16).slice(2, 8)
-      let alert
+      let input
       if (this.type === 'price') {
-        alert = { id, type: 'price', direction: this.direction, price: Number(this.price) }
+        input = { kind: 'market-price', direction: this.direction, target: Number(this.price) }
       } else if (this.type === 'imbalance') {
-        alert = { id, type: 'imbalance', direction: this.imbalanceDirection, threshold: Number(this.threshold) }
+        input = { kind: 'imbalance', direction: this.imbalanceDirection, target: Number(this.threshold) }
       } else {
-        alert = { id, type: 'wall', direction: this.wallDirection, size: Number(this.wallSize) }
+        input = { kind: 'wall', direction: this.wallDirection, target: Number(this.wallSize) }
       }
-      this.alerts.push(alert)
-      if (alert.type === 'wall') this.seedWallSeen(alert)
+      const rule = createAlertRule(input)
+      if (!rule) return
+      const state = addAlertRule(undefined, rule)
+      const added = state.rules.find(item => item.id === rule.id)
+      this.applyState(state)
+      if (!added) return
       this.price = ''
-      this.persist()
-      if (alert.type === 'price' && alertCrossed(alert, this.latest)) this.check(this.latest)
+      if (added.kind === 'wall') {
+        this.seedWallSeen(added)
+      } else if (added.kind === 'market-price') {
+        this.check(this.latest)
+      }
     },
     remove (id) {
-      this.alerts = this.alerts.filter(alert => alert.id !== id)
+      this.applyState(removeAlertRule(undefined, id))
       const seen = { ...this.wallSeen }
       delete seen[id]
       this.wallSeen = seen
-      this.persist()
     },
-    alertLabel (alert) {
-      if (alert.type === 'imbalance') {
-        return (alert.direction === 'bid' ? 'Bids' : 'Asks') + ' > ' + alert.threshold + '%'
-      }
-      if (alert.type === 'wall') {
-        return 'Wall ≥ ' + formatAmount(alert.size, 0) + ' HIVE ' + alert.direction + 's'
-      }
-      return (alert.direction === 'above' ? 'Above ' : 'Below ') + formatPrice(alert.price)
+    alertLabel (rule) {
+      return alertRuleLabel(rule)
     },
     check (latest) {
-      const crossed = []
-      const mid = numberOrNull(this.stats.mid)
-      const depth = depthWithin(this.book, mid, 2)
-      for (const alert of this.alerts) {
-        if (alert.type === 'price') {
-          if (alertCrossed(alert, latest)) crossed.push({ ...alert, message: 'Price ' + (alert.direction === 'above' ? 'rose above ' : 'fell below ') + formatPrice(alert.price) + '.' })
-        } else if (alert.type === 'imbalance') {
-          if (depth.imbalance === null) continue
-          const value = depth.imbalance * 100
-          const hit = alert.direction === 'bid' ? value >= alert.threshold : value <= -alert.threshold
-          if (hit) {
-            crossed.push({
-              ...alert,
-              message: (alert.direction === 'bid' ? 'Bid' : 'Ask') + ' pressure reached ' + Math.abs(value).toFixed(1) + '% (threshold ' + alert.threshold + '%).'
-            })
-          }
-        } else if (alert.type === 'wall') {
-          const current = new Map()
-          for (const wall of this.currentWalls(alert.size)) current.set(wallKey(wall), wall)
-          const previous = this.wallSeen[alert.id] || new Map()
-          const appeared = [...current.entries()].filter(([key]) => !previous.has(key)).map(([, wall]) => wall)
-          const disappeared = [...previous.entries()].filter(([key]) => !current.has(key)).map(([, wall]) => wall)
-          this.wallSeen = { ...this.wallSeen, [alert.id]: current }
-          const hit = alert.direction === 'appear' ? appeared[0] : disappeared[0]
-          if (hit) {
-            crossed.push({
-              ...alert,
-              message: (hit.side === 'ask' ? 'Ask' : 'Bid') + ' wall of ' + formatAmount(hit.hive, 0) + ' HIVE ' + (alert.direction === 'appear' ? 'appeared' : 'disappeared') + ' near ' + formatPrice(hit.price) + '.'
-            })
-          }
-        }
+      const snapshot = {
+        latest: latest ?? this.latest,
+        stats: this.stats,
+        book: this.book
       }
-      if (!crossed.length) return []
-      const ids = new Set(crossed.map(alert => alert.id))
-      this.alerts = this.alerts.filter(alert => !ids.has(alert.id))
-      this.persist()
-      crossed.forEach(alert => this.$emit('trigger', alert))
-      return crossed
+      const result = evaluateAlertRules(this.alerts, snapshot, { wallSeen: this.wallSeen })
+      const keptRules = new Set(result.rules.map(rule => rule.id))
+      const seen = {}
+      for (const [id, map] of Object.entries(result.wallSeen)) {
+        if (keptRules.has(id)) seen[id] = map
+      }
+      this.wallSeen = seen
+      if (!result.triggered.length) return []
+      const outcome = recordTriggeredAlerts(undefined, result.triggered, { source: 'market' })
+      this.applyState(outcome.state)
+      if (!outcome.claimed.length) return []
+      outcome.claimed.forEach(event => this.$emit('trigger', event))
+      return outcome.claimed
     }
   }
 }

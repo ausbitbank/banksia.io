@@ -85,6 +85,81 @@
           </template>
         </section>
 
+        <section class="seller-card" aria-labelledby="seller-product-sales-title">
+          <div class="seller-card__head">
+            <h2 id="seller-product-sales-title" class="seller-card__title">Sales by product</h2>
+            <span class="seller-muted">
+              {{ salesWindowLabelText }}
+            </span>
+          </div>
+          <p class="seller-muted">
+            From the latest {{ salesWindowLabel }} history rows. HBD and HIVE
+            units and revenue stay separate and are never combined.
+          </p>
+
+          <div class="seller-windows" role="group" aria-label="Sales window">
+            <button
+              v-for="option in salesWindows"
+              :key="option.value"
+              type="button"
+              class="seller-window"
+              :class="{ 'is-active': salesWindow === option.value }"
+              :aria-pressed="salesWindow === option.value ? 'true' : 'false'"
+              @click="salesWindow = option.value"
+            >
+              {{ option.label }}
+            </button>
+          </div>
+
+          <p v-if="salesLoading" class="seller-muted" role="status">Loading sales…</p>
+          <div v-else-if="salesError" class="seller-state seller-state--compact" role="alert">
+            <h3>Sales could not be loaded</h3>
+            <p>{{ salesError }}</p>
+            <q-btn flat no-caps color="primary" label="Retry sales" @click="loadSales()" />
+          </div>
+          <div v-else-if="!productSales.length" class="seller-state seller-state--compact">
+            <h3>No sales in this window</h3>
+            <p v-if="salesWindow !== 'all'">
+              No product sales were found in the selected window. Try a wider window
+              or the full loaded history.
+            </p>
+            <p v-else>No product sales were found in the loaded order history.</p>
+            <q-btn
+              v-if="salesWindow !== 'all'"
+              flat
+              no-caps
+              color="primary"
+              label="Show all loaded history"
+              @click="salesWindow = 'all'"
+            />
+          </div>
+          <div v-else class="seller-table-wrap">
+            <table class="seller-breakdown">
+              <caption class="seller-breakdown__caption">
+                Units and revenue per product in the {{ salesWindowLabelText.toLowerCase() }}, by currency.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Currency</th>
+                  <th scope="col">Units</th>
+                  <th scope="col">Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="group in productSales" :key="group.key">
+                  <tr v-for="currency in group.currencies" :key="group.key + '/' + currency.ticker">
+                    <th scope="row">{{ productSalesTitle(group) }}</th>
+                    <td>{{ currency.ticker }}</td>
+                    <td>{{ currency.units }}</td>
+                    <td>{{ currency.revenueLabel }}</td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <section class="seller-card" aria-labelledby="seller-products-title">
           <div class="seller-card__head">
             <h2 id="seller-products-title" class="seller-card__title">Products</h2>
@@ -306,6 +381,77 @@
   line-height: 1.55;
 }
 
+.seller-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.seller-window {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.seller-window.is-active {
+  border-color: var(--c-primary);
+  background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+  color: var(--c-link);
+  font-weight: 600;
+}
+
+.seller-table-wrap {
+  overflow-x: auto;
+  margin-top: 0.8rem;
+}
+
+.seller-breakdown {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.seller-breakdown__caption {
+  caption-side: bottom;
+  padding-top: 0.5rem;
+  text-align: left;
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.seller-breakdown th,
+.seller-breakdown td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--c-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.seller-breakdown thead th {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.seller-breakdown tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.seller-breakdown td:nth-child(3),
+.seller-breakdown td:nth-child(4) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .seller-stats {
   display: flex;
   flex-wrap: wrap;
@@ -488,13 +634,67 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { BLOG_APEX_URL } from 'src/config/blog'
 import { blogBaseUrl } from 'src/services/blog/blogHost'
+import { parseTimestampMs } from 'src/utils/primitives'
 import { listProducts } from 'src/services/hive/hiveMarket'
 import { loadAccountOrders, summarizeOrders } from 'src/services/shop/shopHistory'
-import { formatOrderDate, formatRecurrence, productKey } from 'src/services/shop/shopOrders'
+import { formatOrderDate, formatRecurrence, parseAmount, productKey } from 'src/services/shop/shopOrders'
 
 const PRODUCT_LIMIT = 50
 const SALES_PAGES = 2
 const SALES_ROWS = 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+const SALES_WINDOWS = [
+  { value: '30d', label: '30 days', days: 30 },
+  { value: '90d', label: '90 days', days: 90 },
+  { value: 'all', label: 'All loaded', days: 0 }
+]
+
+function groupSalesByProduct (orders, { window = '30d', now = Date.now() } = {}) {
+  const sales = Array.isArray(orders && orders.sales) ? orders.sales : []
+  const windowDef = SALES_WINDOWS.find(option => option.value === window) || SALES_WINDOWS[0]
+  const cutoff = windowDef.days > 0 ? now - windowDef.days * DAY_MS : null
+  const products = new Map()
+  for (const order of sales) {
+    if (!order) continue
+    const time = parseTimestampMs(order.timestamp)
+    if (cutoff !== null && (!time || time < cutoff)) continue
+    const key = productKey(order)
+    if (!key) continue
+    const amount = parseAmount(order.amount)
+    const units = Number(order.quantity)
+    if (!amount || !Number.isFinite(units) || units < 1) continue
+    let entry = products.get(key)
+    if (!entry) {
+      entry = {
+        key,
+        author: order.author,
+        permlink: order.permlink,
+        currencies: new Map()
+      }
+      products.set(key, entry)
+    }
+    const ticker = amount.currency
+    const current = entry.currencies.get(ticker) || { ticker, units: 0, revenue: 0 }
+    current.units += Math.floor(units)
+    current.revenue += Number(amount.value)
+    entry.currencies.set(ticker, current)
+  }
+  return [...products.values()]
+    .map(entry => ({
+      key: entry.key,
+      author: entry.author,
+      permlink: entry.permlink,
+      currencies: [...entry.currencies.values()]
+        .sort((left, right) => left.ticker.localeCompare(right.ticker))
+        .map(currency => ({
+          ticker: currency.ticker,
+          units: currency.units,
+          revenue: currency.revenue,
+          revenueLabel: currency.revenue.toFixed(3) + ' ' + currency.ticker
+        }))
+    }))
+    .sort((left, right) => left.key.localeCompare(right.key))
+}
 
 function accountProductsUrl (account) {
   const base = blogBaseUrl(account)
@@ -515,12 +715,24 @@ export default {
       productsLoading: true,
       loadingMore: false,
       productsError: '',
-      salesSummary: summarizeOrders(),
+      salesResult: { purchases: [], sales: [], failures: [] },
+      salesWindow: '30d',
+      salesWindows: SALES_WINDOWS,
       salesLoading: true,
       salesError: ''
     }
   },
   computed: {
+    salesSummary () {
+      return summarizeOrders(this.salesResult)
+    },
+    productSales () {
+      return groupSalesByProduct(this.salesResult, { window: this.salesWindow })
+    },
+    salesWindowLabelText () {
+      const option = this.salesWindows.find(item => item.value === this.salesWindow)
+      return option ? option.label + ' from loaded history' : 'Loaded history'
+    },
     username () {
       return this.$hiveStore.user.username || ''
     },
@@ -599,7 +811,7 @@ export default {
       this.salesError = ''
       try {
         const result = await loadAccountOrders(this.username, { pages: SALES_PAGES })
-        this.salesSummary = summarizeOrders(result)
+        this.salesResult = result || { purchases: [], sales: [], failures: [] }
       } catch (error) {
         this.salesError = error && error.message
           ? 'Recent sales could not be loaded: ' + String(error.message)
@@ -614,9 +826,14 @@ export default {
       this.productsLoading = false
       this.loadingMore = false
       this.productsError = ''
-      this.salesSummary = summarizeOrders()
+      this.salesResult = { purchases: [], sales: [], failures: [] }
+      this.salesWindow = '30d'
       this.salesLoading = false
       this.salesError = ''
+    },
+    productSalesTitle (group) {
+      const match = (this.products || []).find(product => productKey(product) === group.key)
+      return (match && match.title) || '@' + group.author + '/' + group.permlink
     },
     productUrl (product) {
       if (!product) return BLOG_APEX_URL

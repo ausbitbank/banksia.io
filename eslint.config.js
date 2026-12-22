@@ -58,7 +58,8 @@ export default [
     files: [
       'src/components/Render.vue',
       'src/components/CommunityHeader.vue',
-      'src/pages/blog/BlogHome.vue'
+      'src/pages/blog/BlogHome.vue',
+      'src/components/offline/OfflineReader.vue'
     ],
     rules: {
       'vue/no-v-html': 'off'

@@ -340,6 +340,19 @@
               </q-card-section>
             </q-card>
 
+            <proposal-threshold-panel
+              :proposal="proposal"
+              :return-votes="returnProposalVotes"
+              :voted="voted"
+            />
+
+            <governance-renewal-center
+              :account="votingAccount"
+              :proposals="renewalProposals"
+              :voted-proposal-ids="votedIdList"
+              @renewed="onRenewalQueued"
+            />
+
             <q-card flat bordered class="proposal-detail-voters">
               <q-card-section>
                 <div class="proposal-detail-voters__head">
@@ -416,6 +429,7 @@ import { setPageMeta, buildBreadcrumbList, BASE_URL } from 'src/utils/pageMeta'
 import dayjs from 'src/utils/dayjs'
 import {
   findProposal,
+  listProposals,
   listProposalVotes,
   getVoterVoteIds,
   getProposalPost,
@@ -448,11 +462,14 @@ import {
 } from 'src/services/dhfLedger'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import VoterOverlapCard from 'components/proposal/VoterOverlapCard.vue'
+import ProposalThresholdPanel from 'components/governance/ProposalThresholdPanel.vue'
+import GovernanceRenewalCenter from 'components/governance/GovernanceRenewalCenter.vue'
+import { recordQueuedAction } from 'src/services/governance/governanceJournal'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {
   name: 'ProposalDetail',
-  components: { render, ShareMenu, VoterOverlapCard },
+  components: { render, ShareMenu, VoterOverlapCard, ProposalThresholdPanel, GovernanceRenewalCenter },
   data () {
     return {
       proposalId: null,
@@ -463,6 +480,8 @@ export default {
       votesLoadingMore: false,
       votesExhausted: false,
       voted: false,
+      votedIds: new Set(),
+      renewalProposals: null,
       loading: true,
       postLoading: false,
       loadError: null,
@@ -474,6 +493,18 @@ export default {
   computed: {
     loggedInUser () {
       return this.$hiveStore.user.username
+    },
+    votingAccount () {
+      return this.loggedInUser ? this.$hiveStore.accounts[this.loggedInUser] || null : null
+    },
+    votedIdList () {
+      const ids = new Set(this.votedIds instanceof Set ? this.votedIds : [])
+      if (this.proposal) {
+        const id = Number(this.proposal.id)
+        if (this.voted) ids.add(id)
+        else ids.delete(id)
+      }
+      return [...ids]
     },
     globalProps () {
       return this.$hiveStore.globalProps
@@ -626,11 +657,14 @@ export default {
       if (!this.proposal) return
       if (!username) {
         this.voted = false
+        this.votedIds = new Set()
         return
       }
+      if (!this.$hiveStore.accounts[username]) this.$hiveStore.getAccount(username).catch(() => {})
       getVoterVoteIds(username)
         .then(ids => {
           if (this.loggedInUser === username && this.proposal) {
+            this.votedIds = ids
             this.voted = ids.has(Number(this.proposal.id))
           }
         })
@@ -670,6 +704,8 @@ export default {
       this.post = null
       this.votes = []
       this.voted = false
+      this.votedIds = new Set()
+      this.renewalProposals = null
       this.loadError = null
       this.notFound = false
 
@@ -682,13 +718,16 @@ export default {
 
       this.loading = true
       const username = this.loggedInUser
+      const needsAccount = Boolean(username && !this.$hiveStore.accounts[username])
 
       try {
-        const [proposal, returnProposal, votes, voteIds] = await Promise.all([
+        const [proposal, returnProposal, votes, voteIds, allProposals] = await Promise.all([
           findProposal(id),
           id === 0 ? Promise.resolve(null) : findProposal(0).catch(() => null),
           listProposalVotes(id).catch(() => []),
-          username ? getVoterVoteIds(username).catch(() => null) : Promise.resolve(null)
+          username ? getVoterVoteIds(username).catch(() => null) : Promise.resolve(null),
+          listProposals().catch(() => null),
+          needsAccount ? this.$hiveStore.getAccount(username).catch(() => null) : Promise.resolve(null)
         ])
 
         if (!proposal) {
@@ -702,9 +741,11 @@ export default {
         this.votes = votes
         this.votesExhausted = votes.length < 1000
         this.votesLoadingMore = false
+        this.votedIds = voteIds || new Set()
         this.voted = voteIds
           ? voteIds.has(id)
           : votes.some(vote => vote.voter === username)
+        this.renewalProposals = allProposals
 
         this.setLoadedMeta()
 
@@ -799,8 +840,17 @@ export default {
 
       // update_proposal_votes requires the active authority, not posting.
       this.$hiveStore.addToQueue(proposalVoteQueueItem(this.loggedInUser, id, approve))
+      recordQueuedAction(this.loggedInUser, {
+        type: 'proposal-vote',
+        summary: (approve ? 'Proposal support queued for #' : 'Proposal unvote queued for #') + id + ' — ' + String(this.proposal?.subject || '').trim(),
+        meta: { proposalId: id, approve, subject: String(this.proposal?.subject || '').trim() }
+      })
 
       this.voted = approve
+      const nextIds = new Set(this.votedIds instanceof Set ? this.votedIds : [])
+      if (approve) nextIds.add(id)
+      else nextIds.delete(id)
+      this.votedIds = nextIds
       if (approve) {
         if (!this.votes.some(vote => vote.voter === this.loggedInUser)) {
           this.votes = [{ voter: this.loggedInUser, proposal: this.proposal, optimistic: true }, ...this.votes]
@@ -813,6 +863,9 @@ export default {
         type: approve ? 'positive' : 'info',
         message: (approve ? 'Vote' : 'Unvote') + ' queued for proposal ' + id + '. Requires your active key.'
       })
+    },
+    onRenewalQueued () {
+      this.$q.notify({ type: 'info', message: 'Renewal added to the signing queue. Nothing is broadcast until you sign.' })
     }
   }
 }

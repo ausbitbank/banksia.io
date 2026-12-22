@@ -469,6 +469,16 @@ function historySignature (draft) {
   return JSON.stringify(snapshotFields(normalizeDraft(draft)))
 }
 
+/** Content-only snapshot used to correlate a queued receipt with its draft. */
+export function draftContentSnapshot (draft) {
+  return snapshotFields(normalizeDraft(draft))
+}
+
+/** True when two drafts would publish the same content. */
+export function sameDraftContent (left, right) {
+  return historySignature(left) === historySignature(right)
+}
+
 function normalizeHistorySnapshot (raw) {
   if (!raw || typeof raw !== 'object') return null
   const draftId = cleanString(raw.draftId, 80).trim()

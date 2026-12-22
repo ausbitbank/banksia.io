@@ -16,6 +16,35 @@ export function savingsProjection ({ apr, balance } = {}) {
   return { annual, monthly: annual / 12 }
 }
 
+export const SAVINGS_PLANNER_SCENARIOS = [100, 1000, 5000, 10000]
+export const SAVINGS_ILLUSTRATIVE_BALANCE = 1000
+
+/**
+ * Resolve which HBD balance the savings planner should project:
+ * - an explicit hypothetical amount when the user typed one,
+ * - otherwise the signed-in account's real savings balance when available,
+ * - otherwise the clearly-labelled illustrative default.
+ */
+export function savingsPlanner ({ apr, ownedBalance, signedIn = false, hypothetical } = {}) {
+  const owned = numberOrNull(ownedBalance)
+  const hasOwned = Boolean(signedIn) && owned !== null && owned >= 0
+  const entered = numberOrNull(hypothetical)
+  const hasHypothetical = entered !== null && entered >= 0
+  const balance = hasHypothetical
+    ? entered
+    : hasOwned
+      ? owned
+      : SAVINGS_ILLUSTRATIVE_BALANCE
+  const mode = hasHypothetical ? 'custom' : hasOwned ? 'account' : 'illustrative'
+  return {
+    apr: numberOrNull(apr),
+    balance,
+    mode,
+    ownedBalance: hasOwned ? owned : null,
+    projection: savingsProjection({ apr, balance })
+  }
+}
+
 function pegState (price) {
   const value = numberOrNull(price)
   if (value === null || value <= 0) return null

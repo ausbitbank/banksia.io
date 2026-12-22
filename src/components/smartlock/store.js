@@ -324,6 +324,79 @@ export function remove (username) {
   return writeLocker(locker)
 }
 
+/** Lock every account's in-memory signing session. */
+export function lockAll () {
+  const names = Object.keys(unlocked)
+  for (const username of names) lock(username)
+  return names.length
+}
+
+/** Snapshot the encrypted locker records for a local encrypted backup. */
+export function exportLockerRecords () {
+  return JSON.parse(JSON.stringify(getLocker()))
+}
+
+/**
+ * Restore encrypted locker records in one storage write. Existing account
+ * names are preserved unless the caller explicitly opts into overwriting.
+ */
+export function importLockerRecords (records, { overwrite = false } = {}) {
+  if (!records || typeof records !== 'object' || Array.isArray(records)) {
+    throw new Error('The SmartLock backup contains no account records.')
+  }
+  const locker = getLocker()
+  const restored = []
+  const skipped = []
+  for (const [username, record] of Object.entries(records)) {
+    if (!username || username === '__proto__' || username === 'constructor' || username === 'prototype') continue
+    if (!record || typeof record !== 'object' || Array.isArray(record)) continue
+    if (locker[username] && !overwrite) {
+      skipped.push(username)
+      continue
+    }
+    locker[username] = record
+    lock(username)
+    restored.push(username)
+  }
+  if (restored.length && !writeLocker(locker)) {
+    throw new Error('The browser blocked local storage, so the SmartLock backup could not be restored.')
+  }
+  return { restored, skipped }
+}
+
+/**
+ * Replace one role's encrypted key after the new key is live on-chain. The
+ * password verifies ownership of the stored account and the other roles and
+ * passkey metadata are preserved unchanged.
+ */
+export async function updateAccountKey (username, password, role, key) {
+  if (typeof role !== 'string' || !['posting', 'active', 'memo'].includes(role)) {
+    throw new Error('Only posting, active and memo keys can be updated in SmartLock.')
+  }
+  if (typeof key !== 'string' || !key) throw new Error('A new SmartLock key is required.')
+  if (typeof password !== 'string' || !password) throw new Error('A SmartLock password is required.')
+  const storedUser = getUser(username)
+  if (!storedUser || typeof storedUser !== 'object') {
+    throw new Error('No SmartLock account is stored for this account.')
+  }
+  const verifyRole = ['posting', 'active', 'memo'].find(candidate => storedUser[candidate])
+  if (!verifyRole) throw new Error('No SmartLock keys are stored for this account.')
+  await getAccountKey(username, verifyRole, password)
+  const encrypted = await encryptKey(key, password, { role })
+  const locker = getLocker()
+  const current = locker[username]
+  if (!current || typeof current !== 'object') {
+    throw new Error('No SmartLock account is stored for this account.')
+  }
+  current[role] = encrypted
+  if (!writeLocker(locker)) {
+    throw new Error('The browser blocked local storage, so the rotated key could not be saved in SmartLock.')
+  }
+  // Force a fresh unlock with the new key once the authority is live.
+  lock(username)
+  return true
+}
+
 /**
  * Persist a new account with both password-encrypted role blobs and a
  * passkey-wrapped section in one locker write. Used by QR account transfer so

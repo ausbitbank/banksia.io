@@ -111,6 +111,11 @@
         </article>
       </section>
 
+      <template v-if="!loading">
+        <saved-portfolio :accounts="accounts" />
+        <hive-auth-sessions-card />
+      </template>
+
       <footer class="accounts-note">
         <q-icon name="info" size="16px" aria-hidden="true" />
         <p>
@@ -124,6 +129,8 @@
 
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
+import SavedPortfolio from 'components/account/SavedPortfolio.vue'
+import HiveAuthSessionsCard from 'components/account/HiveAuthSessionsCard.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
@@ -142,7 +149,7 @@ function loadSmartlock () {
 
 export default {
   name: 'AccountsPage',
-  components: { PageHeader },
+  components: { PageHeader, SavedPortfolio, HiveAuthSessionsCard },
   data () {
     return {
       savedLogins: readSavedLogins(),

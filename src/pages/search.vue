@@ -47,6 +47,28 @@
       </q-input>
     </div>
 
+    <div
+      v-if="operatorChips.length || invalidQueryOperators.length"
+      class="search-operators"
+      role="group"
+      aria-label="Search operators"
+    >
+      <span class="search-operators__label">Operators</span>
+      <button
+        v-for="chip in operatorChips"
+        :key="chip.id"
+        type="button"
+        class="search-chip search-chip--active"
+        :aria-label="'Remove operator ' + chip.label"
+        @click="removeOperator(chip)"
+      >
+        {{ chip.label }} <q-icon name="close" size="13px" aria-hidden="true" />
+      </button>
+      <span v-if="invalidQueryOperators.length" class="search-operators__invalid" role="status">
+        Not valid operators (kept as text): {{ invalidQueryOperators.join(', ') }}
+      </span>
+    </div>
+
     <nav class="search-tabs" aria-label="Search result types">
       <button
         v-for="tab in typeTabs"
@@ -64,7 +86,7 @@
 
     <div class="search-layout">
       <div class="search-main">
-        <section v-if="!submittedQuery" class="search-start home-card home-panel" aria-labelledby="search-start-title">
+        <section v-if="!hasSearchCriteria" class="search-start home-card home-panel" aria-labelledby="search-start-title">
           <div class="home-panel__head">
             <div>
               <div class="home-eyebrow">Start here</div>
@@ -88,19 +110,37 @@
         </section>
 
         <section class="search-status" aria-live="polite" role="status">
-          <template v-if="submittedQuery">
+          <template v-if="hasSearchCriteria">
             <template v-if="loading">Searching…</template>
             <div v-else-if="searchError" class="search-status__error" role="alert">
               <q-icon name="cloud_off" size="15px" aria-hidden="true" />
               <span>{{ searchError }}</span>
               <button type="button" class="search-status__retry" @click="submit">Retry</button>
             </div>
-            <template v-else-if="totalCount">Showing {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }} for “{{ submittedQuery }}”</template>
+            <template v-else-if="totalCount">Showing {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }}<template v-if="submittedQuery"> for “{{ submittedQuery }}”</template></template>
             <template v-else-if="hasErrors">Some results could not be loaded. Retry or narrow the query.</template>
-            <template v-else-if="tagSuggestion">No results for “{{ submittedQuery }}”. You can still explore the #{{ tagSuggestion.tag }} feed below.</template>
-            <template v-else>No results for “{{ submittedQuery }}”. Try a shorter or differently spelled query.</template>
+            <template v-else-if="tagSuggestion">No results<template v-if="submittedQuery"> for “{{ submittedQuery }}”</template>. You can still explore the #{{ tagSuggestion.tag }} feed below.</template>
+            <template v-else>No results<template v-if="submittedQuery"> for “{{ submittedQuery }}”</template>. Try a shorter or differently spelled query.</template>
           </template>
         </section>
+
+        <div v-if="newSinceCount && !loading" class="search-new" role="status">
+          <q-icon name="fiber_new" size="15px" aria-hidden="true" />
+          <span>{{ newSinceCount }} new since {{ newSinceSince || 'your saved search' }}</span>
+          <button type="button" class="search-chip" @click="markNewSinceSeen">Mark as seen</button>
+        </div>
+
+        <div v-if="hasSearchCriteria && hiddenCount" class="search-hidden-notice" role="status">
+          <span>{{ hiddenCount }} hidden by your filters</span>
+          <button
+            type="button"
+            class="search-chip"
+            :aria-pressed="showHiddenResults"
+            @click="showHiddenResults = !showHiddenResults"
+          >
+            {{ showHiddenResults ? 'Hide filtered results' : 'Show hidden' }}
+          </button>
+        </div>
 
         <section v-if="lightningRoute" class="search-lightning home-card home-panel" aria-labelledby="search-lightning-title">
           <div class="home-panel__head">
@@ -155,10 +195,30 @@
                   class="search-more"
                   @click="showMorePosts"
                 >{{ group.moreLabel }}</button>
+                <button
+                  v-else-if="group.id === 'shorts' && !result?.shorts?.done"
+                  type="button"
+                  class="search-more"
+                  :disabled="shortsLoading"
+                  @click="loadMoreShorts"
+                >{{ shortsLoading ? 'Loading…' : 'Load more short posts' }}</button>
                 <router-link v-if="group.more" :to="group.more" class="home-panel__link">View all</router-link>
               </div>
             </div>
             <div class="home-panel__body">
+              <div v-if="group.id === 'shorts'" class="search-shorts__bar">
+                <q-select
+                  :model-value="shortFormat"
+                  :options="shortFormatOptions"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                  label="Short-form format"
+                  aria-label="Short-form format"
+                  @update:model-value="setShortFormat"
+                />
+              </div>
               <result-list
                 :rows="group.rows"
                 :active-key="activeKey"
@@ -167,6 +227,7 @@
                 @open="openRow"
                 @show="showResult"
               />
+              <p v-if="group.id === 'shorts' && group.warning" class="search-hint" role="status">{{ group.warning }}</p>
               <div v-if="group.error" class="search-group__error" role="status">
                 <q-icon name="cloud_off" size="15px" aria-hidden="true" />
                 {{ group.error }}
@@ -283,12 +344,18 @@
           </div>
           <div class="home-panel__body search-saved__body">
             <ul class="search-saved__list">
-              <li v-for="saved in savedSearches" :key="saved.url" class="search-saved__item">
+              <li
+                v-for="saved in savedSearches"
+                :key="saved.url"
+                class="search-saved__item"
+                :class="{ 'search-saved__item--current': saved.url === currentUrl }"
+              >
                 <router-link :to="saved.url" class="search-saved__link">
                   <q-icon name="bookmark" size="15px" aria-hidden="true" />
                   <span class="search-saved__label">{{ saved.label }}</span>
                   <span class="search-saved__meta">{{ saved.description }}</span>
                 </router-link>
+                <span v-if="newSinceCount && saved.url === newSinceUrl" class="search-saved__new">{{ newSinceCount }} new</span>
                 <q-btn
                   flat
                   dense
@@ -898,6 +965,61 @@
   white-space: nowrap;
 }
 
+.search-operators,
+.search-hidden-notice,
+.search-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+}
+
+.search-operators__label {
+  color: var(--c-text-muted);
+  font-weight: 600;
+}
+
+.search-operators__invalid {
+  color: var(--c-warning);
+}
+
+.search-new {
+  color: var(--c-text);
+}
+
+.search-new .search-chip,
+.search-hidden-notice .search-chip {
+  margin-left: auto;
+}
+
+.search-shorts__bar {
+  margin-bottom: 0.5rem;
+  max-width: 16rem;
+}
+
+.search-saved__item--current {
+  border-color: color-mix(in srgb, var(--c-link) 35%, transparent);
+  background: color-mix(in srgb, var(--c-link) 6%, transparent);
+}
+
+.search-saved__new {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-link) 12%, transparent);
+  color: var(--c-link);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .search-more {
   padding: 0.1rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--c-link) 35%, transparent);
@@ -1077,7 +1199,22 @@ import { exportFile } from 'quasar'
 import dayjs from 'src/utils/dayjs'
 import ResultList from 'src/components/search/ResultList.vue'
 import { formatHbd } from 'src/services/proposals'
+import { defaultFeedFilters } from 'src/services/feed/feedFilters'
 import { runUnifiedSearch } from 'src/services/search/searchReads'
+import { searchFilterOptions, selectSearchPosts, splitSearchPosts } from 'src/services/search/resultFilters'
+import {
+  applySearchOperators,
+  formatSearchOperator,
+  parseSearchOperators,
+  removeSearchOperator,
+  searchOperatorEntries
+} from 'src/services/search/searchOperators'
+import {
+  SHORT_FORM_SEARCH_FORMATS,
+  normalizeShortFormat,
+  searchShortFormPosts
+} from 'src/services/search/shortFormSearch'
+import { SHORT_FORMATS } from 'src/services/shortForm/shortForm'
 import {
   PERIOD_OPTIONS,
   POSTS_PAGE_SIZE,
@@ -1094,11 +1231,14 @@ import {
   SAVED_SEARCH_LIMIT,
   SAVED_SEARCH_STORAGE_KEY,
   addSavedSearch,
+  countNewSince,
   defaultSavedSearches,
   importSavedSearches,
+  markSavedSearchSeen,
   readSavedSearches,
   removeSavedSearch,
   savedSearchRecord,
+  savedSearchSeenAt,
   serializeSavedSearches,
   writeSavedSearches
 } from 'src/services/savedSearches'
@@ -1113,6 +1253,22 @@ const EXAMPLES = [
   { label: 'Trending posts', value: 'hive', icon: 'article' },
   { label: 'A block', value: 'block 100000000', icon: 'view_agenda' }
 ]
+
+const SHORT_FORMAT_OPTIONS = SHORT_FORM_SEARCH_FORMATS.map(id => ({
+  value: id,
+  label: id === 'all' ? 'All short forms' : (SHORT_FORMATS[id]?.label || id)
+}))
+
+function hasSearchConstraints (state) {
+  return Boolean(
+    state &&
+    ((state.authors && state.authors.length) ||
+      (state.tags && state.tags.length) ||
+      (state.communities && state.communities.length) ||
+      state.after ||
+      state.before)
+  )
+}
 
 function rowKey (group, item, index) {
   return group + '-' + (item.id || item.value || item.author || item.name || item.txId || item.blockNum || index)
@@ -1137,12 +1293,62 @@ export default {
       examples: EXAMPLES,
       savedSearches: [],
       searchToken: 0,
-      postsVisible: POSTS_PAGE_SIZE
+      postsVisible: POSTS_PAGE_SIZE,
+      shortFormat: 'all',
+      shortFormatOptions: SHORT_FORMAT_OPTIONS,
+      shortsLoading: false,
+      showHiddenResults: false,
+      newSinceCount: 0,
+      newSinceUrl: '',
+      newSinceSince: ''
     }
   },
   computed: {
     loggedInUser () {
       return this.$hiveStore.user.username || null
+    },
+    feedFilterOptions () {
+      return searchFilterOptions({
+        filter: defaultFeedFilters(),
+        viewer: this.loggedInUser || '',
+        ignoredTags: this.moderationIgnoredTags || []
+      })
+    },
+    searchHasConstraints () {
+      return hasSearchConstraints(this.filters)
+    },
+    hasSearchCriteria () {
+      return Boolean(String(this.submittedQuery || '').trim() || this.searchHasConstraints || this.filters.type === 'shorts')
+    },
+    queryOperatorInfo () {
+      return parseSearchOperators(this.query || '')
+    },
+    operatorChips () {
+      const entries = searchOperatorEntries(this.filters)
+      const seen = new Set(entries.map(entry => entry.key + ':' + entry.value))
+      const chips = entries.map(entry => ({
+        id: 'state-' + entry.key + '-' + entry.value,
+        key: entry.key,
+        value: entry.value,
+        source: 'state',
+        label: formatSearchOperator(entry.key, entry.value)
+      }))
+      for (const operator of this.queryOperatorInfo.operators) {
+        const key = operator.key + ':' + operator.value
+        if (seen.has(key)) continue
+        seen.add(key)
+        chips.push({
+          id: 'query-' + key,
+          key: operator.key,
+          value: operator.value,
+          source: 'query',
+          label: formatSearchOperator(operator.key, operator.value)
+        })
+      }
+      return chips
+    },
+    invalidQueryOperators () {
+      return this.queryOperatorInfo.invalid || []
     },
     lightningRoute () {
       const route = parseSearchRoute(this.submittedQuery)
@@ -1153,7 +1359,7 @@ export default {
       return value.length > 78 ? value.slice(0, 54) + '…' + value.slice(-18) : value
     },
     canSave () {
-      return Boolean(String(this.submittedQuery || '').trim())
+      return this.hasSearchCriteria
     },
     isSaved () {
       const url = this.currentUrl
@@ -1190,21 +1396,26 @@ export default {
         error: result.accounts.error
       })
 
+      const postSplit = splitSearchPosts(result.posts.items || [], this.feedFilterOptions)
+      const postPool = selectSearchPosts(postSplit, this.showHiddenResults)
       groups.push({
         id: 'posts',
         type: 'posts',
         label: 'Posts',
         eyebrow: 'Post',
-        rows: (result.posts.items || []).slice(0, this.postsVisible).map(post => ({
+        rows: postPool.slice(0, this.postsVisible).map(post => ({
           // Posts share an author, so the permlink must be part of the key; the
           // generic rowKey fallback would give every post by one author the
           // same key.
           key: 'post-' + post.author + '-' + post.permlink,
+          kind: 'post',
+          post,
           title: post.title || 'Untitled post',
           description: '@' + post.author + ' · ' + dayjs.utc(post.created).fromNow() + ' · ' + (post.community_title || post.category || 'Hive'),
           badge: post.pending_payout_value || null,
           icon: post.semantic ? 'auto_awesome' : 'article',
           path: '/@' + post.author + '/' + post.permlink,
+          shareUrl: '/@' + post.author + '/' + post.permlink,
           moderation: this.moderationDecision({
             author: post.author,
             post,
@@ -1212,9 +1423,45 @@ export default {
             itemKey: post.author + '/' + post.permlink
           })
         })),
-        moreRows: Math.max(0, (result.posts.items || []).length - this.postsVisible),
-        moreLabel: 'Show ' + Math.min(POSTS_PAGE_SIZE, Math.max(0, (result.posts.items || []).length - this.postsVisible)) + ' more',
-        error: result.posts.error
+        moreRows: Math.max(0, postPool.length - this.postsVisible),
+        moreLabel: 'Show ' + Math.min(POSTS_PAGE_SIZE, Math.max(0, postPool.length - this.postsVisible)) + ' more',
+        hiddenCount: postSplit.hidden.length,
+        error: result.posts.error,
+        empty: !postPool.length && postSplit.hidden.length
+          ? 'All results in this group are hidden by your filters.'
+          : ''
+      })
+
+      const shortItems = result.shorts?.items || []
+      const shortSplit = splitSearchPosts(shortItems, this.feedFilterOptions)
+      const shortPool = selectSearchPosts(shortSplit, this.showHiddenResults)
+      groups.push({
+        id: 'shorts',
+        type: 'shorts',
+        label: 'Short posts',
+        eyebrow: 'Short post',
+        rows: shortPool.map(post => ({
+          key: 'short-' + (post.shortFormat || 'all') + '-' + post.author + '-' + post.permlink,
+          kind: 'post',
+          post,
+          title: post.title || (post.body ? String(post.body).slice(0, 80) : 'Short post'),
+          description: '@' + post.author + ' · ' + (post.shortFormatLabel || 'Short') + ' · ' + dayjs.utc(post.created).fromNow(),
+          icon: SHORT_FORMATS[post.shortFormat]?.icon || 'bolt',
+          path: '/@' + post.author + '/' + post.permlink,
+          shareUrl: post.shortUrl || '',
+          moderation: this.moderationDecision({
+            author: post.author,
+            post,
+            surface: 'search',
+            itemKey: post.author + '/' + post.permlink
+          })
+        })),
+        hiddenCount: shortSplit.hidden.length,
+        warning: result.shorts?.warning || '',
+        error: result.shorts?.error || '',
+        empty: !shortPool.length && shortSplit.hidden.length
+          ? 'All short posts are hidden by your filters.'
+          : 'No short posts match your search.'
       })
 
       groups.push({
@@ -1224,13 +1471,15 @@ export default {
         eyebrow: 'Tag',
         rows: (result.tags.items || []).map((tag, index) => ({
           key: rowKey('tag', { value: tag.tag }, index),
+          kind: 'tag',
           title: '#' + tag.tag,
           description: tag.synthetic
             ? 'Explore the #' + tag.tag + ' feed'
             : 'Trending and new posts tagged #' + tag.tag,
           badge: tag.count ? tag.count + ' recent' : '',
           icon: 'tag',
-          path: '/trending/' + tag.tag
+          path: '/trending/' + tag.tag,
+          shareUrl: '/trending/' + tag.tag
         })),
         error: result.tags.error
       })
@@ -1242,11 +1491,13 @@ export default {
         eyebrow: 'Community',
         rows: (result.communities.items || []).map((community, index) => ({
           key: rowKey('community', { id: community.name }, index),
+          kind: 'community',
           title: community.title || community.name,
           description: community.name + (community.about ? ' · ' + community.about : ''),
           badge: community.subscribers ? Number(community.subscribers).toLocaleString('en-US') + ' members' : '',
           icon: 'groups',
-          path: '/c/' + community.name
+          path: '/c/' + community.name,
+          shareUrl: '/c/' + community.name
         })),
         error: result.communities.error
       })
@@ -1317,7 +1568,7 @@ export default {
           if (this.filters.type !== 'all') return this.filters.type === group.type
           // Without an explicit type, quick-jump groups stay visible only when
           // they have rows; otherwise the page fills with empty panels.
-          return group.rows.length > 0 || Boolean(group.error)
+          return group.rows.length > 0 || Boolean(group.error) || Boolean(group.hiddenCount)
         })
         .map(group => ({
           ...group,
@@ -1328,8 +1579,19 @@ export default {
         .filter(group => group.rows.length || group.error || this.result)
     },
     visibleGroups () {
-      if (!this.submittedQuery) return []
-      return this.groups.filter(group => group.rows.length > 0 || Boolean(group.error))
+      if (!this.hasSearchCriteria) return []
+      return this.groups.filter(group =>
+        group.rows.length > 0 ||
+        Boolean(group.error) ||
+        Boolean(group.hiddenCount) ||
+        (group.type === 'shorts' && Boolean(group.empty))
+      )
+    },
+    hiddenCount () {
+      return this.groups.reduce((total, group) => total + (Number(group.hiddenCount) || 0), 0)
+    },
+    currentSavedSearch () {
+      return this.savedSearches.find(item => item.url === this.currentUrl) || null
     },
     totalCount () {
       const result = this.result
@@ -1338,7 +1600,7 @@ export default {
         ? (result.tags?.items || []).filter(row => !row.synthetic).length
         : (result[key]?.items?.length || 0)
       if (this.filters.type !== 'all') return count(this.filters.type)
-      return ['accounts', 'posts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
+      return ['accounts', 'posts', 'shorts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
         .reduce((total, key) => total + count(key), 0)
     },
     tagSuggestion () {
@@ -1423,10 +1685,16 @@ export default {
       const pathType = this.$route.params && this.$route.params.type
       const pathTerm = this.$route.params && this.$route.params.term
       this.query = params.get('q') || (pathTerm ? String(pathTerm) : '')
+      this.shortFormat = normalizeShortFormat(params.get('shortFormat'))
       if (pathType && !params.get('type')) params.set('type', pathType)
       this.filters = parseSearchState(params.toString())
+      const routeOperators = parseSearchOperators(this.query)
+      if (routeOperators.operators.length) {
+        this.query = routeOperators.text
+        this.filters = normalizeSearchState(applySearchOperators(this.filters, routeOperators))
+      }
       this.updateTypeCounts()
-      if (this.query.trim()) {
+      if (String(this.query || '').trim() || hasSearchConstraints(this.filters) || this.filters.type === 'shorts') {
         this.submit({ fromRoute: true })
       } else {
         // Clearing the box or navigating back to /search must also invalidate
@@ -1437,19 +1705,28 @@ export default {
         this.searchError = ''
         this.submittedQuery = ''
         this.activeKey = ''
+        this.clearNewSince()
         this.updateTypeCounts()
         this.setMeta()
       }
     },
-    async submit ({ fromRoute = false } = {}) {
-      const text = this.query.trim()
+    async submit ({ fromRoute = false, force = false } = {}) {
+      let text = this.query.trim()
+      let state = this.filters
+      const parsed = parseSearchOperators(text)
+      if (parsed.operators.length) {
+        text = parsed.text
+        state = normalizeSearchState(applySearchOperators(state, parsed))
+        this.filters = state
+        this.query = text
+      }
       const jump = searchJumpTarget(text)
       if (jump) {
         this.searchToken += 1
         this.$router.push(jump).catch(() => {})
         return
       }
-      const expected = this.buildUrl(text, this.filters)
+      const expected = this.buildUrl(text, state)
       // Compare resolved locations, not raw strings: URLSearchParams form-encodes
       // commas, apostrophes and slashes differently from vue-router.
       const target = this.$router.resolve(expected)
@@ -1461,21 +1738,25 @@ export default {
       const token = ++this.searchToken
       this.submittedQuery = text
       this.searchError = ''
+      this.shortsLoading = false
       this.postsVisible = Math.max(1, Number(this.filters.page) || 1) * POSTS_PAGE_SIZE
-      if (!text) {
+      if (!text && !hasSearchConstraints(state) && state.type !== 'shorts') {
         this.result = null
         this.loading = false
+        this.clearNewSince()
         this.setMeta()
         return
       }
+      this.clearNewSince()
       this.loading = true
       this.setMeta()
       try {
-        const result = await runUnifiedSearch(text, this.filters)
+        const result = await runUnifiedSearch(text, this.filters, { force, shortFormat: this.shortFormat })
         if (token !== this.searchToken) return
         this.result = result
         this.activeKey = ''
         this.updateTypeCounts()
+        this.trackNewSince()
       } catch (error) {
         console.error('Search failed', error)
         if (token === this.searchToken) {
@@ -1491,6 +1772,9 @@ export default {
       const query = String(text || '').trim()
       if (query) params.set('q', query)
       const extra = searchToQuery(state)
+      if (normalizeSearchState(state).type === 'shorts' && this.shortFormat && this.shortFormat !== 'all') {
+        params.set('shortFormat', this.shortFormat)
+      }
       const search = [params.toString(), extra].filter(Boolean).join('&')
       return '/search' + (search ? '?' + search : '')
     },
@@ -1502,6 +1786,7 @@ export default {
       const counts = {
         accounts: this.result.accounts.items.length,
         posts: this.result.posts.items.length,
+        shorts: this.result.shorts?.items?.length || 0,
         tags: this.result.tags.items.filter(row => !row.synthetic).length,
         communities: this.result.communities.items.length,
         blocks: this.result.blocks.items.length,
@@ -1533,14 +1818,122 @@ export default {
       this.pushState({ ...this.filters, smart: Boolean(smart) })
     },
     showMorePosts () {
-      const total = (this.result?.posts?.items || []).length
-      const next = Math.min(total, this.postsVisible + POSTS_PAGE_SIZE)
+      const postItems = this.result?.posts?.items || []
+      const pool = selectSearchPosts(splitSearchPosts(postItems, this.feedFilterOptions), this.showHiddenResults)
+      const next = Math.min(pool.length, this.postsVisible + POSTS_PAGE_SIZE)
       if (next === this.postsVisible) return
       this.postsVisible = next
       this.activeKey = ''
       this.filters = normalizeSearchState({ ...this.filters, page: Math.ceil(next / POSTS_PAGE_SIZE) })
       this.$router.push(this.buildUrl(this.query, this.filters)).catch(() => {})
       this.updateTypeCounts()
+    },
+    resultTimestampItems () {
+      const result = this.result
+      if (!result) return []
+      return [
+        ...(result.posts?.items || []),
+        ...(result.shorts?.items || []),
+        ...(result.accounts?.items || []),
+        ...(result.tags?.items || []),
+        ...(result.communities?.items || []),
+        ...(result.blocks?.items || []),
+        ...(result.transactions?.items || [])
+      ]
+    },
+    clearNewSince () {
+      this.newSinceCount = 0
+      this.newSinceUrl = ''
+      this.newSinceSince = ''
+    },
+    trackNewSince () {
+      const saved = this.currentSavedSearch
+      if (!saved || !this.result) {
+        this.clearNewSince()
+        return
+      }
+      const items = this.resultTimestampItems()
+      const baseline = savedSearchSeenAt(saved)
+      const count = countNewSince(saved, items)
+      this.newSinceCount = count
+      this.newSinceUrl = saved.url
+      this.newSinceSince = baseline ? dayjs.utc(baseline).fromNow() : ''
+      const now = Date.now()
+      const updated = markSavedSearchSeen(this.savedSearches, saved.url, now)
+      if (updated !== this.savedSearches) this.setSavedSearches(updated)
+    },
+    markNewSinceSeen () {
+      if (!this.newSinceUrl) return
+      const updated = markSavedSearchSeen(this.savedSearches, this.newSinceUrl, Date.now())
+      if (updated !== this.savedSearches) this.setSavedSearches(updated)
+      this.clearNewSince()
+    },
+    removeOperator (chip) {
+      if (!chip) return
+      if (chip.source === 'query') {
+        this.query = removeSearchOperator(this.query, chip.key, chip.value)
+        return
+      }
+      const state = { ...this.filters }
+      if (chip.key === 'author') state.authors = state.authors.filter(value => value !== chip.value)
+      if (chip.key === 'tag') state.tags = state.tags.filter(value => value !== chip.value)
+      if (chip.key === 'community') state.communities = state.communities.filter(value => value !== chip.value)
+      if (chip.key === 'after') state.after = ''
+      if (chip.key === 'before') state.before = ''
+      this.query = removeSearchOperator(this.query, chip.key, chip.value)
+      this.pushState(state)
+    },
+    setShortFormat (value) {
+      const format = normalizeShortFormat(value)
+      if (format === this.shortFormat && this.filters.type === 'shorts') return
+      this.shortFormat = format
+      this.showHiddenResults = false
+      this.pushState({ ...this.filters, type: 'shorts' })
+    },
+    async loadMoreShorts () {
+      const result = this.result
+      if (!result?.shorts || this.shortsLoading || result.shorts.done) return
+      const token = this.searchToken
+      this.shortsLoading = true
+      try {
+        const page = await searchShortFormPosts(this.submittedQuery, {
+          format: this.shortFormat,
+          sort: this.filters.sort === 'trending' || this.filters.sort === 'hot' ? 'top' : 'new',
+          limit: POSTS_PAGE_SIZE,
+          observer: this.loggedInUser || '',
+          cursors: result.shorts.cursors || {},
+          filters: this.filters
+        })
+        if (token !== this.searchToken || this.result !== result) return
+        const seen = new Set(result.shorts.items.map(post => post.author + '/' + post.permlink))
+        const merged = [...result.shorts.items]
+        for (const post of page.items) {
+          const key = post.author + '/' + post.permlink
+          if (seen.has(key)) continue
+          seen.add(key)
+          merged.push(post)
+        }
+        result.shorts.items = merged
+        result.shorts.cursors = page.cursors
+        result.shorts.done = page.done
+        result.shorts.format = page.format
+        result.shorts.warning = page.errors.length && page.errors.length < page.formats.length
+          ? 'Some short-form formats could not be loaded.'
+          : ''
+        if (page.errors.length >= page.formats.length && !merged.length) {
+          result.shorts.error = 'Short posts could not be loaded.'
+          result.shorts.done = true
+        } else {
+          result.shorts.error = ''
+        }
+        this.updateTypeCounts()
+      } catch (error) {
+        if (token === this.searchToken && this.result === result) {
+          result.shorts.error = error?.message || 'Short posts could not be loaded.'
+        }
+      } finally {
+        if (token === this.searchToken) this.shortsLoading = false
+      }
     },
     filterTag (tag, { toggle = false } = {}) {
       const tags = toggle ? toggleFacet(this.filters.tags, tag) : [String(tag).replace(/^#/, '').toLowerCase()]
@@ -1658,6 +2051,7 @@ export default {
       this.moderationShowItem(row.moderation)
     },
     openRow (row) {
+      if (this.newSinceUrl) this.markNewSinceSeen()
       if (row.path) this.$router.push(row.path).catch(() => {})
     },
     reputation (value) {
@@ -1676,11 +2070,14 @@ export default {
         this.removeSavedSearch(url)
         return
       }
-      const label = (this.filters.type !== 'all' ? SEARCH_TYPE_LABELS[this.filters.type] + ': ' : '') + '“' + this.submittedQuery.trim() + '”'
+      const queryLabel = this.submittedQuery.trim() ? '“' + this.submittedQuery.trim() + '”' : 'Filtered search'
+      const label = (this.filters.type !== 'all' ? SEARCH_TYPE_LABELS[this.filters.type] + ': ' : '') + queryLabel
       const description = [
         this.filters.tags.length ? this.filters.tags.map(tag => '#' + tag).join(' ') : '',
         this.filters.communities.join(', '),
         this.filters.authors.map(author => '@' + author).join(', '),
+        this.filters.after ? 'after ' + this.filters.after.slice(0, 10) : '',
+        this.filters.before ? 'before ' + this.filters.before.slice(0, 10) : '',
         this.filters.sort !== 'relevance' ? this.filters.sort : ''
       ].filter(Boolean).join(' · ') || 'Search on this device'
       this.setSavedSearches(addSavedSearch(readSavedSearches(window.localStorage), savedSearchRecord({ label, url, description })))

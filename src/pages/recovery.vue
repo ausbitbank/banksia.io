@@ -196,6 +196,8 @@
               @cancel-withdraw-route="cancelWithdrawRoute"
               @clear-proxy="clearProxy"
             />
+
+            <device-lockdown-card id="recovery-device-lock" class="q-mt-md" />
           </q-tab-panel>
 
           <q-tab-panel name="recover" class="recovery-panel">
@@ -352,6 +354,7 @@ import RecoveryConsoleHero from 'components/recovery/RecoveryConsoleHero.vue'
 import RecoverySectionNav from 'components/recovery/RecoverySectionNav.vue'
 import KeyChangeToolsCard from 'components/recovery/KeyChangeToolsCard.vue'
 import AccountKeyToolCard from 'components/recovery/AccountKeyToolCard.vue'
+import DeviceLockdownCard from 'components/security/DeviceLockdownCard.vue'
 import { keyAgeReport } from 'src/services/keyAge'
 import {
   RECOVERY_CONSOLE_TABS,
@@ -437,7 +440,8 @@ export default {
     RecoveryConsoleHero,
     RecoverySectionNav,
     KeyChangeToolsCard,
-    AccountKeyToolCard
+    AccountKeyToolCard,
+    DeviceLockdownCard
   },
   data () {
     return {

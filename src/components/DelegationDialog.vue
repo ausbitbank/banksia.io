@@ -106,6 +106,33 @@
           On chain: <span>{{ vestsPreview }}</span>
         </p>
       </div>
+
+      <div v-if="stressPreview && stressPreview.available && stressPreview.ready" class="delegation-dialog__stress" role="group" aria-label="Delegation stress-test preview">
+        <div class="delegation-dialog__stress-head">
+          <span>Stress-test preview</span>
+          <q-badge v-if="stressPreview.exceedsRoom" color="orange-9" text-color="black">Exceeds room</q-badge>
+        </div>
+        <dl class="delegation-dialog__stress-grid">
+          <div>
+            <dt>Effective HP</dt>
+            <dd>{{ stressNumber(stressPreview.effectiveHpBefore) }} → {{ stressNumber(stressPreview.effectiveHpAfter) }}</dd>
+            <small>{{ signedStressHp(stressPreview.effectiveHpDelta) }}</small>
+          </div>
+          <div>
+            <dt>Available room</dt>
+            <dd>{{ stressNumber(stressPreview.roomHpBefore) }} → {{ stressNumber(stressPreview.roomHpAfter) }} HP</dd>
+            <small>{{ stressPreview.exceedsRoom ? 'Above the available delegation room' : 'After this change' }}</small>
+          </div>
+          <div>
+            <dt>Voting weight</dt>
+            <dd>{{ stressNumber(stressPreview.votingWeight.before.hp) }} → {{ stressNumber(stressPreview.votingWeight.after.hp) }} HP</dd>
+            <small>{{ stressNumber(stressPreview.votingWeight.before.percent, 4) }}% → {{ stressNumber(stressPreview.votingWeight.after.percent, 4) }}% of network HP</small>
+          </div>
+        </dl>
+        <p class="delegation-dialog__stress-note">
+          Preview uses current chain delegation rules. Nothing changes until the queued transaction is signed and broadcast.
+        </p>
+      </div>
     </q-card-section>
 
     <q-card-section class="delegation-dialog__footer">
@@ -132,6 +159,7 @@
 <script>
 import { isValidHiveAccountName } from 'src/services/blog/blogHost'
 import { availableDelegationVests, delegationOperation, hpToDelegationVests } from 'src/services/delegations'
+import { delegationStressPreview } from 'src/services/delegationStress'
 import { parseAmount, relativeTime, vestsToHp } from 'src/services/witness/witnesses'
 import { tidyNumber } from 'src/services/wallet/wallet'
 
@@ -231,6 +259,15 @@ export default {
     },
     vestsPreview () {
       return this.convertedVests ? tidyNumber(parseAmount(this.convertedVests), 6) + ' VESTS' : '—'
+    },
+    stressPreview () {
+      return delegationStressPreview({
+        account: this.account,
+        globalProps: this.globalProps,
+        outgoing: this.delegations,
+        to: this.normalizedTo,
+        amountHp: this.amountNumber
+      })
     }
   },
   watch: {
@@ -248,6 +285,16 @@ export default {
       return Number.isFinite(value) && value > 0 ? Number(value.toFixed(3)) : 0
     },
     tidyNumber,
+    stressNumber (value, digits = 2) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return '—'
+      return tidyNumber(number, digits)
+    },
+    signedStressHp (value) {
+      const number = Number(value)
+      if (!Number.isFinite(number) || Math.abs(number) < 0.0001) return 'No change'
+      return (number > 0 ? '+' : '−') + tidyNumber(Math.abs(number), 2) + ' HP'
+    },
     tidyNumberValue (value) {
       return Number(Number(value).toFixed(3))
     },
@@ -454,6 +501,61 @@ export default {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
+}
+
+.delegation-dialog__stress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.delegation-dialog__stress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.delegation-dialog__stress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.delegation-dialog__stress-grid dt {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.delegation-dialog__stress-grid dd {
+  margin: 0.1rem 0 0;
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.delegation-dialog__stress-grid small {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.delegation-dialog__stress-note {
+  margin: 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
 }
 
 .delegation-dialog__vests span {

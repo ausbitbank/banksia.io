@@ -89,12 +89,20 @@ function customJsonCells (entry, username) {
   }
 }
 
+export function normalizeWalletExportRow (entry, username) {
+  const transfer = transferCells(entry, username)
+  if (transfer) return { kind: 'transfer', row: transfer }
+  const customJson = customJsonCells(entry, username)
+  if (customJson) return { kind: 'custom_json', row: customJson }
+  return null
+}
+
 export function buildWalletCsv (entries = [], { username = '' } = {}) {
   const rows = []
   for (const entry of entries) {
-    const row = transferCells(entry, username) || customJsonCells(entry, username)
-    if (!row) continue
-    rows.push(row)
+    const normalized = normalizeWalletExportRow(entry, username)
+    if (!normalized) continue
+    rows.push(normalized.row)
   }
   rows.sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))
   const lines = [WALLET_CSV_COLUMNS.join(',')]

@@ -6,18 +6,22 @@
 
 import { defineStore } from 'pinia'
 import {
+  addLocalBlog,
   addLocalCommunity,
   addLocalTag,
   emptyLocalSubscriptions,
   localSubscriptionCount,
   localSubscriptionSources,
+  normalizeLocalBlog,
   normalizeLocalCommunity,
   normalizeLocalSubscriptions,
   normalizeLocalTag,
   mergeLocalSubscriptions,
   readLocalSubscriptions,
+  removeLocalBlog,
   removeLocalCommunity,
   removeLocalTag,
+  toggleLocalBlog,
   toggleLocalCommunity,
   toggleLocalTag,
   writeLocalSubscriptions
@@ -36,7 +40,12 @@ function storage () {
 
 function payload (state) {
   const clean = normalizeLocalSubscriptions(state)
-  return { tags: clean.tags, communities: clean.communities, updatedAt: clean.updatedAt }
+  return {
+    tags: clean.tags,
+    communities: clean.communities,
+    blogs: clean.blogs,
+    updatedAt: clean.updatedAt
+  }
 }
 
 export const useLocalSubscriptionsStore = defineStore('localSubscriptions', {
@@ -48,7 +57,8 @@ export const useLocalSubscriptionsStore = defineStore('localSubscriptions', {
     count: state => localSubscriptionCount(state),
     sources: state => localSubscriptionSources(state),
     hasTag: state => tag => state.tags.includes(normalizeLocalTag(tag)),
-    hasCommunity: state => community => state.communities.includes(normalizeLocalCommunity(community))
+    hasCommunity: state => community => state.communities.includes(normalizeLocalCommunity(community)),
+    hasBlog: state => blog => state.blogs.includes(normalizeLocalBlog(blog))
   },
   actions: {
     load () {
@@ -56,6 +66,7 @@ export const useLocalSubscriptionsStore = defineStore('localSubscriptions', {
       const stored = readLocalSubscriptions(storage())
       this.tags = stored.tags
       this.communities = stored.communities
+      this.blogs = stored.blogs
       this.updatedAt = stored.updatedAt
       this.loaded = true
       return this
@@ -70,6 +81,7 @@ export const useLocalSubscriptionsStore = defineStore('localSubscriptions', {
       const next = normalizeLocalSubscriptions(state)
       this.tags = next.tags
       this.communities = next.communities
+      this.blogs = next.blogs
       this.updatedAt = next.updatedAt || Date.now()
       this.loaded = true
       writeLocalSubscriptions(storage(), next)
@@ -98,6 +110,18 @@ export const useLocalSubscriptionsStore = defineStore('localSubscriptions', {
     toggleCommunity (community) {
       this.load()
       return this.persist(toggleLocalCommunity(payload(this), community))
+    },
+    addBlog (blog) {
+      this.load()
+      return this.persist(addLocalBlog(payload(this), blog))
+    },
+    removeBlog (blog) {
+      this.load()
+      return this.persist(removeLocalBlog(payload(this), blog))
+    },
+    toggleBlog (blog) {
+      this.load()
+      return this.persist(toggleLocalBlog(payload(this), blog))
     }
   }
 })

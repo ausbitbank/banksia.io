@@ -662,6 +662,12 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { isPurchasable } from 'src/services/hive/hiveMarket'
 import { listProducts } from 'src/services/hive/hiveMarket'
 import { blogProductPath } from 'src/services/blog/blogProductPath'
+import {
+  buildShopQuery,
+  normalizeShopTag,
+  parseShopQuery,
+  shopQueriesEqual
+} from 'src/services/blog/blogShopQuery'
 import { isMembershipProduct, membershipSubscribeUrl } from 'src/services/shop/shopMembership'
 import { recurrenceLabel as recurrencePhrase } from 'src/services/shop/shopFormat'
 import { serializeCheckoutItems } from 'src/services/shop/shopCart'
@@ -684,25 +690,6 @@ function productTime (product) {
   if (!value) return 0
   const parsed = Date.parse(/Z$/.test(value) ? value : value + 'Z')
   return Number.isNaN(parsed) ? 0 : parsed
-}
-
-function queryString (value) {
-  const item = Array.isArray(value) ? value[0] : value
-  return typeof item === 'string' ? item : ''
-}
-
-function normalizeTagValue (value) {
-  return queryString(value).trim().replace(/^#/, '').toLowerCase()
-}
-
-function queriesEqual (left, right) {
-  const a = left || {}
-  const b = right || {}
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
-  for (const key of keys) {
-    if (queryString(a[key]) !== queryString(b[key])) return false
-  }
-  return true
 }
 
 export default {
@@ -792,7 +779,7 @@ export default {
       const seen = new Set()
       const out = []
       for (const value of tags) {
-        const tag = normalizeTagValue(value)
+        const tag = normalizeShopTag(value)
         if (!tag || seen.has(tag)) continue
         seen.add(tag)
         out.push(tag)
@@ -1114,7 +1101,7 @@ export default {
         this.searchTimer = null
       }
       this.appliedSearch = this.search.trim()
-      const next = normalizeTagValue(value)
+      const next = normalizeShopTag(value)
       this.activeTag = this.activeTag === next ? '' : next
     },
     addToCart (product) {
@@ -1134,42 +1121,35 @@ export default {
     },
     applyRoute () {
       if (this.writingQuery) return
-      const query = this.$route.query || {}
-      const search = queryString(query.q)
-      const tag = normalizeTagValue(query.tag)
-      const rawSort = queryString(query.sort)
-      const sort = SORT_VALUES.includes(rawSort) ? rawSort : null
-      const rawSoldOut = queryString(query.soldout)
-      const soldOut = rawSoldOut === '1' || rawSoldOut === 'true'
-        ? true
-        : (rawSoldOut === '0' || rawSoldOut === 'false' ? false : null)
+      const parsed = parseShopQuery(this.$route.query)
       this.applyingRoute = true
-      this.search = search
-      this.appliedSearch = search.trim()
-      this.activeTag = tag
-      this.sortPref = sort
-      this.soldOutPref = soldOut
+      this.search = parsed.search
+      this.appliedSearch = parsed.search.trim()
+      this.activeTag = parsed.tag
+      this.sortPref = parsed.sort
+      this.soldOutPref = parsed.soldOut
       this.applyingRoute = false
     },
     syncQuery () {
       if (!this.$router || this.applyingRoute || this.writingQuery) return
-      const query = { ...this.$route.query }
-      const set = (key, value) => {
-        if (!value) delete query[key]
-        else query[key] = value
-      }
-      set('q', this.search.trim())
-      set('tag', this.activeTag)
-      const defaultSort = this.shop.sort || 'newest'
-      set('sort', this.sortValue === defaultSort ? '' : this.sortValue)
-      const defaultSoldOut = this.shop.showSoldOut === true
-      if (this.soldOutValue === defaultSoldOut) delete query.soldout
-      else query.soldout = this.soldOutValue ? '1' : '0'
-      if (queriesEqual(this.$route.query, query)) return
+      const query = buildShopQuery(this.$route.query, {
+        search: this.search,
+        tag: this.activeTag,
+        sort: this.sortValue,
+        soldOut: this.soldOutValue
+      }, {
+        defaultSort: this.shop.sort || 'newest',
+        defaultSoldOut: this.shop.showSoldOut === true
+      })
+      if (shopQueriesEqual(this.$route.query, query)) return
       this.writingQuery = true
       const done = () => { this.writingQuery = false }
       try {
-        const result = this.$router.replace({ query })
+        const result = this.$router.replace({
+          path: this.$route.path,
+          query,
+          hash: this.$route.hash
+        })
         if (result && typeof result.then === 'function') result.then(done, done)
         else done()
       } catch {

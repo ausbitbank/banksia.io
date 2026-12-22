@@ -27,6 +27,26 @@ describe('PWA manifest', () => {
       expect(shortcut.icons?.[0]?.sizes).toBe('96x96')
     }
   })
+
+  it('shares links and files into the composer review prefill', () => {
+    expect(manifest.share_target).toMatchObject({
+      action: '/share',
+      method: 'GET',
+      enctype: 'application/x-www-form-urlencoded',
+      params: { title: 'title', text: 'text', url: 'url' }
+    })
+    expect(manifest.file_handlers).toEqual([
+      expect.objectContaining({
+        action: '/share',
+        accept: expect.objectContaining({
+          'text/markdown': expect.arrayContaining(['.md', '.markdown']),
+          'text/plain': expect.arrayContaining(['.txt']),
+          'text/html': expect.arrayContaining(['.html', '.htm']),
+          'application/json': expect.arrayContaining(['.json'])
+        })
+      })
+    ])
+  })
 })
 
 describe('security.txt', () => {

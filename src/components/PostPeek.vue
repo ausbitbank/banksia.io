@@ -466,6 +466,7 @@ import {
   postPeek
 } from 'src/services/post/postPeek'
 import { fetchPostContent } from 'src/services/chain/chainData'
+import { markPostSeenInBrowser } from 'src/services/localSeen'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import {
@@ -664,6 +665,7 @@ export default {
       const author = this.peek.author
       const permlink = this.peek.permlink
       if (!author || !permlink) return
+      markPostSeenInBrowser(author, permlink)
       const requestId = ++this.requestId
       this.loading = true
       this.error = ''

@@ -112,6 +112,14 @@
                 <q-icon name="warning_amber" size="14px" aria-hidden="true" />
                 <span>{{ permission.warning }}</span>
               </p>
+              <div v-if="accountPreflight(permission)" class="authorities__preflight" role="status">
+                <template v-if="accountPreflight(permission).before && accountPreflight(permission).after">
+                  <span>Threshold {{ accountPreflight(permission).before.threshold }} / {{ accountPreflight(permission).before.totalWeight }} weight → {{ accountPreflight(permission).after.threshold }} / {{ accountPreflight(permission).after.totalWeight }} weight</span>
+                  <span>Met before: {{ accountPreflight(permission).before.satisfied ? 'yes' : 'no' }} · after: {{ accountPreflight(permission).after.satisfied ? 'yes' : 'no' }}</span>
+                </template>
+                <span v-for="warning in accountPreflight(permission).warnings" :key="warning.code" class="authorities__preflight-warning">{{ warning.message }}</span>
+                <span v-for="error in accountPreflight(permission).errors" :key="error" class="authorities__preflight-error">{{ error }}</span>
+              </div>
             </div>
             <div class="authorities__editor-actions">
               <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
@@ -152,6 +160,14 @@
                 <q-icon name="warning_amber" size="14px" aria-hidden="true" />
                 <span>{{ permission.warning }}</span>
               </p>
+              <div v-if="keyPreflight(permission)" class="authorities__preflight" role="status">
+                <template v-if="keyPreflight(permission).before && keyPreflight(permission).after">
+                  <span>Threshold {{ keyPreflight(permission).before.threshold }} / {{ keyPreflight(permission).before.totalWeight }} weight → {{ keyPreflight(permission).after.threshold }} / {{ keyPreflight(permission).after.totalWeight }} weight</span>
+                  <span>Met before: {{ keyPreflight(permission).before.satisfied ? 'yes' : 'no' }} · after: {{ keyPreflight(permission).after.satisfied ? 'yes' : 'no' }}</span>
+                </template>
+                <span v-for="warning in keyPreflight(permission).warnings" :key="warning.code" class="authorities__preflight-warning">{{ warning.message }}</span>
+                <span v-for="error in keyPreflight(permission).errors" :key="error" class="authorities__preflight-error">{{ error }}</span>
+              </div>
             </div>
             <div class="authorities__editor-actions">
               <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
@@ -201,10 +217,14 @@
       </li>
     </ul>
   </section>
+
+  <KeyRotationCard v-if="account && loggedInUser === account.name" :account="account" class="authorities__rotation" />
 </div>
 </template>
 <script>
 import { accountAuthorityKeyUpdate, accountAuthorityUpdate } from 'src/services/authority'
+import { preflightAuthorityChange, preflightMessage } from 'src/services/security/authorityPreflight'
+import KeyRotationCard from 'src/components/security/KeyRotationCard.vue'
 
 const PERMISSION_META = {
   owner: {
@@ -229,6 +249,7 @@ const PERMISSION_META = {
 
 export default {
   name: 'accountAuthorities',
+  components: { KeyRotationCard },
   props: ['account', 'witness'],
   data () {
     return {
@@ -267,6 +288,40 @@ export default {
       if (typeof key !== 'string' || key.length < 22) return key || '—'
       return key.slice(0, 11) + '…' + key.slice(-6)
     },
+    keyPreflight (permission) {
+      try {
+        const input = this.newKey?.[permission] || {}
+        if (!input.key) return null
+        const operation = accountAuthorityKeyUpdate(this.account, permission, { add: true, key: input.key, weight: input.weight })
+        return preflightAuthorityChange({ account: this.account, permission, operation })
+      } catch (error) {
+        return {
+          blocked: true,
+          requiresConfirmation: false,
+          before: null,
+          after: null,
+          warnings: [],
+          errors: [error?.message || 'That key change is not valid.']
+        }
+      }
+    },
+    accountPreflight (permission) {
+      try {
+        const input = this.newAuth?.[permission] || {}
+        if (!input.account) return null
+        const operation = accountAuthorityUpdate(this.account, permission, { add: true, target: input.account, weight: input.weight })
+        return preflightAuthorityChange({ account: this.account, permission, operation })
+      } catch (error) {
+        return {
+          blocked: true,
+          requiresConfirmation: false,
+          before: null,
+          after: null,
+          warnings: [],
+          errors: [error?.message || 'That authority change is not valid.']
+        }
+      }
+    },
     async removeAuth (keyType, authType, accountToModify, toRemove) {
       if (authType !== 'account') return
       this.queueAuthorityChange(keyType, { add: false, target: toRemove })
@@ -289,14 +344,40 @@ export default {
       }
       try {
         const operation = accountAuthorityKeyUpdate(this.account, permission, options)
-        this.$hiveStore.addToQueue([username, 'active', operation])
-        this.$q.notify({
-          type: 'positive',
-          message: 'Key change queued.',
-          caption: 'Review it in the signing queue. It needs active authority.',
-          timeout: 6000
-        })
-        if (options.add) this.newKey[permission].key = ''
+        const preflight = preflightAuthorityChange({ account: this.account, permission, operation })
+        if (preflight.blocked) {
+          this.$q.notify({
+            type: 'negative',
+            message: preflight.errors[0] || 'That key change is not valid.',
+            timeout: 7000
+          })
+          return
+        }
+        const enqueue = () => {
+          this.$hiveStore.addToQueue([username, 'active', operation])
+          this.$q.notify({
+            type: 'positive',
+            message: 'Key change queued.',
+            caption: 'Review it in the signing queue. It needs active authority.',
+            timeout: 6000
+          })
+          if (options.add) this.newKey[permission].key = ''
+        }
+        if (preflight.requiresConfirmation) {
+          if (typeof this.$q?.dialog !== 'function') {
+            this.$q.notify({ type: 'warning', message: 'Review and confirm this risky key change before queueing it.', timeout: 7000 })
+            return
+          }
+          this.$q.dialog({
+            title: 'Confirm risky key change?',
+            message: preflightMessage(preflight) + '\n\nThe change is only queued; it still needs explicit active approval in the signing queue.',
+            ok: { label: 'Queue anyway', color: 'negative', unelevated: true },
+            cancel: { label: 'Cancel', flat: true },
+            persistent: true
+          }).onOk(enqueue)
+          return
+        }
+        enqueue()
       } catch (error) {
         this.$q.notify({
           type: 'negative',
@@ -316,13 +397,39 @@ export default {
       }
       try {
         const operation = accountAuthorityUpdate(this.account, permission, options)
-        this.$hiveStore.addToQueue([username, 'active', operation])
-        this.$q.notify({
-          type: 'positive',
-          message: 'Authority change queued.',
-          caption: 'Review it in the signing queue. It needs active authority.',
-          timeout: 6000
-        })
+        const preflight = preflightAuthorityChange({ account: this.account, permission, operation })
+        if (preflight.blocked) {
+          this.$q.notify({
+            type: 'negative',
+            message: preflight.errors[0] || 'That authority change is not valid.',
+            timeout: 7000
+          })
+          return
+        }
+        const enqueue = () => {
+          this.$hiveStore.addToQueue([username, 'active', operation])
+          this.$q.notify({
+            type: 'positive',
+            message: 'Authority change queued.',
+            caption: 'Review it in the signing queue. It needs active authority.',
+            timeout: 6000
+          })
+        }
+        if (preflight.requiresConfirmation) {
+          if (typeof this.$q?.dialog !== 'function') {
+            this.$q.notify({ type: 'warning', message: 'Review and confirm this risky authority change before queueing it.', timeout: 7000 })
+            return
+          }
+          this.$q.dialog({
+            title: 'Confirm risky authority change?',
+            message: preflightMessage(preflight) + '\n\nThe change is only queued; it still needs explicit active approval in the signing queue.',
+            ok: { label: 'Queue anyway', color: 'negative', unelevated: true },
+            cancel: { label: 'Cancel', flat: true },
+            persistent: true
+          }).onOk(enqueue)
+          return
+        }
+        enqueue()
       } catch (error) {
         this.$q.notify({
           type: 'negative',
@@ -583,5 +690,29 @@ export default {
   justify-content: flex-end;
   gap: 0.3rem;
   padding: 0 var(--space-3) var(--space-3);
+}
+
+.authorities__preflight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.authorities__preflight-warning {
+  color: var(--c-warning-soft);
+}
+
+.authorities__preflight-error {
+  color: var(--c-negative);
+}
+
+.authorities__rotation {
+  margin-top: var(--space-2);
 }
 </style>

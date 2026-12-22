@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest'
 import {
   SAVED_SEARCH_LIMIT,
   addSavedSearch,
+  countNewSince,
   defaultSavedSearches,
   importSavedSearches,
+  markSavedSearchSeen,
+  newestResultTimestamp,
   normalizeSearchPath,
+  normalizeSeenAt,
   readSavedSearches,
   removeSavedSearch,
   savedSearchRecord,
+  savedSearchSeenAt,
   serializeSavedSearches,
   writeSavedSearches
 } from '../../src/services/savedSearches'
@@ -54,6 +59,87 @@ describe('saved search records', () => {
     const next = addSavedSearch([base], { label: 'Art', url: '/search?q=art', savedAt: 2000 }, 3000)
     expect(next.map(item => item.label)).toEqual(['Art', 'Hive'])
     expect(removeSavedSearch(next, '/search?q=art').map(item => item.label)).toEqual(['Hive'])
+  })
+})
+
+describe('saved search seen tracking', () => {
+  const base = 1_700_000_000_000
+  const at = offset => new Date(base + offset).toISOString()
+  const record = () => savedSearchRecord({ label: 'Art', url: '/search?q=art', savedAt: base }, base)
+
+  it('keeps old records without lastSeenAt and falls back to savedAt', () => {
+    const old = { label: 'Old', url: '/search?q=old', description: '', savedAt: base }
+    const normalized = savedSearchRecord(old, base + 1000)
+    expect(normalized.lastSeenAt).toBeUndefined()
+    expect(normalized.savedAt).toBe(base)
+    expect(savedSearchSeenAt(normalized)).toBe(base)
+    expect(savedSearchSeenAt({ savedAt: base })).toBe(base)
+    expect(savedSearchSeenAt(null)).toBe(0)
+  })
+
+  it('validates and bounds seen timestamps', () => {
+    expect(normalizeSeenAt('123.9', 500)).toBe(123)
+    expect(normalizeSeenAt(base + 5000, base + 1000)).toBe(base + 1000)
+    expect(normalizeSeenAt(base, base + 1000)).toBe(base)
+    expect(normalizeSeenAt('nope', base)).toBe(0)
+    expect(normalizeSeenAt(-5, base)).toBe(0)
+    expect(savedSearchRecord({ label: 'Recent', url: '/search?q=a', savedAt: base, lastSeenAt: base + 500 }, base + 1000))
+      .toMatchObject({ lastSeenAt: base + 500 })
+  })
+
+  it('counts results newer than the baseline and reports the newest timestamp', () => {
+    const items = [
+      { created: at(-5000) },
+      { created: at(500) },
+      { updated: at(600) },
+      { created: 'not-a-date' },
+      null
+    ]
+    expect(newestResultTimestamp(items)).toBe(base + 600)
+    expect(newestResultTimestamp([])).toBe(0)
+    expect(countNewSince(record(), items)).toBe(2)
+    expect(countNewSince({ ...record(), lastSeenAt: base + 600 }, items)).toBe(0)
+  })
+
+  it('marks only the matching search as seen and never moves it backwards', () => {
+    const list = [
+      savedSearchRecord({ label: 'Art', url: '/search?q=art', savedAt: base }, base),
+      savedSearchRecord({ label: 'Hive', url: '/search?q=hive', savedAt: base }, base)
+    ]
+    const seen = markSavedSearchSeen(list, '/search?q=art', base + 1000)
+    expect(seen[0].lastSeenAt).toBe(base + 1000)
+    expect(seen[1].lastSeenAt).toBeUndefined()
+    expect(list[0].lastSeenAt).toBeUndefined()
+
+    const older = markSavedSearchSeen(seen, '/search?q=art', base + 500)
+    expect(older[0].lastSeenAt).toBe(base + 1000)
+    expect(markSavedSearchSeen(list, '/search?q=missing', base + 100)).toEqual(defaultSavedSearches(list, base + 100))
+  })
+
+  it('does not count results after a visit sees them, but counts later ones', () => {
+    const search = markSavedSearchSeen([record()], '/search?q=art', base + 1000)[0]
+    expect(search.lastSeenAt).toBe(base + 1000)
+    const items = [{ created: at(900) }, { created: at(2000) }]
+    expect(countNewSince(search, items)).toBe(1)
+    expect(countNewSince({ ...search, lastSeenAt: base + 2000 }, items)).toBe(0)
+  })
+
+  it('reads pre-lastSeenAt storage and preserves lastSeenAt across export/import', () => {
+    const storage = memoryStorage()
+    storage.setItem('savedSearches', JSON.stringify({
+      version: 1,
+      searches: [{ label: 'Legacy', url: '/search?q=legacy', description: '', savedAt: base }]
+    }))
+    const legacy = readSavedSearches(storage, base + 1000)
+    expect(legacy).toHaveLength(1)
+    expect(legacy[0].lastSeenAt).toBeUndefined()
+    expect(savedSearchSeenAt(legacy[0])).toBe(base)
+
+    const seen = markSavedSearchSeen(legacy, '/search?q=legacy', base + 2000)
+    const roundTrip = importSavedSearches(serializeSavedSearches(seen))
+    expect(roundTrip.error).toBe('')
+    expect(roundTrip.searches[0].lastSeenAt).toBe(base + 2000)
+    expect(savedSearchSeenAt(roundTrip.searches[0])).toBe(base + 2000)
   })
 })
 

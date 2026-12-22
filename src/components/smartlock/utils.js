@@ -97,6 +97,14 @@ export function isLegacyRecord (secured) {
   return parseStoredRecord(secured).legacy
 }
 
+/** True when a string is a SmartLock cipher envelope, not plaintext key material. */
+export function isEncryptedRecord (secured) {
+  const record = parseStoredRecord(secured)
+  if (!record.parsed) return false
+  if (record.legacy) return Number(record.parsed.iter) >= MIN_ITERATIONS
+  return isWebCryptoEnvelope(record.parsed)
+}
+
 function isWebCryptoEnvelope (value) {
   return Boolean(
     value &&

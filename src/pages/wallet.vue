@@ -174,6 +174,51 @@
           />
         </section>
 
+        <section id="tax-pack" class="wallet-section" aria-labelledby="wallet-tax-pack-title">
+          <div class="wallet-section__head">
+            <div>
+              <div class="wallet-eyebrow">Records</div>
+              <h2 id="wallet-tax-pack-title" class="wallet-section__title">Year-end tax pack</h2>
+            </div>
+            <span class="wallet-section__hint">Full public history · client-side CSV</span>
+          </div>
+          <q-card flat bordered class="tax-pack-card">
+            <div class="tax-pack-card__body">
+              <p class="tax-pack-card__intro">
+                Fetches this account's full public Hive history for the selected year, categorises transfers, Lightning,
+                keepsats, rewards and conversions, and builds a CSV in your browser. No keys are used and nothing is uploaded.
+              </p>
+              <div class="tax-pack-card__controls">
+                <q-select
+                  v-model="taxPackYear"
+                  :options="taxPackYears"
+                  label="Tax year"
+                  dense
+                  outlined
+                  class="tax-pack-card__year"
+                  :disable="taxPackLoading"
+                />
+                <q-btn
+                  no-caps
+                  unelevated
+                  color="primary"
+                  icon="download"
+                  :label="taxPackLoading ? 'Building tax pack…' : 'Download tax pack CSV'"
+                  :loading="taxPackLoading"
+                  :disable="taxPackLoading"
+                  @click="downloadTaxPack"
+                />
+              </div>
+              <p class="tax-pack-card__hint">
+                Fiat columns use the current public HIVE/HBD price at export when available and are left blank when
+                unavailable. They are not historical spot prices. Unsupported operations are labelled instead of dropped.
+              </p>
+              <p v-if="taxPackError" class="tax-pack-card__error" role="alert">{{ taxPackError }}</p>
+              <p v-if="taxPackStatus" class="tax-pack-card__status" role="status">{{ taxPackStatus }}</p>
+            </div>
+          </q-card>
+        </section>
+
         <section id="curation" class="wallet-section" aria-labelledby="wallet-curation-title">
           <wallet-curation
             heading-id="wallet-curation-title"
@@ -474,6 +519,49 @@
     display: none;
   }
 }
+
+.tax-pack-card {
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.tax-pack-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.tax-pack-card__intro,
+.tax-pack-card__hint {
+  margin: 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.tax-pack-card__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tax-pack-card__year {
+  min-width: 140px;
+}
+
+.tax-pack-card__error {
+  margin: 0;
+  color: var(--q-negative);
+  font-size: var(--fs-xs);
+}
+
+.tax-pack-card__status {
+  margin: 0;
+  color: var(--q-positive);
+  font-size: var(--fs-xs);
+}
 </style>
 
 <script>
@@ -482,9 +570,10 @@ import { keychain } from '@hiveio/keychain'
 import { operations as op, makeBitMaskFilter } from 'src/services/hive/hiveOperations'
 import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
-import { getHivePrices } from 'src/services/prices'
+import { getHivePrices, getHivePricesSnapshot } from 'src/services/prices'
 import { buildPortfolio, tidyNumber } from 'src/services/wallet/wallet'
 import { buildRecurringReport, recurringCancelOperation } from 'src/services/wallet/walletRecurring'
+import { buildTaxPack, collectTaxYearHistory, taxPackCsvName } from 'src/services/wallet/walletTaxPack'
 import { collectAccountHistory } from 'src/services/account/accountHistory'
 import { fetchAccountCurationRewards, fetchAccountHistoryFiltered, fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { fetchAccountVoteHistoryPage } from 'src/services/account/accountDownvotes'
@@ -607,6 +696,10 @@ export default {
       accountHistoryLimit: 50,
       historyLoading: false,
       historyDone: false,
+      taxPackYear: String(new Date().getUTCFullYear()),
+      taxPackLoading: false,
+      taxPackError: '',
+      taxPackStatus: '',
       recurrentTransfers: [],
       recurringEntries: [],
       recurringLoading: false,
@@ -626,6 +719,12 @@ export default {
     },
     curationWindowDays () {
       return CURATION_WINDOW_DAYS
+    },
+    taxPackYears () {
+      const current = new Date().getUTCFullYear()
+      const years = []
+      for (let year = current; year >= 2016; year--) years.push(String(year))
+      return years
     },
     account () {
       return this.$hiveStore.accounts[this.username]
@@ -887,6 +986,80 @@ export default {
     refreshRecurring () {
       this.getRecurrentTransfers()
       this.getRecurringHistory(true)
+    },
+    downloadCsv (csv, filename) {
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    },
+    async downloadTaxPack () {
+      if (this.taxPackLoading) return
+      const requestedUser = this.username
+      const year = String(this.taxPackYear || new Date().getUTCFullYear())
+      this.taxPackLoading = true
+      this.taxPackError = ''
+      this.taxPackStatus = ''
+      try {
+        const [historyResult, priceResult] = await Promise.all([
+          collectTaxYearHistory({
+            account: requestedUser,
+            year,
+            fetchPage: (name, options) => fetchAccountHistoryFiltered(name, { ...options, force: true }),
+            pages: 500,
+            limit: 1000,
+            force: true
+          }),
+          getHivePricesSnapshot().catch(() => null)
+        ])
+        if (this.username !== requestedUser) return
+
+        const prices = priceResult?.value
+        const hivePriceUsd = Number(prices?.hive?.usd) || this.hivePriceUsd || 0
+        const hbdPriceUsd = Number(prices?.hive_dollar?.usd) || this.hbdPriceUsd || 0
+        const pack = buildTaxPack(historyResult.rows, {
+          username: requestedUser,
+          year,
+          hivePriceUsd,
+          hbdPriceUsd,
+          priceSource: priceResult?.source || '',
+          globalProps: this.globalProps,
+          truncated: historyResult.truncated,
+          pages: historyResult.pages,
+          scanned: historyResult.scanned
+        })
+        this.downloadCsv(pack.csv, taxPackCsvName(requestedUser, year))
+        const summary = pack.summary
+        this.taxPackStatus = 'Downloaded ' + year + ' tax pack: ' + summary.rowCount + ' activity rows' +
+          (summary.unsupportedCount ? ' (' + summary.unsupportedCount + ' unsupported)' : '') +
+          ' across ' + historyResult.pages + ' public history page' +
+          (historyResult.pages === 1 ? '' : 's') + '.' +
+          (historyResult.truncated
+            ? ' The history scan reached its page limit; the CSV is marked incomplete.'
+            : ' The full year was scanned.')
+        this.$q.notify({
+          message: 'Tax pack CSV downloaded',
+          color: 'green',
+          icon: 'download',
+          position: 'top'
+        })
+      } catch (error) {
+        if (this.username !== requestedUser) return
+        this.taxPackError = error?.message || 'Tax pack could not be built. Check your connection and try again.'
+        this.$q.notify({
+          message: this.taxPackError,
+          color: 'negative',
+          icon: 'error_outline',
+          position: 'top'
+        })
+      } finally {
+        if (this.username === requestedUser) this.taxPackLoading = false
+      }
     },
     async getCurationRewards (force = false) {
       const requestedUser = this.username

@@ -15,7 +15,8 @@ const srcDir = join(root, 'src')
 const V_HTML_ALLOW = new Set([
   'src/components/Render.vue',
   'src/components/CommunityHeader.vue',
-  'src/pages/blog/BlogHome.vue'
+  'src/pages/blog/BlogHome.vue',
+  'src/components/offline/OfflineReader.vue'
 ])
 
 // Files that legitimately write HTML. `render.vue` and `visualMarkdown.js`

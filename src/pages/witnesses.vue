@@ -35,6 +35,9 @@
         <a href="#witness-directory">Directory</a>
         <a href="#witness-analytics">Governance analytics</a>
         <a href="#witness-voter-segments">Voter segments</a>
+        <a href="#witness-renewals">Ballot renewals</a>
+        <a href="#witness-compare">Compare ballots</a>
+        <a href="#witness-journal">Local journal</a>
         <a href="#witness-calculator">Vote weight calculator</a>
       </nav>
 
@@ -126,6 +129,50 @@
         :hardfork-version="hardforkVersion"
       />
 
+      <section id="witness-renewals" class="net-section" aria-labelledby="witness-renewals-title">
+        <div class="net-section__head">
+          <div>
+            <h2 id="witness-renewals-title" class="net-section__title">Governance renewal center</h2>
+            <span class="net-section__hint">Renew witness and proposal ballots before Hive expires them. Every renewal is an explicit queued operation.</span>
+          </div>
+        </div>
+        <governance-renewal-center
+          :account="account"
+          :proposals="governanceProposals"
+          :voted-proposal-ids="governanceVotedIds"
+          @renewed="onRenewalQueued"
+        />
+      </section>
+
+      <section id="witness-compare" class="net-section" aria-labelledby="witness-compare-title">
+        <div class="net-section__head">
+          <div>
+            <h2 id="witness-compare-title" class="net-section__title">Compare witness ballots</h2>
+            <span class="net-section__hint">See shared choices, differences and health warnings against top-20 consensus or another account.</span>
+          </div>
+        </div>
+        <witness-ballot-compare
+          :username="loggedInUser"
+          :my-votes="[...votedNames]"
+          :witnesses="witnessRows"
+          :global-props="globalProps"
+          :hardfork-version="hardforkVersion"
+          :head-block="headBlock"
+          :proxy="votingProxy"
+          @queued="onCompareQueued"
+        />
+      </section>
+
+      <section id="witness-journal" class="net-section" aria-labelledby="witness-journal-title">
+        <div class="net-section__head">
+          <div>
+            <h2 id="witness-journal-title" class="net-section__title">Governance journal</h2>
+            <span class="net-section__hint">Opt-in local history of queued governance actions with private notes and JSON/CSV export.</span>
+          </div>
+        </div>
+        <governance-journal :account="loggedInUser || account" />
+      </section>
+
       <section id="witness-calculator" class="net-section" aria-labelledby="witness-calculator-title">
         <div class="net-section__head">
           <div>
@@ -169,6 +216,75 @@
             <q-badge color="orange-9" text-color="black">active</q-badge>
             <span>Setting or clearing a proxy requires your active key.</span>
           </div>
+
+          <div v-if="newProxy" class="witness-proxy-preview">
+            <div class="witness-proxy-preview__head">
+              <span>Public ballot preview</span>
+              <q-btn
+                flat
+                dense
+                no-caps
+                size="sm"
+                color="primary"
+                icon="search"
+                label="Preview ballots"
+                :loading="proxyPreviewLoading"
+                @click="previewProxyBallot"
+              />
+            </div>
+            <div v-if="proxyPreviewError" class="witness-proxy-preview__notice is-warning" role="alert">
+              {{ proxyPreviewError }}
+            </div>
+            <div v-else-if="proxyPreview" class="witness-proxy-preview__body" role="status">
+              <p class="witness-proxy-preview__line">
+                <strong>Witness ballot:</strong>
+                <template v-if="proxyPreview.witness.available">
+                  {{ proxyPreview.witness.total }} vote{{ proxyPreview.witness.total === 1 ? '' : 's' }},
+                  {{ proxyPreview.witness.overlap.length }} shared with your ballot,
+                  {{ proxyPreview.witness.onlyProxy.length }} new.
+                  <template v-if="proxyPreview.witness.dormant.length">
+                    {{ proxyPreview.witness.dormant.length }} dormant or unavailable witness vote{{ proxyPreview.witness.dormant.length === 1 ? '' : 's' }} ({{ proxyPreview.witness.dormant.map(item => '@' + item.name).join(', ') }}).
+                  </template>
+                </template>
+                <template v-else>
+                  Witness ballot unavailable (no witness directory was loaded).
+                </template>
+              </p>
+              <p class="witness-proxy-preview__line">
+                <strong>Proposal ballot:</strong>
+                <template v-if="proxyPreview.proposals.available">
+                  {{ proxyPreview.proposals.total }} vote{{ proxyPreview.proposals.total === 1 ? '' : 's' }},
+                  <template v-if="proxyPreview.proposals.listAvailable">
+                    {{ proxyPreview.proposals.overlap.length }} shared with your ballot,
+                    {{ proxyPreview.proposals.onlyProxy.length }} new.
+                    <template v-if="proxyPreview.proposals.dormant.length">
+                      {{ proxyPreview.proposals.dormant.length }} dormant vote{{ proxyPreview.proposals.dormant.length === 1 ? '' : 's' }}.
+                    </template>
+                  </template>
+                  <template v-else>
+                    proposal list unavailable, so overlap and dormant votes could not be checked.
+                  </template>
+                </template>
+                <template v-else>
+                  Proposal ballot unavailable{{ proxyPreview.proposals.reason ? ': ' + proxyPreview.proposals.reason : '.' }}
+                </template>
+              </p>
+              <ul v-if="proxyPreview.warnings.length" class="witness-proxy-preview__warnings">
+                <li v-for="warning in proxyPreview.warnings" :key="warning">{{ warning }}</li>
+              </ul>
+              <q-checkbox
+                v-model="proxyConfirm"
+                dense
+                :label="'I reviewed @' + proxyPreview.proxy + '\'s public ballots and want to set it as my proxy'"
+              />
+              <p class="witness-proxy-preview__hint">
+                A proxy votes with its own stake and replaces your direct witness and proposal votes until you clear it.
+              </p>
+            </div>
+            <div v-else class="witness-proxy-preview__notice">
+              Fetch @{{ newProxy.replace(/^@/, '') }}'s public witness and proposal ballots before setting the proxy.
+            </div>
+          </div>
         </q-card-section>
         <q-card-actions align="right">
           <q-btn v-if="votingProxy" flat no-caps color="red" icon="link_off" label="Clear proxy" @click="setProxy('')" />
@@ -177,8 +293,9 @@
             no-caps
             color="primary"
             icon="check"
-            :label="newProxy ? 'Set proxy' : 'Save'"
-            :disable="Boolean(proxyError)"
+            :label="proxyActionLabel"
+            :disable="proxyActionDisabled"
+            :loading="proxyPreviewLoading"
             @click="setProxy"
           />
         </q-card-actions>
@@ -274,12 +391,68 @@
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
 }
+
+.witness-proxy-preview {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.witness-proxy-preview__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.witness-proxy-preview__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.witness-proxy-preview__line {
+  margin: 0;
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.witness-proxy-preview__notice,
+.witness-proxy-preview__hint {
+  margin: 0.35rem 0 0;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.witness-proxy-preview__notice.is-warning {
+  color: var(--c-warning-soft);
+}
+
+.witness-proxy-preview__warnings {
+  margin: 0;
+  padding-left: 1rem;
+  color: var(--c-warning-soft);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
 </style>
 
 <style>
 #witness-directory,
 #witness-analytics,
 #witness-voter-segments,
+#witness-renewals,
+#witness-compare,
+#witness-journal,
 #witness-calculator {
   scroll-margin-top: 84px;
 }
@@ -292,7 +465,13 @@ import WitnessRow from 'components/witness/WitnessRow.vue'
 import WitnessVoteCalculator from 'components/witness/WitnessVoteCalculator.vue'
 import WitnessAnalytics from 'components/witness/WitnessAnalytics.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
-import { fetchWitnessByAccount, fetchWitnessSnapshot } from 'src/services/chain/chainData'
+import { fetchAccount, fetchWitnessByAccount, fetchWitnessSnapshot } from 'src/services/chain/chainData'
+import GovernanceRenewalCenter from 'components/governance/GovernanceRenewalCenter.vue'
+import WitnessBallotCompare from 'components/governance/WitnessBallotCompare.vue'
+import GovernanceJournal from 'components/governance/GovernanceJournal.vue'
+import { analyzeProxyBallots } from 'src/services/governance/proxyBallot'
+import { recordQueuedAction } from 'src/services/governance/governanceJournal'
+import { getVoterVoteIds, listProposals } from 'src/services/proposals'
 import {
   accountVoteWeight,
   aggregateWitnessHealth,
@@ -315,7 +494,10 @@ export default {
     WitnessFilters,
     WitnessRow,
     WitnessVoteCalculator,
-    WitnessAnalytics
+    WitnessAnalytics,
+    GovernanceRenewalCenter,
+    WitnessBallotCompare,
+    GovernanceJournal
   },
   data () {
     const query = this.$route?.query || {}
@@ -341,7 +523,13 @@ export default {
       optimisticProxy: null,
       proxyDialog: false,
       newProxy: '',
-      proxyError: ''
+      proxyError: '',
+      proxyPreview: null,
+      proxyPreviewLoading: false,
+      proxyPreviewError: '',
+      proxyConfirm: false,
+      governanceProposals: null,
+      governanceVotedIds: null
     }
   },
   computed: {
@@ -409,6 +597,21 @@ export default {
     accountHp () {
       if (!this.votingAccount) return null
       return formatHp(accountVoteWeight(this.votingAccount, this.globalProps).hp)
+    },
+    proxyPreviewReady () {
+      if (!this.newProxy && !this.votingProxy) return true
+      if (!this.newProxy && this.votingProxy) return true
+      const name = String(this.newProxy || '').trim().replace(/^@/, '').toLowerCase()
+      return Boolean(this.proxyPreview && this.proxyPreview.proxy === name)
+    },
+    proxyActionLabel () {
+      if (!this.newProxy) return this.votingProxy ? 'Save' : 'Save'
+      return this.proxyPreviewReady ? 'Confirm proxy' : 'Preview ballots first'
+    },
+    proxyActionDisabled () {
+      if (this.proxyError) return true
+      if (!this.newProxy) return false
+      return !this.proxyPreviewReady || !this.proxyConfirm
     }
   },
   watch: {
@@ -419,6 +622,7 @@ export default {
       this.optimisticProxy = null
       this.loadVotingAccounts()
         .then(() => this.ensureVotedWitnesses())
+        .then(() => this.loadGovernanceBallots())
         .catch(() => {})
     },
     search (value) {
@@ -445,6 +649,12 @@ export default {
     '$route.query.search' (value) {
       const next = typeof value === 'string' ? value : ''
       if (next !== this.search) this.search = next
+    },
+    newProxy () {
+      this.proxyPreview = null
+      this.proxyPreviewError = ''
+      this.proxyConfirm = false
+      this.proxyError = ''
     }
   },
   mounted () {
@@ -453,9 +663,27 @@ export default {
       description: 'Browse Hive witnesses: approval ranks, missed blocks, price feeds, signing status, version health, proxies and vote-weight calculations.',
       url: '/witnesses'
     })
-    this.loadWitnesses()
+    this.loadWitnesses().then(() => this.loadGovernanceBallots())
   },
   methods: {
+    async loadGovernanceBallots () {
+      if (!this.loggedInUser) {
+        this.governanceProposals = null
+        this.governanceVotedIds = null
+        return
+      }
+      try {
+        const [proposals, voted] = await Promise.all([
+          listProposals(),
+          getVoterVoteIds(this.loggedInUser).catch(() => null)
+        ])
+        this.governanceProposals = Array.isArray(proposals) ? proposals : []
+        this.governanceVotedIds = voted ? [...voted] : null
+      } catch {
+        this.governanceProposals = null
+        this.governanceVotedIds = null
+      }
+    },
     async loadWitnesses () {
       this.loading = true
       this.loadError = ''
@@ -532,6 +760,11 @@ export default {
       if (approve) next.add(witness.owner)
       else next.delete(witness.owner)
       this.optimisticVotes = next
+      recordQueuedAction(this.loggedInUser, {
+        type: 'witness-vote',
+        summary: (approve ? 'Witness vote queued for @' : 'Witness unvote queued for @') + witness.owner,
+        meta: { witness: witness.owner, approve }
+      })
 
       this.$q.notify({
         type: approve ? 'positive' : 'info',
@@ -541,14 +774,70 @@ export default {
     openProxy () {
       this.newProxy = this.votingProxy
       this.proxyError = ''
+      this.proxyPreview = null
+      this.proxyPreviewError = ''
+      this.proxyConfirm = false
       this.proxyDialog = true
     },
-    setProxy (value) {
-      const proxyValue = typeof value === 'string' ? value : this.newProxy
-      const result = validateProxy(proxyValue, this.loggedInUser)
+    async previewProxyBallot () {
+      const result = validateProxy(this.newProxy, this.loggedInUser)
       if (!result.valid) {
         this.proxyError = result.error
         return
+      }
+      this.proxyPreviewLoading = true
+      this.proxyPreviewError = ''
+      this.proxyConfirm = false
+      this.proxyPreview = null
+      const name = result.value
+      try {
+        if (!this.governanceProposals) await this.loadGovernanceBallots()
+        const [proxyAccount, proxyProposalIds] = await Promise.all([
+          fetchAccount(name, { force: true }).catch(() => null),
+          getVoterVoteIds(name, { force: true }).catch(() => null)
+        ])
+        if (String(this.newProxy || '').trim().replace(/^@/, '').toLowerCase() !== name) return
+        if (!proxyAccount) {
+          this.proxyPreviewError = '@' + name + ' was not found, so its public ballots are unavailable.'
+          return
+        }
+        this.proxyPreview = analyzeProxyBallots({
+          proxy: name,
+          proxyAccount,
+          proxyProposalIds: proxyProposalIds ? [...proxyProposalIds] : null,
+          proposals: this.governanceProposals,
+          witnesses: this.witnessRows,
+          myWitnessVotes: [...this.votedNames],
+          myProposalIds: this.governanceVotedIds,
+          healthOptions: {
+            globalProps: this.globalProps,
+            hardforkVersion: this.hardforkVersion,
+            headBlock: this.headBlock
+          }
+        })
+      } catch {
+        this.proxyPreviewError = 'Could not load @' + name + '\'s public ballots. Try again.'
+      } finally {
+        this.proxyPreviewLoading = false
+      }
+    },
+    async setProxy (value) {
+      const isClear = value === ''
+      const proxyValue = typeof value === 'string' ? value : this.newProxy
+      const result = validateProxy(isClear ? '' : proxyValue, this.loggedInUser)
+      if (!result.valid) {
+        this.proxyError = result.error
+        return
+      }
+      if (result.value) {
+        if (!this.proxyPreviewReady) {
+          await this.previewProxyBallot()
+          return
+        }
+        if (!this.proxyConfirm) {
+          this.$q.notify({ type: 'warning', message: 'Review the proxy ballot preview and tick the confirmation box first.' })
+          return
+        }
       }
 
       this.$hiveStore.addToQueue(witnessProxyQueueItem(this.loggedInUser, result.value))
@@ -559,12 +848,26 @@ export default {
       this.optimisticVotes = null
       this.proxyDialog = false
       this.proxyError = ''
+      recordQueuedAction(this.loggedInUser, {
+        type: 'proxy-change',
+        summary: result.value ? 'Proxy set to @' + result.value : 'Voting proxy cleared',
+        meta: { proxy: result.value }
+      })
       this.$q.notify({
         type: result.value ? 'positive' : 'info',
         message: result.value
           ? 'Proxy @' + result.value + ' queued. Requires your active key.'
           : 'Proxy removal queued. Requires your active key.'
       })
+    },
+    onCompareQueued ({ owners }) {
+      if (!owners?.length) return
+      const next = new Set(this.votedNames)
+      for (const owner of owners) next.add(owner)
+      this.optimisticVotes = next
+    },
+    onRenewalQueued () {
+      this.$q.notify({ type: 'info', message: 'Renewal added to the signing queue. Nothing is broadcast until you sign.' })
     },
     clearFilters () {
       this.search = ''

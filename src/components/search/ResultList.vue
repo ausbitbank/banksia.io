@@ -32,6 +32,33 @@
           <span v-if="row.badge" class="result-row__badge">{{ row.badge }}</span>
           <q-icon name="arrow_forward" size="16px" class="result-row__arrow" aria-hidden="true" />
         </button>
+        <bookmark-button
+          v-if="postFor(row)"
+          :post="postFor(row)"
+          class="result-row__action result-row__bookmark"
+        />
+        <button
+          v-if="canPreview(row)"
+          type="button"
+          class="result-row__action result-row__peek"
+          :aria-label="'Preview ' + row.title"
+          title="Quick preview"
+          @click="peekRow(row)"
+          @focus="$emit('hover', row)"
+        >
+          <q-icon name="visibility" size="16px" aria-hidden="true" />
+        </button>
+        <button
+          v-if="absoluteLink(row)"
+          type="button"
+          class="result-row__action result-row__copy"
+          :aria-label="'Copy link to ' + row.title"
+          title="Copy link"
+          @click="copyLink(row)"
+          @focus="$emit('hover', row)"
+        >
+          <q-icon name="link" size="16px" aria-hidden="true" />
+        </button>
         <button
           v-if="showable(row)"
           type="button"
@@ -49,8 +76,13 @@
 </template>
 
 <script>
+import { copyToClipboard } from 'quasar'
+import BookmarkButton from 'src/components/BookmarkButton.vue'
+import { openPostPeek } from 'src/services/post/postPeek'
+
 export default {
   name: 'ResultList',
+  components: { BookmarkButton },
   props: {
     rows: { type: Array, default: () => [] },
     activeKey: { type: String, default: '' },
@@ -58,6 +90,40 @@ export default {
   },
   emits: ['open', 'hover', 'show'],
   methods: {
+    postFor (row) {
+      if (row.kind !== 'post') return null
+      const post = row.post
+      if (!post || !post.author || !post.permlink) return null
+      return post
+    },
+    canPreview (row) {
+      return Boolean(this.postFor(row) && !this.collapsed(row))
+    },
+    absoluteLink (row) {
+      if (!['post', 'tag', 'community'].includes(row.kind)) return ''
+      const target = String(row.shareUrl || row.url || row.path || '')
+      if (!target) return ''
+      if (/^https?:\/\//i.test(target)) return target
+      if (!target.startsWith('/')) return ''
+      if (typeof window !== 'undefined' && window.location?.origin) {
+        return window.location.origin + target
+      }
+      return target
+    },
+    peekRow (row) {
+      const post = this.postFor(row)
+      if (post) openPostPeek(post)
+    },
+    async copyLink (row) {
+      const link = this.absoluteLink(row)
+      if (!link) return
+      try {
+        await copyToClipboard(link)
+        this.$q?.notify({ type: 'positive', message: 'Link copied', timeout: 1800 })
+      } catch {
+        this.$q?.notify({ type: 'negative', message: 'Could not copy link', timeout: 2200 })
+      }
+    },
     collapsed (row) {
       return row.moderation?.display === 'collapse' || row.moderation?.display === 'hide'
     },
@@ -193,6 +259,34 @@ export default {
 .result-row__arrow {
   flex: none;
   color: var(--c-text-faint);
+}
+
+.result-row__action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+
+.result-row__action:hover {
+  background: color-mix(in srgb, var(--c-link) 8%, transparent);
+  color: var(--c-link);
+}
+
+.result-row__action:focus-visible {
+  outline: 2px solid var(--c-link);
+  outline-offset: 1px;
+}
+
+.result-row__bookmark.q-btn {
+  min-height: 34px;
 }
 
 .result-row__show {

@@ -80,6 +80,7 @@
                 <q-icon :name="format.icon" size="15px" aria-hidden="true" />
                 New {{ format.label }} as @{{ loggedInUser }}
               </span>
+              <span v-if="draftLabel" class="sf-composer__draft" role="status">{{ draftLabel }}</span>
               <span class="sf-composer__count" :class="{ 'sf-composer__count--over': remaining < 0 }">{{ remaining }}</span>
             </div>
             <textarea
@@ -104,6 +105,17 @@
                 </template>
               </span>
               <span class="sf-composer__actions">
+                <q-btn
+                  v-if="showDraftControls"
+                  flat
+                  dense
+                  no-caps
+                  size="sm"
+                  icon="delete_outline"
+                  label="Discard draft"
+                  aria-label="Discard local draft"
+                  @click="discardQuickDraft"
+                />
                 <image-upload-button ref="imageUpload" @before-pick="captureSelection" @insert="insertUploadedImages" />
                 <q-btn unelevated no-caps color="primary" type="submit" :disable="!canPost" :loading="posting" label="Queue post" icon="send" />
               </span>
@@ -220,6 +232,7 @@ import FeedFilters from 'components/feed/FeedFilters.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
+import { clearQuickDraft, quickDraftScope, readQuickDraft, writeQuickDraft } from 'src/services/quickDrafts'
 import moderation from 'src/mixins/moderation'
 
 const ShortFormCard = defineAsyncComponent(() => import('components/shortForm/ShortFormCard.vue'))
@@ -247,6 +260,11 @@ export default {
       error: null,
       body: '',
       savedSelection: null,
+      draftSaved: false,
+      draftRestored: false,
+      draftSavedAt: 0,
+      draftTimer: null,
+      suppressDraftWatch: false,
       filter: defaultFeedFilters(),
       prefs: null
     }
@@ -285,6 +303,20 @@ export default {
     },
     placeholder () {
       return 'Share a quick ' + (this.format ? this.format.label.replace(/s$/, '') : 'post') + ' update…'
+    },
+    draftScope () {
+      return this.loggedInUser
+        ? quickDraftScope({ kind: 'short', account: this.loggedInUser, format: this.formatId })
+        : ''
+    },
+    draftLabel () {
+      if (!this.body.trim()) return ''
+      if (this.draftRestored) return 'Draft restored from this device'
+      if (this.draftSaved) return 'Saved locally on this device'
+      return ''
+    },
+    showDraftControls () {
+      return Boolean(this.body.trim()) && (this.draftSaved || this.draftRestored)
     }
   },
   watch: {
@@ -297,6 +329,15 @@ export default {
     loggedInUser () {
       this.loadPrefs()
       this.reload()
+    },
+    draftScope (next, previous) {
+      if (previous && this.body.trim()) this.saveQuickDraftFor(previous)
+      this.loadQuickDraft()
+    },
+    body () {
+      if (this.suppressDraftWatch) return
+      this.draftRestored = false
+      this.scheduleQuickDraftSave()
     }
   },
   created () {
@@ -304,8 +345,76 @@ export default {
   },
   mounted () {
     this.updateMeta()
+    this.loadQuickDraft()
+  },
+  beforeUnmount () {
+    this.cancelQuickDraftTimer()
+    if (this.draftScope && this.body.trim()) this.saveQuickDraftFor(this.draftScope)
   },
   methods: {
+    cancelQuickDraftTimer () {
+      if (this.draftTimer) {
+        clearTimeout(this.draftTimer)
+        this.draftTimer = null
+      }
+    },
+    loadQuickDraft () {
+      this.cancelQuickDraftTimer()
+      const draft = this.draftScope ? readQuickDraft(this.draftScope) : null
+      this.suppressDraftWatch = true
+      this.body = draft ? draft.body : ''
+      this.draftSaved = Boolean(draft)
+      this.draftRestored = Boolean(draft)
+      this.draftSavedAt = draft ? draft.updatedAt : 0
+      this.$nextTick(() => {
+        this.suppressDraftWatch = false
+      })
+    },
+    scheduleQuickDraftSave () {
+      if (!this.draftScope) return
+      this.cancelQuickDraftTimer()
+      this.draftTimer = setTimeout(() => {
+        this.draftTimer = null
+        this.saveQuickDraft()
+      }, 300)
+    },
+    saveQuickDraftFor (scope) {
+      if (!scope) return null
+      const draft = writeQuickDraft(scope, this.body)
+      if (scope === this.draftScope) {
+        this.draftSaved = Boolean(draft)
+        this.draftSavedAt = draft ? draft.updatedAt : 0
+        if (!draft) this.draftRestored = false
+      }
+      return draft
+    },
+    saveQuickDraft () {
+      return this.saveQuickDraftFor(this.draftScope)
+    },
+    discardQuickDraft () {
+      this.cancelQuickDraftTimer()
+      if (this.draftScope) clearQuickDraft(this.draftScope)
+      this.suppressDraftWatch = true
+      this.body = ''
+      this.draftSaved = false
+      this.draftRestored = false
+      this.draftSavedAt = 0
+      this.$nextTick(() => {
+        this.suppressDraftWatch = false
+      })
+    },
+    clearDraftAfterQueue () {
+      this.cancelQuickDraftTimer()
+      if (this.draftScope) clearQuickDraft(this.draftScope)
+      this.suppressDraftWatch = true
+      this.body = ''
+      this.draftSaved = false
+      this.draftRestored = false
+      this.draftSavedAt = 0
+      this.$nextTick(() => {
+        this.suppressDraftWatch = false
+      })
+    },
     updateMeta () {
       const format = this.format
       if (!format) return
@@ -517,7 +626,7 @@ export default {
           message: 'Queued: ' + shortFormQueueSummary(item),
           caption: 'Sign it from the queue to publish on chain.'
         })
-        this.body = ''
+        this.clearDraftAfterQueue()
       } catch (error) {
         this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the post' })
       } finally {
@@ -662,6 +771,12 @@ export default {
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
   font-weight: 600;
+}
+
+.sf-composer__draft {
+  margin-right: auto;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
 }
 
 .sf-composer__count {
