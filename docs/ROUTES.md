@@ -4,7 +4,7 @@ This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
 This map tracks the current `master` branch. The last recorded production
-build is `20261222T025258Z-f83f57a694ab` (merge `f83f57a6`, 2026-12-22); routes
+build is `20261222T122425Z-8592a4ab91cc` (merge `8592a4ab`, 2026-12-22); routes
 added or changed on `master` after that build are not live until deployed. A
 workstream record's `Status` line describes the state when it was written; use
 [`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
