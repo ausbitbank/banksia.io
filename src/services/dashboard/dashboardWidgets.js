@@ -11,7 +11,10 @@ import {
   MAX_WITNESS_VOTES,
   parseAmount,
   relativeTime,
+  SCHEDULED_WITNESSES,
   topTwentyCutoffHp,
+  witnessHealth,
+  witnessStatus,
   witnessVotesHp
 } from '../witness/witnesses'
 import { buildPortfolio, formatUsd, tidyAmount } from '../wallet/wallet'
@@ -127,10 +130,40 @@ export function myWitnessPosition (witnesses, owner, globalProps) {
 export function voteHealthSummary (witnesses, account, globalProps, { hardforkVersion = '', now = Date.now() } = {}) {
   const list = Array.isArray(witnesses) ? witnesses : []
   const votes = Array.isArray(account?.witness_votes) ? account.witness_votes : []
-  const byName = new Map(list.map(witness => [witness.owner, witness]))
+  const byName = new Map(list.map((witness, index) => [witness.owner, {
+    witness,
+    rank: Number(witness.rank) > 0 ? Number(witness.rank) : index + 1
+  }]))
   const voted = votes.map(name => byName.get(name)).filter(Boolean)
-  const summary = aggregateWitnessHealth(voted, { globalProps, hardforkVersion, now })
+  const rows = voted.map(({ witness, rank }) => {
+    const health = Array.isArray(witness.health)
+      ? witness.health
+      : witnessHealth(witness, {
+        globalProps,
+        hardforkVersion,
+        now,
+        scheduled: rank > 0 && rank <= SCHEDULED_WITNESSES
+      })
+    return {
+      ...witness,
+      rank,
+      health: health.filter(item => item.severity !== 'info')
+    }
+  })
+  const summary = aggregateWitnessHealth(rows, { globalProps, hardforkVersion, now })
   const weight = accountVoteWeight(account, globalProps)
+  const issues = rows
+    .map(row => ({
+      owner: row.owner,
+      rank: row.rank,
+      status: witnessStatus(row.health),
+      warnings: row.health
+    }))
+    .filter(row => row.warnings.length > 0)
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'critical' ? -1 : 1
+      return a.rank - b.rank
+    })
   return {
     votesUsed: votes.length,
     votesMax: MAX_WITNESS_VOTES,
@@ -139,6 +172,7 @@ export function voteHealthSummary (witnesses, account, globalProps, { hardforkVe
     weightHp: weight.hp,
     weightLabel: formatHp(weight.hp),
     ...summary,
+    issues,
     notHealthy: summary.critical + summary.warning
   }
 }

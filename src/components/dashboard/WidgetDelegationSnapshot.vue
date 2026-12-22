@@ -388,6 +388,8 @@ export default {
       if (!needOutgoing && !needIncoming) return
 
       const token = ++this.delegationToken
+      const hadOutgoing = this.outgoingLoaded
+      const hadIncoming = this.inboundLoaded
       this.delegationsLoading = true
       this.delegationError = ''
       this.delegationNotice = ''
@@ -426,11 +428,11 @@ export default {
       this.delegationsLoaded = this.outgoingLoaded || this.inboundLoaded
 
       if (needOutgoing && outgoingResult.status === 'rejected') {
-        this.delegationError = this.delegationsLoaded
+        this.delegationError = hadOutgoing
           ? 'Outgoing delegations could not refresh — showing the last known list.'
-          : 'Could not load delegations for @' + name + '.'
+          : 'Could not load outgoing delegations for @' + name + '.'
       } else if (needIncoming && incomingResult.status === 'rejected') {
-        this.delegationNotice = this.inboundLoaded
+        this.delegationNotice = hadIncoming
           ? 'Incoming delegations could not refresh — showing the last known list.'
           : 'Incoming delegations could not be reconstructed from recent history.'
       }

@@ -13,7 +13,7 @@
         aria-label="Refresh HBD data"
         title="Refresh HBD data"
         :loading="loading"
-        @click="reload"
+        @click="refresh"
       />
     </q-card-section>
 
@@ -23,7 +23,7 @@
       v-else-if="state === 'error'"
       state="error"
       :error="loadError || 'HBD data is unavailable right now.'"
-      @retry="reload"
+      @retry="refresh"
     />
 
     <template v-else>
@@ -35,7 +35,7 @@
       <q-card-section v-if="!summary.hasData" class="home-panel__state">
         <q-icon name="paid" size="22px" aria-hidden="true" />
         <span>HBD market data is unavailable right now.</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
       </q-card-section>
 
       <template v-else>
@@ -119,7 +119,7 @@
         <q-card-section class="home-panel__footer dw-hbd__footer">
           <router-link to="/hbd">HBD overview</router-link>
           <router-link to="/markets">Markets</router-link>
-          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" label="Refresh" :loading="loading" @click="reload" />
+          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" label="Refresh" :loading="loading" @click="refresh" />
         </q-card-section>
       </template>
     </template>
@@ -478,14 +478,17 @@ export default {
   },
   methods: {
     formatAmount,
-    async reload () {
+    refresh () {
+      this.reload(true)
+    },
+    async reload (force = false) {
       if (!this.loaded) this.loading = true
       this.loadError = ''
       const results = await Promise.allSettled([
         this.$hive.api.getTickerAsync(),
-        fetchFeedHistory(),
-        fetchGlobalProps(),
-        fetchAccount('hive.fund')
+        fetchFeedHistory({ force }),
+        fetchGlobalProps({ force }),
+        fetchAccount('hive.fund', { force })
       ])
       const [tickerResult, feedResult, propsResult, fundResult] = results
       let failed = false
@@ -503,10 +506,11 @@ export default {
       else failed = true
 
       const anyFulfilled = results.some(result => result.status === 'fulfilled')
-      if (anyFulfilled) this.loaded = true
-
       if (!anyFulfilled) {
         this.loadError = 'HBD market data is unavailable right now.'
+      } else if (!this.loaded) {
+        this.loaded = true
+        if (failed) this.loadError = 'Some HBD data is unavailable right now.'
       } else if (failed) {
         this.loadError = 'Some HBD data could not be refreshed — showing the last good numbers.'
       }

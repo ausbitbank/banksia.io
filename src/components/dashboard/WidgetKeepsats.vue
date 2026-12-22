@@ -215,7 +215,10 @@ export default {
       data: null,
       loading: false,
       loaded: false,
-      error: ''
+      error: '',
+      nowTick: Date.now(),
+      loadRequest: 0,
+      clockTimer: null
     }
   },
   computed: {
@@ -232,7 +235,7 @@ export default {
       return Boolean(this.auth && !this.expired)
     },
     expired () {
-      return Boolean(this.auth && this.auth.expiresAt <= Date.now())
+      return Boolean(this.auth && this.auth.expiresAt <= this.nowTick)
     },
     expiresLabel () {
       if (!this.auth?.expiresAt) return '—'
@@ -255,8 +258,8 @@ export default {
     },
     state () {
       if (!this.targetAccount) return 'guest'
-      if (this.loading && !this.loaded) return 'loading'
-      if (this.error) return this.loaded ? 'stale' : 'error'
+      if (this.loading && !this.data) return 'loading'
+      if (this.error) return this.data && this.loaded ? 'stale' : 'error'
       if (this.loaded) return 'ready'
       return 'loading'
     }
@@ -270,6 +273,7 @@ export default {
     }
   },
   mounted () {
+    this.startClock()
     this.refreshSession()
     if (!this.targetAccount) {
       this.loaded = true
@@ -278,12 +282,32 @@ export default {
     if (this.connected) this.load()
     else this.loaded = true
   },
+  beforeUnmount () {
+    this.loadRequest += 1
+    this.stopClock()
+    this.loading = false
+  },
   methods: {
     formatSats,
+    startClock () {
+      this.stopClock()
+      this.nowTick = Date.now()
+      this.clockTimer = setInterval(() => {
+        this.nowTick = Date.now()
+      }, 30000)
+    },
+    stopClock () {
+      if (this.clockTimer) {
+        clearInterval(this.clockTimer)
+        this.clockTimer = null
+      }
+    },
     refreshSession () {
       this.auth = getAuthSession(this.targetAccount)
+      this.nowTick = Date.now()
     },
     reset () {
+      this.loadRequest += 1
       this.auth = null
       this.data = null
       this.error = ''
@@ -292,9 +316,16 @@ export default {
     },
     async load () {
       const account = this.targetAccount
-      if (!account) return
+      const token = ++this.loadRequest
+      if (!account) {
+        this.loading = false
+        return
+      }
       this.refreshSession()
       if (!this.connected) {
+        this.data = null
+        this.error = ''
+        this.loading = false
         this.loaded = true
         return
       }
@@ -302,19 +333,23 @@ export default {
       this.error = ''
       try {
         const data = await loadKeepsats(account)
-        if (this.targetAccount !== account) return
+        if (token !== this.loadRequest || this.targetAccount !== account) return
         this.data = data
         this.loaded = true
+        this.error = ''
+        this.nowTick = Date.now()
       } catch (error) {
-        if (this.targetAccount !== account) return
+        if (token !== this.loadRequest || this.targetAccount !== account) return
+        this.loaded = true
         if (isAuthExpired(error)) {
           this.auth = null
+          this.data = null
           this.error = 'The v4v.app session expired. Reconnect from the wallet Lightning panel.'
         } else {
           this.error = error?.message || 'Could not read the keepsats balance.'
         }
       } finally {
-        if (this.targetAccount === account) this.loading = false
+        if (token === this.loadRequest && this.targetAccount === account) this.loading = false
       }
     }
   }

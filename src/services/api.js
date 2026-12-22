@@ -33,6 +33,7 @@ const HIVE_RPC = Object.freeze({
   getFollowCount: 'condenser_api.get_follow_count',
   getFollowers: 'condenser_api.get_followers',
   getFollowing: 'condenser_api.get_following',
+  getHardforkVersion: 'condenser_api.get_hardfork_version',
   getOpenOrders: 'condenser_api.get_open_orders',
   getOwnerHistory: 'condenser_api.get_owner_history',
   getRecoveryRequest: 'condenser_api.get_recovery_request',
@@ -425,6 +426,10 @@ export function apiGetAccounts (names, options = {}) {
 
 export function apiGetGlobalProps (options = {}) {
   return rpcRequest(HIVE_RPC.getDynamicGlobalProperties, [], options)
+}
+
+export function apiGetHardforkVersion (options = {}) {
+  return rpcRequest(HIVE_RPC.getHardforkVersion, [], options)
 }
 
 export function apiGetWitnessesByVote (limit = 200, options = {}) {

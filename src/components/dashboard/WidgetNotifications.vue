@@ -23,26 +23,38 @@
 
     <template v-if="state === 'ready' || state === 'stale'">
       <q-card-section class="dw-notify__body">
-        <div v-if="loading && !items.length" class="dw-notify__list">
+        <div v-if="feedLoading && !items.length" class="dw-notify__list">
           <div v-for="i in Math.min(limit, 4)" :key="i" class="dw-notify__skeleton">
             <q-skeleton type="circle" size="24px" />
             <q-skeleton type="text" width="70%" />
           </div>
         </div>
 
+        <div v-else-if="feedError && !items.length" class="dw-notify__error" role="status">
+          <q-icon name="cloud_off" size="18px" aria-hidden="true" />
+          <span>{{ feedError }}</span>
+          <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadFeed" />
+        </div>
+
         <p v-else-if="!items.length" class="dw-notify__empty">No notifications yet.</p>
 
-        <ul v-else class="dw-notify__list" role="list">
-          <li v-for="item in items" :key="item.id">
-            <router-link :to="item.to" class="dw-notify__row">
-              <span class="dw-notify__icon" :class="'is-' + item.category">
-                <q-icon :name="iconFor(item.category)" size="14px" aria-hidden="true" />
-              </span>
-              <span class="dw-notify__text" v-text="item.message"></span>
-              <span class="dw-notify__time">{{ item.time }}</span>
-            </router-link>
-          </li>
-        </ul>
+        <template v-else>
+          <p v-if="feedError" class="dw-notify__notice" role="status">
+            <q-icon name="cloud_off" size="14px" aria-hidden="true" />
+            <span>{{ feedError }} Showing the last loaded notifications.</span>
+          </p>
+          <ul class="dw-notify__list" role="list">
+            <li v-for="item in items" :key="item.id">
+              <router-link :to="item.to" class="dw-notify__row">
+                <span class="dw-notify__icon" :class="'is-' + item.category">
+                  <q-icon :name="iconFor(item.category)" size="14px" aria-hidden="true" />
+                </span>
+                <span class="dw-notify__text" v-text="item.message"></span>
+                <span class="dw-notify__time">{{ item.time }}</span>
+              </router-link>
+            </li>
+          </ul>
+        </template>
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
@@ -127,6 +139,37 @@
   font-size: var(--fs-xs);
 }
 
+.dw-notify__error {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.dw-notify__error > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.dw-notify__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0 0 0.25rem;
+  color: var(--c-warning-soft);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.dw-notify__notice .q-icon {
+  flex: none;
+  margin-top: 0.05rem;
+}
+
 .dw-notify__skeleton {
   display: flex;
   align-items: center;
@@ -160,6 +203,7 @@ export default {
     return {
       notifications: [],
       unreadCount: 0,
+      feedLoading: false,
       feedError: '',
       feedRequest: 0
     }
@@ -174,9 +218,16 @@ export default {
   },
   watch: {
     targetAccount () {
+      this.feedRequest += 1
+      const hadError = this.feedError
       this.notifications = []
       this.unreadCount = 0
       this.feedError = ''
+      this.feedLoading = false
+      if (hadError && this.loadError === hadError) this.loadError = ''
+    },
+    limit () {
+      if (this.accountName) this.loadFeed()
     }
   },
   methods: {
@@ -184,8 +235,11 @@ export default {
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('banksia:open-notifications'))
     },
     applyAccountData () {
+      this.feedRequest += 1
       this.notifications = []
       this.unreadCount = 0
+      this.feedError = ''
+      this.feedLoading = false
       this.loadFeed()
     },
     iconFor (category) {
@@ -195,7 +249,10 @@ export default {
       const account = this.accountName
       if (!account) return
       const token = ++this.feedRequest
+      const hadError = this.feedError
+      this.feedLoading = true
       this.feedError = ''
+      if (hadError && this.loadError === hadError) this.loadError = ''
       try {
         const feed = await notifyAccountNotifications(account, { limit: this.limit })
         if (token !== this.feedRequest || account !== this.accountName) return
@@ -208,6 +265,8 @@ export default {
         this.unreadCount = 0
         this.feedError = 'Notifications could not be loaded.'
         this.loadError = this.feedError
+      } finally {
+        if (token === this.feedRequest && account === this.accountName) this.feedLoading = false
       }
     }
   }

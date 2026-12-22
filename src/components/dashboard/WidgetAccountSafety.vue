@@ -332,7 +332,8 @@ export default {
       loaded: false,
       error: '',
       checkedAt: 0,
-      checkedAccount: ''
+      checkedAccount: '',
+      requestToken: 0
     }
   },
   computed: {
@@ -375,6 +376,7 @@ export default {
   },
   methods: {
     reset () {
+      this.requestToken += 1
       this.reads = []
       this.loaded = false
       this.loading = false
@@ -383,46 +385,55 @@ export default {
       this.checkedAccount = ''
     },
     async load (force = false) {
+      const token = ++this.requestToken
       const name = this.targetAccount
       if (!name) {
+        this.loading = false
         this.loaded = true
+        this.error = ''
         return
       }
       const ids = this.selectedSources.slice(0, MAX_SAFETY_SOURCES)
       if (!ids.length) {
         this.reads = []
+        this.loading = false
         this.loaded = true
         this.error = ''
+        this.checkedAt = 0
+        this.checkedAccount = ''
         return
       }
 
       this.loading = true
       this.error = ''
-      const results = await Promise.allSettled(
-        ids.map(async id => {
-          const source = safetySourceById(id)
-          if (!source) return null
-          const names = await fetchModerationListNames(source.owner, safetySourceFollowType(source), { force })
-          return { id, names }
-        })
-      )
-      if (this.targetAccount !== name) return
+      try {
+        const results = await Promise.allSettled(
+          ids.map(async id => {
+            const source = safetySourceById(id)
+            if (!source) return null
+            const names = await fetchModerationListNames(source.owner, safetySourceFollowType(source), { force })
+            return { id, names }
+          })
+        )
+        if (token !== this.requestToken || this.targetAccount !== name) return
 
-      this.reads = results.map((result, index) => {
-        if (result.status === 'fulfilled' && result.value) return result.value
-        return {
-          id: ids[index],
-          error: result.status === 'rejected'
-            ? (result.reason?.message || 'List read failed')
-            : 'List unavailable'
-        }
-      })
-      const allFailed = this.reads.length > 0 && this.reads.every(read => read.error)
-      if (allFailed) this.error = 'The warning lists could not be read. Nothing was checked.'
-      this.loaded = true
-      this.checkedAccount = name
-      this.checkedAt = Date.now()
-      this.loading = false
+        this.reads = results.map((result, index) => {
+          if (result.status === 'fulfilled' && result.value) return result.value
+          return {
+            id: ids[index],
+            error: result.status === 'rejected'
+              ? (result.reason?.message || 'List read failed')
+              : 'List unavailable'
+          }
+        })
+        const allFailed = this.reads.length > 0 && this.reads.every(read => read.error)
+        if (allFailed) this.error = 'The warning lists could not be read. Nothing was checked.'
+        this.loaded = true
+        this.checkedAccount = name
+        this.checkedAt = Date.now()
+      } finally {
+        if (token === this.requestToken && this.targetAccount === name) this.loading = false
+      }
     }
   }
 }

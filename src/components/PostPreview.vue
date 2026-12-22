@@ -120,7 +120,8 @@
         <router-link :to="postLink" data-post-nav>{{ displayTitle }}</router-link>
       </h3>
 
-      <p v-if="summary && !moderationCollapsed" class="post-card__summary">{{ summary }}</p>
+      <p v-if="!showBody && summary && !moderationCollapsed" class="post-card__summary">{{ summary }}</p>
+      <p v-if="showBody && bodyExcerpt && !moderationCollapsed" class="post-card__summary post-card__summary--body">{{ bodyExcerpt }}</p>
 
       <div v-if="tags.length && !moderationCollapsed" class="post-card__tags">
         <span v-for="tag in tags" :key="tag" class="post-card__tag-item">
@@ -717,7 +718,9 @@ export default {
     moderationSurface: { type: String, default: 'feed' },
     // The first card in a feed is usually the LCP element, so load its image
     // eagerly instead of deferring it behind the lazy-loading viewport margin.
-    priority: { type: Boolean, default: false }
+    priority: { type: Boolean, default: false },
+    // Show a read-in-place body excerpt, matching the list/compact rows.
+    showBody: { type: Boolean, default: false }
   },
   data () {
     return {
@@ -812,6 +815,14 @@ export default {
       }
       text = text.slice(0, 280).trim()
       return text && text.toLowerCase() !== title ? text : ''
+    },
+    bodyExcerpt () {
+      if (!this.showBody) return ''
+      try {
+        return postSummary({ body: this.post?.body || '' }, 220) || this.summary
+      } catch {
+        return this.summary
+      }
     },
     tags () {
       return postTags(this.post)

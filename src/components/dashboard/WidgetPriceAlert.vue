@@ -360,7 +360,7 @@ export default {
     },
     startPolling () {
       this.stopPolling()
-      this._pricePoll = pollWhileVisible(() => this.reload(), POLL_MS, { immediate: false })
+      this._pricePoll = pollWhileVisible(() => this.reload(true), POLL_MS, { immediate: false })
       this._pricePoll.start()
     },
     stopPolling () {

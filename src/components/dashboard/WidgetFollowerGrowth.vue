@@ -79,8 +79,9 @@
         <div v-if="summary.isNew" class="dw-fg__new">
           <q-icon name="hourglass_top" size="20px" aria-hidden="true" />
           <div>
-            <strong>Tracking starts now</strong>
-            <span>This browser saved @{{ accountName }}'s current counts as a baseline. Deltas and daily rates appear after the next refresh.</span>
+            <strong>{{ summary.hasBaseline ? 'Tracking starts now' : 'Waiting for a follower count' }}</strong>
+            <span v-if="summary.hasBaseline">This browser saved @{{ accountName }}'s current counts as a baseline. Deltas and daily rates appear after the next refresh.</span>
+            <span v-else>Hive returned no follower count for @{{ accountName }} yet, so tracking could not start.</span>
           </div>
         </div>
 
@@ -431,7 +432,7 @@ export default {
       const firstAt = Number(data.firstAt)
       const firstFollowers = countValue(data.firstFollowers)
       const firstFollowing = countValue(data.firstFollowing)
-      if (!Number.isFinite(firstAt) || firstAt <= 0 || firstFollowers === null || firstFollowing === null) {
+      if (!Number.isFinite(firstAt) || firstAt <= 0 || firstFollowers === null) {
         return null
       }
       const lastAt = Number(data.lastAt)
@@ -476,7 +477,7 @@ export default {
             lastFollowers: followers === null ? existing.lastFollowers : followers,
             lastFollowing: following === null ? existing.lastFollowing : following
           }
-        } else if (followers !== null && following !== null) {
+        } else if (followers !== null) {
           next = {
             firstAt: now,
             firstFollowers: followers,

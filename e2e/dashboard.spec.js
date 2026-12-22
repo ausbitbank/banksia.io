@@ -159,11 +159,11 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
 
     await block.getByRole('button', { name: 'Make Live block narrower' }).click()
     await expect(label).toHaveText('Third')
-    await expect(page.getByText('1 width change')).toBeVisible()
+    await expect(page.getByText('1 widget resized')).toBeVisible()
 
     await block.getByRole('button', { name: 'Make Live block wider' }).click()
     await expect(label).toHaveText('Half')
-    await expect(page.getByText('width change')).toHaveCount(0)
+    await expect(page.getByText('widget resized')).toHaveCount(0)
   })
 
   test('drag reordering marks the draft as changed', async ({ page }) => {

@@ -33,8 +33,9 @@
       </q-card-section>
 
       <q-card-section v-if="!summary.hasData" class="home-panel__state">
-        <q-icon name="token" size="22px" aria-hidden="true" />
-        <span>No Hive-Engine market data for these tokens right now.</span>
+        <q-icon :name="normalizedSymbols.length ? 'token' : 'tune'" size="22px" aria-hidden="true" />
+        <span v-if="!normalizedSymbols.length">Add Hive-Engine tokens in widget settings.</span>
+        <span v-else>No Hive-Engine market data for these tokens right now.</span>
         <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
       </q-card-section>
 
@@ -314,8 +315,7 @@ export default {
       return result
     },
     queryLimit () {
-      const limit = Math.floor(Number(this.limit))
-      return Number.isFinite(limit) && limit > 0 ? limit : 6
+      return Math.max(1, this.normalizedSymbols.length)
     },
     summary () {
       return hiveEngineWatchlistSummary({
@@ -363,6 +363,7 @@ export default {
     async reload () {
       const token = ++this.reloadToken
       const account = this.accountName
+      const wasLoaded = this.loaded
       this.loading = !this.loaded
       this.loadError = ''
       const symbols = this.normalizedSymbols
@@ -415,7 +416,9 @@ export default {
       if (anyFulfilled) this.loaded = true
       if (failed) {
         this.loadError = anyFulfilled
-          ? 'Hive-Engine is unavailable or rate-limiting requests — showing the last values.'
+          ? (wasLoaded
+              ? 'Hive-Engine is unavailable or rate-limiting requests — showing the last values.'
+              : 'Some Hive-Engine data is unavailable right now.')
           : 'Hive-Engine is unavailable or rate-limiting requests.'
       }
 

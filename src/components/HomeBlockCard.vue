@@ -370,7 +370,6 @@ export default {
       this.headBlock = Number(section.headBlock) || null
       this.summary = section.summary || null
       this.virtualOps = []
-      this.followHead = false
       this.loading = false
       this.error = ''
       this.cachedAt = Number(generatedAt) || Date.now()
@@ -389,8 +388,11 @@ export default {
         await this.loadBlock(head)
       } catch (error) {
         console.error('Failed to load latest block', error)
-        this.followHead = false
-        if (!this.restoreSnapshot()) this.error = 'Could not load the latest block.'
+        if (this.block) {
+          this.staleAt = Date.now()
+        } else if (!this.restoreSnapshot()) {
+          this.error = 'Could not load the latest block.'
+        }
         this.loading = false
         this.refreshing = false
       }
@@ -428,11 +430,11 @@ export default {
       this.error = ''
 
       try {
-        let block = null
+        let block = await this.$hive.api.getBlockAsync(number)
         let loadedNumber = number
-        try {
-          block = await this.$hive.api.getBlockAsync(number)
-        } catch {
+        // A missing requested block is confirmed by the empty response; only
+        // then fall back one block. RPC/network errors must stay errors.
+        if (!block && number > 1) {
           loadedNumber = number - 1
           block = await this.$hive.api.getBlockAsync(loadedNumber)
         }
@@ -448,7 +450,7 @@ export default {
         this.virtualOps = []
         this.staleAt = null
         this.cachedAt = null
-        if (loadedNumber >= (this.headBlock || 0)) this.followHead = true
+        if (this.headBlock && loadedNumber >= this.headBlock) this.followHead = true
         this.loading = false
         this.refreshing = false
         this.saveSnapshot()
@@ -463,7 +465,11 @@ export default {
       } catch (error) {
         if (token !== this.loadToken) return
         console.error('Failed to load home block', error)
-        if (!this.restoreSnapshot(number)) this.error = 'Could not load block ' + number + '.'
+        if (this.block) {
+          this.staleAt = Date.now()
+        } else if (!this.restoreSnapshot(number)) {
+          this.error = 'Could not load block ' + number + '.'
+        }
       } finally {
         if (token === this.loadToken) {
           this.loading = false

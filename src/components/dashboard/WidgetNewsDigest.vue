@@ -37,6 +37,12 @@
     />
 
     <template v-else>
+      <p v-if="state === 'stale' && loadError" class="dw-news__notice" role="status">
+        <q-icon name="warning" size="16px" aria-hidden="true" />
+        <span>{{ loadError }}</span>
+        <q-btn flat dense no-caps size="sm" color="primary" label="Retry" @click="load(true)" />
+      </p>
+
       <p v-if="summary.partial" class="dw-news__notice" role="status">
         <q-icon name="cloud_off" size="16px" aria-hidden="true" />
         <span>{{ summary.failures.length }} source{{ summary.failures.length === 1 ? '' : 's' }} could not refresh; showing the other accounts.</span>
@@ -239,15 +245,17 @@ export default {
     },
     state () {
       if (!this.curatedAccounts.length) return 'empty'
-      if (this.loading && this.loaded) return this.loaded ? 'ready' : 'loading'
-      if (this.loading) return 'loading'
-      if (this.loadError) return this.loaded ? 'stale' : 'error'
-      return this.loaded ? 'ready' : 'loading'
+      if (!this.loaded && this.loadError) return 'error'
+      if (!this.loaded) return 'loading'
+      return this.loadError ? 'stale' : 'ready'
     }
   },
   watch: {
     curatedAccounts (value) {
       if (value.length) this.load(false)
+    },
+    limit () {
+      if (this.curatedAccounts.length) this.load(true)
     }
   },
   mounted () {
@@ -267,26 +275,35 @@ export default {
     async load (force = false) {
       const accounts = this.curatedAccounts
       if (!accounts.length) return
+      const wasLoaded = this.loaded
       this.loading = true
       this.loadError = ''
+      const perFeed = Math.max(FEED_LIMIT, Number(this.limit) || 0)
       const results = await Promise.allSettled(
         accounts.map(account => fetchAccountPosts({
           sort: 'blog',
           account,
           observer: account,
-          limit: FEED_LIMIT
+          limit: perFeed
         }, { force }))
       )
-      this.feeds = results.map((result, index) => ({
+      const failed = results.map(result => result.status === 'rejected')
+      const nextFeeds = results.map((result, index) => ({
         account: accounts[index],
         posts: result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : [],
-        error: result.status === 'rejected'
+        error: failed[index]
           ? (result.reason?.message || 'Feed read failed')
           : ''
       }))
-      if (this.feeds.every(feed => feed.error)) {
-        this.loadError = 'None of the curated feeds could be read right now.'
+      if (failed.every(Boolean)) {
+        this.loadError = wasLoaded
+          ? 'None of the curated feeds could be read right now — showing the last loaded posts.'
+          : 'None of the curated feeds could be read right now.'
+        if (!wasLoaded) this.feeds = nextFeeds
+        this.loading = false
+        return
       }
+      this.feeds = nextFeeds
       this.loaded = true
       this.loading = false
     }

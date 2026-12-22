@@ -60,15 +60,20 @@
       <data-notice
         variant="stale"
         :message="offline ? 'Offline — showing saved posts.' : 'Post refresh failed — showing saved posts.'"
-        :updated-at="staleAt"
+        :updated-at="updatedAt || staleAt"
         action-label="Retry"
-        @action="loadPosts"
+        @action="loadPosts({ force: true })"
       />
     </div>
 
     <q-card-section v-if="needsLogin" class="home-panel__state">
       <q-icon name="lock_person" size="24px" aria-hidden="true" />
-      <span>Log in to see posts across your communities.</span>
+      <span>{{ loginMessage }}</span>
+    </q-card-section>
+
+    <q-card-section v-else-if="referenceError" class="home-panel__state">
+      <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
+      <span>{{ referenceError }}</span>
     </q-card-section>
 
     <q-card-section v-else-if="loading" class="home-panel__body">
@@ -84,13 +89,13 @@
     <q-card-section v-else-if="error" class="home-panel__state">
       <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPosts" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPosts({ force: true })" />
     </q-card-section>
 
     <q-card-section v-else-if="visiblePosts.length === 0" class="home-panel__state">
       <q-icon :name="allPostsFiltered ? 'filter_alt_off' : 'article'" size="24px" aria-hidden="true" />
       <span>{{ allPostsFiltered ? 'All posts in this feed match your ignored tags.' : emptyMessage }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" @click="loadPosts" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" @click="loadPosts({ force: true })" />
     </q-card-section>
 
     <q-card-section v-else class="home-panel__body home-post-list">
@@ -101,6 +106,7 @@
           :post="post"
           style-type="cards"
           :priority="index === 0"
+          :show-body="showBody"
         />
       </div>
       <template v-else>
@@ -115,7 +121,7 @@
       </template>
     </q-card-section>
 
-    <q-card-section v-if="!needsLogin && !loading && !error" class="home-panel__footer">
+    <q-card-section v-if="!needsLogin && !loading && !error && !referenceError" class="home-panel__footer">
       <span>{{ pollingLabel }}</span>
       <span v-if="updatedLabel">Updated {{ updatedLabel }}</span>
       <span v-else>&nbsp;</span>
@@ -181,7 +187,7 @@
 import HomePostRow from 'components/HomePostRow.vue'
 import PostPreview from 'components/PostPreview.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
-import { RANKED_FEED_SORTS, fetchFeedPosts, resolveAccountFeed, resolvePostsFeed } from 'src/services/post/postFeed'
+import { RANKED_FEED_SORTS, fetchFeedPosts, parseFeedReference, resolveAccountFeed, resolvePostsFeed } from 'src/services/post/postFeed'
 import { matchingIgnoredTag } from 'src/services/tagFilters'
 import { ACCOUNT_FEED_SORTS, feedAvatar, feedHeader } from 'src/services/feed/feedReference'
 import { fetchCommunity } from 'src/services/chain/chainData'
@@ -257,7 +263,32 @@ export default {
     offline () {
       return this.$online ? !this.$online.online : (typeof navigator !== 'undefined' && navigator.onLine === false)
     },
+    referenceError () {
+      const raw = String(this.reference || '').trim()
+      if (!raw) {
+        return this.sourceMode === 'reference'
+          ? 'Enter a feed path, such as /@account/feed, /c/community, /shorts or a tag.'
+          : ''
+      }
+      const source = QUICK_SORTS.includes(this.source) ? this.sort : this.source
+      if (parseFeedReference(raw, { sort: source })) return ''
+      return 'Invalid feed reference path. Use /@account/feed, /c/community, /shorts or a tag.'
+    },
     feed () {
+      if (this.referenceError) {
+        return {
+          kind: 'invalid',
+          method: 'ranked',
+          sort: 'trending',
+          tag: '',
+          key: 'invalid:' + String(this.reference || '').trim(),
+          eyebrow: 'Feed path',
+          heading: 'Invalid feed path',
+          link: '/browse',
+          linkLabel: 'Browse',
+          sortable: false
+        }
+      }
       if (this.isAccountFeed) {
         return resolveAccountFeed(
           { reference: this.reference, account: this.account, sort: this.accountSort },
@@ -276,14 +307,20 @@ export default {
     },
     isAccountFeed () {
       // An explicit account mode can start empty and fall back to the signed-in
-      // account. A guest with no account stays on the network feed instead of
-      // requesting an empty account name.
+      // account. A guest with no account still stays in account mode and asks
+      // them to sign in instead of silently showing the network feed.
       const name = String(this.account || '').trim()
       if (name) return true
-      return this.sourceMode === 'account' && Boolean(this.loggedInUser)
+      return this.sourceMode === 'account'
     },
     needsLogin () {
       return Boolean(this.feed?.requiresAccount) && !this.loggedInUser
+    },
+    loginMessage () {
+      if (this.feed?.kind === 'account' || this.sourceMode === 'account') {
+        return 'Log in or choose an account to see posts.'
+      }
+      return 'Log in to see posts across your communities.'
     },
     emptyMessage () {
       return this.feed?.kind === 'communities'
@@ -383,10 +420,10 @@ export default {
   },
   methods: {
     applySnapshot (snapshot = getHomeSnapshot()) {
-      if (this.needsLogin) return false
+      if (this.needsLogin || this.referenceError) return false
       const feed = snapshotFeed(this.feed?.key)
       if (!snapshot || !feed?.posts?.length) return false
-      this.posts = feed.posts
+      this.posts = feed.posts.slice(0, this.limit)
       this.updatedAt = snapshot.generatedAt
       this.nowTick = snapshot.generatedAt
       this.loading = false
@@ -443,7 +480,7 @@ export default {
       return this.loadPosts({ force: true })
     },
     async loadPosts ({ force = false } = {}) {
-      if (this.needsLogin) {
+      if (this.needsLogin || this.referenceError) {
         this.posts = []
         this.loading = false
         this.refreshing = false
@@ -471,7 +508,7 @@ export default {
         if (token !== this.requestToken) return
         console.error('Failed to load home posts', error)
         if (this.posts.length) {
-          this.staleAt = this.staleAt || Date.now()
+          this.staleAt = Date.now()
         } else if (!this.restoreSnapshot()) {
           this.error = 'Could not load posts.'
         }
@@ -487,6 +524,7 @@ export default {
       const posts = snapshot?.data?.posts
       if (!Array.isArray(posts) || !posts.length) return false
       this.posts = posts
+      this.updatedAt = snapshot.savedAt
       this.staleAt = snapshot.savedAt
       this.error = ''
       return true

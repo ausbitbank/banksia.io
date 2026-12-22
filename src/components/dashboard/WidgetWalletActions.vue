@@ -502,7 +502,10 @@ export default {
       extrasFailed: false,
       extrasError: '',
       extrasAccount: '',
-      queuedAction: ''
+      extrasRequest: 0,
+      queuedAction: '',
+      nowTick: Date.now(),
+      clockTimer: null
     }
   },
   computed: {
@@ -513,7 +516,7 @@ export default {
       const globalProps = this.globalProps
       if (!account || !globalProps) return 0
       const secondsInYear = 60 * 60 * 24 * 365
-      const secondsSinceUpdate = dayjs.utc().diff(dayjs.utc(account.savings_hbd_seconds_last_update), 'seconds')
+      const secondsSinceUpdate = dayjs.utc(this.nowTick).diff(dayjs.utc(account.savings_hbd_seconds_last_update), 'seconds')
       const pendingSeconds = parseFloat(account.savings_hbd_balance) * parseFloat(secondsSinceUpdate)
       const secondsToPayFor = parseFloat(account.savings_hbd_seconds) / 1000 + pendingSeconds
       const estimatedPayout = (secondsToPayFor / secondsInYear) * (parseFloat(globalProps.hbd_interest_rate) / 10000)
@@ -529,7 +532,7 @@ export default {
         collateralizedConversions: this.collateralizedConversions,
         savingsWithdrawals: this.savingsWithdrawals,
         pendingInterest: this.pendingHbdInterest,
-        now: this.updatedAt || Date.now()
+        now: this.nowTick
       })
     },
     displayState () {
@@ -579,7 +582,35 @@ export default {
       }
     }
   },
+  watch: {
+    targetAccount () {
+      this.nowTick = Date.now()
+      this.resetExtras()
+      this.queuedAction = ''
+    }
+  },
+  mounted () {
+    this.startClock()
+  },
+  beforeUnmount () {
+    this.stopClock()
+    this.extrasRequest += 1
+    this.extrasLoading = false
+  },
   methods: {
+    startClock () {
+      this.stopClock()
+      this.nowTick = Date.now()
+      this.clockTimer = setInterval(() => {
+        this.nowTick = Date.now()
+      }, 30000)
+    },
+    stopClock () {
+      if (this.clockTimer) {
+        clearInterval(this.clockTimer)
+        this.clockTimer = null
+      }
+    },
     tidyNumber,
     onQueued (action) {
       this.queuedAction = action?.label || 'Action'
@@ -594,11 +625,15 @@ export default {
     applyAccountData (result) {
       const name = result.accountName || this.targetAccount
       if (!name) return
-      if (this.extrasAccount && this.extrasAccount !== name) this.resetExtras()
+      if (this.extrasAccount !== name) this.resetExtras()
       this.extrasAccount = name
+      this.queuedAction = ''
       this.loadExtras(name)
     },
     resetExtras () {
+      this.extrasRequest += 1
+      this.extrasLoading = false
+      this.extrasAccount = ''
       this.openOrders = []
       this.savingsWithdrawals = []
       this.conversions = []
@@ -606,40 +641,53 @@ export default {
       this.extrasLoaded = false
       this.extrasFailed = false
       this.extrasError = ''
+      this.queuedAction = ''
     },
     async loadExtras (name) {
       if (!name) return
+      const token = ++this.extrasRequest
       this.extrasLoading = true
-      const results = await Promise.allSettled([
-        this.$hive.api.getOpenOrdersAsync(name),
-        this.$hive.api.getSavingsWithdrawFromAsync(name),
-        this.$hive.api.getConversionRequestsAsync(name),
-        this.$hive.api.callAsync('condenser_api.get_collateralized_conversion_requests', [name])
-      ])
-      if (this.extrasAccount !== name) return
+      this.extrasFailed = false
+      this.extrasError = ''
+      try {
+        const results = await Promise.allSettled([
+          this.$hive.api.getOpenOrdersAsync(name),
+          this.$hive.api.getSavingsWithdrawFromAsync(name),
+          this.$hive.api.getConversionRequestsAsync(name),
+          this.$hive.api.callAsync('condenser_api.get_collateralized_conversion_requests', [name])
+        ])
+        if (token !== this.extrasRequest || this.extrasAccount !== name) return
 
-      let failed = false
-      const labels = ['open orders', 'savings withdrawals', 'conversions', 'collateralized conversions']
-      const apply = (index, setter) => {
-        if (results[index].status === 'fulfilled') {
-          setter(results[index].value)
-        } else {
-          console.error('Failed to load ' + labels[index] + ' for @' + name, results[index].reason)
-          failed = true
+        let failed = false
+        const labels = ['open orders', 'savings withdrawals', 'conversions', 'collateralized conversions']
+        const apply = (index, setter) => {
+          if (results[index].status === 'fulfilled') {
+            setter(results[index].value)
+          } else {
+            console.error('Failed to load ' + labels[index] + ' for @' + name, results[index].reason)
+            failed = true
+          }
         }
+
+        apply(0, value => { this.openOrders = Array.isArray(value) ? value : [] })
+        apply(1, value => { this.savingsWithdrawals = Array.isArray(value) ? value : [] })
+        apply(2, value => { this.conversions = Array.isArray(value) ? value : [] })
+        apply(3, value => { this.collateralizedConversions = Array.isArray(value) ? value : [] })
+
+        this.extrasFailed = failed
+        this.extrasLoaded = true
+        this.extrasError = failed
+          ? 'Pending wallet extras could not refresh — showing the last known values.'
+          : ''
+      } catch (error) {
+        if (token !== this.extrasRequest || this.extrasAccount !== name) return
+        console.error('Failed to load pending wallet actions for @' + name, error)
+        this.extrasFailed = true
+        this.extrasLoaded = true
+        this.extrasError = 'Pending wallet extras could not refresh — showing the last known values.'
+      } finally {
+        if (token === this.extrasRequest && this.extrasAccount === name) this.extrasLoading = false
       }
-
-      apply(0, value => { this.openOrders = Array.isArray(value) ? value : [] })
-      apply(1, value => { this.savingsWithdrawals = Array.isArray(value) ? value : [] })
-      apply(2, value => { this.conversions = Array.isArray(value) ? value : [] })
-      apply(3, value => { this.collateralizedConversions = Array.isArray(value) ? value : [] })
-
-      this.extrasFailed = failed
-      this.extrasLoaded = true
-      this.extrasLoading = false
-      this.extrasError = failed
-        ? 'Pending wallet extras could not refresh — showing the last known values.'
-        : ''
     }
   }
 }

@@ -34,7 +34,7 @@ function buildCard (community) {
     authors: communityNumber(community.authors ?? community.num_authors),
     pendingRewards: communityNumber(community.pendingRewards ?? community.sum_pending),
     link: '/c/' + encodeURIComponent(name),
-    nsfw: Boolean(community.nsfw ?? community.is_nsfw)
+    nsfw: Boolean(community.nsfw || community.is_nsfw || community.settings?.nsfw)
   }
 }
 

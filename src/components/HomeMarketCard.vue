@@ -16,7 +16,7 @@
           title="Customise coins and currency"
           @click="openSettings"
         />
-        <q-btn flat dense round icon="refresh" aria-label="Refresh prices" title="Refresh prices" :loading="refreshing" @click="loadPrices" />
+        <q-btn flat dense round icon="refresh" aria-label="Refresh prices" title="Refresh prices" :loading="refreshing" @click="loadPrices({ force: true })" />
         <router-link to="/markets" class="home-panel__link">Markets</router-link>
       </div>
     </q-card-section>
@@ -146,9 +146,9 @@
       <data-notice
         variant="stale"
         :message="offline ? 'Offline — showing saved prices.' : 'Price refresh failed — showing saved prices.'"
-        :updated-at="staleAt"
+        :updated-at="updatedAt || staleAt"
         action-label="Retry"
-        @action="loadPrices"
+        @action="loadPrices({ force: true })"
       />
     </div>
 
@@ -166,7 +166,7 @@
     <q-card-section v-else-if="error && coins.length === 0" class="home-panel__state">
       <q-icon name="cloud_off" size="24px" color="orange" aria-hidden="true" />
       <span>Price data unavailable.</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPrices" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPrices({ force: true })" />
     </q-card-section>
 
     <template v-else>
@@ -222,7 +222,7 @@
       <div v-if="error" class="home-market__error">
         <q-icon name="warning" size="14px" color="orange" aria-hidden="true" />
         Last refresh failed.
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadPrices" />
+        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadPrices({ force: true })" />
       </div>
 
       <q-card-section class="home-panel__footer home-market__footer">
@@ -637,6 +637,8 @@ export default {
       searching: false,
       searchError: '',
       searchToken: 0,
+      requestToken: 0,
+      appliedSelectionKey: '',
       maxCoins: MAX_HOME_MARKET_COINS,
       minCoins: MIN_HOME_MARKET_COINS
     }
@@ -652,6 +654,9 @@ export default {
     },
     activeCurrency () {
       return (this.configured && this.currency) || this.selection.currency
+    },
+    selectionKey () {
+      return JSON.stringify([this.activeCoinIds, this.activeCurrency])
     },
     offline () {
       return this.$online ? !this.$online.online : (typeof navigator !== 'undefined' && navigator.onLine === false)
@@ -715,7 +720,15 @@ export default {
       return Number.isFinite(rate) && rate > 0 ? '1 HIVE ≈ ' + formatSats(Math.round(rate)) : ''
     }
   },
+  watch: {
+    selectionKey (key) {
+      if (key === this.appliedSelectionKey) return
+      this.appliedSelectionKey = key
+      this.reloadForSelection()
+    }
+  },
   created () {
+    this.appliedSelectionKey = this.selectionKey
     if (this.applySnapshot(getHomeSnapshot())) return
     whenHomeSnapshot({ timeoutMs: 400 }).then(snapshot => {
       if (!this.coins.length) this.applySnapshot(snapshot)
@@ -725,6 +738,16 @@ export default {
     this.loadPrices()
   },
   methods: {
+    async reloadForSelection () {
+      // The old rows are quoted in the previous currency and may belong to
+      // other coins, so never leave them on screen while the new set loads.
+      this.coins = []
+      this.updatedAt = null
+      this.staleAt = null
+      this.error = ''
+      this.satsPerHive = null
+      await this.loadPrices({ force: true })
+    },
     applySnapshot (snapshot) {
       const market = snapshot?.market
       if (!market?.coins?.length) return false
@@ -797,27 +820,35 @@ export default {
       }
       saveHomeMarketPrefs({ coinIds: this.selection.coinIds, currency: this.selection.currency })
       this.settingsOpen = false
+      // Mark the new key before the watcher runs so this save does not start a
+      // second, duplicate fetch.
+      this.appliedSelectionKey = this.selectionKey
       // The previous mix is no longer relevant, so start from a clean slate.
       this.coins = []
       this.updatedAt = null
       this.staleAt = null
-      await this.loadPrices()
+      await this.loadPrices({ force: true })
     },
-    async loadPrices () {
+    async loadPrices ({ force = false } = {}) {
+      const token = ++this.requestToken
+      const prefs = this.prefs()
+      const snapshotKey = homeMarketSnapshotKey(prefs)
       const hasCoins = this.coins.length > 0
       if (hasCoins) this.refreshing = true
       else this.loading = true
       this.error = ''
 
-      const snapshotKey = homeMarketSnapshotKey(this.prefs())
-
       try {
         const [response, forex] = await Promise.all([
-          fetchMarketWithTimeout(buildMarketUrl(this.prefs())),
-          this.isForex ? loadForexRate(this.activeCurrency) : Promise.resolve(null)
+          fetchMarketWithTimeout(buildMarketUrl(prefs)),
+          this.isForex
+            ? loadForexRate(this.activeCurrency, force ? { now: Date.now(), ttlMs: 0 } : {})
+            : Promise.resolve(null)
         ])
+        if (token !== this.requestToken) return
         if (!response.ok) throw new Error('HTTP ' + response.status)
         const data = await response.json()
+        if (token !== this.requestToken) return
         if (!Array.isArray(data) || data.length === 0) {
           throw new Error('Empty price response')
         }
@@ -826,21 +857,23 @@ export default {
         // Prefer the rows we already fetched; only ask the shared price feed
         // when the selection has no Bitcoin row to compare against.
         this.satsPerHive = satsPerHiveFromCoins(coins) || this.satsPerHive
-        if (!this.satsPerHive) this.loadSatsRate()
+        if (!this.satsPerHive) this.loadSatsRate(force)
         this.updatedAt = Date.now()
         this.staleAt = null
         saveSnapshot(snapshotKey, { coins, updatedAt: this.updatedAt, forexRate: forex || null })
       } catch (error) {
+        if (token !== this.requestToken) return
         console.error('Failed to load home prices', error)
         if (this.coins.length) {
-          this.staleAt = this.updatedAt || Date.now()
-          this.error = 'Price data unavailable.'
+          this.staleAt = Date.now()
         } else if (!this.restoreSnapshot()) {
           this.error = 'Price data unavailable.'
         }
       } finally {
-        this.loading = false
-        this.refreshing = false
+        if (token === this.requestToken) {
+          this.loading = false
+          this.refreshing = false
+        }
       }
     },
     restoreSnapshot () {
@@ -854,9 +887,9 @@ export default {
       this.error = ''
       return true
     },
-    async loadSatsRate () {
+    async loadSatsRate (force = false) {
       try {
-        const prices = await getHivePrices()
+        const prices = await getHivePrices(force ? { maxAge: 0 } : {})
         const rate = Number(satsRatesFromPrices(prices).satsPerHive)
         if (Number.isFinite(rate) && rate > 0) this.satsPerHive = rate
       } catch (error) {

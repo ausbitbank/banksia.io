@@ -21,8 +21,10 @@
             <div class="dw-whealth__title">
               <template v-if="witnessesLoading && !witnesses.length">Checking witness health…</template>
               <template v-else-if="witnessesError && !witnesses.length">Witness health unavailable</template>
-              <template v-else-if="!summary.total && summary.votesUsed">Voted witnesses are not in the ranked list</template>
-              <template v-else>{{ summary.notHealthy ? summary.notHealthy + ' need attention' : 'All voted witnesses healthy' }}</template>
+              <template v-else-if="!summary.votesUsed">No witness votes yet</template>
+              <template v-else-if="!summary.total">Voted witnesses are not in the ranked list</template>
+              <template v-else-if="summary.notHealthy">{{ summary.notHealthy }} of {{ summary.total }} voted witness{{ summary.total === 1 ? '' : 'es' }} need attention</template>
+              <template v-else>All {{ summary.total }} voted witness{{ summary.total === 1 ? '' : 'es' }} healthy</template>
             </div>
             <div class="dw-whealth__sub">
               <template v-if="witnessesError">
@@ -30,11 +32,16 @@
                 <button type="button" class="dw-whealth__retry" @click="loadWitnesses">Retry</button>
               </template>
               <template v-else>
-                {{ summary.votesUsed }} of {{ summary.votesMax }} votes · weight {{ summary.weightLabel }}
+                {{ summary.votesUsed }} of {{ summary.votesMax }} votes used · weight {{ summary.weightLabel }}
               </template>
             </div>
           </div>
         </div>
+
+        <p v-if="!witnessesLoading && !witnessesError && !summary.votesUsed" class="dw-whealth__zero">
+          No witness votes yet. Vote for up to {{ summary.votesMax }} witnesses to see their signing keys, price feeds, missed blocks and versions here.
+          <router-link to="/witnesses">Review witnesses</router-link>
+        </p>
 
         <dl class="dw-whealth__stats">
           <div>
@@ -61,6 +68,24 @@
             <span class="dw-whealth__bar-fill" :style="{ width: slatePercent + '%' }"></span>
           </div>
           <span class="dw-whealth__slate-count">{{ summary.votesUsed }}/{{ summary.votesMax }}</span>
+        </div>
+
+        <div v-if="summary.issues.length" class="dw-whealth__issues-wrap">
+          <div class="dw-whealth__issues-title">What needs attention</div>
+          <ul class="dw-whealth__issues">
+            <li v-for="row in summary.issues" :key="row.owner" class="dw-whealth__issue">
+              <router-link :to="{ name: 'witnesses', query: { search: row.owner } }" class="dw-whealth__owner">@{{ row.owner }}</router-link>
+              <span class="dw-whealth__chips">
+                <span
+                  v-for="warning in row.warnings"
+                  :key="warning.id"
+                  class="dw-whealth__chip"
+                  :class="'is-' + warning.severity"
+                  :title="warning.detail"
+                >{{ warning.label }}</span>
+              </span>
+            </li>
+          </ul>
         </div>
 
         <p v-if="summary.missing" class="dw-whealth__note">
@@ -195,11 +220,78 @@
   background: linear-gradient(90deg, var(--c-link), var(--c-link-hover));
 }
 
-.dw-whealth__note {
-  margin: 0;
-  color: var(--c-text-faint);
-  font-size: var(--fs-2xs);
-}
+ .dw-whealth__note {
+   margin: 0;
+   color: var(--c-text-faint);
+   font-size: var(--fs-2xs);
+ }
+
+.dw-whealth__zero {
+   margin: 0;
+   color: var(--c-text-subtle);
+   font-size: var(--fs-xs);
+   line-height: 1.45;
+ }
+
+.dw-whealth__issues-wrap {
+   display: flex;
+   flex-direction: column;
+   gap: 0.3rem;
+ }
+
+.dw-whealth__issues-title {
+   color: var(--c-text-faint);
+   font-size: var(--fs-2xs);
+   letter-spacing: 0.04em;
+   text-transform: uppercase;
+ }
+
+.dw-whealth__issues {
+   display: flex;
+   flex-direction: column;
+   gap: 0.3rem;
+   max-height: 14rem;
+   margin: 0;
+   padding: 0;
+   overflow: auto;
+   list-style: none;
+ }
+
+.dw-whealth__issue {
+   display: flex;
+   align-items: flex-start;
+   gap: 0.35rem;
+   flex-wrap: wrap;
+ }
+
+.dw-whealth__owner {
+   color: var(--c-link);
+   font-size: var(--fs-2xs);
+   font-weight: 600;
+   text-decoration: none;
+ }
+
+.dw-whealth__chips {
+   display: flex;
+   gap: 0.25rem;
+   flex-wrap: wrap;
+ }
+
+.dw-whealth__chip {
+   display: inline-flex;
+   align-items: center;
+   padding: 0.04rem 0.38rem;
+   border-radius: var(--radius-pill);
+   background: color-mix(in srgb, var(--c-warning) 14%, transparent);
+   color: var(--c-warning-soft);
+   font-size: var(--fs-2xs);
+   line-height: 1.45;
+ }
+
+.dw-whealth__chip.is-critical {
+   background: color-mix(in srgb, var(--c-negative) 14%, transparent);
+   color: var(--c-negative);
+ }
 
 @media (max-width: 479px) {
   .dw-whealth__stats {
@@ -221,50 +313,66 @@ export default {
   props: {
     account: { type: String, default: '' }
   },
-  data () {
-    return {
-      witnesses: [],
-      witnessGlobalProps: null,
-      witnessesLoading: false,
-      witnessesError: ''
-    }
-  },
-  computed: {
-    summary () {
-      return voteHealthSummary(
-        this.witnesses,
-        this.accountRecord,
-        this.witnessGlobalProps || this.globalProps
-      )
+   data () {
+     return {
+       witnesses: [],
+       witnessGlobalProps: null,
+       witnessesLoading: false,
+       witnessesError: '',
+       hardforkVersion: '',
+       witnessRequest: 0
+     }
+   },
+   computed: {
+     summary () {
+       return voteHealthSummary(
+         this.witnesses,
+         this.accountRecord,
+         this.witnessGlobalProps || this.globalProps,
+         { hardforkVersion: this.hardforkVersion }
+       )
     },
     slatePercent () {
       return Math.min(100, (this.summary.votesUsed / this.summary.votesMax) * 100)
     }
   },
-  created () {
-    this.loadWitnesses()
-  },
-  methods: {
-    retryAll () {
-      this.refresh()
-      this.loadWitnesses()
-    },
-    async loadWitnesses () {
-      this.witnessesLoading = true
-      this.witnessesError = ''
-      try {
-        // Keep the witness rows and the head they are judged against from the
-        // same read, so a cached head cannot make healthy votes look missed.
-        const snapshot = await fetchWitnessSnapshot(200)
-        this.witnesses = snapshot.witnesses
-        this.witnessGlobalProps = snapshot.globalProps
-      } catch (error) {
-        console.error('Failed to load witnesses for the witness-health widget', error)
-        this.witnessesError = 'Could not load the witness list.'
-      } finally {
-        this.witnessesLoading = false
-      }
-    }
-  }
+   created () {
+     this.loadWitnesses()
+   },
+   beforeUnmount () {
+     this.witnessRequest += 1
+   },
+   methods: {
+     retryAll () {
+       this.refresh()
+       this.loadWitnesses()
+     },
+     async loadWitnesses () {
+       const token = ++this.witnessRequest
+       this.witnessesLoading = true
+       this.witnessesError = ''
+       try {
+         // Keep the witness rows and the head they are judged against from the
+         // same read, so a cached head cannot make healthy votes look missed.
+         const hardforkPromise = this.$hive?.api?.callAsync
+           ? this.$hive.api.callAsync('condenser_api.get_hardfork_version', []).catch(() => '')
+           : Promise.resolve('')
+         const [snapshot, hardforkVersion] = await Promise.all([
+           fetchWitnessSnapshot(200),
+           hardforkPromise
+         ])
+         if (token !== this.witnessRequest) return
+         this.witnesses = Array.isArray(snapshot.witnesses) ? snapshot.witnesses : []
+         this.witnessGlobalProps = snapshot.globalProps || null
+         this.hardforkVersion = String(hardforkVersion || snapshot.hardforkVersion || '')
+       } catch (error) {
+         if (token !== this.witnessRequest) return
+         console.error('Failed to load witnesses for the witness-health widget', error)
+         this.witnessesError = 'Could not load the witness list.'
+       } finally {
+         if (token === this.witnessRequest) this.witnessesLoading = false
+       }
+     }
+   }
 }
 </script>

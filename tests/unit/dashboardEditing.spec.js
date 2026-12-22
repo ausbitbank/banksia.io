@@ -179,6 +179,9 @@ describe('widget settings', () => {
       coinIds: ['HIVE', 'bitcoin', 'bitcoin', 'bad id!', ''],
       currency: 'AUD'
     })
+    expect(sanitiseWidgetSettings('market', { coinIds: ['hive, bitcoin', 'ethereum'] })).toEqual({
+      coinIds: ['hive', 'bitcoin', 'ethereum']
+    })
     expect(settings).toEqual({ coinIds: ['hive', 'bitcoin'], currency: 'aud' })
     expect(sanitiseWidgetSettings('market', { currency: 'xyz' })).toEqual({})
   })
@@ -195,6 +198,9 @@ describe('widget settings', () => {
     })).toEqual({ watchlist: ['12', '34'], limit: 8 })
     expect(sanitiseWidgetSettings('governance', { watchlist: ['7', '8'] })).toEqual({
       watchlist: ['7', '8']
+    })
+    expect(sanitiseWidgetSettings('governance', { watchlist: ['12, 34', '56'] })).toEqual({
+      watchlist: ['12', '34', '56']
     })
     expect(sanitiseWidgetSettings('vitals', { account: '@Alice' })).toEqual({ account: 'Alice' })
   })
@@ -242,6 +248,9 @@ describe('widget settings', () => {
       accounts: ['alice', 'bob'],
       showBalances: true
     })
+    expect(sanitiseWidgetSettings('accountWatchlist', {
+      accounts: ['@Alice, bob, carol']
+    })).toEqual({ accounts: ['alice', 'bob', 'carol'] })
     expect(sanitiseWidgetSettings('priceAlert', {
       target: -5,
       direction: 'below'

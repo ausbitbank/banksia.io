@@ -324,7 +324,8 @@ export default {
       historyError: '',
       historyTruncated: false,
       requestToken: 0,
-      forceNext: false
+      forceNext: false,
+      creatorAccount: ''
     }
   },
   computed: {
@@ -402,24 +403,57 @@ export default {
       if (this.loading) return 'loading'
       if (this.loadError) return this.loaded ? 'stale' : 'error'
       if (!this.loaded) return 'loading'
+      if (this.postsLoading || this.historyLoading) {
+        return this.posts.length || this.history.length ? 'stale' : 'loading'
+      }
       if (this.postsError) return this.posts.length ? 'stale' : 'error'
-      if (this.postsLoading && !this.posts.length) return 'loading'
       return 'ready'
     },
     stateError () {
       return this.loadError || this.postsError
     }
   },
+  watch: {
+    targetAccount (value) {
+      if (!value || value !== this.creatorAccount) {
+        this.creatorAccount = ''
+        this.forceNext = false
+        this.resetCreator()
+      }
+    }
+  },
   methods: {
+    resetCreator () {
+      this.requestToken += 1
+      this.posts = []
+      this.history = []
+      this.postsError = ''
+      this.historyError = ''
+      this.historyTruncated = false
+      this.postsLoading = false
+      this.historyLoading = false
+    },
     applyAccountData (result) {
+      const name = result.accountName || this.targetAccount
       const force = this.forceNext
       this.forceNext = false
-      this.loadCreator(result.accountName || this.targetAccount, { force })
+      if (!name) {
+        this.creatorAccount = ''
+        this.resetCreator()
+        return
+      }
+      if (this.creatorAccount !== name) this.resetCreator()
+      this.creatorAccount = name
+      this.loadCreator(name, { force })
     },
-    refresh () {
+    async refresh () {
       if (!this.targetAccount) return
       this.forceNext = true
-      this.reload()
+      try {
+        await this.reload()
+      } finally {
+        this.forceNext = false
+      }
     },
     amountParts (pairs) {
       const parts = pairs

@@ -32,7 +32,8 @@
         :dropping="keyboardId === entry.widget.id"
         :guest-blocked="guestBlocked(entry.widget)"
         :unavailable="entry.unavailable"
-        :hide-header="true"
+        :hide-header="usesOwnHeader(entry.widget)"
+        :narrow="narrow"
         :configurable="configurableFor(entry.widget)"
         :index="entry.index"
         :count="widgets.length"
@@ -181,12 +182,12 @@
 
     <button
       v-if="editing"
+      ref="endTarget"
       type="button"
       class="dw-grid__end"
       :class="{ 'is-target': endMarker }"
       :style="endStyle"
-      @pointerenter="endMarker = true"
-      @pointerleave="endMarker = false"
+      @click="moveToEndFromKeyboard"
       @keydown.enter.prevent="moveToEndFromKeyboard"
     >
       <q-icon name="arrow_downward" size="16px" aria-hidden="true" />
@@ -349,6 +350,10 @@ import {
 } from 'src/services/dashboard/dashboardGrid'
 
 const SPANS = new Map(WIDGET_WIDTHS.map(entry => [entry.value, entry.columns]))
+
+// These widgets have no header of their own, so the shell supplies the title.
+// Every other rendered widget draws its own `.home-panel__head` inside the slot.
+const SHELL_HEADER_TYPES = new Set(['wallet', 'myWitness', 'witnessHealth', 'pulse'])
 
 // Types this grid renders today. Registry entries without a component are
 // still laid out and show the shell's "available shortly" placeholder.
@@ -715,7 +720,14 @@ export default {
       return !this.editing && widgetMeta(widget.type)?.live === true
     },
     guestBlocked (widget) {
-      return Boolean(widgetMeta(widget.type)?.requiresAccount) && !this.signedIn
+      const meta = widgetMeta(widget.type)
+      if (!meta?.requiresAccount || this.signedIn) return false
+      // An account widget configured with an explicit account can still show
+      // public data to guests; only the signed-in default needs a login.
+      return !String(widget.settings?.account || '').trim()
+    },
+    usesOwnHeader (widget) {
+      return !SHELL_HEADER_TYPES.has(widget.type)
     },
     markerFor (widget, edge) {
       return Boolean(this.marker && this.marker.id === widget.id && this.marker.edge === edge)
@@ -760,15 +772,25 @@ export default {
         document.body.classList.add('dw-drag-active')
       }
       if (event.cancelable) event.preventDefault()
+      if (this.isOverEndTarget(event.clientX, event.clientY)) {
+        this.marker = null
+        this.endMarker = true
+        return
+      }
+      this.endMarker = false
       this.marker = this.targetAt(event.clientX, event.clientY, this.dragId)
-      if (this.marker) this.endMarker = false
     },
     onPointerUp (event) {
       if (!this.dragId || (event && event.pointerId !== this.dragPointerId)) return
       const marker = this.dragging ? this.marker : null
+      const dropAtEnd = this.dragging && this.endMarker
       const widget = this.widgets.find(entry => entry.id === this.dragId)
       this.resetDrag()
       if (!widget) return
+      if (dropAtEnd) {
+        this.moveToEnd(widget)
+        return
+      }
       if (marker) this.dropOn(widget, marker)
     },
     cancelDrag () {
@@ -779,7 +801,16 @@ export default {
       this.dragging = false
       this.dragPointerId = null
       this.marker = null
+      this.endMarker = false
       if (typeof document !== 'undefined') document.body.classList.remove('dw-drag-active')
+    },
+    isOverEndTarget (x, y) {
+      const node = this.$refs.endTarget
+      if (!node || typeof node.getBoundingClientRect !== 'function') return false
+      const rect = node.getBoundingClientRect()
+      const slop = 6
+      return x >= rect.left - slop && x <= rect.right + slop &&
+        y >= rect.top - slop && y <= rect.bottom + slop
     },
     /** Live card rectangles in DOM order, excluding the dragged card. */
     cardRects (excludeId) {
@@ -809,11 +840,17 @@ export default {
       if (index === -1) return
       this.move(widget, insertIndexFor({ index, edge: marker.edge }))
     },
+    moveToEnd (widget) {
+      if (!widget) return
+      const last = this.widgets.length - 1
+      if (this.indexOfId(widget.id) === last) return
+      this.$emit('move-to', { widget, to: last })
+    },
     moveToEndFromKeyboard () {
       if (!this.keyboardId) return
       const widget = this.widgets.find(entry => entry.id === this.keyboardId)
       if (!widget) return
-      this.$emit('move-to', { widget, to: this.widgets.length - 1 })
+      this.moveToEnd(widget)
       this.$nextTick(() => this.focusHandle(this.keyboardId))
     },
 
@@ -833,6 +870,13 @@ export default {
     },
     onKeyDown (event) {
       if (!this.keyboardId) return
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+      const handle = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('.dw-widget__drag-handle')
+        : null
+      if (!handle || !this.$el.contains(handle)) return
+      const owner = handle.closest('[data-widget-id]')
+      if (!owner || owner.getAttribute('data-widget-id') !== this.keyboardId) return
       const index = this.indexOfId(this.keyboardId)
       if (index === -1) {
         this.cancelKeyboardPickUp()

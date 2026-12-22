@@ -44,10 +44,13 @@
       </q-card-section>
 
       <q-card-section v-else-if="!summary.hasItems" class="dw-attn__clear">
-        <q-icon name="hourglass_top" size="24px" aria-hidden="true" />
+        <q-icon :name="sourcesFailed ? 'cloud_off' : 'hourglass_top'" size="24px" aria-hidden="true" />
         <div>
-          <strong>Checking your account…</strong>
-          <span>Some sources are still loading or could not be checked.</span>
+          <strong>{{ sourcesFailed ? 'Some sources could not be checked' : loadingSources ? 'Checking your account…' : 'No pending items found' }}</strong>
+          <span v-if="sourcesFailed && loadingSources">Some sources failed and others are still loading.</span>
+          <span v-else-if="sourcesFailed">Nothing is loading right now. Retry to check the failed sources again.</span>
+          <span v-else-if="loadingSources">Some sources are still loading.</span>
+          <span v-else>No pending items were found.</span>
         </div>
       </q-card-section>
 
@@ -263,8 +266,11 @@ export default {
       extrasAccount: '',
       drafts: [],
       notificationsUnread: 0,
+      feedLoading: false,
       feedError: '',
       feedRequest: 0,
+      extrasRequest: 0,
+      clockTimer: null,
       nowTick: Date.now()
     }
   },
@@ -288,7 +294,7 @@ export default {
       const globalProps = this.globalProps
       if (!account || !globalProps) return 0
       const secondsInYear = 60 * 60 * 24 * 365
-      const secondsSinceUpdate = dayjs.utc().diff(dayjs.utc(account.savings_hbd_seconds_last_update), 'seconds')
+      const secondsSinceUpdate = dayjs.utc(this.nowTick).diff(dayjs.utc(account.savings_hbd_seconds_last_update), 'seconds')
       const pendingSeconds = parseFloat(account.savings_hbd_balance) * parseFloat(secondsSinceUpdate)
       const secondsToPayFor = parseFloat(account.savings_hbd_seconds) / 1000 + pendingSeconds
       const estimatedPayout = (secondsToPayFor / secondsInYear) * (parseFloat(globalProps.hbd_interest_rate) / 10000)
@@ -307,7 +313,7 @@ export default {
         notificationsUnread: this.notificationsUnread,
         draftCount: this.draftSummary.draftCount,
         queuePending: this.draftSummary.activeQueueCount,
-        now: this.updatedAt || Date.now()
+        now: this.nowTick
       })
     },
     displayState () {
@@ -320,14 +326,24 @@ export default {
       if (this.feedError) return this.feedError
       return ''
     },
+    sourcesFailed () {
+      return Boolean(this.extrasFailed || this.extrasError || this.feedError || this.loadError)
+    },
+    loadingSources () {
+      return this.extrasLoading || !this.extrasLoaded || this.feedLoading
+    },
     clear () {
-      return this.extrasLoaded && !this.extrasFailed && !this.feedError && !this.loadError
+      return this.extrasLoaded && !this.loadingSources && !this.extrasFailed && !this.feedError && !this.loadError
     },
     walletPath () {
       return this.accountName ? '/@' + this.accountName + '/wallet#pending' : '/wallet'
     }
   },
   watch: {
+    targetAccount () {
+      this.resetExtras()
+      this.nowTick = Date.now()
+    },
     queue: {
       handler () {
         this.nowTick = Date.now()
@@ -342,9 +358,30 @@ export default {
     }
   },
   mounted () {
+    this.startClock()
     this.refreshDrafts()
   },
+  beforeUnmount () {
+    this.stopClock()
+    this.extrasRequest += 1
+    this.feedRequest += 1
+    this.extrasLoading = false
+    this.feedLoading = false
+  },
   methods: {
+    startClock () {
+      this.stopClock()
+      this.nowTick = Date.now()
+      this.clockTimer = setInterval(() => {
+        this.nowTick = Date.now()
+      }, 30000)
+    },
+    stopClock () {
+      if (this.clockTimer) {
+        clearInterval(this.clockTimer)
+        this.clockTimer = null
+      }
+    },
     refreshDrafts () {
       try {
         const storage = browserStorage()
@@ -360,12 +397,15 @@ export default {
     applyAccountData (result) {
       const name = result.accountName || this.targetAccount
       if (!name) return
-      if (this.extrasAccount && this.extrasAccount !== name) this.resetExtras()
+      if (this.extrasAccount !== name) this.resetExtras()
       this.extrasAccount = name
       this.loadExtras(name)
       this.loadFeed()
     },
     resetExtras () {
+      this.extrasRequest += 1
+      this.extrasLoading = false
+      this.extrasAccount = ''
       this.openOrders = []
       this.savingsWithdrawals = []
       this.conversions = []
@@ -374,46 +414,61 @@ export default {
       this.extrasFailed = false
       this.extrasError = ''
       this.notificationsUnread = 0
+      this.feedRequest += 1
+      this.feedLoading = false
       this.feedError = ''
     },
     async loadExtras (name) {
       if (!name) return
+      const token = ++this.extrasRequest
       this.extrasLoading = true
-      const results = await Promise.allSettled([
-        this.$hive.api.getOpenOrdersAsync(name),
-        this.$hive.api.getSavingsWithdrawFromAsync(name),
-        this.$hive.api.getConversionRequestsAsync(name),
-        this.$hive.api.callAsync('condenser_api.get_collateralized_conversion_requests', [name])
-      ])
-      if (this.extrasAccount !== name) return
+      this.extrasFailed = false
+      this.extrasError = ''
+      try {
+        const results = await Promise.allSettled([
+          this.$hive.api.getOpenOrdersAsync(name),
+          this.$hive.api.getSavingsWithdrawFromAsync(name),
+          this.$hive.api.getConversionRequestsAsync(name),
+          this.$hive.api.callAsync('condenser_api.get_collateralized_conversion_requests', [name])
+        ])
+        if (token !== this.extrasRequest || this.extrasAccount !== name) return
 
-      let failed = false
-      const labels = ['open orders', 'savings withdrawals', 'conversions', 'collateralized conversions']
-      const apply = (index, setter) => {
-        if (results[index].status === 'fulfilled') {
-          setter(results[index].value)
-        } else {
-          console.error('Failed to load ' + labels[index] + ' for @' + name, results[index].reason)
-          failed = true
+        let failed = false
+        const labels = ['open orders', 'savings withdrawals', 'conversions', 'collateralized conversions']
+        const apply = (index, setter) => {
+          if (results[index].status === 'fulfilled') {
+            setter(results[index].value)
+          } else {
+            console.error('Failed to load ' + labels[index] + ' for @' + name, results[index].reason)
+            failed = true
+          }
         }
-      }
-      apply(0, value => { this.openOrders = Array.isArray(value) ? value : [] })
-      apply(1, value => { this.savingsWithdrawals = Array.isArray(value) ? value : [] })
-      apply(2, value => { this.conversions = Array.isArray(value) ? value : [] })
-      apply(3, value => { this.collateralizedConversions = Array.isArray(value) ? value : [] })
+        apply(0, value => { this.openOrders = Array.isArray(value) ? value : [] })
+        apply(1, value => { this.savingsWithdrawals = Array.isArray(value) ? value : [] })
+        apply(2, value => { this.conversions = Array.isArray(value) ? value : [] })
+        apply(3, value => { this.collateralizedConversions = Array.isArray(value) ? value : [] })
 
-      this.extrasFailed = failed
-      this.extrasLoaded = true
-      this.extrasLoading = false
-      this.extrasError = failed
-        ? 'Some wallet actions could not be checked — the list may be incomplete.'
-        : ''
+        this.extrasFailed = failed
+        this.extrasLoaded = true
+        this.extrasError = failed
+          ? 'Some wallet actions could not be checked — the list may be incomplete.'
+          : ''
+      } catch (error) {
+        if (token !== this.extrasRequest || this.extrasAccount !== name) return
+        console.error('Failed to load wallet actions extras for @' + name, error)
+        this.extrasFailed = true
+        this.extrasLoaded = true
+        this.extrasError = 'Some wallet actions could not be checked — the list may be incomplete.'
+      } finally {
+        if (token === this.extrasRequest && this.extrasAccount === name) this.extrasLoading = false
+      }
     },
     async loadFeed () {
       const account = this.accountName
       if (!account) return
       const token = ++this.feedRequest
       this.feedError = ''
+      this.feedLoading = true
       try {
         const feed = await notifyAccountNotifications(account, { limit: 1 })
         if (token !== this.feedRequest || account !== this.accountName) return
@@ -423,6 +478,8 @@ export default {
         console.error('Failed to load attention notifications', error)
         this.notificationsUnread = 0
         this.feedError = 'Notifications could not be checked — the list may be incomplete.'
+      } finally {
+        if (token === this.feedRequest && account === this.accountName) this.feedLoading = false
       }
     },
     runAction (row) {

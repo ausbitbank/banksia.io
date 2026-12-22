@@ -272,9 +272,11 @@ export default {
           return (account ? '@' + account.replace(/^@/, '') : 'Signed-in account') +
             ' · ' + (sort?.label || 'Blog')
         }
-        case 'tag':
-          return '#' + String(this.settings.tag || '').replace(/^#/, '') + ' · ' +
+        case 'tag': {
+          const tag = String(this.settings.tag || '').replace(/^#/, '').trim()
+          return (tag ? '#' + tag : 'Choose a tag or community') + ' · ' +
             (NETWORK_FEEDS.find(option => option.value === this.settings.source)?.label || 'Trending')
+        }
         case 'reference':
           return String(this.settings.reference || '').trim() || 'Paste a Hive path'
         case 'myCommunities':

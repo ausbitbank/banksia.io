@@ -8,6 +8,7 @@ import { numberFrom } from 'src/utils/primitives'
 
 import { postCommentCount, postDisplayTitle, postPayoutValue, postVotes } from '../post/posts'
 import { cleanCommunityText, communityRoleWeight } from './community'
+import { settingsFor } from './communitySettings'
 
 const ROLE_LABELS = {
   owner: 'Owner',
@@ -32,6 +33,7 @@ function communityLink (name) {
 function communityRecord (community) {
   const record = community && typeof community === 'object' ? community : {}
   const name = String(record.name || '')
+  const settings = settingsFor(record)
   return {
     name,
     title: cleanCommunityText(record.title) || name,
@@ -40,7 +42,7 @@ function communityRecord (community) {
     authors: numberFrom(record.num_authors ?? record.authors),
     pendingRewards: numberFrom(record.sum_pending ?? record.pendingRewards),
     link: communityLink(name),
-    nsfw: Boolean(record.settings?.nsfw || record.is_nsfw)
+    nsfw: Boolean(settings.nsfw || record.is_nsfw)
   }
 }
 
