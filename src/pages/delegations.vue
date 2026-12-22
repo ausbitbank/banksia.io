@@ -140,7 +140,7 @@
               <div class="delegations-card__eyebrow">Resilience</div>
               <h2 id="resilience-title" class="delegations-card__title">Delegation stress test</h2>
             </div>
-            <q-badge :color="resilienceBadgeColor">{{ resilienceLevelLabel }}</q-badge>
+            <q-badge :color="resilienceBadgeColor" text-color="white">{{ resilienceLevelLabel }}</q-badge>
           </div>
           <p class="delegations-resilience__lead">{{ resilience.summary }}</p>
           <div class="delegations-resilience__grid">
@@ -323,9 +323,9 @@ export default {
       return 'No inbound'
     },
     resilienceBadgeColor () {
-      if (this.resilience.level === 'high') return 'orange-9'
-      if (this.resilience.level === 'medium') return 'blue-grey-8'
-      return 'green-8'
+      if (this.resilience.level === 'high') return 'orange-10'
+      if (this.resilience.level === 'medium') return 'blue-grey-9'
+      return 'green-10'
     }
   },
   watch: {

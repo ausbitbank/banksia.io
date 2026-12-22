@@ -235,6 +235,13 @@ a {
   color: var(--c-on-primary) !important;
 }
 
+/* Semantic negative fills use the same light red in dark themes as error copy;
+   white text on it drops under AA. Use the theme-derived readable ink instead. */
+.q-btn.bg-negative,
+.q-btn.bg-negative.text-white {
+  color: var(--c-on-negative) !important;
+}
+
 /* Quasar dialog actions do not always get the `text-white` class, and axe can
    read the dialog backdrop instead of the button fill. Use a dark brand fill
    with white text so the action is readable against either one. */

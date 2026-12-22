@@ -70,6 +70,7 @@ export function highContrastTokens (mode = 'dark') {
       '--c-focus': '#ffffff',
       '--c-on-primary': '#000000',
       '--c-on-accent': '#000000',
+      '--c-on-negative': '#000000',
       '--c-overlay-weak': 'rgba(255, 255, 255, 0.08)',
       '--c-overlay': 'rgba(255, 255, 255, 0.14)',
       '--c-overlay-strong': 'rgba(255, 255, 255, 0.22)',
@@ -115,6 +116,7 @@ export function highContrastTokens (mode = 'dark') {
     '--c-focus': '#000000',
     '--c-on-primary': '#ffffff',
     '--c-on-accent': '#ffffff',
+    '--c-on-negative': '#ffffff',
     '--c-overlay-weak': 'rgba(0, 0, 0, 0.06)',
     '--c-overlay': 'rgba(0, 0, 0, 0.12)',
     '--c-overlay-strong': 'rgba(0, 0, 0, 0.2)',
@@ -208,6 +210,7 @@ export function tokensFor (theme, { highContrast = false, mode = '' } = {}) {
     '--c-focus': warning,
     '--c-on-primary': readableOn(primary),
     '--c-on-accent': readableOn(accent),
+    '--c-on-negative': readableOn(negative),
     '--c-mode-toggle-bg': modeToggleBg,
     '--c-mode-toggle-text': readableOn(modeToggleBg),
 

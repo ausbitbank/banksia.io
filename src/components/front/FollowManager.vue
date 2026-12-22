@@ -23,7 +23,7 @@
             aria-label="Add a tag or community to follow"
             @keyup.enter="add"
           />
-          <q-btn unelevated no-caps color="primary" label="Add" :disable="!draft.trim()" @click="add" />
+          <q-btn unelevated no-caps color="primary" label="Add" aria-label="Add tag or community" :disable="!draft.trim()" @click="add" />
         </div>
 
         <section class="follow-manager__section" aria-labelledby="follow-manager-tags">
@@ -114,6 +114,7 @@
               no-caps
               color="primary"
               label="Add"
+              aria-label="Add Hive account"
               :disable="!authorDraft.trim() || authors.length >= maxAuthors"
               @click="addAuthor"
             />
