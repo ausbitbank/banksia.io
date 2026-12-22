@@ -82,6 +82,8 @@ test.describe('navigation and quick wins', () => {
         { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 1 }
       ]))
       window.hive_keychain = {
+        // A stalled extension handshake must not block signing.
+        requestHandshake: () => {},
         requestSignBuffer: (account, message, key, callback) => callback({ success: true, result: 'signed-buffer' })
       }
     })
@@ -103,6 +105,7 @@ test.describe('navigation and quick wins', () => {
         { username: 'alice', methods: ['keychain'], lastMethod: 'keychain', addedAt: 1, lastUsedAt: 1 }
       ]))
       window.hive_keychain = {
+        requestHandshake: () => {},
         requestSignBuffer: (account, message, key, callback) => callback({ success: true, result: 'signed-buffer' })
       }
     })
