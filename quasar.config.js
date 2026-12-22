@@ -46,7 +46,7 @@ function routeChunkManifest () {
 export default defineConfig(() => ({
   // Prefetch the current route's chunks first so layout/page downloads start
   // before the async i18n and store boot steps.
-  boot: ['prefetch', 'i18n', 'theme', 'hivejs', 'hiveStore', 'imageProxy', 'smartlock', 'pwa', 'shareLaunch', 'ttsCleanup', 'chunkRecovery', 'safetyFloor', 'routeFocus'],
+  boot: ['prefetch', 'i18n', 'theme', 'hivejs', 'hiveStore', 'imageProxy', 'smartlock', 'pwa', 'shareLaunch', 'ttsCleanup', 'chunkRecovery', 'safetyFloor', 'routeFocus', 'recipes'],
 
   // The Material Icons font is self-hosted and subset to the icons the app
   // uses; see scripts/subset-icons.mjs and src/css/material-icons.scss.

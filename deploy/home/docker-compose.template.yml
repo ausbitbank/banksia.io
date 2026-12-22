@@ -1,0 +1,155 @@
+# Banksia Home — generated compose template.
+#
+# Double-braced placeholders are filled by deploy/home/banksia-home.mjs with
+# escaped absolute paths and configured ports. Conditional service blocks are
+# wrapped in if-marker lines so disabled components never leave broken service
+# references behind.
+
+name: banksia-home
+
+# {{if:relayPortal}}
+# Relay portal is enabled in .banksia-home.json, but the relay + portal stack
+# lives in the separate banksia-vault-relay repository. It is intentionally not
+# included here; see the operator note in notes/relay-portal.txt and
+# docs/integrations/vault-relay-hosting.md.
+# {{endif}}
+
+services:
+  origin:
+    image: nginx:1.27-alpine
+    container_name: banksia-home-origin
+    restart: unless-stopped
+    depends_on:
+      metadata:
+        condition: service_healthy
+# {{if:analytics}}
+      analytics:
+        condition: service_healthy
+# {{endif}}
+# {{if:entitlements}}
+      entitlements:
+        condition: service_healthy
+# {{endif}}
+    ports:
+      - "127.0.0.1:{{httpPort}}:8080"
+    volumes:
+      - "{{repoRoot}}/dist/spa:/usr/share/nginx/html:ro"
+      - "{{home}}/nginx/conf.d:/etc/nginx/conf.d:ro"
+      - "{{home}}/nginx/snippets:/etc/nginx/snippets:ro"
+      - "{{home}}/data/nginx-cache:/var/cache/nginx/banksia-meta"
+      - "{{home}}/data/nginx-logs:/var/log/nginx"
+    environment:
+      NODE_ENV: production
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  metadata:
+    build:
+      context: "{{repoRoot}}"
+      dockerfile: "{{home}}/build/origin.Dockerfile"
+    image: banksia-home-metadata:local
+    container_name: banksia-home-metadata
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - "{{repoRoot}}/dist/spa:/var/www/banksia.io:ro"
+      - "{{home}}/data/custom-domains:/var/lib/banksia-custom-domains:ro"
+    ports:
+      - "127.0.0.1:{{metadataPort}}:8790"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8790"
+      APP_ROOT: /var/www/banksia.io
+      CUSTOM_DOMAIN_STORE: /var/lib/banksia-custom-domains/domains.json
+      CUSTOM_DOMAIN_GRACE_HOURS: "24"
+      CUSTOM_DOMAIN_CUTOFF_DAYS: "7"
+      CUSTOM_DOMAIN_RETAIN_DAYS: "30"
+      CACHE_MAX: "2000"
+      CACHE_MAX_BYTES: "33554432"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# {{if:analytics}}
+  analytics:
+    build:
+      context: "{{repoRoot}}"
+      dockerfile: "{{home}}/build/analytics.Dockerfile"
+    image: banksia-home-analytics:local
+    container_name: banksia-home-analytics
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - "{{home}}/.env"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      ANALYTICS_HOST: 0.0.0.0
+      ANALYTICS_PORT: "8787"
+      ANALYTICS_DATA: /data/analytics.sqlite
+      ANALYTICS_LOG_FILES: /var/log/nginx/banksia.io.access.log,/var/log/nginx/banksia.blog.access.log
+      ANALYTICS_DOMAINS_FILE: /var/lib/banksia-custom-domains/domains.json
+      ANALYTICS_ENTITLEMENTS_FILE: /var/lib/banksia/entitlements.json
+    volumes:
+      - "{{home}}/data/analytics:/data"
+      - "{{home}}/data/custom-domains:/var/lib/banksia-custom-domains:ro"
+      - "{{home}}/data/entitlements:/var/lib/banksia:ro"
+      - "{{home}}/data/nginx-logs:/var/log/nginx:ro"
+    ports:
+      - "127.0.0.1:{{analyticsPort}}:8787"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+# {{endif}}
+
+# {{if:entitlements}}
+  entitlements:
+    build:
+      context: "{{repoRoot}}"
+      dockerfile: "{{home}}/build/entitlements.Dockerfile"
+    image: banksia-home-entitlements:local
+    container_name: banksia-home-entitlements
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - "{{home}}/.env"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      ENTITLEMENTS_HOST: 0.0.0.0
+      ENTITLEMENTS_PORT: "8786"
+      ENTITLEMENTS_DATA: /data/entitlements.json
+    volumes:
+      - "{{home}}/data/entitlements:/data"
+    ports:
+      - "127.0.0.1:{{entitlementsPort}}:8786"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8786/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+# {{endif}}

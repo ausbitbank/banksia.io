@@ -3,12 +3,11 @@
 This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
-This map tracks the current `master` branch (`d706071e`). The last recorded
-production build is `20261216T111300Z-7b547145ce09` (commit `7b547145`,
-2026-12-16); routes added or changed on `master` after that build are not live
-until deployed. The `/front` route and the public RSS and JSON feeds are in that
-build. A workstream record's `Status` line describes the state when it was
-written; use [`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
+This map tracks the current `master` branch. The last recorded production
+build is `20261222T025258Z-f83f57a694ab` (merge `f83f57a6`, 2026-12-22); routes
+added or changed on `master` after that build are not live until deployed. A
+workstream record's `Status` line describes the state when it was written; use
+[`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
 
 `/browse` redirects to `/created`; `/blog` redirects to `/blogs`; `/c` redirects
 to `/communities`; `/profile` opens the remembered account or the newcomer
@@ -40,6 +39,12 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | Route | What it does |
 | --- | --- |
 | `/@:author/:permlink` | Content-first post page, comments, replies and the native markdown composer. |
+| `/@:author/:permlink/notes`, `/margin-notes` | Margin Notes: quote/context anchors with fallback relocation, local notes, signed share fragments and explicit reviewed reply queueing. |
+| `/drafts/rooms` | Encrypted Draft Rooms: local editorial rooms with revisions, anchored comments, approvals, three-way merge and passphrase-sealed `.banksia-room` export/import. |
+| `/studio/media` | Creator Media & Rights Vault: IndexedDB originals with SHA-256, alt/credit/license/usages, health audit, snippets and metadata-only rights manifests. |
+| `/wire` | Banksia Wire: build provenance-linked republish metadata and Markdown, prepare a posting-key comment for explicit queue review, track local entries and read verified Wire posts. |
+| `/assistant` | Publishing Assistant: deterministic on-device draft checks, metrics, excerpt/tag suggestions, Clip Studio, local draft load/save and safe preview. |
+| `/developers/embed` | Read-only Embeds builder: post/account/block/market cards and oEmbed URLs with strict CSP/no scripts/no cookies; runbook in `deploy/embeds/README.md`. |
 | `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue-wide search, tag/co-author sources, product pages, purchase-bound reviews and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
 | `/start` | Plain-language newcomer guide: what Hive is, the three ways in, a glossary and links to a free account and the first steps. |
 | `/blogs` | Free Hive blog landing page: preview any account's `username.banksia.io`, see the reading themes, read the free/paid story and open the claim flow. |
@@ -82,7 +87,11 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 | `/@:username/wallet`, `/@:username/transfers` | Portfolio, liquid/saved/staked balances, pending actions, history, Hive-Engine tokens, Magi balances/tokens, transfers, a tax-friendly CSV export, optional keepsats and a local sats-received summary. |
 | `/accounts` | Saved Hive identities on this device: switch accounts without signing out, with each tab able to hold a different account. |
 | `/@:username/wallet/:token`, `/token/:token` | Hive-Engine token detail: metadata, price, volume, balances, order book and buy/sell/cancel orders. |
-| `/@:username/pos` | Public Lightning point-of-sale keypad that creates a fresh invoice per sale and keeps local session totals; no login or keys required. |
+| `/@:username/pos` | Public Lightning point-of-sale keypad that creates a fresh invoice per sale; it records the sale and paid status in the local Till ledger and keeps no login or keys on the page. |
+| `/@:account/till` | Persistent local merchant catalog, cart/sale builder, receipt printing, manual/bridge payment matching, explicit refund transfer preview and daily-close CSV. A local ledger, not a server-side ledger. |
+| `/portfolio/ledger` | Basis local cost-basis and realized P&L ledger: FIFO/LIFO/HIFO/average, manual and CSV events, Hive history normalization, coverage warnings and tax CSV export. |
+| `/treasury` | Treasury Desk: create portable TAPOS multisig requests, collect in-memory partial signatures, verify weights and fresh authority, then explicitly broadcast with reconciliation. |
+| `/payout-studio` | Payout Studio: collaborator split presets, base-unit allocation preview, settlement ledger/CSV, explicit transfer operations and confirmation-gated queue insertion. |
 | `/@:username/tip` | Hive and Lightning tip page with Lightning address, QR code and receive dialog. |
 | `/market` | Hive internal market: order book, trades, open orders, balances, fees and limit orders. |
 | `/markets` | External charts, HBD peg/premium, savings APR, HIVE/HBD conversion calculator and a live sats quote. |
@@ -112,6 +121,13 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 
 | Route | What it does |
 | --- | --- |
+| `/guard` | Banksia Guard local signing policy: caps, allowlist/new-recipient holds, authority/owner blocks, quiet hours, typed confirmations, panic lock and bounded audit ledger; the queue checks every action before the signer. |
+| `/security/approvals` | Digest-bound passkey approval and scoped signing grant management; grants never auto-sign or broadcast. |
+| `/devices` | Local P-256 device trust registry with non-extractable self keys, scoped QR enrollment codes, explicit revocation and audit. |
+| `/kit` | Banksia Kit: passphrase-encrypted `.bkit` capsule of allowlisted local state with secret exclusion, merge preview/conflict review and tombstones. |
+| `/recipes` | Banksia Recipes: declarative local rules over supported triggers/actions; notifications and local drafts only, never signing/queueing/broadcasting. |
+| `/actions/review`, `/developers/actions` | Unsigned `HIVE-ACTION-1` fragment Action Links: strict allowlisted packets, explicit account/authority review and confirmation-gated queue insertion, plus a local builder. |
+| `/developers/query` | Query Studio: visual/syntax read-only Hive queries, cache-first execution, shareable URLs, cursor paging and JSON/CSV export; gateway runbook in `deploy/query-gateway/README.md`. |
 | `/customise/appearance` | The site-theme tab of the single Customise surface. Fifteen site themes including Hive Dark (default), Hive Light and seasonal year-end palettes with app-owned background scenes, system-follow, motion, high-contrast, profile-skin visibility, calm effects, status/extras visibility and adopted palettes. Site themes are local to this device and never change a blog subdomain or another account’s profile. `/appearance` redirects here. |
 | `/customise/profile` | The profile-skin tab. Skin Studio: palette, light/dark variants, status line, Hive Circle, badges, atmosphere, visual language, latest/pinned post, profile and blog previews, generated blog stylesheet, theme codes and publishing with posting authority. `/settings/skin` redirects here. |
 | `/customise/blog` | The blog tab of the Customise surface. The full blog settings and live Look preview are documented in the Read, write and discover table. `/settings/blog` redirects here; `/settings/blog/vault` remains the membership dashboard. |

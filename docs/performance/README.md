@@ -52,18 +52,23 @@ The home shell also carries the pre-warmed snapshot: **8.7 KB Brotli** (38.5 KB 
 ## Budgets
 
 `docs/performance/budgets.json` is enforced by `bun run perf:check` in CI.
+The 2026-12-22 W224–W229 batch raised the shared route shell and route chunks
+by about 7–10 KB: the new pages remain lazy route chunks, while the expanded
+navigation and route manifest add to the shared shell. Budgets were
+re-baselined with roughly 10 KB headroom rather than shrinking the feature
+surface.
 
 | Route | Initial JS KB | Route JS KB | CSS KB | Total KB | LCP ms | CLS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Home | 165 | 272 | 60 | 585 | 2500 | 0.1 |
-| Browse | 165 | 230 | 60 | 700 | 4200 | 0.1 |
-| Front | 165 | 235 | 60 | 560 | 4200 | 0.1 |
+| Home | 165 | 289 | 60 | 585 | 2500 | 0.1 |
+| Browse | 165 | 253 | 60 | 700 | 4200 | 0.1 |
+| Front | 165 | 252 | 60 | 560 | 4200 | 0.1 |
 | Block 1 | 165 | 210 | 60 | 540 | 2500 | 0.1 |
-| Post | 165 | 463 | 60 | 800 | 3500 | 0.1 |
-| Wallet | 165 | 273 | 60 | 720 | 3500 | 0.1 |
+| Post | 165 | 477 | 60 | 800 | 3500 | 0.1 |
+| Wallet | 165 | 287 | 60 | 720 | 3500 | 0.1 |
 | Internal market | 165 | 215 | 60 | 520 | 2000 | 0.1 |
-| Compose | 165 | 364 | 60 | 642 | 2000 | 0.1 |
-| Search | 165 | 224 | 60 | 520 | 2000 | 0.1 |
+| Compose | 165 | 380 | 60 | 660 | 2000 | 0.1 |
+| Search | 165 | 238 | 60 | 520 | 2000 | 0.1 |
 
 ## Largest chunks
 

@@ -11,6 +11,7 @@
           </p>
         </div>
         <div class="pos-head__actions">
+          <q-btn outline no-caps color="primary" icon="storefront" :to="'/@' + account + '/till'" label="Till" />
           <q-btn outline no-caps color="primary" icon="bolt" :to="'/@' + account + '/lightning'" label="Lightning page" />
           <q-btn flat no-caps color="grey" icon="person" :to="'/@' + account" label="Profile" />
         </div>
@@ -148,7 +149,9 @@
                 :label="status === 'paid' ? 'New sale' : 'New invoice'"
                 @click="reset"
               />
-              <span class="pos-invoice__hint">Each sale gets a fresh, single-use invoice.</span>
+              <span class="pos-invoice__hint">
+                Each sale gets a fresh, single-use invoice.<template v-if="tillSaleRef"> · {{ tillSaleRef }} recorded in Till.</template>
+              </span>
             </div>
           </template>
 
@@ -189,6 +192,15 @@ import {
   posKeypad,
   posSessionTotals
 } from 'src/services/pos'
+import {
+  createSale as createTillSale,
+  loadTillLedger,
+  markSalePaidByReference as markTillSalePaid,
+  recordInvoice as recordTillInvoice,
+  saveTillLedger,
+  tillAssetFromPosCurrency,
+  voidSale as voidTillSale
+} from 'src/services/shop/till'
 import {
   bridgeFeePolicy,
   checkInvoice,
@@ -233,6 +245,8 @@ export default {
       pollFailures: 0,
       policy: normalizeFeePolicy({}),
       sales: [],
+      tillSaleId: '',
+      tillSaleRef: '',
       keypad: KEYPAD
     }
   },
@@ -292,6 +306,8 @@ export default {
       this.error = ''
       this.fallback = false
       this.sales = []
+      this.tillSaleId = ''
+      this.tillSaleRef = ''
       if (this.validAccount) this.setMeta()
     }
   },
@@ -356,21 +372,60 @@ export default {
       this.error = ''
       this.fallback = false
       this.stopPolling()
+      let tillLedger = null
+      let tillSale = null
       try {
+        tillLedger = loadTillLedger(this.account)
+        const createdTill = createTillSale(tillLedger, {
+          account: this.account,
+          asset: tillAssetFromPosCurrency(this.currency),
+          memo: this.memo,
+          items: [{ name: 'POS sale', quantity: 1, unitPrice: posAmount(this.amount) }]
+        }, { now: Date.now() })
+        if (createdTill.ok) {
+          tillLedger = createdTill.ledger
+          tillSale = createdTill.sale
+          this.tillSaleId = tillSale.id
+          this.tillSaleRef = tillSale.saleRef
+          saveTillLedger(tillLedger)
+        } else {
+          this.tillSaleId = ''
+          this.tillSaleRef = ''
+        }
+        const invoiceMemo = [this.memo, tillSale ? tillSale.saleRef : ''].filter(Boolean).join(' ')
         const invoice = await createInvoice({
           account: this.account,
           amount: posAmount(this.amount),
           currency: this.currency,
           receiveCurrency: this.receiveCurrency,
-          message: posInvoiceMessage(this.memo),
+          message: posInvoiceMessage(invoiceMemo),
           expiry: 900,
           includeQr: true
         })
+        if (tillSale) {
+          const recorded = recordTillInvoice(tillLedger, {
+            saleId: tillSale.id,
+            invoice
+          }, { now: Date.now() })
+          if (recorded.ok) {
+            tillLedger = recorded.ledger
+            saveTillLedger(tillLedger)
+          }
+        }
         this.invoice = invoice
         this.status = 'open'
         this.pollFailures = 0
         this.startPolling()
       } catch (error) {
+        if (tillSale) {
+          const voided = voidTillSale(tillLedger, {
+            saleId: tillSale.id,
+            reason: 'Invoice could not be created.'
+          }, { now: Date.now() })
+          if (voided.ok) saveTillLedger(voided.ledger)
+          this.tillSaleId = ''
+          this.tillSaleRef = ''
+        }
         this.fallback = isBridgeUnavailable(error)
         this.error = this.fallback ? '' : (error?.message || 'Could not create a Lightning invoice.')
         this.invoice = null
@@ -400,6 +455,7 @@ export default {
         if (result.status === 'paid') {
           this.stopPolling()
           this.sales.push({ at: Date.now(), sats: Number(this.invoice.amountSats) || 0 })
+          this.recordTillPaid()
         } else if (result.status === 'expired') {
           this.stopPolling()
         }
@@ -409,6 +465,27 @@ export default {
         this.status = 'unknown'
         this.stopPolling()
         this.error = error?.message || ''
+      }
+    },
+    recordTillPaid () {
+      if (!this.tillSaleId || !this.validAccount) return
+      try {
+        const ledger = loadTillLedger(this.account)
+        const sale = ledger.sales.find(entry => entry.id === this.tillSaleId)
+        if (!sale || sale.status === 'paid') return
+        const txId = String(this.invoice?.rHash || this.invoice?.paymentHash || '').trim()
+        if (!txId) return
+        const result = markTillSalePaid(ledger, {
+          saleId: sale.id,
+          txId,
+          from: '',
+          amount: sale.total.amount,
+          asset: sale.total.asset,
+          method: 'bridge'
+        }, { now: Date.now() })
+        if (result.ok) saveTillLedger(result.ledger)
+      } catch {
+        // A local ledger failure must never interrupt a paid POS invoice.
       }
     },
     onExpired () {
@@ -426,6 +503,8 @@ export default {
       this.error = ''
       this.fallback = false
       this.busy = false
+      this.tillSaleId = ''
+      this.tillSaleRef = ''
     }
   }
 }

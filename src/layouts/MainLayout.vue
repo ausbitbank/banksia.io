@@ -164,6 +164,41 @@
               <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
+          <q-item-label header class="site-nav__heading">Studio &amp; security</q-item-label>
+          <q-item
+            v-for="link in studioLinks"
+            :key="link.key"
+            clickable
+            :to="link.to"
+            :active="isActiveLink(link)"
+          >
+            <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
+            <q-item-section>
+              <q-item-label>{{ link.title }}</q-item-label>
+              <q-item-label caption>{{ link.caption }}</q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item v-if="loggedInUser" clickable :to="'/@' + loggedInUser + '/till'" :active="isActiveLink({ to: '/@' + loggedInUser + '/till' })">
+            <q-item-section avatar><q-icon name="point_of_sale" aria-hidden="true" /></q-item-section>
+            <q-item-section>
+              <q-item-label>Till</q-item-label>
+              <q-item-label caption>Persistent merchant ledger</q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item-label header class="site-nav__heading">Developers</q-item-label>
+          <q-item
+            v-for="link in developerLinks"
+            :key="link.key"
+            clickable
+            :to="link.to"
+            :active="isActiveLink(link)"
+          >
+            <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
+            <q-item-section>
+              <q-item-label>{{ link.title }}</q-item-label>
+              <q-item-label caption>{{ link.caption }}</q-item-label>
+            </q-item-section>
+          </q-item>
           <q-item v-if="loggedInUser" clickable :to="'/customise/blog?account=' + loggedInUser">
             <q-item-section avatar><q-icon name="web" aria-hidden="true" /></q-item-section>
             <q-item-section>
@@ -915,6 +950,27 @@ export default {
           icon: 'group_add',
           to: '/create'
         }
+      ],
+      studioLinks: [
+        { key: 'guard', title: 'Banksia Guard', caption: 'Local signing firewall', icon: 'shield', to: '/guard' },
+        { key: 'passkey-approvals', title: 'Passkey approvals', caption: 'Digest-bound grants', icon: 'key', to: '/security/approvals' },
+        { key: 'device-trust', title: 'Device trust', caption: 'Revocable device keys', icon: 'devices', to: '/devices' },
+        { key: 'kit', title: 'Banksia Kit', caption: 'Encrypted local capsule', icon: 'inventory_2', to: '/kit' },
+        { key: 'draft-rooms', title: 'Draft rooms', caption: 'Encrypted editorial handoff', icon: 'meeting_room', to: '/drafts/rooms' },
+        { key: 'media-vault', title: 'Media vault', caption: 'Originals, rights and usages', icon: 'perm_media', to: '/studio/media' },
+        { key: 'basis', title: 'Basis', caption: 'Cost basis and realized P&L', icon: 'calculate', to: '/portfolio/ledger' },
+        { key: 'treasury', title: 'Treasury Desk', caption: 'Multisig co-signing', icon: 'account_balance_wallet', to: '/treasury' },
+        { key: 'payout-studio', title: 'Payout Studio', caption: 'Splits and settlements', icon: 'payments', to: '/payout-studio' },
+        { key: 'wire', title: 'Banksia Wire', caption: 'Provenance-linked syndication', icon: 'hub', to: '/wire' },
+        { key: 'publishing-assistant', title: 'Publishing Assistant', caption: 'Draft preflight and clips', icon: 'auto_awesome', to: '/assistant' },
+        { key: 'margin-notes', title: 'Margin notes', caption: 'Anchored discussions', icon: 'sticky_note_2', to: '/margin-notes' },
+        { key: 'recipes', title: 'Banksia Recipes', caption: 'Local rules; never auto-sign', icon: 'rule', to: '/recipes' }
+      ],
+      developerLinks: [
+        { key: 'action-builder', title: 'Action links', caption: 'Build unsigned handoff links', icon: 'link', to: '/developers/actions' },
+        { key: 'action-review', title: 'Review action link', caption: 'Explicit queue handoff', icon: 'fact_check', to: '/actions/review' },
+        { key: 'embed-builder', title: 'Embeds', caption: 'Read-only cards and oEmbed', icon: 'code', to: '/developers/embed' },
+        { key: 'query-studio', title: 'Query Studio', caption: 'Read-only chain queries', icon: 'manage_search', to: '/developers/query' }
       ],
       externalLinks: [
         {
