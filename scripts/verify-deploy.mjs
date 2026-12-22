@@ -72,6 +72,28 @@ async function routeCheck (baseUrl) {
     // that or these return a real 404 while /token/leo works.
     '/token/LEO',
     '/@hive.blog/wallet/LEO',
+    // W224–W229 product surfaces. Most are client-only pages served from the
+    // shared metadata shell; the apex catch-all returns 404 unless the vhost
+    // has an explicit location for each one.
+    '/guard',
+    '/security/approvals',
+    '/devices',
+    '/kit',
+    '/drafts/rooms',
+    '/studio/media',
+    '/portfolio/ledger',
+    '/treasury',
+    '/payout-studio',
+    '/wire',
+    '/assistant',
+    '/recipes',
+    '/actions/review',
+    '/developers/actions',
+    '/developers/embed',
+    '/developers/query',
+    '/@hive.blog/till',
+    '/margin-notes',
+    '/@hive.blog/smoke-test/notes',
     // Static long-form article. It is plain HTML, not a Vue route, and the
     // vhost maps the clean URL to the .html file.
     '/articles/serverless-paywall'

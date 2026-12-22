@@ -205,7 +205,7 @@ describe('nginx metadata config', () => {
 
     // Wallet/lightning/community views stay indexable.
     expect(CONFIG.vhost).toContain(
-      'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<page>wallet|lightning|pos|communities|tip)$" {'
+      'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<page>wallet|lightning|pos|communities|tip|till)$" {'
     )
   })
 

@@ -104,6 +104,40 @@ grep -Fq 'location = /relays/operator' "$CONF" || {
   echo "error: $CONF is missing the /relays/operator location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
+# W224–W229 client-only surfaces. An SPA deploy never edits nginx, and the apex
+# catch-all returns a real 404, so a stale vhost makes every new route fail
+# even though the built chunks are present.
+for marker in \
+  'location = /guard {' \
+  'location = /security/approvals {' \
+  'location = /devices {' \
+  'location = /kit {' \
+  'location = /drafts/rooms {' \
+  'location = /studio/media {' \
+  'location = /portfolio/ledger {' \
+  'location = /treasury {' \
+  'location = /payout-studio {' \
+  'location = /wire {' \
+  'location = /assistant {' \
+  'location = /recipes {' \
+  'location = /actions/review {' \
+  'location = /developers/actions {' \
+  'location = /developers/embed {' \
+  'location = /developers/query {' \
+  'location = /margin-notes {'; do
+  grep -Fq "$marker" "$CONF" || {
+    echo "error: $CONF is missing $marker; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+    exit 1
+  }
+done
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<page>wallet|lightning|pos|communities|tip|till)$"' "$CONF" || {
+  echo "error: $CONF is missing the /@account/till location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)/notes$"' "$CONF" || {
+  echo "error: $CONF is missing the /@author/:permlink/notes location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 grep -Fq 'location ~ "^/witness/(?<witness>[a-z0-9.-]+)$"' "$CONF" || {
   echo "error: $CONF is missing the public witness profile location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
