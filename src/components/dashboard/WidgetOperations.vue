@@ -295,10 +295,10 @@ export default {
   },
   computed: {
     signedInUser () {
-      return this.$hiveStore.user.username || ''
+      return String(this.$hiveStore.user.username || '').replace(/^@/, '').trim().toLowerCase()
     },
     targetAccount () {
-      const explicit = String(this.account || '').replace(/^@/, '').trim()
+      const explicit = String(this.account || '').replace(/^@/, '').trim().toLowerCase()
       return explicit || this.signedInUser
     },
     filterSummary () {

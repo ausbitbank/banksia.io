@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { loginAs, mockCommunityDirectory, mockRankedPosts, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
-import { mockHiveAccountReads } from './hive-fixtures.js'
+import { mockHiveAccountReads, mockWitnessReads } from './hive-fixtures.js'
 
 const GUEST_KEY = 'hive:dashboard:v1:default'
 const ACCOUNT_KEY = 'hive:dashboard:v1:ausbitbank'
@@ -535,6 +535,28 @@ test.describe('customisable dashboard', () => {  test.beforeEach(async ({ page }
     await expect(creator).toContainText('Author rewards')
     await expect(creator).not.toContainText('Could not load recent posts')
     await expect(creator).not.toContainText('needs an account')
+  })
+
+  test('explains which voted witnesses need attention', async ({ page }) => {
+    await mockHiveAccountReads(page, { account: { witness_votes: ['witness01', 'witness02', 'witness04'] } })
+    await mockWitnessReads(page)
+    await loginAs(page)
+    await page.goto('/')
+    await waitForApp(page)
+    const notNow = page.getByRole('button', { name: 'Not now' })
+    if (await notNow.isVisible().catch(() => false)) await notNow.click()
+
+    await openEditor(page)
+    await addWidget(page, 'Witness health')
+    await page.locator('.dw-bar').getByRole('button', { name: 'Save', exact: true }).click()
+
+    const card = page.locator('[data-widget-type="witnessHealth"]')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card).toContainText(/voted witness(es)? need attention/)
+    await expect(card).toContainText('What needs attention')
+    await expect(card).toContainText('@witness04')
+    await expect(card).toContainText('Missed blocks')
+    await expect(card.getByRole('link', { name: 'Witness console' })).toHaveAttribute('href', '/witness')
   })
 
   test('mounts the getting-started card for a signed-in account', async ({ page }) => {

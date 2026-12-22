@@ -51,6 +51,9 @@
             Coins
             <span class="home-market-settings__hint">{{ draftCoinIds.length }}/{{ maxCoins }}</span>
           </div>
+          <div v-if="compact && draftCoinIds.length > 4" class="home-market-settings__note">
+            Compact layout shows only the first 4 selected coins.
+          </div>
 
           <div v-if="draftCoinIds.length" class="home-market-settings__selected">
             <q-chip
@@ -219,6 +222,10 @@
         </component>
       </div>
 
+      <p v-if="hiddenRowCount" class="home-market__compact-note" role="status">
+        Compact layout shows the first {{ visibleRows.length }} of {{ rows.length }} selected coins. Turn off Compact layout in this widget's settings to show all.
+      </p>
+
       <div v-if="error" class="home-market__error">
         <q-icon name="warning" size="14px" color="orange" aria-hidden="true" />
         Last refresh failed.
@@ -362,6 +369,15 @@
 .home-market-row__external {
   flex: none;
   color: var(--c-text-faint);
+}
+
+.home-market__compact-note {
+  margin: 0;
+  padding: 0.45rem 0.8rem 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+  text-align: center;
 }
 
 .home-market__error {
@@ -644,13 +660,21 @@ export default {
     }
   },
   computed: {
+    configuredCoinIds () {
+      if (!Array.isArray(this.coinIds)) return []
+      const valid = this.coinIds
+        .map(id => String(id || '').trim().toLowerCase())
+        .filter(Boolean)
+      return valid.length ? orderCoinIds(valid) : []
+    },
     // A widget configured by its settings is read-only here: the dashboard's
     // configure dialog owns it, so the in-card tune button is hidden.
     configured () {
-      return (Array.isArray(this.coinIds) && this.coinIds.length > 0) || Boolean(this.currency)
+      return this.configuredCoinIds.length > 0 || Boolean(this.currency)
     },
     activeCoinIds () {
-      return orderCoinIds(this.configured ? this.coinIds : this.selection.coinIds)
+      const configured = this.configuredCoinIds
+      return orderCoinIds(configured.length ? configured : this.selection.coinIds)
     },
     activeCurrency () {
       return (this.configured && this.currency) || this.selection.currency
@@ -678,6 +702,9 @@ export default {
     },
     visibleRows () {
       return this.compact ? this.rows.slice(0, 4) : this.rows
+    },
+    hiddenRowCount () {
+      return Math.max(0, this.rows.length - this.visibleRows.length)
     },
     rows () {
       return sortMarketCoins(this.coins, this.activeCoinIds).map(coin => {

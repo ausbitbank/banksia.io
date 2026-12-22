@@ -338,8 +338,8 @@ export default {
   },
   computed: {
     targetAccount () {
-      const explicit = String(this.account || '').replace(/^@/, '').trim()
-      return explicit || String(this.$hiveStore?.user?.username || '').replace(/^@/, '').trim()
+      const explicit = String(this.account || '').replace(/^@/, '').trim().toLowerCase()
+      return explicit || String(this.$hiveStore?.user?.username || '').replace(/^@/, '').trim().toLowerCase()
     },
     selectedSources () {
       return normaliseSafetySources(this.sources)

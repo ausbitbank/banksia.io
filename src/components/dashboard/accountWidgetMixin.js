@@ -38,8 +38,8 @@ export const accountWidgetMixin = {
     },
     /** The account this widget is about, or '' for guests. */
     targetAccount () {
-      const explicit = String(this.account || '').replace(/^@/, '').trim()
-      return explicit || this.signedInUser || ''
+      const explicit = String(this.account || '').replace(/^@/, '').trim().toLowerCase()
+      return explicit || String(this.signedInUser || '').replace(/^@/, '').trim().toLowerCase()
     },
     state () {
       if (!this.targetAccount) return 'guest'

@@ -282,6 +282,9 @@ export default {
       staleAt: null,
       cachedAt: null,
       loadToken: 0,
+      latestToken: 0,
+      navToken: 0,
+      pollBusy: false,
       timer: null
     }
   },
@@ -358,6 +361,9 @@ export default {
   },
   beforeUnmount () {
     if (this.poller) this.poller.stop()
+    this.latestToken += 1
+    this.navToken += 1
+    this.loadToken += 1
   },
   methods: {
     avatarUrl (user) {
@@ -376,17 +382,23 @@ export default {
       return true
     },
     async loadLatest ({ force = false } = {}) {
+      const token = ++this.latestToken
+      this.navToken += 1
+      this.loadToken += 1
       this.followHead = true
       this.refreshing = Boolean(this.block)
+      if (!this.block) this.loading = true
       try {
         // Cache-first on the first paint: a warm `globalProps` entry is shared
         // with the witness and network cards, so this is often free.
         const props = await fetchGlobalProps({ force })
+        if (token !== this.latestToken) return
         const head = Number(props && props.head_block_number)
         if (!Number.isFinite(head) || head <= 0) throw new Error('Head block unavailable')
         this.headBlock = head
         await this.loadBlock(head)
       } catch (error) {
+        if (token !== this.latestToken) return
         console.error('Failed to load latest block', error)
         if (this.block) {
           this.staleAt = Date.now()
@@ -479,13 +491,19 @@ export default {
     },
     goToBlock (number) {
       if (!Number.isFinite(number) || number < 1) return
+      this.latestToken += 1
+      this.navToken += 1
+      this.loadToken += 1
       this.followHead = Boolean(this.headBlock && number >= this.headBlock)
       this.loadBlock(number)
     },
     async refreshIfNewBlock () {
-      if (!this.followHead) return
+      if (!this.followHead || this.loading || this.refreshing || this.pollBusy) return
+      const navToken = this.navToken
+      this.pollBusy = true
       try {
         const props = await fetchGlobalProps({ force: true })
+        if (navToken !== this.navToken || !this.followHead || this.loading || this.refreshing) return
         const head = Number(props && props.head_block_number)
         if (Number.isFinite(head) && head > this.blockNumber) {
           this.headBlock = head
@@ -493,6 +511,8 @@ export default {
         }
       } catch {
         // Silent background refresh; the manual button reports errors.
+      } finally {
+        this.pollBusy = false
       }
     }
   }

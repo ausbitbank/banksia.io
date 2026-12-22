@@ -73,7 +73,8 @@
 
       <q-card-section class="home-panel__footer dw-news__footer">
         <span class="dw-news__sources">Curated: {{ curatedAccounts.map(name => '@' + name).join(', ') }}</span>
-        <span>{{ summary.total }} post{{ summary.total === 1 ? '' : 's' }} merged</span>
+        <span v-if="summary.total > summary.posts.length">Showing {{ summary.posts.length }} of {{ summary.total }} merged posts</span>
+        <span v-else>{{ summary.total }} post{{ summary.total === 1 ? '' : 's' }} merged</span>
       </q-card-section>
     </template>
   </div>
@@ -229,7 +230,8 @@ export default {
       feeds: [],
       loading: false,
       loaded: false,
-      loadError: ''
+      loadError: '',
+      requestToken: 0
     }
   },
   computed: {
@@ -252,6 +254,11 @@ export default {
   },
   watch: {
     curatedAccounts (value) {
+      this.requestToken += 1
+      this.feeds = []
+      this.loaded = false
+      this.loading = false
+      this.loadError = ''
       if (value.length) this.load(false)
     },
     limit () {
@@ -261,6 +268,9 @@ export default {
   mounted () {
     if (this.curatedAccounts.length) this.load(false)
     else this.loaded = true
+  },
+  beforeUnmount () {
+    this.requestToken += 1
   },
   methods: {
     relativeTime,
@@ -275,37 +285,48 @@ export default {
     async load (force = false) {
       const accounts = this.curatedAccounts
       if (!accounts.length) return
+      const token = ++this.requestToken
       const wasLoaded = this.loaded
       this.loading = true
       this.loadError = ''
       const perFeed = Math.max(FEED_LIMIT, Number(this.limit) || 0)
-      const results = await Promise.allSettled(
-        accounts.map(account => fetchAccountPosts({
-          sort: 'blog',
-          account,
-          observer: account,
-          limit: perFeed
-        }, { force }))
-      )
-      const failed = results.map(result => result.status === 'rejected')
-      const nextFeeds = results.map((result, index) => ({
-        account: accounts[index],
-        posts: result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : [],
-        error: failed[index]
-          ? (result.reason?.message || 'Feed read failed')
-          : ''
-      }))
-      if (failed.every(Boolean)) {
+      try {
+        const results = await Promise.allSettled(
+          accounts.map(account => fetchAccountPosts({
+            sort: 'blog',
+            account,
+            observer: account,
+            limit: perFeed
+          }, { force }))
+        )
+        if (token !== this.requestToken) return
+        const failed = results.map(result => result.status === 'rejected')
+        const nextFeeds = results.map((result, index) => ({
+          account: accounts[index],
+          posts: result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : [],
+          error: failed[index]
+            ? (result.reason?.message || 'Feed read failed')
+            : ''
+        }))
+        if (failed.every(Boolean)) {
+          this.loadError = wasLoaded
+            ? 'None of the curated feeds could be read right now — showing the last loaded posts.'
+            : 'None of the curated feeds could be read right now.'
+          if (!wasLoaded) this.feeds = nextFeeds
+          return
+        }
+        this.feeds = nextFeeds
+        this.loaded = true
+      } catch (error) {
+        if (token !== this.requestToken) return
+        console.error('Failed to load the news digest', error)
         this.loadError = wasLoaded
-          ? 'None of the curated feeds could be read right now — showing the last loaded posts.'
-          : 'None of the curated feeds could be read right now.'
-        if (!wasLoaded) this.feeds = nextFeeds
-        this.loading = false
-        return
+          ? 'The curated feeds could not be read right now — showing the last loaded posts.'
+          : 'The curated feeds could not be read right now.'
+        if (!wasLoaded) this.feeds = []
+      } finally {
+        if (token === this.requestToken) this.loading = false
       }
-      this.feeds = nextFeeds
-      this.loaded = true
-      this.loading = false
     }
   }
 }

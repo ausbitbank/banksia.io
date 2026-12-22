@@ -73,7 +73,7 @@
       </q-card-section>
 
       <q-card-section class="dw-drawer__foot">
-        <span>{{ totalCount }} widget{{ totalCount === 1 ? '' : 's' }} on your dashboard · {{ remaining }} can be added</span>
+        <span>{{ totalCount }}/{{ maxWidgets }} slots used · {{ slotsRemaining }} slot{{ slotsRemaining === 1 ? '' : 's' }} left</span>
         <q-btn flat no-caps label="Done" v-close-popup />
       </q-card-section>
     </q-card>
@@ -259,13 +259,13 @@ export default {
     }
   },
   computed: {
-    groups () {
+    catalogue () {
       return widgetCatalogue(this.layout, { signedIn: this.signedIn })
     },
     visibleGroups () {
       const needle = this.query.trim().toLowerCase()
-      if (!needle) return this.groups
-      return this.groups
+      if (!needle) return this.catalogue
+      return this.catalogue
         .map(group => ({
           ...group,
           widgets: group.widgets.filter(entry => (
@@ -279,9 +279,11 @@ export default {
     totalCount () {
       return this.layout.length
     },
-    remaining () {
-      const addable = this.groups.reduce((total, group) => total + group.widgets.filter(entry => !entry.disabled).length, 0)
-      return Math.min(addable, Math.max(0, MAX_WIDGETS - this.layout.length))
+    maxWidgets () {
+      return MAX_WIDGETS
+    },
+    slotsRemaining () {
+      return Math.max(0, MAX_WIDGETS - this.layout.length)
     }
   }
 }

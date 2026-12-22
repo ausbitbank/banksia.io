@@ -502,7 +502,10 @@ export default {
       this.configureOpen = true
     },
     applyConfigure ({ widget, settings }) {
-      this.draft = updateWidgetSettings(this.draft, widget.id, settings)
+      // The dialog sends the complete sanitised settings (and Reset to
+      // defaults sends the registry defaults), so replace rather than keep
+      // removed keys such as a cleared coin list or reset compact flag.
+      this.draft = updateWidgetSettings(this.draft, widget.id, settings, { replace: true })
     },
     onRemove (widget) {
       this.draft = removeWidget(this.draft, widget.id)

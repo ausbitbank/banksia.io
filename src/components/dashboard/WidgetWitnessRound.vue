@@ -441,29 +441,19 @@ export default {
       ])
       if (token !== this.requestToken) return
 
-      let scheduleFailed = false
-      let propsFailed = false
-
       const nextSchedule = scheduleResult.status === 'fulfilled' ? scheduleResult.value : null
       const nextShuffled = Array.isArray(nextSchedule?.current_shuffled_witnesses)
         ? nextSchedule.current_shuffled_witnesses
         : []
-      if (nextShuffled.length > 0) {
-        this.schedule = nextSchedule
-      } else {
-        scheduleFailed = true
-        console.error(
-          'Failed to load the witness schedule',
-          scheduleResult.reason || 'empty shuffled schedule'
-        )
-      }
+      const scheduleOk = nextShuffled.length > 0
 
-      if (propsResult.status === 'fulfilled' && propsResult.value && !propsResult.value.empty) {
-        this.globalProps = propsResult.value
-      } else {
-        propsFailed = true
-        console.error('Failed to load global properties for the witness round', propsResult.reason)
-      }
+      const nextProps = propsResult.status === 'fulfilled' ? propsResult.value : null
+      const propsOk = Boolean(
+        nextProps &&
+        !nextProps.empty &&
+        Number.isFinite(Number(nextProps.head_block_number)) &&
+        Number(nextProps.head_block_number) > 0
+      )
 
       if (witnessesResult.status === 'fulfilled' && Array.isArray(witnessesResult.value)) {
         // Optional: missed-block counts only decorate the schedule.
@@ -472,19 +462,31 @@ export default {
         console.error('Failed to load witness records for missed block counts', witnessesResult.reason)
       }
 
-      const shuffled = Array.isArray(this.schedule?.current_shuffled_witnesses)
-        ? this.schedule.current_shuffled_witnesses
-        : []
-      this.loaded = shuffled.length > 0 && Boolean(this.globalProps)
-
-      if (scheduleFailed || propsFailed) {
+      // The schedule and the head it is interpreted against must come from the
+      // same successful read. Replacing one on a partial failure would shift
+      // the displayed producer and "up next" list without warning.
+      if (scheduleOk && propsOk) {
+        this.schedule = nextSchedule
+        this.globalProps = nextProps
+        this.updatedAt = Date.now()
+        this.loaded = true
+        this.loadError = ''
+      } else {
+        if (!scheduleOk) {
+          console.error(
+            'Failed to load the witness schedule',
+            scheduleResult.reason || 'empty shuffled schedule'
+          )
+        }
+        if (!propsOk) {
+          console.error(
+            'Failed to load global properties for the witness round',
+            propsResult.reason || 'missing head block'
+          )
+        }
         this.loadError = this.loaded
           ? 'Witness round refresh failed — showing the last good schedule.'
           : 'Could not load the witness round right now.'
-      } else if (!this.loaded) {
-        this.loadError = 'The witness schedule is unavailable right now.'
-      } else {
-        this.updatedAt = Date.now()
       }
 
       this.loading = false

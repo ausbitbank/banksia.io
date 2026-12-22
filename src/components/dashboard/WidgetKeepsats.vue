@@ -51,7 +51,7 @@
           <q-icon name="lock_open" size="22px" aria-hidden="true" />
           <div>
             <strong>No read-only session</strong>
-            <span>{{ expired ? 'The v4v.app session expired.' : 'Connect from the wallet Lightning panel to read the balance.' }}</span>
+            <span>{{ expired || sessionExpired ? 'The v4v.app session expired.' : 'Connect from the wallet Lightning panel to read the balance.' }}</span>
           </div>
         </q-card-section>
         <q-card-section class="home-panel__footer dw-sats__footer">
@@ -216,6 +216,7 @@ export default {
       loading: false,
       loaded: false,
       error: '',
+      sessionExpired: false,
       nowTick: Date.now(),
       loadRequest: 0,
       clockTimer: null
@@ -223,7 +224,7 @@ export default {
   },
   computed: {
     targetAccount () {
-      return String(this.$hiveStore?.user?.username || '').replace(/^@/, '').trim()
+      return String(this.$hiveStore?.user?.username || '').replace(/^@/, '').trim().toLowerCase()
     },
     accountName () {
       return this.targetAccount
@@ -275,6 +276,8 @@ export default {
   mounted () {
     this.startClock()
     this.refreshSession()
+    if (typeof window !== 'undefined') window.addEventListener('focus', this.refreshOnFocus)
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.refreshOnVisibility)
     if (!this.targetAccount) {
       this.loaded = true
       return
@@ -284,6 +287,8 @@ export default {
   },
   beforeUnmount () {
     this.loadRequest += 1
+    if (typeof window !== 'undefined') window.removeEventListener('focus', this.refreshOnFocus)
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.refreshOnVisibility)
     this.stopClock()
     this.loading = false
   },
@@ -305,12 +310,21 @@ export default {
     refreshSession () {
       this.auth = getAuthSession(this.targetAccount)
       this.nowTick = Date.now()
+      if (this.connected) this.sessionExpired = false
+    },
+    refreshOnFocus () {
+      this.refreshSession()
+      if (this.targetAccount && this.connected && !this.data && !this.loading) this.load()
+    },
+    refreshOnVisibility () {
+      if (document.visibilityState === 'visible') this.refreshOnFocus()
     },
     reset () {
       this.loadRequest += 1
       this.auth = null
       this.data = null
       this.error = ''
+      this.sessionExpired = false
       this.loading = false
       this.loaded = false
     },
@@ -337,6 +351,7 @@ export default {
         this.data = data
         this.loaded = true
         this.error = ''
+        this.sessionExpired = false
         this.nowTick = Date.now()
       } catch (error) {
         if (token !== this.loadRequest || this.targetAccount !== account) return
@@ -344,7 +359,8 @@ export default {
         if (isAuthExpired(error)) {
           this.auth = null
           this.data = null
-          this.error = 'The v4v.app session expired. Reconnect from the wallet Lightning panel.'
+          this.error = ''
+          this.sessionExpired = true
         } else {
           this.error = error?.message || 'Could not read the keepsats balance.'
         }

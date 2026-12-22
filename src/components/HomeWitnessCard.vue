@@ -5,7 +5,19 @@
         <div class="home-eyebrow">Governance</div>
         <h2 class="home-panel__title">Top witnesses</h2>
       </div>
-      <router-link to="/witnesses" class="home-panel__link">View all</router-link>
+      <div class="home-panel__actions">
+        <q-btn
+          flat
+          dense
+          round
+          icon="refresh"
+          aria-label="Refresh top witnesses"
+          title="Refresh top witnesses"
+          :loading="loading || refreshing"
+          @click="loadWitnesses({ force: true })"
+        />
+        <router-link to="/witnesses" class="home-panel__link">View all</router-link>
+      </div>
     </q-card-section>
 
     <div v-if="staleAt" class="home-panel__notice">
@@ -71,7 +83,8 @@
 
     <q-card-section class="home-panel__footer">
       <span v-if="hardforkVersion">Network version v{{ hardforkVersion }}</span>
-      <span v-else>Witness voting needs your approval in your wallet</span>
+      <span v-else-if="hardforkUnavailable">Network version unavailable — refresh to retry</span>
+      <span v-else>Network consensus version unknown</span>
       <router-link to="/witnesses">Manage votes</router-link>
     </q-card-section>
   </q-card>
@@ -211,10 +224,13 @@ export default {
       witnesses: [],
       globalProps: null,
       hardforkVersion: '',
+      hardforkUnavailable: false,
       loading: true,
+      refreshing: false,
       error: '',
       staleAt: null,
-      updatedAt: null
+      updatedAt: null,
+      witnessRequest: 0
     }
   },
   computed: {
@@ -225,7 +241,7 @@ export default {
       return this.$hiveStore.user.username || ''
     },
     signedInName () {
-      return String(this.signedInUser || '').replace(/^@/, '')
+      return String(this.signedInUser || '').replace(/^@/, '').trim().toLowerCase()
     },
     skeletonRows () {
       return Math.max(1, Math.min(this.limit, 12))
@@ -275,32 +291,43 @@ export default {
   mounted () {
     this.loadWitnesses()
   },
+  beforeUnmount () {
+    this.witnessRequest += 1
+  },
   methods: {
     applySnapshot (snapshot) {
       this.witnesses = snapshot.witnesses
       this.globalProps = snapshot.globalProps || null
       this.hardforkVersion = snapshot.hardforkVersion || ''
+      this.hardforkUnavailable = !this.hardforkVersion
       this.updatedAt = Number(snapshot.generatedAt) || Date.now()
       this.loading = false
     },
     highlightedName () {
-      return String(this.highlight || this.signedInUser || '').replace(/^@/, '')
+      return String(this.highlight || this.signedInUser || '').replace(/^@/, '').trim().toLowerCase()
     },
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },
     async loadWitnesses ({ force = false } = {}) {
+      const token = ++this.witnessRequest
       this.loading = this.witnesses.length === 0
+      this.refreshing = true
       this.error = ''
       try {
+        const hardforkRequest = this.$hive?.api?.getHardforkVersionAsync
+          ? this.$hive.api.getHardforkVersionAsync().catch(() => null)
+          : Promise.resolve(null)
         const [witnesses, props, hardfork] = await Promise.all([
           fetchWitnessesByVote(WITNESS_LIST_SIZE, { force }),
           fetchGlobalProps({ force }),
-          this.$hive.api.getHardforkVersionAsync().catch(() => '')
+          hardforkRequest
         ])
+        if (token !== this.witnessRequest) return
         this.witnesses = Array.isArray(witnesses) ? witnesses : []
         this.globalProps = props
-        this.hardforkVersion = hardfork || ''
+        this.hardforkUnavailable = hardfork === null || hardfork === undefined
+        this.hardforkVersion = this.hardforkUnavailable ? '' : String(hardfork || '')
         this.updatedAt = Date.now()
         this.staleAt = null
         saveSnapshot(SNAPSHOT_KEY, {
@@ -309,6 +336,7 @@ export default {
           hardforkVersion: this.hardforkVersion
         })
       } catch (error) {
+        if (token !== this.witnessRequest) return
         console.error('Failed to load home witnesses', error)
         if (this.witnesses.length) {
           this.staleAt = Date.now()
@@ -316,7 +344,10 @@ export default {
           this.error = 'Could not load witnesses.'
         }
       } finally {
-        this.loading = false
+        if (token === this.witnessRequest) {
+          this.loading = false
+          this.refreshing = false
+        }
       }
     },
     restoreSnapshot () {
@@ -326,6 +357,7 @@ export default {
       this.witnesses = data.witnesses
       this.globalProps = data.globalProps || null
       this.hardforkVersion = data.hardforkVersion || ''
+      this.hardforkUnavailable = !this.hardforkVersion
       this.updatedAt = snapshot.savedAt
       this.staleAt = snapshot.savedAt
       this.error = ''

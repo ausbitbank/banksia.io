@@ -83,6 +83,8 @@ describe('portfolio trend summary', () => {
   it('keeps working without any price or snapshot history', () => {
     const summary = portfolioTrendSummary({ account: account(), now: NOW })
     expect(summary.currentUsd).toBe(0)
+    expect(summary.hasPrices).toBe(false)
+    expect(summary.currentLabel).toBe('—')
     expect(summary.hasPriceHistory).toBe(false)
     expect(summary.priceChangeLabel).toBe('—')
     expect(summary.trackedLabel).toBe('No local portfolio baseline yet')

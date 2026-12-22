@@ -236,13 +236,16 @@ export default {
       loading: false,
       loaded: false,
       loadError: '',
-      requestToken: 0
+      requestToken: 0,
+      nowTick: Date.now(),
+      dayTimer: null
     }
   },
   computed: {
     summary () {
       return communitySpotlightSummary({
         communities: this.cards,
+        date: this.nowTick,
         hideNsfw: this.hideNsfw
       })
     },
@@ -253,9 +256,12 @@ export default {
   },
   mounted () {
     this.load()
+    this.scheduleDayRotation()
   },
   beforeUnmount () {
     this.requestToken += 1
+    if (this.dayTimer) clearTimeout(this.dayTimer)
+    this.dayTimer = null
   },
   methods: {
     formatNumber (value) {
@@ -269,7 +275,19 @@ export default {
       return tidyNumber(number) + ' HBD'
     },
     reload () {
+      this.nowTick = Date.now()
       this.load({ force: true })
+    },
+    scheduleDayRotation () {
+      if (this.dayTimer) clearTimeout(this.dayTimer)
+      const now = Date.now()
+      const date = new Date(now)
+      const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1, 0, 0, 1)
+      const delay = Math.max(1000, next - now)
+      this.dayTimer = setTimeout(() => {
+        this.nowTick = Date.now()
+        this.scheduleDayRotation()
+      }, delay)
     },
     async load () {
       const token = ++this.requestToken
@@ -279,6 +297,7 @@ export default {
         const records = await apiListCommunities({ last: '', limit: 20, query: null, sort: 'rank' })
         if (token !== this.requestToken) return
         this.cards = buildDirectoryCards(Array.isArray(records) ? records : [])
+        this.nowTick = Date.now()
         this.loaded = true
       } catch (error) {
         if (token !== this.requestToken) return

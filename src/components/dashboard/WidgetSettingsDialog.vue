@@ -158,6 +158,12 @@
               />
               <p v-if="field.hint" class="dw-settings__hint">{{ field.hint }}</p>
             </template>
+            <p
+              v-if="validation.issues[field.key]"
+              class="dw-settings__issue"
+              :class="{ 'is-error': validation.issues[field.key].blocking }"
+              role="status"
+            >{{ validation.issues[field.key].message }}</p>
           </div>
         </template>
 
@@ -169,7 +175,7 @@
       <q-card-actions align="right" class="dw-settings__actions">
         <q-btn flat no-caps label="Reset to defaults" @click="restoreDefaults" />
         <q-btn flat no-caps label="Cancel" v-close-popup />
-        <q-btn no-caps unelevated color="primary" label="Apply" @click="apply" />
+        <q-btn no-caps unelevated color="primary" label="Apply" :disable="validation.blocking" @click="apply" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -218,6 +224,17 @@
   line-height: 1.35;
 }
 
+.dw-settings__issue {
+  margin: 0;
+  color: var(--c-warning-soft);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+}
+
+.dw-settings__issue.is-error {
+  color: var(--c-negative);
+}
+
 .dw-settings__empty {
   margin: 0;
   color: var(--c-text-faint);
@@ -231,7 +248,7 @@
 
 <script>
 import ContentBrowserSettings from 'components/dashboard/ContentBrowserSettings.vue'
-import { settingsFieldsFor, sanitiseWidgetSettings } from 'src/services/dashboard/dashboardEditing'
+import { settingsFieldsFor, validateWidgetSettings } from 'src/services/dashboard/dashboardEditing'
 import { HOME_MARKET_COIN_SUGGESTIONS, HOME_MARKET_CURRENCIES } from 'src/services/home/homeMarket'
 import { defaultSettingsFor, widgetMeta } from 'src/services/dashboard/dashboardLayout'
 
@@ -254,6 +271,10 @@ export default {
     },
     fields () {
       return this.widget ? settingsFieldsFor(this.widget.type) : []
+    },
+    validation () {
+      if (!this.widget) return { settings: {}, issues: {}, blocking: false }
+      return validateWidgetSettings(this.widget.type, this.draft)
     },
     currencyOptions () {
       return HOME_MARKET_CURRENCIES.map(entry => ({
@@ -296,10 +317,10 @@ export default {
       this.draft = { ...this.draft, [key]: [...new Set(items)] }
     },
     apply () {
-      if (!this.widget) return
+      if (!this.widget || this.validation.blocking) return
       this.$emit('save', {
         widget: this.widget,
-        settings: sanitiseWidgetSettings(this.widget.type, this.draft)
+        settings: this.validation.settings
       })
       this.$emit('update:modelValue', false)
     }
