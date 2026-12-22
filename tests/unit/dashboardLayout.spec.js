@@ -246,6 +246,13 @@ describe('widget instances', () => {
     expect(next[0].settings.coinIds).toEqual(['hive', 'bitcoin'])
   })
 
+  it('replaces settings so cleared keys do not return', () => {
+    const [widget] = layoutOf('market')
+    const configured = updateWidgetSettings([widget], widget.id, { coinIds: ['hive'], compact: true })
+    const replaced = updateWidgetSettings(configured, widget.id, { coinIds: ['bitcoin'] }, { replace: true })
+    expect(replaced[0].settings).toEqual({ coinIds: ['bitcoin'] })
+  })
+
   it('removes widgets by instance id', () => {
     const layout = layoutOf('block', 'wallet')
     expect(removeWidget(layout, layout[0].id).map(widget => widget.type)).toEqual(['wallet'])

@@ -7,7 +7,7 @@
           <template v-if="targetAccount">@{{ targetAccount }}</template>
           <template v-else>Notifications</template>
         </h2>
-        <span v-if="unreadCount" class="text-primary text-weight-medium q-mt-xs">
+        <span v-if="unreadCount && !feedError" class="text-primary text-weight-medium q-mt-xs">
           {{ unreadCount > 99 ? '99+' : unreadCount }} new
         </span>
       </div>
@@ -213,6 +213,8 @@ export default {
       return notificationRows(this.notifications, { limit: this.limit })
     },
     unreadLabel () {
+      if (this.feedError) return 'Unread count unavailable'
+      if (this.feedLoading) return this.notifications.length ? 'Refreshing…' : 'Loading notifications…'
       return this.unreadCount > 0 ? this.unreadCount + ' unread' : 'All caught up'
     }
   },
@@ -236,8 +238,6 @@ export default {
     },
     applyAccountData () {
       this.feedRequest += 1
-      this.notifications = []
-      this.unreadCount = 0
       this.feedError = ''
       this.feedLoading = false
       this.loadFeed()
@@ -261,8 +261,6 @@ export default {
       } catch (error) {
         if (token !== this.feedRequest || account !== this.accountName) return
         console.error('Failed to load dashboard notifications', error)
-        this.notifications = []
-        this.unreadCount = 0
         this.feedError = 'Notifications could not be loaded.'
         this.loadError = this.feedError
       } finally {

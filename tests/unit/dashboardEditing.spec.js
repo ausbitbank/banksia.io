@@ -7,6 +7,7 @@ import {
   isConfigurableWidget,
   isDirtyDraft,
   sanitiseWidgetSettings,
+  validateWidgetSettings,
   settingsFieldsFor,
   widgetCatalogue
 } from '../../src/services/dashboard/dashboardEditing'
@@ -202,7 +203,7 @@ describe('widget settings', () => {
     expect(sanitiseWidgetSettings('governance', { watchlist: ['12, 34', '56'] })).toEqual({
       watchlist: ['12', '34', '56']
     })
-    expect(sanitiseWidgetSettings('vitals', { account: '@Alice' })).toEqual({ account: 'Alice' })
+    expect(sanitiseWidgetSettings('vitals', { account: '@Alice' })).toEqual({ account: 'alice' })
   })
 
   it('sanitises windows and amounts', () => {
@@ -256,6 +257,23 @@ describe('widget settings', () => {
       direction: 'below'
     })).toEqual({ target: 0, direction: 'below' })
     expect(sanitiseWidgetSettings('priceAlert', { direction: 'sideways' })).toEqual({})
+  })
+
+  it('reports settings that would be dropped or are blocking', () => {
+    const tokens = validateWidgetSettings('hiveEngine', {
+      symbols: ['hive', 'dec', 'leo', 'swap.hive', 'btc', 'eth', 'doge', 'ada', 'sol', 'dot', 'bad token']
+    })
+    expect(tokens.issues.symbols.message).toContain('Not saved')
+    expect(tokens.issues.symbols.message).toContain('bad token')
+    expect(tokens.issues.symbols.blocking).toBe(false)
+
+    const emptyCoins = validateWidgetSettings('market', { coinIds: [], currency: 'usd' })
+    expect(emptyCoins.issues.coinIds.blocking).toBe(true)
+    expect(emptyCoins.blocking).toBe(true)
+
+    const unknownCurrency = validateWidgetSettings('market', { coinIds: ['hive'], currency: 'xyz' })
+    expect(unknownCurrency.issues.currency.blocking).toBe(true)
+    expect(unknownCurrency.blocking).toBe(true)
   })
 
   it('keeps feed references and whitelists account feed types', () => {

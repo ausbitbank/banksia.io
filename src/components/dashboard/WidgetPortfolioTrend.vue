@@ -41,8 +41,8 @@
 
       <q-card-section class="dw-trend__value-block">
         <span class="dw-trend__label">Current value</span>
-        <strong class="dw-trend__value">{{ summary.currentLabel }}</strong>
-        <span class="dw-trend__sub">est. portfolio · value shown in USD</span>
+        <strong class="dw-trend__value">{{ summary.hasPrices ? summary.currentLabel : '—' }}</strong>
+        <span class="dw-trend__sub">{{ summary.hasPrices ? 'est. portfolio · value shown in USD' : 'Portfolio value unavailable — price data missing.' }}</span>
       </q-card-section>
 
       <q-card-section class="dw-trend__series">
@@ -362,9 +362,13 @@ export default {
         prices: result.prices,
         snapshots: stored
       })
-      const next = appendPortfolioSnapshot(stored, { at: now, usd: portfolio.currentUsd })
-      saveSnapshot(this.snapshotName(name), next, { ttlMs: SNAPSHOT_TTL_MS })
-      this.snapshots = next
+      if (portfolio.hasPrices) {
+        const next = appendPortfolioSnapshot(stored, { at: now, usd: portfolio.currentUsd })
+        saveSnapshot(this.snapshotName(name), next, { ttlMs: SNAPSHOT_TTL_MS })
+        this.snapshots = next
+      } else {
+        this.snapshots = stored
+      }
 
       if (!this.priceHistory || this.chartError) this.loadChart(false)
     },

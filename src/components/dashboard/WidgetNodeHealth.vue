@@ -93,7 +93,8 @@
           color="primary"
           icon="refresh"
           label="Refresh"
-          :loading="loading || probeLoading"
+          :loading="refreshing || probeLoading"
+          :disable="refreshing || probeLoading"
           @click="refresh"
         />
       </q-card-section>
@@ -346,11 +347,14 @@ export default {
       magi: null,
       loading: true,
       loaded: false,
+      refreshing: false,
       probeLoading: false,
       probesRun: false,
       visible: false,
       loadError: '',
-      updatedAt: 0
+      updatedAt: 0,
+      requestToken: 0,
+      probeToken: 0
     }
   },
   computed: {
@@ -436,6 +440,8 @@ export default {
     this.reload()
   },
   beforeUnmount () {
+    this.requestToken += 1
+    this.probeToken += 1
     if (this._visibilityObserver) {
       this._visibilityObserver.disconnect()
       this._visibilityObserver = null
@@ -461,34 +467,42 @@ export default {
       this.reload({ manual: true })
     },
     async reload ({ manual = false } = {}) {
+      const token = ++this.requestToken
       this.loading = !this.loaded
+      this.refreshing = this.loaded
       this.loadError = ''
       this.refreshHealth()
       try {
         const props = await fetchGlobalProps({ force: manual })
-        this.globalProps = props && !props.empty ? props : null
-        if (!this.globalProps) {
-          this.loadError = 'Head block unavailable — node health is still live.'
-        }
+        if (token !== this.requestToken) return
+        if (!props || props.empty) throw new Error('Global properties unavailable')
+        this.globalProps = props
       } catch (error) {
+        if (token !== this.requestToken) return
         console.error('Failed to load the node health head block', error)
         this.loadError = 'Head block unavailable — node health is still live.'
       } finally {
-        this.refreshHealth()
-        this.loaded = true
-        this.loading = false
-        this.updatedAt = Date.now()
+        if (token === this.requestToken) {
+          this.refreshHealth()
+          this.loaded = true
+          this.loading = false
+          this.refreshing = false
+          this.updatedAt = Date.now()
+        }
       }
+      if (token !== this.requestToken) return
       if (this.showL2 && (manual || this.visible)) this.probeL2()
     },
     async probeL2 () {
       if (!this.showL2 || this.probeLoading) return
+      const token = ++this.probeToken
       this.probeLoading = true
       this.probesRun = true
       const [engineResult, magiResult] = await Promise.allSettled([
         probeHiveEngineNode(HIVE_ENGINE_NODES[0]),
         probeMagiNode(MAGI_ENDPOINTS[0])
       ])
+      if (token !== this.probeToken) return
       this.engine = engineResult.status === 'fulfilled'
         ? engineResult.value || null
         : { url: HIVE_ENGINE_NODES[0], ok: false, latency: null, error: 'Unreachable' }

@@ -510,6 +510,7 @@ export default {
       globalProps: null,
       votedIds: new Set(),
       requestToken: 0,
+      loadedIdentity: null,
       loading: true,
       loaded: false,
       loadError: ''
@@ -517,7 +518,7 @@ export default {
   },
   computed: {
     signedIn () {
-      return this.$hiveStore.user.username || ''
+      return String(this.$hiveStore.user.username || '').replace(/^@/, '').trim().toLowerCase()
     },
     state () {
       if (this.loading && !this.loaded) return 'loading'
@@ -558,6 +559,13 @@ export default {
     async reload (force = false) {
       const token = ++this.requestToken
       const signed = this.signedIn
+      // Identity-bound state must not survive a sign-in switch or sign-out,
+      // even when the new account's reads fail.
+      if (this.loadedIdentity !== signed) {
+        this.loadedIdentity = signed
+        this.account = null
+        this.votedIds = new Set()
+      }
       if (!this.loaded) this.loading = true
       this.loadError = ''
       const results = await Promise.allSettled([

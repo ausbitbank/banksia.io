@@ -200,7 +200,7 @@ export default {
     operationLabel,
     confirm () {
       const action = this.action
-      const account = String(this.account || '').replace(/^@/, '').trim()
+      const account = String(this.account || '').replace(/^@/, '').trim().toLowerCase()
       if (!action || !account || !this.$hiveStore) return
       const operations = Array.isArray(action.operations) ? action.operations : []
       if (operations.length) {

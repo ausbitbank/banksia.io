@@ -294,13 +294,14 @@ export default {
       loaded: false,
       loadError: '',
       updatedAt: 0,
-      reloadToken: 0
+      reloadToken: 0,
+      balancesAccount: null
     }
   },
   computed: {
     accountName () {
-      const explicit = String(this.account || '').replace(/^@/, '').trim()
-      return explicit || useSignedInUsername(this)
+      const explicit = String(this.account || '').replace(/^@/, '').trim().toLowerCase()
+      return explicit || String(useSignedInUsername(this) || '').replace(/^@/, '').trim().toLowerCase()
     },
     normalizedSymbols () {
       const seen = new Set()
@@ -374,12 +375,17 @@ export default {
         this.loading = false
         return
       }
-      // Do not keep the previous account's token rows visible while the new
-      // query runs.
-      this.balances = []
-
       const engine = getHiveEngine()
       const withBalances = Boolean(this.accountName && this.showBalances)
+
+      // Do not keep the previous account's token rows visible while the new
+      // query runs. A refresh for the same account keeps its rows so a
+      // failed refresh can honestly say it is showing the last values.
+      if (this.balancesAccount !== account) {
+        this.balancesAccount = account
+        this.balances = []
+      }
+      if (!withBalances) this.balances = []
       const requests = [
         engine.find('market', 'metrics', { symbol: { $in: symbols } }, this.queryLimit)
       ]

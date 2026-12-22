@@ -25,7 +25,7 @@
 export const DEFAULT_LAYOUT = [
   { type: 'network', width: 'full', settings: {} },
   { type: 'block', width: 'half', settings: { compact: true } },
-  { type: 'market', width: 'half', settings: { compact: true } },
+  { type: 'market', width: 'half', settings: {} },
   {
     type: 'posts',
     width: 'half',

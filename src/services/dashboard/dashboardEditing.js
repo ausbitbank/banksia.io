@@ -170,7 +170,8 @@ const ACCOUNT_FIELD = {
   label: 'Account',
   hint: 'Leave blank to use the signed-in user.',
   placeholder: 'ausbitbank',
-  stripAt: true
+  stripAt: true,
+  lowercase: true
 }
 
 const LIMIT_FIELD = (max, label = 'Items to show') => ({
@@ -212,14 +213,14 @@ export function settingsFieldsFor (type) {
       return [
         { key: 'limit', kind: 'number', label: 'Witnesses to show', min: 1, max: 20 },
         { key: 'pinMine', kind: 'toggle', label: 'Keep my witness on top', hint: 'Added to the limit rather than replacing a row.' },
-        { key: 'highlight', kind: 'text', label: 'Highlight account', placeholder: 'ausbitbank', stripAt: true },
+        { key: 'highlight', kind: 'text', label: 'Highlight account', placeholder: 'ausbitbank', stripAt: true, lowercase: true },
         { key: 'showHealth', kind: 'toggle', label: 'Show signing and price-feed health' }
       ]
     case 'posts':
       return [
         { key: 'sourceMode', kind: 'select', label: 'Posts source', options: POST_SOURCE_MODE_OPTIONS },
         referenceField('Paste a Hive path. When set, it overrides the account, feed type, sort and tag below.'),
-        { key: 'account', kind: 'text', label: 'Account feed', placeholder: 'ausbitbank', hint: 'Leave empty for a network, tag or community feed. Set it to browse one account.', stripAt: true },
+        { key: 'account', kind: 'text', label: 'Account feed', placeholder: 'ausbitbank', hint: 'Leave empty for a network, tag or community feed. Set it to browse one account.', stripAt: true, lowercase: true },
         { key: 'feedSort', kind: 'select', label: 'Account feed type', options: ACCOUNT_FEED_SORTS },
         { key: 'source', kind: 'select', label: 'Network feed', options: POST_SOURCE_OPTIONS },
         { key: 'tag', kind: 'text', label: 'Community or tag', placeholder: 'hive-dev', stripHash: true },
@@ -433,7 +434,7 @@ export function settingsFieldsFor (type) {
       ]
     case 'witnessRound':
       return [
-        { key: 'account', kind: 'text', label: 'Highlight account', placeholder: 'ausbitbank', stripAt: true, hint: 'Optional. Highlights this witness when it is next in the round.' },
+        { key: 'account', kind: 'text', label: 'Highlight account', placeholder: 'ausbitbank', stripAt: true, lowercase: true, hint: 'Optional. Highlights this witness when it is next in the round.' },
         LIMIT_FIELD(8, 'Producers to show')
       ]
     case 'nodeHealth':
@@ -573,6 +574,132 @@ function accountList (raw, field = {}) {
 }
 
 /**
+ * Validate a draft from the Configure dialog without hiding what will be
+ * dropped. Returns the sanitised values alongside per-field messages keyed by
+ * field key (`{ message, blocking }`) so the dialog can explain limits before
+ * the user applies them.
+ */
+export function validateWidgetSettings (type, settings = {}) {
+  const input = settings && typeof settings === 'object' ? settings : {}
+  const sanitised = sanitiseWidgetSettings(type, input)
+  const issues = {}
+  let blocking = false
+  const record = (field, message, isBlocking = false) => {
+    issues[field.key] = { message, blocking: isBlocking }
+    if (isBlocking) blocking = true
+  }
+
+  for (const field of settingsFieldsFor(type)) {
+    if (!(field.key in input)) continue
+    const raw = input[field.key]
+    const value = sanitised[field.key]
+
+    if (field.kind === 'number' || field.kind === 'amount') {
+      const number = Number(raw)
+      if (!Number.isFinite(number)) {
+        record(field, 'Enter a number.', true)
+        continue
+      }
+      if (value !== raw) {
+        record(field, 'Must be between ' + field.min + ' and ' + field.max + '; using ' + value + '.')
+      }
+      continue
+    }
+
+    if (field.kind === 'window') {
+      if (!(field.key in sanitised)) {
+        record(field, 'Choose one of the listed options.', true)
+      }
+      continue
+    }
+
+    if (field.kind === 'select') {
+      if (!(field.key in sanitised)) {
+        record(field, 'Choose one of the listed options.', true)
+      }
+      continue
+    }
+
+    if (field.kind === 'currency') {
+      if (!(field.key in sanitised)) {
+        record(field, 'Choose a supported currency.', true)
+      }
+      continue
+    }
+
+    if (field.kind === 'multi') {
+      const allowed = new Set((field.options || []).map(option => option.value))
+      const rejected = (Array.isArray(raw) ? raw : [raw]).filter(item => !allowed.has(item))
+      if (rejected.length) {
+        record(field, 'Ignored unsupported choices: ' + rejected.map(String).join(', ') + '.')
+      }
+      continue
+    }
+
+    if (field.kind === 'list' || field.kind === 'accounts') {
+      const entries = (Array.isArray(raw) ? raw : [raw])
+        .flatMap(entry => String(entry ?? '').split(','))
+        .map(entry => {
+          const original = String(entry ?? '').trim()
+          let text = original
+          if (field.stripAt) text = text.replace(/^@/, '')
+          if (field.stripHash) text = text.replace(/^#/, '')
+          if (field.kind === 'accounts') text = text.toLowerCase()
+          if (field.uppercase) text = text.toUpperCase()
+          return { label: original, value: text.trim() }
+        })
+        .filter(entry => entry.value)
+      const accepted = new Set(Array.isArray(value) ? value : [])
+      const seen = new Set()
+      const rejected = []
+      for (const entry of entries) {
+        if (accepted.has(entry.value) || seen.has(entry.value)) continue
+        seen.add(entry.value)
+        rejected.push(entry.label || entry.value)
+      }
+      if (rejected.length) {
+        record(
+          field,
+          'Not saved (up to ' + Math.max(1, Math.min(50, Number(field.maxItems) || 20)) + ' valid entries): ' +
+            rejected.slice(0, 4).join(', ') + (rejected.length > 4 ? ' and ' + (rejected.length - 4) + ' more' : '') + '.'
+        )
+      }
+      continue
+    }
+
+    if (field.kind === 'coins') {
+      const entries = (Array.isArray(raw) ? raw : [raw])
+        .flatMap(entry => String(entry ?? '').split(','))
+        .map(entry => entry.trim().toLowerCase())
+        .filter(Boolean)
+      if (!entries.length) {
+        record(field, 'Pick at least one coin.', true)
+        continue
+      }
+      const accepted = new Set(Array.isArray(value) ? value : [])
+      const rejected = [...new Set(entries)].filter(entry => !accepted.has(entry))
+      if (rejected.length) {
+        record(
+          field,
+          'Not saved (up to ' + MAX_HOME_MARKET_COINS + ' valid coins): ' +
+            rejected.slice(0, 4).join(', ') + (rejected.length > 4 ? ' and ' + (rejected.length - 4) + ' more' : '') + '.'
+        )
+      }
+      continue
+    }
+
+    if (field.kind === 'text') {
+      let text = String(raw ?? '').trim()
+      if (field.stripAt) text = text.replace(/^@/, '')
+      if (field.stripHash) text = text.replace(/^#/, '')
+      if (text.length > 80) record(field, 'Limited to 80 characters.')
+    }
+  }
+
+  return { settings: sanitised, issues, blocking }
+}
+
+/**
  * Clamp and cast values coming from the Configure dialog. Only keys the widget
  * declares are kept, so a stale setting from an older layout cannot leak into
  * a card that no longer accepts it.
@@ -640,6 +767,7 @@ export function sanitiseWidgetSettings (type, settings = {}) {
         let value = String(raw ?? '').trim()
         if (field.stripAt) value = value.replace(/^@/, '')
         if (field.stripHash) value = value.replace(/^#/, '')
+        if (field.lowercase) value = value.toLowerCase()
         result[field.key] = value.slice(0, 80)
         break
       }

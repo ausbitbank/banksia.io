@@ -119,7 +119,6 @@
         <q-card-section class="home-panel__footer dw-hbd__footer">
           <router-link to="/hbd">HBD overview</router-link>
           <router-link to="/markets">Markets</router-link>
-          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" label="Refresh" :loading="loading" @click="refresh" />
         </q-card-section>
       </template>
     </template>

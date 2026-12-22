@@ -174,10 +174,11 @@ export function removeWidget (layout, id) {
   return layout.filter(widget => widget.id !== id)
 }
 
-export function updateWidgetSettings (layout, id, settings) {
+export function updateWidgetSettings (layout, id, settings, { replace = false } = {}) {
   return layout.map(widget => {
     if (widget.id !== id) return widget
-    const normalised = normaliseWidget({ ...widget, settings: { ...widget.settings, ...settings } })
+    const merged = replace ? { ...settings } : { ...widget.settings, ...settings }
+    const normalised = normaliseWidget({ ...widget, settings: merged })
     return normalised || widget
   })
 }

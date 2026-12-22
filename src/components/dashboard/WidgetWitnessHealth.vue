@@ -1,14 +1,14 @@
 <template>
   <div class="dw-whealth">
     <dashboard-widget-state
-      :state="state"
-      :error="loadError"
+      :state="viewState"
+      :error="loadError || witnessesError"
       guest-title="Log in to see your witness health"
       guest-text="Check the witnesses you vote for: signing keys, price feeds and versions."
       @retry="retryAll"
     />
 
-    <template v-if="state === 'ready' || state === 'stale'">
+    <template v-if="viewState === 'ready' || viewState === 'stale'">
       <q-card-section class="dw-whealth__body">
         <div class="dw-whealth__hero">
           <q-icon
@@ -24,6 +24,7 @@
               <template v-else-if="!summary.votesUsed">No witness votes yet</template>
               <template v-else-if="!summary.total">Voted witnesses are not in the ranked list</template>
               <template v-else-if="summary.notHealthy">{{ summary.notHealthy }} of {{ summary.total }} voted witness{{ summary.total === 1 ? '' : 'es' }} need attention</template>
+              <template v-else-if="summary.missing">{{ summary.total }} ranked vote{{ summary.total === 1 ? '' : 's' }} healthy · {{ summary.missing }} not in ranked list</template>
               <template v-else>All {{ summary.total }} voted witness{{ summary.total === 1 ? '' : 'es' }} healthy</template>
             </div>
             <div class="dw-whealth__sub">
@@ -87,15 +88,18 @@
             </li>
           </ul>
         </div>
+        <p v-else-if="summary.notHealthy" class="dw-whealth__note">
+          {{ summary.notHealthy }} vote{{ summary.notHealthy === 1 ? '' : 's' }} need attention but no warning details were available. Open Review votes to inspect the witness records.
+        </p>
 
-        <p v-if="summary.missing" class="dw-whealth__note">
+        <p v-if="!witnessesLoading && !witnessesError && summary.missing" class="dw-whealth__note">
           {{ summary.missing }} voted witness{{ summary.missing === 1 ? '' : 'es' }} are not in the ranked list.
         </p>
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
         <router-link to="/witnesses">Review votes</router-link>
-        <router-link :to="{ name: 'witnesses', query: { search: accountName } }">Witness tools</router-link>
+        <router-link to="/witness">Witness console</router-link>
       </q-card-section>
     </template>
   </div>
@@ -324,16 +328,25 @@ export default {
      }
    },
    computed: {
-     summary () {
-       return voteHealthSummary(
-         this.witnesses,
-         this.accountRecord,
-         this.witnessGlobalProps || this.globalProps,
-         { hardforkVersion: this.hardforkVersion }
-       )
+    summary () {
+      return voteHealthSummary(
+        this.witnesses,
+        this.accountRecord,
+        this.witnessGlobalProps,
+        { hardforkVersion: this.hardforkVersion }
+      )
     },
     slatePercent () {
       return Math.min(100, (this.summary.votesUsed / this.summary.votesMax) * 100)
+    },
+    viewState () {
+      if (!this.targetAccount) return 'guest'
+      if (this.loading) return 'loading'
+      if (this.loadError) return this.loaded ? 'stale' : 'error'
+      if (!this.loaded) return 'loading'
+      if (this.witnessesError) return this.witnesses.length ? 'stale' : 'error'
+      if (this.witnessesLoading && !this.witnesses.length) return 'loading'
+      return 'ready'
     }
   },
    created () {

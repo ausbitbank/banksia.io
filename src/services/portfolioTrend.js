@@ -95,6 +95,14 @@ export function portfolioTrendSummary ({
     hbdChange: priceChangeValue(prices, 'hive_dollar')
   })
   const currentUsd = Number.isFinite(portfolio.totalUsd) ? portfolio.totalUsd : 0
+  const hivePrice = Number(prices?.hive?.usd)
+  const hbdPrice = Number(prices?.hive_dollar?.usd)
+  const hasHiveHoldings = [portfolio.liquidHive, portfolio.stakedHive, portfolio.savingsHive]
+    .some(value => Number(value) > 0)
+  const hasHbdHoldings = [portfolio.liquidHbd, portfolio.savingsHbd]
+    .some(value => Number(value) > 0)
+  const hasPrices = (!hasHiveHoldings || (Number.isFinite(hivePrice) && hivePrice > 0)) &&
+    (!hasHbdHoldings || (Number.isFinite(hbdPrice) && hbdPrice > 0))
   const currentTime = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const window = Number(windowDays) === 7 ? 7 : 30
   const cutoff = currentTime - window * DAY_MS
@@ -115,8 +123,9 @@ export function portfolioTrendSummary ({
 
   return {
     hasAccount: Boolean(account),
+    hasPrices,
     currentUsd,
-    currentLabel: formatUsd(currentUsd),
+    currentLabel: hasPrices ? formatUsd(currentUsd) : '—',
     windowDays: window,
     windowLabel: 'Last ' + window + ' days',
     hasPriceHistory: pricePoints.length >= 2,
