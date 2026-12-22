@@ -122,6 +122,7 @@ test.describe('account recovery and key safety', () => {
   test('recovery page does not overflow at 390px', async ({ page }) => {
     test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura layout differs from Chromium; covered by the full suite')
     test.setTimeout(120000)
+    await mockHiveAccountReads(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/recovery/@ausbitbank', { waitUntil: 'domcontentloaded' })
     await waitForApp(page)
