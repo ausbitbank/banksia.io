@@ -20,6 +20,15 @@
           </p>
         </div>
         <div class="wrapped-head__actions">
+          <q-btn
+            v-if="summary"
+            flat
+            no-caps
+            icon="bookmark_add"
+            :label="source === 'snapshot' ? 'Saved snapshot' : (snapshotSaved ? 'Snapshot saved' : 'Save snapshot')"
+            :disable="source === 'snapshot' || snapshotSaved"
+            @click="saveSnapshot"
+          />
           <q-btn flat no-caps icon="person" label="Account" :to="'/@' + username" />
           <q-btn flat no-caps icon="edit_note" label="Compose" to="/compose" />
         </div>
@@ -42,6 +51,19 @@
       </div>
 
       <template v-else-if="summary">
+        <q-banner class="wrapped-source-banner" rounded>
+          <template #avatar>
+            <q-icon :name="source === 'snapshot' ? 'inventory_2' : 'public'" color="primary" aria-hidden="true" />
+          </template>
+          <div class="wrapped-source-banner__copy">
+            <strong>{{ source === 'snapshot' ? 'Saved snapshot' : 'Live calculation' }}</strong>
+            <span>{{ sourceLabel }}</span>
+            <span v-if="snapshotWarning">{{ snapshotWarning }}</span>
+          </div>
+          <template v-if="source === 'snapshot'" #action>
+            <q-btn flat no-caps color="primary" icon="refresh" label="Refresh live" @click="loadLive" />
+          </template>
+        </q-banner>
         <section
           ref="deckEl"
           class="wrapped-deck"
@@ -594,6 +616,12 @@
             />
           </footer>
         </section>
+        <wrapped-archive-panel
+          ref="archivePanel"
+          class="wrapped-archive-block"
+          :account="username"
+          :year="summary.year"
+        />
       </template>
     </div>
   </q-page>
@@ -609,7 +637,9 @@ import {
   renderWrappedCardBlob,
   renderWrappedStoryBlob
 } from 'src/services/wrappedCard'
+import { loadWrappedSnapshot, saveWrappedSnapshot, snapshotSourceLabel } from 'src/services/wrappedArchive'
 import ShareCardActions from 'components/share/ShareCardActions.vue'
+import WrappedArchivePanel from 'components/wrapped/WrappedArchivePanel.vue'
 import WrappedConfetti from 'components/wrapped/WrappedConfetti.vue'
 import WrappedCountUp from 'components/wrapped/WrappedCountUp.vue'
 import WrappedRhythmChart from 'components/wrapped/WrappedRhythmChart.vue'
@@ -652,7 +682,7 @@ function signedAmount (value, suffix = '') {
 
 export default {
   name: 'WrappedPage',
-  components: { ShareCardActions, WrappedConfetti, WrappedCountUp, WrappedRhythmChart },
+  components: { ShareCardActions, WrappedArchivePanel, WrappedConfetti, WrappedCountUp, WrappedRhythmChart },
   data () {
     return {
       username: String(this.$route.params.username || '').trim().replace(/^@+/, '').toLowerCase(),
@@ -660,6 +690,10 @@ export default {
       account: null,
       summary: null,
       model: null,
+      source: 'live',
+      snapshot: null,
+      snapshotSaved: false,
+      snapshotWarning: '',
       loading: false,
       error: '',
       requestToken: 0,
@@ -683,6 +717,22 @@ export default {
   computed: {
     activeChapter () {
       return this.chapters[this.chapterIndex] || this.chapters[0]
+    },
+    sourceLabel () {
+      if (!this.summary) return ''
+      if (this.source === 'snapshot' && this.snapshot) {
+        const saved = this.snapshot.savedAt ? ' · saved ' + this.dateLabel(this.snapshot.savedAt) : ''
+        return snapshotSourceLabel(this.snapshot) + saved
+      }
+      if (this.summary.votes && this.summary.votes.available === false) {
+        return 'Live read · partial read (votes unavailable)'
+      }
+      const labels = []
+      if (this.summary.posts && this.summary.posts.truncated) labels.push('posts')
+      if (this.summary.historyTruncated) labels.push('history')
+      if (this.summary.votes && this.summary.votes.truncated) labels.push('votes')
+      if (labels.length) return 'Live read · partial read (' + labels.join(', ') + ' capped)'
+      return 'Live read · full available window'
     },
     isPresenting () {
       return this.nativeFullscreen || this.fallbackPresenting
@@ -862,6 +912,9 @@ export default {
       const index = this.chapterIndexForValue(chapter)
       if (index >= 0 && index !== this.chapterIndex) this.goTo(index, { syncUrl: false })
     },
+    '$route.query.snapshot' () {
+      this.load()
+    },
     chapterIndex () {
       if (this.activeChapter.id === 'share') {
         this.$nextTick(() => this.renderCard())
@@ -901,7 +954,8 @@ export default {
       const count = Math.round(Number(value) || 0)
       return count ? count + (count === 1 ? ' reply' : ' replies') : 'No replies yet'
     },
-    async load (force = false) {
+    async load (force = false, options = {}) {
+      const { ignoreSnapshot = false } = options || {}
       const name = String(this.$route.params.username || this.username || '').trim().replace(/^@+/, '').toLowerCase()
       const year = this.$route.params.year
         ? normalizeWrappedYear(this.$route.params.year)
@@ -916,6 +970,10 @@ export default {
       this.stopAutoplay()
       this.loading = true
       this.error = ''
+      this.source = 'live'
+      this.snapshot = null
+      this.snapshotSaved = false
+      this.snapshotWarning = ''
       this.chapterIndex = 0
       this.direction = 'next'
       this.celebrated = []
@@ -924,9 +982,23 @@ export default {
         window.clearTimeout(this.confettiTimer)
         this.confettiTimer = null
       }
+      if (!ignoreSnapshot && Boolean(this.$route.query.snapshot)) {
+        const saved = loadWrappedSnapshot(undefined, name, year)
+        if (token !== this.requestToken) return
+        if (saved.ok) {
+          this.applySnapshot(saved.snapshot, saved.warning || '')
+          this.loading = false
+          await this.$nextTick()
+          this.renderCard()
+          return
+        }
+        this.snapshotWarning = saved.warning || saved.error || 'No saved snapshot was found for this year.'
+      }
       try {
         const result = await fetchWrappedSummary(name, year, { force })
         if (token !== this.requestToken) return
+        this.source = 'live'
+        this.snapshot = null
         this.account = result.account
         this.summary = result.summary
         this.model = buildWrappedCardModel({ account: result.account, summary: result.summary })
@@ -939,10 +1011,54 @@ export default {
         this.maybeCelebrate()
       } catch (error) {
         if (token !== this.requestToken) return
+        const saved = loadWrappedSnapshot(undefined, name, year)
+        if (saved.ok) {
+          const note = 'Live data could not be loaded, so this saved snapshot is shown.' +
+            (this.snapshotWarning ? ' ' + this.snapshotWarning : '')
+          this.applySnapshot(saved.snapshot, note)
+          this.loading = false
+          await this.$nextTick()
+          this.renderCard()
+          return
+        }
         this.error = error?.message || 'Could not build this Wrapped page.'
       } finally {
         if (token === this.requestToken) this.loading = false
       }
+    },
+    applySnapshot (snapshot, note = '') {
+      this.source = 'snapshot'
+      this.snapshot = snapshot
+      this.snapshotWarning = note || ''
+      this.account = null
+      this.summary = snapshot.summary
+      this.model = buildWrappedCardModel({ account: null, summary: snapshot.summary })
+      const urlChapter = this.chapterIndexForValue(this.$route.query.chapter)
+      if (urlChapter >= 0) this.chapterIndex = urlChapter
+      this.updateMeta()
+    },
+    loadLive () {
+      this.load(true, { ignoreSnapshot: true })
+    },
+    async saveSnapshot () {
+      if (!this.summary || this.source === 'snapshot') return
+      const result = saveWrappedSnapshot(undefined, this.summary, { year: this.summary.year })
+      if (!result.ok) {
+        this.snapshotWarning = result.error || 'Could not save this snapshot locally.'
+        if (this.$q && typeof this.$q.notify === 'function') {
+          this.$q.notify({ message: this.snapshotWarning, color: 'negative' })
+        }
+        return
+      }
+      this.snapshotSaved = true
+      this.snapshotWarning = ''
+      const message = 'Saved @' + this.username + ' ' + this.summary.year + ' snapshot on this device.'
+      if (this.$q && typeof this.$q.notify === 'function') {
+        this.$q.notify({ message, color: 'positive' })
+      }
+      await this.$nextTick()
+      const panel = this.$refs.archivePanel
+      if (panel && typeof panel.load === 'function') panel.load()
     },
     renderCard () {
       const canvas = this.$refs.canvas
@@ -1228,6 +1344,34 @@ export default {
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
+}
+
+.wrapped-source-banner {
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.wrapped-source-banner__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.wrapped-source-banner__copy strong {
+  font-size: var(--fs-sm);
+}
+
+.wrapped-source-banner__copy span {
+  color: var(--c-text-subtle);
+}
+
+.wrapped-archive-block {
+  margin-top: var(--space-5);
 }
 
 .wrapped-head__copy {

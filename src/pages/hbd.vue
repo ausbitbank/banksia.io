@@ -124,7 +124,7 @@
             icon="savings"
             :status-label="hbdApr === null ? 'Unavailable' : 'Paid in HBD'"
             :status-color="hbdApr === null ? 'grey' : 'green'"
-            :hint="'1,000 HBD earns ' + formatAmount(projection.annual, 2) + ' HBD/year'"
+            :hint="savingsAmountLabel + ' earns ' + formatAmount(projection.annual, 2) + ' HBD/year'"
           />
           <stat-card
             label="HBD supply"
@@ -249,9 +249,49 @@
                 The savings rate is set by witness consensus and paid in HBD from the HBD interest
                 pool. Savings stays denominated in HBD with a three-day withdrawal window.
               </p>
+              <div class="hbd-planner">
+                <label class="hbd-planner__label" for="hbd-savings-hypothetical">Hypothetical savings balance (HBD)</label>
+                <div class="hbd-planner__row">
+                  <input
+                    id="hbd-savings-hypothetical"
+                    v-model="savingsHypothetical"
+                    class="hbd-planner__input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="0.001"
+                    placeholder="e.g. 1000"
+                    aria-describedby="hbd-savings-mode"
+                  >
+                  <button
+                    v-if="savingsHypothetical !== ''"
+                    type="button"
+                    class="hbd-planner__reset"
+                    @click="savingsHypothetical = ''"
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div class="hbd-planner__chips" role="group" aria-label="Scenario amounts">
+                  <button
+                    v-for="amount in savingsScenarios"
+                    :key="amount"
+                    type="button"
+                    class="hbd-planner__chip"
+                    :class="{ 'hbd-planner__chip--active': savingsPlan.mode === 'custom' && savingsPlan.balance === amount }"
+                    :aria-pressed="savingsPlan.mode === 'custom' && savingsPlan.balance === amount ? 'true' : 'false'"
+                    @click="savingsHypothetical = String(amount)"
+                  >
+                    {{ formatAmount(amount, 0) }} HBD
+                  </button>
+                </div>
+                <p id="hbd-savings-mode" class="hbd-planner__mode" :class="'hbd-planner__mode--' + savingsPlan.mode">
+                  {{ savingsModeLabel }}
+                </p>
+              </div>
               <dl class="hbd-facts">
                 <div class="hbd-facts__row">
-                  <dt>1,000 HBD earns</dt>
+                  <dt>{{ savingsAmountLabel }} earns</dt>
                   <dd>{{ formatAmount(projection.annual, 2) }} HBD / year</dd>
                 </div>
                 <div class="hbd-facts__row">
@@ -265,8 +305,11 @@
               </dl>
               <p v-if="condition.state.key === 'haircut'" class="hbd-note hbd-note--warn">
                 <q-icon name="warning" size="14px" aria-hidden="true" />
-                Interest is paid in HBD. In haircut mode, 1,000 HBD is worth about
-                {{ savingsPrincipalValueLabel }} on the external market, not $1,000.
+                Interest is paid in HBD. In haircut mode, {{ savingsAmountLabel }} is worth about
+                {{ savingsPrincipalValueLabel }} on the external market, not {{ formatMoney(savingsAmount) }}.
+              </p>
+              <p class="hbd-planner__disclaimer">
+                Simple projection: balance × APR, before compounding or future rate changes.
               </p>
               <router-link :to="walletLink" class="hbd-link">Open wallet savings</router-link>
             </div>
@@ -330,7 +373,14 @@ import Skeleton from 'components/ui/Skeleton.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount, fetchFeedHistory, fetchMedianHistoryPrice, fetchTicker } from 'src/services/chain/chainData'
 import { formatCompactNumber, formatMoney } from 'src/services/home/home'
-import { formatAmount, formatSignedPercent, savingsApr, savingsProjection } from 'src/services/market/market'
+import {
+  formatAmount,
+  formatSignedPercent,
+  parseAssetAmount,
+  SAVINGS_PLANNER_SCENARIOS,
+  savingsApr,
+  savingsPlanner
+} from 'src/services/market/market'
 import { getHivePricesSnapshot } from 'src/services/prices'
 import { hbdCondition } from 'src/services/hbdPeg'
 
@@ -352,7 +402,10 @@ export default {
       external: null,
       loading: true,
       loadError: '',
-      lastUpdated: null
+      lastUpdated: null,
+      account: null,
+      savingsHypothetical: '',
+      savingsScenarios: SAVINGS_PLANNER_SCENARIOS
     }
   },
   computed: {
@@ -485,11 +538,45 @@ export default {
     hbdAprLabel () {
       return this.hbdApr === null ? '—' : this.hbdApr.toFixed(2) + '%'
     },
+    savingsAccount () {
+      const username = this.loggedInUser
+      if (!username) return null
+      return this.$hiveStore.accounts[username] || this.account || null
+    },
+    savingsOwnedBalance () {
+      const raw = this.savingsAccount?.savings_hbd_balance
+      if (raw === undefined || raw === null || raw === '') return null
+      return parseAssetAmount(raw)
+    },
+    savingsPlan () {
+      return savingsPlanner({
+        apr: this.hbdApr,
+        ownedBalance: this.savingsOwnedBalance,
+        signedIn: Boolean(this.loggedInUser),
+        hypothetical: this.savingsHypothetical
+      })
+    },
+    savingsAmount () {
+      return this.savingsPlan.balance
+    },
+    savingsAmountLabel () {
+      const digits = this.savingsAmount % 1 === 0 ? 0 : 2
+      return formatAmount(this.savingsAmount, digits) + ' HBD'
+    },
+    savingsModeLabel () {
+      if (this.savingsPlan.mode === 'account') {
+        return 'Using your HBD savings balance: ' + formatAmount(this.savingsAmount, 2) + ' HBD'
+      }
+      if (this.savingsPlan.mode === 'custom') {
+        return 'Hypothetical scenario: ' + formatAmount(this.savingsAmount, 2) + ' HBD (not your balance)'
+      }
+      return 'Illustrative example (1,000 HBD) — sign in to project your real savings balance'
+    },
     projection () {
-      return savingsProjection({ apr: this.hbdApr, balance: 1000 })
+      return this.savingsPlan.projection
     },
     savingsPrincipalValueUsd () {
-      return this.external?.hbdUsd ? 1000 * this.external.hbdUsd : null
+      return this.external?.hbdUsd ? this.savingsAmount * this.external.hbdUsd : null
     },
     savingsPrincipalValueLabel () {
       return this.savingsPrincipalValueUsd === null ? '—' : formatMoney(this.savingsPrincipalValueUsd)
@@ -664,8 +751,8 @@ export default {
             title: 'Savings still earns HBD',
             body: this.savingsPrincipalValueUsd === null
               ? 'The ' + this.hbdAprLabel + ' APR keeps accruing in HBD, but each HBD is worth less than $1 on the market.'
-              : 'The ' + this.hbdAprLabel + ' APR keeps accruing in HBD. At the external HBD price, 1,000 HBD is worth about ' +
-                this.savingsPrincipalValueLabel + ', not $1,000.'
+              : 'The ' + this.hbdAprLabel + ' APR keeps accruing in HBD. At the external HBD price, ' + this.savingsAmountLabel + ' is worth about ' +
+                this.savingsPrincipalValueLabel + ', not ' + formatMoney(this.savingsAmount) + '.'
           },
           {
             icon: 'payments',
@@ -746,6 +833,7 @@ export default {
   methods: {
     formatAmount,
     formatCompactNumber,
+    formatMoney,
     positive (value) {
       const number = Number(value)
       return Number.isFinite(number) && number > 0 ? number : null
@@ -762,17 +850,23 @@ export default {
       return this.load({ force: true })
     },
     async load ({ force = false } = {}) {
+      this.account = null
       this.loading = true
       this.loadError = ''
       try {
-        const [feed, median, ticker, fund, prices] = await Promise.allSettled([
+        const accountPromise = this.loggedInUser
+          ? fetchAccount(this.loggedInUser, { force })
+          : Promise.resolve(null)
+        const [feed, median, ticker, fund, prices, account] = await Promise.allSettled([
           fetchFeedHistory({ force }),
           fetchMedianHistoryPrice({ force }),
           fetchTicker({ force }),
           fetchAccount('hive.fund', { force }),
           getHivePricesSnapshot(),
-          this.$hiveStore.getGlobalProps({ force })
+          this.$hiveStore.getGlobalProps({ force }),
+          accountPromise
         ])
+        if (account.status === 'fulfilled') this.account = account.value || null
         if (feed.status === 'fulfilled') this.feed = feed.value || null
         if (median.status === 'fulfilled') this.medianHistory = median.value || null
         if (ticker.status === 'fulfilled') this.ticker = ticker.value || null
@@ -1155,6 +1249,88 @@ export default {
 
 .hbd-link:hover {
   text-decoration: underline;
+}
+
+.hbd-planner {
+  margin: 0.5rem 0 0.7rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.hbd-planner__label {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.hbd-planner__row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hbd-planner__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.hbd-planner__reset {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+}
+
+.hbd-planner__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.hbd-planner__chip {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+}
+
+.hbd-planner__chip--active {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+
+.hbd-planner__mode {
+  margin: 0.4rem 0 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.hbd-planner__mode--illustrative {
+  color: var(--c-text-faint);
+}
+
+.hbd-planner__disclaimer {
+  margin: 0.35rem 0 0.6rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
 }
 
 .hbd-impact {

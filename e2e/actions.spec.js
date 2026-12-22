@@ -291,7 +291,8 @@ test.describe('action flows', () => {
     }).toBe(true)
 
     const stored = await readDrafts(page)
-    expect(stored?.drafts?.some(draft => draft.id === 'e2e-compose-draft')).toBeFalsy()
+    // Drafts stay local until the queued receipt is confirmed sent.
+    expect(stored?.drafts?.some(draft => draft.id === 'e2e-compose-draft')).toBe(true)
   })
 
   test('compose inserts a recent upload into the body', async ({ page }) => {

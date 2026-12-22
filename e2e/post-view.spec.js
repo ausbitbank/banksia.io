@@ -60,7 +60,7 @@ test('saving a post adds it to the local reading list and removes it again', asy
   await page.goto('/saved', { waitUntil: 'domcontentloaded' })
   await waitForApp(page)
   await expect(page.locator('.saved-item')).toHaveCount(1)
-  await page.locator('.saved-item .q-btn').click()
+  await page.locator('.saved-item').getByRole('button', { name: 'Remove from saved' }).click()
   await expect(page.locator('.saved-empty')).toBeVisible()
 })
 

@@ -6,10 +6,12 @@
 
 import {
   BLOCK_NUMBER_RE,
+  POSTS_PAGE_SIZE,
   RESULT_LIMITS,
   TX_ID_RE,
   buildSearchPlan,
   exploreFacets,
+  filterByDateRange,
   filterByFacets,
   mergeSemanticPosts,
   normalizeSearchState,
@@ -22,6 +24,8 @@ import {
   tagAnalytics,
   tagFacets
 } from '../unifiedSearch'
+import { dateBoundToTimestamp } from './searchOperators'
+import { searchShortFormPosts } from './shortFormSearch'
 import {
   fetchAccountNameSearch,
   fetchAccountPosts,
@@ -65,11 +69,14 @@ async function buildAnalyticsFor (label, filters, { force = false } = {}) {
   try {
     const posts = await fetchPostSearch({ tags: label, communities: label }, { force })
     const normalized = normalizeSearchState(filters)
-    const filtered = filterByFacets(posts, {
-      ...normalized,
-      tags: normalized.tags.length ? normalized.tags : [label],
-      communities: normalized.communities.filter(community => community !== label)
-    })
+    const filtered = filterByDateRange(
+      filterByFacets(posts, {
+        ...normalized,
+        tags: normalized.tags.length ? normalized.tags : [label],
+        communities: normalized.communities.filter(community => community !== label)
+      }),
+      { after: normalized.after, before: normalized.before }
+    )
     return tagAnalytics(filtered, { label: '#' + label })
   } catch {
     return null
@@ -80,12 +87,34 @@ async function buildAnalyticsFor (label, filters, { force = false } = {}) {
  * Run a unified search. Every group is optional; a failing group reports its
  * error without failing the whole result set.
  */
-export async function runUnifiedSearch (query, state = {}, { force = false } = {}) {
+export async function runUnifiedSearch (query, state = {}, { force = false, shortFormat = 'all', observer = '' } = {}) {
   const text = String(query || '').trim()
   const filters = normalizeSearchState(state)
+  const hasConstraint = Boolean(
+    filters.tags.length ||
+    filters.communities.length ||
+    filters.authors.length ||
+    filters.after ||
+    filters.before
+  )
   const plan = buildSearchPlan(text)
+  if (!text && hasConstraint) {
+    if (filters.authors.length) {
+      plan.kind = 'account'
+      plan.accounts = filters.authors[0]
+    } else if (filters.tags.length || filters.communities.length) {
+      const tag = filters.tags[0] || ''
+      const community = filters.communities[0] || ''
+      plan.kind = 'tag'
+      plan.tags = tag || null
+      plan.communities = community || null
+      plan.posts = community || tag
+    }
+  }
   const include = type => filters.type === 'all' || filters.type === type
-  const author = filters.authors[0] || (plan.kind === 'account' && !filters.tags.length ? cleanAccount(plan.accounts) : '')
+  const author = filters.type === 'shorts'
+    ? ''
+    : (filters.authors[0] || (plan.kind === 'account' && !filters.tags.length ? cleanAccount(plan.accounts) : ''))
   const authorContextPromise = author ? fetchAuthorContext(author, { force }) : null
 
   const result = {
@@ -94,6 +123,13 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
     state: filters,
     accounts: emptyGroup('Accounts'),
     posts: emptyGroup('Posts'),
+    shorts: {
+      ...emptyGroup('Short posts'),
+      cursors: {},
+      done: true,
+      format: 'all',
+      warning: ''
+    },
     tags: emptyGroup('Tags'),
     communities: emptyGroup('Communities'),
     blocks: emptyGroup('Blocks'),
@@ -107,11 +143,11 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
     recommendedAuthors: []
   }
 
-  if (!text) return result
+  if (!text && !hasConstraint && filters.type !== 'shorts') return result
 
   const tasks = []
 
-  if (include('accounts') && plan.kind !== 'post' && plan.kind !== 'block' && plan.kind !== 'transaction') {
+  if (include('accounts') && (plan.accounts || plan.query) && plan.kind !== 'post' && plan.kind !== 'block' && plan.kind !== 'transaction') {
     // Name-prefix results and the exact-account read run in parallel. They share
     // one merge point: two independent writers to `result.accounts.items` made
     // the exact account appear or vanish depending on which RPC settled first.
@@ -142,7 +178,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
 
   let postCandidates = null
   let postsPromise = null
-  if (include('posts') && (plan.posts || author)) {
+  if (include('posts') && (plan.posts || author || hasConstraint)) {
     if (author) {
       // An account search must show that account's posts, not every global post
       // that happens to mention the name.
@@ -154,7 +190,9 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
           period: filters.period,
           tags: filters.tags,
           communities: filters.communities,
-          authors: filters.authors
+          authors: filters.authors,
+          after: filters.after,
+          before: filters.before
         }).slice(0, RESULT_LIMITS.posts)
       })
     } else {
@@ -167,7 +205,9 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
             period: filters.period,
             tags: filters.tags,
             communities: filters.communities,
-            authors: filters.authors
+            authors: filters.authors,
+            after: filters.after,
+            before: filters.before
           }).slice(0, RESULT_LIMITS.posts)
         })
         .catch(() => { result.posts.error = 'Posts could not be loaded.' })
@@ -183,7 +223,8 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
     tasks.push(
       Promise.allSettled([fetchHiveSenseSearch(plan.query, {
         limit: RESULT_LIMITS.posts,
-        fromBlock: periodStartTimestamp(filters.period),
+        fromBlock: dateBoundToTimestamp(filters.after) || periodStartTimestamp(filters.period),
+        toBlock: dateBoundToTimestamp(filters.before),
         force
       }), postsPromise])
         .then(([response]) => {
@@ -199,14 +240,18 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
               period: filters.period,
               tags: filters.tags,
               communities: filters.communities,
-              authors: filters.authors
+              authors: filters.authors,
+              after: filters.after,
+              before: filters.before
             })
           result.posts.items = mergeSemanticPosts(data.posts, keyword, {
             period: filters.period,
             tags: filters.tags,
             communities: filters.communities,
             authors: filters.authors,
-            query: plan.query
+            query: plan.query,
+            after: filters.after,
+            before: filters.before
           }).slice(0, RESULT_LIMITS.posts)
           if (result.posts.items.length) result.posts.error = ''
         })
@@ -228,7 +273,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
     }
   }
 
-  if (include('tags') && (plan.tags || plan.kind === 'keyword')) {
+  if (include('tags') && (plan.tags || (plan.kind === 'keyword' && (plan.query || hasConstraint)))) {
     tasks.push(
       Promise.allSettled([plan.tags ? fetchPostSearch({ ...plan, communities: '' }, { force }) : Promise.resolve([]), postsPromise])
         .then(([feed]) => {
@@ -275,7 +320,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
     result.transactions.items = [{ txId: String(plan.transactions).toLowerCase() }]
   }
 
-  if (include('proposals') && (plan.proposals || plan.kind === 'keyword')) {
+  if (include('proposals') && (plan.proposals || (plan.kind === 'keyword' && plan.query))) {
     tasks.push(
       listProposals({ limit: 200 })
         .then(proposals => {
@@ -295,29 +340,62 @@ export async function runUnifiedSearch (query, state = {}, { force = false } = {
     )
   }
 
+  // Short-form search is a lazy, per-format mode: only the Shorts tab reads the
+  // short-form feeds, and the page can page it with the returned cursors.
+  if (filters.type === 'shorts') {
+    tasks.push(
+      searchShortFormPosts(text, {
+        format: shortFormat,
+        sort: filters.sort === 'trending' || filters.sort === 'hot' ? 'top' : 'new',
+        limit: POSTS_PAGE_SIZE,
+        observer,
+        filters
+      }).then(page => {
+        result.shorts.items = page.items
+        result.shorts.cursors = page.cursors
+        result.shorts.done = page.done
+        result.shorts.format = page.format
+        result.shorts.warning = page.errors.length && page.errors.length < page.formats.length
+          ? 'Some short-form formats could not be loaded.'
+          : ''
+        if (page.errors.length >= page.formats.length) {
+          result.shorts.error = 'Short posts could not be loaded.'
+          result.shorts.done = true
+        }
+      }).catch(error => {
+        result.shorts.error = error?.message || 'Short posts could not be loaded.'
+        result.shorts.done = true
+      })
+    )
+  }
+
   await Promise.allSettled(tasks)
 
-  const facetPosts = postCandidates || result.posts.items || []
-  const facets = exploreFacets(facetPosts)
-  if (facets.tags.length || facets.communities.length) result.facets = facets
+  if (filters.type !== 'shorts') {
+    const facetPosts = postCandidates || result.posts.items || []
+    const facets = exploreFacets(facetPosts)
+    if (facets.tags.length || facets.communities.length) result.facets = facets
 
-  const analyticsLabel = filters.tags[0] || filters.communities[0] || (plan.kind === 'tag' ? plan.tags : '')
-  if (analyticsLabel) {
-    result.analytics = await buildAnalyticsFor(analyticsLabel, filters, { force })
-  } else if (author) {
-    const authorPosts = await authorContextPromise
-    result.authorContext.facets = exploreFacets(authorPosts)
-    result.facets = result.authorContext.facets.tags.length || result.authorContext.facets.communities.length
-      ? result.authorContext.facets
-      : null
-    if (postCandidates === null && include('posts')) {
-      result.posts.items = rankPosts(authorPosts, {
-        query: '',
-        sort: filters.sort,
-        period: filters.period,
-        tags: filters.tags,
-        communities: filters.communities
-      }).slice(0, RESULT_LIMITS.posts)
+    const analyticsLabel = filters.tags[0] || filters.communities[0] || (plan.kind === 'tag' ? plan.tags : '')
+    if (analyticsLabel) {
+      result.analytics = await buildAnalyticsFor(analyticsLabel, filters, { force })
+    } else if (author) {
+      const authorPosts = await authorContextPromise
+      result.authorContext.facets = exploreFacets(authorPosts)
+      result.facets = result.authorContext.facets.tags.length || result.authorContext.facets.communities.length
+        ? result.authorContext.facets
+        : null
+      if (postCandidates === null && include('posts')) {
+        result.posts.items = rankPosts(authorPosts, {
+          query: '',
+          sort: filters.sort,
+          period: filters.period,
+          tags: filters.tags,
+          communities: filters.communities,
+          after: filters.after,
+          before: filters.before
+        }).slice(0, RESULT_LIMITS.posts)
+      }
     }
   }
 

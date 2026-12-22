@@ -120,6 +120,45 @@
       />
 
       <template v-if="view === 'proposals'">
+      <section v-if="!loading && !loadError && proposals.length" class="proposals-governance" aria-label="Governance renewal and threshold snapshot">
+        <div class="proposals-snapshot">
+          <div class="proposals-snapshot__head">
+            <div>
+              <h2 class="section-title">Threshold gap snapshot</h2>
+              <p class="proposal-section__note">
+                Current support in HP, the gap to the return proposal, and what your signed-in vote would change.
+              </p>
+            </div>
+            <q-select
+              v-model="selectedSnapshotId"
+              dense
+              outlined
+              emit-value
+              map-options
+              :options="snapshotOptions"
+              class="proposals-snapshot__select"
+              label="Proposal"
+              aria-label="Choose a proposal for the threshold gap snapshot"
+            />
+          </div>
+          <proposal-threshold-panel
+            v-if="snapshotProposal"
+            :proposal="snapshotProposal"
+            :return-votes="returnProposalVotes"
+            :voted="isVoted(snapshotProposal.id)"
+          />
+        </div>
+
+        <governance-renewal-center
+          :account="votingAccount"
+          :proposals="proposals"
+          :voted-proposal-ids="votedProposalIds"
+          @renewed="onRenewalQueued"
+        />
+
+        <governance-journal v-if="loggedInUser" :account="votingAccount || loggedInUser" />
+      </section>
+
       <q-card flat bordered class="proposals-controls" id="proposal-list">
         <q-tabs
           v-model="tab"
@@ -313,6 +352,9 @@
 import { defineAsyncComponent } from 'vue'
 import ProposalCard from 'components/ProposalCard.vue'
 import ProposalAnalytics from 'components/proposal/ProposalAnalytics.vue'
+import ProposalThresholdPanel from 'components/governance/ProposalThresholdPanel.vue'
+import GovernanceRenewalCenter from 'components/governance/GovernanceRenewalCenter.vue'
+import GovernanceJournal from 'components/governance/GovernanceJournal.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   listProposals,
@@ -342,6 +384,9 @@ export default {
   components: {
     ProposalCard,
     ProposalAnalytics,
+    ProposalThresholdPanel,
+    GovernanceRenewalCenter,
+    GovernanceJournal,
     infiniteScroll: defineAsyncComponent(() => import('components/ui/InfiniteScroll.vue'))
   },
   data () {
@@ -350,6 +395,7 @@ export default {
       proposals: [],
       votedIds: new Set(),
       voterVotesFor: null,
+      snapshotProposalId: null,
       loading: true,
       loadError: null,
       view: query.view === 'insights' ? 'insights' : 'proposals',
@@ -381,6 +427,49 @@ export default {
   computed: {
     loggedInUser () {
       return this.$hiveStore.user.username
+    },
+    votingAccount () {
+      return this.loggedInUser ? this.$hiveStore.accounts[this.loggedInUser] || null : null
+    },
+    votedProposalIds () {
+      return this.votedIds instanceof Set ? [...this.votedIds] : []
+    },
+    snapshotCandidates () {
+      const current = this.proposals.filter(proposal => {
+        if (Number(proposal.id) === 0) return true
+        const phase = proposalPhase(proposal)
+        return phase === 'active' || phase === 'upcoming'
+      })
+      const ranked = current
+        .filter(proposal => Number(proposal.id) !== 0)
+        .sort((a, b) => (Number(b.total_votes) || 0) - (Number(a.total_votes) || 0))
+      const returnProposal = current.find(proposal => Number(proposal.id) === 0)
+      return returnProposal ? [...ranked, returnProposal] : ranked
+    },
+    snapshotOptions () {
+      return this.snapshotCandidates.map(proposal => {
+        const id = Number(proposal.id)
+        const subject = String(proposal.subject || '').trim()
+        const short = subject.length > 64 ? subject.slice(0, 61) + '…' : subject
+        return {
+          label: (id === 0 ? 'Return proposal' : '#' + id + ' — ' + short),
+          value: id
+        }
+      })
+    },
+    selectedSnapshotId: {
+      get () {
+        if (this.snapshotOptions.some(option => option.value === Number(this.snapshotProposalId))) {
+          return Number(this.snapshotProposalId)
+        }
+        return this.snapshotOptions.length ? this.snapshotOptions[0].value : null
+      },
+      set (value) {
+        this.snapshotProposalId = Number(value)
+      }
+    },
+    snapshotProposal () {
+      return this.snapshotCandidates.find(proposal => Number(proposal.id) === Number(this.selectedSnapshotId)) || null
     },
     globalProps () {
       return this.$hiveStore.globalProps
@@ -606,9 +695,11 @@ export default {
       const username = this.loggedInUser
 
       try {
+        const needsAccount = Boolean(username && !this.$hiveStore.accounts[username])
         const [proposals, votedIds] = await Promise.all([
           listProposals(),
-          username ? getVoterVoteIds(username).catch(() => new Set()) : Promise.resolve(new Set())
+          username ? getVoterVoteIds(username).catch(() => new Set()) : Promise.resolve(new Set()),
+          needsAccount ? this.$hiveStore.getAccount(username).catch(() => null) : Promise.resolve(null)
         ])
         // A login change while the reads were pending must not paint the
         // previous account's vote set (or its loading state) onto the new one.
@@ -645,6 +736,9 @@ export default {
       if (approve) next.add(id)
       else next.delete(id)
       this.votedIds = next
+    },
+    onRenewalQueued () {
+      this.$q.notify({ type: 'info', message: 'Renewal added to the signing queue. Nothing is broadcast until you sign.' })
     },
     clearFilters () {
       this.tab = 'all'
@@ -685,6 +779,26 @@ export default {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
+}
+
+.proposals-governance {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.proposals-snapshot__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.proposals-snapshot__select {
+  min-width: 240px;
+  max-width: 100%;
 }
 
 .proposals-header {

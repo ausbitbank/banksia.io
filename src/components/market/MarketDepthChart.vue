@@ -33,14 +33,15 @@
       </div>
     </q-card-section>
 
-    <div class="market-depth-chart__readout">
-      <template v-if="hover">
-        <span :class="hover.side === 'buy' ? 'is-ask' : 'is-bid'">{{ hover.side === 'buy' ? 'Ask' : 'Bid' }}</span>
-        <span>{{ formatPrice(hover.price) }} HBD</span>
-        <span>Cumulative <strong>{{ formatAmount(hover.cumulativeHive) }}</strong> HIVE</span>
+    <div class="market-depth-chart__readout" aria-live="polite" aria-atomic="true">
+      <template v-if="activePoint">
+        <span :class="activePoint.side === 'buy' ? 'is-ask' : 'is-bid'">{{ activePoint.side === 'buy' ? 'Ask' : 'Bid' }}</span>
+        <span>{{ formatPrice(activePoint.price) }} HBD</span>
+        <span>Cumulative <strong>{{ formatAmount(activePoint.cumulativeHive) }}</strong> HIVE</span>
+        <span>{{ activePointPosition }}</span>
       </template>
       <template v-else>
-        <span>{{ windowLabel }} · click a level to use its price</span>
+        <span>{{ windowLabel }} · click a level or focus the chart and use the arrow keys to use its price</span>
         <span>{{ asks.length }} asks / {{ bids.length }} bids</span>
       </template>
     </div>
@@ -58,7 +59,9 @@
         class="market-depth-chart__svg"
         :viewBox="'0 0 ' + width + ' ' + height"
         role="img"
-        :aria-label="summaryLabel"
+        tabindex="0"
+        :aria-label="chartLabel"
+        @keydown="onKeydown"
         @mousemove="onMove"
         @mouseleave="hover = null"
         @click="onClick"
@@ -118,24 +121,63 @@
           text-anchor="middle"
         >{{ formatPrice(mid) }}</text>
 
-        <g v-if="hover">
+        <g v-if="activePoint">
           <line
             class="market-depth-chart__crosshair"
-            :x1="hover.x"
-            :x2="hover.x"
+            :x1="activePoint.x"
+            :x2="activePoint.x"
             :y1="plot.top"
             :y2="plot.bottom"
           />
           <circle
             class="market-depth-chart__dot"
-            :class="hover.side === 'buy' ? 'is-ask' : 'is-bid'"
-            :cx="hover.x"
-            :cy="hover.y"
+            :class="activePoint.side === 'buy' ? 'is-ask' : 'is-bid'"
+            :cx="activePoint.x"
+            :cy="activePoint.y"
             r="3.5"
           />
         </g>
       </svg>
     </div>
+
+    <q-card-section v-if="hasBook" class="market-depth-chart__data">
+      <details class="market-depth-chart__details">
+        <summary>View order book data table</summary>
+        <p class="market-depth-chart__details-hint">
+          {{ windowLabel }} · pick a level to select it and emit its price to the trade form.
+          Arrow keys move through levels on the chart; Enter uses the selected level.
+        </p>
+        <div class="market-depth-chart__table-scroll" role="region" aria-label="Order book levels" tabindex="0">
+          <table class="market-depth-chart__table">
+            <caption>Order book levels for {{ windowLabel }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Side</th>
+                <th scope="col">Price (HBD)</th>
+                <th scope="col">Cumulative (HIVE)</th>
+                <th scope="col">Use level</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in navigationRows"
+                :key="row.key"
+                :class="{ 'is-selected': activePoint && activePoint.key === row.key }"
+              >
+                <th scope="row">{{ row.side === 'buy' ? 'Ask' : 'Bid' }}</th>
+                <td>{{ formatPrice(row.price) }}</td>
+                <td>{{ formatAmount(row.cumulativeHive) }}</td>
+                <td>
+                  <button type="button" class="market-depth-chart__row-button" @click="selectRow(row)">
+                    Use price
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </q-card-section>
 
     <q-card-section class="home-panel__footer">
       <span>{{ windowLabel }} · {{ rangeLabel }}</span>
@@ -150,6 +192,12 @@ import {
   formatPrice,
   numberOrNull
 } from 'src/services/market/market'
+import {
+  isChartNavigationKey,
+  nearestIndexByValue,
+  pointPositionLabel,
+  stepPointIndex
+} from 'src/utils/chartA11y'
 
 export default {
   name: 'MarketDepthChart',
@@ -167,6 +215,7 @@ export default {
       logPrice: false,
       logDepth: false,
       hover: null,
+      selectedKey: null,
       windows: [
         { value: '2', label: '±2%', pct: 2 },
         { value: '5', label: '±5%', pct: 5 },
@@ -281,6 +330,50 @@ export default {
     },
     summaryLabel () {
       return 'Order book depth chart, ' + this.windowLabel + ', ' + this.asks.length + ' asks and ' + this.bids.length + ' bids, mid ' + formatPrice(this.mid) + ' HBD per HIVE.'
+    },
+    navigationRows () {
+      const asks = this.asks.map((level, index) => ({
+        ...level,
+        side: 'buy',
+        key: 'ask-' + index + '-' + level.price
+      }))
+      const bids = this.bids.map((level, index) => ({
+        ...level,
+        side: 'sell',
+        key: 'bid-' + index + '-' + level.price
+      }))
+      return [...bids, ...asks].sort((a, b) => a.price - b.price || (a.side === 'sell' ? -1 : 1))
+    },
+    selectedPoint () {
+      const row = this.navigationRows.find(entry => entry.key === this.selectedKey)
+      if (!row) return null
+      return {
+        ...row,
+        x: this.xScale(row.price),
+        y: this.yScale(row.cumulativeHive)
+      }
+    },
+    activePoint () {
+      return this.hover || this.selectedPoint
+    },
+    activePointPosition () {
+      const point = this.activePoint
+      if (!point) return ''
+      const index = this.navigationRows.findIndex(row => row.key === point.key)
+      return index >= 0 ? pointPositionLabel(index, this.navigationRows.length) : ''
+    },
+    chartLabel () {
+      const active = this.activePoint
+      if (!active) {
+        return this.summaryLabel + ' Focus the chart and use the arrow keys to inspect levels, or open the data table below.'
+      }
+      return this.summaryLabel + ' Selected ' + (active.side === 'buy' ? 'ask' : 'bid') + ' level: ' + formatPrice(active.price) + ' HBD, cumulative ' + formatAmount(active.cumulativeHive) + ' HIVE. Use the arrow keys to move, Enter to use the price.'
+    }
+  },
+  watch: {
+    windowKey () {
+      this.hover = null
+      this.selectedKey = null
     }
   },
   methods: {
@@ -306,31 +399,65 @@ export default {
       const lastX = this.xScale(last.price)
       return path + ' L' + lastX.toFixed(1) + ' ' + this.plot.bottom + ' L' + this.midX.toFixed(1) + ' ' + this.plot.bottom + ' Z'
     },
-    onMove (event) {
-      if (!this.hasBook) return
+    pointFromEvent (event) {
+      if (!this.hasBook || !event?.currentTarget) return null
       const rect = event.currentTarget.getBoundingClientRect()
+      if (!rect || !(rect.width > 0)) return null
       const x = ((event.clientX - rect.left) / rect.width) * this.width
-      const asks = this.asks.map(level => ({ ...level, side: 'buy', x: this.xScale(level.price) }))
-      const bids = this.bids.map(level => ({ ...level, side: 'sell', x: this.xScale(level.price) }))
-      const rows = [...asks, ...bids]
-      if (!rows.length) return
-      let best = rows[0]
-      let distance = Math.abs(best.x - x)
-      for (const row of rows) {
-        const next = Math.abs(row.x - x)
-        if (next < distance) {
-          best = row
-          distance = next
-        }
-      }
-      this.hover = {
-        ...best,
-        y: this.yScale(best.cumulativeHive)
-      }
+      const rows = this.navigationRows.map(row => ({
+        ...row,
+        x: this.xScale(row.price),
+        y: this.yScale(row.cumulativeHive)
+      }))
+      const index = nearestIndexByValue(rows.map(row => row.x), x)
+      return index >= 0 ? rows[index] : null
     },
-    onClick () {
-      if (!this.hover) return
-      this.$emit('select', { price: this.hover.price, side: this.hover.side })
+    emitSelection (point) {
+      if (!point) return
+      this.$emit('select', { price: point.price, side: point.side })
+    },
+    onMove (event) {
+      const point = this.pointFromEvent(event)
+      if (point) this.hover = point
+    },
+    onClick (event) {
+      const point = this.pointFromEvent(event) || this.activePoint
+      if (!point) return
+      this.selectedKey = point.key
+      this.hover = null
+      this.emitSelection(point)
+    },
+    selectRow (row) {
+      if (!row) return
+      this.selectedKey = row.key
+      this.hover = null
+      this.emitSelection(row)
+    },
+    onKeydown (event) {
+      const rows = this.navigationRows
+      if (!rows.length) return
+      if (event.key === 'Escape') {
+        if (this.selectedKey || this.hover) {
+          this.selectedKey = null
+          this.hover = null
+          event.preventDefault()
+        }
+        return
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        const point = this.activePoint || rows[0] && { ...rows[0], x: this.xScale(rows[0].price), y: this.yScale(rows[0].cumulativeHive) }
+        if (!this.selectedKey && point) this.selectedKey = point.key
+        else this.emitSelection(this.selectedPoint)
+        return
+      }
+      if (!isChartNavigationKey(event.key)) return
+      const current = rows.findIndex(row => row.key === this.selectedKey)
+      const next = stepPointIndex(current, rows.length, event.key)
+      if (next < 0) return
+      event.preventDefault()
+      this.selectedKey = rows[next].key
+      this.hover = null
     }
   }
 }
@@ -496,5 +623,103 @@ export default {
   min-height: 200px;
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
+}
+
+.market-depth-chart__svg:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.market-depth-chart__data {
+  padding-top: 0;
+  padding-bottom: 0.5rem;
+}
+
+.market-depth-chart__details {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.45rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+}
+
+.market-depth-chart__details > summary {
+  width: fit-content;
+  color: var(--c-text-soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.market-depth-chart__details > summary:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.market-depth-chart__details-hint {
+  margin: 0.4rem 0;
+  color: var(--c-text-faint);
+  line-height: 1.45;
+}
+
+.market-depth-chart__table-scroll {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.market-depth-chart__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-depth-chart__table caption {
+  padding: 0.35rem 0.5rem;
+  color: var(--c-text-faint);
+  text-align: left;
+}
+
+.market-depth-chart__table th,
+.market-depth-chart__table td {
+  padding: 0.22rem 0.45rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 8%, transparent);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.market-depth-chart__table th[scope='row'],
+.market-depth-chart__table thead th:first-child,
+.market-depth-chart__table td:first-child {
+  text-align: left;
+}
+
+.market-depth-chart__table th[scope='row'] {
+  color: var(--c-text-soft);
+  font-weight: 600;
+}
+
+.market-depth-chart__table tr.is-selected {
+  background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+}
+
+.market-depth-chart__row-button {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--c-text-soft);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.market-depth-chart__row-button:hover,
+.market-depth-chart__row-button:focus-visible {
+  border-color: var(--c-primary);
+  color: var(--c-text);
+  outline: none;
 }
 </style>

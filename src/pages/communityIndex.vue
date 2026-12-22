@@ -94,10 +94,11 @@
             />
           </div>
           <div class="community-index-shelf__row">
-            <community-mini-card
+            <visited-community-mini-card
               v-for="card in shelf.cards"
               :key="shelf.key + '-' + card.name"
               :card="card"
+              :badge="cardBadges[card.name]"
             />
           </div>
         </div>
@@ -281,7 +282,12 @@
 
             <infinite-scroll :can-load="hasMore" :loading="loadingMore" @load="loadMore">
               <div class="community-index-grid">
-                <community-card v-for="card in visibleCards" :key="card.name" :card="card" />
+                <visited-community-card
+                  v-for="card in visibleCards"
+                  :key="card.name"
+                  :card="card"
+                  :badge="cardBadges[card.name]"
+                />
               </div>
               <template #done>
                 <span class="community-index-end">
@@ -297,9 +303,17 @@
 </template>
 
 <script>
-import CommunityCard from 'components/community/CommunityCard.vue'
-import CommunityMiniCard from 'components/community/CommunityMiniCard.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
+import VisitedCommunityCard from 'components/feed/VisitedCommunityCard.vue'
+import VisitedCommunityMiniCard from 'components/feed/VisitedCommunityMiniCard.vue'
+import {
+  emptyLocalVisits,
+  postsSinceVisit,
+  readBrowserVisits,
+  subscribeLocalVisits
+} from 'src/services/localVisits'
+import { fetchCommunityRecentPosts } from 'src/services/feed/communityVisits'
+import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import {
   COMMUNITY_CATEGORIES,
   COMMUNITY_SORTS,
@@ -325,8 +339,8 @@ const SORT_VALUES = COMMUNITY_SORTS.map(option => option.value)
 export default {
   name: 'CommunityIndexPage',
   components: {
-    CommunityCard,
-    CommunityMiniCard,
+    VisitedCommunityCard,
+    VisitedCommunityMiniCard,
     InfiniteScroll
   },
   data () {
@@ -349,12 +363,43 @@ export default {
         new: [],
         active: [],
         largest: []
-      }
+      },
+      visits: emptyLocalVisits(),
+      communityPosts: {},
+      visitLoadSeq: 0,
+      visitsUnsubscribe: null
     }
   },
   computed: {
     globalProps () {
       return this.$hiveStore.globalProps
+    },
+    localStore () {
+      return useLocalSubscriptionsStore()
+    },
+    badgeNames () {
+      const followed = new Set(this.localStore.communities)
+      const seen = new Set()
+      const names = []
+      for (const card of this.cards) {
+        if (!card?.name || seen.has(card.name) || !followed.has(card.name)) continue
+        seen.add(card.name)
+        names.push(card.name)
+        if (names.length >= 12) break
+      }
+      return names
+    },
+    badgeKey () {
+      return this.badgeNames.join('|')
+    },
+    cardBadges () {
+      const followed = new Set(this.localStore.communities)
+      const badges = {}
+      for (const card of this.cards) {
+        if (!card?.name || badges[card.name] || !followed.has(card.name)) continue
+        badges[card.name] = postsSinceVisit(this.visits, card.name, this.communityPosts[card.name] || [])
+      }
+      return badges
     },
     loggedInUser () {
       return this.$hiveStore.user.username || ''
@@ -425,9 +470,31 @@ export default {
       this.sort = nextSort
       this.sortChosen = Boolean(value?.sort)
       this.load({ reset: true })
+    },
+    badgeKey () {
+      this.refreshCommunityActivity()
     }
   },
+  created () {
+    this.localStore.load()
+    this.refreshVisits()
+    this.visitsUnsubscribe = subscribeLocalVisits(() => this.refreshVisits())
+  },
   methods: {
+    refreshVisits () {
+      this.visits = readBrowserVisits()
+    },
+    async refreshCommunityActivity () {
+      const names = this.badgeNames.slice()
+      const seq = ++this.visitLoadSeq
+      if (!names.length) {
+        this.communityPosts = {}
+        return
+      }
+      const posts = await fetchCommunityRecentPosts(names)
+      if (seq !== this.visitLoadSeq) return
+      this.communityPosts = posts
+    },
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
@@ -638,6 +705,7 @@ export default {
   },
   beforeUnmount () {
     clearTimeout(this.searchTimer)
+    if (this.visitsUnsubscribe) this.visitsUnsubscribe()
   }
 }
 </script>

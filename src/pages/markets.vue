@@ -64,6 +64,8 @@
                 <q-btn no-caps outline color="primary" icon="account_balance_wallet" label="Open wallet" :to="walletLink" class="markets-cta__button" />
               </div>
               <router-link to="/markets#hbd-tools" class="home-panel__link">HBD peg, APR and converter</router-link>
+              <router-link to="/markets#price-alerts" class="home-panel__link">Price alert center</router-link>
+              <router-link to="/market#dca-planner" class="home-panel__link">DCA reminder planner</router-link>
             </div>
           </q-card>
         </div>
@@ -80,7 +82,7 @@
 
         <div class="markets-tools-grid">
           <hbd-peg-card :peg="peg" />
-          <savings-apr-card :apr="hbdApr" />
+          <savings-apr-card :apr="hbdApr" :balance="savingsBalance" :signed-in="Boolean(loggedInUser)" />
           <hbd-conversion-calculator
             :internal-price="internalPrice"
             :median-price="medianPrice"
@@ -90,6 +92,18 @@
             :username="loggedInUser || ''"
           />
         </div>
+      </section>
+
+      <section class="market-section" aria-labelledby="price-alert-center-title">
+        <div class="market-section__head">
+          <div>
+            <div class="market-eyebrow">Local rules</div>
+            <h2 id="price-alert-center-title" class="market-section__title">Price alerts</h2>
+          </div>
+          <span class="market-section__hint">Saved in this browser · checked while a tab is open</span>
+        </div>
+
+        <price-alert-center />
       </section>
 
       <section class="market-section" aria-labelledby="market-resources-title">
@@ -138,11 +152,13 @@ import SatsQuoteCard from 'components/market/SatsQuoteCard.vue'
 import HbdPegCard from 'components/market/HbdPegCard.vue'
 import SavingsAprCard from 'components/market/SavingsAprCard.vue'
 import HbdConversionCalculator from 'components/market/HbdConversionCalculator.vue'
+import PriceAlertCenter from 'components/market/PriceAlertCenter.vue'
 import { getHivePrices } from 'src/services/prices'
-import { fetchFeedHistory } from 'src/services/chain/chainData'
+import { fetchAccount, fetchFeedHistory } from 'src/services/chain/chainData'
 import {
   hbdPeg,
   marketStats,
+  parseAssetAmount,
   resolveChartInterval,
   resolveTradingPair,
   savingsApr
@@ -157,7 +173,8 @@ export default {
     SatsQuoteCard,
     HbdPegCard,
     SavingsAprCard,
-    HbdConversionCalculator
+    HbdConversionCalculator,
+    PriceAlertCenter
   },
   mixins: [VueTimers],
   data () {
@@ -171,7 +188,8 @@ export default {
       loading: true,
       refreshing: false,
       loadError: '',
-      lastUpdated: null
+      lastUpdated: null,
+      account: null
     }
   },
   timers: {
@@ -180,6 +198,16 @@ export default {
   computed: {
     loggedInUser () {
       return this.$hiveStore.user.username
+    },
+    savingsAccount () {
+      const username = this.loggedInUser
+      if (!username) return null
+      return this.$hiveStore.accounts[username] || this.account || null
+    },
+    savingsBalance () {
+      const raw = this.savingsAccount?.savings_hbd_balance
+      if (raw === undefined || raw === null || raw === '') return null
+      return parseAssetAmount(raw)
     },
     stats () {
       return marketStats(this.ticker, { asks: [], bids: [] })
@@ -260,8 +288,10 @@ export default {
         this.$hive.api.getTickerAsync(),
         this.$hive.api.getCurrentMedianHistoryPriceAsync(),
         getHivePrices(),
-        fetchFeedHistory()
+        fetchFeedHistory(),
+        this.loggedInUser ? fetchAccount(this.loggedInUser) : Promise.resolve(null)
       ])
+      if (results[4]?.status === 'fulfilled') this.account = results[4].value || null
 
       let failed = false
       if (results[0].status === 'fulfilled') this.ticker = results[0].value || {}

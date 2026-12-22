@@ -85,4 +85,41 @@ describe('search ResultList moderation rows', () => {
     expect(document.activeElement).toBe(wrapper.get('.result-row__open').element)
     wrapper.unmount()
   })
+
+  it('offers bookmark, preview and copy actions without adding chain writes', () => {
+    const wrapper = mountList([
+      {
+        key: 'post-alice-one',
+        kind: 'post',
+        title: 'A post row',
+        shareUrl: '/@alice/one',
+        post: { author: 'alice', permlink: 'one', title: 'A post row' }
+      },
+      {
+        key: 'tag-art',
+        kind: 'tag',
+        title: '#art',
+        shareUrl: '/trending/art'
+      },
+      {
+        key: 'community-hive',
+        kind: 'community',
+        title: 'Hive',
+        shareUrl: '/c/hive'
+      }
+    ])
+    const [postRow, tagRow, communityRow] = wrapper.findAll('.result-row')
+
+    expect(postRow.find('.result-row__bookmark').exists()).toBe(true)
+    expect(postRow.get('.result-row__peek').attributes('aria-label')).toBe('Preview A post row')
+    expect(postRow.get('.result-row__copy').attributes('aria-label')).toBe('Copy link to A post row')
+    expect(postRow.get('.result-row__copy').attributes('title')).toBe('Copy link')
+    expect(postRow.get('.result-row__open').attributes('type')).toBe('button')
+
+    expect(tagRow.find('.result-row__bookmark').exists()).toBe(false)
+    expect(tagRow.find('.result-row__peek').exists()).toBe(false)
+    expect(tagRow.find('.result-row__copy').exists()).toBe(true)
+    expect(communityRow.find('.result-row__copy').exists()).toBe(true)
+    wrapper.unmount()
+  })
 })

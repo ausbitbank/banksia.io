@@ -227,6 +227,8 @@
               </p>
             </q-card-section>
           </q-card>
+
+          <key-backup-verifier-card />
         </aside>
       </div>
 
@@ -254,6 +256,7 @@ import {
   publicKeysFromAuthorities
 } from 'src/services/account/accountClaim'
 import PageHeader from 'components/ui/PageHeader.vue'
+import KeyBackupVerifierCard from 'src/components/security/KeyBackupVerifierCard.vue'
 
 import unsavedKeys from 'src/mixins/unsavedKeys'
 import { openLogin } from 'src/utils/openLogin'
@@ -261,7 +264,7 @@ import { openLogin } from 'src/utils/openLogin'
 export default {
   name: 'joinKeysPage',
   mixins: [unsavedKeys],
-  components: { PageHeader },
+  components: { PageHeader, KeyBackupVerifierCard },
   data () {
     return {
       username: '',

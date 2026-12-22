@@ -126,6 +126,111 @@
       {{ t('pairing.requiresPasskey') }}
     </p>
 
+    <q-expansion-item
+      dense
+      icon="enhanced_encryption"
+      label="Encrypted backup file"
+      class="smartlock-device__backup"
+    >
+      <div class="smartlock-device__backup-body">
+        <p class="smartlock-device__hint">
+          Export an encrypted copy of the SmartLock records stored on this device, or restore one into this browser. The file is sealed with your backup passphrase using PBKDF2-SHA256 and AES-256-GCM; SmartLock passwords and private keys are never shown or written in plaintext.
+        </p>
+
+        <q-banner v-if="backupError" dense rounded class="smartlock-device__backup-banner smartlock-device__backup-banner--error" role="alert">
+          {{ backupError }}
+        </q-banner>
+        <q-banner v-else-if="backupMessage" dense rounded class="smartlock-device__backup-banner" role="status">
+          {{ backupMessage }}
+        </q-banner>
+
+        <div class="smartlock-device__backup-block">
+          <div class="smartlock-device__backup-title">Export backup</div>
+          <p class="smartlock-device__hint">
+            Use a unique passphrase of at least {{ backupMinPassphrase }} characters. Keep it somewhere other than the backup file. Accounts currently stored on this device: {{ summary?.count || 0 }}.
+          </p>
+          <q-input
+            v-model="backupExportPassword"
+            dense
+            outlined
+            type="password"
+            autocomplete="new-password"
+            label="Backup passphrase"
+            :disable="backupBusy"
+          />
+          <q-input
+            v-model="backupExportConfirm"
+            dense
+            outlined
+            type="password"
+            autocomplete="new-password"
+            label="Confirm backup passphrase"
+            :disable="backupBusy"
+          />
+          <q-btn
+            unelevated
+            dense
+            no-caps
+            color="primary"
+            icon="download"
+            label="Download encrypted backup"
+            :loading="backupBusy"
+            :disable="!canExportBackup"
+            @click="exportBackup"
+          />
+        </div>
+
+        <div class="smartlock-device__backup-block">
+          <div class="smartlock-device__backup-title">Restore backup</div>
+          <p class="smartlock-device__hint">
+            Restoring adds the backup's SmartLock accounts to this browser only. Nothing is uploaded or broadcast to the chain, and restored accounts stay locked until you unlock them.
+          </p>
+          <q-file
+            v-model="backupImportFile"
+            dense
+            outlined
+            accept=".json,application/json"
+            label="SmartLock backup file"
+            :disable="backupBusy"
+            :max-file-size="2 * 1024 * 1024"
+            @rejected="onBackupFileRejected"
+          >
+            <template #prepend>
+              <q-icon name="upload_file" />
+            </template>
+          </q-file>
+          <q-input
+            v-model="backupImportPassword"
+            dense
+            outlined
+            type="password"
+            autocomplete="off"
+            label="Backup file passphrase"
+            :disable="backupBusy"
+          />
+          <q-checkbox
+            v-model="backupImportOverwrite"
+            dense
+            label="Overwrite SmartLock accounts that already exist on this device"
+            :disable="backupBusy"
+          />
+          <q-btn
+            unelevated
+            dense
+            no-caps
+            color="primary"
+            icon="lock_open"
+            label="Restore encrypted backup"
+            :loading="backupBusy"
+            :disable="!canRestoreBackup"
+            @click="restoreBackup"
+          />
+        </div>
+      </div>
+    </q-expansion-item>
+
+    <DeviceLockdownCard class="q-mt-md" />
+
     <DevicePairingDialog
       v-model="pairingOpen"
       :mode="pairingMode"
@@ -142,11 +247,13 @@
 import { t } from 'src/i18n'
 import { isPasskeySupported } from 'src/services/passkeyPrf'
 import { normalizePairingContext } from 'src/services/devicePairing'
+import { BACKUP_MIN_PASSPHRASE } from 'src/components/smartlock/backup'
 import DevicePairingDialog from 'src/components/DevicePairingDialog.vue'
+import DeviceLockdownCard from 'src/components/security/DeviceLockdownCard.vue'
 
 export default {
   name: 'SmartLockDeviceCard',
-  components: { DevicePairingDialog },
+  components: { DevicePairingDialog, DeviceLockdownCard },
   data () {
     return {
       summary: null,
@@ -157,7 +264,16 @@ export default {
       pairingMode: 'target',
       pairingContext: {},
       pairingTitle: '',
-      pairingTargetPassword: ''
+      pairingTargetPassword: '',
+      backupMinPassphrase: BACKUP_MIN_PASSPHRASE,
+      backupExportPassword: '',
+      backupExportConfirm: '',
+      backupImportFile: null,
+      backupImportPassword: '',
+      backupImportOverwrite: false,
+      backupBusy: false,
+      backupError: '',
+      backupMessage: ''
     }
   },
   watch: {
@@ -166,6 +282,19 @@ export default {
         this.pairingTargetPassword = ''
         this.pairingContext = {}
       }
+    }
+  },
+  computed: {
+    canExportBackup () {
+      return !this.backupBusy &&
+        Boolean(this.summary?.count) &&
+        this.backupExportPassword.length >= this.backupMinPassphrase &&
+        this.backupExportPassword === this.backupExportConfirm
+    },
+    canRestoreBackup () {
+      return !this.backupBusy &&
+        Boolean(this.backupImportFile) &&
+        Boolean(this.backupImportPassword)
     }
   },
   mounted () {
@@ -343,6 +472,102 @@ export default {
         this.$q.notify({ type: 'negative', message: error?.message || this.t('smartlock.passkey.removeFailed') })
       }
     },
+    onBackupFileRejected () {
+      this.backupImportFile = null
+      this.backupError = 'Choose a JSON SmartLock backup file no larger than 2 MB.'
+      this.backupMessage = ''
+    },
+    downloadBackupFile (text, filename) {
+      if (typeof document === 'undefined' || typeof URL?.createObjectURL !== 'function') return false
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.rel = 'noopener'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      return true
+    },
+    async exportBackup () {
+      if (!this.canExportBackup || this.backupBusy) return
+      this.backupBusy = true
+      this.backupError = ''
+      this.backupMessage = ''
+      try {
+        if (this.backupExportPassword !== this.backupExportConfirm) {
+          throw new Error('The backup passphrases do not match.')
+        }
+        const smartlock = await this.loadSmartlock()
+        const envelope = await smartlock.createBackup(this.backupExportPassword)
+        const date = new Date().toISOString().slice(0, 10)
+        const downloaded = this.downloadBackupFile(
+          JSON.stringify(envelope, null, 2),
+          'banksia-smartlock-backup-' + date + '.json'
+        )
+        if (!downloaded) throw new Error('The browser could not download the backup file.')
+        this.backupExportPassword = ''
+        this.backupExportConfirm = ''
+        this.backupMessage = 'Encrypted SmartLock backup downloaded. Keep the file and its passphrase safe — both are needed to restore it.'
+        this.$q.notify({ type: 'positive', message: 'Encrypted SmartLock backup downloaded.' })
+      } catch (error) {
+        this.backupError = error?.message || 'The SmartLock backup could not be exported.'
+      } finally {
+        this.backupBusy = false
+      }
+    },
+    async restoreBackup () {
+      if (!this.canRestoreBackup || this.backupBusy) return
+      const overwrite = Boolean(this.backupImportOverwrite)
+      if (overwrite) {
+        const confirmed = await new Promise(resolve => {
+          this.$q.dialog({
+            title: 'Overwrite existing SmartLock accounts?',
+            message: 'Restoring this backup will replace matching SmartLock accounts stored on this device. Accounts not in the backup stay untouched. This only changes local storage.',
+            cancel: true,
+            persistent: true,
+            ok: { label: 'Overwrite and restore', color: 'negative', unelevated: true }
+          }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+        })
+        if (!confirmed) return
+      }
+      this.backupBusy = true
+      this.backupError = ''
+      this.backupMessage = ''
+      try {
+        const file = this.backupImportFile
+        if (Number(file.size) > 2 * 1024 * 1024) {
+          throw new Error('That SmartLock backup file is larger than 2 MB.')
+        }
+        const text = await file.text()
+        const smartlock = await this.loadSmartlock()
+        const result = await smartlock.restoreBackup(text, this.backupImportPassword, { overwrite })
+        this.backupImportPassword = ''
+        this.backupImportFile = null
+        this.backupImportOverwrite = false
+        const restored = Array.isArray(result.restored) ? result.restored : []
+        const skipped = Array.isArray(result.skipped) ? result.skipped : []
+        if (!restored.length && skipped.length) {
+          this.backupMessage = 'No accounts were restored; ' + skipped.length + ' matching account(s) already exist on this device. Enable overwrite to replace them.'
+          this.$q.notify({ type: 'warning', message: 'Existing SmartLock accounts were left unchanged.' })
+        } else {
+          this.backupMessage = 'Restored ' + restored.length + ' SmartLock account(s)' +
+            (skipped.length ? ' and kept ' + skipped.length + ' existing account(s) unchanged' : '') +
+            '. Restored accounts are locked until you unlock them.'
+          this.$q.notify({
+            type: 'positive',
+            message: 'Restored ' + restored.length + ' SmartLock account(s).'
+          })
+        }
+        await this.reload()
+      } catch (error) {
+        this.backupError = error?.message || 'The SmartLock backup could not be restored.'
+      } finally {
+        this.backupBusy = false
+      }
+    },
     confirmRemove (account) {
       this.$q.dialog({
         title: this.t('smartlock.dialog.title', { account }),
@@ -419,6 +644,44 @@ export default {
    gap: 0.35rem;
    margin-top: 0.6rem;
  }
+
+.smartlock-device__backup {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.smartlock-device__backup-body {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.smartlock-device__backup-block {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.smartlock-device__backup-title {
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.smartlock-device__backup-banner {
+  border: 1px solid color-mix(in srgb, var(--c-positive) 32%, transparent);
+  background: color-mix(in srgb, var(--c-positive) 7%, transparent);
+  color: var(--c-positive);
+  font-size: var(--fs-2xs);
+}
+
+.smartlock-device__backup-banner--error {
+  border-color: color-mix(in srgb, var(--c-negative) 32%, transparent);
+  background: color-mix(in srgb, var(--c-negative) 7%, transparent);
+  color: var(--c-negative-soft);
+}
 
 .smartlock-device__list {
   display: flex;

@@ -389,6 +389,17 @@
                     <div class="compose-checklist__label">{{ item.label }}</div>
                     <div class="compose-checklist__detail">{{ item.detail }}</div>
                     <q-btn
+                      v-if="item.id === 'images' && item.status === 'warn' && missingBodyAltCount"
+                      flat
+                      dense
+                      no-caps
+                      color="primary"
+                      icon="edit"
+                      class="compose-checklist__fix"
+                      label="Fix alt text"
+                      @click="fixAltText"
+                    />
+                    <q-btn
                       v-if="item.status === 'warn' && item.dismissKey"
                       flat
                       dense
@@ -422,6 +433,46 @@
               <div v-if="dismissedWarningCount" class="compose-checklist__restore">
                 <span>{{ dismissedWarningCount }} hidden warning{{ dismissedWarningCount === 1 ? '' : 's' }}</span>
                 <q-btn flat dense no-caps label="Restore warnings" @click="restoreChecklistWarnings" />
+              </div>
+              <details v-if="bodyImages.length" ref="altEditor" class="compose-alt-editor">
+                <summary>
+                  <span>Image alt text ({{ bodyImages.length }})</span>
+                  <span v-if="missingBodyAltCount" class="compose-alt-editor__missing">{{ missingBodyAltCount }} missing</span>
+                  <span v-else class="compose-alt-editor__ok">All described</span>
+                </summary>
+                <p class="compose-hint">
+                  Alt text is saved in the post body and included in drafts, uploads and previews.
+                </p>
+                <div v-for="image in bodyImages" :key="image.url" class="compose-alt-editor__row">
+                  <img :src="image.url" alt="" loading="lazy" class="compose-alt-editor__thumb" />
+                  <q-input
+                    :model-value="bodyAltValue(image)"
+                    outlined
+                    dense
+                    label="Alt text"
+                    :aria-label="'Alt text for ' + image.url"
+                    :data-alt-url="image.url"
+                    :hint="isMissingAlt(bodyAltValue(image)) ? 'Describe this image for screen readers.' : ''"
+                    @update:model-value="setBodyImageAlt(image.url, $event)"
+                    @blur="finishBodyImageAlt(image.url)"
+                  />
+                </div>
+              </details>
+              <div v-if="activeReceipt" class="compose-receipt" :class="'is-' + activeReceipt.status" role="status">
+                <div class="compose-receipt__head">
+                  <q-icon :name="receiptStatusIcon(activeReceipt.status)" size="18px" aria-hidden="true" />
+                  <strong>Publish receipt</strong>
+                  <span class="compose-receipt__status">{{ receiptStatusLabel(activeReceipt) }}</span>
+                </div>
+                <p v-if="activeReceipt.error" class="compose-receipt__error" role="alert">{{ activeReceipt.error }}</p>
+                <p class="compose-receipt__meta">{{ receiptSummary(activeReceipt) }}</p>
+                <p v-if="receiptCompanionLabel(activeReceipt)" class="compose-hint">{{ receiptCompanionLabel(activeReceipt) }}</p>
+                <div class="compose-receipt__actions">
+                  <q-btn v-if="activeReceipt.status === 'queued' || activeReceipt.status === 'sending' || receiptCanRetryInQueue(activeReceipt)" flat dense no-caps color="primary" icon="playlist_add_check" label="Open signing queue" @click="openSigningQueue" />
+                  <q-btn v-if="receiptCanRequeue(activeReceipt)" flat dense no-caps color="primary" icon="replay" label="Re-queue" @click="requeueReceipt(activeReceipt)" />
+                  <q-btn v-if="receiptCanRestore(activeReceipt)" flat dense no-caps color="primary" icon="restore" label="Restore draft" @click="restoreReceiptDraft(activeReceipt)" />
+                  <q-btn flat dense no-caps label="Dismiss receipt" @click="dismissReceipt(activeReceipt)" />
+                </div>
               </div>
               <div class="compose-reminder-action">
                 <q-btn
@@ -1288,18 +1339,33 @@
             </template>
           </q-file>
 
-          <q-input
-            v-if="uploadFiles.length === 1"
-            v-model="uploadAlt"
-            outlined
-            dense
-            label="Alt text"
-            aria-label="Image alt text"
-            hint="Describe the image for screen readers."
-            @keyup.enter="uploadSelectedImages"
-          />
+          <div v-if="uploadFiles.length" class="compose-upload-alts">
+            <div
+              v-for="(file, index) in uploadFiles"
+              :key="uploadFileKey(file, index)"
+              class="compose-upload-alt-row"
+            >
+              <div class="compose-upload-alt-row__name" :title="file.name">{{ file.name }}</div>
+              <q-input
+                :model-value="uploadAlts[index]"
+                outlined
+                dense
+                label="Alt text"
+                :aria-label="'Alt text for ' + file.name"
+                :data-upload-alt-index="index"
+                hint="Describe the image for screen readers."
+                @update:model-value="setUploadAlt(index, $event)"
+                @keyup.enter="uploadSelectedImages"
+              />
+            </div>
+          </div>
 
           <p class="compose-hint">{{ uploadLimitLabel }}</p>
+          <q-toggle :model-value="optimizeImages" label="Optimize for web" aria-label="Optimize images for web" dense @update:model-value="setOptimizeImages" />
+          <p class="compose-hint compose-upload-optimize-hint">
+            Auto-orients, resizes to fit 2048px, re-encodes without location/EXIF metadata and shows the size change.
+            Animated, unsupported or larger results keep the original file.
+          </p>
           <q-toggle v-model="centerImages" label="Center uploaded images" aria-label="Center uploaded images" dense />
           <div v-if="uploadItems.length" class="compose-upload-queue">
             <div
@@ -1313,9 +1379,11 @@
                 <div class="compose-upload-item__body">
                   <div class="compose-upload-item__name" :title="item.name">{{ item.name }}</div>
                   <div class="compose-upload-item__meta">
-                    <span v-if="item.size">{{ uploadSizeLabel(item.size) }}</span>
+                    <span v-if="item.originalSize || item.size">{{ uploadSizeLabel(item.originalSize || item.size) }}</span>
                     <span>{{ uploadStatusLabel(item) }}</span>
                   </div>
+                  <div v-if="item.alt" class="compose-upload-item__alt">Alt: {{ item.alt }}</div>
+                  <div v-if="uploadPrepLabel(item)" class="compose-upload-item__prep">{{ uploadPrepLabel(item) }}</div>
                   <q-linear-progress
                     v-if="item.status === 'signing' || item.status === 'uploading'"
                     :value="item.progress / 100"
@@ -1876,8 +1944,38 @@
         <q-separator />
         <q-card-section class="compose-published__body">
           <p class="compose-published__text">
-            The action is in the signing queue. Nothing is published until you sign it with your posting key.
+            <template v-if="publishedReceipt?.status === 'sent'">
+              The action was sent. The link works once the network indexes the block.
+            </template>
+            <template v-else-if="publishedReceipt?.status === 'failed'">
+              The action failed in the signing queue. Nothing was published.
+            </template>
+            <template v-else-if="publishedReceipt?.status === 'cancelled'">
+              Signing was cancelled or the action left the queue. Nothing was published.
+            </template>
+            <template v-else-if="publishedReceipt?.status === 'sending'">
+              The action is being broadcast now. Nothing is published until the send confirms.
+            </template>
+            <template v-else>
+              The action is in the signing queue. Nothing is published until you sign it with your posting key.
+            </template>
           </p>
+          <div v-if="publishedReceipt" class="compose-receipt" :class="'is-' + publishedReceipt.status" role="status">
+            <div class="compose-receipt__head">
+              <q-icon :name="receiptStatusIcon(publishedReceipt.status)" size="18px" aria-hidden="true" />
+              <strong>Publish receipt</strong>
+              <span class="compose-receipt__status">{{ receiptStatusLabel(publishedReceipt) }}</span>
+            </div>
+            <p v-if="publishedReceipt.error" class="compose-receipt__error" role="alert">{{ publishedReceipt.error }}</p>
+            <p class="compose-receipt__meta">{{ receiptSummary(publishedReceipt) }}</p>
+            <p v-if="receiptCompanionLabel(publishedReceipt)" class="compose-hint">{{ receiptCompanionLabel(publishedReceipt) }}</p>
+            <div class="compose-receipt__actions">
+              <q-btn v-if="receiptCanRequeue(publishedReceipt)" flat dense no-caps color="primary" icon="replay" label="Re-queue" @click="requeueReceipt(publishedReceipt)" />
+              <q-btn v-if="receiptCanRetryInQueue(publishedReceipt)" flat dense no-caps color="primary" icon="playlist_add_check" label="Retry in signing queue" @click="openSigningQueue" />
+              <q-btn v-if="receiptCanRestore(publishedReceipt)" flat dense no-caps color="primary" icon="restore" label="Restore draft" @click="restoreReceiptDraft(publishedReceipt)" />
+              <q-btn flat dense no-caps label="Dismiss receipt" @click="dismissReceipt(publishedReceipt)" />
+            </div>
+          </div>
           <p v-if="publishedInfo" class="compose-published__link">
             <a :href="publishedInfo.url" target="_blank" rel="noopener noreferrer">{{ publishedInfo.url }}</a>
           </p>
@@ -1888,11 +1986,11 @@
             The members-only payload travels in {{ publishedInfo.companions }} companion comment{{ publishedInfo.companions === 1 ? '' : 's' }} queued after the post.
           </p>
           <p class="compose-hint">
-            The link starts working after the queued action is signed and broadcast.
+            The link starts working after the queued action is signed and broadcast. The local draft stays saved until the receipt confirms it was sent.
           </p>
           <div class="compose-published__actions">
             <q-btn flat no-caps icon="content_copy" label="Copy link" @click="copyPublishedLink" />
-            <q-btn flat no-caps icon="edit_note" label="Write another" @click="publishedOpen = false" />
+            <q-btn flat no-caps icon="edit_note" label="Write another" @click="publishedOpen = false; startNewDraft()" />
             <q-btn unelevated no-caps color="primary" icon="playlist_add_check" label="Open signing queue" @click="openSigningQueue" />
           </div>
         </q-card-section>
@@ -1920,6 +2018,41 @@
             Your {{ isEditing ? 'edit' : 'post' }} goes into the signing queue. Nothing is
             published until you approve it in your wallet.
           </p>
+          <details v-if="isEditing && editDiff" class="compose-review__diff" :open="editDiff.changed">
+            <summary>
+              <span>Changes since published</span>
+              <span class="compose-review__diff-summary">{{ editDiffSummary }}</span>
+            </summary>
+            <p v-if="!editDiff.changed" class="compose-hint">
+              The title and body match the published version.
+            </p>
+            <template v-else>
+              <template v-if="editDiff.titleChanged">
+                <div class="compose-review__diff-label">Title</div>
+                <div class="rev-diff__lines">
+                  <div
+                    v-for="(line, index) in editDiff.title.lines"
+                    :key="'title-' + index"
+                    class="rev-diff__line"
+                    :class="'rev-diff__line--' + line.op"
+                  >
+                    <span class="rev-diff__mark" aria-hidden="true">{{ line.op === 'add' ? '+' : line.op === 'remove' ? '−' : ' ' }}</span>
+                    <code class="rev-diff__text">{{ line.text || ' ' }}</code>
+                  </div>
+                </div>
+              </template>
+              <div v-if="editDiff.body.lines.length" class="compose-review__diff-label">Body</div>
+              <div v-if="editDiff.body.lines.length" class="rev-diff__lines">
+                <template v-for="(line, index) in editDiff.body.lines" :key="'body-' + index">
+                  <div v-if="line.op === 'gap'" class="rev-diff__gap">… {{ line.count }} unchanged line{{ line.count === 1 ? '' : 's' }} skipped …</div>
+                  <div v-else class="rev-diff__line" :class="'rev-diff__line--' + line.op">
+                    <span class="rev-diff__mark" aria-hidden="true">{{ line.op === 'add' ? '+' : line.op === 'remove' ? '−' : ' ' }}</span>
+                    <code class="rev-diff__text">{{ line.text || ' ' }}</code>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </details>
           <q-expansion-item
             icon="data_object"
             label="Raw json_metadata"
@@ -1945,6 +2078,50 @@
             icon="send"
             :label="isEditing ? 'Add edit to queue' : 'Add to signing queue'"
             @click="confirmPublish"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="sharePrefillOpen" persistent>
+      <q-card class="compose-review compose-share-prefill">
+        <q-card-section class="compose-media-dialog__head">
+          <div>
+            <div class="home-eyebrow">Shared content</div>
+            <h2 class="home-panel__title">Review shared prefill</h2>
+          </div>
+          <q-btn flat dense round icon="close" aria-label="Discard shared prefill" title="Discard" @click="discardSharePrefill" />
+        </q-card-section>
+        <q-separator />
+        <q-card-section class="compose-review__body">
+          <p class="compose-hint">
+            Shared content becomes a local draft for review. It is never published or queued automatically.
+          </p>
+          <ul v-if="sharePrefill?.errors?.length" class="compose-share-prefill__errors" role="alert">
+            <li v-for="(message, index) in sharePrefill.errors" :key="index">{{ message }}</li>
+          </ul>
+          <div v-for="(item, index) in sharePrefill?.items || []" :key="index" class="compose-share-prefill__item">
+            <div class="compose-share-prefill__source">{{ item.sourceLabel || item.fileName || 'Shared content' }}</div>
+            <div class="compose-share-prefill__field">
+              <span>Title</span>
+              <strong>{{ item.title || 'Untitled draft' }}</strong>
+            </div>
+            <div class="compose-share-prefill__field">
+              <span>Body</span>
+              <pre class="compose-share-prefill__body" tabindex="0">{{ item.body || '(empty body)' }}</pre>
+            </div>
+          </div>
+        </q-card-section>
+        <q-card-actions align="right" class="compose-review__actions">
+          <q-btn flat no-caps label="Discard" @click="discardSharePrefill" />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            icon="note_add"
+            :label="(sharePrefill?.items?.length || 0) === 1 ? 'Create draft' : 'Create ' + (sharePrefill?.items?.length || 0) + ' drafts'"
+            :disable="!sharePrefill?.items?.length"
+            @click="acceptSharePrefill"
           />
         </q-card-actions>
       </q-card>
@@ -4311,6 +4488,288 @@
     gap: 0.1rem;
   }
 }
+
+.compose-upload-alts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin: 0.65rem 0;
+}
+
+.compose-upload-alt-row__name,
+.compose-upload-item__alt,
+.compose-upload-item__prep {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-2xs);
+  color: var(--c-text-subtle);
+}
+
+.compose-upload-alt-row__name {
+  margin-bottom: 0.2rem;
+  font-weight: 600;
+}
+
+.compose-upload-item__prep {
+  color: var(--c-link-hover);
+}
+
+.compose-upload-optimize-hint {
+  margin-top: -0.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.compose-alt-editor {
+  margin-top: 0.8rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.compose-alt-editor summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.compose-alt-editor__missing {
+  color: var(--c-warning);
+  font-size: var(--fs-2xs);
+}
+
+.compose-alt-editor__ok {
+  color: var(--c-positive);
+  font-size: var(--fs-2xs);
+}
+
+.compose-alt-editor__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.compose-alt-editor__thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--c-surface-2);
+}
+
+.compose-checklist__fix {
+  margin-top: 0.15rem;
+}
+
+.compose-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.65rem 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+  font-size: var(--fs-xs);
+}
+
+.compose-receipt.is-sent {
+  border-color: color-mix(in srgb, var(--c-positive) 40%, transparent);
+}
+
+.compose-receipt.is-failed,
+.compose-receipt.is-cancelled {
+  border-color: color-mix(in srgb, var(--c-negative) 40%, transparent);
+}
+
+.compose-receipt__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.compose-receipt__status {
+  margin-left: auto;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.compose-receipt.is-sent .compose-receipt__head .q-icon,
+.compose-receipt.is-sent .compose-receipt__status {
+  color: var(--c-positive);
+}
+
+.compose-receipt.is-failed .compose-receipt__head .q-icon,
+.compose-receipt.is-failed .compose-receipt__status { color: var(--c-negative); }
+
+.compose-receipt.is-cancelled .compose-receipt__head .q-icon,
+.compose-receipt.is-cancelled .compose-receipt__status { color: var(--c-warning); }
+
+.compose-receipt__meta,
+.compose-receipt__error {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.compose-receipt__meta {
+  color: var(--c-text-subtle);
+}
+
+.compose-receipt__error {
+  color: var(--c-negative);
+}
+
+.compose-receipt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.4rem;
+  margin-top: 0.15rem;
+}
+
+.compose-review__diff {
+  margin: 0.7rem 0 0.4rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.compose-review__diff summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.compose-review__diff-summary {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+}
+
+.compose-review__diff-label {
+  margin: 0.55rem 0 0.25rem;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rev-diff__lines {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--c-surface-1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+}
+
+.rev-diff__line {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  padding: 0 0.4rem;
+}
+
+.rev-diff__line--add {
+  background: color-mix(in srgb, var(--c-positive) 14%, transparent);
+  color: var(--c-positive);
+}
+
+.rev-diff__line--remove {
+  background: color-mix(in srgb, var(--c-negative) 14%, transparent);
+  color: var(--c-negative);
+}
+
+.rev-diff__mark {
+  user-select: none;
+  opacity: 0.75;
+}
+
+.rev-diff__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.rev-diff__gap {
+  padding: 0.2rem 0.5rem;
+  border-top: 1px dashed var(--border-subtle);
+  border-bottom: 1px dashed var(--border-subtle);
+  color: var(--c-text-faint);
+  font-style: italic;
+}
+
+.compose-share-prefill {
+  width: 640px;
+}
+
+.compose-share-prefill__errors {
+  margin: 0.4rem 0 0.7rem;
+  padding-left: 1.1rem;
+  color: var(--c-warning);
+  font-size: var(--fs-xs);
+}
+
+.compose-share-prefill__item {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.compose-share-prefill__source {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.compose-share-prefill__field {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: 0.5rem;
+  font-size: var(--fs-xs);
+}
+
+.compose-share-prefill__field > span {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.compose-share-prefill__body {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--c-surface-1);
+  color: var(--c-text-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-2xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 </style>
 
 <script>
@@ -4369,6 +4828,7 @@ import {
   removeDraftById,
   removeDraftHistory,
   restoreDraftSnapshot,
+  sameDraftContent,
   sanitizePostPermlink,
   serializeDraftExport,
   togglePinnedDraftId,
@@ -4427,6 +4887,31 @@ import {
 import {
   probeImageHealth
 } from 'src/services/imageHealth'
+import { prepareImageForUpload } from 'src/services/imagePrep'
+import { isMissingAlt, missingAltImages, updateImageAlt } from 'src/services/altText'
+import {
+  canPruneReceiptDraft,
+  correlatePublishReceipt,
+  createPublishReceipt,
+  readPublishReceipts,
+  receiptCanRequeue as isReceiptRequeueable,
+  receiptCanRestore as isReceiptRestorable,
+  receiptCanRetryInQueue as isReceiptRetryable,
+  receiptStatusLabel as formatReceiptStatus,
+  removePublishReceipt,
+  restoreDraftFromReceipt,
+  savePublishReceipt,
+  writeOwnerPublishReceipts
+} from 'src/services/publishReceipt'
+import {
+  queryHasShare,
+  readSharedFiles,
+  shareCandidateDraftInput,
+  sharePrefillFromFiles,
+  sharePrefillFromQuery,
+  mergeSharePrefill
+} from 'src/services/shareImport'
+import { computeRevisionDiff } from 'src/services/hive/revisions'
 import {
   AI_TOOL_LABELS,
   buildPostMetadata,
@@ -4606,6 +5091,13 @@ export default {
       starterTemplates: STARTER_TEMPLATES,
       publishedOpen: false,
       publishedInfo: null,
+      publishedReceiptId: '',
+      publishReceipts: [],
+      editingOriginal: null,
+      bodyAltEdits: {},
+      sharePrefill: null,
+      sharePrefillOpen: false,
+      shareLaunchActive: false,
       historyOpen: false,
       draftHistory: [],
       reminderDialogOpen: false,
@@ -4659,13 +5151,14 @@ export default {
       communityOptionsShown: [],
       uploadDialogOpen: false,
       uploadFiles: [],
-      uploadAlt: '',
+      uploadAlts: [],
       uploadError: '',
       uploadTarget: 'body',
       uploadItems: [],
       uploadAbort: null,
       uploadRunCancelled: false,
       recentUploads: [],
+      optimizeImages: LocalStorage.getItem('composeOptimizeImages') !== false,
       imageHealth: null,
       imageProbeTimer: null,
       imageProbeRun: 0,
@@ -5075,6 +5568,47 @@ export default {
       if (summary.cancelled) parts.push(summary.cancelled + ' cancelled')
       if (summary.active) parts.push(summary.active + ' remaining')
       return parts.join(' · ')
+    },
+    missingBodyAltCount () {
+      return this.draft ? missingAltImages(this.draft.body).length : 0
+    },
+    activeReceipt () {
+      const draftId = this.draft?.id
+      if (!draftId) return null
+      return this.publishReceipts.find(receipt => receipt.draftId === draftId) || null
+    },
+    publishedReceipt () {
+      if (this.publishedReceiptId) {
+        const receipt = this.publishReceipts.find(item => item.id === this.publishedReceiptId)
+        if (receipt) return receipt
+      }
+      if (!this.publishedInfo) return null
+      return this.publishReceipts.find(item =>
+        item.permlink === this.publishedInfo.permlink &&
+        item.owner === String(this.loggedInUser || '').toLowerCase()
+      ) || null
+    },
+    editDiff () {
+      if (!this.isEditing || !this.editingOriginal || !this.draft) return null
+      const originalTitle = String(this.editingOriginal.title || '')
+      const currentTitle = String(this.draft.title || '')
+      const titleChanged = originalTitle !== currentTitle
+      const titleDiff = titleChanged
+        ? computeRevisionDiff(originalTitle, currentTitle)
+        : { lines: [], added: 0, removed: 0, changed: false }
+      const bodyDiff = computeRevisionDiff(String(this.editingOriginal.body || ''), String(this.draft.body || ''))
+      return {
+        titleChanged,
+        title: titleDiff,
+        body: bodyDiff,
+        added: bodyDiff.added + (titleChanged ? titleDiff.added : 0),
+        removed: bodyDiff.removed + (titleChanged ? titleDiff.removed : 0),
+        changed: titleChanged || bodyDiff.changed
+      }
+    },
+    editDiffSummary () {
+      if (!this.editDiff?.changed) return 'No changes since published'
+      return '+' + this.editDiff.added + ' −' + this.editDiff.removed + ' lines since published'
     },
     previewIsStale () {
       return Boolean(this.draft) && this.previewBody !== this.draft.body
@@ -5535,6 +6069,12 @@ export default {
         this.scheduleAutosave()
       }
     },
+    '$hiveStore.queueEntries': {
+      deep: true,
+      handler () {
+        this.reconcilePublishReceipts()
+      }
+    },
     loggedInUser (value, previous) {
       if (value === previous) return
       // Do not leave another account's active draft in the editor after a
@@ -5547,6 +6087,8 @@ export default {
         this.$router.replace({ name: 'compose', params: initial.id ? { draftId: initial.id } : {} }).catch(() => {})
       }
       this.communityLoadedFor = null
+      this.publishReceipts = readPublishReceipts(LocalStorage, value || '')
+      this.reconcilePublishReceipts()
       this.loadCommunitySubscriptions()
       this.loadUploadHistory()
       this.loadSnippets()
@@ -5676,12 +6218,15 @@ export default {
     this.loadChecklistWarnings()
     this.loadVaultAccount()
     this.refreshStorageUsage()
+    this.reconcilePublishReceipts()
+    this.consumeLaunchQueue()
     window.addEventListener('keydown', this.onGlobalKeydown)
     window.addEventListener('beforeunload', this.onBeforeUnload)
     window.addEventListener('storage', this.onStorageChange)
     document.addEventListener('visibilitychange', this.onVisibilityChange)
   },
   beforeUnmount () {
+    this.shareLaunchActive = false
     this.flushAutosave()
     if (this.previewTimer) clearTimeout(this.previewTimer)
     if (this.imageProbeTimer) clearTimeout(this.imageProbeTimer)
@@ -7099,9 +7644,8 @@ export default {
       this.uploadAbort = null
       this.uploadRunCancelled = false
       this.uploadError = ''
-      this.uploadAlt = ''
       this.uploadFiles = files ? Array.from(files) : []
-      if (this.uploadFiles.length === 1) this.uploadAlt = altFromFileName(this.uploadFiles[0].name)
+      this.uploadAlts = this.uploadFiles.map(file => altFromFileName(file?.name))
       this.captureSelection()
       this.uploadDialogOpen = true
     },
@@ -7111,9 +7655,43 @@ export default {
     },
     setUploadFiles (value) {
       this.uploadFiles = Array.isArray(value) ? value : value ? [value] : []
-      this.uploadAlt = this.uploadFiles.length === 1 ? altFromFileName(this.uploadFiles[0].name) : ''
+      this.uploadAlts = this.uploadFiles.map(file => altFromFileName(file?.name))
       this.uploadItems = []
       this.uploadError = ''
+    },
+    uploadFileKey (file, index) {
+      return index + ':' + String(file?.name || 'image') + ':' + (Number(file?.size) || 0) + ':' + (Number(file?.lastModified) || 0)
+    },
+    setUploadAlt (index, value) {
+      const next = this.uploadAlts.slice()
+      next[index] = String(value || '')
+      this.uploadAlts = next
+    },
+    setOptimizeImages (value) {
+      this.optimizeImages = value === true
+      LocalStorage.set('composeOptimizeImages', this.optimizeImages)
+    },
+    uploadBytesLabel (value) {
+      const size = Number(value) || 0
+      if (size <= 0) return '0 B'
+      return formatUploadBytes(size) || size + ' B'
+    },
+    uploadPrepLabel (item) {
+      const prep = item?.prepResult
+      if (!prep) return ''
+      const before = this.uploadBytesLabel(prep.originalSize || item.size)
+      const after = this.uploadBytesLabel(prep.size)
+      if (prep.optimized) {
+        const dims = prep.width && prep.height ? ' · ' + prep.width + '×' + prep.height + 'px' : ''
+        return 'Optimized for web: ' + before + ' → ' + after + dims
+      }
+      if (prep.reason === 'original-smaller') {
+        return 'Original kept: ' + before + ' (optimized ' + after + ' was not smaller)'
+      }
+      if (prep.reason === 'disabled') return 'Original kept: ' + before + ' (optimization off)'
+      if (prep.reason === 'animated') return 'Original kept: ' + before + ' (animated image)'
+      if (prep.reason === 'unsupported') return 'Original kept: ' + before + ' (format not optimized)'
+      return 'Original kept: ' + before + ' (optimization unavailable)'
     },
     uploadSizeLabel (size) {
       return formatUploadBytes(size)
@@ -7206,15 +7784,15 @@ export default {
         return
       }
       const items = createUploadQueue(this.uploadFiles, { target: this.uploadTarget })
-      const single = items.length === 1
-      for (const item of items) {
-        item.alt = single
-          ? (this.uploadAlt.trim() || altFromFileName(item.name))
-          : altFromFileName(item.name)
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index]
+        item.alt = String(this.uploadAlts[index] || '').trim() || altFromFileName(item.name)
+        item.originalSize = item.size
+        item.prepResult = null
       }
       this.uploadItems = items
       this.uploadFiles = []
-      this.uploadAlt = ''
+      this.uploadAlts = []
       this.uploadError = ''
       // Work with the reactive proxies so per-file status, progress and errors
       // update the dialog while the queue runs.
@@ -7270,7 +7848,27 @@ export default {
           try {
             const validation = validateImageFile(item.file)
             if (!validation.ok) throw new Error(validation.error)
-            const bytes = await readImageBytes(item.file)
+            let sourceFile = item.file
+            if (this.optimizeImages) {
+              const prepared = await prepareImageForUpload(item.file)
+              if (this.uploadRunCancelled) {
+                this.cancelUploadItem(item)
+                continue
+              }
+              item.originalSize = Number(prepared.originalSize) || Number(item.size) || 0
+              item.prepResult = {
+                optimized: prepared.optimized === true,
+                reason: prepared.reason || '',
+                originalSize: item.originalSize,
+                size: Number(prepared.size) || Number(item.file?.size) || 0,
+                width: Number(prepared.width) || 0,
+                height: Number(prepared.height) || 0,
+                originalWidth: Number(prepared.originalWidth) || 0,
+                originalHeight: Number(prepared.originalHeight) || 0
+              }
+              if (prepared.optimized && prepared.file) sourceFile = prepared.file
+            }
+            const bytes = await readImageBytes(sourceFile)
             if (this.uploadRunCancelled) {
               this.cancelUploadItem(item)
               continue
@@ -7291,7 +7889,7 @@ export default {
             const url = await uploadImage({
               username: this.loggedInUser,
               signature,
-              file: item.file,
+              file: sourceFile,
               checksum,
               signal: controller ? controller.signal : null,
               onProgress: value => { item.progress = value }
@@ -7308,9 +7906,9 @@ export default {
             this.recentUploads = appendUploadHistory(LocalStorage, this.loggedInUser, {
               url,
               alt,
-              name: item.name,
-              size: item.size,
-              type: item.type
+              name: sourceFile?.name || item.name,
+              size: Number(sourceFile?.size) || item.size,
+              type: sourceFile?.type || item.type
             })
           } catch (error) {
             if (this.uploadRunCancelled || isUploadAborted(error)) {
@@ -7361,9 +7959,383 @@ export default {
         this.uploadDialogOpen = false
         this.uploadItems = []
         this.uploadFiles = []
-        this.uploadAlt = ''
+        this.uploadAlts = []
         this.uploadError = ''
       }
+    },
+    isMissingAlt (value) {
+      return isMissingAlt(value)
+    },
+    bodyAltValue (image) {
+      if (!image) return ''
+      const url = image.url
+      return Object.prototype.hasOwnProperty.call(this.bodyAltEdits, url)
+        ? this.bodyAltEdits[url]
+        : image.alt
+    },
+    setBodyImageAlt (url, value) {
+      if (!this.draft || !url) return
+      const text = String(value || '')
+      this.bodyAltEdits = { ...this.bodyAltEdits, [url]: text }
+      this.draft.body = updateImageAlt(this.draft.body, url, text)
+    },
+    finishBodyImageAlt (url) {
+      if (!Object.prototype.hasOwnProperty.call(this.bodyAltEdits, url)) return
+      const next = { ...this.bodyAltEdits }
+      delete next[url]
+      this.bodyAltEdits = next
+    },
+    async fixAltText () {
+      if (this.uploadDialogOpen) {
+        const uploadIndex = this.uploadFiles.findIndex((_, index) =>
+          !String(this.uploadAlts[index] || '').trim()
+        )
+        if (uploadIndex >= 0) {
+          await this.$nextTick()
+          const row = Array.from(this.$el.querySelectorAll('[data-upload-alt-index]'))
+            .find(node => node.getAttribute('data-upload-alt-index') === String(uploadIndex))
+          const field = row?.matches?.('input,textarea') ? row : row?.querySelector?.('input,textarea')
+          field?.focus()
+          field?.scrollIntoView?.({ block: 'center' })
+          return
+        }
+      }
+      const missing = missingAltImages(this.draft?.body || '')
+      if (!missing.length) return
+      const target = missing[0]
+      await this.$nextTick()
+      const details = this.$refs.altEditor
+      if (details && !details.open) details.open = true
+      const row = Array.from(this.$el.querySelectorAll('[data-alt-url]'))
+        .find(node => node.getAttribute('data-alt-url') === target.url)
+      const field = row?.matches?.('input,textarea') ? row : row?.querySelector?.('input,textarea')
+      field?.focus()
+      field?.scrollIntoView?.({ block: 'center' })
+    },
+    queueAndCapture (item) {
+      const store = this.$hiveStore
+      const before = Array.isArray(store?.queueEntries) ? store.queueEntries.length : 0
+      const action = store.addToQueue(item)
+      const entries = Array.isArray(store?.queueEntries) ? store.queueEntries : []
+      const entry = entries.length > before ? entries[before] : entries[entries.length - 1]
+      return {
+        action,
+        entry,
+        queuedAt: Number(entry?.meta?.addedAt) || Date.now()
+      }
+    },
+    recordPublishReceipt (receipt) {
+      if (!receipt) return null
+      const entries = Array.isArray(this.$hiveStore?.queueEntries) ? this.$hiveStore.queueEntries : []
+      const correlated = correlatePublishReceipt(receipt, entries)
+      const stored = {
+        ...receipt,
+        status: correlated?.status || receipt.status,
+        error: correlated?.error || receipt.error || '',
+        queueStatus: correlated?.queueStatus || receipt.queueStatus || '',
+        queueFound: correlated ? correlated.queueFound : receipt.queueFound,
+        updatedAt: Date.now()
+      }
+      this.publishReceipts = [
+        stored,
+        ...(this.publishReceipts || []).filter(item => item.id !== stored.id)
+      ].sort((a, b) => b.queuedAt - a.queuedAt)
+      savePublishReceipt(LocalStorage, stored)
+      return stored
+    },
+    reconcilePublishReceipts () {
+      const receipts = Array.isArray(this.publishReceipts) ? this.publishReceipts : []
+      if (!receipts.length) return
+      const entries = Array.isArray(this.$hiveStore?.queueEntries) ? this.$hiveStore.queueEntries : []
+      let changed = false
+      const next = receipts.map(receipt => {
+        const correlated = correlatePublishReceipt(receipt, entries)
+        if (!correlated) return receipt
+        const status = correlated.status
+        const error = correlated.error || ''
+        const queueStatus = correlated.queueStatus || ''
+        const queueFound = correlated.queueFound === true
+        if (status === receipt.status && error === receipt.error &&
+          queueStatus === receipt.queueStatus && queueFound === receipt.queueFound) {
+          return receipt
+        }
+        changed = true
+        return {
+          ...receipt,
+          status,
+          error,
+          queueStatus,
+          queueFound,
+          updatedAt: Date.now()
+        }
+      })
+      if (changed) {
+        this.publishReceipts = next
+        writeOwnerPublishReceipts(LocalStorage, this.loggedInUser || '', next)
+      }
+      this.pruneSentReceiptDrafts(next)
+    },
+    pruneSentReceiptDrafts (receipts) {
+      const list = Array.isArray(receipts) ? receipts : []
+      let drafts = Array.isArray(this.drafts) ? this.drafts : []
+      const removedIds = []
+      let activePruned = false
+      let receiptsChanged = false
+      const activeId = this.draft?.id || ''
+      const nextReceipts = list.map(receipt => {
+        if (receipt.status !== 'sent' || receipt.prunedAt) return receipt
+        const draft = drafts.find(item => item.id === receipt.draftId)
+        if (!draft) {
+          receiptsChanged = true
+          return { ...receipt, prunedAt: Date.now(), updatedAt: Date.now() }
+        }
+        if (!canPruneReceiptDraft(receipt, draft)) return receipt
+        const isActive = activeId === draft.id && this.draft && sameDraftContent(receipt.draftSnapshot, this.draft)
+        drafts = removeDraftById(drafts, draft.id)
+        removedIds.push(draft.id)
+        if (isActive) activePruned = true
+        receiptsChanged = true
+        return { ...receipt, prunedAt: Date.now(), updatedAt: Date.now() }
+      })
+      if (removedIds.length) {
+        this.drafts = drafts
+        writeDrafts(LocalStorage, this.drafts)
+        for (const id of removedIds) removeDraftHistory(LocalStorage, id)
+        const pinned = this.pinnedDraftIds.filter(id => !removedIds.includes(id))
+        if (pinned.length !== this.pinnedDraftIds.length) {
+          this.pinnedDraftIds = pinned
+          writePinnedDraftIds(LocalStorage, this.loggedInUser, this.pinnedDraftIds)
+        }
+        this.refreshStorageUsage()
+        if (activePruned) {
+          this.setActiveDraft(this.blankDraft())
+          this.$router?.replace({ name: 'compose', params: {} }).catch(() => {})
+        }
+      }
+      if (receiptsChanged) {
+        this.publishReceipts = nextReceipts
+        writeOwnerPublishReceipts(LocalStorage, this.loggedInUser || '', nextReceipts)
+      }
+    },
+    receiptStatusLabel (receiptOrStatus) {
+      const status = typeof receiptOrStatus === 'string'
+        ? receiptOrStatus
+        : receiptOrStatus?.status
+      return formatReceiptStatus(status || 'queued')
+    },
+    receiptStatusIcon (status) {
+      switch (status) {
+        case 'sent': return 'check_circle'
+        case 'sending': return 'sync'
+        case 'failed': return 'error_outline'
+        case 'cancelled': return 'block'
+        default: return 'schedule'
+      }
+    },
+    receiptCanRestore (receipt) {
+      return isReceiptRestorable(receipt)
+    },
+    receiptCanRequeue (receipt) {
+      return isReceiptRequeueable(receipt)
+    },
+    receiptCanRetryInQueue (receipt) {
+      return isReceiptRetryable(receipt)
+    },
+    receiptSummary (receipt) {
+      if (!receipt) return ''
+      if (receipt.status === 'sent') {
+        return receipt.prunedAt
+          ? 'Sent and confirmed. The queued draft snapshot was pruned.'
+          : 'Sent and confirmed. The draft changed after queueing, so it was kept.'
+      }
+      if (receipt.status === 'sending') return 'Sending now. The draft stays saved until the send is confirmed.'
+      if (receipt.status === 'queued') return 'Queued and waiting for your signature. The draft stays saved until it is sent.'
+      if (receipt.status === 'failed') return 'Signing failed or the action was not broadcast. Restore the draft or retry it in the queue.'
+      if (receipt.status === 'cancelled') return 'Signing was cancelled or the action left the queue before it was sent.'
+      return ''
+    },
+    receiptCompanionLabel (receipt) {
+      const keys = Array.isArray(receipt?.companionKeys) ? receipt.companionKeys : []
+      if (!keys.length) return ''
+      const entries = Array.isArray(this.$hiveStore?.queueEntries) ? this.$hiveStore.queueEntries : []
+      const correlated = correlatePublishReceipt(receipt, entries)
+      const companions = Array.isArray(correlated?.companions) ? correlated.companions : []
+      if (!companions.length) return ''
+      const sent = companions.filter(item => item.status === 'sent').length
+      const failed = companions.filter(item => item.status === 'failed' || item.status === 'cancelled').length
+      const pending = companions.length - sent - failed
+      const parts = []
+      if (sent) parts.push(sent + ' sent')
+      if (pending) parts.push(pending + ' waiting')
+      if (failed) parts.push(failed + ' failed')
+      return parts.length ? 'Companion comments: ' + parts.join(', ') + '.' : ''
+    },
+    dismissReceipt (receipt, { silent = false } = {}) {
+      if (!receipt) return
+      this.publishReceipts = (this.publishReceipts || []).filter(item => item.id !== receipt.id)
+      removePublishReceipt(LocalStorage, receipt.id, receipt.owner || this.loggedInUser || '')
+      if (this.publishedReceiptId === receipt.id) this.publishedReceiptId = ''
+      if (!silent) this.$q.notify({ message: 'Publish receipt dismissed' })
+    },
+    restoreReceiptDraft (receipt, { silent = false } = {}) {
+      if (!receipt) return false
+      const restored = restoreDraftFromReceipt(receipt)
+      if (!restored || !draftHasContent(restored)) {
+        this.$q.notify({ type: 'negative', message: 'That draft could not be restored from the receipt.' })
+        return false
+      }
+      if (this.draft && draftHasContent(this.draft) && this.draft.id !== restored.id) {
+        this.saveDraft({ silent: true })
+      }
+      const now = Date.now()
+      const existing = (this.drafts || []).find(item => item.id === restored.id)
+      if (existing) {
+        appendDraftHistory(LocalStorage, existing, { current: restored })
+      }
+      const draft = createDraft({
+        ...restored,
+        owner: restored.owner || receipt.draftOwner || this.loggedInUser || null,
+        createdAt: existing?.createdAt || restored.createdAt || now,
+        updatedAt: now
+      }, now)
+      const nextDrafts = upsertDraft(this.drafts, draft, now)
+      if (!writeDrafts(LocalStorage, nextDrafts, now)) {
+        this.$q.notify({ type: 'negative', message: 'Could not restore the draft', caption: 'Browser storage is full or unavailable.' })
+        return false
+      }
+      this.drafts = nextDrafts
+      this.refreshStorageUsage()
+      this.draftView = 'active'
+      this.setActiveDraft(this.drafts.find(item => item.id === draft.id) || draft)
+      this.publishedOpen = false
+      this.$router?.replace({ name: 'compose', params: { draftId: draft.id } }).catch(() => {})
+      if (!silent) {
+        this.$q.notify({
+          type: 'positive',
+          message: 'Draft restored',
+          caption: 'Review it before queueing again.'
+        })
+      }
+      return true
+    },
+    async requeueReceipt (receipt) {
+      if (!receipt || !isReceiptRequeueable(receipt)) return
+      if (this.vaultBusy || this.uploadBusy) return
+      if (!this.loggedInUser) {
+        this.$q.notify({ type: 'negative', message: 'Log in to re-queue this action.' })
+        return
+      }
+      if (!this.restoreReceiptDraft(receipt, { silent: true })) return
+      await this.$nextTick()
+      const nextReceipt = await this.confirmPublish()
+      if (nextReceipt) this.dismissReceipt(receipt, { silent: true })
+    },
+    openShareQueryPrefill () {
+      const query = this.$route?.query || {}
+      if (!queryHasShare(query)) return
+      const candidate = sharePrefillFromQuery(query)
+      if (!candidate) return
+      this.sharePrefill = { source: 'pwa-share', items: [candidate], errors: [] }
+      this.sharePrefillOpen = true
+    },
+    consumeLaunchQueue () {
+      if (typeof window === 'undefined' || !window.launchQueue ||
+        typeof window.launchQueue.setConsumer !== 'function') return
+      this.shareLaunchActive = true
+      try {
+        window.launchQueue.setConsumer(async params => {
+          if (!this.shareLaunchActive) return
+          const files = Array.from(params?.files || [])
+          if (!files.length) return
+          const payloads = await readSharedFiles(files)
+          if (!this.shareLaunchActive) return
+          const queryPrefill = sharePrefillFromQuery(this.$route?.query || {})
+          const fileResult = sharePrefillFromFiles(payloads)
+          const merged = mergeSharePrefill(queryPrefill, fileResult)
+          if (!merged) {
+            if (fileResult?.errors?.length) {
+              this.$q.notify({
+                type: 'warning',
+                message: 'Could not read the shared file',
+                caption: fileResult.errors[0]
+              })
+            }
+            return
+          }
+          this.sharePrefill = merged
+          this.sharePrefillOpen = true
+        })
+      } catch {
+        this.shareLaunchActive = false
+      }
+    },
+    clearShareQuery (draftId = null) {
+      if (!this.$route?.query) return
+      const query = { ...this.$route.query }
+      let changed = false
+      for (const key of ['title', 'text', 'url', 'import']) {
+        if (Object.prototype.hasOwnProperty.call(query, key)) {
+          delete query[key]
+          changed = true
+        }
+      }
+      if (!changed) return
+      const params = draftId
+        ? { draftId }
+        : (this.$route.params?.draftId ? { draftId: this.$route.params.draftId } : {})
+      this.$router?.replace({ name: 'compose', params, query }).catch(() => {})
+    },
+    discardSharePrefill () {
+      this.sharePrefill = null
+      this.sharePrefillOpen = false
+      this.clearShareQuery()
+    },
+    acceptSharePrefill () {
+      const items = Array.isArray(this.sharePrefill?.items) ? this.sharePrefill.items : []
+      if (!items.length) {
+        this.discardSharePrefill()
+        return
+      }
+      if (this.draft && draftHasContent(this.draft)) this.saveDraft({ silent: true })
+      const now = Date.now()
+      let drafts = this.drafts
+      let firstId = ''
+      let created = 0
+      for (const item of items) {
+        const input = shareCandidateDraftInput(item)
+        if (!input) continue
+        const draft = createDraft({
+          ...input,
+          owner: this.loggedInUser || null,
+          createdAt: now,
+          updatedAt: now
+        }, now)
+        if (!draftHasContent(draft)) continue
+        drafts = upsertDraft(drafts, draft, now)
+        created += 1
+        if (!firstId) firstId = draft.id
+      }
+      if (!created) {
+        this.$q.notify({ type: 'warning', message: 'Nothing in that share could be opened as a draft.' })
+        return
+      }
+      if (!writeDrafts(LocalStorage, drafts, now)) {
+        this.$q.notify({ type: 'negative', message: 'Could not save the shared draft', caption: 'Browser storage is full or unavailable.' })
+        return
+      }
+      this.drafts = drafts
+      this.refreshStorageUsage()
+      this.sharePrefill = null
+      this.sharePrefillOpen = false
+      this.draftView = 'active'
+      const selected = drafts.find(item => item.id === firstId) || drafts[0]
+      if (selected) this.setActiveDraft(selected)
+      this.clearShareQuery(firstId)
+      this.$q.notify({
+        type: 'positive',
+        message: created === 1 ? 'Shared draft ready to review' : created + ' shared drafts ready to review',
+        caption: 'Nothing is published until you review and queue it.'
+      })
     },
     insertUploadedImages (images) {
       if (!images.length || !this.draft) return
@@ -7497,6 +8469,8 @@ export default {
     },
     hydrate () {
       this.drafts = readDrafts(LocalStorage)
+      this.publishReceipts = readPublishReceipts(LocalStorage, this.loggedInUser || '')
+      this.openShareQueryPrefill()
       if (this.$route.query.edit) {
         this.loadPostForEdit()
         return
@@ -7577,6 +8551,9 @@ export default {
         this.setActiveDraft(draft)
         this.mode = 'write'
         await this.hydrateVaultEditPlaintext()
+        if (this.draft && this.draft.id === draft.id) {
+          this.editingOriginal = { title: this.draft.title, body: this.draft.body }
+        }
       } catch (error) {
         console.error('Failed to load post for editing', error)
         this.$q.notify({ type: 'negative', message: 'Could not load that post', caption: error.message })
@@ -7595,10 +8572,13 @@ export default {
       this.uploadDialogOpen = false
       this.coverDialogOpen = false
       this.uploadFiles = []
+      this.uploadAlts = []
       this.uploadItems = []
       this.uploadAbort = null
       this.uploadRunCancelled = false
       this.uploadError = ''
+      this.editingOriginal = null
+      this.bodyAltEdits = {}
       this.vaultEditPrefillKey = ''
       this.vaultEditPrefillState = ''
       this.vaultEditPrefillCode = ''
@@ -8092,7 +9072,9 @@ export default {
       }
 
       this.vaultBusy = true
+      let receipt
       try {
+        if (draftHasContent(this.draft)) this.saveDraft({ silent: true })
         const editing = this.draft.editing
         const isCommentEdit = Boolean(editing && editing.parentAuthor)
         const permlink = this.resolvedPermlink
@@ -8158,42 +9140,52 @@ export default {
           alsoReblog,
           vaultMetadata
         })
-        this.$hiveStore.addToQueue(item)
+        const queued = this.queueAndCapture(item)
+        const companionQueue = []
         if (companions.length) {
           const companionItems = premiumCompanionQueueItems({
             account: this.loggedInUser,
             permlink,
             companions
           })
-          for (const companionItem of companionItems) this.$hiveStore.addToQueue(companionItem)
+          for (const companionItem of companionItems) {
+            companionQueue.push(this.queueAndCapture(companionItem))
+          }
         }
         this.rememberTags(this.draft.tags)
         this.rememberCommunity(this.draft.community)
+        const publishedUrl = 'https://banksia.io/@' + this.loggedInUser + '/' + permlink
+        receipt = createPublishReceipt({
+          owner: this.loggedInUser,
+          draft: this.draft,
+          action: queued.action,
+          queuedAt: queued.queuedAt,
+          companions: companionQueue.map(companion => ({
+            action: companion.action,
+            queuedAt: companion.queuedAt
+          })),
+          permlink,
+          url: publishedUrl,
+          now: queued.queuedAt
+        })
+        if (receipt) {
+          receipt = this.recordPublishReceipt(receipt)
+          this.publishedReceiptId = receipt.id
+        }
         this.publishedInfo = {
           author: this.loggedInUser,
           permlink,
           editing: Boolean(editing),
           alsoReblog,
           companions: companions.length,
-          url: 'https://banksia.io/@' + this.loggedInUser + '/' + permlink
+          url: publishedUrl,
+          receiptId: receipt?.id || ''
         }
         this.publishedOpen = true
-
-        if (editing) {
-          // Keep the local draft around so a failed edit can be retried, but
-          // stop autosaving it as a fresh draft.
-          this.lastSavedSnapshot = this.snapshotDraft(this.draft)
-        } else {
-          this.drafts = removeDraftById(this.drafts, this.draft.id)
-          writeDrafts(LocalStorage, this.drafts)
-          removeDraftHistory(LocalStorage, this.draft.id)
-          this.pinnedDraftIds = this.pinnedDraftIds.filter(id => id !== this.draft.id)
-          writePinnedDraftIds(LocalStorage, this.loggedInUser, this.pinnedDraftIds)
-          this.refreshStorageUsage()
-          this.lastSavedSnapshot = ''
-          this.setActiveDraft(this.blankDraft())
-          this.$router.replace({ name: 'compose', params: {} }).catch(() => {})
-        }
+        // Keep the local draft until the queued action is confirmed sent.
+        // The receipt watcher prunes it only when the stored draft still
+        // matches the queued snapshot.
+        this.lastSavedSnapshot = this.snapshotDraft(this.draft)
 
         this.$q.notify({
           type: isOnline() ? 'positive' : 'warning',
@@ -8208,9 +9200,11 @@ export default {
             (companions.length ? ' · ' + companions.length + ' companion comment(s)' : ''),
           timeout: 7000
         })
+        return receipt
       } catch (error) {
         this.$q.notify({ type: 'negative', message: 'Could not queue the post', caption: error.message })
         console.error('Failed to queue post', error)
+        return null
       } finally {
         this.vaultBusy = false
       }

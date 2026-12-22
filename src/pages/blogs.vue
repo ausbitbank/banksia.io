@@ -56,6 +56,47 @@
         </p>
       </section>
 
+      <section class="blogs-section blogs-followed" aria-labelledby="blogs-followed-title">
+        <div class="blogs-section__head">
+          <h2 id="blogs-followed-title">Blogs you follow</h2>
+          <p>Saved in this browser only. Following a blog never broadcasts anything to Hive.</p>
+        </div>
+        <template v-if="followedBlogs.length">
+          <label class="blogs-followed__filter" for="blogs-followed-filter">
+            <span>Filter followed blogs</span>
+            <input
+              id="blogs-followed-filter"
+              v-model="followedFilter"
+              class="blogs-followed__input"
+              type="search"
+              autocomplete="off"
+              placeholder="Account name"
+            />
+          </label>
+          <ul v-if="filteredFollowedBlogs.length" class="blogs-followed__list">
+            <li v-for="account in filteredFollowedBlogs" :key="account" class="blogs-followed__item">
+              <span class="blogs-followed__account">
+                <a :href="blogUrl(account)">@{{ account }}</a>
+                <small>{{ blogHost(account) }}</small>
+              </span>
+              <button
+                type="button"
+                class="blogs-followed__unfollow"
+                :aria-label="'Unfollow @' + account + ' in this browser'"
+                @click="unfollowBlog(account)"
+              >
+                Unfollow
+              </button>
+            </li>
+          </ul>
+          <p v-else class="blogs-note">No followed blogs match “{{ followedFilter }}”.</p>
+        </template>
+        <p v-else class="blogs-note">
+          No local blog follows yet. Open any @username blog and choose “Follow blog” — it will
+          appear here for quick access.
+        </p>
+      </section>
+
       <section class="blogs-section">
         <div class="blogs-section__head">
           <h2>{{ themes.length }} reading themes + your profile skin</h2>
@@ -399,6 +440,77 @@
   font-size: var(--fs-sm);
 }
 
+.blogs-followed__filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: 22rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.blogs-followed__input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+
+.blogs-followed__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blogs-followed__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.blogs-followed__account {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.blogs-followed__account a {
+  color: var(--c-link);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.blogs-followed__account small {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
+.blogs-followed__unfollow {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.blogs-followed__unfollow:hover {
+  border-color: var(--c-primary);
+  color: var(--c-link);
+}
+
 .blogs-features {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -555,6 +667,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blog/blogHost'
 import { BLOG_THEMES } from 'src/themes/blogThemes'
 
@@ -564,10 +677,22 @@ export default {
     return {
       usernameInput: '',
       error: '',
-      themes: BLOG_THEMES
+      themes: BLOG_THEMES,
+      followedFilter: ''
     }
   },
   computed: {
+    localSubscriptions () {
+      return useLocalSubscriptionsStore()
+    },
+    followedBlogs () {
+      return this.localSubscriptions.blogs
+    },
+    filteredFollowedBlogs () {
+      const needle = String(this.followedFilter || '').trim().replace(/^@+/, '').toLowerCase()
+      if (!needle) return this.followedBlogs
+      return this.followedBlogs.filter(account => account.includes(needle))
+    },
     username () {
       return String(this.usernameInput || '')
         .trim()
@@ -594,6 +719,9 @@ export default {
       return { tone: 'ok', text: 'Your blog address: ' + host }
     }
   },
+  created () {
+    this.localSubscriptions.load()
+  },
   mounted () {
     setPageMeta({
       title: 'Free Hive blogs — banksia.io',
@@ -617,6 +745,20 @@ export default {
         borderColor: theme.tokens.border,
         '--theme-accent': theme.tokens.primary
       }
+    },
+    blogUrl (account) {
+      return blogBaseUrl(account)
+    },
+    blogHost (account) {
+      return blogBaseUrl(account).replace(/^https?:\/\//, '')
+    },
+    unfollowBlog (account) {
+      this.localSubscriptions.removeBlog(account)
+      this.$q.notify({
+        message: 'Unfollowed @' + account + ' in this browser.',
+        color: 'grey-8',
+        timeout: 2200
+      })
     },
     validate () {
       this.error = ''

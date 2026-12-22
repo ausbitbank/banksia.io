@@ -746,6 +746,22 @@ export default {
       this.amountInput = ''
       this.ackWarnings = false
     },
+    /**
+     * Fill the normal ticket from a local plan without submitting or queuing.
+     * The user still reviews the ticket and presses the explicit submit button.
+     */
+    prefillPlan ({ side = 'buy', amount } = {}) {
+      const nextSide = side === 'sell' ? 'sell' : 'buy'
+      const value = Number(amount)
+      const rounded = Number.isFinite(value) && value > 0 ? roundAmount(value, 3) : 0
+      this.side = nextSide
+      this.intent = 'now'
+      this.advancedTab = 'single'
+      this.inputMode = 'spend'
+      this.priceInput = ''
+      this.amountInput = rounded > 0 ? String(rounded) : ''
+      this.ackWarnings = false
+    },
     resetAmount () {
       this.amountInput = ''
       this.ackWarnings = false

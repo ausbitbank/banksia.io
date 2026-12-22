@@ -5,14 +5,16 @@
 // module only reasons about data it is given.
 
 import { parseSearchRoute } from './search/search'
+import { normalizeSearchDate, searchDateMs } from './search/searchOperators'
 import { postTags, postMetadata, postPayoutValue } from './post/posts'
 import { isValidTag } from '../utils/hiveTag'
 
-export const SEARCH_TYPES = ['all', 'accounts', 'posts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
+export const SEARCH_TYPES = ['all', 'accounts', 'posts', 'shorts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
 export const SEARCH_TYPE_LABELS = {
   all: 'All',
   accounts: 'Accounts',
   posts: 'Posts',
+  shorts: 'Shorts',
   tags: 'Tags',
   communities: 'Communities',
   blocks: 'Blocks',
@@ -104,6 +106,8 @@ export function parseSearchState (search = '') {
     tags: params.getAll('tag').flatMap(value => String(value).split(',')),
     communities: params.getAll('community').flatMap(value => String(value).split(',')),
     authors: params.getAll('author').flatMap(value => String(value).split(',')),
+    after: params.get('after') || '',
+    before: params.get('before') || '',
     sortOrder: params.get('order') || 'desc',
     window: params.get('window') || 'all',
     style: params.get('style') || 'cards',
@@ -135,6 +139,8 @@ export function normalizeSearchState (state = {}) {
     tags: cleanList(state.tags),
     communities: cleanList(state.communities),
     authors: cleanList(state.authors),
+    after: normalizeSearchDate(state.after),
+    before: normalizeSearchDate(state.before),
     sortOrder,
     window: windowKey,
     style,
@@ -152,6 +158,8 @@ export function searchToQuery (state = {}) {
   for (const tag of normalized.tags) params.append('tag', tag)
   for (const community of normalized.communities) params.append('community', community)
   for (const author of normalized.authors) params.append('author', author)
+  if (normalized.after) params.set('after', normalized.after)
+  if (normalized.before) params.set('before', normalized.before)
   if (normalized.sortOrder !== 'desc') params.set('order', normalized.sortOrder)
   if (normalized.window !== 'all') params.set('window', normalized.window)
   if (normalized.style !== 'cards') params.set('style', normalized.style)
@@ -175,6 +183,8 @@ export function hasActiveFilters (state = {}) {
   return normalized.tags.length > 0 ||
     normalized.communities.length > 0 ||
     normalized.authors.length > 0 ||
+    Boolean(normalized.after) ||
+    Boolean(normalized.before) ||
     normalized.period !== 'all' ||
     normalized.sort !== 'relevance'
 }
@@ -307,6 +317,23 @@ export function filterByPeriod (posts, period, now = Date.now()) {
 }
 
 /**
+ * Keep posts inside an optional `after` (inclusive) / `before` (exclusive)
+ * operator range. Invalid or unset bounds leave the list untouched.
+ */
+export function filterByDateRange (posts, { after = '', before = '' } = {}) {
+  const afterMs = searchDateMs(after)
+  const beforeMs = searchDateMs(before)
+  if (!afterMs && !beforeMs) return Array.isArray(posts) ? posts : []
+  return (Array.isArray(posts) ? posts : []).filter(post => {
+    const created = postCreatedMs(post)
+    if (!created) return false
+    if (afterMs && created < afterMs) return false
+    if (beforeMs && created >= beforeMs) return false
+    return true
+  })
+}
+
+/**
  * Start of a period filter as the `YYYY-MM-DD HH:MI:SS` UTC string HiveSense
  * expects for `from-block`. Returns an empty string for "all time" so callers
  * can omit the parameter.
@@ -344,7 +371,7 @@ export function filterByFacets (posts, state = {}) {
 }
 
 /** Sort, de-duplicate and rank a post list for the chosen query and filters. */
-export function rankPosts (posts, { query = '', sort = 'relevance', period = 'all', tags = [], communities = [], authors = [], now = Date.now() } = {}) {
+export function rankPosts (posts, { query = '', sort = 'relevance', period = 'all', tags = [], communities = [], authors = [], after = '', before = '', now = Date.now() } = {}) {
   const seen = new Set()
   const unique = (Array.isArray(posts) ? posts : []).filter(post => {
     if (!post || !post.author || !post.permlink) return false
@@ -354,10 +381,13 @@ export function rankPosts (posts, { query = '', sort = 'relevance', period = 'al
     return true
   })
 
-  const filtered = filterByPeriod(
-    filterByFacets(unique, { tags, communities, authors }),
-    period,
-    now
+  const filtered = filterByDateRange(
+    filterByPeriod(
+      filterByFacets(unique, { tags, communities, authors }),
+      period,
+      now
+    ),
+    { after, before }
   )
 
   const sortKey = POST_SORTS.includes(sort) ? sort : 'relevance'
@@ -392,12 +422,15 @@ export function rankPosts (posts, { query = '', sort = 'relevance', period = 'al
  * are not already present, ordered by the local ranking. Period/facet filters
  * are still applied so the tabs and sidebar keep working.
  */
-export function mergeSemanticPosts (semanticPosts, keywordPosts, { period = 'all', tags = [], communities = [], authors = [], query = '', now = Date.now() } = {}) {
+export function mergeSemanticPosts (semanticPosts, keywordPosts, { period = 'all', tags = [], communities = [], authors = [], query = '', after = '', before = '', now = Date.now() } = {}) {
   const facets = { tags, communities, authors }
   const seen = new Set()
   const merged = []
 
-  const semantic = filterByPeriod(filterByFacets(semanticPosts || [], facets), period, now)
+  const semantic = filterByDateRange(
+    filterByPeriod(filterByFacets(semanticPosts || [], facets), period, now),
+    { after, before }
+  )
   for (const post of semantic) {
     if (!post || !post.author || !post.permlink) continue
     const key = post.author + '/' + post.permlink
@@ -406,7 +439,11 @@ export function mergeSemanticPosts (semanticPosts, keywordPosts, { period = 'all
     merged.push({ ...post, semantic: true })
   }
 
-  for (const post of keywordPosts || []) {
+  const keywords = filterByDateRange(
+    filterByPeriod(filterByFacets(keywordPosts || [], facets), period, now),
+    { after, before }
+  )
+  for (const post of keywords) {
     if (!post || !post.author || !post.permlink) continue
     // Once semantic results exist, do not pad them with keyword candidates
     // that never mention the query.

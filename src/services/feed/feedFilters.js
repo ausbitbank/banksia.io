@@ -7,6 +7,7 @@
 import { postPayoutValue, postUserVoteDirection } from '../post/posts'
 import { matchingIgnoredTag } from '../tagFilters'
 import { aiDisclosureKind } from '../../utils/aiDisclosure'
+import { seenPostKey } from '../localSeen'
 
 export const FEED_FILTER_TOGGLES = [
   'hideVoted',
@@ -14,6 +15,7 @@ export const FEED_FILTER_TOGGLES = [
   'hidePinned',
   'hideHidden',
   'hideGray',
+  'hideSeen',
   'hideRewardsFilter'
 ]
 
@@ -32,6 +34,7 @@ export function defaultFeedFilters () {
     hidePinned: false,
     hideHidden: true,
     hideGray: true,
+    hideSeen: false,
     hideRewardsFilter: false,
     hideRewardsAbove: 50,
     hideRewardsBelow: 0,
@@ -55,13 +58,24 @@ export function activeFeedFilterCount (filter = {}, ignoredTags = []) {
  *
  * `viewer` enables the "hide voted" rule (it needs a logged-in account).
  * Ignored tags are matched through the shared tag helper, so category, reply
- * target and metadata tags all count.
+ * target and metadata tags all count. `seenKeys` is the local seen-post set;
+ * it only hides rows when the `hideSeen` filter is on.
  */
-export function applyFeedFilters (posts, { filter = {}, viewer = '', ignoredTags = [] } = {}) {
+export function applyFeedFilters (posts, { filter = {}, viewer = '', ignoredTags = [], seenKeys = null } = {}) {
   let list = Array.isArray(posts) ? posts : []
 
   if (Array.isArray(ignoredTags) && ignoredTags.length) {
     list = list.filter(post => !matchingIgnoredTag(post, ignoredTags))
+  }
+
+  if (filter.hideSeen && seenKeys) {
+    const seen = seenKeys instanceof Set ? seenKeys : new Set(Array.isArray(seenKeys) ? seenKeys : [])
+    if (seen.size) {
+      list = list.filter(post => {
+        const key = seenPostKey(post)
+        return !key || !seen.has(key)
+      })
+    }
   }
 
   const aiDisclosure = filter.aiDisclosure || 'any'

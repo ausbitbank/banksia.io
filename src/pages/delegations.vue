@@ -134,6 +134,51 @@
           </section>
         </div>
 
+        <section v-if="resilience.available" class="delegations-card delegations-resilience" aria-labelledby="resilience-title">
+          <div class="delegations-card__head">
+            <div>
+              <div class="delegations-card__eyebrow">Resilience</div>
+              <h2 id="resilience-title" class="delegations-card__title">Delegation stress test</h2>
+            </div>
+            <q-badge :color="resilienceBadgeColor" text-color="white">{{ resilienceLevelLabel }}</q-badge>
+          </div>
+          <p class="delegations-resilience__lead">{{ resilience.summary }}</p>
+          <div class="delegations-resilience__grid">
+            <div class="delegations-resilience__stat">
+              <span>Current effective HP</span>
+              <strong>{{ formatHp(resilience.effectiveHp) }}</strong>
+              <small>{{ formatPercent(resilience.inboundShare * 100) }} from {{ resilience.inboundCount }} inbound delegation{{ resilience.inboundCount === 1 ? '' : 's' }}</small>
+            </div>
+            <div class="delegations-resilience__stat">
+              <span>If top delegator leaves</span>
+              <strong>{{ formatHp(resilience.withoutTop1Hp) }}</strong>
+              <small v-if="resilience.top1">@{{ resilience.top1.delegator }} holds {{ formatPercent(resilience.top1Share * 100) }} of effective HP</small>
+            </div>
+            <div class="delegations-resilience__stat">
+              <span>If top 3 leave</span>
+              <strong>{{ formatHp(resilience.withoutTop3Hp) }}</strong>
+              <small>{{ formatPercent(resilience.top3Share * 100) }} of effective HP across {{ resilience.top3.length }} delegator{{ resilience.top3.length === 1 ? '' : 's' }}</small>
+            </div>
+            <div class="delegations-resilience__stat">
+              <span>Voting weight now</span>
+              <strong>{{ formatHp(resilience.votingWeight.current.hp) }}</strong>
+              <small>{{ formatHp(resilience.votingWeight.withoutTop1.hp) }} without the top delegator</small>
+            </div>
+          </div>
+          <ul v-if="resilience.warnings.length" class="delegations-resilience__warnings">
+            <li v-for="warning in resilience.warnings" :key="warning">
+              <q-icon name="warning" size="14px" aria-hidden="true" /> {{ warning }}
+            </li>
+          </ul>
+          <p v-if="resilience.top3.length" class="delegations-note">
+            Top inbound delegators:
+            <template v-for="(row, index) in resilience.top3" :key="row.delegator">
+              <template v-if="index">, </template>
+              <router-link :to="'/@' + row.delegator">@{{ row.delegator }}</router-link> ({{ formatHp(row.hp) }})
+            </template>.
+          </p>
+        </section>
+
         <section v-if="rcEvents.length" class="delegations-card delegations-changes" aria-labelledby="rc-title">
           <div class="delegations-card__head">
             <div>
@@ -225,6 +270,7 @@ import {
   summarizeDelegations
 } from 'src/services/delegations'
 import { formatHp, relativeTime, vestsToHp as vestsToHpValue } from 'src/services/witness/witnesses'
+import { delegationResilience } from 'src/services/delegationStress'
 import AccountHeader from 'components/AccountHeader.vue'
 
 export default {
@@ -262,6 +308,24 @@ export default {
         ),
         this.globalProps
       )
+    },
+    resilience () {
+      return delegationResilience({
+        account: this.account,
+        inbound: this.inbound,
+        globalProps: this.globalProps
+      })
+    },
+    resilienceLevelLabel () {
+      if (this.resilience.level === 'high') return 'High dependency'
+      if (this.resilience.level === 'medium') return 'Concentrated'
+      if (this.resilience.level === 'low') return 'Diversified'
+      return 'No inbound'
+    },
+    resilienceBadgeColor () {
+      if (this.resilience.level === 'high') return 'orange-10'
+      if (this.resilience.level === 'medium') return 'blue-grey-9'
+      return 'green-10'
     }
   },
   watch: {
@@ -550,6 +614,66 @@ export default {
   color: var(--c-text-subtle);
   font-size: var(--fs-2xs);
   white-space: nowrap;
+}
+
+.delegations-resilience__lead {
+  margin: 0 0 0.6rem;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.delegations-resilience__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 0.65rem;
+}
+
+.delegations-resilience__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.delegations-resilience__stat span {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.delegations-resilience__stat strong {
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.delegations-resilience__stat small {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.delegations-resilience__warnings {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.delegations-resilience__warnings li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  color: var(--c-warning-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
 }
 
 .delegations-note {

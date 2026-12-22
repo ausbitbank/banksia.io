@@ -230,6 +230,7 @@
                     @show-highlight="showPostHighlight"
                   />
                   <bookmark-button class="post-action-btn" :post="post" label />
+                  <save-offline-button class="post-action-btn" :post="post" label />
                   <reblog class="post-action-btn" v-if="loggedInUser" label="Reblog this post" :author="author" :permlink="permlink" :reblogged="alreadyReblogged" />
                 </div>
               </header>
@@ -1756,6 +1757,7 @@ import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 import tipButton from 'components/TipButton.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
+import SaveOfflineButton from 'components/offline/SaveOfflineButton.vue'
 import FollowButton from 'components/FollowButton.vue'
 import ReaderTools from 'components/ReaderTools.vue'
 import ReaderPlaybackBar from 'components/tts/ReaderPlaybackBar.vue'
@@ -1834,6 +1836,7 @@ export default {
     jsonViewer,
     tipButton,
     BookmarkButton,
+    SaveOfflineButton,
     FollowButton,
     ReaderTools,
     ReaderPlaybackBar,

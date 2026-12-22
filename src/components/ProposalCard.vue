@@ -185,6 +185,7 @@ import {
   requestedTotal
 } from 'src/services/proposals'
 import { ledgerPaidLabel, ledgerTimestampLabel } from 'src/services/dhfLedger'
+import { recordQueuedAction } from 'src/services/governance/governanceJournal'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
 export default {
@@ -336,6 +337,11 @@ export default {
 
       // update_proposal_votes requires the active authority, not posting.
       this.$hiveStore.addToQueue(proposalVoteQueueItem(this.loggedInUser, proposalId, approve))
+      recordQueuedAction(this.loggedInUser, {
+        type: 'proposal-vote',
+        summary: (approve ? 'Proposal support queued for #' : 'Proposal unvote queued for #') + proposalId + ' — ' + String(this.p.subject || '').trim(),
+        meta: { proposalId, approve, subject: String(this.p.subject || '').trim() }
+      })
 
       this.$emit('vote', { proposal: this.p, approve })
       this.$q.notify({

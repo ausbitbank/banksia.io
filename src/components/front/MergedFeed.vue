@@ -1,10 +1,22 @@
 <template>
-  <div class="merged-feed">
+  <div class="merged-feed" @click.capture="onPostLinkClick">
     <div class="merged-feed__toolbar">
       <span class="merged-feed__summary">
-        Merged from {{ sources.length }} {{ sources.length === 1 ? 'topic' : 'topics' }}
+        Merged from {{ sources.length }} {{ sources.length === 1 ? 'source' : 'sources' }}
+        <span
+          v-if="seenCount"
+          class="merged-feed__seen"
+          :title="seenCount === posts.length ? 'Every loaded post has been opened' : seenCount + ' loaded posts have been opened'"
+        >· {{ seenCount === posts.length ? 'all seen' : seenCount + ' seen' }}</span>
       </span>
       <div class="merged-feed__actions">
+        <q-toggle
+          v-model="hideSeen"
+          dense
+          color="primary"
+          label="Hide seen"
+          aria-label="Hide seen posts"
+        />
         <q-btn-toggle
           v-model="styleType"
           :options="styleOptions"
@@ -21,12 +33,12 @@
     <data-notice
       v-if="failedLabel"
       variant="stale"
-      :message="'Some topics could not load: ' + failedLabel + '.'"
+      :message="'Some sources could not load: ' + failedLabel + '.'"
       action-label="Retry"
       @action="load(false)"
     />
 
-    <div v-if="loading && !posts.length" class="merged-feed__grid merged-feed__grid--cards" role="status" aria-label="Loading your topics">
+    <div v-if="loading && !posts.length" class="merged-feed__grid merged-feed__grid--cards" role="status" aria-label="Loading your feed">
       <q-card v-for="i in 6" :key="i" flat bordered class="merged-feed__skeleton">
         <q-skeleton height="160px" square />
         <q-card-section>
@@ -45,13 +57,19 @@
 
     <div v-else-if="!posts.length" class="merged-feed__state">
       <q-icon name="dynamic_feed" size="2.4em" aria-hidden="true" />
-      <p>No posts in your topics right now.</p>
+      <p>{{ emptyMessage }}</p>
       <q-btn outline no-caps color="primary" icon="refresh" label="Check again" @click="load(false)" />
+    </div>
+
+    <div v-else-if="!visiblePosts.length" class="merged-feed__state">
+      <q-icon name="check_circle_outline" size="2.4em" aria-hidden="true" />
+      <p>You’re caught up — every loaded post here is marked seen.</p>
+      <q-btn outline no-caps color="primary" icon="visibility" label="Show seen posts" @click="hideSeen = false" />
     </div>
 
     <div v-else class="merged-feed__grid" :class="'merged-feed__grid--' + styleType">
       <post-preview
-        v-for="(post, index) in posts"
+        v-for="(post, index) in visiblePosts"
         :key="postKey(post)"
         :post="post"
         :style-type="styleType"
@@ -82,6 +100,15 @@ import {
   loadMergedPosts,
   mergeSourceLabel
 } from 'src/services/mergedFeed'
+import {
+  emptyLocalSeen,
+  markPostSeenInBrowser,
+  readBrowserSeen,
+  seenKeyFromHref,
+  seenKeySet,
+  seenPostKey,
+  subscribeLocalSeen
+} from 'src/services/localSeen'
 import DataNotice from 'components/ui/DataNotice.vue'
 import InfiniteScroll from 'components/ui/InfiniteScroll.vue'
 
@@ -95,7 +122,8 @@ export default {
   props: {
     sources: { type: Array, default: () => [] },
     sort: { type: String, default: 'created' },
-    limit: { type: Number, default: 20 }
+    limit: { type: Number, default: 20 },
+    emptyMessage: { type: String, default: 'No posts in your topics right now.' }
   },
   data () {
     return {
@@ -106,6 +134,9 @@ export default {
       error: '',
       failed: [],
       exhausted: false,
+      seenState: emptyLocalSeen(),
+      seenUnsubscribe: null,
+      hideSeen: false,
       styleType: 'list',
       styleOptions: [
         { label: 'List', value: 'list', icon: 'view_list' },
@@ -119,6 +150,26 @@ export default {
     },
     failedLabel () {
       return this.failed.map(item => mergeSourceLabel(item.source)).filter(Boolean).join(', ')
+    },
+    seenKeys () {
+      return seenKeySet(this.seenState)
+    },
+    seenCount () {
+      if (!this.posts.length || !this.seenKeys.size) return 0
+      let count = 0
+      for (const post of this.posts) {
+        const key = seenPostKey(post)
+        if (key && this.seenKeys.has(key)) count++
+      }
+      return count
+    },
+    visiblePosts () {
+      if (!this.hideSeen) return this.posts
+      if (!this.seenKeys.size) return this.posts
+      return this.posts.filter(post => {
+        const key = seenPostKey(post)
+        return !key || !this.seenKeys.has(key)
+      })
     }
   },
   watch: {
@@ -132,12 +183,28 @@ export default {
       this.reset()
     }
   },
+  created () {
+    this.refreshSeen()
+    this.seenUnsubscribe = subscribeLocalSeen(() => this.refreshSeen())
+  },
   mounted () {
     this.load(false)
+  },
+  beforeUnmount () {
+    if (this.seenUnsubscribe) this.seenUnsubscribe()
   },
   methods: {
     postKey (post) {
       return (post?.author || '') + '/' + (post?.permlink || '')
+    },
+    refreshSeen () {
+      this.seenState = readBrowserSeen()
+    },
+    onPostLinkClick (event) {
+      const target = event?.target?.closest ? event.target.closest('a[href]') : null
+      if (!target) return
+      const key = seenKeyFromHref(target.getAttribute('href'))
+      if (key) markPostSeenInBrowser(key)
     },
     reset () {
       this.posts = []
@@ -205,6 +272,10 @@ export default {
 .merged-feed__summary {
   color: var(--c-text-subtle);
   font-size: var(--fs-xs);
+}
+
+.merged-feed__seen {
+  color: var(--c-link-hover);
 }
 
 .merged-feed__actions {

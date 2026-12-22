@@ -69,6 +69,7 @@
               <option value="dark">Dark</option>
             </select>
           </label>
+          <blog-follow-button v-if="accountName" :account="accountName" />
           <button type="button" class="blog-action blog-action--button" @click="shareBlog">Share blog</button>
           <a v-if="canEdit" :href="settingsUrl" class="blog-action">Settings</a>
           <a :href="apexUrl" class="blog-action blog-action--quiet">Banksia</a>
@@ -412,10 +413,11 @@ import { decodeBlogCss, isEncodedBlogCss } from 'src/services/blog/blogCss'
 import { sanitizeBlogCss } from 'src/services/blog/blogSettings'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 import BlogNewsletter from 'src/components/blog/BlogNewsletter.vue'
+import BlogFollowButton from 'src/components/blog/BlogFollowButton.vue'
 
 export default {
   name: 'BlogLayout',
-  components: { BlogImage, BlogNewsletter },
+  components: { BlogImage, BlogNewsletter, BlogFollowButton },
   data () {
     return {
       customCssEl: null,

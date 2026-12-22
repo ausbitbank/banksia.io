@@ -101,6 +101,49 @@
           </div>
         </div>
 
+        <div v-if="archivePosts.length || hasFilters" class="blog-discovery" role="search" aria-label="Search and filter posts">
+          <div class="blog-discovery__controls">
+            <label class="blog-discovery__field" for="blog-search">
+              <span>Search posts</span>
+              <input
+                id="blog-search"
+                v-model="search"
+                class="blog-discovery__input"
+                type="search"
+                autocomplete="off"
+                placeholder="Title, text, tag or author"
+              />
+            </label>
+            <label class="blog-discovery__field" for="blog-tag">
+              <span>Tag</span>
+              <select id="blog-tag" v-model="activeTag" class="blog-discovery__input">
+                <option value="">All tags</option>
+                <option v-for="option in tagChoices" :key="option.tag" :value="option.tag">
+                  #{{ option.tag }} ({{ option.count }})
+                </option>
+              </select>
+            </label>
+            <label class="blog-discovery__field" for="blog-author">
+              <span>Contributor</span>
+              <select id="blog-author" v-model="activeAuthor" class="blog-discovery__input">
+                <option value="">All contributors</option>
+                <option v-for="option in authorChoices" :key="option.author" :value="option.author">
+                  @{{ option.author }} ({{ option.count }})
+                </option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="blog-discovery__clear"
+              :disabled="!hasFilters"
+              @click="clearFilters"
+            >
+              Clear filters
+            </button>
+          </div>
+          <p class="blog-discovery__summary" role="status">{{ resultsLabel }}</p>
+        </div>
+
         <div role="status" v-if="blog.postsLoading && !blog.posts.length" class="blog-grid" aria-busy="true" aria-label="Loading posts">
           <div v-for="n in 4" :key="n" class="blog-card-skeleton">
             <div class="blog-card-skeleton__media"></div>
@@ -110,8 +153,10 @@
         </div>
 
         <p v-else-if="!visibleArchivePosts.length" class="blog-empty">
-          <template v-if="membersOnly">
-            No members-only posts yet. Public posts are hidden while this filter is on.
+          <template v-if="hasFilters">
+            No posts match these filters in the loaded archive.
+            <template v-if="blog.hasMore"> Older posts are not loaded yet — load more below.</template>
+            <button type="button" class="blog-empty__clear" @click="clearFilters">Clear filters</button>
           </template>
           <template v-else>
             No posts yet. When @{{ accountName }} publishes on Hive, it will appear here.
@@ -140,6 +185,9 @@
         </template>
 
         <div v-if="blog.hasMore" class="blog-more">
+          <p class="blog-more__gap">
+            Archive paging: {{ archivePosts.length }} posts loaded so far. Search, tag, contributor and related-post matching only cover loaded posts.
+          </p>
           <button type="button" class="blog-more__button" :disabled="blog.postsLoading" @click="loadMore">
             {{ blog.postsLoading ? 'Loading…' : 'Load more posts' }}
           </button>
@@ -442,10 +490,84 @@
   color: var(--c-negative);
 }
 
+.blog-discovery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--skin-radius-card, 12px);
+  background: var(--c-surface-2);
+}
+
+.blog-discovery__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem 0.8rem;
+}
+
+.blog-discovery__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 9rem;
+  flex: 1 1 10rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.blog-discovery__input {
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+
+.blog-discovery__clear,
+.blog-empty__clear {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-link);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.blog-discovery__clear:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.blog-discovery__summary {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.blog-empty__clear {
+  margin-left: 0.4rem;
+}
+
 .blog-more {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
   padding-top: 0.5rem;
+}
+
+.blog-more__gap {
+  margin: 0;
+  max-width: 62ch;
+  text-align: center;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .blog-more__button:disabled {
@@ -490,12 +612,39 @@ import BlogPostCard from 'src/components/blog/BlogPostCard.vue'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
 import BlogImage from 'src/components/blog/BlogImage.vue'
 import { vaultSummary } from 'src/services/blog/blogPosts'
+import {
+  discoveryAuthorOptions,
+  discoveryTagOptions,
+  filterBlogPosts
+} from 'src/services/blog/blogDiscovery'
+
+function routeQueryString (value) {
+  const item = Array.isArray(value) ? value[0] : value
+  return typeof item === 'string' ? item : ''
+}
+
+function queriesEqual (left, right) {
+  const a = left || {}
+  const b = right || {}
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  for (const key of keys) {
+    if (routeQueryString(a[key]) !== routeQueryString(b[key])) return false
+  }
+  return true
+}
 
 export default {
   name: 'BlogHome',
   components: { BlogPostCard, BlogMembershipCallout, BlogImage },
   data () {
-    return { membersOnly: false }
+    return {
+      membersOnly: false,
+      search: '',
+      activeTag: '',
+      activeAuthor: '',
+      applyingRoute: false,
+      writingQuery: false
+    }
   },
   computed: {
     blog () {
@@ -541,9 +690,57 @@ export default {
     archivePosts () {
       return this.blog.archivePosts
     },
+    filterScope () {
+      return {
+        settings: this.blog.settings || {},
+        owner: this.blog.accountName || ''
+      }
+    },
+    tagOptions () {
+      return discoveryTagOptions(this.archivePosts, this.filterScope)
+    },
+    authorOptions () {
+      return discoveryAuthorOptions(this.archivePosts, this.filterScope)
+    },
+    tagChoices () {
+      const options = this.tagOptions
+      if (!this.activeTag || options.some(option => option.tag === this.activeTag)) return options
+      return [...options, { tag: this.activeTag, count: 0 }]
+    },
+    authorChoices () {
+      const options = this.authorOptions
+      if (!this.activeAuthor || options.some(option => option.author === this.activeAuthor)) return options
+      return [...options, { author: this.activeAuthor, count: 0 }]
+    },
+    hasFilters () {
+      return Boolean(
+        String(this.search || '').trim() ||
+        this.activeTag ||
+        this.activeAuthor ||
+        this.membersOnly
+      )
+    },
     visibleArchivePosts () {
-      if (!this.membersOnly) return this.archivePosts
-      return this.archivePosts.filter(post => Boolean(vaultSummary(post && post.json_metadata)))
+      return filterBlogPosts(this.archivePosts, {
+        query: this.search,
+        tag: this.activeTag,
+        author: this.activeAuthor,
+        membersOnly: this.membersOnly,
+        settings: this.blog.settings || {},
+        owner: this.blog.accountName || ''
+      })
+    },
+    resultsLabel () {
+      const total = this.archivePosts.length
+      const shown = this.visibleArchivePosts.length
+      if (!total) return ''
+      let label = shown === total
+        ? total + ' loaded ' + (total === 1 ? 'post' : 'posts')
+        : 'Showing ' + shown + ' of ' + total + ' loaded posts'
+      if (this.blog.hasMore) {
+        label += ' · Older posts are not loaded yet; load more to include them.'
+      }
+      return label
     },
     hasMemberPosts () {
       return this.archivePosts.some(post => Boolean(vaultSummary(post && post.json_metadata)))
@@ -573,7 +770,22 @@ export default {
   watch: {
     'blog.title': 'updateMeta',
     'blog.description': 'updateMeta',
-    'blog.claimed': 'updateMeta'
+    'blog.claimed': 'updateMeta',
+    '$route.query' () {
+      this.applyRoute()
+    },
+    search () {
+      if (!this.applyingRoute) this.syncQuery()
+    },
+    activeTag () {
+      if (!this.applyingRoute) this.syncQuery()
+    },
+    activeAuthor () {
+      if (!this.applyingRoute) this.syncQuery()
+    }
+  },
+  created () {
+    this.applyRoute()
   },
   mounted () {
     this.updateMeta()
@@ -608,6 +820,53 @@ export default {
     },
     loadMore () {
       this.blog.loadMore()
+    },
+    applyRoute () {
+      if (this.writingQuery) return
+      const query = this.$route.query || {}
+      const search = routeQueryString(query.q)
+      const tag = routeQueryString(query.tag).trim().replace(/^#+/, '').toLowerCase()
+      const author = routeQueryString(query.author).trim().replace(/^@+/, '').toLowerCase()
+      this.applyingRoute = true
+      this.search = search
+      this.activeTag = tag
+      this.activeAuthor = author
+      this.applyingRoute = false
+    },
+    syncQuery () {
+      if (!this.$router || this.applyingRoute || this.writingQuery) return
+      const query = { ...this.$route.query }
+      const set = (key, value) => {
+        const clean = String(value || '').trim()
+        if (!clean) delete query[key]
+        else query[key] = clean
+      }
+      set('q', this.search)
+      set('tag', this.activeTag)
+      set('author', this.activeAuthor)
+      if (queriesEqual(this.$route.query, query)) return
+      this.writingQuery = true
+      const done = () => { this.writingQuery = false }
+      try {
+        const result = this.$router.replace({
+          path: this.$route.path,
+          query,
+          hash: this.$route.hash
+        })
+        if (result && typeof result.then === 'function') result.then(done, done)
+        else done()
+      } catch {
+        done()
+      }
+    },
+    clearFilters () {
+      this.applyingRoute = true
+      this.search = ''
+      this.activeTag = ''
+      this.activeAuthor = ''
+      this.membersOnly = false
+      this.applyingRoute = false
+      this.syncQuery()
     },
     blockKey (block, index) {
       return block.type === 'text' ? 'text-' + index : block.type

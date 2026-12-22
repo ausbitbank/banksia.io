@@ -6,6 +6,18 @@
         <h2 :id="headingId" class="wallet-card__title">Hive-Engine tokens</h2>
       </div>
       <div class="wallet-tokens__actions">
+        <q-btn
+          v-if="loggedIn"
+          flat
+          dense
+          no-caps
+          size="sm"
+          color="primary"
+          icon="swap_horiz"
+          label="Wrap / unwrap"
+          aria-label="Wrap HIVE or unwrap SWAP.HIVE"
+          @click="openPeg('wrap')"
+        />
         <q-checkbox v-model="filterSmall" dense label="Hide dust" class="wallet-tokens__filter" />
         <q-btn flat round dense icon="settings" aria-label="Change Hive-Engine value filter" title="Change value filter">
           <q-popup-proxy>
@@ -109,6 +121,10 @@
                     <q-item-section avatar><q-icon name="send" /></q-item-section>
                     <q-item-section>Transfer</q-item-section>
                   </q-item>
+                  <q-item v-if="token.symbol === 'SWAP.HIVE'" clickable @click="openPeg('unwrap')">
+                    <q-item-section avatar><q-icon name="swap_horiz" /></q-item-section>
+                    <q-item-section>Unwrap to HIVE</q-item-section>
+                  </q-item>
                   <q-item v-if="toNumber(token.balance) > 0 && stakingEnabled(token.symbol)" clickable @click="openStake(token)">
                     <q-item-section avatar><q-icon name="lock" /></q-item-section>
                     <q-item-section>Stake</q-item-section>
@@ -196,6 +212,132 @@
         :username="username"
       />
     </q-dialog>
+
+    <q-dialog v-model="pegDialog" @hide="resetPeg">
+      <wallet-action-dialog
+        :eyebrow="pegDirection === 'wrap' ? 'Hive mainnet → Hive Engine' : 'Hive Engine → Hive mainnet'"
+        :title="pegDirection === 'wrap' ? 'Wrap HIVE to SWAP.HIVE' : 'Unwrap SWAP.HIVE to HIVE'"
+        icon="swap_horiz"
+        tone="primary"
+        close-label="Close wrap or unwrap dialog"
+      >
+        <div class="wa-stack">
+          <div class="wallet-peg__direction" role="group" aria-label="Wrap or unwrap direction">
+            <button type="button" :class="{ 'is-active': pegDirection === 'wrap' }" :aria-pressed="pegDirection === 'wrap'" @click="setPegDirection('wrap')">
+              Wrap HIVE → SWAP.HIVE
+            </button>
+            <button type="button" :class="{ 'is-active': pegDirection === 'unwrap' }" :aria-pressed="pegDirection === 'unwrap'" @click="setPegDirection('unwrap')">
+              Unwrap SWAP.HIVE → HIVE
+            </button>
+          </div>
+
+          <div class="wa-note">
+            <q-icon name="info_outline" size="16px" aria-hidden="true" />
+            <span v-if="pegDirection === 'wrap'">
+              Wrap sends native <strong>HIVE on Hive mainnet</strong> to
+              <strong>@{{ peggedAccount }}</strong> with a Hive-Engine memo. The
+              <strong>SWAP.HIVE</strong> token is issued on Hive Engine after the
+              mainnet transfer confirms.
+            </span>
+            <span v-else>
+              Unwrap calls the Hive-Engine <strong>hivepegged</strong> contract to
+              burn <strong>SWAP.HIVE</strong> and receive native <strong>HIVE</strong>
+              on Hive mainnet.
+            </span>
+          </div>
+
+          <q-input
+            v-model="pegAmount"
+            type="text"
+            inputmode="decimal"
+            outlined
+            dense
+            label="Amount"
+            class="wa-field wa-amount-input"
+            :error="Boolean(pegError)"
+            :error-message="pegError"
+            @update:model-value="pegAck = false"
+          >
+            <template #append>
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="primary"
+                label="Max"
+                :disable="!(pegSourceBalance > 0)"
+                aria-label="Use available balance"
+                @click="usePegMax"
+              />
+              <span class="wa-suffix">{{ pegDetails.sourceAsset }}</span>
+            </template>
+          </q-input>
+
+          <div class="wa-hint wallet-peg__balance">
+            <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
+            <span v-if="pegSourceBalance === null">Balances are loading or unavailable. Refresh your wallet before continuing.</span>
+            <span v-else>Available <strong>{{ tidyNumber(pegSourceBalance, 3) }} {{ pegDetails.sourceAsset }}</strong> on {{ pegDirection === 'wrap' ? 'Hive mainnet' : 'Hive Engine' }}</span>
+          </div>
+
+          <div class="wa-card">
+            <div class="wa-summary-row">
+              <span>Network</span>
+              <strong>{{ pegDetails.network }}</strong>
+            </div>
+            <div class="wa-summary-row">
+              <span>Asset pair</span>
+              <strong>{{ pegDetails.sourceAsset }} → {{ pegDetails.destinationAsset }}</strong>
+            </div>
+            <div class="wa-summary-row">
+              <span>Recipient</span>
+              <strong>@{{ pegDetails.recipient }}</strong>
+            </div>
+            <div class="wa-summary-row">
+              <span>Contract</span>
+              <strong>{{ pegDetails.contract }}</strong>
+            </div>
+            <div class="wa-summary-row">
+              <span>Memo</span>
+              <strong class="wallet-peg__memo">{{ pegDetails.memo }}</strong>
+            </div>
+            <div class="wa-summary-row">
+              <span>Estimated fee (0.75%, min 0.001)</span>
+              <strong>{{ pegQuote?.valid ? pegQuote.fee + ' ' + pegDetails.sourceAsset : '—' }}</strong>
+            </div>
+            <div class="wa-summary-row wa-summary-row--total">
+              <span>You receive (estimated)</span>
+              <strong>{{ pegQuote?.valid ? tidyNumber(pegQuote.receive, 3) + ' ' + pegDetails.destinationAsset : '—' }}</strong>
+            </div>
+            <div class="wa-hint">
+              <q-icon name="bolt" size="15px" aria-hidden="true" />
+              <span>Queued for review with your active key. Nothing is signed or broadcast automatically.</span>
+            </div>
+          </div>
+
+          <div class="wa-note">
+            <q-checkbox
+              v-model="pegAck"
+              dense
+              label="I checked the network, asset, recipient, memo and contract details."
+            />
+          </div>
+        </div>
+
+        <template #actions>
+          <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            text-color="black"
+            icon="queue"
+            :label="pegDirection === 'wrap' ? 'Queue wrap' : 'Queue unwrap'"
+            :disable="!canQueuePeg"
+            @click="queuePeg()"
+          />
+        </template>
+      </wallet-action-dialog>
+    </q-dialog>
   </q-card>
 </template>
 
@@ -240,6 +382,50 @@
 
 .wallet-tokens__filter {
   font-size: var(--fs-xs);
+}
+
+.wallet-peg__direction {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+}
+
+.wallet-peg__direction button {
+  flex: 1;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wallet-peg__direction button.is-active {
+  background: color-mix(in srgb, var(--c-link) 18%, transparent);
+  color: var(--c-text);
+}
+
+.wallet-peg__direction button:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+.wallet-peg__balance {
+  margin-top: -0.25rem;
+}
+
+.wallet-peg__memo {
+  max-width: 58%;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .wallet-tokens__filter-card {
@@ -581,14 +767,24 @@
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
 import { openURL } from 'quasar'
-import { getHiveEngine } from 'src/services/hive/hiveEngine'
+import {
+  HIVE_PEGGED_ACCOUNT,
+  HIVE_PEGGED_CONTRACT,
+  buildHiveUnwrapOperation,
+  buildHiveWrapOperation,
+  getHiveEngine,
+  hivePegQuote,
+  hiveWrapMemo
+} from 'src/services/hive/hiveEngine'
 import { formatUsd, tidyAmount, tidyNumber, toNumber } from 'src/services/wallet/wallet'
+import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 
 const PREFERRED_TOKENS = ['SWAP.HIVE', 'PAL', 'PALMM', 'LEO', 'LEOMM', 'CCC', 'STEM']
 
 export default {
   name: 'HiveEngineTokens',
   components: {
+    WalletActionDialog,
     transferDialog: defineAsyncComponent(() => import('components/TransferDialog.vue')),
     stakingDialog: defineAsyncComponent(() => import('components/StakingDialog.vue')),
     unstakingDialog: defineAsyncComponent(() => import('components/UnstakingDialog.vue'))
@@ -620,7 +816,11 @@ export default {
       dialogStake: null,
       dialogTransactions: null,
       dialogCooldown: null,
-      dialogUnstaking: null
+      dialogUnstaking: null,
+      pegDialog: false,
+      pegDirection: 'wrap',
+      pegAmount: '',
+      pegAck: false
     }
   },
   computed: {
@@ -637,6 +837,55 @@ export default {
         if (bIndex === -1) return -1
         return aIndex - bIndex
       })
+    },
+    peggedAccount () {
+      return HIVE_PEGGED_ACCOUNT
+    },
+    swapHiveBalance () {
+      if (this.balances === null) return null
+      const token = this.balances.find(item => item.symbol === 'SWAP.HIVE')
+      return token ? toNumber(token.balance) : 0
+    },
+    hiveBalance () {
+      const account = this.$hiveStore?.accounts?.[this.username]
+      if (!account) return null
+      const [amount] = String(account.balance || '').split(' ')
+      const value = Number(amount)
+      return Number.isFinite(value) && value >= 0 ? value : null
+    },
+    pegSourceBalance () {
+      return this.pegDirection === 'wrap' ? this.hiveBalance : this.swapHiveBalance
+    },
+    pegQuote () {
+      if (!String(this.pegAmount ?? '').trim()) return null
+      return hivePegQuote({
+        direction: this.pegDirection,
+        amount: this.pegAmount,
+        balance: this.pegSourceBalance
+      })
+    },
+    pegError () {
+      if (!String(this.pegAmount ?? '').trim()) return ''
+      if (this.pegSourceBalance === null) return ''
+      const quote = this.pegQuote
+      if (!quote || quote.valid) return ''
+      if (quote.reason === 'minimum') return 'Minimum ' + this.pegDirection + ' is 0.002 ' + this.pegDetails.sourceAsset + ' (3 decimal places).'
+      if (quote.reason === 'insufficient') return 'Amount is more than your ' + this.pegDetails.sourceAsset + ' balance.'
+      return 'Enter a positive amount without commas or exponents, up to 3 decimal places.'
+    },
+    pegDetails () {
+      const wrap = this.pegDirection === 'wrap'
+      return {
+        network: wrap ? 'Hive mainnet → Hive Engine' : 'Hive Engine → Hive mainnet',
+        sourceAsset: wrap ? 'HIVE' : 'SWAP.HIVE',
+        destinationAsset: wrap ? 'SWAP.HIVE' : 'HIVE',
+        recipient: wrap ? HIVE_PEGGED_ACCOUNT : this.username,
+        contract: wrap ? HIVE_PEGGED_CONTRACT + ' · buy (via transfer memo)' : HIVE_PEGGED_CONTRACT + ' · withdraw (ssc-mainnet-hive)',
+        memo: wrap ? hiveWrapMemo() : 'No memo — HIVE is returned to @' + this.username
+      }
+    },
+    canQueuePeg () {
+      return Boolean(this.username) && this.pegSourceBalance !== null && this.pegAck && this.pegQuote?.valid
     }
   },
   watch: {
@@ -645,6 +894,10 @@ export default {
       this.historyLoaded = false
       this.historyLoading = false
       this.init()
+    },
+    pegDirection () {
+      this.pegAmount = ''
+      this.pegAck = false
     }
   },
   methods: {
@@ -769,6 +1022,69 @@ export default {
       this.dialogToken = token.symbol
       this.dialogBalance = toNumber(token.balance)
       this.transferDialog = true
+    },
+    resetPeg () {
+      this.pegAmount = ''
+      this.pegAck = false
+    },
+    setPegDirection (direction) {
+      this.pegDirection = direction === 'unwrap' ? 'unwrap' : 'wrap'
+    },
+    async openPeg (direction) {
+      this.pegDirection = direction === 'unwrap' ? 'unwrap' : 'wrap'
+      this.pegAmount = ''
+      this.pegAck = false
+      this.pegDialog = true
+      if (this.pegDirection === 'wrap' && this.hiveBalance === null) {
+        try {
+          await this.$hiveStore.getAccount(this.username)
+        } catch {
+          // The dialog keeps the queue disabled until a balance is available.
+        }
+      }
+    },
+    usePegMax () {
+      if (!(this.pegSourceBalance > 0)) return
+      this.pegAmount = (Math.floor(this.pegSourceBalance * 1000) / 1000).toFixed(3)
+      this.pegAck = false
+    },
+    queuePeg () {
+      if (!this.canQueuePeg) return
+      const options = { balance: this.pegSourceBalance }
+      const operation = this.pegDirection === 'wrap'
+        ? buildHiveWrapOperation(this.username, this.pegAmount, options)
+        : buildHiveUnwrapOperation(this.username, this.pegAmount, options)
+      if (!operation) {
+        this.$q.notify({
+          message: 'The ' + this.pegDirection + ' amount is not valid. Check the amount and your available balance.',
+          color: 'negative',
+          icon: 'error_outline',
+          position: 'top'
+        })
+        return
+      }
+      try {
+        this.$hiveStore.addToQueue([this.username, 'active', operation])
+      } catch {
+        this.$q.notify({
+          message: 'The ' + this.pegDirection + ' could not be added to the signing queue.',
+          color: 'negative',
+          icon: 'error_outline',
+          position: 'top'
+        })
+        return
+      }
+      const verb = this.pegDirection === 'wrap' ? 'Wrap' : 'Unwrap'
+      this.$q.notify({
+        message: verb + ' of ' + this.pegQuote.amount + ' ' + this.pegDetails.sourceAsset + ' queued. Review and broadcast it with your active key.',
+        caption: 'Active-key queue · nothing sent yet',
+        color: 'orange',
+        icon: 'schedule',
+        position: 'top',
+        timeout: 8000
+      })
+      this.resetPeg()
+      this.pegDialog = false
     },
     openStake (token) {
       this.dialogToken = token.symbol

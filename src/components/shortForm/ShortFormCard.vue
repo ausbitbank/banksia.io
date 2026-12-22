@@ -65,9 +65,15 @@
         :permlink="post.permlink"
         @Voted="weight => $emit('voted', { post, weight })"
       />
-      <button type="button" class="sfc-action" title="Replies" @click="$emit('open', post)">
+      <button
+        type="button"
+        class="sfc-action"
+        :title="repliesTitle"
+        :aria-label="'View thread, ' + replies + (replies === 1 ? ' reply' : ' replies')"
+        @click="$emit('open', post)"
+      >
         <q-icon name="mode_comment" size="16px" aria-hidden="true" />
-        <span>{{ replies }}</span>
+        <span>{{ repliesLabel }}</span>
       </button>
       <reblog
         class="sfc-reblog"
@@ -95,6 +101,7 @@
 import dayjs from 'src/utils/dayjs'
 import { postPayoutLabel } from 'src/services/post/posts'
 import { getShortFormat, shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm/shortForm'
+import { formatShortReplyCount } from 'src/services/shortForm/shortFormThreads'
 import { appInfo } from 'src/services/shortForm/shortFormRank'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
 import Vote from 'components/Vote.vue'
@@ -150,7 +157,15 @@ export default {
       return shortMedia(this.post)
     },
     replies () {
-      return Number(this.post.children) || 0
+      return Math.max(0, Number(this.post.children) || 0)
+    },
+    repliesLabel () {
+      return formatShortReplyCount(this.replies)
+    },
+    repliesTitle () {
+      return this.replies === 0
+        ? 'Open thread · no replies yet'
+        : 'View thread · ' + this.replies + (this.replies === 1 ? ' reply' : ' replies')
     },
     payout () {
       const label = postPayoutLabel(this.post)

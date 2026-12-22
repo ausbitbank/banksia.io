@@ -70,8 +70,8 @@
               />
               <reblog :author="post.author" :permlink="post.permlink" :reblogged="alreadyReblogged" />
               <sats-zap-button :account="post.author" :permlink="post.permlink" compact />
-              <span class="sfp-action sfp-action--static">
-                <q-icon name="mode_comment" size="16px" aria-hidden="true" /> {{ replies.length }} replies
+              <span class="sfp-action sfp-action--static" :title="replies.length + (replies.length === 1 ? ' reply' : ' replies')">
+                <q-icon name="mode_comment" size="16px" aria-hidden="true" /> {{ replyCountLabel }} replies
               </span>
               <span class="sfp-action sfp-action--static">
                 <q-icon name="paid" size="15px" aria-hidden="true" /> {{ payout }}
@@ -118,7 +118,19 @@
               @drop="onImageDrop"
             />
             <div class="sfp-reply__foot">
+              <span v-if="replyDraftLabel" class="sfp-reply__draft" role="status">{{ replyDraftLabel }}</span>
               <span class="sfp-reply__count">{{ 1000 - replyBody.length }}</span>
+              <q-btn
+                v-if="showReplyDraftControls"
+                flat
+                dense
+                no-caps
+                size="sm"
+                icon="delete_outline"
+                label="Discard draft"
+                aria-label="Discard local reply draft"
+                @click="discardReplyDraft"
+              />
               <image-upload-button ref="imageUpload" @before-pick="captureSelection" @insert="insertUploadedImages" />
               <q-btn unelevated no-caps color="primary" type="submit" icon="send" label="Queue reply" :disable="!replyBody.trim() || replyBody.length > 1000" />
             </div>
@@ -126,39 +138,16 @@
         </section>
 
         <section class="sfp-replies" aria-labelledby="sfp-replies-title">
-          <h2 id="sfp-replies-title" class="sfp-replies__title">Replies ({{ replies.length }})</h2>
-          <ol v-if="replyItems.length" class="sfp-replies__list">
-            <li
-              v-for="item in replyItems"
-              :key="item.reply.author + '/' + item.reply.permlink"
-              class="sfp-reply-item home-card"
-              :style="{ marginLeft: indent(item.reply._depth) }"
-            >
-              <header class="sfp-reply-item__head">
-                <router-link :to="{ name: 'account', params: { username: item.reply.author } }" class="sfp-reply-author">@{{ item.reply.author }}</router-link>
-                <span class="sfp-reply-meta">
-                  <time :datetime="item.reply.created">{{ replyAge(item.reply) }}</time>
-                  <q-btn flat dense no-caps size="sm" icon="reply" label="Reply" @click="replyTo(item.reply)" />
-                </span>
-              </header>
-              <moderation-notice
-                v-if="item.moderation.primary"
-                :decision="item.moderation"
-                compact
-                :show-disclosure="moderationStore && moderationStore.shouldDisclose"
-                class="sfp-reply-item__moderation"
-                @dismiss-disclosure="moderationMarkDisclosure"
-                @show="moderationShowItem(item.moderation)"
-                @show-author="moderationShowAuthor(item.moderation)"
-                @hide-author="moderationHideAuthor(item.moderation)"
-                @ignore-voter="moderationToggleIgnoredVoter"
+          <h2 id="sfp-replies-title" class="sfp-replies__title" :aria-label="replies.length + (replies.length === 1 ? ' reply' : ' replies')">
+            Replies ({{ replyCountLabel }})
+          </h2>
+          <ol v-if="threadNodes.length" class="sfp-replies__list">
+            <li v-for="node in threadNodes" :key="node.key" class="sfp-thread-node">
+              <short-form-reply
+                :node="node"
+                @reply="replyTo"
+                @voted="onReplyVoted"
               />
-              <template v-if="!isModerationCollapsed(item.moderation)">
-                <div class="sfp-reply-item__body">
-                  <render :input="item.reply.body" />
-                </div>
-                <short-form-media :items="replyMedia(item.reply)" :author="item.reply.author" />
-              </template>
             </li>
           </ol>
           <p v-else class="sfp-empty">No replies yet.</p>
@@ -188,9 +177,12 @@ import {
   shortMedia
 } from 'src/services/shortForm/shortForm'
 import { loadShortFormPrefs, markSeen, saveShortFormPrefs } from 'src/services/shortForm/shortFormPrefs'
+import { buildShortFormThreads, formatShortReplyCount } from 'src/services/shortForm/shortFormThreads'
+import { clearQuickDraft, quickDraftScope, readQuickDraft, writeQuickDraft } from 'src/services/quickDrafts'
 import DataNotice from 'components/ui/DataNotice.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import ShortFormMedia from 'components/shortForm/ShortFormMedia.vue'
+import ShortFormReply from 'components/shortForm/ShortFormReply.vue'
 import PollCard from 'components/PollCard.vue'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
 import Vote from 'components/Vote.vue'
@@ -209,6 +201,7 @@ export default {
     ImageUploadButton,
     Render,
     ShortFormMedia,
+    ShortFormReply,
     Vote,
     Reblog,
     SatsZapButton,
@@ -230,7 +223,12 @@ export default {
       error: null,
       replyBody: '',
       replyParent: null,
-      savedSelection: null
+      savedSelection: null,
+      replyDraftSaved: false,
+      replyDraftRestored: false,
+      replyDraftSavedAt: 0,
+      replyDraftTimer: null,
+      suppressReplyDraftWatch: false
     }
   },
   computed: {
@@ -246,16 +244,33 @@ export default {
         itemKey: this.post.author + '/' + this.post.permlink
       })
     },
-    replyItems () {
-      return this.replies.map(reply => ({
-        reply,
-        moderation: this.moderationDecision({
-          author: reply.author,
-          post: reply,
-          surface: 'comment',
-          itemKey: reply.author + '/' + reply.permlink
-        })
-      }))
+    threadNodes () {
+      return buildShortFormThreads(this.replies, {
+        rootAuthor: this.post && this.post.author,
+        rootPermlink: this.post && this.post.permlink
+      })
+    },
+    replyCountLabel () {
+      return formatShortReplyCount(this.replies.length)
+    },
+    replyDraftScope () {
+      if (!this.loggedInUser || !this.post) return ''
+      const target = this.replyParent || this.post
+      return quickDraftScope({
+        kind: 'comment',
+        account: this.loggedInUser,
+        parentAuthor: target.author,
+        parentPermlink: target.permlink
+      })
+    },
+    replyDraftLabel () {
+      if (!this.replyBody.trim()) return ''
+      if (this.replyDraftRestored) return 'Draft restored from this device'
+      if (this.replyDraftSaved) return 'Saved locally on this device'
+      return ''
+    },
+    showReplyDraftControls () {
+      return Boolean(this.replyBody.trim()) && (this.replyDraftSaved || this.replyDraftRestored)
     },
     loggedInUser () {
       return this.$hiveStore.user.username
@@ -303,9 +318,88 @@ export default {
       handler () {
         this.load()
       }
+    },
+    replyDraftScope (next, previous) {
+      if (previous && this.replyBody.trim()) this.saveReplyDraftFor(previous)
+      this.loadReplyDraft()
+    },
+    replyBody () {
+      if (this.suppressReplyDraftWatch) return
+      this.replyDraftRestored = false
+      this.scheduleReplyDraftSave()
     }
   },
+  mounted () {
+    this.loadReplyDraft()
+  },
+  beforeUnmount () {
+    this.cancelReplyDraftTimer()
+    if (this.replyDraftScope && this.replyBody.trim()) this.saveReplyDraftFor(this.replyDraftScope)
+  },
   methods: {
+    cancelReplyDraftTimer () {
+      if (this.replyDraftTimer) {
+        clearTimeout(this.replyDraftTimer)
+        this.replyDraftTimer = null
+      }
+    },
+    loadReplyDraft () {
+      this.cancelReplyDraftTimer()
+      const draft = this.replyDraftScope ? readQuickDraft(this.replyDraftScope) : null
+      this.suppressReplyDraftWatch = true
+      this.replyBody = draft ? draft.body : ''
+      this.replyDraftSaved = Boolean(draft)
+      this.replyDraftRestored = Boolean(draft)
+      this.replyDraftSavedAt = draft ? draft.updatedAt : 0
+      this.$nextTick(() => {
+        this.suppressReplyDraftWatch = false
+      })
+    },
+    scheduleReplyDraftSave () {
+      if (!this.replyDraftScope) return
+      this.cancelReplyDraftTimer()
+      this.replyDraftTimer = setTimeout(() => {
+        this.replyDraftTimer = null
+        this.saveReplyDraft()
+      }, 300)
+    },
+    saveReplyDraftFor (scope) {
+      if (!scope) return null
+      const draft = writeQuickDraft(scope, this.replyBody)
+      if (scope === this.replyDraftScope) {
+        this.replyDraftSaved = Boolean(draft)
+        this.replyDraftSavedAt = draft ? draft.updatedAt : 0
+        if (!draft) this.replyDraftRestored = false
+      }
+      return draft
+    },
+    saveReplyDraft () {
+      return this.saveReplyDraftFor(this.replyDraftScope)
+    },
+    discardReplyDraft () {
+      this.cancelReplyDraftTimer()
+      if (this.replyDraftScope) clearQuickDraft(this.replyDraftScope)
+      this.suppressReplyDraftWatch = true
+      this.replyBody = ''
+      this.replyDraftSaved = false
+      this.replyDraftRestored = false
+      this.replyDraftSavedAt = 0
+      this.$nextTick(() => {
+        this.suppressReplyDraftWatch = false
+      })
+    },
+    clearReplyDraftAfterQueue (scope) {
+      this.cancelReplyDraftTimer()
+      if (scope) clearQuickDraft(scope)
+      this.suppressReplyDraftWatch = true
+      this.replyBody = ''
+      this.replyDraftSaved = false
+      this.replyDraftRestored = false
+      this.replyDraftSavedAt = 0
+      this.$nextTick(() => {
+        this.suppressReplyDraftWatch = false
+      })
+    },
     async load () {
       this.loading = true
       this.error = null
@@ -347,17 +441,8 @@ export default {
       const prefs = loadShortFormPrefs(account)
       saveShortFormPrefs(markSeen(prefs, post), account)
     },
-    replyMedia (reply) {
-      return shortMedia(reply, { limit: 2 })
-    },
     isModerationCollapsed (decision) {
       return Boolean(decision && (decision.display === 'collapse' || decision.display === 'hide'))
-    },
-    indent (depth) {
-      return Math.min(4, Math.max(0, Number(depth) - 1)) * 18 + 'px'
-    },
-    replyAge (reply) {
-      return reply.created ? dayjs.utc(reply.created).fromNow() : ''
     },
     replyTo (reply) {
       this.replyParent = reply
@@ -380,6 +465,21 @@ export default {
         else votes.push(entry)
       }
       this.post.active_votes = votes
+    },
+    /** Display-only sync for a reply's vote, matching the root post handler. */
+    onReplyVoted ({ reply, weight }) {
+      if (!reply) return
+      const value = Number(weight) || 0
+      const votes = Array.isArray(reply.active_votes) ? reply.active_votes.slice() : []
+      const index = votes.findIndex(vote => String(vote && vote.voter || '').toLowerCase() === String(this.loggedInUser || '').toLowerCase())
+      if (value === 0) {
+        if (index >= 0) votes.splice(index, 1)
+      } else {
+        const entry = { voter: this.loggedInUser, weight: Math.round(value * 100), percent: Math.round(value * 100), rshares: Math.round(value * 100) }
+        if (index >= 0) votes.splice(index, 1, entry)
+        else votes.push(entry)
+      }
+      reply.active_votes = votes
     },
     captureSelection () {
       const textarea = this.$refs.reply
@@ -420,6 +520,7 @@ export default {
       if (!this.post || !this.replyBody.trim() || this.replyBody.length > 1000) return
       try {
         const target = this.replyParent || this.post
+        const draftScope = this.replyDraftScope
         const item = shortFormQueueItem({
           format: this.formatId,
           username: this.loggedInUser,
@@ -432,7 +533,7 @@ export default {
           message: 'Queued: ' + shortFormQueueSummary(item),
           caption: 'Sign it from the queue to publish on chain.'
         })
-        this.replyBody = ''
+        this.clearReplyDraftAfterQueue(draftScope)
         this.replyParent = null
       } catch (error) {
         this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the reply' })
@@ -613,6 +714,12 @@ export default {
   margin-top: var(--space-2);
 }
 
+.sfp-reply__draft {
+  margin-right: auto;
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+}
+
 .sfp-reply__count {
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
@@ -637,6 +744,10 @@ export default {
 
 .sfp-reply-item {
   padding: var(--space-2) var(--space-3);
+}
+
+.sfp-thread-node {
+  min-width: 0;
 }
 
 .sfp-reply-item__head {

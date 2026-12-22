@@ -470,6 +470,7 @@ import {
   witnessVersionStatus
 } from 'src/services/witness/witnessControl'
 import { parseAccountMetadata, profileFromMetadata } from 'src/services/account/accountMetadata'
+import { recordQueuedAction } from 'src/services/governance/governanceJournal'
 
 export default {
   name: 'WitnessPublic',
@@ -740,6 +741,11 @@ export default {
       const approve = !this.voted
       this.$hiveStore.addToQueue(witnessVoteQueueItem(this.loggedInUser, this.username, approve))
       this.optimisticVoted = approve
+      recordQueuedAction(this.loggedInUser, {
+        type: 'witness-vote',
+        summary: (approve ? 'Witness vote queued for @' : 'Witness unvote queued for @') + this.username,
+        meta: { witness: this.username, approve }
+      })
       this.$q.notify({
         type: approve ? 'positive' : 'info',
         message: (approve ? 'Vote for @' : 'Unvote for @') + this.username + ' queued. Requires your active key.'

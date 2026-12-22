@@ -5,6 +5,7 @@ import {
   clearAllSessions,
   clearPending,
   clearSession,
+  listSessions,
   loadPending,
   loadSession,
   savePending,
@@ -87,6 +88,35 @@ describe('HiveAuth session storage', () => {
     clearAllSessions()
     expect(loadSession('bob')).toBeNull()
     expect(sessionStorage.getItem('loggedInUser')).toBe('alice')
+  })
+
+  it('lists session metadata without tokens or signing keys', () => {
+    saveSession('alice', SESSION)
+    saveSession('bob', { ...SESSION, account: 'bob', host: 'wss://other.example/' })
+    const rows = listSessions()
+
+    expect(rows.map(row => [row.account, row.status, row.host])).toEqual([
+      ['alice', 'active', SESSION.host],
+      ['bob', 'active', 'wss://other.example/']
+    ])
+    expect(JSON.stringify(rows)).not.toContain(SESSION.token)
+    expect(JSON.stringify(rows)).not.toContain(SESSION.key)
+
+    clearAllSessions()
+    sessionStorage.setItem(SESSION_PREFIX + 'alice', JSON.stringify({
+      account: 'alice',
+      token: 'token-2',
+      expire: NOW.getTime() + 60_000,
+      host: SESSION.host
+    }))
+    const stored = listSessions()
+    expect(stored).toHaveLength(1)
+    expect(stored[0]).toMatchObject({ account: 'alice', status: 'stored', persisted: true })
+    expect(JSON.stringify(stored)).not.toContain('token-2')
+
+    vi.advanceTimersByTime(60_000)
+    expect(listSessions({ includeExpired: false })).toHaveLength(0)
+    expect(listSessions({ includeExpired: true })[0].status).toBe('expired')
   })
 
   it('saves, restores and clears a pending login record', () => {

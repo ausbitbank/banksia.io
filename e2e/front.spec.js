@@ -42,11 +42,11 @@ test('the follow manager adds, removes and exports local follows', async ({ page
   await expect(dialog).toBeVisible()
 
   await page.getByLabel('Add a tag or community to follow').fill('#art')
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Add tag or community', exact: true }).click()
   await expect(dialog).toContainText('#art')
 
   await page.getByLabel('Add a tag or community to follow').fill('hive-123456')
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Add tag or community', exact: true }).click()
   await expect(dialog).toContainText('hive-123456')
 
   const downloadPromise = page.waitForEvent('download')

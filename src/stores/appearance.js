@@ -13,7 +13,23 @@ import { ignoreError } from 'src/utils/bestEffort'
 
 export const APPEARANCE_STORAGE_KEY = 'ausbit:appearance'
 export const APPEARANCE_BOOT_KEY = 'ausbit:appearance:boot'
+export const APPEARANCE_SYNC_CHANNEL = 'banksia:appearance'
 export const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)'
+
+const APPEARANCE_SYNC_TYPE = 'appearance-sync'
+const SYNC_FIELDS = [
+  'themeId',
+  'followSystem',
+  'profileSkins',
+  'skinEffects',
+  'showSkinStatus',
+  'showSkinExtras',
+  'motion',
+  'highContrast',
+  'ignoredSkinAuthors',
+  'customTheme'
+]
+const TAB_ID = 'tab-' + Math.random().toString(36).slice(2, 10)
 
 export const DEFAULT_APPEARANCE = {
   themeId: DEFAULT_THEME_ID,
@@ -46,6 +62,10 @@ function normalizeIgnoredAuthors (value) {
 let quasarRef = null
 let systemMedia = null
 let systemListener = null
+let syncStore = null
+let syncChannel = null
+let syncAttached = false
+const syncMeta = new WeakMap()
 
 function storage () {
   try {
@@ -57,49 +77,236 @@ function storage () {
   return null
 }
 
-function readStored () {
-  const store = storage()
-  if (!store) return { ...DEFAULT_APPEARANCE }
-  try {
-    const parsed = JSON.parse(store.getItem(APPEARANCE_STORAGE_KEY) || 'null')
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_APPEARANCE }
-    return {
-      themeId: typeof parsed.themeId === 'string' ? parsed.themeId : DEFAULT_THEME_ID,
-      followSystem: parsed.followSystem === true,
-      profileSkins: ['on', 'profile', 'off'].includes(parsed.profileSkins) ? parsed.profileSkins : 'on',
-      skinEffects: ['full', 'calm'].includes(parsed.skinEffects) ? parsed.skinEffects : 'full',
-      showSkinStatus: parsed.showSkinStatus !== false,
-      showSkinExtras: parsed.showSkinExtras !== false,
-      motion: ['system', 'reduced', 'full'].includes(parsed.motion) ? parsed.motion : 'system',
-      highContrast: parsed.highContrast === true,
-      ignoredSkinAuthors: normalizeIgnoredAuthors(parsed.ignoredSkinAuthors),
-      customTheme: normalizeCustomTheme(parsed.customTheme)
-    }
-  } catch {
-    return { ...DEFAULT_APPEARANCE }
+function normalizeAppearance (parsed) {
+  if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_APPEARANCE }
+  return {
+    themeId: typeof parsed.themeId === 'string' ? parsed.themeId : DEFAULT_THEME_ID,
+    followSystem: parsed.followSystem === true,
+    profileSkins: ['on', 'profile', 'off'].includes(parsed.profileSkins) ? parsed.profileSkins : 'on',
+    skinEffects: ['full', 'calm'].includes(parsed.skinEffects) ? parsed.skinEffects : 'full',
+    showSkinStatus: parsed.showSkinStatus !== false,
+    showSkinExtras: parsed.showSkinExtras !== false,
+    motion: ['system', 'reduced', 'full'].includes(parsed.motion) ? parsed.motion : 'system',
+    highContrast: parsed.highContrast === true,
+    ignoredSkinAuthors: normalizeIgnoredAuthors(parsed.ignoredSkinAuthors),
+    customTheme: normalizeCustomTheme(parsed.customTheme)
   }
 }
 
-function persist (state) {
+function snapshotOf (state) {
+  const normalized = normalizeAppearance(state)
+  return {
+    themeId: normalized.themeId,
+    followSystem: normalized.followSystem,
+    profileSkins: normalized.profileSkins,
+    skinEffects: normalized.skinEffects,
+    showSkinStatus: normalized.showSkinStatus,
+    showSkinExtras: normalized.showSkinExtras,
+    motion: normalized.motion,
+    highContrast: normalized.highContrast,
+    ignoredSkinAuthors: normalized.ignoredSkinAuthors,
+    customTheme: normalized.customTheme
+  }
+}
+
+function appearancesEqual (a, b) {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+function parseAppearancePayload (raw) {
+  if (typeof raw !== 'string' || !raw) return null
+  try {
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    const hasRevision = typeof parsed.updatedAt === 'number' && Number.isFinite(parsed.updatedAt)
+    return {
+      state: normalizeAppearance(parsed),
+      updatedAt: hasRevision ? parsed.updatedAt : 0,
+      writer: typeof parsed.writer === 'string' ? parsed.writer : '',
+      hasRevision
+    }
+  } catch {
+    return null
+  }
+}
+
+function readStoredEnvelope () {
+  const store = storage()
+  if (!store) return null
+  try {
+    return parseAppearancePayload(store.getItem(APPEARANCE_STORAGE_KEY))
+  } catch {
+    return null
+  }
+}
+
+function persistSnapshot (snapshot, updatedAt) {
   const store = storage()
   if (!store) return
   try {
     store.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({
-      themeId: state.themeId,
-      followSystem: state.followSystem,
-      profileSkins: state.profileSkins,
-      skinEffects: state.skinEffects,
-      showSkinStatus: state.showSkinStatus !== false,
-      showSkinExtras: state.showSkinExtras !== false,
-      motion: state.motion,
-      highContrast: state.highContrast,
-      ignoredSkinAuthors: normalizeIgnoredAuthors(state.ignoredSkinAuthors),
-      customTheme: state.customTheme || null
+      ...snapshot,
+      updatedAt,
+      writer: TAB_ID
     }))
   } catch {
     // Quota or private mode. The in-memory state still works.
     ignoreError()
   }
+}
+
+function applySnapshotToState (store, snapshot) {
+  const normalized = normalizeAppearance(snapshot)
+  store.themeId = normalized.themeId === 'custom' && normalized.customTheme
+    ? 'custom'
+    : getTheme(normalized.themeId).id
+  store.followSystem = normalized.followSystem
+  store.profileSkins = normalized.profileSkins
+  store.skinEffects = normalized.skinEffects
+  store.showSkinStatus = normalized.showSkinStatus
+  store.showSkinExtras = normalized.showSkinExtras
+  store.motion = normalized.motion
+  store.highContrast = normalized.highContrast
+  store.ignoredSkinAuthors = normalized.ignoredSkinAuthors
+  store.customTheme = normalized.customTheme
+}
+
+function syncMetaFor (store) {
+  let meta = syncMeta.get(store)
+  if (!meta) {
+    meta = { revision: 0, writer: '', snapshot: snapshotOf(store) }
+    syncMeta.set(store, meta)
+  }
+  return meta
+}
+
+function isNewerRevision (updatedAt, writer, currentUpdatedAt, currentWriter) {
+  if (updatedAt !== currentUpdatedAt) return updatedAt > currentUpdatedAt
+  if (!writer || writer === currentWriter) return false
+  return writer > currentWriter
+}
+
+// Three-way merge so a tab that missed a remote event cannot clobber a newer
+// remote field, while a field changed locally keeps the local user's edit.
+function mergeAppearances (base, local, remote) {
+  const merged = {}
+  for (const field of SYNC_FIELDS) {
+    const localChanged = !appearancesEqual(local[field], base[field])
+    const remoteChanged = !appearancesEqual(remote[field], base[field])
+    merged[field] = localChanged || !remoteChanged ? local[field] : remote[field]
+  }
+  return merged
+}
+
+function applyRemoteAppearance (store, incomingState, updatedAt, writer, { force = false } = {}) {
+  if (!store) return false
+  const meta = syncMetaFor(store)
+  if (!force && !isNewerRevision(updatedAt, writer, meta.revision, meta.writer)) return false
+  const current = snapshotOf(store)
+  const merged = mergeAppearances(meta.snapshot, current, incomingState)
+  const changed = !appearancesEqual(current, merged)
+  if (changed) {
+    applySnapshotToState(store, merged)
+    store.apply()
+  }
+  meta.revision = updatedAt
+  meta.writer = writer
+  meta.snapshot = snapshotOf(store)
+  return changed
+}
+
+function broadcastAppearance (snapshot, updatedAt) {
+  if (!syncChannel) return
+  try {
+    syncChannel.postMessage({
+      type: APPEARANCE_SYNC_TYPE,
+      writer: TAB_ID,
+      updatedAt,
+      state: snapshot
+    })
+  } catch {
+    ignoreError()
+  }
+}
+
+function handleStorageEvent (event) {
+  if (!syncStore) return
+  if (event.key !== null && event.key !== APPEARANCE_STORAGE_KEY) return
+  const meta = syncMetaFor(syncStore)
+  if (event.key === null || event.newValue === null) {
+    applyRemoteAppearance(syncStore, { ...DEFAULT_APPEARANCE }, Math.max(Date.now(), meta.revision + 1), '', { force: true })
+    return
+  }
+  const incoming = parseAppearancePayload(event.newValue)
+  if (!incoming) return
+  if (incoming.writer === TAB_ID) return
+  const updatedAt = incoming.hasRevision ? incoming.updatedAt : Math.max(Date.now(), meta.revision + 1)
+  applyRemoteAppearance(syncStore, incoming.state, updatedAt, incoming.writer)
+}
+
+function handleBroadcastMessage (event) {
+  const data = event?.data
+  if (!syncStore || !data || data.type !== APPEARANCE_SYNC_TYPE) return
+  if (data.writer === TAB_ID) return
+  const updatedAt = Number(data.updatedAt)
+  if (!Number.isFinite(updatedAt)) return
+  applyRemoteAppearance(
+    syncStore,
+    normalizeAppearance(data.state),
+    updatedAt,
+    typeof data.writer === 'string' ? data.writer : ''
+  )
+}
+
+export function startAppearanceSync (store) {
+  if (!store) return
+  syncStore = store
+  syncMetaFor(store)
+  if (syncAttached) return
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+  syncAttached = true
+  window.addEventListener('storage', handleStorageEvent)
+  if (typeof BroadcastChannel === 'function') {
+    try {
+      syncChannel = new BroadcastChannel(APPEARANCE_SYNC_CHANNEL)
+      syncChannel.onmessage = handleBroadcastMessage
+    } catch {
+      syncChannel = null
+    }
+  }
+}
+
+function cleanupSystemListener () {
+  if (!systemListener) return
+  try {
+    if (systemMedia && typeof systemMedia.removeEventListener === 'function') {
+      systemMedia.removeEventListener('change', systemListener)
+    } else if (systemMedia && typeof systemMedia.removeListener === 'function') {
+      systemMedia.removeListener(systemListener)
+    }
+  } catch {
+    ignoreError()
+  }
+  systemMedia = null
+  systemListener = null
+}
+
+export function cleanupAppearanceSync () {
+  if (syncAttached && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+    window.removeEventListener('storage', handleStorageEvent)
+  }
+  syncAttached = false
+  if (syncChannel) {
+    try {
+      syncChannel.onmessage = null
+      syncChannel.close()
+    } catch {
+      ignoreError()
+    }
+    syncChannel = null
+  }
+  syncStore = null
+  cleanupSystemListener()
 }
 
 function writeBootCache (theme, { highContrast = false } = {}) {
@@ -217,13 +424,18 @@ export const useAppearanceStore = defineStore('appearance', {
     },
     hydrate (q) {
       if (q) this.attachQuasar(q)
-      const stored = readStored()
-      Object.assign(this, stored)
+      const envelope = readStoredEnvelope()
+      Object.assign(this, envelope ? envelope.state : { ...DEFAULT_APPEARANCE })
       this.themeId = this.themeId === 'custom' && this.customTheme ? 'custom' : getTheme(this.themeId).id
       this.systemDark = systemPrefersDark()
       this.hydrated = true
+      const meta = syncMetaFor(this)
+      meta.revision = envelope ? envelope.updatedAt : 0
+      meta.writer = envelope ? envelope.writer : ''
+      meta.snapshot = snapshotOf(this)
       this.setupSystemListener()
       this.apply()
+      startAppearanceSync(this)
     },
     setupSystemListener () {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -253,7 +465,21 @@ export const useAppearanceStore = defineStore('appearance', {
       }
     },
     commit () {
-      persist(this)
+      const meta = syncMetaFor(this)
+      const remote = readStoredEnvelope()
+      if (remote && isNewerRevision(remote.updatedAt, remote.writer, meta.revision, meta.writer)) {
+        const merged = mergeAppearances(meta.snapshot, snapshotOf(this), remote.state)
+        applySnapshotToState(this, merged)
+        meta.revision = remote.updatedAt
+        meta.writer = remote.writer
+      }
+      const snapshot = snapshotOf(this)
+      const updatedAt = Math.max(Date.now(), meta.revision + 1, remote ? remote.updatedAt + 1 : 0)
+      persistSnapshot(snapshot, updatedAt)
+      meta.revision = updatedAt
+      meta.writer = TAB_ID
+      meta.snapshot = snapshot
+      broadcastAppearance(snapshot, updatedAt)
       this.apply()
     },
     setTheme (id) {

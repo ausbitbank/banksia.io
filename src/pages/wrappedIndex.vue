@@ -63,8 +63,10 @@
         </div>
       </div>
 
+      <wrapped-archive-panel class="wrapped-index__archive" />
+
       <p class="wrapped-index__note">
-        Public reads only. Banksia stores nothing and needs no key to build a Wrapped page.
+        Public reads only. Banksia needs no key and uploads nothing; saved snapshots stay in this browser.
       </p>
     </div>
   </q-page>
@@ -73,11 +75,13 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { wrappedSeasonYear } from 'src/services/wrapped'
+import WrappedArchivePanel from 'components/wrapped/WrappedArchivePanel.vue'
 
 const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
 export default {
   name: 'WrappedIndexPage',
+  components: { WrappedArchivePanel },
   data () {
     return {
       username: this.$hiveStore.user.username || '',
@@ -217,6 +221,11 @@ export default {
   color: var(--c-text-subtle);
   font-size: var(--fs-xs);
   line-height: 1.4;
+}
+
+.wrapped-index__archive {
+  margin-top: var(--space-4);
+  text-align: left;
 }
 
 .wrapped-index__note {

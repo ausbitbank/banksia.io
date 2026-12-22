@@ -78,6 +78,7 @@ const routes = [
       { path: '@:username/wrapped/:year?', name: 'account-wrapped', component: () => import('pages/wrapped.vue') },
       { path: '@:username/vibe', name: 'account-vibe', component: () => import('pages/vibe.vue') },
       { path: 'wrapped', name: 'wrapped-index', component: () => import('pages/wrappedIndex.vue') },
+      { path: 'share', name: 'share', component: () => import('pages/share.vue') },
       { path: '@:author/:permlink/revisions', name: 'post-revisions', component: () => import('pages/revisions.vue') },
       { path: '@:author/:permlink/v/:version', name: 'post-revision', component: () => import('pages/post.vue') },
       { path: '@:author/:permlink', name: 'post', component: () => import('pages/post.vue') },

@@ -1,15 +1,17 @@
 // Merge several Hive feeds into one local "my topics" timeline.
 //
-// A local follow is a tag or a community. `bridge.get_ranked_posts` accepts
-// either as `tag`, so every source is one cached read. The merge is explicit:
-// dedupe by `author/permlink`, sort by time or payout, and never invent a
-// cross-community score. A failed source is reported instead of silently
-// shortening the feed.
+// A local follow is a tag or a community; local author follows add a person's
+// posts through `bridge.get_account_posts`. `bridge.get_ranked_posts` accepts
+// a tag or community as `tag`, so every source is one cached read. The merge is
+// explicit: dedupe by `author/permlink`, sort by time or payout, and never
+// invent a cross-community score. A failed source is reported instead of
+// silently shortening the feed.
 
-import { fetchRankedPosts } from './chain/chainData'
+import { fetchAccountPosts, fetchRankedPosts } from './chain/chainData'
 import { postPayoutValue } from './post/posts'
 import { isValidTag } from '../utils/hiveTag'
 import { isCommunityName, normalizeCommunityName } from './community/communityIdentity'
+import { normalizeLocalAuthor } from './localAuthors'
 
 export const MAX_MERGE_SOURCES = 10
 export const MAX_MERGE_LIMIT = 50
@@ -27,10 +29,19 @@ function cleanTag (value) {
 /** Normalize one `{ type, value }` follow into a source with a stable key. */
 export function normalizeMergeSource (source) {
   if (!source || typeof source !== 'object') return null
-  const type = source.type === 'community' ? 'community' : source.type === 'tag' ? 'tag' : ''
+  const type = source.type === 'community'
+    ? 'community'
+    : source.type === 'author'
+      ? 'author'
+      : source.type === 'tag' ? 'tag' : ''
   if (!type) return null
-  const value = type === 'community' ? normalizeCommunityName(source.value) : cleanTag(source.value)
-  if (type === 'community' ? !isCommunityName(value) : !isValidTag(value)) return null
+  let value
+  if (type === 'community') value = normalizeCommunityName(source.value)
+  else if (type === 'author') value = normalizeLocalAuthor(source.value)
+  else value = cleanTag(source.value)
+  if (type === 'community' && !isCommunityName(value)) return null
+  if (type === 'author' && !value) return null
+  if (type === 'tag' && !isValidTag(value)) return null
   return { type, value, key: type + ':' + value }
 }
 
@@ -48,11 +59,13 @@ export function normalizeMergeSources (sources) {
   return out
 }
 
-/** Human label for a source: `#hive` or the community id. */
+/** Human label for a source: `#hive`, the community id or `@author`. */
 export function mergeSourceLabel (source) {
   const clean = normalizeMergeSource(source)
   if (!clean) return ''
-  return clean.type === 'community' ? clean.value : '#' + clean.value
+  if (clean.type === 'community') return clean.value
+  if (clean.type === 'author') return '@' + clean.value
+  return '#' + clean.value
 }
 
 /** Combine local follows with read-only account communities, deduped by key. */
@@ -64,6 +77,7 @@ export function mergeFollowSources ({ local = [], chain = [] } = {}) {
     if (!source || seen.has(source.key)) continue
     seen.add(source.key)
     out.push(source)
+    if (out.length >= MAX_MERGE_SOURCES) break
   }
   return out
 }
@@ -117,6 +131,17 @@ export function mergePosts (lists, { sort = 'created', limit = 1000 } = {}) {
 }
 
 async function defaultFetchSource (source, { limit, sort, startAuthor, startPermlink }) {
+  if (source.type === 'author') {
+    // Account post feeds have no payout sort; fetch a created page and let the
+    // merge comparator rank by payout when the caller asked for "top".
+    return fetchAccountPosts({
+      account: source.value,
+      sort: 'posts',
+      limit,
+      start_author: startAuthor,
+      start_permlink: startPermlink
+    })
+  }
   return fetchRankedPosts({
     tag: source.value,
     sort,

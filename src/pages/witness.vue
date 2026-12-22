@@ -54,6 +54,9 @@
           <a href="#witness-earnings" @click.prevent="scrollTo('witness-earnings')">Earnings</a>
           <a href="#witness-security" @click.prevent="scrollTo('witness-security')">Security</a>
           <a href="#witness-governance" @click.prevent="scrollTo('witness-governance')">Governance</a>
+          <a href="#witness-renewals" @click.prevent="scrollTo('witness-renewals')">Renewals</a>
+          <a href="#witness-compare" @click.prevent="scrollTo('witness-compare')">Compare</a>
+          <a href="#witness-journal" @click.prevent="scrollTo('witness-journal')">Journal</a>
           <a href="#witness-operations" @click.prevent="scrollTo('witness-operations')">Operations</a>
           <a href="#witness-settings" @click.prevent="scrollTo('witness-settings')">Settings</a>
         </nav>
@@ -768,6 +771,31 @@
                   <q-btn flat dense no-caps color="primary" icon="account_balance" label="Open proposals" to="/proposals" />
                 </q-card-section>
               </q-card>
+            </div>
+
+            <div id="witness-renewals" class="witness-governance__extra">
+              <governance-renewal-center
+                :account="account"
+                :proposals="proposals"
+                :voted-proposal-ids="renewalVotedIds"
+                @renewed="onGovernanceQueued"
+              />
+            </div>
+
+            <div id="witness-compare" class="witness-governance__extra">
+              <witness-ballot-compare
+                :username="username"
+                :my-votes="witnessVotes"
+                :witnesses="witnesses"
+                :global-props="globalProps"
+                :hardfork-version="hardforkVersion"
+                :proxy="account?.proxy || ''"
+                @queued="onCompareQueued"
+              />
+            </div>
+
+            <div id="witness-journal" class="witness-governance__extra">
+              <governance-journal :account="account || username" />
             </div>
 
             <q-card flat bordered class="witness-edit__panel">
@@ -1865,6 +1893,11 @@
   line-height: 1.45;
 }
 
+.witness-governance__extra {
+  margin-top: var(--space-3);
+  scroll-margin-top: 84px;
+}
+
 .witness-rank__grid,
 .witness-security__grid,
 .witness-governance__grid,
@@ -2578,6 +2611,10 @@ import WitnessSigningKeyDialog from 'components/witness/WitnessSigningKeyDialog.
 import WitnessVoterSegments from 'components/witness/WitnessVoterSegments.vue'
 import WitnessVoteCalculator from 'components/witness/WitnessVoteCalculator.vue'
 import AuthorityRiskCard from 'components/account/AuthorityRiskCard.vue'
+import GovernanceRenewalCenter from 'components/governance/GovernanceRenewalCenter.vue'
+import WitnessBallotCompare from 'components/governance/WitnessBallotCompare.vue'
+import GovernanceJournal from 'components/governance/GovernanceJournal.vue'
+import { recordJournalEntry, recordQueuedAction } from 'src/services/governance/governanceJournal'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   fetchAccount,
@@ -2686,7 +2723,10 @@ export default {
     WitnessSigningKeyDialog,
     WitnessVoterSegments,
     WitnessVoteCalculator,
-    AuthorityRiskCard
+    AuthorityRiskCard,
+    GovernanceRenewalCenter,
+    WitnessBallotCompare,
+    GovernanceJournal
   },
   data () {
     return {
@@ -2815,6 +2855,9 @@ export default {
     },
     governance () {
       return governanceExpiry(this.account, this.nowTick)
+    },
+    renewalVotedIds () {
+      return this.votedIds instanceof Set ? [...this.votedIds] : null
     },
     governanceHint () {
       const votes = Array.isArray(this.account?.witness_votes) ? this.account.witness_votes.length : 0
@@ -3408,6 +3451,11 @@ export default {
         return
       }
       this.$hiveStore.addToQueue(item)
+      recordJournalEntry(this.username, {
+        type: 'renewal',
+        summary: 'Proposal ballot renewal queued for ' + ids.length + ' active proposal' + (ids.length === 1 ? '' : 's'),
+        meta: { proposals: ids }
+      })
       this.$q.notify({
         type: 'positive',
         message: 'Governance vote refresh queued for ' + ids.length + ' proposal' + (ids.length === 1 ? '' : 's') + '.',
@@ -3421,7 +3469,21 @@ export default {
         witness: this.username,
         approve: true
       }]])
+      recordQueuedAction(this.username, {
+        type: 'witness-vote',
+        summary: 'Self-vote queued for @' + this.username,
+        meta: { witness: this.username, approve: true }
+      })
       this.$q.notify({ type: 'positive', message: 'Self-vote queued. Requires your active key.' })
+    },
+    onGovernanceQueued () {
+      this.$q.notify({ type: 'info', message: 'Renewal added to the signing queue. Nothing is broadcast until you sign.' })
+    },
+    onCompareQueued ({ owners }) {
+      if (!this.account || !owners?.length) return
+      const current = new Set(Array.isArray(this.account.witness_votes) ? this.account.witness_votes : [])
+      for (const owner of owners) current.add(owner)
+      this.account = { ...this.account, witness_votes: [...current] }
     },
     checkNodeKey () {
       this.nodeKeyChecked = Boolean(this.nodeKeyInput.trim())

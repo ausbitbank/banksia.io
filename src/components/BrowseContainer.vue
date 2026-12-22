@@ -1,5 +1,5 @@
 <template>
-  <div class="browse-container">
+  <div class="browse-container" @click.capture="onPostLinkClick">
     <div v-if="cachedAt && error && !loading" class="browse-notice">
       <data-notice
         variant="stale"
@@ -19,15 +19,26 @@
         <span v-if="filteredPosts.length !== posts.length" class="browse-toolbar__filtered">
           · {{ posts.length - filteredPosts.length }} hidden by filters
         </span>
+        <span
+          v-if="seenLoadedCount"
+          class="browse-toolbar__seen"
+          :title="seenLoadedCount === posts.length ? 'Every loaded post has been opened' : seenLoadedCount + ' loaded posts have been opened'"
+        >· {{ seenLoadedCount === posts.length ? 'all seen' : seenLoadedCount + ' seen' }}</span>
         <span v-if="loadedRange" class="browse-toolbar__range" title="Date range of the posts loaded on this page">· {{ loadedRange }}</span>
       </div>
 
       <div class="browse-toolbar__actions">
         <q-btn flat dense round icon="refresh" aria-label="Refresh posts" title="Refresh posts" :loading="loading" @click="refresh" />
 
+        <feed-views
+          :state="viewState"
+          :active-view-id="appliedViewId"
+          @apply="applyFeedView"
+        />
+
         <feed-filters
           :filter="filter"
-          :ignored-tags="moderationIgnoredTags"
+          :ignored-tags="effectiveIgnoredTags"
           :logged-in-user="loggedInUser || ''"
           @update:filter="filter = $event"
           @add-tag="addIgnoredTag"
@@ -81,8 +92,9 @@
 
     <div v-else-if="filteredPosts.length === 0" class="browse-state">
       <q-icon name="search_off" size="2.4em" aria-hidden="true" />
-      <p>{{ posts.length === 0 ? 'No posts found.' : 'No posts match the current filters.' }}</p>
+      <p>{{ posts.length === 0 ? 'No posts found.' : (filter.hideSeen ? 'No unseen posts match the current filters.' : 'No posts match the current filters.') }}</p>
       <div class="row q-gutter-sm justify-center">
+        <q-btn v-if="filter.hideSeen" outline no-caps color="primary" icon="visibility" label="Show seen posts" @click="setHideSeen(false)" />
         <q-btn v-if="hasActiveFilters" outline no-caps color="primary" icon="filter_alt_off" label="Reset filters" @click="resetFilters" />
         <q-btn v-if="hasMore" outline no-caps color="primary" icon="expand_more" label="Load more posts" :loading="loadingMore" @click="loadMore" />
         <q-btn flat no-caps color="primary" icon="refresh" label="Refresh" @click="refresh" />
@@ -167,6 +179,10 @@
 
 .browse-toolbar__range {
   color: var(--c-text-faint);
+}
+
+.browse-toolbar__seen {
+  color: var(--c-link-hover);
 }
 
 .browse-toolbar__actions {
@@ -269,10 +285,27 @@ import { trimPostsForSnapshot } from 'src/services/post/postSnapshot'
 import { loadFeedState, saveFeedState } from 'src/services/feed/feedState'
 import { isValidTag } from 'src/utils/hiveTag'
 import { nextShownCount } from 'src/utils/feedReveal'
-import { normalizeIgnoredTag } from 'src/services/tagFilters'
+import { normalizeIgnoredTag, normalizeIgnoredTags } from 'src/services/tagFilters'
+import {
+  emptyLocalSeen,
+  markPostSeenInBrowser,
+  readBrowserSeen,
+  seenKeyFromHref,
+  seenKeySet,
+  seenPostKey,
+  subscribeLocalSeen
+} from 'src/services/localSeen'
+import {
+  encodeFeedView,
+  feedViewFromQuery,
+  normalizeFeedView,
+  queryWithFeedView,
+  queryWithoutFeedView
+} from 'src/services/localFeedViews'
 import moderation from 'src/mixins/moderation'
 import DataNotice from 'components/ui/DataNotice.vue'
 import FeedFilters from 'components/feed/FeedFilters.vue'
+import FeedViews from 'components/feed/FeedViews.vue'
 
 const STYLE_ALIASES = {
   preview: 'cards',
@@ -313,10 +346,12 @@ export default {
     showTag: String,
     showAccount: String,
     defaultStyle: { type: String, default: '' },
-    moderationSurface: { type: String, default: 'feed' }
+    moderationSurface: { type: String, default: 'feed' },
+    preset: { type: Object, default: null }
   },
   components: {
     FeedFilters,
+    FeedViews,
     postPreview: defineAsyncComponent(() => import('components/PostPreview.vue')),
     browseTable: defineAsyncComponent(() => import('components/BrowseTable.vue')),
     infiniteScroll: defineAsyncComponent(() => import('components/ui/InfiniteScroll.vue')),
@@ -343,6 +378,10 @@ export default {
       account: this.showAccount || null,
       tag: this.showTag || null,
       filter: defaultFeedFilters(),
+      viewIgnoredTags: null,
+      appliedViewId: '',
+      seenState: emptyLocalSeen(),
+      seenUnsubscribe: null,
       shownCount: 4,
       revealFrame: 0
     }
@@ -361,11 +400,37 @@ export default {
         this.limit
       ].join(':')
     },
+    effectiveIgnoredTags () {
+      return Array.isArray(this.viewIgnoredTags) ? this.viewIgnoredTags : this.moderationIgnoredTags
+    },
     activeFilterCount () {
-      return activeFeedFilterCount(this.filter, this.moderationIgnoredTags)
+      return activeFeedFilterCount(this.filter, this.effectiveIgnoredTags)
     },
     hasActiveFilters () {
       return this.activeFilterCount > 0
+    },
+    seenKeys () {
+      return seenKeySet(this.seenState)
+    },
+    seenLoadedCount () {
+      if (!this.posts.length || !this.seenKeys.size) return 0
+      let count = 0
+      for (const post of this.posts) {
+        const key = seenPostKey(post)
+        if (key && this.seenKeys.has(key)) count++
+      }
+      return count
+    },
+    viewState () {
+      return {
+        tab: '',
+        lane: 'all',
+        sort: this.sort,
+        style: this.styleType,
+        sources: [],
+        ignoredTags: [...this.effectiveIgnoredTags],
+        filter: { ...this.filter }
+      }
     },
     loadedRange () {
       const times = this.posts
@@ -382,7 +447,8 @@ export default {
       return applyFeedFilters(this.posts, {
         filter: this.filter,
         viewer: this.loggedInUser || '',
-        ignoredTags: this.moderationIgnoredTags
+        ignoredTags: this.effectiveIgnoredTags,
+        seenKeys: this.seenKeys
       })
     },
     visiblePosts () {
@@ -422,6 +488,11 @@ export default {
       if (Number.isFinite(queryLimit) && queryLimit > 0) return
       this.applyLimit(null, value)
     },
+    preset (value) {
+      if (value && typeof value === 'object') {
+        this.applyViewState(value, { syncQuery: true, reload: true })
+      }
+    },
     styleType (value) {
       this.syncStyleQuery(value)
     },
@@ -436,9 +507,14 @@ export default {
     }
   },
   created () {
+    const preset = this.preset && typeof this.preset === 'object' ? this.preset : null
+    const shared = feedViewFromQuery(this.$route.query) || preset
+    if (shared) this.applyViewState(shared, { syncQuery: false, reload: false })
     // A remount after Back should restore every loaded page, not just the
     // first snapshot page. The in-memory cache only lives for this session.
     if (!this.restoreFeedState()) this.restoreSnapshot()
+    this.refreshSeen()
+    this.seenUnsubscribe = subscribeLocalSeen(() => this.refreshSeen())
   },
   mounted () {
     // Cached feeds are already painted at the previous scroll height. Refresh
@@ -448,6 +524,7 @@ export default {
   },
   beforeUnmount () {
     if (this.revealFrame) cancelAnimationFrame(this.revealFrame)
+    if (this.seenUnsubscribe) this.seenUnsubscribe()
     this.rememberFeed()
   },
   methods: {
@@ -582,15 +659,65 @@ export default {
     },
     resetFilters () {
       this.filter = defaultFeedFilters()
+      this.viewIgnoredTags = null
       this.moderationClearIgnoredTags()
+      this.appliedViewId = ''
+      this.clearViewQuery()
+    },
+    setHideSeen (value) {
+      this.filter = { ...this.filter, hideSeen: Boolean(value) }
+      this.appliedViewId = ''
+      this.clearViewQuery()
     },
     addIgnoredTag (value) {
       const tag = normalizeIgnoredTag(value)
       if (!tag) return
+      if (Array.isArray(this.viewIgnoredTags)) {
+        this.viewIgnoredTags = normalizeIgnoredTags([...this.viewIgnoredTags, tag])
+      }
       this.moderationIgnoreTag(tag)
     },
     removeIgnoredTag (tag) {
+      if (Array.isArray(this.viewIgnoredTags)) {
+        this.viewIgnoredTags = normalizeIgnoredTags(this.viewIgnoredTags.filter(item => item !== tag))
+      }
       this.moderationUnignoreTag(tag)
+    },
+    applyViewState (view, { syncQuery = false, reload = true } = {}) {
+      const clean = normalizeFeedView(view, { defaultName: 'Saved view' })
+      if (!clean) return
+      const previousKey = this.feedKey
+      const sortChanged = Boolean(clean.sort && clean.sort !== this.sort)
+      if (sortChanged) this.sort = clean.sort
+      this.filter = { ...defaultFeedFilters(), ...clean.filter }
+      this.viewIgnoredTags = Array.isArray(clean.ignoredTags) ? normalizeIgnoredTags(clean.ignoredTags) : null
+      if (clean.style) this.styleType = clean.style
+      this.appliedViewId = clean.id || ''
+      if (syncQuery) this.syncViewQuery(clean)
+      if (reload && sortChanged) this.switchFeed(previousKey)
+    },
+    applyFeedView (view) {
+      this.applyViewState(view, { syncQuery: true, reload: true })
+    },
+    syncViewQuery (view) {
+      const token = encodeFeedView(view)
+      if (this.$route.query.view === token) return
+      const query = queryWithFeedView(this.$route.query, view)
+      this.$router.replace({ path: this.$route.path, query }).catch(() => {})
+    },
+    clearViewQuery () {
+      if (!Object.prototype.hasOwnProperty.call(this.$route.query, 'view')) return
+      const query = queryWithoutFeedView(this.$route.query)
+      this.$router.replace({ path: this.$route.path, query }).catch(() => {})
+    },
+    refreshSeen () {
+      this.seenState = readBrowserSeen()
+    },
+    onPostLinkClick (event) {
+      const target = event?.target?.closest ? event.target.closest('a[href]') : null
+      if (!target) return
+      const key = seenKeyFromHref(target.getAttribute('href'))
+      if (key) markPostSeenInBrowser(key)
     },
     syncStyleQuery (value) {
       if (this.$route.query.style === value) return

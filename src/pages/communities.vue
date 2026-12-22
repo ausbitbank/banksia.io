@@ -154,7 +154,12 @@
               </div>
 
               <div v-if="visibleCards.length" class="communities-grid">
-                <community-card v-for="card in visibleCards" :key="card.name" :card="card" />
+                <visited-community-card
+                  v-for="card in visibleCards"
+                  :key="card.name"
+                  :card="card"
+                  :badge="cardBadges[card.name]"
+                />
               </div>
               <q-card v-else flat bordered class="communities-state">
                 <q-icon name="search_off" size="1.8em" aria-hidden="true" />
@@ -184,11 +189,19 @@
 <script>
 import accountHeader from 'components/AccountHeader.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
-import CommunityCard from 'components/community/CommunityCard.vue'
 import CommunityFeed from 'components/community/CommunityFeed.vue'
 import HomeRecentPosts from 'components/HomeRecentPosts.vue'
+import VisitedCommunityCard from 'components/feed/VisitedCommunityCard.vue'
 import { buildCommunityCards } from 'src/services/community/community'
 import { fetchAccountSubscriptions, fetchCommunityInfoBatch } from 'src/services/chain/chainData'
+import {
+  emptyLocalVisits,
+  postsSinceVisit,
+  readBrowserVisits,
+  subscribeLocalVisits
+} from 'src/services/localVisits'
+import { fetchCommunityRecentPosts } from 'src/services/feed/communityVisits'
+import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
@@ -215,7 +228,7 @@ export default {
   components: {
     accountHeader,
     ProfileSkin,
-    CommunityCard,
+    VisitedCommunityCard,
     CommunityFeed,
     HomeRecentPosts
   },
@@ -230,12 +243,43 @@ export default {
       role: 'all',
       query: '',
       sort: 'role',
-      sortOptions: SORT_OPTIONS
+      sortOptions: SORT_OPTIONS,
+      visits: emptyLocalVisits(),
+      communityPosts: {},
+      visitLoadSeq: 0,
+      visitsUnsubscribe: null
     }
   },
   computed: {
     globalProps () {
       return this.$hiveStore.globalProps
+    },
+    localStore () {
+      return useLocalSubscriptionsStore()
+    },
+    badgeNames () {
+      const followed = new Set(this.localStore.communities)
+      const seen = new Set()
+      const names = []
+      for (const card of this.cards) {
+        if (!card?.name || seen.has(card.name) || !followed.has(card.name)) continue
+        seen.add(card.name)
+        names.push(card.name)
+        if (names.length >= 12) break
+      }
+      return names
+    },
+    badgeKey () {
+      return this.badgeNames.join('|')
+    },
+    cardBadges () {
+      const followed = new Set(this.localStore.communities)
+      const badges = {}
+      for (const card of this.cards) {
+        if (!card?.name || badges[card.name] || !followed.has(card.name)) continue
+        badges[card.name] = postsSinceVisit(this.visits, card.name, this.communityPosts[card.name] || [])
+      }
+      return badges
     },
     account () {
       return this.$hiveStore.accounts[this.username]
@@ -325,9 +369,34 @@ export default {
     },
     '$route.params.username' () {
       this.syncUsername()
+    },
+    badgeKey () {
+      this.refreshCommunityActivity()
     }
   },
+  created () {
+    this.localStore.load()
+    this.refreshVisits()
+    this.visitsUnsubscribe = subscribeLocalVisits(() => this.refreshVisits())
+  },
+  beforeUnmount () {
+    if (this.visitsUnsubscribe) this.visitsUnsubscribe()
+  },
   methods: {
+    refreshVisits () {
+      this.visits = readBrowserVisits()
+    },
+    async refreshCommunityActivity () {
+      const names = this.badgeNames.slice()
+      const seq = ++this.visitLoadSeq
+      if (!names.length) {
+        this.communityPosts = {}
+        return
+      }
+      const posts = await fetchCommunityRecentPosts(names)
+      if (seq !== this.visitLoadSeq) return
+      this.communityPosts = posts
+    },
     syncUsername () {
       const next = this.$route.params.account || this.$route.params.username
       if (!next || next === this.username) return

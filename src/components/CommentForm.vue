@@ -69,6 +69,7 @@
 
       <div class="comment-form__hint">
         <span>Markdown supported · Paste or drop images</span>
+        <span v-if="draftLabel" class="comment-form__draft" role="status">{{ draftLabel }}</span>
         <span>Ctrl+Enter to {{ submitText.toLowerCase() }}</span>
       </div>
     </div>
@@ -84,6 +85,16 @@
         <template v-else>Log in to join the conversation.</template>
       </span>
       <q-space />
+      <q-btn
+        v-if="showDraftControls"
+        flat
+        dense
+        no-caps
+        icon="delete_outline"
+        label="Discard draft"
+        aria-label="Discard local comment draft"
+        @click="discardQuickDraft"
+      />
       <q-btn flat no-caps label="Cancel" @click="$emit('cancel')" />
       <q-btn
         unelevated
@@ -199,6 +210,10 @@
   font-size: var(--fs-2xs);
 }
 
+.comment-form__draft {
+  color: var(--c-text-subtle);
+}
+
 .comment-form__preview {
   min-height: 180px;
   margin: 0 1rem;
@@ -261,6 +276,7 @@ import { commentPermlink, commentQueueItem } from 'src/services/comments'
 import { gifSearchEnabled } from 'src/services/gifSearch'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
+import { clearQuickDraft, quickDraftScope, readQuickDraft, writeQuickDraft } from 'src/services/quickDrafts'
 
 const GifPicker = defineAsyncComponent(() => import('components/GifPicker.vue'))
 
@@ -292,7 +308,12 @@ export default {
       submitting: false,
       savedSelection: null,
       gifOpen: false,
-      gifEnabled: gifSearchEnabled()
+      gifEnabled: gifSearchEnabled(),
+      draftSaved: false,
+      draftRestored: false,
+      draftSavedAt: 0,
+      draftTimer: null,
+      suppressDraftWatch: false
     }
   },
   computed: {
@@ -311,14 +332,114 @@ export default {
     },
     submitText () {
       return this.isEdit ? 'Save edit' : this.submitLabel
+    },
+    draftScope () {
+      if (this.isEdit || !this.loggedInUser) return ''
+      return quickDraftScope({
+        kind: 'comment',
+        account: this.loggedInUser,
+        parentAuthor: this.parentAuthor,
+        parentPermlink: this.parentPermlink
+      })
+    },
+    draftLabel () {
+      if (this.isEdit || !this.body.trim()) return ''
+      if (this.draftRestored) return 'Draft restored from this device'
+      if (this.draftSaved) return 'Saved locally on this device'
+      return ''
+    },
+    showDraftControls () {
+      return !this.isEdit && Boolean(this.body.trim()) && (this.draftSaved || this.draftRestored)
+    }
+  },
+  watch: {
+    draftScope (next, previous) {
+      if (previous && this.body.trim()) this.saveQuickDraftFor(previous)
+      this.loadQuickDraft()
+    },
+    body () {
+      if (this.suppressDraftWatch || this.isEdit) return
+      this.draftRestored = false
+      this.scheduleQuickDraftSave()
     }
   },
   mounted () {
+    this.loadQuickDraft()
     if (this.autofocus) {
       this.$nextTick(() => this.$refs.textarea?.focus())
     }
   },
+  beforeUnmount () {
+    this.cancelQuickDraftTimer()
+    if (this.draftScope && this.body.trim()) this.saveQuickDraftFor(this.draftScope)
+  },
   methods: {
+    cancelQuickDraftTimer () {
+      if (this.draftTimer) {
+        clearTimeout(this.draftTimer)
+        this.draftTimer = null
+      }
+    },
+    loadQuickDraft () {
+      if (this.isEdit) return
+      this.cancelQuickDraftTimer()
+      const draft = this.draftScope ? readQuickDraft(this.draftScope) : null
+      this.suppressDraftWatch = true
+      this.body = draft ? draft.body : ''
+      this.draftSaved = Boolean(draft)
+      this.draftRestored = Boolean(draft)
+      this.draftSavedAt = draft ? draft.updatedAt : 0
+      this.$nextTick(() => {
+        this.suppressDraftWatch = false
+      })
+    },
+    scheduleQuickDraftSave () {
+      if (!this.draftScope) return
+      this.cancelQuickDraftTimer()
+      this.draftTimer = setTimeout(() => {
+        this.draftTimer = null
+        this.saveQuickDraft()
+      }, 300)
+    },
+    saveQuickDraftFor (scope) {
+      if (!scope) return null
+      const draft = writeQuickDraft(scope, this.body)
+      if (scope === this.draftScope) {
+        this.draftSaved = Boolean(draft)
+        this.draftSavedAt = draft ? draft.updatedAt : 0
+        if (!draft) this.draftRestored = false
+      }
+      return draft
+    },
+    saveQuickDraft () {
+      return this.saveQuickDraftFor(this.draftScope)
+    },
+    discardQuickDraft () {
+      this.cancelQuickDraftTimer()
+      if (this.draftScope) clearQuickDraft(this.draftScope)
+      this.suppressDraftWatch = true
+      this.body = ''
+      this.preview = false
+      this.draftSaved = false
+      this.draftRestored = false
+      this.draftSavedAt = 0
+      this.$nextTick(() => {
+        this.suppressDraftWatch = false
+      })
+    },
+    clearDraftAfterQueue () {
+      this.cancelQuickDraftTimer()
+      if (this.draftScope) clearQuickDraft(this.draftScope)
+      this.suppressDraftWatch = true
+      this.body = ''
+      this.preview = false
+      this.draftSaved = false
+      this.draftRestored = false
+      this.draftSavedAt = 0
+      this.$nextTick(() => {
+        this.suppressDraftWatch = false
+      })
+    },
     avatarUrl (user) {
       return hiveAvatarUrl(user)
     },
@@ -447,7 +568,7 @@ export default {
           message: this.isEdit ? 'Edit queued for broadcast' : this.submitText + ' queued for broadcast',
           caption: 'It will appear after the transaction is confirmed.'
         })
-        if (!this.isEdit) this.body = ''
+        if (!this.isEdit) this.clearDraftAfterQueue()
         this.preview = false
         this.$emit('posted', { permlink, body, mode: this.mode })
       } catch (error) {
