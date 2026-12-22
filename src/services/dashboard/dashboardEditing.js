@@ -204,7 +204,7 @@ export function settingsFieldsFor (type) {
       ]
     case 'market':
       return [
-        { key: 'coinIds', kind: 'coins', label: 'Coins' },
+        { key: 'coinIds', kind: 'coins', label: 'Coins', hint: 'Pick suggested coins or type comma-separated CoinGecko ids.' },
         { key: 'currency', kind: 'currency', label: 'Quote currency' },
         { key: 'compact', kind: 'toggle', label: 'Compact layout', hint: 'Show at most four coins.' }
       ]
@@ -384,7 +384,7 @@ export function settingsFieldsFor (type) {
           key: 'accounts',
           kind: 'accounts',
           label: 'Curated accounts',
-          hint: 'Up to 6 accounts whose blog posts are merged. This is a curated list, not an editorial news desk.',
+          hint: 'Up to 6 accounts, comma separated, whose blog posts are merged. This is a curated list, not an editorial news desk.',
           maxItems: 6
         },
         LIMIT_FIELD(12, 'Posts to show'),
@@ -542,7 +542,8 @@ const COIN_ID = /^[a-z0-9][a-z0-9-]*$/
 const ACCOUNT_NAME = /^[a-z0-9][a-z0-9.-]{1,15}$/
 
 function settingList (raw, field = {}) {
-  const values = Array.isArray(raw) ? raw : String(raw ?? '').split(',')
+  const values = (Array.isArray(raw) ? raw : [raw])
+    .flatMap(value => String(value ?? '').split(','))
   const maxItems = Math.max(1, Math.min(50, Number(field.maxItems) || 20))
   const result = []
   for (const value of values) {
@@ -628,8 +629,9 @@ export function sanitiseWidgetSettings (type, settings = {}) {
         break
       }
       case 'coins': {
-        const list = (Array.isArray(raw) ? raw : [])
-          .map(value => String(value || '').trim().toLowerCase())
+        const list = (Array.isArray(raw) ? raw : [raw])
+          .flatMap(value => String(value ?? '').split(','))
+          .map(value => value.trim().toLowerCase())
           .filter(value => COIN_ID.test(value))
         result[field.key] = [...new Set(list)].slice(0, MAX_HOME_MARKET_COINS)
         break

@@ -403,7 +403,9 @@ export default {
       if (summary.missing.length) {
         // First sighting is the baseline, not a change. Record it so the next
         // load can report a real authority change.
-        recordWatchlistSnapshots(this.records)
+        recordWatchlistSnapshots(this.records, undefined, {
+          only: summary.missing.map(row => row.account)
+        })
       }
       this.authoritySummary = summary
     },
@@ -430,6 +432,7 @@ export default {
       if (!names.length) {
         this.records = []
         this.globalProps = null
+        this.authoritySummary = null
         this.loaded = true
         this.loading = false
         this.updatedAt = Date.now()

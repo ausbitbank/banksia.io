@@ -20,10 +20,23 @@
       :error="loadError"
       guest-title="Log in to see your communities"
       guest-text="Your role and the pulse of the communities you belong to."
-      @retry="load"
+      @retry="load({ force: true })"
     />
 
     <template v-if="viewState === 'ready' || viewState === 'stale'">
+      <q-card-section v-if="viewState === 'stale' && loadError" class="dw-pulse__warn" role="status">
+        <q-icon name="warning" size="15px" aria-hidden="true" />
+        <span>{{ loadError }}</span>
+        <q-btn
+          flat
+          dense
+          no-caps
+          size="sm"
+          color="primary"
+          label="Retry"
+          @click="load({ force: true })"
+        />
+      </q-card-section>
       <q-card-section v-if="viewMode === 'single' && !summary.hasCommunity" class="home-panel__state">
         <q-icon name="search_off" size="24px" aria-hidden="true" />
         <span>c/{{ effectiveCommunity }} was not found.</span>
@@ -127,6 +140,15 @@
 </template>
 
 <style scoped>
+.dw-pulse__warn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 1rem;
+  color: var(--c-warning);
+  font-size: var(--fs-2xs);
+}
+
 .dw-pulse__badge {
   display: inline-flex;
   flex: none;
@@ -523,9 +545,13 @@ export default {
         record = null
       }
       if (token !== this.requestToken) return
+      const previousName = this.record?.name
       this.record = record || null
-      this.posts = []
-      if (!this.record) return
+      if (!this.record) {
+        this.posts = []
+        return
+      }
+      if (previousName !== this.record.name) this.posts = []
 
       try {
         const posts = await fetchRankedPosts({
@@ -539,7 +565,9 @@ export default {
       } catch (error) {
         if (token !== this.requestToken) return
         console.error('Failed to load the community top post', error)
-        this.posts = []
+        this.loadError = this.posts.length
+          ? 'The top post could not refresh — showing the last loaded post.'
+          : 'The top post could not load right now.'
       }
     },
     async loadMine (force, token) {

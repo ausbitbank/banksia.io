@@ -9,6 +9,7 @@ import { buildPortfolio, formatUsd, tidyNumber } from './wallet/wallet'
 
 export const MAX_PORTFOLIO_POINTS = 90
 export const MIN_SNAPSHOT_GAP_MS = 6 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 function numberValue (value) {
   const number = Number(value)
@@ -94,9 +95,11 @@ export function portfolioTrendSummary ({
     hbdChange: priceChangeValue(prices, 'hive_dollar')
   })
   const currentUsd = Number.isFinite(portfolio.totalUsd) ? portfolio.totalUsd : 0
-  const points = normalisePortfolioPoints(snapshots)
-  const pricePoints = normalisePortfolioPoints(priceHistory?.points || [])
+  const currentTime = Number.isFinite(Number(now)) ? Number(now) : Date.now()
   const window = Number(windowDays) === 7 ? 7 : 30
+  const cutoff = currentTime - window * DAY_MS
+  const points = normalisePortfolioPoints(snapshots).filter(point => point.at >= cutoff)
+  const pricePoints = normalisePortfolioPoints(priceHistory?.points || []).filter(point => point.at >= cutoff)
 
   const priceChangePct = pricePoints.length >= 2
     ? percent(pricePoints[0].usd, pricePoints[pricePoints.length - 1].usd)
@@ -107,7 +110,7 @@ export function portfolioTrendSummary ({
 
   const firstAt = points[0]?.at || null
   const trackedDays = firstAt
-    ? Number(((Number(now) - firstAt) / (24 * 60 * 60 * 1000)).toFixed(1))
+    ? Number(((currentTime - firstAt) / DAY_MS).toFixed(1))
     : 0
 
   return {

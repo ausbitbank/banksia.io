@@ -34,6 +34,11 @@
         <span>{{ staleNotice }}</span>
       </p>
 
+      <p v-if="chartError" class="dw-trend__notice" role="status">
+        <q-icon name="cloud_off" size="16px" aria-hidden="true" />
+        <span>{{ chartError }}</span>
+      </p>
+
       <q-card-section class="dw-trend__value-block">
         <span class="dw-trend__label">Current value</span>
         <strong class="dw-trend__value">{{ summary.currentLabel }}</strong>
@@ -282,7 +287,8 @@ export default {
       chartLoading: false,
       chartError: '',
       snapshots: [],
-      trendAccount: ''
+      trendAccount: '',
+      chartRequest: 0
     }
   },
   computed: {
@@ -305,16 +311,13 @@ export default {
       if (this.loading) return 'loading'
       if (this.loadError) return this.loaded ? 'stale' : 'error'
       if (!this.loaded) return 'loading'
-      if (this.chartError) return 'stale'
       return 'ready'
     },
     staleNotice () {
-      if (this.loadError) return this.loadError
-      if (this.chartError && this.priceHistory) return this.chartError
-      return ''
+      return this.loadError
     },
     stateError () {
-      return this.loadError || 'Could not load the portfolio for @' + this.targetAccount + '.'
+      return this.loadError
     }
   },
   watch: {
@@ -328,9 +331,10 @@ export default {
   methods: {
     refresh () {
       this.loadChart(true)
-      this.reload()
+      return this.reload(true)
     },
     resetTrend () {
+      this.chartRequest += 1
       this.priceHistory = null
       this.snapshots = []
       this.chartLoading = false
@@ -364,16 +368,28 @@ export default {
 
       if (!this.priceHistory || this.chartError) this.loadChart(false)
     },
-    async loadChart (force) {
+    async loadChart (force = false) {
+      if (!this.targetAccount) {
+        this.chartRequest += 1
+        this.chartLoading = false
+        this.chartError = ''
+        this.priceHistory = null
+        return
+      }
+      const request = ++this.chartRequest
+      const days = this.windowDays
       this.chartLoading = true
       this.chartError = ''
       try {
-        this.priceHistory = await getHivePriceHistory({ days: this.windowDays, force })
+        const history = await getHivePriceHistory({ days, force })
+        if (request !== this.chartRequest) return
+        this.priceHistory = history
       } catch (error) {
+        if (request !== this.chartRequest) return
         console.error('Failed to load HIVE price history', error)
         this.chartError = 'Price history could not refresh — the local portfolio baseline is still shown.'
       } finally {
-        this.chartLoading = false
+        if (request === this.chartRequest) this.chartLoading = false
       }
     }
   }

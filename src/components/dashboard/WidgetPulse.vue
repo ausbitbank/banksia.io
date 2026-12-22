@@ -61,6 +61,7 @@
       <div v-if="loadError" class="dw-pulse__stale" role="status">
         <q-icon name="cloud_off" size="14px" aria-hidden="true" />
         <span>{{ loadError }}</span>
+        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load({ force: true })" />
       </div>
 
       <div class="dw-pulse__foot">
@@ -454,11 +455,14 @@ export default {
         if (accountResult.status === 'fulfilled' && accountResult.value) {
           this.account = accountResult.value
           this.accountName = accountResult.value.name || name
-        } else if (!this.account) {
+        } else {
           failed = true
         }
-        if (rcResult.status === 'fulfilled') {
-          this.rc = rcResult.value?.rc_accounts?.[0] || this.rc
+        const rcAccount = rcResult.status === 'fulfilled' ? rcResult.value?.rc_accounts?.[0] : null
+        if (rcAccount) {
+          this.rc = rcAccount
+        } else {
+          failed = true
         }
       } else {
         this.account = null

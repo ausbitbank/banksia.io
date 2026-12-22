@@ -41,6 +41,11 @@
     />
 
     <template v-else>
+      <div v-if="includeMagi && magiError" class="dw-ops__state dw-ops__magi-warning" role="status">
+        <q-icon name="cloud_off" size="20px" color="orange" aria-hidden="true" />
+        <span>{{ magiError }} — Magi rows may be missing.</span>
+      </div>
+
       <div v-if="error && entries.length" class="dw-ops__state dw-ops__state--stale" role="status">
         <q-icon name="cloud_off" size="20px" color="orange" aria-hidden="true" />
         <span>{{ error }} Showing the last values.</span>
@@ -197,6 +202,13 @@
   font-size: var(--fs-xs);
 }
 
+.dw-ops__magi-warning {
+  justify-content: flex-start;
+  padding: 0.45rem 1rem;
+  text-align: left;
+  color: var(--c-warning-soft);
+}
+
 .dw-ops__skeleton {
   display: flex;
   flex-direction: column;
@@ -320,6 +332,9 @@ export default {
     targetAccount () {
       this.requestToken += 1
       this.entries = []
+      this.magiEntries = []
+      this.magiError = ''
+      this.error = ''
       this.accountName = ''
       this.updatedAt = 0
       this.loadOperations()
@@ -339,6 +354,10 @@ export default {
       if (Number(this.pollSeconds) > 0) this.loadOperations()
     },
     includeMagi () {
+      if (!this.includeMagi) {
+        this.magiEntries = []
+        this.magiError = ''
+      }
       this.loadOperations()
     }
   },
@@ -361,17 +380,26 @@ export default {
       const name = this.targetAccount
       if (!name) {
         this.loading = false
+        this.error = ''
+        this.magiError = ''
+        this.magiEntries = []
         return
       }
       this.loading = true
       this.error = ''
+      this.magiError = ''
       try {
         const pageSize = Math.max(100, Math.min(1000, Number(this.limit) * 8))
         const [history, magi] = await Promise.all([
           // Account history is a live view: bypass any intermediary HTTP cache
           // so the refresh button and poller always read the current page.
           apiGetAccountHistory(name, -1, pageSize, { cache: 'no-store' }),
-          this.includeMagi ? fetchMagiAccount(name, { limit: 20 }).catch(() => null) : Promise.resolve(null)
+          this.includeMagi
+            ? fetchMagiAccount(name, { limit: 20 }).catch(error => {
+                console.error('Failed to load Magi operations for @' + name, error)
+                return null
+              })
+            : Promise.resolve(null)
         ])
         if (token !== this.requestToken) return
         const filtered = filterOperations(history, {
@@ -379,7 +407,7 @@ export default {
           jsonIds: stringList(this.jsonIds)
         })
         this.accountName = name
-        this.magiEntries = magi?.transactions?.map(row => ({ ...row, magi: true })) || []
+        this.magiEntries = this.includeMagi ? (magi?.transactions?.map(row => ({ ...row, magi: true })) || []) : []
         this.magiError = this.includeMagi && !magi ? 'Magi Network unavailable' : ''
         const merged = filtered.concat(this.includeMagi ? this.magiEntries : [])
         // Account history arrives oldest-to-newest; the widget wants the latest

@@ -477,6 +477,7 @@ export default {
       this.reload({ force: true })
     },
     async reload ({ force = false } = {}) {
+      const wasLoaded = this.loaded
       this.loading = !this.loaded
       this.loadError = ''
 
@@ -525,7 +526,9 @@ export default {
       }
 
       if (failed) {
-        this.loadError = 'Some Magi data is unavailable — showing the last values.'
+        this.loadError = wasLoaded
+          ? 'Some Magi data is unavailable — showing the last values.'
+          : 'Some Magi data is unavailable right now.'
       }
 
       this.loaded = true

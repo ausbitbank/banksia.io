@@ -96,7 +96,7 @@ export const accountWidgetMixin = {
         // store them here so no widget has to remember to.
         this.globalProps = result.globalProps || null
         this.prices = result.prices || null
-        this.applyAccountData(result)
+        this.applyAccountData(result, force)
         this.loaded = true
         this.updatedAt = Date.now()
       } catch (error) {

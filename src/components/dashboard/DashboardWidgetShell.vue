@@ -107,13 +107,13 @@
         <span>Drag to reorder</span>
       </button>
 
-      <div class="dw-widget__width" role="group" :aria-label="'Width of ' + meta.label">
+      <div class="dw-widget__width" role="group" :aria-label="'Width of ' + meta.label + (narrow ? ' — full width on narrow screens' : '')">
         <button
           type="button"
           class="dw-widget__width-btn"
           :disabled="!canNarrow"
           :aria-label="'Make ' + meta.label + ' narrower'"
-          :title="'Narrower than ' + widthLabel"
+          :title="narrow ? 'Widgets are full width on narrow screens' : 'Narrower than ' + widthLabel"
           @click="$emit('width-step', { widget, direction: -1 })"
         >
           <q-icon name="remove" size="15px" aria-hidden="true" />
@@ -124,7 +124,7 @@
           class="dw-widget__width-btn"
           :disabled="!canWiden"
           :aria-label="'Make ' + meta.label + ' wider'"
-          :title="'Wider than ' + widthLabel"
+          :title="narrow ? 'Widgets are full width on narrow screens' : 'Wider than ' + widthLabel"
           @click="$emit('width-step', { widget, direction: 1 })"
         >
           <q-icon name="add" size="15px" aria-hidden="true" />
@@ -292,11 +292,13 @@ export default {
     hideHeader: { type: Boolean, default: false },
     configurable: { type: Boolean, default: true },
     index: { type: Number, default: 0 },
-    count: { type: Number, default: 1 }
+    count: { type: Number, default: 1 },
+    narrow: { type: Boolean, default: false }
   },
   emits: ['configure', 'width-step', 'nudge', 'remove', 'drag-start', 'pick-up'],
   computed: {
     widthLabel () {
+      if (this.narrow) return 'Full width'
       const match = WIDGET_WIDTHS.find(entry => entry.value === this.widget.width)
       return match ? match.label : this.widget.width
     },
@@ -307,10 +309,10 @@ export default {
       return this.widthChoices.indexOf(this.widget.width)
     },
     canNarrow () {
-      return this.widthIndex > 0
+      return !this.narrow && this.widthIndex > 0
     },
     canWiden () {
-      return this.widthIndex !== -1 && this.widthIndex < this.widthChoices.length - 1
+      return !this.narrow && this.widthIndex !== -1 && this.widthIndex < this.widthChoices.length - 1
     },
     moveUpDisabled () {
       return this.index <= 0

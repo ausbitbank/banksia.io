@@ -166,7 +166,6 @@ export function governanceWatchSummary ({
   const watched = []
   const seen = new Set()
   for (const id of watchIds) {
-    if (watched.length >= cap) break
     if (seen.has(id)) continue
     seen.add(id)
     const proposal = byId.get(id)

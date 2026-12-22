@@ -187,8 +187,9 @@ function myCommunitiesFeed () {
 }
 
 function applyMe (feed, loggedInUser) {
+  if (feed.kind !== 'account' || feed.account !== 'me') return feed
   const account = normaliseAccount(loggedInUser)
-  if (!account || feed.kind !== 'account' || feed.account !== 'me') return feed
+  if (!account) return { ...feed, requiresAccount: true }
   return accountFeed(account, feed.sort)
 }
 
@@ -267,6 +268,18 @@ export function resolvePostsFeed ({ reference = '', source = DEFAULT_RANKED_SORT
 export function resolveAccountFeed ({ reference = '', account = '', sort = DEFAULT_ACCOUNT_SORT } = {}, { loggedInUser = '', fallbackAccount = '' } = {}) {
   const parsed = parseFeedReference(reference, { sort: DEFAULT_RANKED_SORT })
   if (parsed) return applyMe(parsed, loggedInUser)
-  const name = normaliseAccount(account || loggedInUser || fallbackAccount)
-  return applyMe(accountFeed(name, normaliseAccountSort(sort)), loggedInUser)
+  const requested = normaliseAccount(account)
+  const accountSort = normaliseAccountSort(sort)
+  if (requested === 'me') return applyMe(accountFeed('me', accountSort), loggedInUser)
+  const name = requested || normaliseAccount(loggedInUser) || normaliseAccount(fallbackAccount)
+  if (!name) {
+    return {
+      ...accountFeed('', accountSort),
+      requiresAccount: true,
+      heading: 'Account feed',
+      link: '/browse',
+      linkLabel: 'Browse'
+    }
+  }
+  return accountFeed(name, accountSort)
 }

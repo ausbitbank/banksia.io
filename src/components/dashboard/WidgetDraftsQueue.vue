@@ -22,13 +22,25 @@
       <span>Local drafts could not be read in this browser.</span>
     </q-card-section>
 
-    <q-card-section v-if="!hasContent" class="home-panel__state">
+    <q-card-section v-if="sectionsHidden && !storageError" class="home-panel__state">
+      <q-icon name="visibility_off" size="22px" aria-hidden="true" />
+      <span>Drafts and the signing queue are hidden in widget settings.</span>
+      <router-link to="/settings" class="home-panel__link">Widget settings</router-link>
+    </q-card-section>
+
+    <q-card-section v-else-if="!hasContent && !storageError && hasAnyContent" class="home-panel__state">
+      <q-icon name="visibility_off" size="22px" aria-hidden="true" />
+      <span>Some content is hidden by widget settings.</span>
+      <router-link to="/settings" class="home-panel__link">Widget settings</router-link>
+    </q-card-section>
+
+    <q-card-section v-else-if="!hasContent && !storageError" class="home-panel__state">
       <q-icon name="check_circle" size="22px" aria-hidden="true" />
       <span>Nothing in progress. Drafts and queued actions appear here.</span>
       <router-link to="/compose" class="home-panel__link">Start a draft</router-link>
     </q-card-section>
 
-    <q-card-section v-else class="dw-local__body">
+    <q-card-section v-else-if="hasContent" class="dw-local__body">
       <section v-if="showDrafts" class="dw-local__section" aria-labelledby="dw-local-drafts">
         <div class="dw-local__section-head">
           <h3 id="dw-local-drafts" class="dw-local__section-title">Drafts</h3>
@@ -297,8 +309,17 @@ export default {
         now: this.nowTick
       })
     },
+    hasDraftContent () {
+      return this.summary.hasDrafts || this.summary.archivedCount > 0
+    },
+    hasAnyContent () {
+      return this.hasDraftContent || this.summary.hasPendingQueue
+    },
+    sectionsHidden () {
+      return !this.showDrafts && !this.showQueue
+    },
     hasContent () {
-      const drafts = this.showDrafts && (this.summary.hasDrafts || this.summary.archivedCount > 0)
+      const drafts = this.showDrafts && this.hasDraftContent
       const queue = this.showQueue && this.summary.hasPendingQueue
       return drafts || queue
     }

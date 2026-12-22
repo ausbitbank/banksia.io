@@ -6,6 +6,7 @@ const {
   apiGetAccounts,
   apiGetAccountHistoryFiltered,
   apiGetGlobalProps,
+  apiGetHardforkVersion,
   apiGetWitnessesByVote,
   apiGetFollowers,
   apiGetFollowing,
@@ -15,6 +16,7 @@ const {
   apiGetAccountHistory: vi.fn(),
   apiGetAccountHistoryFiltered: vi.fn(),
   apiGetGlobalProps: vi.fn(),
+  apiGetHardforkVersion: vi.fn(),
   apiGetWitnessesByVote: vi.fn(),
   apiGetFollowers: vi.fn(),
   apiGetFollowing: vi.fn(),
@@ -26,6 +28,7 @@ vi.mock('../../src/services/api', () => ({
   apiGetAccountHistory,
   apiGetAccountHistoryFiltered,
   apiGetGlobalProps,
+  apiGetHardforkVersion,
   apiGetWitnessesByVote,
   apiGetWitnessByAccount: vi.fn(),
   apiGetFollowCount: vi.fn(),
@@ -49,6 +52,8 @@ describe('chain data cache', () => {
     apiGetAccountHistory.mockReset()
     apiGetAccountHistoryFiltered.mockReset()
     apiGetGlobalProps.mockReset()
+    apiGetHardforkVersion.mockReset()
+    apiGetHardforkVersion.mockResolvedValue('1.28.0')
     apiGetWitnessesByVote.mockReset()
     apiGetFollowers.mockReset()
     apiGetFollowing.mockReset()
@@ -154,6 +159,7 @@ describe('chain data cache', () => {
   it('reads witness rows and the chain head as one fresh snapshot', async () => {
     apiGetGlobalProps.mockResolvedValueOnce({ head_block_number: 100 })
     apiGetWitnessesByVote.mockResolvedValueOnce([{ owner: 'alice', last_confirmed_block_num: 95 }])
+    apiGetHardforkVersion.mockResolvedValueOnce('1.28.0')
     const data = await chainData()
 
     await data.fetchGlobalProps()
@@ -163,10 +169,12 @@ describe('chain data cache', () => {
     // witness look like it missed blocks after SPA navigation.
     apiGetGlobalProps.mockResolvedValueOnce({ head_block_number: 500 })
     apiGetWitnessesByVote.mockResolvedValueOnce([{ owner: 'alice', last_confirmed_block_num: 495 }])
+    apiGetHardforkVersion.mockResolvedValueOnce('1.28.0')
 
     const snapshot = await data.fetchWitnessSnapshot(200)
 
     expect(snapshot.headBlock).toBe(500)
+    expect(snapshot.hardforkVersion).toBe('1.28.0')
     expect(snapshot.witnesses[0].last_confirmed_block_num).toBe(495)
     expect(apiGetGlobalProps).toHaveBeenCalledTimes(2)
     expect(apiGetWitnessesByVote).toHaveBeenCalledTimes(2)

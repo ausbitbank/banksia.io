@@ -224,9 +224,9 @@ export default {
   },
   methods: {
     refresh () {
-      this.reload(true)
+      return this.reload(true)
     },
-    applyAccountData (result) {
+    applyAccountData (result, force = false) {
       const name = result.accountName || this.targetAccount
       if (!name) return
       if (this.followAccount && this.followAccount !== name) {
@@ -234,7 +234,7 @@ export default {
         this.followError = ''
       }
       this.followAccount = name
-      this.loadFollowCount(name)
+      this.loadFollowCount(name, force)
     },
     async loadFollowCount (name, force = false) {
       if (!name) return

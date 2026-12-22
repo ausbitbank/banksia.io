@@ -37,7 +37,7 @@ function normalizeBaseline (baseline) {
   const firstAt = timestampValue(baseline.firstAt)
   const firstFollowers = countValue(baseline.firstFollowers)
   const firstFollowing = countValue(baseline.firstFollowing)
-  if (firstAt === null || firstFollowers === null || firstFollowing === null) return null
+  if (firstAt === null || firstFollowers === null) return null
   return {
     firstAt,
     firstFollowers,
@@ -86,7 +86,7 @@ export function followerGrowthSummary ({
   const followerDelta = hasBaseline && followers !== null
     ? followers - parsed.firstFollowers
     : null
-  const followingDelta = hasBaseline && following !== null
+  const followingDelta = hasBaseline && following !== null && parsed.firstFollowing !== null
     ? following - parsed.firstFollowing
     : null
 

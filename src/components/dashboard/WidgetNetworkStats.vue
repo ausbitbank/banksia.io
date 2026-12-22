@@ -13,7 +13,8 @@
           icon="refresh"
           aria-label="Refresh network stats"
           title="Refresh network stats"
-          :loading="loading"
+          :loading="refreshing"
+          :disable="loading || refreshing"
           @click="refresh"
         />
         <router-link to="/health" class="home-panel__link">Health</router-link>
@@ -23,6 +24,7 @@
     <p v-if="loadError && stats" class="row items-center q-gutter-xs text-warning text-caption q-px-md q-pt-sm" role="status">
       <q-icon name="cloud_off" size="15px" aria-hidden="true" />
       <span>{{ loadError }}</span>
+      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload({ force: true })" />
     </p>
 
     <q-card-section v-if="loading && !stats" class="dw-network__grid">
@@ -32,7 +34,7 @@
     <q-card-section v-else-if="loadError && !stats" class="home-panel__state">
       <q-icon name="cloud_off" size="22px" color="orange" aria-hidden="true" />
       <span>{{ loadError }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload({ force: true })" />
     </q-card-section>
 
     <template v-else-if="stats">
@@ -47,7 +49,7 @@
         <div class="dw-network__stat">
           <span class="dw-network__label">Witness participation</span>
           <span class="dw-network__value">{{ stats.participationLabel }}</span>
-          <span class="dw-network__hint">{{ stats.participationStatus }}</span>
+          <span class="dw-network__hint">{{ participationLabelText }}</span>
         </div>
         <div class="dw-network__stat">
           <span class="dw-network__label">Staked HIVE</span>
@@ -62,7 +64,7 @@
       </div>
 
       <q-card-section class="home-panel__footer">
-        <span>{{ stats.hbdSavingsApr }}% HBD savings APR</span>
+        <span>{{ aprLabel }} HBD savings APR</span>
         <span>{{ updatedLabel }}</span>
       </q-card-section>
     </template>
@@ -129,17 +131,39 @@ import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapsho
 
 const SNAPSHOT_KEY = 'home:network-stats'
 
+function participationStatusLabel (key) {
+  switch (key) {
+    case 'ok':
+      return 'Healthy'
+    case 'warning':
+      return 'Degraded'
+    case 'critical':
+      return 'Critical'
+    default:
+      return 'Unknown'
+  }
+}
+
 export default {
   name: 'WidgetNetworkStats',
   data () {
     return {
       stats: null,
       loading: true,
+      refreshing: false,
       loadError: '',
-      updatedAt: 0
+      updatedAt: 0,
+      requestToken: 0
     }
   },
   computed: {
+    participationLabelText () {
+      return this.stats ? participationStatusLabel(this.stats.participationStatus) : 'Unknown'
+    },
+    aprLabel () {
+      const apr = Number(this.stats?.hbdSavingsApr)
+      return Number.isFinite(apr) ? apr.toFixed(1) + '%' : '—'
+    },
     updatedLabel () {
       if (!this.updatedAt) return 'Updating…'
       return 'Updated ' + new Date(this.updatedAt).toLocaleTimeString('en-US', {
@@ -156,6 +180,9 @@ export default {
   },
   mounted () {
     this.reload()
+  },
+  beforeUnmount () {
+    this.requestToken += 1
   },
   methods: {
     applySnapshot (snapshot) {
@@ -184,21 +211,25 @@ export default {
       this.reload({ force: true })
     },
     async reload ({ force = false } = {}) {
+      const token = ++this.requestToken
       this.loading = !this.stats
+      this.refreshing = Boolean(this.stats)
       this.loadError = ''
       try {
         const [props, feed, median, fund] = await Promise.all([
           fetchGlobalProps({ force }),
           fetchFeedHistory({ force }).catch(() => null),
-          fetchMedianHistoryPrice().catch(() => null),
+          fetchMedianHistoryPrice({ force }).catch(() => null),
           fetchAccount('hive.fund', { force }).catch(() => null)
         ])
+        if (token !== this.requestToken) return
         if (!props || props.empty) throw new Error('Global properties unavailable')
         const treasuryHbd = fund?.hbd_balance || 0
         this.stats = this.buildStats({ props, feed, median, treasuryHbd })
         this.updatedAt = Date.now()
         saveSnapshot(SNAPSHOT_KEY, { props, feed, median, treasuryHbd, savedAt: Date.now() })
       } catch (error) {
+        if (token !== this.requestToken) return
         console.error('Failed to load network stats', error)
         if (this.stats) {
           this.loadError = 'Refresh failed — showing the last good numbers.'
@@ -206,7 +237,10 @@ export default {
           this.loadError = 'Network stats are unavailable right now.'
         }
       } finally {
-        this.loading = false
+        if (token === this.requestToken) {
+          this.loading = false
+          this.refreshing = false
+        }
       }
     },
     restoreSnapshot () {

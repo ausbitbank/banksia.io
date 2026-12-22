@@ -13,7 +13,7 @@
         aria-label="Refresh governance data"
         title="Refresh governance data"
         :loading="loading"
-        @click="reload"
+        @click="refresh"
       />
     </q-card-section>
 
@@ -23,7 +23,7 @@
       v-else-if="state === 'error'"
       state="error"
       :error="loadError || 'Governance data is unavailable right now.'"
-      @retry="reload"
+      @retry="refresh"
     />
 
     <template v-else>
@@ -35,7 +35,7 @@
       <q-card-section v-if="!summary.hasProposals" class="home-panel__state">
         <q-icon name="account_balance" size="22px" aria-hidden="true" />
         <span>No DHF proposals are available right now.</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
       </q-card-section>
 
       <template v-else>
@@ -153,7 +153,7 @@
         <q-card-section class="home-panel__footer dw-gov__footer">
           <router-link to="/proposals">Proposals</router-link>
           <router-link to="/witnesses">Witnesses</router-link>
-          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" label="Refresh" :loading="loading" @click="reload" />
+          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" label="Refresh" :loading="loading" @click="refresh" />
         </q-card-section>
       </template>
     </template>
@@ -552,16 +552,19 @@ export default {
   },
   methods: {
     formatHbd,
-    async reload () {
+    refresh () {
+      this.reload(true)
+    },
+    async reload (force = false) {
       const token = ++this.requestToken
       const signed = this.signedIn
       if (!this.loaded) this.loading = true
       this.loadError = ''
       const results = await Promise.allSettled([
-        listProposals(),
-        fetchAccount('hive.fund'),
-        fetchGlobalProps(),
-        signed ? fetchAccount(signed) : Promise.resolve(null),
+        listProposals({ force }),
+        fetchAccount('hive.fund', { force }),
+        fetchGlobalProps({ force }),
+        signed ? fetchAccount(signed, { force }) : Promise.resolve(null),
         signed ? getVoterVoteIds(signed) : Promise.resolve(new Set())
       ])
       // A login switch while the reads were pending must not paint the previous
@@ -569,9 +572,13 @@ export default {
       if (token !== this.requestToken || signed !== this.signedIn) return
       const [proposalsResult, fundResult, propsResult, accountResult, votedResult] = results
 
+      const failures = results.filter(result => result.status === 'rejected').length
       if (proposalsResult.status === 'fulfilled') {
         this.proposals = Array.isArray(proposalsResult.value) ? proposalsResult.value : []
         this.loaded = true
+        if (failures) {
+          this.loadError = 'Some governance data could not be refreshed — showing the last available values.'
+        }
       } else if (this.loaded) {
         this.loadError = 'Refresh failed — showing the last good numbers.'
       } else {

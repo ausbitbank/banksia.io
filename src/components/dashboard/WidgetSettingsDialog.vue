@@ -85,7 +85,7 @@
 
             <template v-else-if="field.kind === 'list' || field.kind === 'accounts'">
               <q-select
-                v-model="draft[field.key]"
+                :model-value="draft[field.key]"
                 :options="field.suggestions || []"
                 multiple
                 use-input
@@ -96,6 +96,7 @@
                 options-dense
                 input-debounce="0"
                 :label="field.label"
+                @update:model-value="setChipValues(field.key, $event)"
               />
               <p v-if="field.hint" class="dw-settings__hint">{{ field.hint }}</p>
             </template>
@@ -115,7 +116,7 @@
 
             <template v-else-if="field.kind === 'coins'">
               <q-select
-                v-model="draft[field.key]"
+                :model-value="draft[field.key]"
                 :options="coinOptions"
                 multiple
                 use-input
@@ -126,7 +127,8 @@
                 options-dense
                 input-debounce="0"
                 :label="field.label"
-                hint="Pick a suggested coin or paste a CoinGecko id."
+                hint="Pick a suggested coin or paste comma-separated CoinGecko ids."
+                @update:model-value="setChipValues(field.key, $event)"
               />
             </template>
 
@@ -165,7 +167,7 @@
       </q-card-section>
 
       <q-card-actions align="right" class="dw-settings__actions">
-        <q-btn flat no-caps label="Reset" @click="resetDraft" />
+        <q-btn flat no-caps label="Reset to defaults" @click="restoreDefaults" />
         <q-btn flat no-caps label="Cancel" v-close-popup />
         <q-btn no-caps unelevated color="primary" label="Apply" @click="apply" />
       </q-card-actions>
@@ -281,6 +283,17 @@ export default {
         return
       }
       this.draft = { ...defaultSettingsFor(this.widget.type), ...this.widget.settings }
+    },
+    restoreDefaults () {
+      if (!this.widget) return
+      this.draft = defaultSettingsFor(this.widget.type)
+    },
+    setChipValues (key, value) {
+      const items = (Array.isArray(value) ? value : [value])
+        .flatMap(entry => String(entry ?? '').split(','))
+        .map(entry => entry.trim())
+        .filter(Boolean)
+      this.draft = { ...this.draft, [key]: [...new Set(items)] }
     },
     apply () {
       if (!this.widget) return

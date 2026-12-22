@@ -12,6 +12,7 @@ import {
   apiGetFollowing,
   apiGetFeedHistory,
   apiGetGlobalProps,
+  apiGetHardforkVersion,
   apiGetMedianHistoryPrice,
   apiGetOpenOrders,
   apiGetRewardFund,
@@ -158,9 +159,10 @@ export function fetchWitnessByAccount (owner, { force = false } = {}) {
  * callers then skip the missed-block check instead of inventing a gap.
  */
 export async function fetchWitnessSnapshot (limit = 200) {
-  const [propsResult, witnessesResult] = await Promise.allSettled([
+  const [propsResult, witnessesResult, hardforkResult] = await Promise.allSettled([
     fetchGlobalProps({ force: true }),
-    fetchWitnessesByVote(limit, { force: true })
+    fetchWitnessesByVote(limit, { force: true }),
+    apiGetHardforkVersion()
   ])
 
   if (witnessesResult.status === 'rejected') throw witnessesResult.reason
@@ -170,6 +172,7 @@ export async function fetchWitnessSnapshot (limit = 200) {
     globalProps: globalProps || null,
     witnesses: Array.isArray(witnessesResult.value) ? witnessesResult.value : [],
     headBlock: Number(globalProps?.head_block_number) || 0,
+    hardforkVersion: hardforkResult.status === 'fulfilled' ? String(hardforkResult.value || '') : '',
     fetchedAt: Date.now()
   }
 }

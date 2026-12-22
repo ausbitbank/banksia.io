@@ -79,7 +79,7 @@
             <q-item-section avatar><q-icon name="bookmark_add" /></q-item-section>
             <q-item-section>Save current as…</q-item-section>
           </q-item>
-          <q-item v-if="activeEntry" clickable @click="$emit('save-layout', { id: activeEntry.id, label: activeEntry.label })">
+          <q-item v-if="activeEntry" clickable @click="updateActiveLayout(activeEntry)">
             <q-item-section avatar><q-icon name="sync" /></q-item-section>
             <q-item-section>Update “{{ activeEntry.label }}”</q-item-section>
           </q-item>
@@ -153,7 +153,7 @@
           <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
         </q-card-section>
         <q-card-section class="dw-share__body">
-          <p class="dw-share__hint">Paste this into Share → Import on another dashboard. It carries widget types, widths and settings.</p>
+          <p class="dw-share__hint">Paste this into the Import box on another dashboard. It carries widget types, widths and settings.</p>
           <q-input
             :model-value="exportText"
             readonly
@@ -488,11 +488,13 @@ export default {
     summary () {
       const changes = this.changes || {}
       const parts = []
-      if (changes.added) parts.push(plural(changes.added, 'widget added'))
-      if (changes.removed) parts.push(plural(changes.removed, 'widget removed'))
+      if (changes.added) parts.push(countLabel(changes.added, 'widget added', 'widgets added'))
+      if (changes.removed) parts.push(countLabel(changes.removed, 'widget removed', 'widgets removed'))
       if (changes.moved) parts.push('order changed')
-      if (changes.resized) parts.push(plural(changes.resized, 'width change'))
-      if (changes.configured) parts.push(plural(changes.configured, 'setting change'))
+      if (changes.resized) parts.push(countLabel(changes.resized, 'widget resized', 'widgets resized'))
+      if (changes.configured) parts.push(countLabel(changes.configured, 'widget reconfigured', 'widgets reconfigured'))
+      if (changes.tilingChanged) parts.push('tiling changed')
+      if (changes.layoutChanged) parts.push('layout changed')
       return parts.length ? parts.join(' · ') : 'Drag to reorder, change widths or add widgets.'
     },
     exportText () {
@@ -514,6 +516,11 @@ export default {
     loadLayout (entry) {
       this.closeLayoutsMenu()
       this.$emit('load-layout', entry)
+    },
+    updateActiveLayout (entry) {
+      if (!entry) return
+      this.closeLayoutsMenu()
+      this.$emit('save-layout', { id: entry.id, label: entry.label })
     },
     loadPreset (preset) {
       this.closeLayoutsMenu()
@@ -575,11 +582,7 @@ export default {
   }
 }
 
-// Nouns are passed as "widget added" / "setting change", so pluralise the head
-// noun: "widget added" -> "2 widgets added".
-function plural (count, phrase) {
-  const [head, ...rest] = phrase.split(' ')
-  const word = count === 1 ? head : head + 's'
-  return [count, word, ...rest].join(' ')
+function countLabel (count, singular, plural) {
+  return count + ' ' + (count === 1 ? singular : plural)
 }
 </script>

@@ -58,7 +58,7 @@
 
       <dashboard-customise-bar
         v-if="editing"
-        :changes="draftChanges"
+        :changes="draftSummary"
         :dirty="dirty"
         :add-disabled="available === 0"
         :layout="draft"
@@ -325,8 +325,12 @@ export default {
     signedInUsername () {
       return this.$hiveStore.user.username || ''
     },
-    draftChanges () {
-      return draftChanges(this.draft, this.draftBase)
+    draftSummary () {
+      return {
+        ...draftChanges(this.draft, this.draftBase),
+        tilingChanged: this.draftTiling !== this.tiling,
+        layoutChanged: this.draftLayoutId !== (this.$hiveStore.dashboard.activeLayoutId || '')
+      }
     },
     dirty () {
       return isDirtyDraft(this.draft, this.draftBase) ||

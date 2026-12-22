@@ -96,7 +96,10 @@ export function communityGrowthSummary ({
   const subscriberDelta = hasBaseline && current?.subscribers !== null && current?.subscribers !== undefined
     ? current.subscribers - parsed.firstSubscribers
     : null
-  const authorDelta = hasBaseline && current?.authors !== null && current?.authors !== undefined
+  const authorDelta = hasBaseline &&
+    current?.authors !== null &&
+    current?.authors !== undefined &&
+    Number.isFinite(parsed.firstAuthors)
     ? current.authors - parsed.firstAuthors
     : null
   const pendingDelta = hasBaseline && Number.isFinite(current?.pendingRewards) && Number.isFinite(parsed.firstPendingRewards)

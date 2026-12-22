@@ -377,7 +377,8 @@ export default {
       extrasLoaded: false,
       extrasFailed: false,
       extrasError: '',
-      extrasAccount: ''
+      extrasAccount: '',
+      extrasRequest: 0
     }
   },
   computed: {
@@ -424,11 +425,16 @@ export default {
     this.startPolling()
   },
   watch: {
+    targetAccount () {
+      this.resetExtras()
+    },
     refreshSeconds () {
       this.startPolling()
     }
   },
   beforeUnmount () {
+    this.extrasRequest += 1
+    this.extrasLoading = false
     this.stopPolling()
   },
   methods: {
@@ -454,11 +460,14 @@ export default {
     applyAccountData (result) {
       const name = result.accountName || this.targetAccount
       if (!name) return
-      if (this.extrasAccount && this.extrasAccount !== name) this.resetExtras()
+      if (this.extrasAccount !== name) this.resetExtras()
       this.extrasAccount = name
       this.loadExtras(name)
     },
     resetExtras () {
+      this.extrasRequest += 1
+      this.extrasLoading = false
+      this.extrasAccount = ''
       this.rc = null
       this.rewardFund = null
       this.median = null
@@ -468,49 +477,63 @@ export default {
     },
     async loadExtras (name) {
       if (!name) return
+      const token = ++this.extrasRequest
       this.extrasLoading = true
-      const results = await Promise.allSettled([
-        this.$hive.api.callAsync('rc_api.find_rc_accounts', { accounts: [name] }),
-        this.$hive.api.getRewardFund('post'),
-        fetchMedianHistoryPrice()
-      ])
-      if (this.extrasAccount !== name) return
+      this.extrasFailed = false
+      this.extrasError = ''
+      try {
+        const results = await Promise.allSettled([
+          this.$hive.api.callAsync('rc_api.find_rc_accounts', { accounts: [name] }),
+          this.$hive.api.getRewardFund('post'),
+          fetchMedianHistoryPrice()
+        ])
+        if (token !== this.extrasRequest || this.extrasAccount !== name) return
 
-      let failed = false
+        let failed = false
 
-      if (results[0].status === 'fulfilled') {
-        const account = results[0].value?.rc_accounts?.[0] || null
-        if (account) this.rc = account
-        else failed = true
-      } else {
-        console.error('Failed to load resource credits for @' + name, results[0].reason)
-        failed = true
-      }
+        if (results[0].status === 'fulfilled') {
+          const account = results[0].value?.rc_accounts?.[0] || null
+          if (account) this.rc = account
+          else failed = true
+        } else {
+          console.error('Failed to load resource credits for @' + name, results[0].reason)
+          failed = true
+        }
 
-      if (results[1].status === 'fulfilled') {
-        this.rewardFund = results[1].value || null
-        if (!this.rewardFund) failed = true
-      } else {
-        console.error('Failed to load the post reward fund for @' + name, results[1].reason)
-        failed = true
-      }
+        if (results[1].status === 'fulfilled') {
+          this.rewardFund = results[1].value || null
+          if (!this.rewardFund) failed = true
+        } else {
+          console.error('Failed to load the post reward fund for @' + name, results[1].reason)
+          failed = true
+        }
 
-      if (results[2].status === 'fulfilled') {
-        this.median = results[2].value || null
-        if (!this.median) failed = true
-      } else {
-        console.error('Failed to load the median price history for @' + name, results[2].reason)
-        failed = true
-      }
+        if (results[2].status === 'fulfilled') {
+          this.median = results[2].value || null
+          if (!this.median) failed = true
+        } else {
+          console.error('Failed to load the median price history for @' + name, results[2].reason)
+          failed = true
+        }
 
-      this.extrasFailed = failed
-      this.extrasLoaded = true
-      this.extrasLoading = false
-      this.extrasError = failed
-        ? this.hasExtraData
+        this.extrasFailed = failed
+        this.extrasLoaded = true
+        this.extrasError = failed
+          ? this.hasExtraData
+            ? 'Some live RC and vote data could not refresh — showing the last known values.'
+            : 'Live RC and vote data are unavailable right now.'
+          : ''
+      } catch (error) {
+        if (token !== this.extrasRequest || this.extrasAccount !== name) return
+        console.error('Failed to load account vitals extras for @' + name, error)
+        this.extrasFailed = true
+        this.extrasLoaded = true
+        this.extrasError = this.hasExtraData
           ? 'Some live RC and vote data could not refresh — showing the last known values.'
           : 'Live RC and vote data are unavailable right now.'
-        : ''
+      } finally {
+        if (token === this.extrasRequest && this.extrasAccount === name) this.extrasLoading = false
+      }
     },
     startPolling () {
       this.stopPolling()

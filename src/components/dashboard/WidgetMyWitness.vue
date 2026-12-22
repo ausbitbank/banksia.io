@@ -1,14 +1,20 @@
 <template>
   <div class="dw-mywitness">
     <dashboard-widget-state
-      :state="state"
-      :error="loadError"
+      :state="widgetState"
+      :error="witnessesError || loadError"
       guest-title="Log in to see your witness"
       guest-text="Your witness rank, approval and the gap to the top 20."
-      @retry="refresh"
+      @retry="retryAll"
     />
 
-    <template v-if="state === 'ready' || state === 'stale'">
+    <template v-if="widgetState === 'ready' || widgetState === 'stale'">
+      <q-card-section v-if="witnessesError" class="dw-mywitness__notice" role="status">
+        <q-icon name="warning" size="15px" aria-hidden="true" />
+        <span>{{ witnessesError }}</span>
+        <button type="button" class="dw-mywitness__retry" @click="loadWitnesses">Retry</button>
+      </q-card-section>
+
       <q-card-section v-if="position.found" class="dw-mywitness__body">
         <div class="dw-mywitness__head">
           <div class="dw-mywitness__rank">
@@ -162,14 +168,34 @@
   color: var(--c-text-faint);
   font-size: var(--fs-2xs);
 }
+
+.dw-mywitness__notice {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-top: 0.55rem;
+  padding-bottom: 0;
+  color: var(--c-warning-soft);
+  font-size: var(--fs-2xs);
+}
+
+.dw-mywitness__retry {
+  margin-left: 0.15rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 </style>
 
 <script>
-import dayjs from 'src/utils/dayjs'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
-import { fetchWitnessesByVote } from 'src/services/chain/chainData'
-import { formatHp } from 'src/services/witness/witnesses'
+import { fetchWitnessSnapshot } from 'src/services/chain/chainData'
+import { formatHp, relativeTime } from 'src/services/witness/witnesses'
 import { myWitnessPosition } from 'src/services/dashboard/dashboardWidgets'
 
 export default {
@@ -181,29 +207,63 @@ export default {
   },
   data () {
     return {
-      witnesses: []
+      witnesses: [],
+      witnessesGlobalProps: null,
+      witnessesLoading: false,
+      witnessesLoaded: false,
+      witnessesError: '',
+      witnessRequest: 0
     }
   },
   computed: {
-    witnessesLoaded () {
-      return this.witnesses.length > 0
+    widgetState () {
+      const base = this.state
+      if (base === 'guest' || base === 'error') return base
+      if (base === 'loading') return 'loading'
+      if (this.witnessesError) return this.witnessesLoaded ? 'stale' : 'error'
+      if (this.witnessesLoading || !this.witnessesLoaded) return 'loading'
+      return base === 'stale' ? 'stale' : 'ready'
     },
     position () {
       if (!this.witnessesLoaded || !this.accountName) return { found: false, progress: 0 }
-      return myWitnessPosition(this.witnesses, this.accountName, this.globalProps)
+      return myWitnessPosition(this.witnesses, this.accountName, this.witnessesGlobalProps || this.globalProps)
     },
     feedLabel () {
-      const at = this.position.lastFeed
-      return at ? dayjs.utc(at).fromNow() : 'unknown'
+      return relativeTime(this.position.lastFeed)
     },
     cutoffLabel () {
       return this.position.cutoffHp ? formatHp(this.position.cutoffHp) : '—'
     }
   },
   created () {
-    fetchWitnessesByVote(200)
-      .then(list => { this.witnesses = Array.isArray(list) ? list : [] })
-      .catch(error => console.error('Failed to load witnesses for the my-witness widget', error))
+    this.loadWitnesses()
+  },
+  beforeUnmount () {
+    this.witnessRequest += 1
+  },
+  methods: {
+    retryAll () {
+      this.refresh()
+      this.loadWitnesses()
+    },
+    async loadWitnesses () {
+      const token = ++this.witnessRequest
+      this.witnessesLoading = true
+      this.witnessesError = ''
+      try {
+        const snapshot = await fetchWitnessSnapshot(200)
+        if (token !== this.witnessRequest) return
+        this.witnesses = Array.isArray(snapshot.witnesses) ? snapshot.witnesses : []
+        this.witnessesGlobalProps = snapshot.globalProps || null
+        this.witnessesLoaded = true
+      } catch (error) {
+        if (token !== this.witnessRequest) return
+        console.error('Failed to load witnesses for the my-witness widget', error)
+        this.witnessesError = 'Could not load the witness list.'
+      } finally {
+        if (token === this.witnessRequest) this.witnessesLoading = false
+      }
+    }
   }
 }
 </script>

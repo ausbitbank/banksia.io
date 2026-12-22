@@ -50,11 +50,15 @@
 
       <q-card-section class="home-panel__footer">
         <router-link :to="walletPath">Open wallet</router-link>
-        <span v-if="heLoading">Loading Hive-Engine…</span>
-        <span v-else-if="heError" class="dw-wallet__note">{{ heError }}</span>
-        <span v-if="magiLoading">Loading Magi…</span>
-        <span v-else-if="magiError" class="dw-wallet__note">{{ magiError }}</span>
-        <span v-if="magiTokenNote" class="dw-wallet__note">{{ magiTokenNote }}</span>
+        <template v-if="includeHiveEngine">
+          <span v-if="heLoading">Loading Hive-Engine…</span>
+          <span v-else-if="heError" class="dw-wallet__note">{{ heError }}</span>
+        </template>
+        <template v-if="includeMagi">
+          <span v-if="magiLoading">Loading Magi…</span>
+          <span v-else-if="magiError" class="dw-wallet__note">{{ magiError }}</span>
+          <span v-if="magiTokenNote" class="dw-wallet__note">{{ magiTokenNote }}</span>
+        </template>
         <span v-if="forexError" class="dw-wallet__note">{{ forexError }}</span>
         <span>
           {{ pricesReady ? 'Prices from CoinGecko' : 'Prices unavailable' }}
@@ -227,10 +231,12 @@ export default {
       heValueUsd: 0,
       heLoading: false,
       heError: '',
+      heRequest: 0,
       magi: null,
       magiTokens: [],
       magiTokenPrices: {},
       magiLoading: false,
+      magiRequest: 0,
       magiError: '',
       magiTokensError: '',
       magiPricesError: ''
@@ -317,20 +323,22 @@ export default {
       if (this.includeMagi && this.magi) {
         const hiveUsd = Number(price(this.prices, 'hive')?.usd) || 0
         const hbdUsd = Number(price(this.prices, 'hive_dollar')?.usd) || hiveUsd
-        if (this.magi.hbd || this.magi.hbdSavings) {
+        const hbd = this.magi.hbd + this.magi.hbdSavings + this.magi.pendingUnstaking
+        const hive = this.magi.hive + this.magi.consensus + this.magi.unstaking
+        if (hbd) {
           rows.push({
             id: 'magi-hbd',
             label: 'Magi HBD',
-            amount: (this.magi.hbd + this.magi.hbdSavings).toFixed(3) + ' HBD',
-            usd: this.money((this.magi.hbd + this.magi.hbdSavings) * hbdUsd)
+            amount: hbd.toFixed(3) + ' HBD',
+            usd: this.money(hbd * hbdUsd)
           })
         }
-        if (this.magi.hive || this.magi.consensus) {
+        if (hive) {
           rows.push({
             id: 'magi-hive',
             label: 'Magi HIVE',
-            amount: (this.magi.hive + this.magi.consensus).toFixed(3) + ' HIVE',
-            usd: this.money((this.magi.hive + this.magi.consensus) * hiveUsd)
+            amount: hive.toFixed(3) + ' HIVE',
+            usd: this.money(hive * hiveUsd)
           })
         }
       }
@@ -353,16 +361,26 @@ export default {
       this.loadCurrencyRate()
     },
     includeHiveEngine (value) {
-      if (value && this.accountName) this.loadHiveEngine(this.accountName)
-      else if (!value) this.heLoading = false
+      if (value && this.accountName) {
+        this.loadHiveEngine(this.accountName)
+      } else if (!value) {
+        this.heRequest += 1
+        this.heLoading = false
+        this.heError = ''
+        this.heTokens = []
+        this.heTotalHive = 0
+        this.heValueUsd = 0
+      }
     },
     includeMagi (value) {
       if (value && this.accountName) {
         this.loadMagi(this.accountName)
       } else if (!value) {
+        this.magiRequest += 1
         this.magi = null
         this.magiTokens = []
         this.magiTokenPrices = {}
+        this.magiError = ''
         this.magiTokensError = ''
         this.magiPricesError = ''
         this.magiLoading = false
@@ -384,13 +402,17 @@ export default {
       this.loadCurrencyRate()
       // Never mix the previous account's L2 balances into the new total while
       // the new requests are in flight.
+      this.heRequest += 1
+      this.magiRequest += 1
       this.heTokens = []
       this.heTotalHive = 0
       this.heValueUsd = 0
+      this.heLoading = false
       this.heError = ''
       this.magi = null
       this.magiTokens = []
       this.magiTokenPrices = {}
+      this.magiLoading = false
       this.magiError = ''
       this.magiTokensError = ''
       this.magiPricesError = ''
@@ -419,14 +441,18 @@ export default {
     },
     async loadMagi (name) {
       if (!name || !this.includeMagi) {
+        this.magiRequest += 1
+        this.magiLoading = false
         this.magi = null
         this.magiTokens = []
         this.magiTokenPrices = {}
+        this.magiError = ''
         this.magiTokensError = ''
         this.magiPricesError = ''
         return
       }
       const account = name
+      const request = ++this.magiRequest
       this.magiLoading = true
       this.magiError = ''
       this.magiTokensError = ''
@@ -437,7 +463,7 @@ export default {
           fetchMagiTokens(name),
           fetchMagiTokenPrices()
         ])
-        if (this.targetAccount !== account || !this.includeMagi) return
+        if (request !== this.magiRequest || this.targetAccount !== account || !this.includeMagi) return
 
         if (accountResult.status === 'fulfilled') {
           this.magi = accountResult.value?.balances || null
@@ -462,23 +488,34 @@ export default {
           this.magiTokenPrices = {}
           this.magiPricesError = 'Magi token prices unavailable'
         }
+      } catch (error) {
+        if (request !== this.magiRequest || this.targetAccount !== account || !this.includeMagi) return
+        console.error('Failed to load Magi balances', error)
+        this.magi = null
+        this.magiTokens = []
+        this.magiTokenPrices = {}
+        this.magiError = 'Magi Network unavailable'
       } finally {
-        if (this.targetAccount === account) this.magiLoading = false
+        if (request === this.magiRequest && this.targetAccount === account) this.magiLoading = false
       }
     },
     async loadHiveEngine (name) {
       if (!name || !this.includeHiveEngine) {
+        this.heRequest += 1
+        this.heLoading = false
+        this.heError = ''
         this.heTokens = []
         this.heTotalHive = 0
         this.heValueUsd = 0
         return
       }
       const account = name
+      const request = ++this.heRequest
       this.heLoading = true
       this.heError = ''
       try {
         const result = await fetchHiveEnginePortfolio(name)
-        if (this.targetAccount !== account || !this.includeHiveEngine) return
+        if (request !== this.heRequest || this.targetAccount !== account || !this.includeHiveEngine) return
         this.heTokens = result.tokens
         this.heTotalHive = result.totalHive
         const hive = price(this.prices, 'hive')
@@ -490,14 +527,14 @@ export default {
           return sum + token.balance * token.priceHive * unit
         }, 0)
       } catch (error) {
-        if (this.targetAccount !== account) return
+        if (request !== this.heRequest || this.targetAccount !== account || !this.includeHiveEngine) return
         console.error('Failed to load Hive-Engine balances', error)
         this.heError = 'Hive-Engine balances unavailable.'
         this.heTokens = []
         this.heTotalHive = 0
         this.heValueUsd = 0
       } finally {
-        if (this.targetAccount === account) this.heLoading = false
+        if (request === this.heRequest && this.targetAccount === account) this.heLoading = false
       }
     }
   }
