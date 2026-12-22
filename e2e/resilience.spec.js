@@ -75,6 +75,12 @@ test.describe('network and data resilience', () => {
 
   test('offline signing is marked failed and the queue cannot broadcast', async ({ page }) => {
     test.setTimeout(120000)
+    // A cold post-page load requests more than the default 250 resource timing
+    // entries, so the idle queue-chunk preload is not recorded once the buffer
+    // fills. Raise it before navigation so the chunk-presence check is reliable.
+    await page.addInitScript(() => {
+      performance.setResourceTimingBufferSize(4096)
+    })
     await loginAs(page)
     await page.goto(POST_ROUTE)
     await waitForApp(page)
