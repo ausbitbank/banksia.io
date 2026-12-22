@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Active roadmap: current state, priorities and open work. Delivered work and
 verification records live in [`docs/workstreams/`](workstreams/README.md); that
@@ -11,7 +11,7 @@ index is the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> permanently redirects to the apex; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261221T054721Z-0eb50b8b0747` from merge `0eb50b8b` (2026-12-21). Production and `master` match. Next free workstream: **W223**. |
+| **Production build** | `20261222T025258Z-f83f57a694ab` from merge `f83f57a6` (2026-12-22). Later `master` commits through `0db1c626` change tests and performance budgets only; application code matches production. Next free workstream: **W224**. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | HAProxy SNI split plus Caddy on-demand TLS is live. The monthly `@banksia-io` plan is active; the annual plan is deployed and listed on chain at 30 HBD, with payments disabled pending smoke testing. |
 | **Banksia Vault** | Members-only posts, up to three membership levels (W206), per-tier encrypted sections (W207) and per-tier relay bundles are live. The creator dashboard shows MRR, active members, next renewal and per-level breakdown. |
@@ -22,11 +22,11 @@ index is the canonical implementation history.
 
 ### Capability map
 
-- **Explore and search:** blocks, transactions, accounts, authorities, delegations, vote history, on-chain post and comment revision history, Hive Wrapped, profile vibes, content-first `/front` with local tag/community follows and RSS, faceted search, saved searches and HiveSense semantic search.
-- **Wallet and markets:** HIVE/HBD/Hive Power, savings, Hive-Engine and Magi balances, transfers, tax CSV, internal market, charts, HBD peg tools, `/swap`, Lightning keepsats and Hive Open Market.
-- **Publishing:** Markdown and lazy Tiptap visual modes, drafts/history, autosave, media uploads, opt-in Giphy search, portable galleries, direct video playback, snippets, templates, reminders and cross-posting.
-- **Blogs, shop and Vault:** free blogs, custom domains, showcase, importer, portfolio, product authoring, cart/checkout/orders, purchase-bound reviews, memberships, tiered sections and the optional relay.
-- **Social, moderation, identity and tools:** communities, five short-form formats, explicit unvote, local-first moderation with the `@hiveio` safety floor, profile skins, theme packs, generated blog skins, Keychain/HiveAuth/SmartLock (including passkey-protected keys), recovery tooling, sixteen locales, on-device TTS/dictation/grammar, witness tooling, DHF views and network failover.
+- **Explore and search:** blocks, transactions, accounts, authorities, delegations, vote history, on-chain post and comment revision history, Hive Wrapped and Wrapped archives/comparison, profile vibes, content-first `/front` with local tag/community follows and RSS, feed views, follow manager, faceted search with operators/filters, saved searches, short-form search and HiveSense semantic search, plus an offline reader and library.
+- **Wallet and markets:** HIVE/HBD/Hive Power, savings and APR planning, saved public portfolios, Hive-Engine and Magi balances, transfers, tax CSV and consolidated tax packs, internal market, charts and depth chart, HBD peg tools, DCA planning, price alerts, Hive-Engine wrap/unwrap, `/swap`, Lightning keepsats and Hive Open Market.
+- **Publishing:** Markdown and lazy Tiptap visual modes, drafts/history, autosave, quick drafts, media uploads with alt-text coverage and client-side image preparation, queue-aware publish receipts, share import, opt-in Giphy search, portable galleries, direct video playback, snippets, templates, reminders and cross-posting.
+- **Blogs, shop and Vault:** free blogs, custom domains, showcase, importer, portfolio, blog follow/discovery and reader tools, product authoring, cart/checkout/orders, purchase-bound reviews, memberships, tiered sections and the optional relay.
+- **Social, moderation, identity and tools:** communities with visited-community cards, five short-form formats with replies/threads, explicit unvote, local-first moderation with the `@hiveio` safety floor, profile skins, theme packs, generated blog skins, Keychain/HiveAuth/SmartLock (including passkey-protected keys), last-session inventory, authority preflight, key backup verification and rotation, device lockdown, recovery tooling, governance renewal/journal and ballot comparison, proposal thresholds, witness tooling, DHF views, sixteen locales, on-device TTS/dictation/grammar, accessible charts, cross-tab local sync and network failover.
 
 ## Priorities
 

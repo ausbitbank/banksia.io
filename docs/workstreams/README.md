@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W223**), use
+Give the workstream the next free number (currently **W224**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -45,7 +45,9 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W223**; **W222** adds
+The next free implementation workstream number is **W224**; **W223** records
+the app workstreams batch (wallet/markets, publishing, social, search, identity,
+governance, offline/PWA and UX); **W222** adds
 local QR device pairing for SmartLock accounts and Vault reader keys, **W221**
 adds passkey-protected SmartLock and Vault reader keys, **W220** adds the
 read-only revision lens, **W219** removes the app update prompt and banner,
@@ -298,3 +300,4 @@ service.
 | [W220-revision-lens](W220-revision-lens.md) | Read-only on-chain post and comment revision history with frozen views, diffs and verification |
 | [W221-passkey-vault-keys](W221-passkey-vault-keys.md) | Passkey-protected SmartLock role keys and Vault reader keys with password/device-key fallbacks |
 | [W222-device-pairing](W222-device-pairing.md) | Local QR device pairing for SmartLock accounts and Vault reader keys with on-device camera scanning and passkey enrollment |
+| [W223-app-workstreams-batch](W223-app-workstreams-batch.md) | App workstreams batch: wallet/markets, publishing, blogs/shop, social, search, identity, governance, offline/PWA, Wrapped and UX |
