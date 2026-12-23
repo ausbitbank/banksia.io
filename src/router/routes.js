@@ -38,6 +38,7 @@ const routes = [
       { path: 'register', redirect: { name: 'join' } },
       { path: 'dashboard', redirect: { name: 'home' } },
       { path: 'explore', redirect: { name: 'created' } },
+      { path: 'discover', redirect: { name: 'front' } },
       { path: 'blog', redirect: { name: 'blogs' } },
       { path: 'profile', redirect: signedInProfile },
       { path: 'u/:username', redirect: to => ({ path: '/@' + to.params.username, query: to.query, hash: to.hash }) },

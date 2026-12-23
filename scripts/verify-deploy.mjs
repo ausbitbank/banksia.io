@@ -93,6 +93,8 @@ async function routeCheck (baseUrl) {
     '/@hive.blog/till',
     '/margin-notes',
     '/@hive.blog/smoke-test/notes',
+    // Discovery alias: the vhost redirects it to the front page.
+    '/discover',
     // Static long-form article. It is plain HTML, not a Vue route, and the
     // vhost maps the clean URL to the .html file.
     '/articles/serverless-paywall'

@@ -11,8 +11,9 @@ workstream record's `Status` line describes the state when it was written; use
 
 `/browse` redirects to `/created`; `/blog` redirects to `/blogs`; `/c` redirects
 to `/communities`; `/profile` opens the remembered account or the newcomer
-guide. `/dashboard` redirects home; `/explore` redirects to `/created`; `/signup`
-and `/register` redirect to `/join`; `/login` and `/signin` redirect to
+guide. `/dashboard` redirects home; `/explore` redirects to `/created`;
+`/discover` redirects to `/front`; `/signup` and `/register` redirect to `/join`;
+`/login` and `/signin` redirect to
 `/start#signing-in`; `/help` and `/faq` redirect to `/start`; and
 `/u/:username` and `/user/:username` redirect to `/@:username`; `/welcome`
 redirects to `/start`; and `/start-blog` redirects to `/claim`.

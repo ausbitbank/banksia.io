@@ -69,6 +69,12 @@ describe('nginx W224-W229 routes', () => {
   })
 })
 
+describe('nginx route aliases', () => {
+  it('redirects /discover to the front page', () => {
+    expect(CONFIG).toContain('location = /discover { return 301 /front$is_args$args; }')
+  })
+})
+
 describe('nginx token routes', () => {
   it('accepts the uppercase Hive-Engine symbols the app links to', () => {
     expect(CONFIG).toContain('location ~ "^/token/(?<token>[A-Za-z0-9._-]+)$" {')
