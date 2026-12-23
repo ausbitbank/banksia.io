@@ -49,7 +49,6 @@ describe('nginx W224-W229 routes', () => {
       'location = /treasury {',
       'location = /payout-studio {',
       'location = /wire {',
-      'location = /assistant {',
       'location = /recipes {',
       'location = /actions/review {',
       'location = /developers/actions {',

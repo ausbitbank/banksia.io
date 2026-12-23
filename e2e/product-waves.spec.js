@@ -12,7 +12,6 @@ const ROUTES = [
   '/treasury',
   '/payout-studio',
   '/wire',
-  '/assistant',
   '/margin-notes',
   '/developers/embed',
   '/recipes',

@@ -85,7 +85,6 @@ async function routeCheck (baseUrl) {
     '/treasury',
     '/payout-studio',
     '/wire',
-    '/assistant',
     '/recipes',
     '/actions/review',
     '/developers/actions',

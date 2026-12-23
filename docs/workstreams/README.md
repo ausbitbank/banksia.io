@@ -47,7 +47,7 @@ delivered independently. The filename disambiguates them:
 
 The next free implementation workstream number is **W230**; **W229** adds the
 Banksia Home self-hosting CLI, **W228** adds Recipes, Action Links and Query
-Studio, **W227** adds Wire, Publishing Assistant, Margin Notes and Embeds,
+Studio, **W227** adds Wire, composer clip studio, Margin Notes and Embeds,
 **W226** adds Basis, Treasury Desk, Payout Studio and Till, **W225** adds Kit,
 Draft Rooms and the Media Vault, **W224** adds Banksia Guard, digest-bound
 passkey approvals and the device trust registry; **W223** records
@@ -309,6 +309,6 @@ service.
 | [W224-trust-layer](W224-trust-layer.md) | Banksia Guard signing firewall, digest-bound passkey approvals/scoped grants, revocable device trust registry |
 | [W225-portable-data](W225-portable-data.md) | Encrypted Banksia Kit capsule, encrypted Draft Rooms with three-way merge, creator Media & Rights Vault |
 | [W226-creator-money](W226-creator-money.md) | Basis cost-basis/P&L ledger, TAPOS Treasury Desk, Payout Studio, persistent Till ledger |
-| [W227-publishing-2](W227-publishing-2.md) | Provenance-linked Banksia Wire, Publishing Assistant, Margin Notes, read-only Embeds/oEmbed |
+| [W227-publishing-2](W227-publishing-2.md) | Provenance-linked Banksia Wire, composer clip studio, Margin Notes, read-only Embeds/oEmbed |
 | [W228-automation-open-web](W228-automation-open-web.md) | Declarative Banksia Recipes, fragment Action Links, Query Studio and read-only Query Gateway |
 | [W229-banksia-home](W229-banksia-home.md) | Self-hosted Banksia Home origin CLI and compose bundle with doctor/backup/restore |
