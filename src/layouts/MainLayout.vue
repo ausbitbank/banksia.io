@@ -962,7 +962,6 @@ export default {
         { key: 'treasury', title: 'Treasury Desk', caption: 'Multisig co-signing', icon: 'account_balance_wallet', to: '/treasury' },
         { key: 'payout-studio', title: 'Payout Studio', caption: 'Splits and settlements', icon: 'payments', to: '/payout-studio' },
         { key: 'wire', title: 'Banksia Wire', caption: 'Provenance-linked syndication', icon: 'hub', to: '/wire' },
-        { key: 'publishing-assistant', title: 'Publishing Assistant', caption: 'Draft preflight and clips', icon: 'auto_awesome', to: '/assistant' },
         { key: 'margin-notes', title: 'Margin notes', caption: 'Anchored discussions', icon: 'sticky_note_2', to: '/margin-notes' },
         { key: 'recipes', title: 'Banksia Recipes', caption: 'Local rules; never auto-sign', icon: 'rule', to: '/recipes' }
       ],

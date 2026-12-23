@@ -1295,6 +1295,107 @@
           </div>
         </section>
         </div>
+
+        <div v-show="sideTab === 'clips'" class="compose-side__pane" role="group" aria-label="Clips">
+          <section class="compose-panel home-card home-panel" aria-labelledby="compose-clips-title">
+            <div class="home-panel__head">
+              <div>
+                <div class="home-eyebrow">Clip studio</div>
+                <h2 id="compose-clips-title" class="home-panel__title">Clips</h2>
+              </div>
+              <span class="compose-pill compose-pill--muted">{{ clipStudio.length + recentUploads.length }}</span>
+            </div>
+            <div class="home-panel__body compose-clips">
+              <p class="compose-hint">Short headings, quotes, stats and takeaways from the body, plus recent uploads. Copy a clip, insert an image, or set the short description.</p>
+              <div v-if="!clipStudio.length && !recentUploads.length" class="compose-empty-line">
+                <q-icon name="auto_awesome" size="17px" aria-hidden="true" />
+                <span>Add headings, quotes, numbers or paragraphs, or upload an image, to extract clips.</span>
+              </div>
+              <ul v-if="clipStudio.length" class="compose-clips__list">
+                <li v-for="clip in clipStudio" :key="clip.id" class="compose-clip">
+                  <div class="compose-clip__head">
+                    <span class="compose-clip__kind" :class="`compose-clip__kind--${clip.kind}`">{{ clip.kind }}</span>
+                    <span class="compose-clip__offset">offset {{ clip.offset }}</span>
+                  </div>
+                  <p class="compose-clip__text">{{ clip.text }}</p>
+                  <div class="compose-clip__actions">
+                    <q-btn
+                      flat
+                      dense
+                      no-caps
+                      icon="content_copy"
+                      label="Copy"
+                      :aria-label="'Copy clip ' + clip.id"
+                      @click="copyClip(clip)"
+                    />
+                    <q-btn
+                      flat
+                      dense
+                      no-caps
+                      color="primary"
+                      label="Use as description"
+                      :aria-label="'Use clip ' + clip.id + ' as the short description'"
+                      @click="applyClipAsExcerpt(clip)"
+                    />
+                  </div>
+                </li>
+              </ul>
+              <div v-if="recentUploads.length" class="compose-clips__uploads">
+                <div class="compose-clips__section-head">
+                  <span>Recent uploads</span>
+                  <div class="compose-clips__section-actions">
+                    <span class="compose-clip__offset">{{ recentUploads.length }}</span>
+                    <q-btn flat dense no-caps icon="delete_sweep" label="Clear" aria-label="Clear recent uploads" @click="clearUploads" />
+                  </div>
+                </div>
+                <ul class="compose-clips__upload-list">
+                  <li v-for="entry in recentUploads" :key="entry.url" class="compose-upload-clip">
+                    <img
+                      class="compose-upload-clip__thumb"
+                      :src="entry.url"
+                      :alt="entry.alt || entry.name || 'Uploaded image'"
+                      loading="lazy"
+                    />
+                    <div class="compose-upload-clip__body">
+                      <span class="compose-upload-clip__name">{{ entry.name || entry.alt || 'Uploaded image' }}</span>
+                      <span class="compose-upload-clip__meta">{{ uploadRecentMeta(entry) }}</span>
+                    </div>
+                    <div class="compose-clip__actions compose-upload-clip__actions">
+                      <q-btn
+                        flat
+                        dense
+                        no-caps
+                        icon="content_copy"
+                        label="Copy Markdown"
+                        :aria-label="'Copy Markdown for ' + (entry.name || entry.alt || 'uploaded image')"
+                        @click="copyUploadClip(entry)"
+                      />
+                      <q-btn
+                        flat
+                        dense
+                        round
+                        icon="link"
+                        :aria-label="'Copy URL for ' + (entry.name || entry.alt || 'uploaded image')"
+                        title="Copy image URL"
+                        @click="copyUploadUrl(entry)"
+                      />
+                      <q-btn
+                        flat
+                        dense
+                        no-caps
+                        color="primary"
+                        icon="add_photo_alternate"
+                        label="Insert"
+                        :aria-label="'Insert ' + (entry.name || entry.alt || 'uploaded image') + ' into the post'"
+                        @click="insertUploadClip(entry)"
+                      />
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
       </aside>
     </div>
 
@@ -1452,36 +1553,6 @@
               :disable="!canUpload || !uploadFiles.length || uploadBusy"
               @click="uploadSelectedImages"
             />
-          </div>
-
-          <div v-if="recentUploads.length" class="compose-upload-recent">
-            <div class="compose-upload-recent__head">
-              <span>Recent uploads</span>
-              <q-btn flat dense no-caps icon="delete_sweep" label="Clear" @click="clearUploads" />
-            </div>
-            <ul class="compose-upload-recent__list">
-              <li v-for="entry in recentUploads" :key="entry.url" class="compose-upload-recent__item">
-                <button
-                  type="button"
-                  class="compose-media-tile compose-upload-recent__tile"
-                  @click="useRecentUpload(entry)"
-                >
-                  <img :src="entry.url" :alt="entry.alt || 'Uploaded image'" loading="lazy" />
-                  <span class="compose-upload-recent__name">{{ entry.name || entry.alt || 'Uploaded image' }}</span>
-                  <span class="compose-upload-recent__meta">{{ uploadRecentMeta(entry) }}</span>
-                  <span class="compose-upload-recent__action">{{ uploadTarget === 'cover' ? 'Use as cover' : 'Insert' }}</span>
-                </button>
-                <q-btn
-                  flat
-                  dense
-                  round
-                  icon="content_copy"
-                  :aria-label="'Copy URL for ' + (entry.name || 'uploaded image')"
-                  title="Copy image URL"
-                  @click="copyUploadUrl(entry)"
-                />
-              </li>
-            </ul>
           </div>
         </q-card-section>
       </q-card>
@@ -3965,22 +4036,6 @@
   line-height: 1.45;
 }
 
-.compose-upload-recent {
-  margin-top: 0.3rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.compose-upload-recent__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  color: var(--c-text-muted);
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-}
-
 .compose-upload-queue {
   display: flex;
   flex-direction: column;
@@ -4052,68 +4107,6 @@
   margin-top: 0.3rem;
   border-radius: 3px;
   overflow: hidden;
-}
-
-.compose-upload-recent__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  max-height: 230px;
-  margin: 0.45rem 0 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.compose-upload-recent__item {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.compose-media-tile.compose-upload-recent__tile {
-  flex: 1;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.3rem;
-}
-
-.compose-media-tile.compose-upload-recent__tile img {
-  flex: none;
-  width: 48px;
-  height: 48px;
-}
-
-.compose-upload-recent__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--c-text);
-  font-size: var(--fs-2xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.compose-upload-recent__meta {
-  flex: none;
-  color: var(--c-text-subtle);
-  font-size: var(--fs-2xs);
-  white-space: nowrap;
-}
-
-.compose-upload-recent__action {
-  flex: none;
-  color: var(--c-link);
-  font-size: var(--fs-2xs);
-  white-space: nowrap;
-}
-
-@media (max-width: 599px) {
-  .compose-upload-recent__meta {
-    display: none;
-  }
 }
 
 .compose-media-grid {
@@ -4276,6 +4269,164 @@
   align-items: center;
   gap: 0.5rem 1rem;
   flex-wrap: wrap;
+}
+
+.compose-clips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compose-clips .compose-hint {
+  margin: 0;
+}
+
+.compose-clips__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compose-clip {
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-surface-2) 55%, transparent);
+}
+
+.compose-clip__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.compose-clip__offset {
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  color: var(--c-text-soft);
+}
+
+.compose-clip__kind {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--c-text-soft);
+}
+
+.compose-clip__kind--heading {
+  color: var(--c-primary);
+  border-color: color-mix(in srgb, var(--c-primary) 35%, var(--c-border));
+}
+
+.compose-clip__kind--stat {
+  color: var(--c-warning);
+  border-color: color-mix(in srgb, var(--c-warning) 35%, var(--c-border));
+}
+
+.compose-clip__kind--takeaway {
+  color: var(--c-positive);
+  border-color: color-mix(in srgb, var(--c-positive) 35%, var(--c-border));
+}
+
+.compose-clip__text {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
+  line-height: var(--line-body);
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+
+.compose-clip__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.compose-clips__uploads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--c-border);
+}
+
+.compose-clips__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.compose-clips__section-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.compose-clips__upload-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.compose-upload-clip {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-surface-2) 55%, transparent);
+}
+
+.compose-upload-clip__thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.compose-upload-clip__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.compose-upload-clip__name {
+  overflow: hidden;
+  color: var(--c-text);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compose-upload-clip__meta {
+  color: var(--c-text-soft);
+  font-size: var(--fs-2xs);
+}
+
+.compose-upload-clip__actions {
+  grid-column: 1 / -1;
 }
 
 .compose-drafts {
@@ -4797,7 +4948,7 @@ import {
 } from 'src/services/community/communityPicker'
 import { isCommunityName } from 'src/services/community/communityIdentity'
 import { readRecentValues, rememberRecentValue } from 'src/services/composerPrefs'
-import { suggestTopics } from 'src/services/composerSuggestions'
+import { suggestClipStudio, suggestTopics } from 'src/services/composerSuggestions'
 import {
   AI_DISCLOSURE_HUMAN,
   AI_TOOL_KEYS,
@@ -4817,6 +4968,7 @@ import {
   mergeImportedDrafts,
   normalizeBeneficiaries,
   normalizeCoverImage,
+  normalizeDescription,
   normalizeDraft,
   normalizeTag,
   normalizeTags,
@@ -5107,7 +5259,8 @@ export default {
       sideTabOptions: [
         { label: 'Publish', value: 'publish' },
         { label: 'Settings', value: 'settings' },
-        { label: 'Drafts', value: 'drafts' }
+        { label: 'Drafts', value: 'drafts' },
+        { label: 'Clips', value: 'clips' }
       ],
       saveState: 'idle',
       editingLoading: false,
@@ -5305,6 +5458,9 @@ export default {
       if (this.draft.aiDisclosure === AI_DISCLOSURE_HUMAN) return 'No AI used (100% human)'
       if (this.draft.aiDisclosure === 'ai') return 'AI used — choose tools'
       return 'Not declared'
+    },
+    clipStudio () {
+      return this.draft ? suggestClipStudio(this.draft.body) : []
     },
     descriptionCount () {
       return String(this.draft?.description || '').length
@@ -8402,17 +8558,6 @@ export default {
         this.applyAction({ type: 'embed', markdown: detected.markdown })
       }
     },
-    useRecentUpload (entry) {
-      if (!entry) return
-      if (this.uploadTarget === 'cover') {
-        this.draft.coverImage = entry.url
-        this.uploadDialogOpen = false
-      } else {
-        this.captureSelection()
-        this.insertUploadedImages([{ url: entry.url, alt: entry.alt || altFromFileName(entry.name) }])
-        this.uploadDialogOpen = false
-      }
-    },
     openCoverPicker () {
       this.coverDialogOpen = true
     },
@@ -8433,6 +8578,36 @@ export default {
     fillDescription () {
       if (!this.draft) return
       this.draft.description = deriveDescription(this.draft.body, DESCRIPTION_MAX)
+    },
+    copyClip (clip) {
+      const text = String(clip?.text || '')
+      if (!text) return
+      copyToClipboard(text)
+        .then(() => this.$q.notify({ type: 'positive', message: 'Clip copied' }))
+        .catch(() => this.$q.notify({ type: 'negative', message: 'Could not copy the clip' }))
+    },
+    applyClipAsExcerpt (clip) {
+      if (!this.draft || !clip) return
+      this.draft.description = normalizeDescription(clip.text)
+      this.setSidePanel('settings')
+      this.$q.notify({ message: 'Clip copied to the short description', caption: 'Trimmed to ' + DESCRIPTION_MAX + ' characters if needed.' })
+    },
+    copyUploadClip (entry) {
+      const url = String(entry?.url || '')
+      if (!url) return
+      const markdown = markdownImage({ alt: entry.alt || altFromFileName(entry.name), url })
+      copyToClipboard(markdown)
+        .then(() => this.$q.notify({ type: 'positive', message: 'Image Markdown copied', caption: markdown }))
+        .catch(() => this.$q.notify({ type: 'negative', message: 'Could not copy the image Markdown' }))
+    },
+    insertUploadClip (entry) {
+      if (!this.draft || !entry?.url) return
+      this.captureSelection()
+      this.insertUploadedImages([{
+        url: entry.url,
+        alt: entry.alt || altFromFileName(entry.name)
+      }])
+      this.$q.notify({ type: 'positive', message: 'Image inserted', caption: 'Added to the post at the cursor.' })
     },
     clearCountdown () {
       if (!this.draft) return
@@ -8747,7 +8922,7 @@ export default {
       })
     },
     setSidePanel (value) {
-      const next = ['publish', 'settings', 'drafts'].includes(value) ? value : 'publish'
+      const next = ['publish', 'settings', 'drafts', 'clips'].includes(value) ? value : 'publish'
       this.sideTab = next
       this.$nextTick(() => this.revealSidePanel())
     },

@@ -118,7 +118,6 @@ for marker in \
   'location = /treasury {' \
   'location = /payout-studio {' \
   'location = /wire {' \
-  'location = /assistant {' \
   'location = /recipes {' \
   'location = /actions/review {' \
   'location = /developers/actions {' \
