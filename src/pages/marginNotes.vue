@@ -812,9 +812,16 @@ export default {
     },
     scrollToNote (noteId) {
       if (!noteId || typeof document === 'undefined') return
-      const root = this.$el && typeof this.$el.querySelector === 'function' ? this.$el : null
+      const root = this.$el && typeof this.$el.querySelectorAll === 'function' ? this.$el : null
       if (!root) return
-      const target = root.querySelector('[data-note-id="' + String(noteId).replace(/"/g, '\\"') + '"]')
+      const noteKey = String(noteId)
+      let target = null
+      for (const element of root.querySelectorAll('[data-note-id]')) {
+        if (element.getAttribute('data-note-id') === noteKey) {
+          target = element
+          break
+        }
+      }
       if (target && typeof target.scrollIntoView === 'function') {
         target.scrollIntoView({ block: 'center', behavior: 'smooth' })
       }
