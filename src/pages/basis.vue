@@ -5,7 +5,7 @@
         <div class="basis-heading">
           <h1>Basis</h1>
           <p class="basis-subtitle">
-            Local-first cost-basis and realized profit &amp; loss ledger for HIVE, HBD and Hive Engine tokens.
+            Local-first cost-basis and realized profit &amp; loss ledger for HIVE, HBD, HP and Hive Engine tokens.
             Everything stays in this browser unless you export it.
           </p>
           <p class="basis-scope">
@@ -125,7 +125,7 @@
                 v-model="form.asset"
                 :options="assetOptions"
                 label="Asset"
-                hint="HIVE, HBD or HE:SYMBOL"
+                hint="HIVE, HBD, HP or HE:SYMBOL"
                 outlined
                 dense
                 use-input
@@ -354,9 +354,10 @@
             <div>
               <h2>Hive history</h2>
               <p class="basis-section-note">
-                Load the latest account history for the signed-in Hive account. Transfers, reward claims,
-                conversion requests/fills and order fills are mapped conservatively without inventing USD prices;
-                anything unrecognized is listed for review.
+                Scan the last year of Hive account history for the signed-in account. Transfers, author/curation/
+                witness/savings rewards (VESTS converted to HP and aggregated per UTC day), conversion
+                requests/fills and order fills are mapped conservatively without inventing USD prices; anything
+                unrecognized is listed for review.
               </p>
             </div>
             <q-btn
@@ -604,20 +605,30 @@ import {
   COST_BASIS_CSV_HEADER,
   COST_BASIS_EVENT_TYPES,
   COST_BASIS_METHOD_OPTIONS,
+  HIVE_HISTORY_OPERATIONS,
   MAX_COST_BASIS_CSV_CHARS,
   MAX_COST_BASIS_EVENTS,
   computeCostBasis,
   loadCostBasisEvents,
+  mergeHiveHistoryEvents,
   normalizeHiveHistoryOps,
   parseCostBasisCsv,
+  parseCostBasisTimestamp,
   resultToTaxCsv,
   saveCostBasisEvents,
   taxCsvName,
   validateCostBasisEvent
 } from 'src/services/wallet/costBasis'
-import { apiGetAccountHistory } from 'src/services/api'
+import { apiGetAccountHistoryFiltered, apiGetGlobalProps } from 'src/services/api'
+import { collectAccountHistory } from 'src/services/account/accountHistory'
+import { makeBitMaskFilter } from 'src/services/hive/hiveOperations'
 import { normalizeAccountName } from 'src/utils/primitives'
 import { setPageMeta } from 'src/utils/pageMeta'
+
+const HIVE_HISTORY_DAYS = 365
+const HIVE_HISTORY_PAGES = 10
+const HIVE_HISTORY_LIMIT = 1000
+const HIVE_HISTORY_FILTER = makeBitMaskFilter(HIVE_HISTORY_OPERATIONS).map(value => Number(value || 0))
 
 const EVENT_TYPE_LABELS = {
   buy: 'Buy',
@@ -753,7 +764,7 @@ export default {
       return this.editingId ? 'Edit event' : 'Add manual event'
     },
     assetOptions () {
-      const assets = new Set(['HIVE', 'HBD'])
+      const assets = new Set(['HIVE', 'HBD', 'HP'])
       for (const event of this.events) assets.add(event.asset)
       if (this.form && this.form.asset) assets.add(String(this.form.asset).toUpperCase())
       return [...assets].sort((a, b) => {
@@ -798,7 +809,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'Basis — Banksia',
-      description: 'Local-first cost-basis and realized profit & loss ledger for HIVE, HBD and Hive Engine tokens.',
+      description: 'Local-first cost-basis and realized profit & loss ledger for HIVE, HBD, HP and Hive Engine tokens.',
       url: '/portfolio/ledger',
       baseUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
       noindex: true
@@ -868,6 +879,9 @@ export default {
     },
     submitEvent () {
       const optionalNumber = value => String(value ?? '').trim() === '' ? null : String(value).trim()
+      const existing = this.editingId
+        ? this.events.find(item => item.id === this.editingId) || null
+        : null
       const payload = {
         timestamp: this.form.timestamp,
         type: this.form.type,
@@ -879,7 +893,8 @@ export default {
         counterparty: this.form.counterparty,
         txId: this.form.txId,
         memo: this.form.memo,
-        source: 'manual'
+        source: existing ? existing.source : 'manual',
+        manualEdited: existing ? true : false
       }
       const { event, errors } = validateCostBasisEvent(payload, {
         source: 'manual',
@@ -982,29 +997,57 @@ export default {
       this.hiveUnmapped = []
       this.hiveWarnings = []
       try {
-        let rows = null
-        const hiveApi = (this.$hive && this.$hive.api) || (this.$hiveStore && this.$hiveStore.api) || null
-        if (hiveApi && typeof hiveApi.callAsync === 'function') {
-          rows = await hiveApi.callAsync('condenser_api.get_account_history', [account, -1, 100])
-        } else if (hiveApi && typeof hiveApi.getAccountHistory === 'function') {
-          rows = await hiveApi.getAccountHistory(account, -1, 100)
-        } else {
-          rows = await apiGetAccountHistory(account, -1, 100)
+        const since = Date.now() - HIVE_HISTORY_DAYS * 24 * 60 * 60 * 1000
+        let globalProps = this.$hiveStore && this.$hiveStore.globalProps ? this.$hiveStore.globalProps : null
+        if ((!globalProps || globalProps.empty) && this.$hiveStore &&
+          typeof this.$hiveStore.getGlobalProps === 'function') {
+          try {
+            await this.$hiveStore.getGlobalProps()
+          } catch {
+            // Fall through to the direct RPC below.
+          }
+          globalProps = this.$hiveStore.globalProps || globalProps
         }
-        const historyRows = Array.isArray(rows) ? rows : []
-        const normalized = normalizeHiveHistoryOps(historyRows, account)
+        if (!globalProps || globalProps.empty) {
+          try {
+            globalProps = await apiGetGlobalProps()
+          } catch {
+            globalProps = null
+          }
+        }
+        const scanned = await collectAccountHistory({
+          account,
+          fetchPage: (name, options) => apiGetAccountHistoryFiltered(name, {
+            ...options,
+            low: HIVE_HISTORY_FILTER[0],
+            high: HIVE_HISTORY_FILTER[1],
+            force: true
+          }),
+          pages: HIVE_HISTORY_PAGES,
+          limit: HIVE_HISTORY_LIMIT,
+          since,
+          from: -1,
+          force: true
+        })
+        const historyRows = (scanned.rows || []).filter(row => {
+          const timestamp = parseCostBasisTimestamp(row && row[1] ? row[1].timestamp : null)
+          return timestamp === null || timestamp >= since
+        })
+        const normalized = normalizeHiveHistoryOps(historyRows, account, { globalProps })
         this.hiveUnmapped = normalized.unmapped
         this.hiveWarnings = normalized.warnings
-        const existingIds = new Set(this.events.map(event => event.id))
-        const fresh = normalized.events.filter(event => !existingIds.has(event.id))
-        const merged = [...this.events, ...fresh]
-        const saved = this.persistEvents(merged)
-        const dropped = Math.max(0, merged.length - saved.length)
-        this.hiveNotice = 'Scanned ' + historyRows.length + ' history row(s); added ' + fresh.length + ' event(s)' +
+        const mergedResult = mergeHiveHistoryEvents(this.events, normalized.events)
+        const saved = this.persistEvents(mergedResult.events)
+        const dropped = Math.max(0, mergedResult.events.length - saved.length)
+        this.hiveNotice = 'Scanned ' + scanned.scanned + ' history row(s) over ' + scanned.pages + ' page(s) within ' +
+          HIVE_HISTORY_DAYS + ' days; added ' + mergedResult.added + ' event(s)' +
+          (mergedResult.updated ? '; updated ' + mergedResult.updated + ' daily reward total(s)' : '') +
+          (mergedResult.removedLegacy ? '; replaced ' + mergedResult.removedLegacy + ' unedited legacy reward-claim event(s)' : '') +
           (normalized.unmapped.length ? '; ' + normalized.unmapped.length + ' operation(s) need manual review' : '') +
+          (scanned.truncated ? '; scan stopped at the ' + HIVE_HISTORY_PAGES + '-page limit, so older rows were not read' : '') +
           (dropped ? '; ' + dropped + ' oldest event(s) dropped to stay within the ' + MAX_COST_BASIS_EVENTS + '-event limit' : '') +
           '. Prices are intentionally left blank; fill them in before relying on gains.'
-        this.notify('Hive history loaded.', normalized.unmapped.length ? 'warning' : 'positive')
+        this.notify('Hive history loaded.', normalized.unmapped.length || scanned.truncated ? 'warning' : 'positive')
       } catch (error) {
         this.hiveNotice = error && error.message ? error.message : 'Could not load Hive history.'
         this.notify(this.hiveNotice, 'negative')
