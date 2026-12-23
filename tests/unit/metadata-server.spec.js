@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMemoryCache, handle } from '../../deploy/origin/metadata-core.mjs'
+import { DEFAULT_HIVE_RPCS, configureHiveRpcs, createMemoryCache, handle, parseHiveRpcs } from '../../deploy/origin/metadata-core.mjs'
 
 const ORIGIN_HTML = [
   '<!doctype html><html><head>',
@@ -116,6 +116,7 @@ function stubEntityNetwork (results) {
 }
 
 afterEach(() => {
+  configureHiveRpcs('')
   vi.unstubAllGlobals()
 })
 
@@ -457,6 +458,48 @@ describe('origin metadata service', () => {
       expect(html).not.toContain('rel="canonical"')
       expect(html).toContain('Page not found — Banksia')
     }
+  })
+
+  it('parses operator HIVE_RPC_URLS with validation and public fallbacks', () => {
+    expect(parseHiveRpcs('')).toEqual(DEFAULT_HIVE_RPCS)
+    expect(parseHiveRpcs('  ,  ')).toEqual(DEFAULT_HIVE_RPCS)
+    expect(parseHiveRpcs('ftp://rpc.invalid,not-a-url')).toEqual(DEFAULT_HIVE_RPCS)
+    expect(parseHiveRpcs('https://rpc.one.example, not-a-url, ftp://rpc.two.example, https://rpc.one.example')).toEqual(['https://rpc.one.example'])
+  })
+
+  it('uses configured HIVE_RPC_URLS endpoints for metadata lookups', async () => {
+    configureHiveRpcs('https://rpc.one.example,https://rpc.two.example')
+    const urls = []
+    vi.stubGlobal('fetch', vi.fn(async input => {
+      urls.push(String(input))
+      return new Response(JSON.stringify({ result: POST }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      })
+    }))
+
+    const response = await handle(previewRequest('Twitterbot'), { shell: ORIGIN_HTML, cache: createMemoryCache() })
+    await response.text()
+
+    expect(urls.length).toBeGreaterThan(0)
+    expect(urls.every(url => url === 'https://rpc.one.example')).toBe(true)
+  })
+
+  it('falls back to public RPC defaults when HIVE_RPC_URLS contains no valid endpoint', async () => {
+    configureHiveRpcs('not-a-url')
+    const urls = []
+    vi.stubGlobal('fetch', vi.fn(async input => {
+      urls.push(String(input))
+      return new Response(JSON.stringify({ result: POST }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      })
+    }))
+
+    const response = await handle(previewRequest('Twitterbot'), { shell: ORIGIN_HTML, cache: createMemoryCache() })
+    await response.text()
+
+    expect(urls[0]).toBe(DEFAULT_HIVE_RPCS[0])
   })
 
   it('fails open to the noindex shell when the RPC is unreachable', async () => {

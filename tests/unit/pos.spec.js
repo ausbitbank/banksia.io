@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as v4vapp from 'src/services/v4vapp'
+import PosPage from 'src/pages/pos.vue'
+import { loadTillLedger } from 'src/services/shop/till'
 import {
   posAmount,
   posCurrency,
@@ -7,6 +10,14 @@ import {
   posReceiveCurrency,
   posSessionTotals
 } from '../../src/services/pos'
+
+vi.mock('src/services/v4vapp', () => ({
+  bridgeFeePolicy: vi.fn(() => ({ fixed: 0, ppm: 0 })),
+  checkInvoice: vi.fn(),
+  createInvoice: vi.fn(),
+  getBridgeStatus: vi.fn(),
+  isBridgeUnavailable: vi.fn(() => false)
+}))
 
 describe('point of sale helpers', () => {
   it('applies keypad presses with the currency precision', () => {
@@ -52,5 +63,94 @@ describe('point of sale helpers', () => {
       { sats: '2345' },
       { sats: null }
     ])).toEqual({ count: 3, sats: 3345 })
+  })
+})
+
+function posPageContext (overrides = {}) {
+  const ctx = {
+    ...PosPage.data(),
+    $route: { params: { account: 'alice' } },
+    ...overrides
+  }
+  for (const [name, method] of Object.entries(PosPage.methods)) {
+    if (ctx[name] === undefined) ctx[name] = method.bind(ctx)
+  }
+  for (const name of ['account', 'validAccount', 'canCreate']) {
+    Object.defineProperty(ctx, name, {
+      configurable: true,
+      get: () => PosPage.computed[name].call(ctx)
+    })
+  }
+  ctx.setMeta = vi.fn()
+  ctx.startPolling = vi.fn()
+  ctx.stopPolling = vi.fn()
+  return ctx
+}
+
+describe('POS page Till persistence', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    v4vapp.createInvoice.mockReset()
+    v4vapp.createInvoice.mockResolvedValue({
+      rHash: 'pos-hash',
+      paymentRequest: 'lnbc1',
+      amountSats: 1000
+    })
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it('saves the POS sale and marks it paid through the shared Till helper', async () => {
+    const ctx = posPageContext({ currency: 'hbd', amount: '12.5', memo: 'Coffee' })
+    await ctx.create()
+    expect(ctx.tillError).toBe('')
+    expect(ctx.tillSaleId).not.toBe('')
+    expect(ctx.tillSaleRef).toMatch(/^TILL-\d{8}-\d{4,}$/)
+    expect(ctx.invoice.rHash).toBe('pos-hash')
+
+    let ledger = loadTillLedger('alice')
+    expect(ledger.sales).toHaveLength(1)
+    expect(ledger.sales[0].status).toBe('invoice')
+    expect(ledger.sales[0].invoice.rHash).toBe('pos-hash')
+
+    expect(ctx.recordTillPaid()).toBe(true)
+    expect(ctx.tillError).toBe('')
+    ledger = loadTillLedger('alice')
+    expect(ledger.sales).toHaveLength(1)
+    expect(ledger.sales[0].status).toBe('paid')
+    expect(ledger.sales[0].payment).toMatchObject({ method: 'bridge', txId: 'pos-hash', amount: 12.5, asset: 'HBD' })
+  })
+
+  it('surfaces a visible warning instead of claiming a sale was recorded when storage fails', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    const ctx = posPageContext({ currency: 'hbd', amount: '12.5', memo: 'Coffee' })
+    await ctx.create()
+    expect(ctx.tillError).toMatch(/This sale could not be saved to the Till ledger/)
+    expect(ctx.tillSaleId).toBe('')
+    expect(ctx.tillSaleRef).toBe('')
+    expect(ctx.invoice.rHash).toBe('pos-hash')
+    expect(ctx.status).toBe('open')
+    expect(loadTillLedger('alice').sales).toHaveLength(0)
+    setItem.mockRestore()
+  })
+
+  it('does not report a paid invoice as recorded when saving the paid Till sale fails', async () => {
+    const ctx = posPageContext({ currency: 'hbd', amount: '12.5', memo: 'Coffee' })
+    await ctx.create()
+    expect(ctx.recordTillPaid).toBeTypeOf('function')
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    expect(ctx.recordTillPaid()).toBe(false)
+    expect(ctx.tillError).toMatch(/This invoice is paid, but the Till sale could not be saved as paid/)
+    expect(loadTillLedger('alice').sales[0].status).toBe('invoice')
+    setItem.mockRestore()
+    expect(ctx.recordTillPaid()).toBe(true)
+    expect(ctx.tillError).toBe('')
+    expect(loadTillLedger('alice').sales[0].status).toBe('paid')
   })
 })

@@ -5,7 +5,6 @@
 // action either records local history or prepares a reviewed local inbox item.
 
 import { browserStorage, readStoredJson, storageGet, storageRemove, storageSetJson, storageSetRaw } from '../../utils/storage'
-import { isValidHiveAccountName } from '../blog/blogHost'
 
 export const RECIPES_STORAGE_KEY = 'banksia.recipes.v1'
 export const RECIPE_INBOX_KEY = 'banksia.recipeInbox.v1'
@@ -25,7 +24,7 @@ export const MAX_TAGS = 12
 export const MAX_TAG_LENGTH = 40
 export const CLAIM_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
-export const TRIGGER_TYPES = ['price', 'balance', 'saved-search', 'account-tx', 'proposal', 'witness', 'manual']
+export const TRIGGER_TYPES = ['price', 'manual']
 export const CONDITION_OPS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'in']
 export const CONDITION_FIELDS = [
   'value',
@@ -59,17 +58,11 @@ const TOP_LEVEL_KEYS = new Set([
 
 const TRIGGER_PARAM_KEYS = {
   price: new Set(['asset', 'direction', 'threshold']),
-  balance: new Set(['asset', 'direction', 'amount']),
-  'saved-search': new Set(['queryId', 'name', 'match']),
-  'account-tx': new Set(['account', 'opTypes']),
-  proposal: new Set(['proposalId', 'status']),
-  witness: new Set(['witness', 'status', 'missed']),
   manual: new Set()
 }
 
 const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/
 const ASSET_RE = /^(?:HIVE|HBD|HE:[A-Z0-9][A-Z0-9._-]{0,31})$/
-const SHORT_CODE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/i
 const TAG_RE = /^[a-z0-9][a-z0-9._-]{0,39}$/i
 
 const FORBIDDEN_KEYS = new Set([
@@ -259,19 +252,6 @@ function normalizeDirection (value) {
   return direction === 'above' || direction === 'below' ? direction : ''
 }
 
-function normalizeStatus (value) {
-  if (value === undefined || value === null || value === '') return undefined
-  if (typeof value !== 'string') return null
-  const trimmed = value.trim().toLowerCase()
-  return SHORT_CODE_RE.test(trimmed) ? trimmed : null
-}
-
-function normalizeHiveAccount (value) {
-  if (typeof value !== 'string') return ''
-  const account = value.trim().toLowerCase()
-  return isValidHiveAccountName(account) ? account : ''
-}
-
 function normalizeTags (value) {
   let source = value
   if (typeof source === 'string') {
@@ -322,103 +302,6 @@ function normalizeTriggerParams (type, rawParams, errors) {
     if (threshold === null || threshold <= 0) errors.push('price trigger threshold must be a positive number')
     if (!asset || !direction || threshold === null || threshold <= 0) return null
     return { asset, direction, threshold }
-  }
-  if (type === 'balance') {
-    const asset = normalizeAsset(params.asset)
-    const direction = normalizeDirection(params.direction)
-    const amount = finiteNumber(params.amount)
-    if (!asset) errors.push('balance trigger asset must be HIVE, HBD or HE:SYMBOL')
-    if (!direction) errors.push('balance trigger direction must be above or below')
-    if (amount === null || amount <= 0) errors.push('balance trigger amount must be a positive number')
-    if (!asset || !direction || amount === null || amount <= 0) return null
-    return { asset, direction, amount }
-  }
-  if (type === 'saved-search') {
-    const out = {}
-    let hasQuery = false
-    if (params.queryId !== undefined) {
-      const queryId = typeof params.queryId === 'string'
-        ? params.queryId.trim()
-        : (typeof params.queryId === 'number' && Number.isFinite(params.queryId) ? String(params.queryId) : '')
-      if (!queryId || queryId.length > 120) errors.push('saved-search queryId is invalid')
-      else { out.queryId = queryId; hasQuery = true }
-    }
-    if (params.name !== undefined) {
-      const name = normalizeString(params.name, 120, { required: true })
-      if (name === null) errors.push('saved-search name is invalid')
-      else { out.name = name; hasQuery = true }
-    }
-    if (params.match !== undefined) {
-      if (typeof params.match === 'boolean') {
-        out.match = params.match
-      } else if (typeof params.match === 'string') {
-        const match = params.match.trim().toLowerCase()
-        if (!match || match.length > 40) errors.push('saved-search match is invalid')
-        else out.match = match
-      } else {
-        errors.push('saved-search match must be a string or boolean')
-      }
-    }
-    if (!hasQuery) errors.push('saved-search trigger needs queryId or name')
-    return hasQuery ? out : null
-  }
-  if (type === 'account-tx') {
-    const account = normalizeHiveAccount(params.account)
-    if (!account) errors.push('account-tx account must be a valid Hive account')
-    let opTypes = params.opTypes
-    if (typeof opTypes === 'string') opTypes = opTypes.split(/[,\s]+/)
-    if (!Array.isArray(opTypes) || !opTypes.length || opTypes.length > 20) {
-      errors.push('account-tx opTypes must be a list of 1-20 operation types')
-      opTypes = null
-    }
-    const cleanOps = []
-    if (opTypes) {
-      for (const item of opTypes) {
-        const op = typeof item === 'string' ? item.trim().toLowerCase() : ''
-        if (!op || !SHORT_CODE_RE.test(op)) {
-          errors.push('account-tx opType is invalid: ' + String(item))
-          continue
-        }
-        if (!cleanOps.includes(op)) cleanOps.push(op)
-      }
-      if (!cleanOps.length) errors.push('account-tx needs at least one operation type')
-    }
-    if (!account || !cleanOps.length) return null
-    return { account, opTypes: cleanOps }
-  }
-  if (type === 'proposal') {
-    const rawId = params.proposalId
-    const proposalId = typeof rawId === 'string' && /^\d+$/.test(rawId.trim())
-      ? Number(rawId.trim())
-      : (typeof rawId === 'number' && Number.isInteger(rawId) && rawId > 0 ? rawId : null)
-    if (proposalId === null || proposalId <= 0) errors.push('proposal trigger needs a positive integer proposalId')
-    const status = normalizeStatus(params.status)
-    if (status === null) errors.push('proposal status is invalid')
-    if (proposalId === null || proposalId <= 0 || status === null) return null
-    const out = { proposalId }
-    if (status !== undefined) out.status = status
-    return out
-  }
-  if (type === 'witness') {
-    const witness = normalizeHiveAccount(params.witness)
-    if (!witness) errors.push('witness trigger needs a valid Hive account')
-    const status = normalizeStatus(params.status)
-    if (status === null) errors.push('witness status is invalid')
-    let missed
-    if (params.missed !== undefined) {
-      if (typeof params.missed === 'boolean') {
-        missed = params.missed
-      } else {
-        const count = finiteNumber(params.missed)
-        if (count === null || count < 0 || !Number.isInteger(count)) errors.push('witness missed must be a boolean or non-negative integer')
-        else missed = count
-      }
-    }
-    if (!witness || status === null) return null
-    const out = { witness }
-    if (status !== undefined) out.status = status
-    if (missed !== undefined) out.missed = missed
-    return out
   }
   return null
 }
@@ -1133,75 +1016,6 @@ function triggerMatches (recipe, event) {
     const cross = params.direction === 'above' ? value >= params.threshold : value <= params.threshold
     return cross ? { matched: true } : { matched: false, reason: 'trigger-mismatch' }
   }
-  if (trigger.type === 'balance') {
-    const asset = normalizeAsset(event.asset)
-    if (!asset || asset !== params.asset) return { matched: false, reason: 'trigger-mismatch' }
-    const value = numeric(event.amount ?? event.value ?? event.balance)
-    if (value === null) return { matched: false, reason: 'trigger-mismatch' }
-    const cross = params.direction === 'above' ? value >= params.amount : value <= params.amount
-    return cross ? { matched: true } : { matched: false, reason: 'trigger-mismatch' }
-  }
-  if (trigger.type === 'saved-search') {
-    if (params.queryId !== undefined) {
-      const eventQueryId = event.queryId ?? event.searchId ?? event.query?.id
-      if (eventQueryId === undefined || eventQueryId === null || String(eventQueryId) !== params.queryId) {
-        return { matched: false, reason: 'trigger-mismatch' }
-      }
-    }
-    if (params.name !== undefined) {
-      const eventName = event.name ?? event.queryName ?? event.query?.name
-      if (eventName === undefined || eventName === null || normalizeComparableString(eventName) !== normalizeComparableString(params.name)) {
-        return { matched: false, reason: 'trigger-mismatch' }
-      }
-    }
-    if (params.match !== undefined) {
-      const eventMatch = event.match ?? event.change ?? event.kind
-      if (typeof params.match === 'boolean') {
-        if (Boolean(eventMatch) !== params.match) return { matched: false, reason: 'trigger-mismatch' }
-      } else if (normalizeComparableString(eventMatch) !== normalizeComparableString(params.match)) {
-        return { matched: false, reason: 'trigger-mismatch' }
-      }
-    }
-    return { matched: true }
-  }
-  if (trigger.type === 'account-tx') {
-    const account = typeof event.account === 'string' ? event.account.trim().toLowerCase() : ''
-    if (!account || account !== params.account) return { matched: false, reason: 'trigger-mismatch' }
-    const op = typeof event.opType === 'string'
-      ? event.opType
-      : (typeof event.operation === 'string' ? event.operation : (typeof event.op === 'string' ? event.op : ''))
-    const opLower = op.trim().toLowerCase()
-    if (!opLower || !params.opTypes.includes(opLower)) return { matched: false, reason: 'trigger-mismatch' }
-    return { matched: true }
-  }
-  if (trigger.type === 'proposal') {
-    const proposalId = event.proposalId ?? event.id ?? event.proposal?.id
-    if (proposalId === undefined || proposalId === null || String(proposalId) !== String(params.proposalId)) {
-      return { matched: false, reason: 'trigger-mismatch' }
-    }
-    if (params.status !== undefined) {
-      const status = normalizeComparableString(event.status ?? event.proposal?.status)
-      if (status !== params.status) return { matched: false, reason: 'trigger-mismatch' }
-    }
-    return { matched: true }
-  }
-  if (trigger.type === 'witness') {
-    const witness = normalizeHiveAccount(event.witness ?? event.account)
-    if (!witness || witness !== params.witness) return { matched: false, reason: 'trigger-mismatch' }
-    if (params.status !== undefined) {
-      const status = normalizeComparableString(event.status)
-      if (status !== params.status) return { matched: false, reason: 'trigger-mismatch' }
-    }
-    if (params.missed !== undefined) {
-      if (typeof params.missed === 'boolean') {
-        if (Boolean(event.missed) !== params.missed) return { matched: false, reason: 'trigger-mismatch' }
-      } else {
-        const missed = numeric(event.missedCount ?? (event.missed === true ? 1 : (event.missed === false ? 0 : event.missed)))
-        if (missed === null || missed < params.missed) return { matched: false, reason: 'trigger-mismatch' }
-      }
-    }
-    return { matched: true }
-  }
   return { matched: false, reason: 'trigger-mismatch' }
 }
 
@@ -1698,24 +1512,8 @@ export function recipeSummary (recipe) {
   if (normalized.trigger.type === 'price') {
     return 'Price ' + params.asset + ' ' + params.direction + ' ' + params.threshold
   }
-  if (normalized.trigger.type === 'balance') {
-    return 'Balance ' + params.asset + ' ' + params.direction + ' ' + params.amount
-  }
-  if (normalized.trigger.type === 'saved-search') {
-    return 'Saved search ' + (params.name || params.queryId || '') + (params.match !== undefined ? ' (' + String(params.match) + ')' : '')
-  }
-  if (normalized.trigger.type === 'account-tx') {
-    return 'Account @' + params.account + ' ' + params.opTypes.join('/')
-  }
-  if (normalized.trigger.type === 'proposal') {
-    return 'Proposal #' + params.proposalId + (params.status ? ' ' + params.status : '')
-  }
-  if (normalized.trigger.type === 'witness') {
-    return 'Witness @' + params.witness + (params.status ? ' ' + params.status : '') + (params.missed !== undefined ? ' missed ' + String(params.missed) : '')
-  }
   return 'Manual'
 }
-
 export function sampleEventForRecipe (recipe, now = Date.now()) {
   const normalized = normalizeRecipe(recipe, now)
   if (!normalized) return null
@@ -1724,45 +1522,6 @@ export function sampleEventForRecipe (recipe, now = Date.now()) {
   const params = normalized.trigger.params
   if (normalized.trigger.type === 'price') {
     return { ...base, type: 'price', asset: params.asset, value: params.threshold }
-  }
-  if (normalized.trigger.type === 'balance') {
-    return { ...base, type: 'balance', asset: params.asset, amount: params.amount, value: params.amount }
-  }
-  if (normalized.trigger.type === 'saved-search') {
-    return {
-      ...base,
-      type: 'saved-search',
-      ...(params.queryId !== undefined ? { queryId: params.queryId } : {}),
-      ...(params.name !== undefined ? { name: params.name } : {}),
-      ...(params.match !== undefined ? { match: params.match } : {}),
-      title: 'Saved search result'
-    }
-  }
-  if (normalized.trigger.type === 'account-tx') {
-    return {
-      ...base,
-      type: 'account-tx',
-      account: params.account,
-      opType: params.opTypes[0],
-      memo: 'Sample operation'
-    }
-  }
-  if (normalized.trigger.type === 'proposal') {
-    return {
-      ...base,
-      type: 'proposal',
-      proposalId: params.proposalId,
-      ...(params.status !== undefined ? { status: params.status } : { status: 'active' })
-    }
-  }
-  if (normalized.trigger.type === 'witness') {
-    return {
-      ...base,
-      type: 'witness',
-      witness: params.witness,
-      ...(params.status !== undefined ? { status: params.status } : { status: 'active' }),
-      ...(params.missed !== undefined ? { missed: params.missed } : {})
-    }
   }
   return { ...base, type: 'manual', recipeId: normalized.id, message: 'Manual sample' }
 }

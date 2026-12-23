@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import TillPage from 'src/pages/till.vue'
 
 import {
   TILL_MAX_CATALOG,
@@ -13,6 +14,9 @@ import {
   findSale,
   loadTillLedger,
   markPaid,
+  mergeTillLedgers,
+  mergeTillLedgersDetailed,
+  saveTillLedgerDetailed,
   markSalePaidByReference,
   markSaleUnmatched,
   matchIncomingTransfer,
@@ -762,5 +766,260 @@ describe('till receipts and POS helper', () => {
     expect(invalid.ledger).toBe(empty)
     expect(recordPaidFromPos(empty, { account: ALICE, amount: 0, currency: 'hbd' }, { now: NOW }).ok).toBe(false)
     expect(recordPaidFromPos(empty, { account: ALICE, amount: 5, currency: 'hbd', invoice: {} }, { now: NOW }).ok).toBe(false)
+
+    const staged = recordPaidFromPos(empty, {
+      account: ALICE,
+      amount: 2500,
+      currency: 'sats',
+      memo: 'Two-phase POS',
+      paid: false
+    }, { now: NOW })
+    expect(staged.ok).toBe(true)
+    expect(staged.sale.status).toBe('open')
+    const invoiced = recordPaidFromPos(staged.ledger, {
+      saleId: staged.sale.id,
+      account: ALICE,
+      currency: 'sats',
+      amount: 2500,
+      invoice: { rHash: 'phase-hash', paymentRequest: 'lnbc1' },
+      paid: false
+    }, { now: NOW + 10 })
+    expect(invoiced.ok).toBe(true)
+    expect(invoiced.ledger.sales).toHaveLength(1)
+    expect(invoiced.sale.status).toBe('invoice')
+    expect(invoiced.sale.invoice.rHash).toBe('phase-hash')
+    const connected = recordPaidFromPos(invoiced.ledger, {
+      saleId: staged.sale.id,
+      account: ALICE,
+      txId: 'phase-hash'
+    }, { now: NOW + 20 })
+    expect(connected.ok).toBe(true)
+    expect(connected.ledger.sales).toHaveLength(1)
+    expect(connected.sale.status).toBe('paid')
+    expect(connected.sale.payment).toMatchObject({ method: 'bridge', txId: 'phase-hash', amount: 2500, asset: 'SATS' })
+    const wrongAsset = recordPaidFromPos(staged.ledger, {
+      saleId: staged.sale.id,
+      currency: 'hbd',
+      paid: false
+    }, { now: NOW + 30 })
+    expect(wrongAsset.ok).toBe(false)
+    expect(recordPaidFromPos(staged.ledger, { saleId: 'missing', paid: false }).ok).toBe(false)
+  })
+})
+
+describe('till concurrent ledger merging', () => {
+  it('merges concurrent catalog, sales, invoices and refunds by entity revision', () => {
+    const baseItem = setupItem(emptyTillLedger(ALICE), { name: 'Coffee' }).ledger
+    const baseSale = setupSale(baseItem, { memo: 'Base sale' }, NOW)
+    const base = baseSale.ledger
+    const branchA = setupSale(base, { items: [{ name: 'Tea', quantity: 1, unitPrice: 6 }] }, NOW + 1000)
+    const branchB = setupItem(base, { name: 'Cake', sku: 'CAKE-1', price: { asset: 'HBD', amount: 7 } })
+    const branchBInvoiced = recordInvoice(branchB.ledger, {
+      saleId: baseSale.sale.id,
+      invoice: { rHash: 'base-hash', paymentRequest: 'lnbc1', amountSats: 1000, memo: 'Base sale' }
+    }, { now: NOW + 2000 })
+    expect(branchA.ok).toBe(true)
+    expect(branchBInvoiced.ok).toBe(true)
+
+    const detailed = mergeTillLedgersDetailed(branchA.ledger, branchBInvoiced.ledger, { now: NOW + 3000 })
+    expect(detailed.conflicts).toEqual([])
+    const merged = detailed.ledger
+    expect(merged.catalog.map(item => item.name)).toEqual(expect.arrayContaining(['Coffee', 'Cake']))
+    expect(merged.sales).toHaveLength(2)
+    expect(merged.sales.find(sale => sale.id === baseSale.sale.id).invoice.rHash).toBe('base-hash')
+    expect(merged.sales.find(sale => sale.memo === 'Table 4')).toBeTruthy()
+    expect(merged.settings.nextNumber).toBe(3)
+  })
+
+  it('uses updatedAt for legacy revision-0 entities and rejects concurrent same-revision conflicts', () => {
+    const legacyA = {
+      account: ALICE,
+      revision: 0,
+      updatedAt: NOW,
+      catalog: [{ id: 'item-1', name: 'Old', price: { asset: 'HBD', amount: 1 }, active: true, createdAt: NOW, updatedAt: NOW }]
+    }
+    const legacyB = {
+      account: ALICE,
+      revision: 0,
+      updatedAt: NOW + 1000,
+      catalog: [{ id: 'item-1', name: 'Newer', price: { asset: 'HBD', amount: 1 }, active: true, createdAt: NOW, updatedAt: NOW + 1000 }]
+    }
+    const mergedLegacy = mergeTillLedgers(legacyA, legacyB, { now: NOW + 2000 })
+    expect(mergedLegacy.catalog[0].name).toBe('Newer')
+
+    const base = setupItem(emptyTillLedger(ALICE), { name: 'Original' }).ledger
+    const editA = updateCatalogItem(base, { id: base.catalog[0].id, name: 'Tab A' }, { now: NOW + 1000 })
+    const editB = updateCatalogItem(base, { id: base.catalog[0].id, name: 'Tab B' }, { now: NOW + 2000 })
+    const conflict = mergeTillLedgersDetailed(editA.ledger, editB.ledger, { now: NOW + 3000 })
+    expect(conflict.conflicts).toEqual([{ kind: 'catalog', id: base.catalog[0].id }])
+  })
+
+  it('saves with read-merge-write and rejects stale conflicting commits without clobbering storage', () => {
+    const storage = memoryStorage()
+    const base = setupSale(undefined, { memo: 'Shared base' }, NOW).ledger
+    expect(saveTillLedger(base, { storage })).toBe(true)
+
+    const remoteTab = setupItem(base, { name: 'Remote item', price: { asset: 'HBD', amount: 2 } })
+    const staleTab = setupSale(base, { items: [{ name: 'Stale sale', quantity: 1, unitPrice: 8 }] }, NOW + 1000)
+    expect(saveTillLedger(remoteTab.ledger, { storage })).toBe(true)
+
+    const savedStale = saveTillLedgerDetailed(staleTab.ledger, { storage })
+    expect(savedStale.ok).toBe(true)
+    expect(savedStale.conflict).toBe(false)
+    const merged = loadTillLedger(ALICE, { storage })
+    expect(merged.catalog.map(item => item.name)).toContain('Remote item')
+    expect(merged.sales.map(sale => sale.items[0].name)).toEqual(expect.arrayContaining(['Coffee', 'Stale sale']))
+    expect(savedStale.ledger.sales).toHaveLength(merged.sales.length)
+
+    const conflictBase = loadTillLedger(ALICE, { storage })
+    const conflictA = updateCatalogItem(conflictBase, { id: conflictBase.catalog[0].id, name: 'Winner' }, { now: NOW + 2000 })
+    const conflictB = updateCatalogItem(conflictBase, { id: conflictBase.catalog[0].id, name: 'Loser' }, { now: NOW + 3000 })
+    expect(saveTillLedger(conflictA.ledger, { storage })).toBe(true)
+    const before = storage.getItem(tillStorageKey(ALICE))
+    const rejected = saveTillLedgerDetailed(conflictB.ledger, { storage })
+    expect(rejected.ok).toBe(false)
+    expect(rejected.conflict).toBe(true)
+    expect(rejected.error).toMatch(/changed in another tab/)
+    expect(storage.getItem(tillStorageKey(ALICE))).toBe(before)
+    expect(loadTillLedger(ALICE, { storage }).catalog[0].name).toBe('Winner')
+
+    expect(saveTillLedgerDetailed(staleTab.ledger, { storage: { getItem: () => null, setItem: () => { throw new Error('quota') } } }).ok).toBe(false)
+  })
+})
+
+function tillPageContext (overrides = {}) {
+  const ctx = {
+    ...TillPage.data(),
+    $route: { params: { account: ALICE } },
+    $q: {
+      notify: vi.fn(),
+      dialog: vi.fn(() => ({
+        onOk: fn => {
+          fn()
+          return { onOk: () => ctx.$q.dialog, onCancel: () => ctx.$q.dialog }
+        }
+      }))
+    },
+    ...overrides
+  }
+  for (const [name, method] of Object.entries(TillPage.methods)) {
+    if (ctx[name] === undefined) ctx[name] = method.bind(ctx)
+  }
+  for (const name of ['account', 'validAccount', 'selectedSale', 'canPaySelected']) {
+    Object.defineProperty(ctx, name, {
+      configurable: true,
+      get: () => TillPage.computed[name].call(ctx)
+    })
+  }
+  ctx.setMeta = vi.fn()
+  return ctx
+}
+
+describe('till page persistence', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it('persists before mutating page state and shows the storage error on failure', () => {
+    const ctx = tillPageContext()
+    ctx.syncAccount()
+    const withItem = setupItem(emptyTillLedger(ALICE), { name: 'Coffee', price: { asset: 'HBD', amount: 3 } }).ledger
+    ctx.ledger = withItem
+    const created = setupSale(withItem, { items: [{ itemId: withItem.catalog[0].id, quantity: 1 }] })
+    expect(created.ok).toBe(true)
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    expect(ctx.commit(created.ledger)).toBe(false)
+    expect(ctx.ledger).toBe(withItem)
+    expect(ctx.ledger.sales).toHaveLength(0)
+    expect(ctx.storageError).toMatch(/Could not save to local storage/)
+    expect(loadTillLedger(ALICE).sales).toHaveLength(0)
+    setItem.mockRestore()
+
+    expect(ctx.commit(created.ledger)).toBe(true)
+    expect(ctx.ledger.sales).toHaveLength(1)
+    expect(ctx.storageError).toBe('')
+    expect(loadTillLedger(ALICE).sales).toHaveLength(1)
+  })
+
+  it('aborts every mutation caller on failed persistence instead of reporting success', () => {
+    const ctx = tillPageContext()
+    const catalog = setupItem(emptyTillLedger(ALICE), { name: 'Coffee', price: { asset: 'HBD', amount: 3 } })
+    const openSale = setupSale(catalog.ledger, { items: [{ itemId: catalog.item.id, quantity: 1 }] })
+    const paid = markSalePaidByReference(openSale.ledger, {
+      saleId: openSale.sale.id,
+      txId: 'tx-paid',
+      from: BOB,
+      amount: openSale.sale.total.amount,
+      asset: openSale.sale.total.asset
+    }, { now: NOW + 1000 })
+    expect(paid.ok).toBe(true)
+    ctx.ledger = openSale.ledger
+    ctx.saleAsset = 'HBD'
+    ctx.selectedSaleId = openSale.sale.id
+    ctx.cart = [{ itemId: catalog.item.id, name: catalog.item.name, unitPrice: catalog.item.price.amount, quantity: 1 }]
+    ctx.manualAmount = '3'
+    ctx.manualTxId = 'tx-manual'
+    ctx.manualFrom = BOB
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+
+    ctx.createSaleFromCart()
+    expect(ctx.cart).toHaveLength(1)
+    expect(ctx.ledger.sales).toHaveLength(1)
+    expect(ctx.$q.notify).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'negative' }))
+
+    ctx.recordManual()
+    expect(ctx.manualTxId).toBe('tx-manual')
+    expect(ctx.manualAmount).toBe('3')
+    expect(ctx.ledger.sales[0].status).toBe('open')
+    expect(ctx.$q.notify).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'negative' }))
+
+    ctx.flagUnmatched()
+    expect(ctx.ledger.sales[0].status).toBe('open')
+    expect(ctx.$q.notify).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'negative' }))
+
+    ctx.markPaidFromTransfer({ txId: 'transfer-tx', from: BOB, amount: 3, asset: 'HBD' })
+    expect(ctx.ledger.sales[0].status).toBe('open')
+    expect(ctx.$q.notify).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'negative' }))
+
+    ctx.confirmVoid()
+    expect(ctx.ledger.sales[0].status).toBe('open')
+    expect(ctx.$q.notify).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'negative' }))
+
+    ctx.ledger = paid.ledger
+    ctx.selectedSaleId = openSale.sale.id
+    ctx.refundReason = 'Cold coffee'
+    ctx.$q.notify.mockClear()
+    ctx.confirmRefund()
+    expect(ctx.ledger.sales).toHaveLength(1)
+    expect(ctx.ledger.sales[0].status).toBe('paid')
+    expect(ctx.refundReason).toBe('Cold coffee')
+    expect(ctx.$q.notify).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'negative' }))
+    expect(ctx.$q.notify.mock.calls.some(call => call[0]?.color === 'positive')).toBe(false)
+    setItem.mockRestore()
+  })
+
+  it('reloads another tab ledger on storage events and clears deleted selections', () => {
+    const ctx = tillPageContext()
+    ctx.syncAccount()
+    const remote = setupSale(undefined, { items: [{ name: 'Remote tea', quantity: 1, unitPrice: 2 }] }, NOW)
+    expect(saveTillLedger(remote.ledger)).toBe(true)
+    ctx.selectedSaleId = 'deleted-sale'
+
+    ctx.onTillStorage({ key: tillStorageKey(BOB) })
+    expect(ctx.ledger.sales).toHaveLength(0)
+
+    ctx.onTillStorage({ key: tillStorageKey(ALICE) })
+    expect(ctx.ledger.sales.map(sale => sale.id)).toEqual([remote.sale.id])
+    expect(ctx.selectedSaleId).toBe('')
   })
 })

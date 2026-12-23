@@ -18,10 +18,15 @@ const TRANSFER_OPS = new Set([
   'transfer',
   'transfer_to_savings',
   'transfer_from_savings',
+  'transfer_to_vesting',
   'recurrent_transfer'
 ])
+// Escrow transfers move escrowed funds to `to`; the `agent` can also approve or
+// refund, so both accounts are treated as recipients for allowlist/hold checks.
+const ESCROW_TRANSFER_OPS = new Set(['escrow_transfer'])
 const KNOWN_OPERATIONS = new Set([
   ...TRANSFER_OPS,
+  ...ESCROW_TRANSFER_OPS,
   'limit_order_create',
   'convert',
   'collateralized_convert',
@@ -194,7 +199,8 @@ export function normalizeGuardPolicy (raw) {
     blockAuthorityChanges: src.blockAuthorityChanges !== false,
     blockOwnerChanges: src.blockOwnerChanges !== false,
     quietHours: normalizeQuietHours(src.quietHours),
-    requireTypedConfirmation: src.requireTypedConfirmation === true
+    requireTypedConfirmation: src.requireTypedConfirmation === true,
+    requirePasskeyApproval: src.requirePasskeyApproval === true
   }
 }
 
@@ -454,6 +460,7 @@ export function evaluateSigningPolicy ({
       allow: false,
       blocked: true,
       requiresConfirmation: false,
+      requiresPasskeyApproval: false,
       reasons: ['No signing operation was provided.'],
       warnings: [],
       summary,
@@ -487,6 +494,18 @@ export function evaluateSigningPolicy ({
       continue
     }
 
+    if (ESCROW_TRANSFER_OPS.has(type)) {
+      addAssetAmount(aggregate, parseAssetAmount(data.hbd_amount))
+      addAssetAmount(aggregate, parseAssetAmount(data.hive_amount))
+      const recipient = normalizeAccount(data.to)
+      if (recipient) recipients.push(recipient)
+      else warnings.push('Escrow transfer has no recipient account.')
+      const agent = normalizeAccount(data.agent)
+      if (agent) recipients.push(agent)
+      else warnings.push('Escrow transfer has no agent account.')
+      continue
+    }
+
     if (type === 'limit_order_create') {
       addAssetAmount(aggregate, parseAssetAmount(data.amount_to_sell))
       warnings.push('Limit order: review the price and total before signing.')
@@ -514,6 +533,7 @@ export function evaluateSigningPolicy ({
       allow: false,
       blocked: true,
       requiresConfirmation: false,
+      requiresPasskeyApproval: false,
       reasons: [`Panic lock is active for @${account || 'this account'}. All signing is blocked.`],
       warnings: uniqueStrings(warnings),
       summary,
@@ -526,6 +546,7 @@ export function evaluateSigningPolicy ({
       allow: true,
       blocked: false,
       requiresConfirmation: false,
+      requiresPasskeyApproval: false,
       reasons: [],
       warnings: [],
       summary,
@@ -600,6 +621,7 @@ export function evaluateSigningPolicy ({
     allow: !blocked,
     blocked,
     requiresConfirmation: !blocked && confirmReasons.length > 0,
+    requiresPasskeyApproval: !blocked && policy.requirePasskeyApproval,
     reasons: uniqueStrings([...blockReasons, ...confirmReasons]),
     warnings: uniqueStrings(warnings),
     summary,

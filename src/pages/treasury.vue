@@ -134,6 +134,12 @@
               Account authorities cannot be proven by key signatures alone; their weight is only counted when
               that account's own authority is supplied and satisfied.
             </p>
+            <p v-if="authorityPreview.unresolvedAccounts?.length" class="treasury-warning-line" role="status">
+              Unresolved account authority: {{ authorityPreview.unresolvedAccounts.map(name => '@' + name).join(', ') }}.
+            </p>
+            <p v-if="authorityPreview.fetchErrors?.length" class="treasury-error" role="alert">
+              {{ authorityPreview.fetchErrors.join(' ') }}
+            </p>
           </div>
         </section>
 
@@ -467,9 +473,9 @@
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
 import { apiBroadcastTransaction, apiGetAccounts, apiGetGlobalProps, apiGetTransaction } from 'src/services/api'
-import { authoritySatisfaction } from 'src/services/security/authorityPreflight'
 import { validateAccountName } from 'src/services/hive/hiveNames'
 import {
+  authorityReachability,
   authorityStillMatches,
   createTreasuryTransactionRequest,
   decodeTreasuryRequest,
@@ -484,6 +490,19 @@ import {
 export const TREASURY_SAVED_REQUESTS_KEY = 'banksia.treasury.requests.v1'
 const MAX_SAVED_REQUESTS = 10
 const MAX_SAVED_STORAGE_BYTES = 256 * 1024
+const MAX_ACCOUNT_AUTHORITY_DEPTH = 4
+
+function delegatedAuthorityError (failures) {
+  const first = Array.isArray(failures) ? failures[0] : null
+  if (!first) return ''
+  return 'Could not fetch delegated account authority for @' + first.account +
+    (first.message ? ': ' + first.message : '.')
+}
+
+function authorityFromAccount (account, keyType) {
+  if (!account || typeof account !== 'object') return null
+  return account[keyType] || account.active || account.owner || account.posting || null
+}
 
 const KEY_TYPE_OPTIONS = [
   { label: 'Active', value: 'active' },
@@ -716,6 +735,34 @@ export default {
       if (!fresh) throw new Error('Account @' + account + ' was not found on chain.')
       return fresh
     },
+    async fetchDelegatedAccountAuthorities (rootAccount, rootAuthority, keyType) {
+      const accountAuthorities = new Map()
+      const failures = []
+      const visited = new Set()
+      const visit = async (authority, depth, stack) => {
+        if (!authority || depth >= MAX_ACCOUNT_AUTHORITY_DEPTH) return
+        const rows = Array.isArray(authority.account_auths) ? authority.account_auths : []
+        for (const row of rows) {
+          if (!Array.isArray(row)) continue
+          const delegated = String(row[0] || '').trim().toLowerCase()
+          if (!delegated || stack.has(delegated) || visited.has(delegated)) continue
+          visited.add(delegated)
+          try {
+            const account = await this.fetchFreshAccount(delegated)
+            const childAuthority = authorityFromAccount(account, keyType)
+            if (!childAuthority) throw new Error('@' + delegated + ' has no ' + keyType + ' authority on chain.')
+            accountAuthorities.set(delegated, childAuthority)
+            const nextStack = new Set(stack)
+            nextStack.add(delegated)
+            await visit(childAuthority, depth + 1, nextStack)
+          } catch (error) {
+            failures.push({ account: delegated, message: error?.message || 'Could not fetch @' + delegated + '.' })
+          }
+        }
+      }
+      await visit(rootAuthority, 0, new Set([rootAccount]))
+      return { accountAuthorities, failures }
+    },
     async createRequest () {
       this.creating = true
       this.createError = ''
@@ -734,20 +781,33 @@ export default {
         ])
         const authority = fresh?.[permission]
         if (!authority) throw new Error('@' + account + ' has no ' + permission + ' authority on chain.')
-        const satisfaction = authoritySatisfaction(authority)
         const snapshot = snapshotAuthority(authority, account)
+        const graph = await this.fetchDelegatedAccountAuthorities(account, authority, permission)
+        const reach = authorityReachability(authority, {
+          accountAuthorities: graph.accountAuthorities,
+          keyType: permission
+        })
+        const fetchErrors = graph.failures.map(item =>
+          'Could not fetch delegated account authority for @' + item.account +
+          (item.message ? ': ' + item.message : '.'))
+        const satisfied = reach.satisfied && graph.failures.length === 0
         this.authorityPreview = {
           account,
           permission,
           authority: snapshot,
-          threshold: satisfaction.threshold,
-          totalWeight: satisfaction.totalWeight,
-          satisfied: satisfaction.satisfied,
-          margin: satisfaction.margin,
-          keyCount: satisfaction.keyCount,
-          accountCount: satisfaction.accountCount
+          threshold: reach.threshold,
+          totalWeight: reach.totalWeight,
+          satisfied,
+          margin: reach.margin,
+          keyCount: reach.keyCount,
+          accountCount: reach.accountCount,
+          unresolvedAccounts: reach.unresolvedAccounts,
+          fetchErrors
         }
-        if (!satisfaction.satisfied) {
+        if (graph.failures.length) {
+          throw new Error(delegatedAuthorityError(graph.failures))
+        }
+        if (!satisfied) {
           throw new Error('The current ' + permission + ' authority cannot meet its own threshold.')
         }
         const now = Date.now()
@@ -843,7 +903,30 @@ export default {
       const digest = this.activeRequest.digest
       this.verifying = true
       try {
-        const result = await verifyTreasuryRequest(this.activeRequest, { now: Date.now() })
+        const graph = await this.fetchDelegatedAccountAuthorities(
+          this.activeRequest.account,
+          this.activeRequest.authoritySnapshot,
+          this.activeRequest.keyType
+        )
+        let result = await verifyTreasuryRequest(this.activeRequest, {
+          now: Date.now(),
+          accountAuthorities: graph.accountAuthorities
+        })
+        if (graph.failures.length) {
+          const failureErrors = graph.failures.map(item =>
+            'Could not fetch delegated account authority for @' + item.account +
+            (item.message ? ': ' + item.message : '.'))
+          result = {
+            ...result,
+            valid: false,
+            met: false,
+            unresolvedAccounts: [...new Set([
+              ...(result.unresolvedAccounts || []),
+              ...graph.failures.map(item => item.account)
+            ])],
+            errors: [...new Set([...(result.errors || []), ...failureErrors])]
+          }
+        }
         if (this.activeRequest?.id === requestId && this.activeRequest?.digest === digest) {
           this.verification = result
         }
@@ -875,22 +958,34 @@ export default {
         if (!this.activeRequest) throw new Error('No treasury request is loaded.')
         if (!this.verification?.met) throw new Error('Collect enough signatures before checking the fresh authority.')
         const fresh = await this.fetchFreshAccount(this.activeRequest.account)
+        const freshAuthority = authorityFromAccount(fresh, this.activeRequest.keyType)
+        const graph = await this.fetchDelegatedAccountAuthorities(
+          this.activeRequest.account,
+          freshAuthority,
+          this.activeRequest.keyType
+        )
         const prep = await prepareTreasuryBroadcast({
           request: this.activeRequest,
           freshAccount: fresh,
-          now: Date.now()
+          now: Date.now(),
+          accountAuthorities: graph.accountAuthorities
         })
         const matches = authorityStillMatches(this.activeRequest, fresh)
+        const errors = [...(prep.errors || [])]
+        if (!matches) {
+          errors.push('The account authority changed since this treasury request was created. Create and sign a new request.')
+        }
+        if (graph.failures.length) {
+          errors.push(delegatedAuthorityError(graph.failures))
+        }
         this.freshAccount = fresh
-        this.broadcastPrep = matches
-          ? { ...prep, requestId: this.activeRequest.id, requestDigest: this.activeRequest.digest }
-          : {
-              ...prep,
-              ok: false,
-              errors: [...new Set([...(prep.errors || []), 'The account authority changed since this treasury request was created. Create and sign a new request.'])],
-              requestId: this.activeRequest.id,
-              requestDigest: this.activeRequest.digest
-            }
+        this.broadcastPrep = {
+          ...prep,
+          ok: matches && graph.failures.length === 0 && prep.ok,
+          errors: [...new Set(errors)],
+          requestId: this.activeRequest.id,
+          requestDigest: this.activeRequest.digest
+        }
         return this.broadcastPrep
       } catch (error) {
         this.freshError = error?.message || 'Could not check the fresh on-chain authority.'
@@ -918,14 +1013,32 @@ export default {
       try {
         const request = this.activeRequest
         const fresh = await this.fetchFreshAccount(request.account)
-        const prep = await prepareTreasuryBroadcast({ request, freshAccount: fresh, now: Date.now() })
+        const freshAuthority = authorityFromAccount(fresh, request.keyType)
+        const graph = await this.fetchDelegatedAccountAuthorities(
+          request.account,
+          freshAuthority,
+          request.keyType
+        )
+        const prep = await prepareTreasuryBroadcast({
+          request,
+          freshAccount: fresh,
+          now: Date.now(),
+          accountAuthorities: graph.accountAuthorities
+        })
+        const errors = [...(prep.errors || [])]
+        if (graph.failures.length) errors.push(delegatedAuthorityError(graph.failures))
+        const blockedPrep = {
+          ...prep,
+          ok: prep.ok && graph.failures.length === 0,
+          errors: [...new Set(errors)]
+        }
         this.freshAccount = fresh
         this.broadcastPrep = {
-          ...prep,
+          ...blockedPrep,
           requestId: request.id,
           requestDigest: request.digest
         }
-        if (!prep.ok) throw new Error(prep.errors[0] || 'This treasury request is not ready to broadcast.')
+        if (!blockedPrep.ok) throw new Error(blockedPrep.errors[0] || 'This treasury request is not ready to broadcast.')
         if (!prep.transaction || !prep.txId) {
           throw new Error('The broadcast preparation did not produce a signed transaction.')
         }

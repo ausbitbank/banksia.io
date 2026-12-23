@@ -15,12 +15,13 @@ import {
   storageRemove,
   storageSetJson
 } from '../../utils/storage'
+import { parseAmount, vestsToHp } from '../witness/witnesses'
 
 export const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 export const MAX_COLLABORATORS = 12
 export const SPLIT_TOLERANCE = 0.001
 
-export const ASSET_DECIMALS = { HBD: 3, HIVE: 3, SATS: 0 }
+export const ASSET_DECIMALS = { HBD: 3, HIVE: 3, HP: 3, SATS: 0 }
 export const SETTLEMENT_ASSETS = ['HBD', 'HIVE']
 export const TRANSFER_ASSETS = ['HBD', 'HIVE']
 
@@ -296,7 +297,7 @@ export function deletePreset (storage, owner, id) {
 export function normalizeAsset (asset) {
   const value = String(asset || '').trim().toUpperCase()
   if (!(value in ASSET_DECIMALS)) {
-    throw new Error('Unsupported asset "' + String(asset || '') + '". Use HBD, HIVE or SATS.')
+    throw new Error('Unsupported asset "' + String(asset || '') + '". Use HBD, HIVE, HP or SATS.')
   }
   return value
 }
@@ -532,12 +533,144 @@ export function previewPayout ({ payout = 0, splits = [], asset = null, rounding
 // Post payout rows (local persistence + normalisation)
 // ---------------------------------------------------------------------------
 
+function bareAccount (value) {
+  return normalizeAccount(value).replace(/^@/, '')
+}
+
+/**
+ * True for top-level posts authored by `owner`. Bridge blog feeds include
+ * reblogs (author is someone else, reblogged_by includes the owner) and can
+ * include comments; neither belongs in the owner's payout ledger.
+ */
+export function isAuthoredPost (post, owner) {
+  const account = bareAccount(owner)
+  if (!account || !post || typeof post !== 'object') return false
+  if (bareAccount(post.author) !== account) return false
+  if (String(post.parent_author || '').trim()) return false
+  const depth = Number(post.depth)
+  return !(Number.isFinite(depth) && depth > 0)
+}
+
+/** HBD per HIVE from a condenser median history price `{ base, quote }`. */
+export function hivePriceFromMedian (median) {
+  const base = parseAmount(median?.base)
+  const quote = parseAmount(median?.quote)
+  if (!(base > 0) || !(quote > 0)) return 0
+  return base / quote
+}
+
+/**
+ * Index `author_reward` account-history rows by `author/permlink`.
+ * Returns a Map of exact chain payouts: `{ HIVE, HBD, VESTS }`.
+ */
+export function indexAuthorRewards (rows) {
+  const rewards = new Map()
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const tx = Array.isArray(row) ? row[1] : row
+    const op = Array.isArray(tx?.op) ? tx.op : Array.isArray(tx) ? tx : null
+    if (!op || op[0] !== 'author_reward') continue
+    const data = op[1] || {}
+    const author = bareAccount(data.author)
+    const permlink = String(data.permlink || '').trim()
+    if (!author || !permlink) continue
+    rewards.set(author + '/' + permlink, {
+      HIVE: parseAmount(data.hive_payout),
+      HBD: parseAmount(data.hbd_payout),
+      VESTS: parseAmount(data.vesting_payout)
+    })
+  }
+  return rewards
+}
+
+function estimateAuthorPayoutHbd (post) {
+  const beneficiaryWeight = (Array.isArray(post?.beneficiaries) ? post.beneficiaries : [])
+    .reduce((sum, item) => sum + parseAmount(item?.weight), 0)
+  const beneficiaryShare = Math.min(1, Math.max(0, beneficiaryWeight / 10000))
+  // Half of the post payout goes to curators; beneficiaries come out of the author half.
+  // Bridge's author_payout_value already includes the author half before beneficiaries.
+  const authorPaid = parseAmount(post?.author_payout_value)
+  if (authorPaid > 0) return authorPaid * (1 - beneficiaryShare)
+  if (post?.is_paidout === true) return 0
+  const pending = parseAmount(post?.pending_payout_value) || parseAmount(post?.payout)
+  if (!(pending > 0)) return 0
+  return pending * 0.5 * (1 - beneficiaryShare)
+}
+
+/**
+ * Resolve a post's author reward into HIVE (liquid), HBD and HP.
+ *
+ * Paid posts use the exact `author_reward` operation when available. A paid
+ * post without that operation is reported as `status: 'unknown'`: its current
+ * `percent_hbd`, `hdb_print_rate` and price do not describe the historical
+ * split, so no HIVE/HBD/HP amounts are inferred for it.
+ *
+ * Pending posts are estimated from the post's HBD-denominated pending payout,
+ * `percent_hbd` (where 20000 = 100% of the liquid half; the other half is
+ * always HP), `hbd_print_rate` (the HBD share of the liquid half; the rest is
+ * paid as liquid HIVE) and the current HBD-per-HIVE median price, and returned
+ * with `status: 'estimate'`.
+ *
+ * Returns null when a pending estimate is needed but no valid price was
+ * supplied.
+ */
+export function resolvePostRewardBreakdown (post, {
+  authorReward = null,
+  globalProps = null,
+  price = 0
+} = {}) {
+  if (authorReward) {
+    return {
+      status: 'exact',
+      HIVE: Math.max(0, parseAmount(authorReward.HIVE)),
+      HBD: Math.max(0, parseAmount(authorReward.HBD)),
+      HP: Math.max(0, vestsToHp(authorReward.VESTS, globalProps))
+    }
+  }
+
+  const postIsPaid = post?.is_paidout === true || parseAmount(post?.author_payout_value) > 0
+  if (postIsPaid) {
+    const authorPayoutHbd = estimateAuthorPayoutHbd(post)
+    return {
+      status: 'unknown',
+      HIVE: null,
+      HBD: null,
+      HP: null,
+      authorPayoutHbd: authorPayoutHbd > 0 ? authorPayoutHbd : parseAmount(post?.author_payout_value)
+    }
+  }
+
+  const authorPayoutHbd = estimateAuthorPayoutHbd(post)
+  if (!(authorPayoutHbd > 0)) return { status: 'none', HIVE: 0, HBD: 0, HP: 0 }
+
+  const pricePerHive = Number(price)
+  if (!(pricePerHive > 0)) return null
+
+  const rawPercent = post?.percent_hbd
+  const percentHbd = rawPercent === null || rawPercent === undefined || String(rawPercent).trim() === ''
+    ? 10000
+    : parseAmount(rawPercent)
+  const liquidFraction = Math.min(0.5, Math.max(0, percentHbd / 20000))
+  const printRate = Math.min(1, Math.max(0, parseAmount(globalProps?.hbd_print_rate) / 10000))
+  const liquidHbdValue = authorPayoutHbd * liquidFraction
+  const hbd = liquidHbdValue * printRate
+  const hive = (liquidHbdValue - hbd) / pricePerHive
+  const hp = (authorPayoutHbd - liquidHbdValue) / pricePerHive
+
+  return {
+    status: 'estimate',
+    HIVE: Math.max(0, hive),
+    HBD: Math.max(0, hbd),
+    HP: Math.max(0, hp)
+  }
+}
+
 function normalizePayoutValues (entry) {
   const rawPayout = entry?.payout && typeof entry.payout === 'object' ? entry.payout : {}
   const payout = {}
   const sources = [
     ['HIVE', rawPayout.HIVE ?? entry.HIVE ?? entry.hive],
     ['HBD', rawPayout.HBD ?? entry.HBD ?? entry.hbd],
+    ['HP', rawPayout.HP ?? entry.HP ?? entry.hp],
     ['USD', rawPayout.USD ?? entry.USD ?? entry.usd]
   ]
   for (const [asset, value] of sources) {
@@ -721,9 +854,10 @@ export function computeSettlements ({
     for (const asset of SETTLEMENT_ASSETS) {
       fieldResults[asset] = readPayoutField(post.payout[asset], asset)
     }
+    const hpField = readPayoutField(post.payout.HP, 'HP')
     const usdPayout = readUsdPayout(post.payout.USD)
 
-    const knownKeys = new Set(['HBD', 'HIVE', 'USD'])
+    const knownKeys = new Set(['HBD', 'HIVE', 'HP', 'USD'])
     let hasUnknown = false
     for (const key of Object.keys(post.payout)) {
       if (knownKeys.has(key)) continue
@@ -777,6 +911,12 @@ export function computeSettlements ({
       })
     }
 
+    if (hpField.status === 'invalid') {
+      ignored.push({ ...ref, asset: 'HP', reason: 'Invalid HP payout value.' })
+    } else if (hpField.status === 'positive') {
+      ignored.push({ ...ref, asset: 'HP', reason: 'HP is staked and cannot be transferred; delegate HP separately.' })
+    }
+
     if (usdPayout) {
       notConverted.push({
         ...ref,
@@ -786,9 +926,13 @@ export function computeSettlements ({
       })
     }
 
-    const knownPresent = SETTLEMENT_ASSETS.some(asset => fieldResults[asset].status !== 'missing') || Boolean(usdPayout)
+    const knownPresent = SETTLEMENT_ASSETS.some(asset => fieldResults[asset].status !== 'missing')
+      || hpField.status !== 'missing'
+      || Boolean(usdPayout)
     const invalidKnown = SETTLEMENT_ASSETS.some(asset => fieldResults[asset].status === 'invalid')
-    if (!settledForPost && !usdPayout) {
+      || hpField.status === 'invalid'
+    const reportedNonTransferable = hpField.status === 'positive' || Boolean(usdPayout)
+    if (!settledForPost && !reportedNonTransferable) {
       if (!knownPresent && !hasUnknown) {
         missing.push({ ...ref, reason: 'No payout values provided.' })
       } else if (!invalidKnown && !hasUnknown) {

@@ -30,6 +30,7 @@ import {
 } from '../../src/services/automation/recipes'
 import {
   RECIPE_EVENT_NAME,
+  bindRecipeRuntimeLifecycle,
   createRecipeRuntime
 } from '../../src/services/automation/recipeRuntime'
 
@@ -84,11 +85,6 @@ describe('recipe schema', () => {
   it('accepts the declarative v1 schema across allowed triggers and actions', () => {
     const triggers = [
       { type: 'price', params: { asset: 'HIVE', direction: 'above', threshold: 0.75 } },
-      { type: 'balance', params: { asset: 'HBD', direction: 'below', amount: 20 } },
-      { type: 'saved-search', params: { queryId: 'query-1', name: 'Hive devs', match: 'new' } },
-      { type: 'account-tx', params: { account: 'alice', opTypes: ['transfer', 'comment'] } },
-      { type: 'proposal', params: { proposalId: 123, status: 'active' } },
-      { type: 'witness', params: { witness: 'alice', status: 'active', missed: false } },
       { type: 'manual', params: {} }
     ]
     for (const [index, trigger] of triggers.entries()) {
@@ -155,22 +151,12 @@ describe('recipe schema', () => {
       ...priceRecipe(),
       trigger: { type: 'price', params: { asset: 'HIVE', direction: 'sideways', threshold: 1 } }
     }, /direction/)
-    expectInvalid({
-      ...priceRecipe(),
-      trigger: { type: 'saved-search', params: {} }
-    }, /queryId|name/)
-    expectInvalid({
-      ...priceRecipe(),
-      trigger: { type: 'account-tx', params: { account: 'alice', opTypes: [] } }
-    }, /opTypes/)
-    expectInvalid({
-      ...priceRecipe(),
-      trigger: { type: 'proposal', params: { proposalId: 0 } }
-    }, /proposalId/)
-    expectInvalid({
-      ...priceRecipe(),
-      trigger: { type: 'witness', params: { witness: 'alice', missed: 'sometimes' } }
-    }, /missed/)
+    for (const type of ['balance', 'saved-search', 'account-tx', 'proposal', 'witness']) {
+      expectInvalid({
+        ...priceRecipe(),
+        trigger: { type, params: {} }
+      }, /trigger type not allowed/)
+    }
 
     for (const type of ['queue', 'sign', 'broadcast', 'transfer', 'publish', 'webhook']) {
       expectInvalid({
@@ -311,7 +297,7 @@ describe('recipe normalization and state helpers', () => {
 })
 
 describe('evaluateRecipe trigger matching, conditions and cooldown', () => {
-  it('matches price and balance thresholds inclusively and rejects mismatches', () => {
+  it('matches price thresholds inclusively and rejects mismatches', () => {
     const price = priceRecipe()
     expect(evaluateRecipe({ recipe: price, event: { type: 'price', asset: 'hive', value: 0.5 }, now: 2000 }))
       .toMatchObject({ matched: true, reason: 'matched' })
@@ -326,91 +312,12 @@ describe('evaluateRecipe trigger matching, conditions and cooldown', () => {
     const above = priceRecipe({ trigger: { type: 'price', params: { asset: 'HIVE', direction: 'above', threshold: 0.75 } } })
     expect(evaluateRecipe({ recipe: above, event: { type: 'price', asset: 'HIVE', value: 0.75 }, now: 2000 }).matched).toBe(true)
     expect(evaluateRecipe({ recipe: above, event: { type: 'price', asset: 'HIVE', value: 0.74 }, now: 2000 }).matched).toBe(false)
-
-    const balance = priceRecipe({
-      trigger: { type: 'balance', params: { asset: 'HBD', direction: 'above', amount: 25 } }
-    })
-    expect(evaluateRecipe({ recipe: balance, event: { type: 'balance', asset: 'HBD', amount: 25 }, now: 2000 }).matched).toBe(true)
-    expect(evaluateRecipe({ recipe: balance, event: { type: 'balance', asset: 'HBD', balance: 24.99 }, now: 2000 }).reason)
-      .toBe('trigger-mismatch')
-    expect(evaluateRecipe({ recipe: balance, event: { type: 'balance', asset: 'HIVE', amount: 100 }, now: 2000 }).matched).toBe(false)
   })
 
-  it('matches saved-search, account-tx, proposal, witness and manual events', () => {
-    const saved = priceRecipe({
-      id: 'saved-1',
-      trigger: { type: 'saved-search', params: { queryId: 'q-1', name: 'Hive devs', match: 'new-post' } }
-    })
-    expect(evaluateRecipe({
-      recipe: saved,
-      event: { type: 'saved-search', queryId: 'q-1', name: 'Hive devs', match: 'new-post' },
-      now: 2000
-    }).matched).toBe(true)
-    expect(evaluateRecipe({
-      recipe: saved,
-      event: { type: 'saved-search', queryId: 'q-2', name: 'Hive devs', match: 'new-post' },
-      now: 2000
-    }).reason).toBe('trigger-mismatch')
-    expect(evaluateRecipe({
-      recipe: saved,
-      event: { type: 'saved-search', queryId: 'q-1', name: 'Hive devs', match: 'edited' },
-      now: 2000
-    }).matched).toBe(false)
-
-    const account = priceRecipe({
-      id: 'account-1',
-      trigger: { type: 'account-tx', params: { account: 'alice', opTypes: ['transfer', 'comment'] } }
-    })
-    expect(evaluateRecipe({
-      recipe: account,
-      event: { type: 'account-tx', account: 'Alice', opType: 'transfer' },
-      now: 2000
-    }).matched).toBe(true)
-    expect(evaluateRecipe({
-      recipe: account,
-      event: { type: 'account-tx', account: 'alice', opType: 'vote' },
-      now: 2000
-    }).reason).toBe('trigger-mismatch')
-    expect(evaluateRecipe({
-      recipe: account,
-      event: { type: 'account-tx', account: 'bob', opType: 'transfer' },
-      now: 2000
-    }).matched).toBe(false)
-
-    const proposal = priceRecipe({
-      id: 'proposal-1',
-      trigger: { type: 'proposal', params: { proposalId: 123, status: 'active' } }
-    })
-    expect(evaluateRecipe({
-      recipe: proposal,
-      event: { type: 'proposal', proposalId: '123', status: 'active' },
-      now: 2000
-    }).matched).toBe(true)
-    expect(evaluateRecipe({
-      recipe: proposal,
-      event: { type: 'proposal', proposalId: 123, status: 'expired' },
-      now: 2000
-    }).reason).toBe('trigger-mismatch')
-
-    const witness = priceRecipe({
-      id: 'witness-1',
-      trigger: { type: 'witness', params: { witness: 'alice', status: 'active', missed: true } }
-    })
-    expect(evaluateRecipe({
-      recipe: witness,
-      event: { type: 'witness', witness: 'alice', status: 'active', missed: true },
-      now: 2000
-    }).matched).toBe(true)
-    expect(evaluateRecipe({
-      recipe: witness,
-      event: { type: 'witness', witness: 'alice', status: 'active', missed: false },
-      now: 2000
-    }).reason).toBe('trigger-mismatch')
-    expect(evaluateRecipe({
-      recipe: witness,
-      event: { type: 'witness', witness: 'bob', status: 'active', missed: true },
-      now: 2000
-    }).matched).toBe(false)
+  it('matches manual events and rejects removed trigger types', () => {
+    for (const type of ['balance', 'saved-search', 'account-tx', 'proposal', 'witness']) {
+      expect(normalizeRecipe(priceRecipe({ trigger: { type, params: {} } }), 2000)).toBeNull()
+    }
 
     const manual = priceRecipe({ id: 'manual-1', trigger: { type: 'manual', params: {} } })
     expect(evaluateRecipe({ recipe: manual, event: { type: 'manual' }, now: 2000 }).matched).toBe(true)
@@ -725,7 +632,7 @@ describe('recipes page', () => {
     expect(wrapper.text()).toContain('Save recipe')
   })
 
-  it('saves a valid rule locally and exposes test and run results', async () => {
+  it('saves a valid rule locally and simulates without queueing or persisting', async () => {
     wrapper = mountRecipesPage()
     wrapper.vm.name = 'HIVE price watch'
     wrapper.vm.triggerType = 'price'
@@ -748,10 +655,43 @@ describe('recipes page', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.vm.lastResult).toMatchObject({ matched: true, reason: 'matched', actions: ['history'] })
 
-    wrapper.vm.runNow(saved.rules[0])
+    wrapper.vm.simulateRecipe(saved.rules[0])
     await wrapper.vm.$nextTick()
-    expect(wrapper.vm.lastResult).toMatchObject({ matched: true, reason: 'matched', actions: ['history'] })
-    expect(readRecipesState(window.localStorage, { now: Date.now() }).history).toHaveLength(1)
+    expect(wrapper.vm.lastResult).toMatchObject({
+      kind: 'simulate',
+      matched: true,
+      reason: 'matched',
+      actions: ['history']
+    })
+    const after = readRecipesState(window.localStorage, { now: Date.now() })
+    expect(after.history).toHaveLength(0)
+    expect(after.inbox).toHaveLength(0)
+    expect(after.rules[0].lastFiredAt).toBeUndefined()
+  })
+
+  it('offers only price and manual triggers and renders tags only for tag-consuming actions', async () => {
+    wrapper = mountRecipesPage()
+    expect(wrapper.vm.triggerOptions).toEqual([
+      { label: 'Price', value: 'price' },
+      { label: 'Manual', value: 'manual' }
+    ])
+    expect(wrapper.text()).not.toContain('Run now')
+
+    wrapper.vm.triggerType = 'manual'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('Manual recipes run only when you test or trigger them explicitly.')
+
+    wrapper.vm.actions = [{ type: 'notify', title: '', body: '', tags: '' }]
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[label="Tags (optional, comma separated)"]').exists()).toBe(false)
+
+    wrapper.vm.actions[0].type = 'draft'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[label="Tags (optional, comma separated)"]').exists()).toBe(true)
+    wrapper.vm.actions[0].tags = 'hive, market'
+    expect(wrapper.vm.buildActions()).toEqual([
+      { type: 'draft', params: { tags: 'hive, market' } }
+    ])
   })
 })
 
@@ -945,5 +885,130 @@ describe('createRecipeRuntime', () => {
     expect(result.error).toBe('network down')
     expect(onError).toHaveBeenCalledTimes(1)
     expect(readRecipesState(storage, { now: Date.now() }).history).toEqual([])
+  })
+})
+
+describe('recipe runtime crossings and lifecycle', () => {
+  let storage
+  let runtime
+  let fakeWin
+  let fakeVisibility
+  let price
+  let provider
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(10000)
+    storage = memoryStorage()
+    fakeWin = new EventTarget()
+    fakeVisibility = new EventTarget()
+    fakeVisibility.visibilityState = 'visible'
+    price = 0.4
+    provider = vi.fn(async () => ({ prices: { HIVE: price } }))
+    storedState(storage, [priceRecipe({
+      actions: [
+        { type: 'history', params: { message: 'Price observed' } },
+        { type: 'draft', params: { title: 'Price draft' } }
+      ]
+    })])
+    runtime = null
+  })
+
+  afterEach(() => {
+    if (runtime) runtime.stop()
+    runtime = null
+    vi.useRealTimers()
+  })
+
+  it('fires once per threshold crossing and again after a genuine later re-cross', async () => {
+    runtime = createRecipeRuntime({
+      intervalMs: 1000,
+      provider,
+      storage,
+      visibility: fakeVisibility,
+      win: fakeWin,
+      now: () => Date.now()
+    })
+    runtime.start()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    let state = readRecipesState(storage, { now: Date.now() })
+    expect(state.history).toHaveLength(1)
+    expect(state.inbox).toHaveLength(1)
+    expect(state.rules[0].lastFiredAt).toBe(11000)
+    const firstKey = state.history[0].eventKey
+    expect(firstKey).toMatch(/^price:price-1:/)
+    expect(state.history[0].at).toBe(11000)
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(readRecipesState(storage, { now: Date.now() }).history).toHaveLength(1)
+
+    price = 0.45
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(readRecipesState(storage, { now: Date.now() }).history).toHaveLength(1)
+
+    price = 0.6
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(readRecipesState(storage, { now: Date.now() }).history).toHaveLength(1)
+
+    price = 0.4
+    await vi.advanceTimersByTimeAsync(1000)
+    state = readRecipesState(storage, { now: Date.now() })
+    expect(state.history).toHaveLength(2)
+    expect(state.inbox).toHaveLength(2)
+    expect(state.history[0].eventKey).not.toBe(firstKey)
+
+    runtime.stop()
+    const restarted = createRecipeRuntime({
+      intervalMs: 1000,
+      provider,
+      storage,
+      visibility: fakeVisibility,
+      win: fakeWin,
+      now: () => Date.now()
+    })
+    runtime = restarted
+    restarted.start()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(readRecipesState(storage, { now: Date.now() }).history).toHaveLength(2)
+
+    price = 0.6
+    await vi.advanceTimersByTimeAsync(1000)
+    price = 0.4
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(readRecipesState(storage, { now: Date.now() }).history).toHaveLength(3)
+  })
+
+  it('skips stop on bfcache pagehide and restarts on pageshow', async () => {
+    let running = true
+    const fakeRuntime = {
+      start: vi.fn(() => { running = true }),
+      stop: vi.fn(() => { running = false }),
+      isRunning: () => running
+    }
+    const detach = bindRecipeRuntimeLifecycle(fakeRuntime, fakeWin)
+
+    const cachedHide = new Event('pagehide')
+    Object.defineProperty(cachedHide, 'persisted', { value: true })
+    fakeWin.dispatchEvent(cachedHide)
+    expect(fakeRuntime.stop).not.toHaveBeenCalled()
+
+    fakeWin.dispatchEvent(new Event('pagehide'))
+    expect(fakeRuntime.stop).toHaveBeenCalledTimes(1)
+    expect(running).toBe(false)
+
+    fakeWin.dispatchEvent(new Event('pageshow'))
+    expect(fakeRuntime.start).toHaveBeenCalledTimes(1)
+    expect(running).toBe(true)
+
+    const cachedShow = new Event('pageshow')
+    Object.defineProperty(cachedShow, 'persisted', { value: true })
+    fakeWin.dispatchEvent(cachedShow)
+    expect(fakeRuntime.start).toHaveBeenCalledTimes(2)
+
+    detach()
+    fakeRuntime.stop()
+    fakeWin.dispatchEvent(new Event('pageshow'))
+    expect(fakeRuntime.start).toHaveBeenCalledTimes(2)
   })
 })

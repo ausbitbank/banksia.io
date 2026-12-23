@@ -114,7 +114,10 @@
                   :key="item.id"
                   type="button"
                   class="mv-card"
-                  :class="{ 'mv-card--active': selectedId === item.id }"
+                  :class="{
+                    'mv-card--active': selectedId === item.id,
+                    'mv-card--damaged': item.status === 'broken' || item.status === 'unsupported'
+                  }"
                   :aria-pressed="selectedId === item.id"
                   @click="selectMedia(item.id)"
                 >
@@ -131,7 +134,13 @@
                     <span>SHA-256</span> <code>{{ shortHash(item.sha256) }}</code>
                   </span>
                   <span class="mv-card__footer">
-                    <span class="mv-pill" :class="{ 'mv-pill--warn': !item.alt || !item.credit || !item.license }">
+                    <span
+                      v-if="item.status === 'unsupported' || item.status === 'broken'"
+                      class="mv-pill mv-pill--error"
+                    >
+                      {{ item.status === 'unsupported' ? 'Unsupported version' : 'Damaged record' }}
+                    </span>
+                    <span v-else class="mv-pill" :class="{ 'mv-pill--warn': !item.alt || !item.credit || !item.license }">
                       {{ !item.alt ? 'Needs alt text' : (!item.credit || !item.license ? 'Needs rights' : 'Rights complete') }}
                     </span>
                     <span class="mv-card__usages">
@@ -215,6 +224,48 @@
 
               <p v-if="detailError" class="mv-error" role="alert">{{ detailError }}</p>
 
+              <div v-if="isUnsupportedRecord" class="mv-error mv-detail__status" role="alert">
+                <strong>Unsupported media record (version {{ selected.version }}).</strong>
+                <p>
+                  This record was preserved read-only so no data is lost. This version of the app
+                  cannot edit or repair it. Delete it only if you no longer need the original.
+                </p>
+                <ul v-if="selectedProblems.length" class="mv-problem-list">
+                  <li v-for="(problem, index) in selectedProblems" :key="index">{{ problem }}</li>
+                </ul>
+              </div>
+
+              <div v-else-if="isBrokenRecord" class="mv-warning mv-detail__status" role="alert">
+                <strong>Damaged media record.</strong>
+                <p>
+                  Some stored metadata is incomplete or invalid. The raw record is preserved and
+                  nothing was discarded. Repair the rights fields below, or re-import the original
+                  file to restore its identity.
+                </p>
+                <ul v-if="selectedProblems.length" class="mv-problem-list">
+                  <li v-for="(problem, index) in selectedProblems" :key="index">{{ problem }}</li>
+                </ul>
+                <div class="mv-repair">
+                  <q-file
+                    v-model="reimportFile"
+                    dense
+                    outlined
+                    label="Re-import original file"
+                    :disable="repairBusy || saveBusy"
+                  />
+                  <q-btn
+                    unelevated
+                    no-caps
+                    color="primary"
+                    icon="upload"
+                    label="Re-import & repair"
+                    :loading="repairBusy"
+                    :disable="!reimportFile || repairBusy || saveBusy"
+                    @click="reimportSelected"
+                  />
+                </div>
+              </div>
+
               <div v-if="previewUrl" class="mv-preview">
                 <img
                   v-if="previewKind === 'image'"
@@ -248,7 +299,7 @@
                 />
               </div>
 
-              <section class="mv-subsection" aria-labelledby="mv-meta-title">
+              <section v-if="!isUnsupportedRecord" class="mv-subsection" aria-labelledby="mv-meta-title">
                 <h3 id="mv-meta-title">Rights metadata</h3>
                 <form class="mv-form" @submit.prevent="saveMetadata">
                   <q-input
@@ -340,9 +391,9 @@
                       no-caps
                       color="primary"
                       type="submit"
-                      label="Save metadata"
+                      :label="isBrokenRecord ? 'Repair metadata' : 'Save metadata'"
                       :loading="saveBusy"
-                      :disable="saveBusy"
+                      :disable="saveBusy || repairBusy"
                     />
                     <q-btn
                       flat
@@ -357,7 +408,7 @@
                 </form>
               </section>
 
-              <section class="mv-subsection" aria-labelledby="mv-usage-title">
+              <section v-if="!isReadOnlyRecord" class="mv-subsection" aria-labelledby="mv-usage-title">
                 <h3 id="mv-usage-title">Usage</h3>
                 <p v-if="!selected.usages.length" class="mv-status">No usage recorded yet.</p>
                 <ul v-else class="mv-usage-list">
@@ -420,7 +471,7 @@
                 <p v-if="usageNotice" class="mv-success" role="status">{{ usageNotice }}</p>
               </section>
 
-              <section class="mv-subsection" aria-labelledby="mv-snippet-title">
+              <section v-if="!isReadOnlyRecord" class="mv-subsection" aria-labelledby="mv-snippet-title">
                 <h3 id="mv-snippet-title">Markdown snippet</h3>
                 <pre class="mv-snippet">{{ snippet ? snippet.markdown : '' }}</pre>
                 <div class="mv-form__actions">
@@ -476,6 +527,7 @@ import {
   mediaErrorMessage,
   mediaHealthAudit,
   removeUsage,
+  repairStoredMediaMetadata,
   updateMediaMetadata
 } from 'src/services/media/mediaVault'
 
@@ -523,6 +575,8 @@ export default {
       licenseChoice: '',
       customLicense: '',
       saveBusy: false,
+      repairBusy: false,
+      reimportFile: null,
       saveError: '',
       saveNotice: '',
       usageForm: { url: '', note: '' },
@@ -538,6 +592,23 @@ export default {
   computed: {
     selected () {
       return this.items.find(item => item.id === this.selectedId) || null
+    },
+    selectedStatus () {
+      const detail = this.detail && this.detail.id === this.selectedId ? this.detail : null
+      return (detail && detail.status) || (this.selected && this.selected.status) || 'valid'
+    },
+    selectedProblems () {
+      const source = this.detail && this.detail.id === this.selectedId ? this.detail : this.selected
+      return source && Array.isArray(source.problems) ? source.problems : []
+    },
+    isBrokenRecord () {
+      return this.selectedStatus === 'broken'
+    },
+    isUnsupportedRecord () {
+      return this.selectedStatus === 'unsupported'
+    },
+    isReadOnlyRecord () {
+      return this.selectedStatus !== 'valid'
     },
     totalBytes () {
       return this.items.reduce((sum, item) => sum + item.size, 0)
@@ -651,6 +722,7 @@ export default {
       this.selectedId = mediaId
       this.detail = null
       this.detailError = ''
+      this.reimportFile = null
       this.detailLoading = true
       this.releasePreview()
       this.usageForm = { url: '', note: '' }
@@ -692,6 +764,7 @@ export default {
       this.saveError = ''
       this.saveNotice = ''
       this.copyNotice = ''
+      this.reimportFile = null
     },
     releasePreview () {
       if (this.previewUrl) {
@@ -740,7 +813,7 @@ export default {
       if (index === -1) this.items.unshift(meta)
       else this.items.splice(index, 1, meta)
       if (this.detail && this.detail.id === meta.id) {
-        this.detail = { ...this.detail, ...meta, blob: this.detail.blob }
+        this.detail = { ...meta, blob: this.detail.blob || null }
       }
     },
     onLicenseChoice (value) {
@@ -767,40 +840,75 @@ export default {
       this.customLicense = typeof value === 'string' ? value : ''
       this.edit.license = this.customLicense
     },
+    editPatch () {
+      return {
+        alt: this.edit.alt,
+        credit: this.edit.credit,
+        license: this.licenseChoice === '__custom__'
+          ? this.customLicense
+          : (this.licenseChoice || ''),
+        licenseUrl: this.edit.licenseUrl,
+        sourceUrl: this.edit.sourceUrl,
+        notes: this.edit.notes,
+        tags: String(this.edit.tags || '')
+          .split(',')
+          .map(tag => tag.trim())
+          .filter(Boolean)
+      }
+    },
     async saveMetadata () {
-      if (!this.selected || this.saveBusy) return
+      if (!this.selected || this.saveBusy || this.repairBusy || this.isUnsupportedRecord) return
       this.saveBusy = true
       this.saveError = ''
       this.saveNotice = ''
+      const repairing = this.isBrokenRecord
       try {
-        const patch = {
-          alt: this.edit.alt,
-          credit: this.edit.credit,
-          license: this.licenseChoice === '__custom__'
-            ? this.customLicense
-            : (this.licenseChoice || ''),
-          licenseUrl: this.edit.licenseUrl,
-          sourceUrl: this.edit.sourceUrl,
-          notes: this.edit.notes,
-          tags: String(this.edit.tags || '')
-            .split(',')
-            .map(tag => tag.trim())
-            .filter(Boolean)
-        }
-        const updated = await updateMediaMetadata(this.selected.id, patch)
+        const patch = this.editPatch()
+        const updated = repairing
+          ? await repairStoredMediaMetadata(this.selected.id, patch)
+          : await updateMediaMetadata(this.selected.id, patch)
         this.applyUpdatedRecord(updated)
         this.setEditFromRecord(updated)
-        this.saveNotice = 'Metadata saved.'
+        this.saveNotice = repairing ? 'Metadata repaired.' : 'Metadata saved.'
         this.$q.notify({
-          message: 'Metadata saved.',
+          message: this.saveNotice,
           color: 'primary',
-          icon: 'save',
+          icon: repairing ? 'build' : 'save',
           timeout: 1800
         })
       } catch (error) {
         this.saveError = mediaErrorMessage(error)
       } finally {
         this.saveBusy = false
+      }
+    },
+    async reimportSelected () {
+      if (!this.selected || !this.reimportFile || this.repairBusy || this.saveBusy) return
+      this.repairBusy = true
+      this.saveError = ''
+      this.saveNotice = ''
+      try {
+        const file = this.reimportFile
+        const updated = await repairStoredMediaMetadata(this.selected.id, this.editPatch(), { file })
+        this.applyUpdatedRecord(updated)
+        if (this.detail && this.detail.id === updated.id) {
+          this.detail = { ...updated, blob: file }
+        }
+        this.releasePreview()
+        this.buildPreview(this.detail)
+        this.setEditFromRecord(updated)
+        this.reimportFile = null
+        this.saveNotice = 'Original re-imported and metadata repaired.'
+        this.$q.notify({
+          message: this.saveNotice,
+          color: 'primary',
+          icon: 'upload',
+          timeout: 1800
+        })
+      } catch (error) {
+        this.saveError = mediaErrorMessage(error)
+      } finally {
+        this.repairBusy = false
       }
     },
     async addUsageEntry () {
@@ -1222,6 +1330,11 @@ export default {
   outline-offset: 2px;
 }
 
+.mv-card--damaged {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--c-negative) 45%, var(--c-border));
+}
+
 .mv-card--active {
   border-color: var(--c-primary);
   background: var(--c-surface-2);
@@ -1311,6 +1424,11 @@ export default {
 .mv-pill--warn {
   border-color: color-mix(in srgb, var(--c-warning) 45%, var(--c-border));
   background: color-mix(in srgb, var(--c-warning) 12%, var(--c-surface));
+}
+
+.mv-pill--error {
+  border-color: color-mix(in srgb, var(--c-negative) 45%, var(--c-border));
+  background: color-mix(in srgb, var(--c-negative) 12%, var(--c-surface));
 }
 
 .mv-empty {
@@ -1544,6 +1662,38 @@ button.mv-issue:hover {
   color: var(--c-negative);
   font-size: var(--fs-sm);
   line-height: 1.5;
+}
+
+.mv-detail__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.mv-detail__status p {
+  margin: 0;
+}
+
+.mv-problem-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.mv-repair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mv-repair .q-field {
+  flex: 1 1 220px;
 }
 
 .mv-success {

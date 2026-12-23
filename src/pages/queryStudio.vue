@@ -491,8 +491,9 @@
       <footer class="qs-foot">
         <p class="qs-field-hint">
           Queries never include private keys, signing, voting or transfer
-          actions. When the Query Gateway is unavailable, the studio falls back
-          to the public Hive API directly.
+          actions. This page calls the fixed public Hive API and HAFBE
+          endpoints directly; the optional Query Gateway exposes the same
+          read-only query layer for API clients and is not required here.
         </p>
       </footer>
     </div>

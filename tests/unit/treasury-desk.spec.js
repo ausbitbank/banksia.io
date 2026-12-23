@@ -846,6 +846,145 @@ describe('treasury desk page', () => {
     expect(localStorage.getItem('banksia.treasury.requests.v1')).not.toContain(wif2)
   })
 
+  it('fetches delegated account authorities and counts their weight only when satisfied', async () => {
+    const aliceAuthority = makeAuthority([[pub1, 1]], 3, [['bob', 2]])
+    const bobAuthority = makeAuthority([[pub2, 1]], 1, [])
+    const alice = {
+      name: 'alice',
+      active: {
+        weight_threshold: aliceAuthority.weight_threshold,
+        key_auths: aliceAuthority.key_auths.map(row => [...row]),
+        account_auths: aliceAuthority.account_auths.map(row => [...row])
+      }
+    }
+    const bob = {
+      name: 'bob',
+      active: {
+        weight_threshold: bobAuthority.weight_threshold,
+        key_auths: bobAuthority.key_auths.map(row => [...row]),
+        account_auths: []
+      }
+    }
+    api.apiGetAccounts.mockImplementation(async names => names.map(name => {
+      if (name === 'alice') return alice
+      if (name === 'bob') return bob
+      return null
+    }))
+    api.apiGetGlobalProps.mockResolvedValue({
+      ...GLOBAL_PROPS,
+      time: new Date().toISOString().slice(0, 19)
+    })
+    const ctx = treasuryPageContext()
+    ctx.form.account = 'alice'
+    ctx.form.title = 'Delegated active'
+    ctx.form.operationMode = 'json'
+    ctx.form.operationsJson = JSON.stringify([transfer()])
+    ctx.form.expiryMs = 60 * 60 * 1000
+
+    await ctx.createRequest()
+    expect(ctx.createError).toBe('')
+    expect(ctx.authorityPreview.satisfied).toBe(true)
+    expect(ctx.authorityPreview.totalWeight).toBe(3)
+    expect(ctx.authorityPreview.accountCount).toBe(1)
+    expect(api.apiGetAccounts).toHaveBeenCalledWith(['bob'])
+
+    ctx.sign.account = 'alice'
+    ctx.sign.privateKey = wif1
+    await ctx.signRequest()
+    expect(ctx.verification.weight).toBe(1)
+    expect(ctx.verification.met).toBe(false)
+
+    ctx.sign.account = 'bob'
+    ctx.sign.privateKey = wif2
+    await ctx.signRequest()
+    expect(ctx.verification.weight).toBe(3)
+    expect(ctx.verification.met).toBe(true)
+    expect(ctx.verification.accountAuths).toEqual([
+      { account: 'bob', weight: 2, satisfied: true }
+    ])
+
+    await ctx.checkFreshAuthority()
+    expect(ctx.freshError).toBe('')
+    expect(ctx.broadcastPrep.ok).toBe(true)
+    expect(ctx.broadcastPrep.weight).toBe(3)
+  })
+
+  it('blocks preview, verification and broadcast when a delegated authority cannot be fetched', async () => {
+    const aliceAuthority = makeAuthority([[pub1, 1]], 2, [['bob', 1]])
+    const alice = {
+      name: 'alice',
+      active: {
+        weight_threshold: aliceAuthority.weight_threshold,
+        key_auths: aliceAuthority.key_auths.map(row => [...row]),
+        account_auths: aliceAuthority.account_auths.map(row => [...row])
+      }
+    }
+    api.apiGetAccounts.mockImplementation(async names => {
+      const name = names[0]
+      if (name === 'alice') return [alice]
+      throw new Error(name + ' rpc unavailable')
+    })
+    api.apiGetGlobalProps.mockResolvedValue({
+      ...GLOBAL_PROPS,
+      time: new Date().toISOString().slice(0, 19)
+    })
+    const ctx = treasuryPageContext()
+    ctx.form.account = 'alice'
+    ctx.form.title = 'Delegated fetch failure'
+    ctx.form.operationMode = 'json'
+    ctx.form.operationsJson = JSON.stringify([transfer()])
+    ctx.form.expiryMs = 60 * 60 * 1000
+
+    await ctx.createRequest()
+    expect(ctx.authorityPreview.satisfied).toBe(false)
+    expect(ctx.authorityPreview.fetchErrors.join(' ')).toMatch(/Could not fetch delegated account authority for @bob/)
+    expect(ctx.createError).toMatch(/Could not fetch delegated account authority for @bob/)
+    expect(ctx.activeRequest).toBeNull()
+
+    const current = Date.now()
+    const authority = makeAuthority([[pub1, 1], [pub2, 1]], 2, [['bob', 1]])
+    const request = await makeTransactionRequest({
+      authority,
+      createdAt: current,
+      now: current,
+      globalProps: { ...GLOBAL_PROPS, time: new Date(current).toISOString().slice(0, 19) },
+      id: 'page-request-delegated-failure'
+    })
+    const signed = await signTreasuryRequest({ request, privateKey: wif1 })
+    const complete = await signTreasuryRequest({ request: signed, privateKey: wif2 })
+    api.apiGetAccounts.mockImplementation(async names => {
+      const name = names[0]
+      if (name === 'alice') return [chainAccount(authority)]
+      throw new Error(name + ' rpc unavailable')
+    })
+    const verificationCtx = treasuryPageContext({ activeRequest: complete })
+    await verificationCtx.refreshVerification()
+    expect(verificationCtx.verification.met).toBe(false)
+    expect(verificationCtx.verification.valid).toBe(false)
+    expect(verificationCtx.verification.unresolvedAccounts).toContain('bob')
+    expect(verificationCtx.verification.errors.join(' ')).toMatch(/Could not fetch delegated account authority for @bob/)
+
+    api.apiGetAccounts.mockImplementation(async names => {
+      const name = names[0]
+      if (name === 'alice') return [chainAccount(authority)]
+      return [chainAccount(makeAuthority([[pub3, 1]], 1))]
+    })
+    await verificationCtx.refreshVerification()
+    expect(verificationCtx.verification.met).toBe(true)
+    expect(verificationCtx.verification.valid).toBe(true)
+
+    api.apiGetAccounts.mockImplementation(async names => {
+      const name = names[0]
+      if (name === 'alice') return [chainAccount(authority)]
+      throw new Error(name + ' rpc unavailable')
+    })
+    await verificationCtx.checkFreshAuthority()
+    expect(verificationCtx.broadcastPrep.ok).toBe(false)
+    expect(verificationCtx.broadcastPrep.errors.join(' ')).toMatch(/Could not fetch delegated account authority for @bob/)
+    verificationCtx.broadcastConfirmed = true
+    expect(verificationCtx.canBroadcast).toBe(false)
+  })
+
   it('blocks broadcast when the fresh on-chain authority changed', async () => {
     const authority = makeAuthority()
     api.apiGetAccounts.mockResolvedValue([chainAccount(authority)])

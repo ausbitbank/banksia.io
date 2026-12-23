@@ -5,8 +5,8 @@
         <p class="eb-kicker">Developers</p>
         <h1 class="eb-title">Banksia Embeds</h1>
         <p class="eb-lede">
-          Read-only, server-rendered cards for Hive posts, accounts and blocks —
-          plus an oEmbed 1.0 endpoint. Build a URL and copy the iframe or oEmbed
+          Read-only, server-rendered cards for Hive posts, accounts, blocks and
+          the HBD/HIVE market — plus an oEmbed 1.0 endpoint. Build a URL and copy the iframe or oEmbed
           snippet. Nothing here contacts a server, asks for a key or signs.
         </p>
       </header>
@@ -16,8 +16,8 @@
           <q-card-section>
             <h2 class="eb-section-title">1. Choose what to embed</h2>
             <p class="eb-note">
-              Example values are filled in; replace them with the post, account
-              or block you want to embed.
+              Example values are filled in; replace them with the post, account,
+              block or market card you want to embed.
             </p>
 
             <div class="eb-fields">
@@ -39,7 +39,7 @@
                   label="Author account"
                   placeholder="alice"
                   maxlength="16"
-                  hint="Lowercase Hive account name, with or without a leading @."
+                  hint="Lowercase Hive account name, including dots, with or without a leading @."
                 />
                 <q-input
                   v-model="permlink"
@@ -60,11 +60,11 @@
                 label="Account name"
                 placeholder="alice"
                 maxlength="16"
-                hint="Lowercase Hive account name, with or without a leading @."
+                hint="Lowercase Hive account name, including dots, with or without a leading @."
               />
 
               <q-input
-                v-else
+                v-else-if="embedType === 'block'"
                 v-model="blockNum"
                 outlined
                 dense
@@ -74,6 +74,10 @@
                 maxlength="10"
                 hint="Positive whole Hive block number."
               />
+
+              <p v-else class="eb-note">
+                Live HBD/HIVE ticker card from Hive's public market RPC. No target is needed.
+              </p>
 
               <div class="eb-options">
                 <q-select
@@ -148,11 +152,12 @@
                 @click="copy('oembed')"
               />
             </div>
-            <pre class="eb-pre"><code>{{ oEmbedUrl || 'No oEmbed URL yet.' }}</code></pre>
+            <pre class="eb-pre"><code>{{ oEmbedUrl || (embedType === 'market' ? 'Market cards are iframe-only; oEmbed supports post, account and block embeds.' : 'No oEmbed URL yet.') }}</code></pre>
             <p class="eb-note">
               Requests to this endpoint return JSON with
               <code>type: "rich"</code> and an <code>html</code> iframe field.
-              Consumers can also embed the preview URL directly.
+              Consumers can also embed the preview URL directly. Market cards
+              are iframe-only.
             </p>
           </q-card-section>
         </q-card>
@@ -196,8 +201,8 @@
 import { copyToClipboard } from 'quasar'
 import { BASE_URL } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { isValidAccountName } from 'src/services/hive/hiveNames'
 
-const ACCOUNT_RE = /^[a-z][a-z0-9-]{2,15}$/
 const PERMLINK_RE = /^[a-z0-9][a-z0-9-]{0,254}$/
 const BLOCK_RE = /^[1-9][0-9]{0,9}$/
 
@@ -207,7 +212,7 @@ function cleanAccount (value) {
 
 function validAccount (value) {
   const account = cleanAccount(value)
-  return ACCOUNT_RE.test(account) && !account.endsWith('-') && !account.includes('--')
+  return isValidAccountName(account) && !account.includes('--')
 }
 
 function cleanPermlink (value) {
@@ -246,7 +251,8 @@ export default {
       typeOptions: [
         { label: 'Hive post', value: 'post' },
         { label: 'Hive account', value: 'account' },
-        { label: 'Hive block', value: 'block' }
+        { label: 'Hive block', value: 'block' },
+        { label: 'Hive market', value: 'market' }
       ],
       themeOptions: [
         { label: 'Light', value: 'light' },
@@ -280,12 +286,13 @@ export default {
         if (!validBlock(this.blockNumber)) return ''
         return '/embed/v1/block/' + Number(this.blockNumber)
       }
+      if (this.embedType === 'market') return '/embed/v1/market'
       return ''
     },
     validationMessage () {
       if (this.embedType === 'post') {
         if (!validAccount(this.authorName)) {
-          return 'Author must be a lowercase Hive account name (3–16 characters).'
+          return 'Author must be a lowercase Hive account name (3–16 characters, dots allowed between valid segments).'
         }
         if (!validPermlink(this.permlinkName)) {
           return 'Permlink must use lowercase letters, numbers and hyphens.'
@@ -294,7 +301,7 @@ export default {
       }
       if (this.embedType === 'account') {
         if (!validAccount(this.accountName)) {
-          return 'Account must be a lowercase Hive account name (3–16 characters).'
+          return 'Account must be a lowercase Hive account name (3–16 characters, dots allowed between valid segments).'
         }
         return ''
       }
@@ -313,7 +320,7 @@ export default {
       return this.origin + this.targetPath + '?' + params.join('&')
     },
     oEmbedUrl () {
-      if (!this.embedUrl) return ''
+      if (!this.embedUrl || this.embedType === 'market') return ''
       const params = ['url=' + encodeURIComponent(this.embedUrl), 'theme=' + encodeURIComponent(this.theme)]
       if (this.compact) params.push('compact=1')
       return this.origin + '/oembed?' + params.join('&')
@@ -332,7 +339,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'Banksia Embeds — read-only Hive cards and oEmbed',
-      description: 'Build read-only, server-rendered Hive post, account and block embeds with an iframe snippet and oEmbed endpoint.'
+      description: 'Build read-only, server-rendered Hive post, account, block and market embeds with an iframe snippet and oEmbed endpoint.'
     })
   },
   methods: {

@@ -346,6 +346,53 @@
               </div>
             </div>
 
+            <div v-if="mergeResult.fieldConflicts.length" class="conflict-list">
+              <div
+                v-for="conflict in mergeResult.fieldConflicts"
+                :key="conflict.field"
+                class="conflict-card"
+              >
+                <div class="conflict-head">
+                  <span class="conflict-label">
+                    {{ fieldConflictLabel(conflict.field) }} conflict
+                    <template v-if="mergeFieldChoices[conflict.field]">
+                      · chose {{ mergeFieldChoices[conflict.field] }}
+                    </template>
+                  </span>
+                  <div class="conflict-actions">
+                    <q-btn
+                      size="sm"
+                      flat
+                      :outline="mergeFieldChoices[conflict.field] === 'ours'"
+                      label="Use ours"
+                      @click="useFieldConflictSide(conflict.field, 'ours')"
+                    />
+                    <q-btn
+                      size="sm"
+                      flat
+                      :outline="mergeFieldChoices[conflict.field] === 'theirs'"
+                      label="Use theirs"
+                      @click="useFieldConflictSide(conflict.field, 'theirs')"
+                    />
+                  </div>
+                </div>
+                <div class="conflict-columns conflict-columns--fields">
+                  <div>
+                    <div class="mini-label">Base</div>
+                    <pre class="merge-text">{{ formatFieldValue(conflict.field, conflict.base) }}</pre>
+                  </div>
+                  <div>
+                    <div class="mini-label">Ours</div>
+                    <pre class="merge-text">{{ formatFieldValue(conflict.field, conflict.ours) }}</pre>
+                  </div>
+                  <div>
+                    <div class="mini-label">Theirs</div>
+                    <pre class="merge-text">{{ formatFieldValue(conflict.field, conflict.theirs) }}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="button-row">
               <q-btn
                 unelevated
@@ -379,6 +426,8 @@
                 label="Bundle passphrase"
                 autocomplete="new-password"
                 class="passphrase-input"
+                :error="passphrase.length > 0 && !canSeal"
+                :hint="'Use at least ' + minPassphraseLength + ' characters.'"
               />
               <q-btn
                 unelevated
@@ -386,7 +435,7 @@
                 label="Seal & download"
                 icon="lock"
                 :loading="sealing"
-                :disable="sealing || !passphrase"
+                :disable="sealing || !canSeal"
                 @click="sealAndDownload"
               />
             </div>
@@ -441,6 +490,7 @@
 <script>
 import {
   MAX_ROOMS,
+  ROOM_MIN_PASSPHRASE,
   addAnchoredComment,
   addRevision,
   approveRevision,
@@ -489,6 +539,7 @@ export default {
       mergeForm: { oursId: '', theirsId: '', baseId: '' },
       mergeResult: null,
       mergeResolvedText: '',
+      mergeFieldChoices: {},
       passphrase: '',
       importPassphrase: '',
       importFile: null,
@@ -553,9 +604,16 @@ export default {
         String(this.draft.beneficiariesText || '').trim() !== beneficiariesText
       )
     },
-    mergeRemainingConflicts () {
+    unresolvedFieldConflicts () {
+      if (!this.mergeResult || !Array.isArray(this.mergeResult.fieldConflicts)) return []
+      return this.mergeResult.fieldConflicts.filter(conflict => !this.mergeFieldChoices[conflict.field])
+    },
+    mergeRemainingBodyConflicts () {
       const matches = this.mergeResolvedText.match(/(^|\n)<<<<<<< ours(?=\n|$)/g)
       return matches ? matches.length : 0
+    },
+    mergeRemainingConflicts () {
+      return this.mergeRemainingBodyConflicts + this.unresolvedFieldConflicts.length
     },
     canSaveMerge () {
       return Boolean(this.mergeResult) && !this.mergeRemainingConflicts
@@ -563,10 +621,23 @@ export default {
     mergeStatusText () {
       if (!this.mergeResult) return ''
       if (this.mergeResult.clean) return 'Clean merge — non-overlapping edits applied. Ready to save as a new revision.'
-      if (this.mergeRemainingConflicts) {
-        return `${this.mergeRemainingConflicts} conflict block${this.mergeRemainingConflicts === 1 ? '' : 's'} remaining — choose ours/theirs or edit the merged text.`
+      const parts = []
+      if (this.mergeRemainingBodyConflicts) {
+        parts.push(`${this.mergeRemainingBodyConflicts} body conflict block${this.mergeRemainingBodyConflicts === 1 ? '' : 's'}`)
+      }
+      if (this.unresolvedFieldConflicts.length) {
+        parts.push(`${this.unresolvedFieldConflicts.length} conflicting field${this.unresolvedFieldConflicts.length === 1 ? '' : 's'}`)
+      }
+      if (parts.length) {
+        return `${parts.join(' and ')} remaining — resolve each conflict before saving.`
       }
       return 'Conflicts resolved — ready to save as a new revision.'
+    },
+    minPassphraseLength () {
+      return ROOM_MIN_PASSPHRASE
+    },
+    canSeal () {
+      return typeof this.passphrase === 'string' && this.passphrase.length >= ROOM_MIN_PASSPHRASE
     }
   },
 
@@ -646,6 +717,7 @@ export default {
     resetMergeForm (room = this.activeRoom) {
       this.mergeResult = null
       this.mergeResolvedText = ''
+      this.mergeFieldChoices = {}
       if (!room || !room.revisions.length) {
         this.mergeForm = { oursId: '', theirsId: '', baseId: '' }
         return
@@ -923,11 +995,37 @@ export default {
         })
         this.mergeResult = result
         this.mergeResolvedText = result.text
+        this.mergeFieldChoices = {}
       } catch (error) {
         this.mergeResult = null
         this.mergeResolvedText = ''
         this.notifyError(error)
       }
+    },
+    fieldConflictLabel (field) {
+      if (field === 'title') return 'Title'
+      if (field === 'tags') return 'Tags'
+      if (field === 'beneficiaries') return 'Beneficiaries'
+      return field
+    },
+    formatFieldValue (field, value) {
+      if (field === 'beneficiaries') {
+        if (!Array.isArray(value) || !value.length) return '(none)'
+        return value.map(item => `${item.account}: ${item.weight}`).join('\n')
+      }
+      if (field === 'tags') {
+        if (!Array.isArray(value) || !value.length) return '(none)'
+        return value.join(', ')
+      }
+      const text = value === null || value === undefined ? '' : String(value)
+      return text || '(empty)'
+    },
+    useFieldConflictSide (field, side) {
+      if (!this.mergeResult || !Array.isArray(this.mergeResult.fieldConflicts)) return
+      const conflict = this.mergeResult.fieldConflicts.find(item => item.field === field)
+      if (!conflict) return
+      this.mergeFieldChoices = { ...this.mergeFieldChoices, [field]: side }
+      this.mergeResult.draft[field] = side === 'theirs' ? conflict.theirs : conflict.ours
     },
     useConflictSide (index, side) {
       if (!this.mergeResult || !this.mergeResult.conflicts[index]) return
@@ -988,6 +1086,10 @@ export default {
       }
       if (!this.passphrase) {
         this.notify('Enter a passphrase to seal this room.', 'warning', 'info')
+        return
+      }
+      if (this.passphrase.length < ROOM_MIN_PASSPHRASE) {
+        this.notify(`Use a passphrase of at least ${ROOM_MIN_PASSPHRASE} characters.`, 'warning', 'info')
         return
       }
       this.sealing = true

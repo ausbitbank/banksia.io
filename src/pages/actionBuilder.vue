@@ -187,11 +187,14 @@
                     <q-btn no-caps unelevated color="primary" icon="content_copy" label="Copy" @click="copyLink" />
                   </template>
                 </q-input>
-                <p v-if="copyState" class="ab-copy-state" role="status">{{ copyState }}</p>
               </template>
+              <p v-else-if="expired" class="ab-copy ab-copy--expired" role="alert">
+                This action link has expired. Generate a new packet id and time before copying.
+              </p>
               <p v-else class="ab-copy">
                 Fix the validation errors to generate a link. Links are built locally and never leave this page.
               </p>
+              <p v-if="copyState" class="ab-copy-state" role="status">{{ copyState }}</p>
               <div class="ab-link-actions">
                 <q-btn no-caps flat color="primary" icon="refresh" label="New packet id and time" @click="regenerate" />
               </div>
@@ -281,6 +284,7 @@ export default {
   data () {
     return {
       createdAt: Date.now(),
+      now: Date.now(),
       packetId: randomPacketId(),
       actionType: 'transfer',
       title: '',
@@ -372,6 +376,18 @@ export default {
     expiresAt () {
       return this.createdAt + this.expiryHours * 60 * 60 * 1000
     },
+    packetContentKey () {
+      return JSON.stringify({
+        action: this.currentAction,
+        origin: String(this.origin || '').trim(),
+        title: String(this.title || '').trim(),
+        note: String(this.note || '').trim(),
+        expiryHours: this.expiryHours
+      })
+    },
+    packetCheckNow () {
+      return Math.max(this.now, this.createdAt)
+    },
     currentAction () {
       const bound = String(this.bindAccount || '').trim()
       const withBound = (action) => {
@@ -462,9 +478,12 @@ export default {
     },
     packetCheck () {
       return validateActionPacket(this.packetCandidate, {
-        now: Math.max(Date.now(), this.createdAt),
-        checkExpiry: false
+        now: this.packetCheckNow,
+        checkExpiry: true
       })
+    },
+    expired () {
+      return this.packetErrors.some(error => error.code === 'expired')
     },
     packetErrors () {
       return this.packetCheck.errors
@@ -482,10 +501,21 @@ export default {
     generatedLink () {
       if (!this.packetCheck.valid) return ''
       try {
-        encodeActionPacket(this.packetCheck.packet, { now: Math.max(Date.now(), this.createdAt) })
+        encodeActionPacket(this.packetCheck.packet, { now: this.packetCheckNow })
         return createActionLink(this.packetCheck.packet, this.reviewBaseUrl)
       } catch {
         return ''
+      }
+    }
+  },
+  watch: {
+    packetContentKey: {
+      immediate: true,
+      flush: 'sync',
+      handler () {
+        this.createdAt = Date.now()
+        this.now = Date.now()
+        this.copyState = ''
       }
     }
   },
@@ -494,16 +524,59 @@ export default {
       title: 'Action link builder — banksia.io',
       description: 'Build an unsigned Hive action packet and copy a fragment-only link for review before queueing.'
     })
+    this.clockTimer = setInterval(() => this.refreshClock(), 30000)
+    this.focusHandler = () => this.refreshClock()
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('focus', this.focusHandler)
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', this.focusHandler)
+    }
+    this.refreshClock()
+  },
+  beforeUnmount () {
+    if (this.clockTimer) {
+      clearInterval(this.clockTimer)
+      this.clockTimer = null
+    }
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function' && this.focusHandler) {
+      window.removeEventListener('focus', this.focusHandler)
+    }
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function' && this.focusHandler) {
+      document.removeEventListener('visibilitychange', this.focusHandler)
+    }
   },
   methods: {
+    refreshClock () {
+      this.now = Date.now()
+    },
     regenerate () {
-      this.createdAt = Date.now()
+      this.now = Date.now()
+      this.createdAt = this.now
       this.packetId = randomPacketId()
       this.copyState = ''
     },
     async copyLink () {
-      const text = this.generatedLink
-      if (!text) return
+      this.refreshClock()
+      const check = validateActionPacket(this.packetCandidate, {
+        now: this.packetCheckNow,
+        checkExpiry: true
+      })
+      if (!check.valid) {
+        const expired = check.errors.some(error => error.code === 'expired')
+        this.copyState = expired
+          ? 'This action link has expired. Generate a new packet id and time before copying.'
+          : 'Fix the validation errors before copying.'
+        return
+      }
+      let text
+      try {
+        encodeActionPacket(check.packet, { now: this.packetCheckNow })
+        text = createActionLink(check.packet, this.reviewBaseUrl)
+      } catch {
+        this.copyState = 'Fix the validation errors before copying.'
+        return
+      }
       try {
         if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
           throw new Error('Clipboard API unavailable')

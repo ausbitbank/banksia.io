@@ -9,6 +9,7 @@ import {
   computeCostBasis,
   eventsToCostBasisCsv,
   loadCostBasisEvents,
+  mergeHiveHistoryEvents,
   normalizeHiveHistoryOps,
   parseCostBasisCsv,
   resultToTaxCsv,
@@ -241,6 +242,22 @@ describe('income, opening balances and missing prices', () => {
     closeTo(result.totals.unmatchedQuantity, 1)
     expect(result.totals.complete).toBe(false)
     expect(result.warnings.some(line => /Unmatched sell quantity/.test(line))).toBe(true)
+  })
+
+  it('marks totals incomplete when invalid events are skipped', () => {
+    const events = [
+      makeEvent('buy-1', { timestamp: BASE, quantity: 1, priceUsd: 10 }),
+      { id: 'broken-event', timestamp: BASE + DAY, type: 'not-a-type', asset: 'HIVE', quantity: 1 }
+    ]
+    const result = computeCostBasis({ events })
+    expect(result.coverage.invalidEvents).toBe(1)
+    expect(result.totals.complete).toBe(false)
+    expect(result.warnings.some(line => /Skipped invalid event/.test(line))).toBe(true)
+
+    const csv = resultToTaxCsv(result)
+    const summaryRows = csv.split('\n').slice(4).map(line => line.split(','))
+    const completeRow = summaryRows.find(item => item[0] === 'complete')
+    expect(completeRow[2]).toBe('false')
   })
 
   it('leaves unknown price values null and flags both acquisition and disposal gaps', () => {
@@ -527,7 +544,7 @@ describe('Hive history normalization', () => {
     ]
 
     const normalized = normalizeHiveHistoryOps(ops, 'alice')
-    expect(normalized.events).toHaveLength(8)
+    expect(normalized.events).toHaveLength(6)
     expect(normalized.unmapped).toHaveLength(1)
     expect(normalized.unmapped[0]).toMatchObject({ index: 6, type: 'vote', txId: 'tx7' })
     expect(normalized.unmapped[0].reason).toMatch(/Unsupported/)
@@ -552,10 +569,9 @@ describe('Hive history normalization', () => {
     expect(transferOut[0]).toMatchObject({ asset: 'HIVE', quantity: 2.5, counterparty: 'bob' })
 
     const income = byType('income')
-    expect(income).toHaveLength(2)
-    expect(income.map(event => [event.asset, event.quantity]).sort()).toEqual([['HBD', 2], ['HIVE', 1]])
+    expect(income).toHaveLength(0)
     expect(normalized.events.some(event => event.asset.includes('VESTS'))).toBe(false)
-    expect(normalized.warnings.some(line => /VESTS/.test(line))).toBe(true)
+    expect(normalized.warnings.some(line => /Skipped 1 claim_reward_balance/.test(line))).toBe(true)
 
     const convert = byType('convert')
     expect(convert).toHaveLength(1)
@@ -576,6 +592,94 @@ describe('Hive history normalization', () => {
     }
     expect(new Set(normalized.events.map(event => event.id)).size).toBe(normalized.events.length)
     expect(normalized.warnings.some(line => /were not mapped/.test(line))).toBe(true)
+  })
+
+  it('records VESTS rewards as HP income aggregated per UTC day and skips reward claims', () => {
+    const globalProps = {
+      total_vesting_shares: '1000.000000 VESTS',
+      total_vesting_fund_hive: '500.000 HIVE'
+    }
+    const ops = [
+      [0, {
+        timestamp: '2025-03-01T01:00:00',
+        trx_id: 'tx-producer-1',
+        op: ['producer_reward', { producer: 'alice', vesting_shares: '10.000000 VESTS' }]
+      }],
+      [1, {
+        timestamp: '2025-03-01T02:00:00',
+        trx_id: 'tx-producer-2',
+        op: ['producer_reward', { producer: 'alice', vesting_shares: '20.000000 VESTS' }]
+      }],
+      [2, {
+        timestamp: '2025-03-02T00:00:00',
+        trx_id: 'tx-curation',
+        op: ['curation_reward', {
+          curator: 'alice',
+          author: 'bob',
+          permlink: 'post',
+          reward: '10.000000 VESTS'
+        }]
+      }],
+      [3, {
+        timestamp: '2025-03-02T01:00:00',
+        trx_id: 'tx-author',
+        op: ['author_reward', {
+          author: 'alice',
+          permlink: 'post',
+          hive_payout: '5.000 HIVE',
+          hbd_payout: '2.000 HBD',
+          vesting_payout: '10.000000 VESTS'
+        }]
+      }],
+      [4, {
+        timestamp: '2025-03-02T02:00:00',
+        trx_id: 'tx-claim',
+        op: ['claim_reward_balance', {
+          account: 'alice',
+          reward_hive: '5.000 HIVE',
+          reward_hbd: '2.000 HBD',
+          reward_vests: '10.000000 VESTS'
+        }]
+      }],
+      [5, {
+        timestamp: '2025-03-02T03:00:00',
+        trx_id: 'tx-other-producer',
+        op: ['producer_reward', { producer: 'bob', vesting_shares: '50.000000 VESTS' }]
+      }]
+    ]
+
+    const normalized = normalizeHiveHistoryOps(ops, 'alice', { globalProps })
+    expect(normalized.unmapped).toHaveLength(0)
+    expect(normalized.events).toHaveLength(5)
+    const income = normalized.events.filter(event => event.type === 'income')
+    expect(income).toHaveLength(5)
+    const producer = income.find(event => event.memo.startsWith('Witness producer reward'))
+    expect(producer).toMatchObject({ asset: 'HP', quantity: 15 })
+    expect(producer.memo).toMatch(/2 ops aggregated per UTC day/)
+    expect(producer.memo).toMatch(/current global properties/)
+    expect(producer.timestamp).toBe(Date.UTC(2025, 2, 1, 2, 0, 0))
+    expect(producer.id).toMatch(/^hive-day-2025-03-01-reward-producer-reward-income-HP$/)
+    expect(income.find(event => event.memo.startsWith('Curation reward'))).toMatchObject({ asset: 'HP', quantity: 5 })
+    expect(income.find(event => event.asset === 'HIVE')).toMatchObject({ quantity: 5 })
+    expect(income.find(event => event.asset === 'HBD')).toMatchObject({ quantity: 2 })
+    expect(income.filter(event => event.asset === 'HP')).toHaveLength(3)
+    expect(normalized.warnings.some(line => /Ignored producer_reward for @bob/.test(line))).toBe(true)
+    expect(normalized.warnings.some(line => /Skipped 1 claim_reward_balance/.test(line))).toBe(true)
+  })
+
+  it('reports VESTS rewards as unmapped when global properties are unavailable', () => {
+    const ops = [
+      [0, {
+        timestamp: '2025-03-01T01:00:00',
+        trx_id: 'tx-producer',
+        op: ['producer_reward', { producer: 'alice', vesting_shares: '10.000000 VESTS' }]
+      }]
+    ]
+    const normalized = normalizeHiveHistoryOps(ops, 'alice')
+    expect(normalized.events).toHaveLength(0)
+    expect(normalized.unmapped).toHaveLength(1)
+    expect(normalized.unmapped[0].reason).toMatch(/global properties/)
+    expect(normalized.warnings.some(line => /Could not convert/.test(line))).toBe(true)
   })
 
   it('maps a standalone collateralized_convert request and ignores unrelated transfers', () => {
@@ -602,6 +706,122 @@ describe('Hive history normalization', () => {
     })
     expect(normalized.unmapped).toHaveLength(0)
     expect(normalized.warnings.some(line => /not involving @alice/.test(line))).toBe(true)
+  })
+
+  it('preserves manual edits and fiat values when history is reloaded', () => {
+    const aggregate = {
+      id: 'hive-day-2025-03-01-reward-producer-reward-income-HP',
+      timestamp: Date.UTC(2025, 2, 1, 2),
+      type: 'income',
+      asset: 'HP',
+      quantity: 15,
+      priceUsd: 0.4,
+      proceedsUsd: 6,
+      feeUsd: 0.25,
+      counterparty: '',
+      memo: 'Witness producer reward (witness); 2 ops aggregated per UTC day; HP converted with current global properties; USD value not supplied.',
+      txId: '',
+      source: 'hive-history',
+      manualEdited: false
+    }
+    const corrected = {
+      ...aggregate,
+      id: 'hive-day-2025-03-02-reward-producer-reward-income-HP',
+      timestamp: Date.UTC(2025, 2, 2, 2),
+      quantity: 9.5,
+      priceUsd: 0.5,
+      proceedsUsd: 4.75,
+      feeUsd: 0,
+      memo: 'Corrected daily witness reward total',
+      manualEdited: true
+    }
+    const incoming = [
+      {
+        ...aggregate,
+        quantity: 20,
+        timestamp: Date.UTC(2025, 2, 1, 3),
+        memo: 'Witness producer reward (witness); 3 ops aggregated per UTC day; HP converted with current global properties; USD value not supplied.'
+      },
+      {
+        ...corrected,
+        quantity: 12,
+        priceUsd: null,
+        proceedsUsd: null,
+        memo: 'Auto-generated replacement'
+      },
+      {
+        ...aggregate,
+        id: 'hive-day-2025-03-03-reward-curation-reward-income-HP',
+        timestamp: Date.UTC(2025, 2, 3, 4),
+        quantity: 1,
+        priceUsd: null,
+        proceedsUsd: null,
+        feeUsd: 0
+      }
+    ]
+
+    const result = mergeHiveHistoryEvents([aggregate, corrected], incoming)
+    expect(result.added).toBe(1)
+    expect(result.updated).toBe(1)
+    expect(result.removedLegacy).toBe(0)
+    const updated = result.events.find(event => event.id === aggregate.id)
+    expect(updated).toMatchObject({
+      quantity: 20,
+      priceUsd: 0.4,
+      proceedsUsd: 6,
+      feeUsd: 0.25,
+      timestamp: Date.UTC(2025, 2, 1, 3)
+    })
+    expect(updated.memo).toMatch(/3 ops aggregated/)
+
+    const storage = memoryStorage()
+    saveCostBasisEvents('alice', result.events, storage)
+    const reloaded = loadCostBasisEvents('alice', storage)
+    expect(reloaded.find(event => event.id === corrected.id)).toMatchObject({
+      quantity: 9.5,
+      priceUsd: 0.5,
+      proceedsUsd: 4.75,
+      memo: 'Corrected daily witness reward total',
+      source: 'hive-history',
+      manualEdited: true
+    })
+  })
+
+  it('removes only pristine legacy claim-income events', () => {
+    const pristineClaim = {
+      id: 'hive-txclaim-op3-hive-income-HIVE',
+      timestamp: Date.UTC(2025, 1, 1),
+      type: 'income',
+      asset: 'HIVE',
+      quantity: 1,
+      priceUsd: null,
+      proceedsUsd: null,
+      feeUsd: 0,
+      counterparty: '',
+      memo: 'Claim reward balance (reward_hive); USD value not supplied.',
+      txId: 'txclaim',
+      source: 'hive-history',
+      manualEdited: false
+    }
+    const editedClaim = {
+      ...pristineClaim,
+      id: 'hive-txclaim2-op4-hbd-income-HBD',
+      asset: 'HBD',
+      quantity: 2,
+      priceUsd: 1.5,
+      memo: 'Claim reward balance (reward_hbd); USD value not supplied.',
+      manualEdited: true
+    }
+    const legacyManualSource = {
+      ...pristineClaim,
+      id: 'hive-txclaim3-op5-hive-income-HIVE',
+      priceUsd: 0.5,
+      source: 'manual'
+    }
+
+    const result = mergeHiveHistoryEvents([pristineClaim, editedClaim, legacyManualSource], [])
+    expect(result.removedLegacy).toBe(1)
+    expect(result.events.map(event => event.id)).toEqual([editedClaim.id, legacyManualSource.id])
   })
 })
 

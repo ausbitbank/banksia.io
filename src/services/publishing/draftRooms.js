@@ -32,6 +32,7 @@ export const ROOM_FILE_EXTENSION = '.banksia-room'
 export const ROOM_KDF_ITERATIONS = 210000
 export const ROOM_KDF_MIN_ITERATIONS = 10000
 export const ROOM_KDF_MAX_ITERATIONS = 5000000
+export const ROOM_MIN_PASSPHRASE = 8
 
 export const MAX_ROOM_TITLE_CHARS = MAX_TITLE_CHARS
 export const MAX_ROOM_BODY_CHARS = MAX_BODY_BYTES * 2
@@ -793,28 +794,31 @@ function resolveRevisionContent (room, value, label) {
   throw new RoomError('invalid-input', `Choose a ${label} revision to merge.`)
 }
 
-function pickField (base, ours, theirs) {
-  if (ours === theirs) return ours
-  if (ours === base) return theirs
-  if (theirs === base) return ours
-  return ours
+function mergeScalarField (base, ours, theirs) {
+  if (ours === theirs) return { value: ours, conflict: false }
+  if (ours === base) return { value: theirs, conflict: false }
+  if (theirs === base) return { value: ours, conflict: false }
+  return { value: ours, conflict: true }
 }
 
-function pickJsonField (base, ours, theirs) {
+function mergeJsonField (base, ours, theirs) {
   const baseJson = JSON.stringify(base)
   const oursJson = JSON.stringify(ours)
   const theirsJson = JSON.stringify(theirs)
-  if (oursJson === theirsJson) return ours
-  if (oursJson === baseJson) return theirs
-  if (theirsJson === baseJson) return ours
-  return ours
+  if (oursJson === theirsJson) return { value: ours, conflict: false }
+  if (oursJson === baseJson) return { value: theirs, conflict: false }
+  if (theirsJson === baseJson) return { value: ours, conflict: false }
+  return { value: ours, conflict: true }
 }
 
 /**
  * Merge two revisions of a room with the base content as the common ancestor.
  * `oursRevision`, `theirsRevision` and `base` accept a revision id, a revision
- * object or a content object. Returns the merged text/conflicts plus a ready
- * `draft` for saving as a new revision once `clean` is true.
+ * object or a content object. Returns the merged text/conflicts, per-field
+ * conflicts (`title`, `tags`, `beneficiaries`) with base/ours/theirs values,
+ * and a draft. `clean` is true only when neither the body nor any field
+ * conflicts; conflicting fields default to ours in `draft` and must be
+ * resolved explicitly by the caller.
  */
 export function mergeRoomRevisions ({ room, oursRevision, theirsRevision, base } = {}) {
   const current = normalizeRoom(room)
@@ -824,15 +828,44 @@ export function mergeRoomRevisions ({ room, oursRevision, theirsRevision, base }
     ? normalizeContent(current.base)
     : resolveRevisionContent(current, base, 'base')
   const merged = threeWayMerge({ base: baseContent.body, ours: ours.body, theirs: theirs.body })
+  const title = mergeScalarField(baseContent.title, ours.title, theirs.title)
+  const tags = mergeJsonField(baseContent.tags, ours.tags, theirs.tags)
+  const beneficiaries = mergeJsonField(baseContent.beneficiaries, ours.beneficiaries, theirs.beneficiaries)
+  const fieldConflicts = []
+  if (title.conflict) {
+    fieldConflicts.push({
+      field: 'title',
+      base: baseContent.title,
+      ours: ours.title,
+      theirs: theirs.title
+    })
+  }
+  if (tags.conflict) {
+    fieldConflicts.push({
+      field: 'tags',
+      base: baseContent.tags,
+      ours: ours.tags,
+      theirs: theirs.tags
+    })
+  }
+  if (beneficiaries.conflict) {
+    fieldConflicts.push({
+      field: 'beneficiaries',
+      base: baseContent.beneficiaries,
+      ours: ours.beneficiaries,
+      theirs: theirs.beneficiaries
+    })
+  }
   return {
-    clean: merged.clean,
+    clean: merged.clean && fieldConflicts.length === 0,
     text: merged.text,
     conflicts: merged.conflicts,
+    fieldConflicts,
     draft: {
-      title: pickField(baseContent.title, ours.title, theirs.title),
+      title: title.value,
       body: merged.text,
-      tags: pickJsonField(baseContent.tags, ours.tags, theirs.tags),
-      beneficiaries: pickJsonField(baseContent.beneficiaries, ours.beneficiaries, theirs.beneficiaries)
+      tags: tags.value,
+      beneficiaries: beneficiaries.value
     }
   }
 }
@@ -873,6 +906,9 @@ export async function sealRoom ({
 } = {}) {
   if (typeof passphrase !== 'string' || !passphrase) {
     throw new RoomError('invalid-input', 'Enter a passphrase to seal this room.')
+  }
+  if (passphrase.length < ROOM_MIN_PASSPHRASE) {
+    throw new RoomError('weak-passphrase', `Use a passphrase of at least ${ROOM_MIN_PASSPHRASE} characters.`)
   }
   if (
     !Number.isInteger(iterations) ||

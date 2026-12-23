@@ -43,8 +43,7 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | `/drafts/rooms` | Encrypted Draft Rooms: local editorial rooms with revisions, anchored comments, approvals, three-way merge and passphrase-sealed `.banksia-room` export/import. |
 | `/studio/media` | Creator Media & Rights Vault: IndexedDB originals with SHA-256, alt/credit/license/usages, health audit, snippets and metadata-only rights manifests. |
 | `/wire` | Banksia Wire: build provenance-linked republish metadata and Markdown, prepare a posting-key comment for explicit queue review, track local entries and read verified Wire posts. |
-| `/assistant` | Publishing Assistant: deterministic on-device draft checks, metrics, excerpt/tag suggestions, Clip Studio, local draft load/save and safe preview. |
-| `/developers/embed` | Read-only Embeds builder: post/account/block/market cards and oEmbed URLs with strict CSP/no scripts/no cookies; runbook in `deploy/embeds/README.md`. |
+| `/developers/embed` | Read-only Embeds builder: post/account/block cards with iframe snippets and oEmbed URLs, plus an iframe-only market card; strict CSP/no scripts/no cookies; runbook in `deploy/embeds/README.md`. |
 | `username.banksia.io` | Account blog: a clean reading surface with five themes, reader light/dark, grid/list/magazine layouts, page width, typography, owner-defined sections (hero, pinned, archive, about, contact, text), custom CSS, custom logo/hero/favicon, a curated portfolio, a Hive Open Market shop with catalogue-wide search, tag/co-author sources, product pages, purchase-bound reviews and Product/Offer metadata, optional paid memberships with encrypted members-only posts, pinned posts, custom navigation, RSS, sitemap, robots and OG cards. It ships no explorer chrome and needs no account to read. |
 | `/start` | Plain-language newcomer guide: what Hive is, the three ways in, a glossary and links to a free account and the first steps. |
 | `/blogs` | Free Hive blog landing page: preview any account's `username.banksia.io`, see the reading themes, read the free/paid story and open the claim flow. |
@@ -121,11 +120,11 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 
 | Route | What it does |
 | --- | --- |
-| `/guard` | Banksia Guard local signing policy: caps, allowlist/new-recipient holds, authority/owner blocks, quiet hours, typed confirmations, panic lock and bounded audit ledger; the queue checks every action before the signer. |
-| `/security/approvals` | Digest-bound passkey approval and scoped signing grant management; grants never auto-sign or broadcast. |
+| `/guard` | Banksia Guard local signing policy: caps, allowlist/new-recipient holds, authority/owner blocks, quiet hours, typed confirmations, panic lock and bounded audit ledger; the queue and direct signing paths check every action before the signer. |
+| `/security/approvals` | Digest-bound passkey approval and scoped signing grant management; PRF approval tokens gate configured signing flows and grants never auto-sign or broadcast. |
 | `/devices` | Local P-256 device trust registry with non-extractable self keys, scoped QR enrollment codes, explicit revocation and audit. |
 | `/kit` | Banksia Kit: passphrase-encrypted `.bkit` capsule of allowlisted local state with secret exclusion, merge preview/conflict review and tombstones. |
-| `/recipes` | Banksia Recipes: declarative local rules over supported triggers/actions; notifications and local drafts only, never signing/queueing/broadcasting. |
+| `/recipes` | Banksia Recipes: declarative local rules over price/manual triggers and supported actions; simulation is non-persisting, and outputs are notifications/local drafts only, never signing/queueing/broadcasting. |
 | `/actions/review`, `/developers/actions` | Unsigned `HIVE-ACTION-1` fragment Action Links: strict allowlisted packets, explicit account/authority review and confirmation-gated queue insertion, plus a local builder. |
 | `/developers/query` | Query Studio: visual/syntax read-only Hive queries, cache-first execution, shareable URLs, cursor paging and JSON/CSV export; gateway runbook in `deploy/query-gateway/README.md`. |
 | `/customise/appearance` | The site-theme tab of the single Customise surface. Fifteen site themes including Hive Dark (default), Hive Light and seasonal year-end palettes with app-owned background scenes, system-follow, motion, high-contrast, profile-skin visibility, calm effects, status/extras visibility and adopted palettes. Site themes are local to this device and never change a blog subdomain or another account’s profile. `/appearance` redirects here. |

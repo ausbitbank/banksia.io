@@ -295,33 +295,61 @@ test.describe('action flows', () => {
     expect(stored?.drafts?.some(draft => draft.id === 'e2e-compose-draft')).toBe(true)
   })
 
-  test('compose inserts a recent upload into the body', async ({ page }) => {
+  test('compose clips panel offers recent uploads for copying and inserting', async ({ page }) => {
     test.setTimeout(120000)
+    test.skip(Boolean(process.env.OBSCURA_CDP), 'Clipboard permissions need Chromium')
     await loginAs(page)
     const recent = {
       version: 1,
       items: [{
-        url: 'https://images.hive.blog/recent.jpg',
-        alt: 'Recent shot',
-        name: 'recent.jpg',
-        size: 2048,
+        url: 'https://images.hive.blog/clip-upload.jpg',
+        alt: 'Clip upload',
+        name: 'clip-upload.png',
+        size: 4096,
         type: 'image/png',
-        uploadedAt: Date.now()
+        uploadedAt: Date.now() - 5 * 60 * 1000
       }]
     }
     await page.addInitScript(history => {
       localStorage.setItem('composeUploads:ausbitbank', '__q_objt|' + JSON.stringify(history))
     }, recent)
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto('/compose')
     await waitForApp(page)
-    await page.getByLabel('Post body in Markdown').fill('A post with an image.')
-    await page.getByRole('button', { name: 'Upload image' }).click()
-    await expect(page.getByRole('heading', { name: 'Upload images' })).toBeVisible()
-    await expect(page.getByText('Recent uploads')).toBeVisible()
-    await page.locator('.compose-media-tile').first().click()
-    await expect(page.getByLabel('Post body in Markdown')).toHaveValue(
-      /!\[Recent shot\]\(https:\/\/images\.hive\.blog\/recent\.jpg\)/
+    const body = page.getByLabel('Post body in Markdown')
+    await body.fill('Leading paragraph.')
+    await page.getByRole('button', { name: 'Clips' }).click()
+    const row = page.locator('.compose-upload-clip')
+    await expect(row).toContainText('clip-upload.png')
+    await expect(row).toContainText('4.0 KB')
+    await expect(row).toContainText('5 min ago')
+    const thumbWidth = await row.locator('img').evaluate(element => element.getBoundingClientRect().width)
+    expect(thumbWidth).toBeLessThanOrEqual(60)
+    await row.getByRole('button', { name: /Copy Markdown/ }).click()
+    await expect(page.getByText('Image Markdown copied')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      '![Clip upload](https://images.hive.blog/clip-upload.jpg)'
     )
+    await row.getByRole('button', { name: /Copy URL/ }).click()
+    await expect(page.getByText('Image URL copied')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      'https://images.hive.blog/clip-upload.jpg'
+    )
+    await row.getByRole('button', { name: /^Insert clip-upload/ }).click()
+    await expect(body).toHaveValue(
+      /Leading paragraph\.[\s\S]*!\[Clip upload\]\(https:\/\/images\.hive\.blog\/clip-upload\.jpg\)/
+    )
+    await expect(page.getByText('Image inserted')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Upload image' }).click()
+    const dialog = page.locator('.compose-media-dialog')
+    await expect(dialog.getByRole('heading', { name: 'Upload images' })).toBeVisible()
+    await expect(dialog.getByText('Recent uploads')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+    await page.getByRole('button', { name: 'Clips' }).click()
+    await page.getByRole('button', { name: 'Clear recent uploads' }).click()
+    await expect(page.locator('.compose-upload-clip')).toHaveCount(0)
   })
 
   test('compose uploads an image through Keychain and inserts it', async ({ page }) => {
@@ -427,65 +455,14 @@ test.describe('action flows', () => {
     expect(uploads).toBe(1)
   })
 
-  test('compose recent uploads show size, time and copy the URL', async ({ page }) => {
-    test.setTimeout(120000)
-    test.skip(Boolean(process.env.OBSCURA_CDP), 'Clipboard permissions need Chromium')
-    await loginAs(page)
-    const recent = {
-      version: 1,
-      items: [{
-        url: 'https://images.hive.blog/recent-meta.jpg',
-        alt: 'Recent metadata shot',
-        name: 'recent-meta.jpg',
-        size: 2048,
-        type: 'image/png',
-        uploadedAt: Date.now() - 5 * 60 * 1000
-      }]
-    }
-    await page.addInitScript(history => {
-      localStorage.setItem('composeUploads:ausbitbank', '__q_objt|' + JSON.stringify(history))
-    }, recent)
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-    await page.goto('/compose')
-    await waitForApp(page)
-    await page.getByRole('button', { name: 'Upload image' }).click()
-    const dialog = page.locator('.compose-media-dialog')
-    const row = dialog.locator('.compose-upload-recent__item')
-    await expect(row).toContainText('recent-meta.jpg')
-    await expect(row).toContainText('2.0 KB')
-    await expect(row).toContainText('5 min ago')
-    const thumbWidth = await row.locator('img').evaluate(element => element.getBoundingClientRect().width)
-    expect(thumbWidth).toBeLessThanOrEqual(60)
-
-    await row.getByRole('button', { name: /Copy URL/ }).click()
-    await expect(page.getByText('Image URL copied')).toBeVisible()
-    const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-    expect(clipboard).toBe('https://images.hive.blog/recent-meta.jpg')
-  })
-
   test('compose upload dialog is axe clean and overflow-free at both widths', async ({ page }) => {
     test.setTimeout(120000)
     await loginAs(page)
-    const recent = {
-      version: 1,
-      items: [{
-        url: 'https://images.hive.blog/recent-axe.jpg',
-        alt: 'A recent upload',
-        name: 'recent-axe.jpg',
-        size: 4096,
-        type: 'image/jpeg',
-        uploadedAt: Date.now() - 10 * 60 * 1000
-      }]
-    }
-    await page.addInitScript(history => {
-      localStorage.setItem('composeUploads:ausbitbank', '__q_objt|' + JSON.stringify(history))
-    }, recent)
     await page.goto('/compose')
     await waitForApp(page)
     await page.getByRole('button', { name: 'Upload image' }).click()
     const dialog = page.locator('.compose-media-dialog')
     await expect(dialog.getByRole('heading', { name: 'Upload images' })).toBeVisible()
-    await expect(dialog.locator('.compose-upload-recent__item')).toHaveCount(1)
 
     for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)

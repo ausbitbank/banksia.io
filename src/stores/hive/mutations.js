@@ -171,6 +171,23 @@ export function addToQueue (newItem, options = {}) {
   if (persistQueueEntries(this.queueEntries, this.user?.username || '') === false) {
     notifyQueueStorageFailed()
   }
+  // Keep the canonical tuple return for existing callers (queue removal and
+  // receipts match it by reference) while exposing the metadata we just
+  // created. Array JSON serialization ignores these named properties.
+  if (canonical && typeof canonical === 'object') {
+    try {
+      Object.defineProperties(canonical, {
+        action: { value: canonical, enumerable: false, configurable: true },
+        meta: { value: meta, enumerable: false, configurable: true },
+        status: { value: meta.status, enumerable: false, configurable: true },
+        ok: { value: meta.status !== QUEUE_STATUS.FAILED, enumerable: false, configurable: true },
+        error: { value: meta.error || '', enumerable: false, configurable: true }
+      })
+    } catch {
+      // A frozen caller-provided item still remains queued; callers can read
+      // the status from the store view instead.
+    }
+  }
   return canonical
 }
 

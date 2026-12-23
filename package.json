@@ -132,6 +132,7 @@
     "defaults and fully supports es6-module"
   ],
   "overrides": {
-    "autolinker": "file:./scripts/stubs/autolinker"
+    "autolinker": "file:./scripts/stubs/autolinker",
+    "htmlparser2": "12.0.0"
   }
 }

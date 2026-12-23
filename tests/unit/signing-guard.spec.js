@@ -84,7 +84,8 @@ describe('Banksia Guard storage and normalization', () => {
       blockAuthorityChanges: false,
       blockOwnerChanges: false,
       quietHours: { enabled: true, start: '7:05', end: '25:00', timezoneOffsetMinutes: '90.4' },
-      requireTypedConfirmation: true
+      requireTypedConfirmation: true,
+      requirePasskeyApproval: true
     })
     expect(policy).toEqual({
       enabled: true,
@@ -96,7 +97,8 @@ describe('Banksia Guard storage and normalization', () => {
       blockAuthorityChanges: false,
       blockOwnerChanges: false,
       quietHours: { enabled: true, start: '07:05', end: '07:00', timezoneOffsetMinutes: 90 },
-      requireTypedConfirmation: true
+      requireTypedConfirmation: true,
+      requirePasskeyApproval: true
     })
 
     const defaults = normalizeGuardPolicy({})
@@ -104,6 +106,7 @@ describe('Banksia Guard storage and normalization', () => {
     expect(defaults.holdNewRecipients).toBe(true)
     expect(defaults.blockAuthorityChanges).toBe(true)
     expect(defaults.blockOwnerChanges).toBe(true)
+    expect(defaults.requirePasskeyApproval).toBe(false)
     expect(defaults.quietHours).toEqual({
       enabled: false,
       start: '22:00',
@@ -197,11 +200,88 @@ describe('Banksia Guard signing policy evaluation', () => {
       allow: true,
       blocked: false,
       requiresConfirmation: false,
+      requiresPasskeyApproval: false,
       reasons: [],
       warnings: [],
       summary: expect.stringContaining('HIVE'),
       aggregate: { HIVE: 1, HBD: 0 }
     })
+  })
+
+  it('treats transfer_to_vesting as a transfer with caps, recipients and holds', () => {
+    const op = to => ['transfer_to_vesting', { from: 'alice', to, amount: '4.000 HIVE' }]
+    const result = evaluate({
+      policy: basePolicy({ maxPerOp: { HIVE: 5, HBD: null } }),
+      operations: [op('bob')]
+    })
+    expect(result.allow).toBe(true)
+    expect(result.aggregate).toEqual({ HIVE: 4, HBD: 0 })
+    expect(result.requiresConfirmation).toBe(false)
+
+    const capped = evaluate({
+      policy: basePolicy({ maxPerOp: { HIVE: 3, HBD: null } }),
+      operations: [op('bob')]
+    })
+    expect(capped.blocked).toBe(true)
+    expect(capped.reasons[0]).toMatch(/HIVE per-operation cap exceeded/)
+
+    const held = evaluate({ operations: [op('carol')] })
+    expect(held.allow).toBe(true)
+    expect(held.requiresConfirmation).toBe(true)
+    expect(held.reasons).toContain('New recipient @carol is not in the allowlist.')
+  })
+
+  it('aggregates escrow transfers in both assets and checks both counterparties', () => {
+    const escrow = (to = 'bob', agent = 'agent') => ['escrow_transfer', {
+      from: 'alice',
+      to,
+      agent,
+      escrow_id: 1,
+      hbd_amount: '2.000 HBD',
+      hive_amount: '3.000 HIVE',
+      fee: '0.010 HIVE',
+      ratification_deadline: '2026-01-20T00:00:00',
+      escrow_expiration: '2026-01-21T00:00:00',
+      json_meta: '{}'
+    }]
+
+    const allowed = evaluate({
+      policy: basePolicy({
+        recipientAllowlist: ['bob', 'agent'],
+        maxPerOp: { HIVE: 4, HBD: 3 }
+      }),
+      operations: [escrow()]
+    })
+    expect(allowed.allow).toBe(true)
+    expect(allowed.aggregate).toEqual({ HIVE: 3, HBD: 2 })
+    expect(allowed.requiresConfirmation).toBe(false)
+
+    const capped = evaluate({
+      policy: basePolicy({
+        recipientAllowlist: ['bob', 'agent'],
+        maxPerOp: { HIVE: 2, HBD: null }
+      }),
+      operations: [escrow()]
+    })
+    expect(capped.blocked).toBe(true)
+    expect(capped.reasons.join(' ')).toMatch(/HIVE per-operation cap exceeded/)
+
+    const agentHeld = evaluate({ operations: [escrow('bob', 'carol')] })
+    expect(agentHeld.allow).toBe(true)
+    expect(agentHeld.requiresConfirmation).toBe(true)
+    expect(agentHeld.reasons).toContain('New recipient @carol is not in the allowlist.')
+  })
+
+  it('reports requiresPasskeyApproval only when the policy enables it and signing is not blocked', () => {
+    const enabled = evaluate({ policy: basePolicy({ requirePasskeyApproval: true }) })
+    expect(enabled.allow).toBe(true)
+    expect(enabled.requiresPasskeyApproval).toBe(true)
+
+    const blocked = evaluate({
+      policy: basePolicy({ requirePasskeyApproval: true, panicLocked: true })
+    })
+    expect(blocked.blocked).toBe(true)
+    expect(blocked.requiresPasskeyApproval).toBe(false)
   })
 
   it('blocks per-operation caps and aggregates amounts across a batch', () => {

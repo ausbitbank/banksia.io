@@ -34,7 +34,9 @@ const DEFAULT_PORTS = {
   relayPortal: 8792
 }
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+const SELLER_RE = /^[a-z][a-z0-9-]{2,15}$/
 const PLACEHOLDER_RE = /^(?:|change-?me|replace-?me|placeholder|todo|your[-_].*|<[^>]+>)$/i
+const STALE_BACKUP_TEMP_RE = /^\.banksia-home-\d{8}T\d{6}Z(?:-\d+)?\.tar\.gz\.tmp-\d+-[0-9a-f]+$/
 
 class CliError extends Error {}
 
@@ -145,6 +147,28 @@ function normalizePort (value, label) {
   return port
 }
 
+function normalizeSeller (value) {
+  if (typeof value !== 'string' || !value.trim() || isPlaceholder(value)) {
+    throw new CliError('ENTITLEMENTS_SELLER is required when entitlements are enabled; pass --seller <hive-account> or set ENTITLEMENTS_SELLER in .env')
+  }
+  const seller = value.trim().toLowerCase()
+  if (!SELLER_RE.test(seller)) throw new CliError(`ENTITLEMENTS_SELLER must be a Hive account name: ${value}`)
+  return seller
+}
+
+function normalizeConfigDirectory (value, label) {
+  if (typeof value !== 'string' || !value.trim()) throw new CliError(`${label} is required`)
+  if (path.isAbsolute(value) || value.split(/[\\/]/).includes('..')) {
+    throw new CliError(`${label} must stay inside the home directory`)
+  }
+  return value.replace(/\\/g, '/').split('/').filter(part => part && part !== '.').join('/')
+}
+
+function pathsOverlap (left, right) {
+  if (!left || !right) return true
+  return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`)
+}
+
 function validateConfig (config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) throw new CliError('config must be a JSON object')
   if (config.version !== CONFIG_VERSION) throw new CliError(`Unsupported config version: ${config.version}`)
@@ -170,18 +194,20 @@ function validateConfig (config) {
     used.set(port, key)
   }
   if (!config.generatedAt || Number.isNaN(Date.parse(config.generatedAt))) throw new CliError('config.generatedAt must be an ISO timestamp')
-  if (typeof config.backupDir !== 'string' || !config.backupDir.trim()) throw new CliError('config.backupDir is required')
-  const backupDir = config.backupDir
-  if (path.isAbsolute(backupDir) || backupDir.split(/[\\/]/).includes('..')) {
-    throw new CliError('config.backupDir must stay inside the home directory')
-  }
+  const backupDir = normalizeConfigDirectory(config.backupDir, 'config.backupDir')
+  if (!backupDir) throw new CliError('config.backupDir must not be the home directory')
   if (config.backupKeep !== undefined && (!Number.isInteger(config.backupKeep) || config.backupKeep < 1)) {
     throw new CliError('config.backupKeep must be a positive integer')
   }
-  if (config.dataDir !== undefined) {
-    if (typeof config.dataDir !== 'string' || !config.dataDir.trim()) throw new CliError('config.dataDir must be a relative directory')
-    if (path.isAbsolute(config.dataDir) || config.dataDir.split(/[\\/]/).includes('..')) {
-      throw new CliError('config.dataDir must stay inside the home directory')
+  const dataDir = normalizeConfigDirectory(config.dataDir ?? 'data', 'config.dataDir')
+  if (!dataDir) throw new CliError('config.dataDir must not be the home directory')
+  const fixedBackupPaths = [CONFIG_FILE, ENV_FILE, COMPOSE_FILE, 'nginx', 'build', 'notes']
+  for (const entry of fixedBackupPaths) {
+    if (pathsOverlap(dataDir, entry)) throw new CliError(`config.dataDir (${config.dataDir}) must not overlap ${entry}`)
+  }
+  for (const entry of [...fixedBackupPaths, dataDir]) {
+    if (pathsOverlap(backupDir, entry)) {
+      throw new CliError(`config.backupDir (${config.backupDir}) must not overlap backed-up path ${entry}`)
     }
   }
   if (config.repoRoot !== undefined) {
@@ -331,7 +357,7 @@ function renderEnvText (config, existing = {}) {
     lines.push('', '# Entitlement control plane. Admin token is generated locally.')
     put('ENTITLEMENTS_ADMIN_TOKEN', secret('ENTITLEMENTS_ADMIN_TOKEN'))
     put('BANKSIA_ENTITLEMENTS_PORT', String(config.ports.entitlements))
-    put('ENTITLEMENTS_SELLER', values.ENTITLEMENTS_SELLER && !isPlaceholder(values.ENTITLEMENTS_SELLER) ? values.ENTITLEMENTS_SELLER : 'banksia-io')
+    put('ENTITLEMENTS_SELLER', config.components.entitlements ? normalizeSeller(values.ENTITLEMENTS_SELLER) : (values.ENTITLEMENTS_SELLER ?? ''))
     put('ENTITLEMENTS_ENABLED_PLANS', values.ENTITLEMENTS_ENABLED_PLANS ?? '')
     put('ENTITLEMENTS_DISABLED_PLANS', values.ENTITLEMENTS_DISABLED_PLANS ?? '')
   }
@@ -371,6 +397,7 @@ function originDockerfile () {
 # bundle from the repository context so a direct compose build works.
 FROM oven/bun:1 AS bundle
 WORKDIR /src
+COPY jsconfig.json ./jsconfig.json
 COPY deploy/origin ./deploy/origin
 COPY deploy/custom-domains ./deploy/custom-domains
 COPY deploy/shared ./deploy/shared
@@ -402,6 +429,7 @@ function analyticsDockerfile () {
 # repository context, matching deploy/analytics/Dockerfile's runtime image.
 FROM oven/bun:1 AS bundle
 WORKDIR /src
+COPY jsconfig.json ./jsconfig.json
 COPY deploy/analytics ./deploy/analytics
 COPY deploy/custom-domains ./deploy/custom-domains
 COPY deploy/entitlements ./deploy/entitlements
@@ -430,6 +458,7 @@ function entitlementsDockerfile () {
 # repository context, matching deploy/entitlements/Dockerfile's runtime image.
 FROM oven/bun:1 AS bundle
 WORKDIR /src
+COPY jsconfig.json ./jsconfig.json
 COPY deploy/entitlements ./deploy/entitlements
 COPY deploy/custom-domains ./deploy/custom-domains
 COPY deploy/shared ./deploy/shared
@@ -496,45 +525,46 @@ function transformMetadataConf (source) {
 
 function transformSnippet (name, source, config) {
   if (name === 'banksia-analytics-api.conf') {
-    const target = config.components.analytics ? 'analytics:8787' : '127.0.0.1:8787'
-    return source.replaceAll('http://127.0.0.1:8791', `http://${target}`)
+    if (!config.components.analytics) {
+      return '# Analytics API is disabled in .banksia-home.json.\nreturn 404;\n'
+    }
+    return source.replaceAll('http://127.0.0.1:8791', 'http://analytics:8787')
   }
   if (name === 'banksia-entitlements-api.conf') {
-    const target = config.components.entitlements ? 'entitlements:8786' : '127.0.0.1:8786'
-    return source.replaceAll('http://127.0.0.1:8786', `http://${target}`)
+    if (!config.components.entitlements) {
+      return '# Entitlement control plane is disabled in .banksia-home.json.\nreturn 404;\n'
+    }
+    return source.replaceAll('http://127.0.0.1:8786', 'http://entitlements:8786')
   }
-  return source
+  if (name === 'banksia-custom-domains-api.conf') {
+    return '# The custom-domain control plane is not bundled in Banksia Home.\nreturn 404;\n'
+  }
+  return source.replaceAll('https://banksia.io/csp-report', `https://${config.domain}/csp-report`)
 }
 
-async function renderNginxFiles ({ homeDir, config, repoRoot }) {
+async function buildNginxFiles ({ homeDir, config, repoRoot }) {
   const nginxRepo = path.join(repoRoot, 'deploy', 'nginx')
   const siteSource = await fs.readFile(path.join(nginxRepo, 'banksia.io.conf'), 'utf8')
   const metadataSource = await fs.readFile(path.join(nginxRepo, 'banksia-metadata.conf'), 'utf8')
   const clientIpSource = await fs.readFile(path.join(nginxRepo, 'cloudflare-client-ip.conf'), 'utf8')
   const snippets = await fs.readdir(path.join(nginxRepo, 'snippets'))
-  const confDir = path.join(homeDir, 'nginx', 'conf.d')
-  const snippetDir = path.join(homeDir, 'nginx', 'snippets')
-  await fs.mkdir(confDir, { recursive: true })
-  await fs.mkdir(snippetDir, { recursive: true })
-  await saveAtomic(path.join(confDir, '00-banksia-metadata.conf'), transformMetadataConf(metadataSource), 0o644)
-  await saveAtomic(path.join(confDir, 'banksia.io.conf'), transformNginxSite(siteSource, config), 0o644)
-  await saveAtomic(path.join(snippetDir, 'cloudflare-client-ip.conf'), transformClientIpConfig(clientIpSource), 0o644)
+  const files = []
+  const add = (relative, content, mode = 0o644) => {
+    files.push({ relative, path: path.join(homeDir, relative), content, mode })
+  }
+  add(path.join('nginx', 'conf.d', '00-banksia-metadata.conf'), transformMetadataConf(metadataSource))
+  add(path.join('nginx', 'conf.d', 'banksia.io.conf'), transformNginxSite(siteSource, config))
+  add(path.join('nginx', 'snippets', 'cloudflare-client-ip.conf'), transformClientIpConfig(clientIpSource))
   for (const entry of snippets.sort()) {
     if (!entry.endsWith('.conf')) continue
     const source = await fs.readFile(path.join(nginxRepo, 'snippets', entry), 'utf8')
-    await saveAtomic(path.join(snippetDir, entry), transformSnippet(entry, source, config), 0o644)
+    add(path.join('nginx', 'snippets', entry), transformSnippet(entry, source, config))
   }
+  return files
 }
 
-async function renderRelayNote (homeDir, config) {
-  const notesDir = path.join(homeDir, 'notes')
-  const note = path.join(notesDir, 'relay-portal.txt')
-  if (!config.components.relayPortal) {
-    await fs.rm(note, { force: true }).catch(() => {})
-    return
-  }
-  await fs.mkdir(notesDir, { recursive: true })
-  const text = `Banksia relay portal is enabled in ${CONFIG_FILE}, but it is NOT part of this compose bundle.
+function relayPortalNoteText () {
+  return `Banksia relay portal is enabled in ${CONFIG_FILE}, but it is NOT part of this compose bundle.
 
 The managed relay and portal live in a separate repository:
   https://github.com/ausbitbank/banksia-vault-relay
@@ -548,31 +578,57 @@ The relay holds its own posting WIF and secrets file. Never copy the relay WIF o
 relay tenant bundles into this home's .env or into a public chat. Keep the relay
 admin port bound to loopback and expose only the portal through your TLS proxy.
 `
-  await saveAtomic(note, text, 0o644)
 }
 
-async function renderHome ({ homeDir, config, repoRoot, existingEnv }) {
+async function buildHomeOutputs ({ homeDir, config, repoRoot, existingEnv, includeConfig = false }) {
   validateConfig(config)
   const resolvedHome = path.resolve(homeDir)
   const resolvedRepo = path.resolve(config.repoRoot || repoRoot || resolveRepoRoot())
+  const env = existingEnv ?? await readEnv(resolvedHome)
+  const files = []
+  const add = (relative, content, mode = 0o644) => {
+    files.push({ relative, path: path.join(resolvedHome, relative), content, mode })
+  }
+  add(ENV_FILE, renderEnvText(config, env), 0o600)
+  add(COMPOSE_FILE, await renderCompose(config, { homeDir: resolvedHome, repoRoot: resolvedRepo }), 0o644)
+  add(path.join('build', 'origin.Dockerfile'), originDockerfile(), 0o644)
+  if (config.components.analytics) {
+    add(path.join('build', 'analytics.Dockerfile'), analyticsDockerfile(), 0o644)
+  }
+  if (config.components.entitlements) {
+    add(path.join('build', 'entitlements.Dockerfile'), entitlementsDockerfile(), 0o644)
+  }
+  files.push(...await buildNginxFiles({ homeDir: resolvedHome, config, repoRoot: resolvedRepo }))
+  if (config.components.relayPortal) {
+    add(path.join('notes', 'relay-portal.txt'), relayPortalNoteText(), 0o644)
+  }
+  if (includeConfig) add(CONFIG_FILE, JSON.stringify(config, null, 2) + '\n', 0o644)
+  return {
+    resolvedHome,
+    files,
+    removeRelayNote: config.components.relayPortal ? null : path.join(resolvedHome, 'notes', 'relay-portal.txt')
+  }
+}
+
+async function writeHomeOutputs ({ resolvedHome, files, removeRelayNote }) {
   await fs.mkdir(resolvedHome, { recursive: true })
   for (const dir of ['data/nginx-cache', 'data/nginx-logs', 'data/custom-domains', 'data/analytics', 'data/entitlements', 'build']) {
     await fs.mkdir(path.join(resolvedHome, dir), { recursive: true })
   }
-  const env = existingEnv ?? await readEnv(resolvedHome)
-  await saveAtomic(path.join(resolvedHome, ENV_FILE), renderEnvText(config, env), 0o600)
-  const compose = await renderCompose(config, { homeDir: resolvedHome, repoRoot: resolvedRepo })
-  await saveAtomic(path.join(resolvedHome, COMPOSE_FILE), compose, 0o644)
-  await saveAtomic(path.join(resolvedHome, 'build', 'origin.Dockerfile'), originDockerfile(), 0o644)
-  if (config.components.analytics) {
-    await saveAtomic(path.join(resolvedHome, 'build', 'analytics.Dockerfile'), analyticsDockerfile(), 0o644)
+  for (const file of files) {
+    await saveAtomic(file.path, file.content, file.mode)
   }
-  if (config.components.entitlements) {
-    await saveAtomic(path.join(resolvedHome, 'build', 'entitlements.Dockerfile'), entitlementsDockerfile(), 0o644)
+  if (removeRelayNote) await fs.rm(removeRelayNote, { force: true }).catch(() => {})
+}
+
+async function renderHome ({ homeDir, config, repoRoot, existingEnv, includeConfig = false }) {
+  const staged = await buildHomeOutputs({ homeDir, config, repoRoot, existingEnv, includeConfig })
+  await writeHomeOutputs(staged)
+  return {
+    config,
+    envFile: path.join(staged.resolvedHome, ENV_FILE),
+    composeFile: path.join(staged.resolvedHome, COMPOSE_FILE)
   }
-  await renderNginxFiles({ homeDir: resolvedHome, config, repoRoot: resolvedRepo })
-  await renderRelayNote(resolvedHome, config)
-  return { config, envFile: path.join(resolvedHome, ENV_FILE), composeFile: path.join(resolvedHome, COMPOSE_FILE) }
 }
 
 export async function initHome (options = {}) {
@@ -607,9 +663,12 @@ export async function initHome (options = {}) {
   }
   validateConfig(config)
   const existingEnv = await pathExists(path.join(homeDir, ENV_FILE)) ? await readEnv(homeDir) : {}
-  await fs.mkdir(homeDir, { recursive: true })
-  await renderHome({ homeDir, config, repoRoot, existingEnv })
-  await saveAtomic(configFile, JSON.stringify(config, null, 2) + '\n', 0o644)
+  if (config.components.entitlements) {
+    existingEnv.ENTITLEMENTS_SELLER = normalizeSeller(options.seller ?? existingEnv.ENTITLEMENTS_SELLER)
+  } else if (options.seller !== undefined) {
+    existingEnv.ENTITLEMENTS_SELLER = normalizeSeller(options.seller)
+  }
+  await renderHome({ homeDir, config, repoRoot, existingEnv, includeConfig: true })
   return { homeDir, config, files: await listGeneratedFiles(homeDir) }
 }
 
@@ -905,6 +964,32 @@ async function existingEntries (homeDir, entries, skipDir) {
   return result
 }
 
+function pidAlive (pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return Boolean(error && error.code === 'EPERM')
+  }
+}
+
+async function cleanupStaleBackupTemps (dir, pattern = STALE_BACKUP_TEMP_RE) {
+  let names
+  try {
+    names = await fs.readdir(dir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    if (!pattern.test(name)) continue
+    const match = name.match(/\.tmp-(\d+)-[0-9a-f]+$/)
+    const pid = match ? Number(match[1]) : 0
+    if (pid && (pid === process.pid || pidAlive(pid))) continue
+    await fs.rm(path.join(dir, name), { force: true }).catch(() => {})
+  }
+}
+
 async function pruneBackups (backupDir, keep) {
   let names
   try {
@@ -934,6 +1019,8 @@ export async function backupHome (options = {}) {
 
   const backupDir = path.resolve(homeDir, config.backupDir)
   await fs.mkdir(backupDir, { recursive: true, mode: 0o700 })
+  await fs.chmod(backupDir, 0o700)
+  await cleanupStaleBackupTemps(backupDir)
   const stamp = backupStamp(now)
   let archivePath
   if (options.out) {
@@ -964,16 +1051,15 @@ export async function backupHome (options = {}) {
     files
   }
   const manifestDir = await fs.mkdtemp(path.join(os.tmpdir(), 'banksia-home-manifest-'))
-  const tempArchive = path.join(path.dirname(archivePath), `.${path.basename(archivePath)}.tmp-${process.pid}-${randomBytes(6).toString('hex')}`)
+  const archiveBase = path.basename(archivePath)
+  const tempArchive = path.join(path.dirname(archivePath), `.${archiveBase}.tmp-${process.pid}-${randomBytes(6).toString('hex')}`)
+  await cleanupStaleBackupTemps(path.dirname(archivePath), new RegExp(`^\\.${escapedRegexDirectory(archiveBase)}\\.tmp-\\d+-[0-9a-f]+$`))
   try {
+    await fs.writeFile(tempArchive, '', { mode: 0o600, flag: 'wx' })
+    await fs.chmod(tempArchive, 0o600)
     const manifestPath = path.join(manifestDir, MANIFEST_FILE)
     await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 })
-    const backupDirRelative = config.backupDir.replace(/[\\/]+$/, '')
-    const args = ['-czf', tempArchive, '-C', manifestDir, MANIFEST_FILE]
-    if (backupDirRelative && backupDirRelative !== '.' && entries.some(entry => entry === backupDirRelative || backupDirRelative.startsWith(`${entry}/`))) {
-      args.push(`--exclude=${backupDirRelative}`)
-    }
-    args.push('-C', homeDir, ...entries)
+    const args = ['-czf', tempArchive, '-C', manifestDir, MANIFEST_FILE, '-C', homeDir, ...entries]
     const result = await callExec(exec, 'tar', args, { cwd: homeDir })
     if (!result.ok) {
       throw new CliError(`tar failed while creating backup${result.stderr ? `: ${stem(result.stderr)}` : ''}`)
@@ -1045,6 +1131,7 @@ export async function restoreHome (options = {}) {
   await fs.mkdir(parentDir, { recursive: true })
   const staging = await fs.mkdtemp(path.join(parentDir, '.banksia-home-restore-'))
   let oldDir = null
+  let keepOldDir = false
   try {
     const extract = await callExec(exec, 'tar', ['--no-same-owner', '--no-same-permissions', '-xzf', archivePath, '-C', staging], { cwd })
     if (!extract.ok) throw new CliError(`Cannot extract backup archive${extract.stderr ? `: ${stem(extract.stderr)}` : ''}`)
@@ -1099,11 +1186,24 @@ export async function restoreHome (options = {}) {
         installed.push(entry)
       }
     } catch (error) {
+      const rollbackIssues = []
       for (const entry of installed.slice().reverse()) {
-        await fs.rm(path.join(homeDir, entry), { recursive: true, force: true }).catch(() => {})
+        try {
+          await fs.rm(path.join(homeDir, entry), { recursive: true, force: true })
+        } catch (rollbackError) {
+          rollbackIssues.push(`remove ${entry}: ${rollbackError.message}`)
+        }
       }
       for (const entry of movedOld.slice().reverse()) {
-        await fs.rename(path.join(oldDir, entry), path.join(homeDir, entry)).catch(() => {})
+        try {
+          await fs.rename(path.join(oldDir, entry), path.join(homeDir, entry))
+        } catch (rollbackError) {
+          rollbackIssues.push(`restore ${entry}: ${rollbackError.message}`)
+        }
+      }
+      if (rollbackIssues.length) {
+        keepOldDir = true
+        throw new CliError(`Restore failed: ${error.message}. Rollback incomplete; original files kept at ${oldDir}: ${rollbackIssues.join('; ')}`)
       }
       throw error
     }
@@ -1114,7 +1214,7 @@ export async function restoreHome (options = {}) {
     return { homeDir, manifest, restored: entries, archive: archivePath }
   } finally {
     await fs.rm(staging, { recursive: true, force: true }).catch(() => {})
-    if (oldDir) await fs.rm(oldDir, { recursive: true, force: true }).catch(() => {})
+    if (oldDir && !keepOldDir) await fs.rm(oldDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -1186,7 +1286,7 @@ export function parseArgs (argv = []) {
   if (command === '--version' || command === '-v') return { command: 'version', options: {} }
   const schemas = {
     init: {
-      values: ['dir', 'domain', 'blog-domain', 'origin'],
+      values: ['dir', 'domain', 'blog-domain', 'origin', 'seller'],
       booleans: ['with-analytics', 'with-relay-portal', 'with-entitlements', 'no-interactive', 'force', 'help']
     },
     doctor: { values: ['dir'], booleans: ['check-running', 'help'] },
@@ -1237,7 +1337,7 @@ const HELP = `Banksia Home — self-hosted Banksia origin bundle
 Usage:
   banksia-home init [--dir <path>] [--domain <host>] [--blog-domain <host>] [--origin <url>]
                     [--with-analytics] [--with-relay-portal] [--with-entitlements]
-                    [--no-interactive] [--force]
+                    [--seller <hive-account>] [--no-interactive] [--force]
   banksia-home doctor [--dir <path>] [--check-running]
   banksia-home render [--dir <path>]
   banksia-home up [--dir <path>] [--dry-run]
@@ -1280,6 +1380,7 @@ async function runCliCommand (argv, context) {
       withAnalytics: Boolean(options.withAnalytics),
       withRelayPortal: Boolean(options.withRelayPortal),
       withEntitlements: Boolean(options.withEntitlements),
+      seller: options.seller,
       noInteractive: Boolean(options.noInteractive),
       force: Boolean(options.force)
     })

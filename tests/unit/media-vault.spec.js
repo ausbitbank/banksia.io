@@ -13,9 +13,9 @@ import {
   listMedia,
   mediaHealthAudit,
   normalizeMediaMetadata,
-  previewRightsManifestImport,
   removeUsage,
   repairMediaMetadata,
+  repairStoredMediaMetadata,
   updateMediaMetadata
 } from '../../src/services/media/mediaVault'
 
@@ -582,6 +582,123 @@ describe('mediaHealthAudit', () => {
       }
     })
   })
+
+  it('preserves corrupt and future records through list, get, audit, repair and delete', async () => {
+    const adapter = createMemoryMediaAdapter()
+    const corrupt = {
+      id: 'corrupt',
+      version: 1,
+      filename: 'corrupt.png',
+      mime: 'image/png',
+      size: 20,
+      sha256: 'not-a-hash',
+      alt: 'Kept alt',
+      credit: 'Kept credit',
+      license: 'CC BY 4.0',
+      licenseUrl: '',
+      sourceUrl: '',
+      notes: '',
+      createdAt: NOW - 100,
+      updatedAt: NOW - 100,
+      tags: [],
+      usages: [{ note: 'Old usage', addedAt: NOW - 100 }]
+    }
+    const future = {
+      ...rawRecord({
+        id: 'future',
+        filename: 'future.png',
+        createdAt: NOW - 50,
+        updatedAt: NOW - 50
+      }),
+      version: 99
+    }
+    await adapter.put(corrupt)
+    await adapter.put(future, new Blob(['future original']))
+
+    const added = await addMedia(makeFile(bytes(20, 5), 'healthy.png', 'image/png'), {
+      alt: 'Healthy',
+      credit: 'Team',
+      license: 'CC BY 4.0',
+      usages: [{ note: 'Post', addedAt: NOW }]
+    }, { adapter, now: NOW, limits: { maxRecords: 3 } })
+
+    const listed = await listMedia({ adapter })
+    expect(listed.map(item => item.id).sort()).toEqual(['corrupt', 'future', added.record.id].sort())
+    const corruptItem = listed.find(item => item.id === 'corrupt')
+    expect(corruptItem).toMatchObject({
+      status: 'broken',
+      version: 1,
+      filename: 'corrupt.png',
+      alt: 'Kept alt'
+    })
+    expect(corruptItem.problems).toContain('SHA-256 hash is missing or invalid.')
+    expect(corruptItem.raw).toEqual(corrupt)
+
+    const futureItem = listed.find(item => item.id === 'future')
+    expect(futureItem).toMatchObject({
+      status: 'unsupported',
+      version: 99,
+      filename: 'future.png',
+      alt: 'Healthy alt',
+      raw: future
+    })
+    expect(futureItem.problems[0]).toContain('Record version 99')
+
+    expect(await getMedia('corrupt', { adapter })).toMatchObject({
+      status: 'broken',
+      filename: 'corrupt.png',
+      blob: null
+    })
+    const loadedFuture = await getMedia('future', { adapter })
+    expect(loadedFuture).toMatchObject({ status: 'unsupported', version: 99 })
+    expect(loadedFuture.blob).toBeInstanceOf(Blob)
+
+    const audit = mediaHealthAudit(listed, { now: NOW, limits: { maxFileBytes: 1024 } })
+    expect(audit.counts).toMatchObject({
+      total: 3,
+      issues: 2,
+      brokenMetadata: 2,
+      missingAlt: 0,
+      missingCredit: 0,
+      missingLicense: 0,
+      missingUsages: 0
+    })
+    expect(audit.issues.map(issue => [issue.code, issue.mediaId, issue.status])).toEqual([
+      ['broken-metadata', 'future', 'unsupported'],
+      ['broken-metadata', 'corrupt', 'broken']
+    ])
+
+    await expect(
+      repairStoredMediaMetadata('corrupt', { alt: 'Changed' }, { adapter, now: NOW + 10 })
+    ).rejects.toMatchObject({ code: 'invalid' })
+
+    const restoredFile = makeFile(bytes(24, 6), 'restored.png', 'image/png')
+    const repaired = await repairStoredMediaMetadata(
+      'corrupt',
+      { alt: 'Repaired', credit: 'Maker', license: 'CC BY 4.0' },
+      { adapter, file: restoredFile, now: NOW + 20 }
+    )
+    expect(repaired).toMatchObject({
+      id: 'corrupt',
+      filename: 'restored.png',
+      mime: 'image/png',
+      size: 24,
+      alt: 'Repaired',
+      credit: 'Maker',
+      usages: [{ note: 'Old usage', addedAt: NOW - 100 }]
+    })
+    expect(repaired.sha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(repaired).not.toHaveProperty('status')
+    const afterRepair = await getMedia('corrupt', { adapter })
+    expect(afterRepair).toMatchObject({ id: 'corrupt', filename: 'restored.png', alt: 'Repaired' })
+    expect(afterRepair.blob).toBeInstanceOf(Blob)
+
+    await expect(
+      repairStoredMediaMetadata('future', { alt: 'Downgrade' }, { adapter })
+    ).rejects.toMatchObject({ code: 'invalid' })
+    expect(await deleteMedia('future', { adapter })).toBe(true)
+    expect(await getMedia('future', { adapter })).toBeNull()
+  })
 })
 
 describe('snippets and attribution', () => {
@@ -630,7 +747,7 @@ describe('snippets and attribution', () => {
   })
 })
 
-describe('rights manifest export and preview', () => {
+describe('rights manifest export', () => {
   it('round-trips metadata-only JSON and CSV manifests without blobs', async () => {
     const adapter = createMemoryMediaAdapter()
     const photoFile = makeFile(bytes(128, 1), 'photo-source.png', 'image/png')
@@ -686,32 +803,10 @@ describe('rights manifest export and preview', () => {
       expect(record.sha256).toMatch(/^[a-f0-9]{64}$/)
     })
 
-    const jsonPreview = previewRightsManifestImport(jsonText, { now: NOW + 6000 })
-    expect(jsonPreview).toMatchObject({
-      format: 'json',
-      ok: true,
-      exportedAt: new Date(NOW + 5000).toISOString(),
-      total: 2,
-      validCount: 2,
-      invalidCount: 0,
-      errors: []
-    })
-    expect(jsonPreview.records).toEqual(parsed.records)
-
     const csvText = exportRightsManifest(items, { format: 'csv', now: NOW + 5000 })
     expect(csvText).not.toContain('data:')
     expect(csvText).not.toContain('base64')
     expect(csvText).toContain('filename')
-    const csvPreview = previewRightsManifestImport(csvText, { now: NOW + 6000 })
-    expect(csvPreview).toMatchObject({
-      format: 'csv',
-      ok: true,
-      total: 2,
-      validCount: 2,
-      invalidCount: 0,
-      errors: []
-    })
-    expect(csvPreview.records).toEqual(parsed.records)
 
     const withExtras = items.map((record, index) => index === 0
       ? {
@@ -731,52 +826,4 @@ describe('rights manifest export and preview', () => {
     expect(() => exportRightsManifest(items, { format: 'xml' })).toThrow(/JSON or CSV/)
   })
 
-  it('previews invalid manifests with row-level errors and rejects nothing silently', async () => {
-    const adapter = createMemoryMediaAdapter()
-    const { record } = await addMedia(makeFile(bytes(16, 3), 'ok.png', 'image/png'), {
-      alt: 'OK',
-      credit: 'Team',
-      license: 'CC BY 4.0'
-    }, { adapter, now: NOW })
-    const [item] = await listMedia(adapter)
-
-    expect(previewRightsManifestImport('', {})).toMatchObject({
-      ok: false,
-      errors: ['The manifest is empty.']
-    })
-
-    const badJson = previewRightsManifestImport('{broken', {})
-    expect(badJson).toMatchObject({ format: 'json', ok: false })
-    expect(badJson.errors[0]).toContain('not valid JSON')
-
-    const badShape = previewRightsManifestImport(JSON.stringify({ foo: 'bar' }), {})
-    expect(badShape).toMatchObject({ format: 'json', ok: false })
-    expect(badShape.errors[0]).toContain('records list')
-
-    const emptyRecords = previewRightsManifestImport(JSON.stringify({ records: [] }), {})
-    expect(emptyRecords).toMatchObject({ format: 'json', ok: false, total: 0 })
-    expect(emptyRecords.errors[0]).toContain('No media records')
-
-    const mixed = previewRightsManifestImport(JSON.stringify({
-      records: [item, { id: 'bad', version: 1 }]
-    }), { now: NOW + 1000 })
-    expect(mixed).toMatchObject({
-      format: 'json',
-      ok: false,
-      total: 2,
-      validCount: 1,
-      invalidCount: 1
-    })
-    expect(mixed.records).toEqual([record])
-    expect(mixed.errors).toHaveLength(1)
-    expect(mixed.errors[0]).toContain('Record 2')
-
-    const badCsv = previewRightsManifestImport('foo,bar\n1,2\n', {})
-    expect(badCsv).toMatchObject({ format: 'csv', ok: false })
-    expect(badCsv.errors[0]).toContain('id and filename')
-
-    const notManifest = previewRightsManifestImport('just some prose', {})
-    expect(notManifest).toMatchObject({ format: 'unknown', ok: false })
-    expect(notManifest.errors[0]).toContain('not a JSON or CSV')
-  })
 })

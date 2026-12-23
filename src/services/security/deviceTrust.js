@@ -19,6 +19,7 @@ export const DEVICE_TRUST_SCHEMA_VERSION = 1
 export const ENROLLMENT_CODE_PREFIX = 'banksia-device-1.'
 export const MAX_ENROLLMENT_CODE_LENGTH = 4096
 export const ENROLLMENT_CODE_TTL_MS = 15 * 60 * 1000
+export const ENROLLMENT_CODE_CLOCK_SKEW_MS = 60 * 1000
 export const MAX_DEVICES = 16
 export const DEFAULT_ACCOUNT = 'local'
 export const DEVICE_SCOPES = Object.freeze([
@@ -302,6 +303,9 @@ export function parseEnrollmentCode (code, { now = Date.now() } = {}) {
     throw new DeviceTrustError('invalid-code', 'The enrollment code timestamp is invalid.')
   }
   const effectiveNow = normalizeTimestamp(now)
+  if (payload.requestedAt > effectiveNow + ENROLLMENT_CODE_CLOCK_SKEW_MS) {
+    throw new DeviceTrustError('invalid-code', 'This enrollment code is dated in the future. Check this device clock and generate a fresh code on the other device.')
+  }
   if (effectiveNow > payload.requestedAt + ENROLLMENT_CODE_TTL_MS) {
     throw new DeviceTrustError('expired-code', 'This enrollment code has expired. Generate a fresh code on the device.')
   }

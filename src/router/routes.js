@@ -56,7 +56,6 @@ const routes = [
       { path: 'treasury', name: 'treasury-desk', component: () => import('pages/treasury.vue') },
       { path: 'payout-studio', name: 'payout-studio', component: () => import('pages/payoutStudio.vue') },
       { path: 'wire', name: 'wire', component: () => import('pages/wire.vue') },
-      { path: 'assistant', name: 'publishing-assistant', component: () => import('pages/publishingAssistant.vue') },
       { path: 'recipes', name: 'recipes', component: () => import('pages/recipes.vue') },
       { path: 'actions/review', name: 'action-review', component: () => import('pages/actionReview.vue') },
       { path: 'developers/actions', name: 'action-builder', component: () => import('pages/actionBuilder.vue') },

@@ -323,8 +323,9 @@ export function digestChallengeBytes (digest) {
 
 /**
  * Request a passkey assertion whose PRF evaluation is bound to the approval
- * digest. passkeyPrf generates the WebAuthn challenge and the browser or
- * authenticator verifies the assertion; Banksia never fakes that verification.
+ * digest. Banksia does not independently verify the WebAuthn assertion
+ * signature; it treats the returned PRF output as the passkey secret and
+ * proves the seal by opening the token with openApprovalWithPrf.
  */
 export async function requestApprovalAssertion ({
   digest,
@@ -624,13 +625,9 @@ async function validateEnvelope (token, { account, keyType, operations, origin, 
   if (record.operationsHash !== expectedOperationsHash) {
     throw new ApprovalError('mismatch', 'The approval does not match these operations.')
   }
-  let originChecked = false
-  if (origin !== undefined && origin !== null && String(origin).trim() !== '') {
-    const expectedOrigin = normalizeOrigin(origin)
-    if (record.origin !== expectedOrigin) {
-      throw new ApprovalError('mismatch', `This approval was issued for ${record.origin}, not ${expectedOrigin}.`)
-    }
-    originChecked = true
+  const expectedOrigin = normalizeOrigin(origin)
+  if (record.origin !== expectedOrigin) {
+    throw new ApprovalError('mismatch', `This approval was issued for ${record.origin}, not ${expectedOrigin}.`)
   }
   const expectedDigest = await buildApprovalDigest({
     account: record.account,
@@ -649,14 +646,16 @@ async function validateEnvelope (token, { account, keyType, operations, origin, 
       account: true,
       keyType: true,
       operations: true,
-      origin: originChecked
+      origin: true
     }
   }
 }
 
 /**
- * Validate a sealed approval token without its passkey PRF output. Checks
- * structure, bindings, operations hash, digest, expiry and that a seal exists.
+ * Validate the public structure and metadata bindings of a sealed approval
+ * token. This is a structural check only: without the passkey PRF output the
+ * ciphertext cannot be authenticated, so callers must not treat a successful
+ * result as proof that the seal opens or matches the token fields.
  */
 export async function verifyApprovalEnvelope (
   token,
@@ -664,7 +663,13 @@ export async function verifyApprovalEnvelope (
 ) {
   const { record, matches } = await validateEnvelope(token, { account, keyType, operations, origin, now })
   return {
-    valid: true,
+    valid: false,
+    structural: true,
+    structuralOnly: true,
+    cryptographic: false,
+    opened: false,
+    sealPresent: true,
+    sealed: false,
     requestId: record.requestId,
     account: record.account,
     keyType: record.keyType,
@@ -674,7 +679,6 @@ export async function verifyApprovalEnvelope (
     issuedAt: record.issuedAt,
     expiresAt: record.expiresAt,
     credentialId: record.credentialId,
-    sealed: true,
     matches
   }
 }
@@ -1002,11 +1006,11 @@ export function listGrants (account, options = {}) {
   return state.accounts[normalized] || []
 }
 
-function parseHiveAmount (value) {
+function parseHiveAmount (value, { allowZero = false } = {}) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const amount = Number(value.amount)
     const asset = String(value.asset || '').trim().toUpperCase()
-    if (!Number.isFinite(amount) || amount <= 0) return null
+    if (!Number.isFinite(amount) || amount < 0 || (!allowZero && amount <= 0)) return null
     if (!/^[A-Z][A-Z0-9._-]{0,15}$/.test(asset)) return null
     return { amount, asset }
   }
@@ -1014,8 +1018,20 @@ function parseHiveAmount (value) {
   const match = /^([0-9]+(?:\.[0-9]+)?)\s+([A-Za-z][A-Za-z0-9._-]{0,15})$/.exec(value.trim())
   if (!match) return null
   const amount = Number(match[1])
-  if (!Number.isFinite(amount) || amount <= 0) return null
+  if (!Number.isFinite(amount) || amount < 0 || (!allowZero && amount <= 0)) return null
   return { amount, asset: match[2].toUpperCase() }
+}
+
+function valueAmountsFor (name, params) {
+  if (name !== 'escrow_transfer') {
+    const parsed = parseHiveAmount(params.amount)
+    return parsed ? [parsed] : null
+  }
+  const hbd = parseHiveAmount(params.hbd_amount, { allowZero: true })
+  const hive = parseHiveAmount(params.hive_amount, { allowZero: true })
+  if (!hbd || !hive) return null
+  if (hbd.asset !== 'HBD' || hive.asset !== 'HIVE') return null
+  return [hbd, hive].filter(item => item.amount > 0)
 }
 
 function isAuthorityOperation (operation) {
@@ -1027,14 +1043,30 @@ function isAuthorityOperation (operation) {
 
 function counterpartiesFor (operation) {
   const [name, params] = operation
+  const accountValue = key => {
+    const value = String(params[key] || '').trim().replace(/^@+/, '').toLowerCase()
+    return value || ''
+  }
   if (VALUE_OPERATIONS.has(name)) {
-    const to = String(params.to || '').trim().replace(/^@+/, '').toLowerCase()
-    return to ? [to] : []
+    const accounts = [accountValue('to')].filter(Boolean)
+    if (name === 'escrow_transfer') {
+      const agent = accountValue('agent')
+      if (agent) accounts.push(agent)
+    }
+    return accounts
+  }
+  if (name === 'vote') {
+    const author = accountValue('author')
+    return author ? [author] : []
+  }
+  if (name === 'comment') {
+    const parentAuthor = accountValue('parent_author')
+    return parentAuthor ? [parentAuthor] : []
   }
   const accounts = []
-  for (const key of ['to', 'account', 'voter', 'producer', 'publisher']) {
-    const value = String(params[key] || '').trim().replace(/^@+/, '').toLowerCase()
-    if (value) accounts.push(value)
+  for (const key of ['to', 'account', 'author', 'producer', 'publisher']) {
+    const value = accountValue(key)
+    if (value && !accounts.includes(value)) accounts.push(value)
   }
   return accounts
 }
@@ -1103,12 +1135,19 @@ export function evaluateGrant ({
         covered = false
         break
       }
-      const parsed = parseHiveAmount(params.amount)
-      if (!parsed || parsed.asset !== amountAsset) {
+      const parsedAmounts = valueAmountsFor(name, params)
+      if (!parsedAmounts) {
         covered = false
         break
       }
-      totalAmount += parsed.amount
+      for (const parsed of parsedAmounts) {
+        if (parsed.asset !== amountAsset) {
+          covered = false
+          break
+        }
+        totalAmount += parsed.amount
+      }
+      if (!covered) break
     }
     if (!covered) continue
     if (grant.maxAmount && totalAmount > grant.maxAmount.amount + 1e-9) continue

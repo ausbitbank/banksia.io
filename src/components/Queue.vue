@@ -232,10 +232,9 @@ import {
 } from 'src/services/queue/queue'
 import { queueAuthorityError } from 'src/services/queueAuthority'
 import {
-  GUARD_CONFIRMATION_PHRASE,
-  evaluateQueueAction,
-  recordGuardAudit
-} from 'src/services/security/signingGuard'
+  promptGuardConfirmation,
+  runGuardGate
+} from 'src/services/security/signingGate'
 import { invalidateOperationCaches } from 'src/services/cacheInvalidation'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -244,140 +243,6 @@ import { consumePendingSigningQueue } from 'src/utils/openSigningQueue'
 let hiveauthPromise = null
 function loadHiveAuth () {
   return (hiveauthPromise ||= import('src/services/hiveauth').then(module => module.default))
-}
-
-function guardNotify (vm, options) {
-  try {
-    vm?.$q?.notify?.(options)
-  } catch {
-    // A notify failure must never let an unapproved action proceed.
-  }
-}
-
-function promptGuardConfirmation (vm, action, evaluation) {
-  return new Promise(resolve => {
-    let settled = false
-    const finish = value => {
-      if (settled) return
-      settled = true
-      resolve(value)
-    }
-    const q = vm?.$q
-    if (!q || typeof q.dialog !== 'function') {
-      finish(false)
-      return
-    }
-    let dialog
-    try {
-      dialog = q.dialog({
-        title: 'Banksia Guard: confirm this signing action',
-        message: [
-          evaluation?.summary || operationSummary(action),
-          evaluation?.reasons?.length ? evaluation.reasons.join(' ') : '',
-          `Type ${GUARD_CONFIRMATION_PHRASE} exactly to sign this action.`
-        ].filter(Boolean).join(' '),
-        prompt: {
-          model: '',
-          type: 'text',
-          label: `Type ${GUARD_CONFIRMATION_PHRASE} to confirm`
-        },
-        persistent: true,
-        ok: { label: 'Confirm', color: 'primary', noCaps: true },
-        cancel: { label: 'Cancel', flat: true, noCaps: true }
-      })
-    } catch {
-      finish(false)
-      return
-    }
-    if (!dialog || typeof dialog.onOk !== 'function' || typeof dialog.onCancel !== 'function') {
-      finish(false)
-      return
-    }
-    dialog.onOk(value => {
-      if (value === GUARD_CONFIRMATION_PHRASE) {
-        finish(true)
-        return
-      }
-      guardNotify(vm, {
-        message: 'Confirmation phrase did not match. Nothing was sent.',
-        color: 'orange',
-        icon: 'shield',
-        position: 'top',
-        timeout: 4000
-      })
-      finish(false)
-    })
-    dialog.onCancel(() => finish(false))
-  })
-}
-
-async function runGuardGate (vm, action, { auto = false, confirm } = {}) {
-  const actionOperations = queueOperations(action)
-  if (!actionOperations.length) return { ok: true, skipped: true }
-  const account = String(vm?.loggedInUser || action?.[0] || '').trim().toLowerCase()
-  const origin = typeof window !== 'undefined' && window.location ? window.location.origin : ''
-  const now = Date.now()
-  const evaluation = evaluateQueueAction({ account, action, origin, now })
-  const auditBase = {
-    account,
-    keyType: Array.isArray(action) && typeof action[1] === 'string' ? action[1] : '',
-    summary: evaluation.summary || operationSummary(action),
-    timestamp: now,
-    aggregate: evaluation.aggregate,
-    reasons: evaluation.reasons,
-    warnings: evaluation.warnings,
-    origin
-  }
-
-  if (!evaluation.allow) {
-    recordGuardAudit({ ...auditBase, decision: 'blocked' })
-    guardNotify(vm, {
-      message: 'Banksia Guard blocked this action: ' + (evaluation.reasons[0] || 'Signing policy did not approve it.'),
-      caption: evaluation.reasons[1] || 'Review the policy on /guard.',
-      color: 'red',
-      icon: 'shield',
-      position: 'top',
-      timeout: 7000
-    })
-    return { ok: false, blocked: true, cancelled: false, evaluation }
-  }
-
-  if (evaluation.requiresConfirmation) {
-    if (auto) {
-      recordGuardAudit({ ...auditBase, decision: 'review-required' })
-      guardNotify(vm, {
-        message: 'Banksia Guard needs confirmation before this action can be sent.',
-        caption: evaluation.reasons[0] || 'Auto-send is paused. Send this action manually from the queue.',
-        color: 'orange',
-        icon: 'shield',
-        position: 'top',
-        timeout: 7000
-      })
-      return { ok: false, blocked: false, cancelled: false, reviewRequired: true, evaluation }
-    }
-    const approve = typeof confirm === 'function'
-      ? confirm
-      : (act, ev) => (typeof vm?.confirmGuard === 'function'
-          ? vm.confirmGuard(act, ev)
-          : promptGuardConfirmation(vm, act, ev))
-    const approved = await approve(action, evaluation)
-    if (!approved) {
-      recordGuardAudit({ ...auditBase, decision: 'cancelled' })
-      guardNotify(vm, {
-        message: 'Cancelled — Banksia Guard confirmation was not entered.',
-        color: 'orange',
-        icon: 'shield',
-        position: 'top',
-        timeout: 4000
-      })
-      return { ok: false, blocked: false, cancelled: true, evaluation }
-    }
-    recordGuardAudit({ ...auditBase, decision: 'confirmed' })
-    return { ok: true, blocked: false, cancelled: false, evaluation }
-  }
-
-  recordGuardAudit({ ...auditBase, decision: 'allowed' })
-  return { ok: true, blocked: false, cancelled: false, evaluation }
 }
 
 export default {

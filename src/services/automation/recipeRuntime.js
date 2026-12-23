@@ -4,7 +4,7 @@
 // queue, signing, transfer or broadcast path and never throws unhandled
 // network/storage errors.
 
-import { browserStorage, readStoredJson } from '../../utils/storage'
+import { browserStorage, readStoredJson, storageSetJson } from '../../utils/storage'
 import {
   RECIPES_STORAGE_KEY,
   RECIPE_INBOX_KEY,
@@ -14,6 +14,8 @@ import {
 
 export const RECIPE_EVENT_NAME = 'banksia:recipe-event'
 export const RECIPE_RUNTIME_INTERVAL_MS = 60000
+export const RECIPE_RUNTIME_STATE_KEY = 'banksia.recipeRuntime.v1'
+const MAX_RUNTIME_OBSERVATIONS = 200
 
 const PRICE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=hive,hive_dollar&vs_currencies=usd'
 
@@ -105,21 +107,44 @@ async function fetchPriceSnapshot (fetchImpl) {
   return Object.keys(prices).length ? { prices } : null
 }
 
-function requiredAssets (rules) {
-  const assets = new Set()
-  for (const rule of rules) {
-    const type = rule?.trigger?.type
-    if (type !== 'price' && type !== 'balance') continue
-    const asset = normalizeAssetKey(rule.trigger.params?.asset)
-    if (asset) assets.add(asset)
+function readRuntimeObservations (storage) {
+  const raw = readStoredJson(storage, RECIPE_RUNTIME_STATE_KEY, null)
+  const source = raw && typeof raw === 'object' && raw.observations && typeof raw.observations === 'object'
+    ? raw.observations
+    : null
+  const out = {}
+  if (!source) return out
+  for (const [id, value] of Object.entries(source)) {
+    if (!id || id.length > 120 || !value || typeof value !== 'object') continue
+    if (typeof value.inside !== 'boolean') continue
+    const cycle = Number(value.cycle)
+    const updatedAt = Number(value.updatedAt)
+    out[id] = {
+      inside: value.inside,
+      cycle: Number.isFinite(cycle) && cycle >= 0 ? Math.floor(cycle) : 0,
+      signature: typeof value.signature === 'string' ? value.signature.slice(0, 240) : '',
+      updatedAt: Number.isFinite(updatedAt) && updatedAt >= 0 ? updatedAt : 0
+    }
   }
-  return assets
+  return out
 }
 
-function eventsFromSnapshot (snapshot, rules) {
-  if (!snapshot) return []
+function writeRuntimeObservations (storage, observations, now) {
+  if (!storage) return false
+  const entries = Object.entries(observations)
+    .sort((left, right) => (right[1]?.updatedAt || 0) - (left[1]?.updatedAt || 0))
+    .slice(0, MAX_RUNTIME_OBSERVATIONS)
+  return storageSetJson(storage, RECIPE_RUNTIME_STATE_KEY, {
+    version: 1,
+    updatedAt: now,
+    observations: Object.fromEntries(entries)
+  })
+}
+
+function eventsFromSnapshot (snapshot, rules, { observations = {}, now = Date.now() } = {}) {
+  if (!snapshot) return { events: [], observations, changed: false }
   if (typeof snapshot === 'string') {
-    try { snapshot = JSON.parse(snapshot) } catch { return [] }
+    try { snapshot = JSON.parse(snapshot) } catch { return { events: [], observations, changed: false } }
   }
   const events = []
   const seenKeys = new Set()
@@ -134,19 +159,14 @@ function eventsFromSnapshot (snapshot, rules) {
   }
   if (Array.isArray(snapshot)) {
     for (const event of snapshot) push(event)
-    return events
+    return { events, observations, changed: false }
   }
-  if (!snapshot || typeof snapshot !== 'object') return events
+  if (!snapshot || typeof snapshot !== 'object') return { events, observations, changed: false }
   if (Array.isArray(snapshot.events)) {
     for (const event of snapshot.events) push(event)
   }
-  if (typeof snapshot.now === 'number' && Number.isFinite(snapshot.now)) {
-    // The snapshot's timestamp is used by callers; individual events should
-    // carry their own key/time when supplied.
-  }
 
-  const assets = requiredAssets(rules)
-  const account = typeof snapshot.account === 'string' ? snapshot.account : undefined
+  let changed = false
   const priceSource = snapshot.prices && typeof snapshot.prices === 'object'
     ? snapshot.prices
     : (snapshot.price && typeof snapshot.price === 'object' ? snapshot.price : null)
@@ -154,44 +174,66 @@ function eventsFromSnapshot (snapshot, rules) {
     const changeSource = snapshot.changePercent && typeof snapshot.changePercent === 'object'
       ? snapshot.changePercent
       : (snapshot.changes && typeof snapshot.changes === 'object' ? snapshot.changes : null)
+    const prices = new Map()
+    const changePercents = new Map()
     for (const rawAsset of Object.keys(priceSource)) {
       const asset = normalizeAssetKey(rawAsset)
-      if (!asset || !assets.has(asset)) continue
+      if (!asset) continue
       const value = numericValue(priceSource[rawAsset])
       if (value === null || value <= 0) continue
-      const event = { type: 'price', asset, value, price: value }
+      prices.set(asset, value)
       if (changeSource) {
         const change = numericValue(changeSource[rawAsset] ?? changeSource[asset])
-        if (change !== null) event.changePercent = change
+        if (change !== null) changePercents.set(asset, change)
       }
-      push(event)
+    }
+    for (const rule of Array.isArray(rules) ? rules : []) {
+      if (rule?.trigger?.type !== 'price' || typeof rule.id !== 'string' || !rule.id) continue
+      const params = rule.trigger.params || {}
+      const asset = normalizeAssetKey(params.asset)
+      const threshold = numericValue(params.threshold)
+      if (!asset || threshold === null || !prices.has(asset)) continue
+      const value = prices.get(asset)
+      const cross = params.direction === 'above' ? value >= threshold : value <= threshold
+      const signature = asset + '|' + String(params.direction || '') + '|' + threshold
+      const previous = observations[rule.id]
+      const sameConfig = Boolean(previous && previous.signature === signature)
+      const wasInside = sameConfig ? previous.inside === true : false
+      let inside = wasInside
+      let cycle = sameConfig ? previous.cycle || 0 : (previous?.cycle || 0)
+      let touched = false
+      if (!sameConfig) touched = true
+      if (cross !== wasInside) {
+        inside = cross
+        if (cross) cycle += 1
+        touched = true
+      }
+      if (touched) {
+        observations[rule.id] = {
+          inside,
+          cycle,
+          signature,
+          updatedAt: now
+        }
+        changed = true
+      }
+      if (cross && !wasInside) {
+        const event = {
+          key: 'price:' + rule.id + ':' + now.toString(36) + ':' + cycle.toString(36) + ':' + Math.round(value * 1e8).toString(36),
+          at: now,
+          type: 'price',
+          asset,
+          value,
+          price: value,
+          recipeId: rule.id
+        }
+        const change = changePercents.get(asset)
+        if (change !== undefined) event.changePercent = change
+        push(event)
+      }
     }
   }
-
-  const balanceSource = snapshot.balances && typeof snapshot.balances === 'object'
-    ? snapshot.balances
-    : (snapshot.balance && typeof snapshot.balance === 'object' ? snapshot.balance : null)
-  if (balanceSource) {
-    for (const rawAsset of Object.keys(balanceSource)) {
-      const asset = normalizeAssetKey(rawAsset)
-      if (!asset || !assets.has(asset)) continue
-      const amount = numericValue(balanceSource[rawAsset])
-      if (amount === null || amount < 0) continue
-      const event = { type: 'balance', asset, amount, value: amount }
-      if (account) event.account = account
-      push(event)
-    }
-  }
-  return events
-}
-
-function safeStorageGetSnapshot (resolvedStorage) {
-  try {
-    if (!resolvedStorage) return null
-    return readStoredJson(resolvedStorage, 'banksia.recipeSnapshot.v1', null)
-  } catch {
-    return null
-  }
+  return { events, observations, changed }
 }
 
 function emptyPollResult (reason, extra = {}) {
@@ -273,8 +315,7 @@ export function createRecipeRuntime (options = {}) {
       const needsPrice = enabledRules.some(rule => rule.trigger?.type === 'price')
       if (needsPrice) return fetchPriceSnapshot(fetchImpl)
     }
-    const cached = safeStorageGetSnapshot(resolvedStorage())
-    return cached || null
+    return null
   }
 
   async function poll (source = 'manual') {
@@ -299,7 +340,10 @@ export function createRecipeRuntime (options = {}) {
         lastResult = result
         return result
       }
-      const events = eventsFromSnapshot(snapshot, enabledRules)
+      const observations = readRuntimeObservations(resolved)
+      const crossing = eventsFromSnapshot(snapshot, enabledRules, { observations, now: at })
+      if (crossing.changed) writeRuntimeObservations(resolved, crossing.observations, at)
+      const events = crossing.events
       if (!events.length) {
         const result = emptyPollResult('no-events', { source })
         lastResult = result
@@ -526,6 +570,25 @@ export function createRecipeRuntime (options = {}) {
     intervalMs
   }
   return api
+}
+
+export function bindRecipeRuntimeLifecycle (runtime, win = typeof window !== 'undefined' ? window : null) {
+  if (!runtime || !win || typeof win.addEventListener !== 'function') return () => {}
+  const onPageHide = event => {
+    if (event?.persisted) return
+    runtime.stop()
+  }
+  const onPageShow = event => {
+    if (!runtime) return
+    if (event?.persisted || !runtime.isRunning()) runtime.start()
+  }
+  win.addEventListener('pagehide', onPageHide)
+  win.addEventListener('pageshow', onPageShow)
+  return () => {
+    if (typeof win.removeEventListener !== 'function') return
+    win.removeEventListener('pagehide', onPageHide)
+    win.removeEventListener('pageshow', onPageShow)
+  }
 }
 
 export function emitRecipeEvent (event, { target, win } = {}) {

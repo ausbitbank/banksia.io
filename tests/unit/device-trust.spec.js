@@ -3,6 +3,7 @@ import { base64UrlEncode } from 'src/services/vault/vaultCrypto'
 import {
   DEVICE_SCOPES,
   DEVICE_TRUST_STORAGE_KEY,
+  ENROLLMENT_CODE_CLOCK_SKEW_MS,
   ENROLLMENT_CODE_PREFIX,
   ENROLLMENT_CODE_TTL_MS,
   MAX_DEVICES,
@@ -157,6 +158,21 @@ describe('enrollment codes', () => {
       ...payload,
       publicKeyJwk: { ...pair.publicKeyJwk, ext: true }
     })))).toBe('invalid-code')
+  })
+
+  it('rejects enrollment codes dated beyond the allowed clock skew', async () => {
+    const atSkew = await makeEnrollment({ requestedAt: T0 + ENROLLMENT_CODE_CLOCK_SKEW_MS })
+    expect(parseEnrollmentCode(atSkew.code, { now: T0 }).requestedAt).toBe(T0 + ENROLLMENT_CODE_CLOCK_SKEW_MS)
+
+    const future = await makeEnrollment({ requestedAt: T0 + ENROLLMENT_CODE_CLOCK_SKEW_MS + 1 })
+    expect(codeOfError(() => parseEnrollmentCode(future.code, { now: T0 }))).toBe('invalid-code')
+    await expect(enrollDevice({
+      account: 'futurecheck',
+      code: future.code,
+      reviewed: true,
+      now: T0
+    })).rejects.toMatchObject({ code: 'invalid-code' })
+    expect(loadDeviceTrust({ account: 'futurecheck' }).devices).toHaveLength(0)
   })
 
   it('rejects export inputs with unknown or duplicate scopes and non-positive timestamps', async () => {

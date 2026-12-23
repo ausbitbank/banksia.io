@@ -844,6 +844,78 @@ function resolveAccountAuthority (accountAuthorities, account, keyType) {
   return entry[keyType] || entry.active || entry.owner || entry.posting || null
 }
 
+/**
+ * Total authority weight reachable when every listed key signs and each
+ * delegated account can satisfy its own authority from the supplied map.
+ * Mirrors the recursion and cycle/depth limits used by verification.
+ */
+export function authorityReachability (authority, {
+  accountAuthorities = null,
+  keyType = 'active',
+  depth = 0,
+  stack = new Set(),
+  unresolved = new Set()
+} = {}) {
+  if (!isPlainObject(authority) || depth > 4) {
+    return {
+      threshold: 0,
+      totalWeight: 0,
+      satisfied: false,
+      margin: 0,
+      keyCount: 0,
+      accountCount: 0,
+      unresolvedAccounts: [...unresolved]
+    }
+  }
+  const rawThreshold = Number(authority.weight_threshold)
+  const threshold = Number.isInteger(rawThreshold) && rawThreshold >= 1 ? rawThreshold : 0
+  let totalWeight = 0
+  const keyAuths = Array.isArray(authority.key_auths) ? authority.key_auths : []
+  for (const row of keyAuths) {
+    if (!Array.isArray(row)) continue
+    const key = String(row[0] || '')
+    const rowWeight = Number(row[1])
+    if (!key || !Number.isFinite(rowWeight) || rowWeight < 0) continue
+    totalWeight += rowWeight
+  }
+  const accountAuths = Array.isArray(authority.account_auths) ? authority.account_auths : []
+  for (const row of accountAuths) {
+    if (!Array.isArray(row)) continue
+    const delegated = String(row[0] || '').toLowerCase()
+    const rowWeight = Number(row[1])
+    if (!delegated || !Number.isFinite(rowWeight) || rowWeight < 0) continue
+    if (stack.has(delegated)) {
+      unresolved.add(delegated)
+      continue
+    }
+    const delegatedAuthority = resolveAccountAuthority(accountAuthorities, delegated, keyType)
+    if (!delegatedAuthority) {
+      unresolved.add(delegated)
+      continue
+    }
+    const nextStack = new Set(stack)
+    nextStack.add(delegated)
+    const child = authorityReachability(delegatedAuthority, {
+      accountAuthorities,
+      keyType,
+      depth: depth + 1,
+      stack: nextStack,
+      unresolved
+    })
+    if (child.satisfied) totalWeight += rowWeight
+    else unresolved.add(delegated)
+  }
+  return {
+    threshold,
+    totalWeight,
+    satisfied: threshold > 0 && totalWeight >= threshold,
+    margin: totalWeight - threshold,
+    keyCount: keyAuths.length,
+    accountCount: accountAuths.length,
+    unresolvedAccounts: [...unresolved]
+  }
+}
+
 function authoritySatisfiedByKeys ({
   authority,
   recoveredKeys,

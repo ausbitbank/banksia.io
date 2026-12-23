@@ -7,10 +7,10 @@
 //
 // Event schema:
 //   { id, timestamp, type, asset, quantity, priceUsd, proceedsUsd, feeUsd,
-//     counterparty, memo, txId, source }
+//     counterparty, memo, txId, source, manualEdited }
 //
 // - timestamp is epoch milliseconds.
-// - asset is HIVE, HBD or HE:<SYMBOL>.
+// - asset is HIVE, HBD, HP or HE:<SYMBOL>.
 // - priceUsd is per unit and may be null when no real price is known.
 // - proceedsUsd is an optional total sale/convert proceeds override; otherwise
 //   sell and convert use quantity * priceUsd. Sells and converts subtract
@@ -146,7 +146,7 @@ function nextEventId (prefix = 'cb') {
 
 export function normalizeCostBasisAsset (value) {
   const text = String(value ?? '').trim().toUpperCase()
-  if (text === 'HIVE' || text === 'HBD') return text
+  if (text === 'HIVE' || text === 'HBD' || text === 'HP') return text
   return ASSET_RE.test(text) ? text : null
 }
 
@@ -235,7 +235,7 @@ export function validateCostBasisEvent (raw, { source = 'manual', id = null } = 
 
   const asset = normalizeCostBasisAsset(raw.asset)
   if (!asset) {
-    errors.push({ field: 'asset', message: 'asset must be HIVE, HBD or HE:<SYMBOL>.' })
+    errors.push({ field: 'asset', message: 'asset must be HIVE, HBD, HP or HE:<SYMBOL>.' })
   }
 
   const timestamp = parseCostBasisTimestamp(raw.timestamp)
@@ -300,7 +300,8 @@ export function validateCostBasisEvent (raw, { source = 'manual', id = null } = 
     counterparty: cleanText(counterpartyRaw, MAX_COUNTERPARTY_LENGTH),
     memo: cleanText(memoRaw, MAX_MEMO_LENGTH),
     txId: cleanText(txIdRaw, MAX_TX_ID_LENGTH),
-    source: eventSource
+    source: eventSource,
+    manualEdited: raw.manualEdited === true
   }
   return { event, errors: [] }
 }
@@ -835,7 +836,8 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
     else totals.remainingCostBasisUsd = cleanNumber(totals.remainingCostBasisUsd + summary.remainingCostBasisUsd)
   }
   if (!totals.remainingCostKnown) totals.remainingCostBasisUsd = null
-  totals.complete = coverage.unmatchedSells.length === 0 && coverage.unpricedEvents.length === 0
+  totals.complete = coverage.unmatchedSells.length === 0 && coverage.unpricedEvents.length === 0 &&
+    coverage.unknownOps.length === 0 && coverage.invalidEvents === 0
 
   resultingLots.sort((a, b) => String(a.asset).localeCompare(String(b.asset)) ||
     a.acquiredAt - b.acquiredAt || String(a.id).localeCompare(String(b.id)))
@@ -1267,22 +1269,79 @@ function historyRowParts (row, index) {
   return null
 }
 
+/** Finance-related Hive operation ids fetched by the ledger history scan. */
+export const HIVE_HISTORY_OPERATIONS = Object.freeze([
+  2, // transfer
+  3, // transfer_to_vesting
+  4, // withdraw_vesting
+  5, // limit_order_create
+  6, // limit_order_cancel
+  8, // convert
+  21, // limit_order_create2
+  32, // transfer_to_savings
+  33, // transfer_from_savings
+  34, // cancel_transfer_from_savings
+  39, // claim_reward_balance
+  40, // delegate_vesting_shares
+  48, // collateralized_convert
+  49, // recurrent_transfer
+  50, // fill_convert_request
+  51, // author_reward
+  52, // curation_reward
+  54, // liquidity_reward
+  55, // interest
+  56, // fill_vesting_withdraw
+  57, // fill_order
+  59, // fill_transfer_from_savings
+  62, // return_vesting_delegation
+  63, // comment_benefactor_reward
+  64, // producer_reward
+  81, // fill_collateralized_convert_request
+  83, // fill_recurrent_transfer
+  84, // failed_recurrent_transfer
+  85 // limit_order_cancelled
+])
+
+function parseVestsField (value) {
+  if (value === null || value === undefined) return null
+  const text = String(value).trim()
+  if (!text) return null
+  const match = /^([+-]?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+))\s+VESTS$/i.exec(text)
+  if (!match) return null
+  const quantity = Number(match[1].replace(/,/g, ''))
+  return Number.isFinite(quantity) && quantity >= 0 ? quantity : null
+}
+
+function vestsToHpFromProps (vests, globalProps) {
+  if (!globalProps || typeof globalProps !== 'object' || globalProps.empty) return null
+  const shares = parseVestsField(globalProps.total_vesting_shares)
+  const fund = parseHiveAmount(globalProps.total_vesting_fund_hive)
+  if (!shares || !fund || fund.asset !== 'HIVE' || !(fund.quantity > 0)) return null
+  const hp = (vests / shares) * fund.quantity
+  return Number.isFinite(hp) && hp > 0 ? hp : null
+}
+
 /**
  * Conservatively map public Hive account-history rows into ledger events.
  *
  * Supported operations: transfer / fill_recurrent_transfer (to/from account),
- * claim_reward_balance (HIVE/HBD rewards only), convert and
+ * author/curation/benefactor/producer/liquidity/savings-interest rewards (as
+ * income; VESTS converted to HP when global properties are supplied, aggregated
+ * per UTC day to keep witness histories within the event cap), convert and
  * collateralized_convert requests (or their fill ops when present), and
- * fill_order (as an outgoing sell leg and incoming buy leg). No USD prices are
- * invented: every generated event has priceUsd null and proceedsUsd null.
- * Unsupported operation types are returned in `unmapped` for manual review.
+ * fill_order (as an outgoing sell leg and incoming buy leg). claim_reward_balance
+ * is skipped because it moves rewards already recorded when earned. No USD
+ * prices are invented: every generated event has priceUsd null and
+ * proceedsUsd null. Unsupported operation types are returned in `unmapped` for
+ * manual review.
  */
-export function normalizeHiveHistoryOps (ops = [], account = '') {
+export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
   const warnings = []
   const events = []
   const unmapped = []
   const owner = normalizeAccountName(account)
   const rows = Array.isArray(ops) ? ops : []
+  const globalProps = options && typeof options === 'object' ? options.globalProps : null
   if (!owner) {
     addWarning(warnings, 'A Hive account is required to normalize history.')
     for (let index = 0; index < rows.length; index++) {
@@ -1339,6 +1398,59 @@ export function normalizeHiveHistoryOps (ops = [], account = '') {
     }
     events.push(event)
     return event
+  }
+
+  let skippedClaims = 0
+  const rewardBuckets = new Map()
+
+  function addDailyReward ({ timestamp, category, asset, quantity, label }) {
+    if (!(quantity > 0)) return
+    const day = new Date(timestamp).toISOString().slice(0, 10)
+    const key = day + '|' + category + '|' + asset
+    const bucket = rewardBuckets.get(key)
+    if (bucket) {
+      bucket.quantity += quantity
+      bucket.count += 1
+      if (timestamp > bucket.timestamp) bucket.timestamp = timestamp
+    } else {
+      rewardBuckets.set(key, { day, category, asset, quantity, count: 1, timestamp, label })
+    }
+  }
+
+  function ownerMismatch (raw) {
+    const name = normalizeAccountName(raw)
+    return Boolean(name && name !== owner)
+  }
+
+  function addLiquidReward ({ parts, timestamp, rawAmount, category, label }) {
+    if (rawAmount === undefined || rawAmount === null || String(rawAmount).trim() === '') return
+    const amount = parseHiveAmount(rawAmount)
+    if (!amount) {
+      addWarning(warnings, 'Skipped unrecognized reward amount in ' + parts.type + ' at index ' + parts.index + '.')
+      addUnmapped(parts, parts.index, 'Unrecognized reward amount.')
+      return
+    }
+    if (amount.quantity <= 0) return
+    addDailyReward({ timestamp, category, asset: amount.asset, quantity: amount.quantity, label })
+  }
+
+  function addVestsReward ({ parts, timestamp, rawVests, category, label }) {
+    if (rawVests === undefined || rawVests === null || String(rawVests).trim() === '') return
+    const vests = parseVestsField(rawVests)
+    if (vests === null) {
+      addWarning(warnings, 'Skipped unrecognized VESTS amount in ' + parts.type + ' at index ' + parts.index + '.')
+      addUnmapped(parts, parts.index, 'Unrecognized VESTS reward amount.')
+      return
+    }
+    if (vests <= 0) return
+    const hp = vestsToHpFromProps(vests, globalProps)
+    if (hp === null) {
+      addWarning(warnings, 'Could not convert ' + String(rawVests).trim() + ' in ' + parts.type + ' at index ' +
+        parts.index + ' to HP; global properties were unavailable.')
+      addUnmapped(parts, parts.index, 'VESTS reward could not be converted to HP without global properties.')
+      return
+    }
+    addDailyReward({ timestamp, category, asset: 'HP', quantity: hp, label })
   }
 
   function addUnmapped (parts, index, reason) {
@@ -1405,34 +1517,92 @@ export function normalizeHiveHistoryOps (ops = [], account = '') {
         addWarning(warnings, 'Ignored claim_reward_balance for @' + rewardOwner + ' at index ' + parts.index + '.')
         continue
       }
-      const legs = [
-        ['reward_hive', 'HIVE'],
-        ['reward_hbd', 'HBD']
-      ]
-      let pushed = 0
-      for (const [field, expectedAsset] of legs) {
-        const amount = parseHiveAmount(data[field])
-        if (!amount || amount.quantity <= 0) continue
-        const event = pushEvent({
-          baseId,
-          leg: 'op' + parts.index + '-' + expectedAsset.toLowerCase(),
-          timestamp,
-          type: 'income',
-          asset: amount.asset,
-          quantity: amount.quantity,
-          memo: 'Claim reward balance (' + field + '); USD value not supplied.',
-          txId
-        })
-        if (event) pushed += 1
+      skippedClaims += 1
+      continue
+    }
+
+    if (type === 'comment_reward') {
+      continue
+    }
+
+    if (type === 'producer_reward') {
+      if (ownerMismatch(data.producer)) {
+        addWarning(warnings, 'Ignored producer_reward for @' + normalizeAccountName(data.producer) +
+          ' at index ' + parts.index + '.')
+        continue
       }
-      if (data.reward_vests) {
-        const vests = String(data.reward_vests).trim()
-        if (vests && !/^0+(?:\.0+)?\s+VESTS$/i.test(vests)) {
-          addWarning(warnings, 'Skipped VESTS/HP reward in claim_reward_balance at index ' + parts.index +
-            ' (not a supported ledger asset); record manually if needed.')
-        }
+      addVestsReward({
+        parts,
+        timestamp,
+        rawVests: data.vesting_shares,
+        category: 'producer-reward',
+        label: 'Witness producer reward'
+      })
+      continue
+    }
+
+    if (type === 'curation_reward') {
+      if (ownerMismatch(data.curator)) {
+        addWarning(warnings, 'Ignored curation_reward for @' + normalizeAccountName(data.curator) +
+          ' at index ' + parts.index + '.')
+        continue
       }
-      if (!pushed) addUnmapped(parts, index, 'No supported HIVE/HBD reward amounts.')
+      addVestsReward({
+        parts,
+        timestamp,
+        rawVests: data.reward,
+        category: 'curation-reward',
+        label: 'Curation reward'
+      })
+      continue
+    }
+
+    if (type === 'author_reward' || type === 'comment_benefactor_reward') {
+      const ownerField = type === 'author_reward' ? 'author' : 'benefactor'
+      if (ownerMismatch(data[ownerField])) {
+        addWarning(warnings, 'Ignored ' + type + ' for @' + normalizeAccountName(data[ownerField]) +
+          ' at index ' + parts.index + '.')
+        continue
+      }
+      const prefix = type === 'author_reward' ? 'author-reward' : 'benefactor-reward'
+      const label = type === 'author_reward' ? 'Author reward' : 'Comment benefactor reward'
+      addLiquidReward({
+        parts,
+        timestamp,
+        rawAmount: data.hive_payout,
+        category: prefix + '-hive',
+        label
+      })
+      addLiquidReward({
+        parts,
+        timestamp,
+        rawAmount: data.hbd_payout,
+        category: prefix + '-hbd',
+        label
+      })
+      addVestsReward({
+        parts,
+        timestamp,
+        rawVests: data.vesting_payout,
+        category: prefix + '-hp',
+        label
+      })
+      continue
+    }
+
+    if (type === 'liquidity_reward' || type === 'interest') {
+      if (ownerMismatch(data.owner)) {
+        addWarning(warnings, 'Ignored ' + type + ' for @' + normalizeAccountName(data.owner) +
+          ' at index ' + parts.index + '.')
+        continue
+      }
+      addLiquidReward({
+        parts,
+        timestamp,
+        rawAmount: type === 'liquidity_reward' ? data.payout : data.interest,
+        category: type === 'liquidity_reward' ? 'liquidity-reward' : 'savings-interest',
+        label: type === 'liquidity_reward' ? 'Liquidity reward' : 'HBD savings interest'
+      })
       continue
     }
 
@@ -1561,10 +1731,95 @@ export function normalizeHiveHistoryOps (ops = [], account = '') {
     addUnmapped(parts, index, 'Unsupported operation type.')
   }
 
+  for (const bucket of rewardBuckets.values()) {
+    const note = bucket.asset === 'HP'
+      ? ' VESTS converted to HP using current global properties.'
+      : ''
+    pushEvent({
+      baseId: 'hive-day-' + bucket.day,
+      leg: 'reward-' + bucket.category,
+      timestamp: bucket.timestamp,
+      type: 'income',
+      asset: bucket.asset,
+      quantity: bucket.quantity,
+      memo: bucket.label + ': ' + bucket.count + ' op' + (bucket.count === 1 ? '' : 's') +
+        ' aggregated per UTC day; USD price not supplied.' + note
+    })
+  }
+
+  if (skippedClaims) {
+    addWarning(warnings, 'Skipped ' + skippedClaims + ' claim_reward_balance operation(s); rewards are recorded ' +
+      'as income when earned by reward operations.')
+  }
   if (unmapped.length) {
     addWarning(warnings, unmapped.length + ' Hive operation(s) were not mapped; review the unmapped list.')
   }
   return { events, unmapped, warnings }
+}
+
+const LEGACY_CLAIM_INCOME_RE = /^Claim reward balance \((?:reward_hive|reward_hbd)\); USD value not supplied\.$/
+
+function isPristineLegacyClaimIncome (event) {
+  if (!event || event.source !== 'hive-history' || event.manualEdited === true) return false
+  if (event.type !== 'income' || (event.asset !== 'HIVE' && event.asset !== 'HBD')) return false
+  if (event.priceUsd !== null || event.proceedsUsd !== null || event.feeUsd !== 0) return false
+  if (event.counterparty) return false
+  if (!LEGACY_CLAIM_INCOME_RE.test(String(event.memo || ''))) return false
+  return new RegExp('-(?:hive|hbd)-income-' + event.asset + '$').test(String(event.id || ''))
+}
+
+/**
+ * Merge freshly normalized Hive history into stored ledger events.
+ *
+ * Manual edits always win: `manualEdited` events are left untouched. Untouched
+ * daily reward aggregates may grow when another scan covers more history, but
+ * their fiat/USD fields are preserved. Pristine reward-claim income rows
+ * produced by older versions are removed because reward operations now record
+ * that income at earn time and keeping both would double count.
+ */
+export function mergeHiveHistoryEvents (existingEvents = [], incomingEvents = []) {
+  const existingList = Array.isArray(existingEvents) ? existingEvents : []
+  const incoming = Array.isArray(incomingEvents) ? incomingEvents : []
+  const events = []
+  let removedLegacy = 0
+  for (const event of existingList) {
+    if (isPristineLegacyClaimIncome(event)) {
+      removedLegacy += 1
+      continue
+    }
+    events.push(event)
+  }
+  const indexById = new Map(events.map((event, index) => [event.id, index]))
+  let added = 0
+  let updated = 0
+  for (const incomingEvent of incoming) {
+    if (!incomingEvent || !incomingEvent.id) continue
+    const existingIndex = indexById.get(incomingEvent.id)
+    if (existingIndex === undefined) {
+      indexById.set(incomingEvent.id, events.length)
+      events.push(incomingEvent)
+      added += 1
+      continue
+    }
+    const existing = events[existingIndex]
+    if (existing.manualEdited === true) continue
+    if (incomingEvent.id.startsWith('hive-day-') && existing.source === 'hive-history' &&
+      incomingEvent.source === 'hive-history' && incomingEvent.quantity > existing.quantity) {
+      events[existingIndex] = {
+        ...existing,
+        quantity: incomingEvent.quantity,
+        timestamp: Math.max(existing.timestamp, incomingEvent.timestamp),
+        memo: incomingEvent.memo,
+        priceUsd: existing.priceUsd,
+        proceedsUsd: existing.proceedsUsd,
+        feeUsd: existing.feeUsd,
+        counterparty: existing.counterparty,
+        txId: existing.txId
+      }
+      updated += 1
+    }
+  }
+  return { events, added, updated, removedLegacy }
 }
 
 function storageOrNull (storage) {

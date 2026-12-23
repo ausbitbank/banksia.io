@@ -226,9 +226,15 @@
           <h2 id="payout-settlement-title">Settlement ledger</h2>
           <p class="payout-hint">
             Add post payout rows manually, load rows saved on this device, or
-            fetch your recent posts as HBD payout estimates. Compute settlements
-            to see each collaborator's share per asset. Zero and unknown payouts
-            are ignored; rows without payout values are reported as missing.
+            fetch your recent authored posts split into liquid HIVE, HP and HBD.
+            Paid rewards use the post's author_reward operation; paid posts
+            without that operation are marked unknown instead of being split
+            with current parameters. Pending rewards are estimated from the
+            pending payout, percent_hbd, hbd_print_rate and the current median
+            price. Compute settlements to see each collaborator's share per
+            transferable asset. Zero and unknown payouts are ignored, HP is
+            staked and reported separately, and rows without payout values are
+            reported as missing.
           </p>
         </div>
 
@@ -259,8 +265,10 @@
                 <th scope="col">Permlink</th>
                 <th scope="col">Created at (ISO)</th>
                 <th scope="col">HIVE</th>
+                <th scope="col">HP (staked)</th>
                 <th scope="col">HBD</th>
                 <th scope="col">USD (not converted)</th>
+                <th scope="col">Source</th>
                 <th scope="col">Remove</th>
               </tr>
             </thead>
@@ -279,11 +287,15 @@
                   <q-input v-model="row.HIVE" dense outlined label="HIVE" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
                 </td>
                 <td>
+                  <q-input v-model="row.HP" dense outlined label="HP (staked)" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
+                </td>
+                <td>
                   <q-input v-model="row.HBD" dense outlined label="HBD" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
                 </td>
                 <td>
                   <q-input v-model="row.USD" dense outlined label="USD (not converted)" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
                 </td>
+                <td class="payout-row-source">{{ rewardStatusLabel(row.rewardStatus) }}</td>
                 <td>
                   <q-btn flat dense no-caps icon="delete" label="Remove" @click="removePayoutRow(row.id)" />
                 </td>
@@ -451,18 +463,27 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { browserStorage } from 'src/utils/storage'
-import { fetchAccountPosts } from 'src/services/chain/chainData'
-import { postPayoutValue } from 'src/services/post/posts'
+import {
+  fetchAccountHistoryFiltered,
+  fetchAccountPosts,
+  fetchGlobalProps,
+  fetchMedianHistoryPrice
+} from 'src/services/chain/chainData'
+import { makeBitMaskFilter, operations } from 'src/services/hive/hiveOperations'
 import {
   MAX_COLLABORATORS,
   buildSettlementQueueActions,
   computeSettlements,
   defaultSplit,
   deletePreset,
+  hivePriceFromMedian,
+  indexAuthorRewards,
+  isAuthoredPost,
   normalizeAccount,
   previewPayout,
   readPresets,
   readSavedPostRows,
+  resolvePostRewardBreakdown,
   savePostPayoutRows,
   savePreset,
   settlementTransferOperations,
@@ -548,7 +569,7 @@ export default {
         .filter(row => this.rowHasData(row))
         .map(row => {
           const payout = {}
-          for (const asset of ['HIVE', 'HBD', 'USD']) {
+          for (const asset of ['HIVE', 'HBD', 'HP', 'USD']) {
             const value = String(row[asset] ?? '').trim()
             if (value !== '') payout[asset] = value
           }
@@ -697,11 +718,18 @@ export default {
     createPayoutRow () {
       const id = this.nextRowId
       this.nextRowId += 1
-      return { id, author: '', permlink: '', createdAt: '', HIVE: '', HBD: '', USD: '' }
+      return { id, author: '', permlink: '', createdAt: '', HIVE: '', HP: '', HBD: '', USD: '', rewardStatus: '' }
+    },
+    rewardStatusLabel (status) {
+      if (status === 'exact') return 'author_reward (exact)'
+      if (status === 'estimate') return 'pending estimate'
+      if (status === 'unknown') return 'unknown (no author_reward)'
+      if (status === 'none') return 'zero/unknown payout'
+      return 'manual'
     },
     rowHasData (row) {
       if (!row) return false
-      return ['author', 'permlink', 'createdAt', 'HIVE', 'HBD', 'USD']
+      return ['author', 'permlink', 'createdAt', 'HIVE', 'HP', 'HBD', 'USD']
         .some(field => String(row[field] ?? '').trim() !== '')
     },
     addPayoutRow () {
@@ -736,6 +764,7 @@ export default {
         row.permlink = item.permlink || ''
         row.createdAt = item.createdAt || ''
         row.HIVE = item.payout.HIVE || ''
+        row.HP = item.payout.HP || ''
         row.HBD = item.payout.HBD || ''
         row.USD = item.payout.USD || ''
         return row
@@ -743,21 +772,38 @@ export default {
       this.rowsSourceNote = 'Source: ' + saved.length + ' saved row' + (saved.length === 1 ? '' : 's') + ' loaded from this device.'
       this.notify('positive', 'Loaded saved post payout rows from this device.')
     },
-    applyFetchedPosts (posts) {
+    applyFetchedPosts (posts, {
+      owner = this.owner,
+      authorRewards = new Map(),
+      globalProps = null,
+      price = 0
+    } = {}) {
       const list = Array.isArray(posts) ? posts : []
       const existing = new Map()
       const kept = []
       for (const row of this.payoutRows) {
         if (!this.rowHasData(row)) continue
         kept.push(row)
-        const key = normalizeAccount(row.author) + '/' + String(row.permlink || '').trim()
+        const key = normalizeAccount(row.author).replace(/^@/, '') + '/' + String(row.permlink || '').trim()
         existing.set(key, row)
       }
       let added = 0
       let duplicates = 0
+      let skipped = 0
+      let exact = 0
+      let estimates = 0
+      let unknowns = 0
+      const formatReward = value => {
+        const number = Number(value)
+        return Number.isFinite(number) && number > 0 ? number.toFixed(3) : '0.000'
+      }
       for (const post of list) {
         if (!post || typeof post !== 'object') continue
-        const author = normalizeAccount(post.author)
+        if (owner && !isAuthoredPost(post, owner)) {
+          skipped += 1
+          continue
+        }
+        const author = normalizeAccount(post.author).replace(/^@/, '')
         const permlink = String(post.permlink || '').trim()
         if (!author || !permlink) continue
         const key = author + '/' + permlink
@@ -765,19 +811,40 @@ export default {
           duplicates += 1
           continue
         }
+        const breakdown = resolvePostRewardBreakdown(post, {
+          authorReward: authorRewards.get(key) || null,
+          globalProps,
+          price
+        })
+        if (!breakdown) {
+          throw new Error('Could not determine the HIVE price to split post rewards.')
+        }
         const row = this.createPayoutRow()
         row.author = author
         row.permlink = permlink
         row.createdAt = String(post.created || post.createdAt || '')
-        const value = Number(postPayoutValue(post))
-        row.HBD = Number.isFinite(value) && value > 0 ? value.toFixed(3) : '0.000'
+        row.rewardStatus = breakdown.status
+        if (breakdown.status === 'unknown') {
+          unknowns += 1
+          row.HIVE = ''
+          row.HP = ''
+          row.HBD = ''
+        } else {
+          row.HIVE = formatReward(breakdown.HIVE)
+          row.HP = formatReward(breakdown.HP)
+          row.HBD = formatReward(breakdown.HBD)
+          if (breakdown.status === 'exact') exact += 1
+          else if (breakdown.status === 'estimate') estimates += 1
+        }
         existing.set(key, row)
         kept.push(row)
         added += 1
       }
       this.payoutRows = kept.length ? kept : [this.createPayoutRow()]
-      this.rowsSourceNote = 'Source: Bridge get_account_posts payout estimates in HBD (no price conversion, no tax). '
-        + added + ' post' + (added === 1 ? '' : 's') + ' added'
+      this.rowsSourceNote = 'Source: Bridge get_account_posts authored posts only; paid rewards are exact only with author_reward ops (missing ones marked unknown), pending rewards use HBD/print-rate estimates; beneficiary shares excluded (no tax). '
+        + added + ' post' + (added === 1 ? '' : 's') + ' added ('
+        + exact + ' exact, ' + estimates + ' pending estimate' + (estimates === 1 ? '' : 's') + ', ' + unknowns + ' unknown)'
+        + (skipped ? ', ' + skipped + ' reblog/other-author row' + (skipped === 1 ? '' : 's') + ' skipped' : '')
         + (duplicates ? ', ' + duplicates + ' duplicate' + (duplicates === 1 ? '' : 's') + ' skipped' : '') + '.'
       return added
     },
@@ -788,18 +855,38 @@ export default {
       }
       this.fetchingPosts = true
       try {
-        const posts = await fetchAccountPosts({
-          sort: 'blog',
-          account: this.owner,
-          observer: this.owner,
-          limit: 20
+        const mask = makeBitMaskFilter([operations.author_reward])
+        const [posts, historyRows, globalProps, median] = await Promise.all([
+          fetchAccountPosts({
+            sort: 'blog',
+            account: this.owner,
+            observer: this.owner,
+            limit: 20
+          }),
+          fetchAccountHistoryFiltered(this.owner, {
+            from: -1,
+            limit: 1000,
+            low: mask[0] || 0,
+            high: mask[1] || 0
+          }),
+          fetchGlobalProps(),
+          fetchMedianHistoryPrice()
+        ])
+        const price = hivePriceFromMedian(median)
+        if (!(price > 0)) {
+          throw new Error('Could not determine the HIVE price to split post rewards.')
+        }
+        const added = this.applyFetchedPosts(posts, {
+          owner: this.owner,
+          authorRewards: indexAuthorRewards(historyRows),
+          globalProps,
+          price
         })
-        const added = this.applyFetchedPosts(posts)
         this.notify(
           added ? 'positive' : 'info',
           added
-            ? 'Added ' + added + ' recent post payout row' + (added === 1 ? '' : 's') + ' from Bridge.'
-            : 'No new posts were available from Bridge.'
+            ? 'Added ' + added + ' recent authored post payout row' + (added === 1 ? '' : 's') + '.'
+            : 'No new authored posts were available from Bridge.'
         )
       } catch (error) {
         this.notify('negative', error?.message || 'Could not fetch your recent posts from Bridge.')

@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   backupHome,
   doctorHome,
@@ -30,6 +30,7 @@ async function makeRepo (root) {
   await fs.mkdir(path.join(repo, 'dist', 'spa'), { recursive: true })
   await fs.writeFile(path.join(repo, 'dist', 'spa', 'index.html'), '<!doctype html>\n')
   await fs.cp(path.join(REPO_ROOT, 'deploy', 'nginx'), path.join(repo, 'deploy', 'nginx'), { recursive: true })
+  await fs.copyFile(path.join(REPO_ROOT, 'jsconfig.json'), path.join(repo, 'jsconfig.json'))
   return repo
 }
 
@@ -58,6 +59,7 @@ async function writeConfig (home, config) {
 const okExec = async () => ({ ok: true, status: 0, stdout: '', stderr: '' })
 
 afterEach(async () => {
+  vi.restoreAllMocks()
   await Promise.all(tempDirs.splice(0).map(dir => fs.rm(dir, { recursive: true, force: true })))
 })
 
@@ -67,6 +69,10 @@ describe('banksia-home CLI', () => {
     expect(parseArgs(['init', '--dir', '/tmp/home', '--domain=example.com', '--with-analytics', '--no-interactive'])).toEqual({
       command: 'init',
       options: { dir: '/tmp/home', domain: 'example.com', withAnalytics: true, noInteractive: true }
+    })
+    expect(parseArgs(['init', '--seller', 'alice-seller'])).toEqual({
+      command: 'init',
+      options: { seller: 'alice-seller' }
     })
     expect(parseArgs(['backup', '--dir', '/tmp/home', '--out', '/tmp/backup.tar.gz'])).toEqual({
       command: 'backup',
@@ -85,7 +91,7 @@ describe('banksia-home CLI', () => {
     const out = createStream()
     const err = createStream()
     const code = await runCli(
-      ['init', '--dir', home, '--domain', 'Example.COM', '--blog-domain', 'blogs.example.com', '--origin', 'https://example.com', '--with-analytics', '--with-entitlements', '--no-interactive'],
+      ['init', '--dir', home, '--domain', 'Example.COM', '--blog-domain', 'blogs.example.com', '--origin', 'https://example.com', '--with-analytics', '--with-entitlements', '--seller', 'Alice-Seller', '--no-interactive'],
       { cwd: root, repoRoot: repo, stdout: out, stderr: err, now: new Date('2026-02-03T04:05:06Z') }
     )
 
@@ -113,6 +119,7 @@ describe('banksia-home CLI', () => {
     expect(analyticsToken).toMatch(/^[a-f0-9]{64}$/)
     expect(entitlementsToken).toMatch(/^[a-f0-9]{64}$/)
     expect(analyticsToken).not.toBe(entitlementsToken)
+    expect(envValue(envText, 'ENTITLEMENTS_SELLER')).toBe('alice-seller')
     expect(out.read()).not.toContain(analyticsToken)
     expect(out.read()).not.toContain(entitlementsToken)
 
@@ -129,7 +136,79 @@ describe('banksia-home CLI', () => {
     expect(nginx).toContain('server_name example.com www.example.com;')
     expect(nginx).not.toContain('listen 127.0.0.1:443')
     expect(nginx).not.toContain('listen 80;')
-    expect(await fs.readFile(path.join(home, 'build', 'origin.Dockerfile'), 'utf8')).toContain('oven/bun:1')
+    for (const name of ['origin.Dockerfile', 'analytics.Dockerfile', 'entitlements.Dockerfile']) {
+      const dockerfile = await fs.readFile(path.join(home, 'build', name), 'utf8')
+      expect(dockerfile).toContain('COPY jsconfig.json ./jsconfig.json')
+    }
+    const analyticsSnippet = await fs.readFile(path.join(home, 'nginx', 'snippets', 'banksia-analytics-api.conf'), 'utf8')
+    expect(analyticsSnippet).toContain('proxy_pass http://analytics:8787;')
+    expect(analyticsSnippet).not.toMatch(/proxy_pass\s+http:\/\/127\.0\.0\.1/)
+    const entitlementsSnippet = await fs.readFile(path.join(home, 'nginx', 'snippets', 'banksia-entitlements-api.conf'), 'utf8')
+    expect(entitlementsSnippet).toContain('proxy_pass http://entitlements:8786;')
+    expect(entitlementsSnippet).not.toMatch(/proxy_pass\s+http:\/\/127\.0\.0\.1/)
+    const customDomainsSnippet = await fs.readFile(path.join(home, 'nginx', 'snippets', 'banksia-custom-domains-api.conf'), 'utf8')
+    expect(customDomainsSnippet).toContain('return 404;')
+    expect(customDomainsSnippet).not.toContain('proxy_pass')
+    for (const name of ['banksia-security-headers.conf', 'banksia-custom-domain-headers.conf']) {
+      const headers = await fs.readFile(path.join(home, 'nginx', 'snippets', name), 'utf8')
+      expect(headers).toContain('https://example.com/csp-report')
+      expect(headers).not.toContain('https://banksia.io/csp-report')
+    }
+  })
+
+  it('copies the repository jsconfig so bun build resolves src aliases', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, withAnalytics: true, withEntitlements: true, seller: 'alice' })
+    expect(await fs.readFile(path.join(repo, 'jsconfig.json'), 'utf8').catch(() => null)).not.toBeNull()
+    for (const name of ['origin.Dockerfile', 'analytics.Dockerfile', 'entitlements.Dockerfile']) {
+      const dockerfile = await fs.readFile(path.join(home, 'build', name), 'utf8')
+      expect(dockerfile).toContain('COPY jsconfig.json ./jsconfig.json')
+    }
+    const fixture = path.join(root, 'alias-fixture')
+    await fs.mkdir(path.join(fixture, 'src'), { recursive: true })
+    await fs.writeFile(path.join(fixture, 'src', 'value.js'), 'export const value = 42\n')
+    await fs.writeFile(path.join(fixture, 'entry.js'), "import { value } from 'src/value.js'\nconsole.log(value)\n")
+    await fs.copyFile(path.join(REPO_ROOT, 'jsconfig.json'), path.join(fixture, 'jsconfig.json'))
+    execFileSync('bun', ['build', 'entry.js', '--target=node', '--outfile=out.js'], { cwd: fixture, stdio: 'pipe' })
+    expect(await fs.readFile(path.join(fixture, 'out.js'), 'utf8')).toContain('42')
+  })
+
+  it('renders explicit 404s for disabled or unavailable API services', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com' })
+    for (const name of ['banksia-analytics-api.conf', 'banksia-entitlements-api.conf', 'banksia-custom-domains-api.conf']) {
+      const snippet = await fs.readFile(path.join(home, 'nginx', 'snippets', name), 'utf8')
+      expect(snippet).toContain('return 404;')
+      expect(snippet).not.toContain('proxy_pass')
+      expect(snippet).not.toContain('127.0.0.1')
+    }
+  })
+
+  it('requires an operator-provided entitlements seller and never defaults to banksia-io', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const missing = path.join(root, 'missing')
+    await expect(initHome({ cwd: root, dir: missing, repoRoot: repo, withEntitlements: true })).rejects.toThrow(/ENTITLEMENTS_SELLER is required.*--seller/)
+    expect(await fs.stat(missing).catch(() => null)).toBeNull()
+    await expect(initHome({ cwd: root, dir: path.join(root, 'bad-seller'), repoRoot: repo, withEntitlements: true, seller: 'bad seller' })).rejects.toThrow(/Hive account name/)
+
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, withEntitlements: true, seller: 'Alice-Seller' })
+    const envPath = path.join(home, '.env')
+    expect(envValue(await fs.readFile(envPath, 'utf8'), 'ENTITLEMENTS_SELLER')).toBe('alice-seller')
+
+    const envWithoutSeller = (await fs.readFile(envPath, 'utf8')).split('\n').filter(line => !line.startsWith('ENTITLEMENTS_SELLER=')).join('\n')
+    await fs.writeFile(envPath, envWithoutSeller)
+    const composeBefore = await fs.readFile(path.join(home, 'docker-compose.yml'), 'utf8')
+    const nginxBefore = await fs.readFile(path.join(home, 'nginx', 'conf.d', 'banksia.io.conf'), 'utf8')
+    await expect(renderHomeBundle({ cwd: root, dir: home, repoRoot: repo })).rejects.toThrow(/ENTITLEMENTS_SELLER is required/)
+    expect(await fs.readFile(envPath, 'utf8')).toBe(envWithoutSeller)
+    expect(await fs.readFile(path.join(home, 'docker-compose.yml'), 'utf8')).toBe(composeBefore)
+    expect(await fs.readFile(path.join(home, 'nginx', 'conf.d', 'banksia.io.conf'), 'utf8')).toBe(nginxBefore)
   })
 
   it('records optional components and keeps the separate relay portal out of compose', async () => {
@@ -243,7 +322,7 @@ describe('banksia-home CLI', () => {
     const originalEnv = await fs.readFile(envPath, 'utf8')
     const token = envValue(originalEnv, 'ANALYTICS_ADMIN_TOKEN')
     expect(envValue(originalEnv, 'ENTITLEMENTS_ADMIN_TOKEN')).toBeUndefined()
-    await fs.appendFile(envPath, '\nHIVE_RPC_URLS=https://rpc.example\nCUSTOM_OPERATOR_FLAG=keep-me\n')
+    await fs.appendFile(envPath, '\nENTITLEMENTS_SELLER=operator-seller\nHIVE_RPC_URLS=https://rpc.example\nCUSTOM_OPERATOR_FLAG=keep-me\n')
 
     const config = await readConfig(home)
     config.components.entitlements = true
@@ -260,17 +339,40 @@ describe('banksia-home CLI', () => {
     expect(envValue(renderedEnv, 'ANALYTICS_ADMIN_TOKEN')).toBe(token)
     expect(entitlementsToken).toMatch(/^[a-f0-9]{64}$/)
     expect(entitlementsToken).not.toBe(token)
+    expect(envValue(renderedEnv, 'ENTITLEMENTS_SELLER')).toBe('operator-seller')
     expect(envValue(renderedEnv, 'HIVE_RPC_URLS')).toBe('https://rpc.example')
     expect(envValue(renderedEnv, 'CUSTOM_OPERATOR_FLAG')).toBe('keep-me')
     expect((await fs.stat(envPath)).mode & 0o777).toBe(0o600)
     expect(out.read()).not.toContain(token)
     expect(out.read()).not.toContain(entitlementsToken)
-    expect(await fs.readFile(path.join(home, 'docker-compose.yml'), 'utf8')).toContain('  entitlements:')
+    const compose = await fs.readFile(path.join(home, 'docker-compose.yml'), 'utf8')
+    expect(compose).toContain('  entitlements:')
+    expect(compose).toContain('HIVE_RPC_URLS: "${HIVE_RPC_URLS:-}"')
+    expect(compose).toMatch(/metadata:[\s\S]*env_file:[\s\S]*\.env/)
 
     await renderHomeBundle({ cwd: root, dir: home, repoRoot: repo })
     const rerendered = await fs.readFile(envPath, 'utf8')
     expect(envValue(rerendered, 'ANALYTICS_ADMIN_TOKEN')).toBe(token)
     expect(envValue(rerendered, 'ENTITLEMENTS_ADMIN_TOKEN')).toBe(entitlementsToken)
+  })
+
+  it('does not overwrite existing outputs when nginx rendering fails', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com', withAnalytics: true })
+    const envPath = path.join(home, '.env')
+    const composePath = path.join(home, 'docker-compose.yml')
+    const dockerfilePath = path.join(home, 'build', 'origin.Dockerfile')
+    const nginxPath = path.join(home, 'nginx', 'conf.d', 'banksia.io.conf')
+    const before = await Promise.all([envPath, composePath, dockerfilePath, nginxPath].map(file => fs.readFile(file, 'utf8')))
+    const siteSourcePath = path.join(repo, 'deploy', 'nginx', 'banksia.io.conf')
+    const siteSource = await fs.readFile(siteSourcePath, 'utf8')
+    await fs.writeFile(siteSourcePath, siteSource.replaceAll('    server_tokens off;', '    # marker removed'))
+
+    await expect(renderHomeBundle({ cwd: root, dir: home, repoRoot: repo })).rejects.toThrow(/missing the expected server_tokens block/)
+    const after = await Promise.all([envPath, composePath, dockerfilePath, nginxPath].map(file => fs.readFile(file, 'utf8')))
+    expect(after).toEqual(before)
   })
 
   it('doctor reports healthy checks and probes running services without leaking secrets', async () => {
@@ -357,6 +459,50 @@ describe('banksia-home CLI', () => {
     expect(keysRow.detail).not.toContain('change-me')
   })
 
+  it('rejects backup directories that overlap backed-up data', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com' })
+    const valid = await readConfig(home)
+    for (const backupDir of ['data', 'data/analytics', '.banksia-home.json', 'nginx']) {
+      await writeConfig(home, { ...valid, backupDir })
+      await expect(backupHome({ dir: home })).rejects.toThrow(/config\.backupDir .*must not overlap backed-up path/)
+      await expect(renderHomeBundle({ cwd: root, dir: home, repoRoot: repo })).rejects.toThrow(/config\.backupDir .*must not overlap backed-up path/)
+    }
+  })
+
+  it('precreates backup temp files at 0600 and cleans stale temp files', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com' })
+    const backupDir = path.join(home, 'backups')
+    await fs.mkdir(backupDir, { recursive: true, mode: 0o755 })
+    await fs.chmod(backupDir, 0o755)
+    const stale = path.join(backupDir, '.banksia-home-20200101T000000Z.tar.gz.tmp-99999999-deadbeef')
+    const active = path.join(backupDir, `.banksia-home-20200101T000000Z.tar.gz.tmp-${process.pid}-cafebabe`)
+    await fs.writeFile(stale, 'stale\n')
+    await fs.writeFile(active, 'active\n')
+
+    let tempMode = null
+    const backup = await backupHome({
+      dir: home,
+      now: new Date('2026-01-02T03:04:05Z'),
+      exec: async (command, args) => {
+        if (command === 'tar' && args[0] === '-czf') {
+          tempMode = (await fs.stat(args[1])).mode & 0o777
+        }
+        return okExec()
+      }
+    })
+    expect(tempMode).toBe(0o600)
+    expect((await fs.stat(backup.archive)).mode & 0o777).toBe(0o600)
+    expect((await fs.stat(backupDir)).mode & 0o777).toBe(0o700)
+    expect(await fs.stat(stale).catch(() => null)).toBeNull()
+    expect((await fs.stat(active)).isFile()).toBe(true)
+  })
+
   it('backup and restore round-trip while refusing overwrite without --force', async () => {
     const root = await makeTemp()
     const repo = await makeRepo(root)
@@ -370,6 +516,7 @@ describe('banksia-home CLI', () => {
 
     const backup = await backupHome({ dir: home, now: new Date('2026-01-02T03:04:05Z') })
     expect(path.basename(backup.archive)).toBe('banksia-home-20260102T030405Z.tar.gz')
+    expect((await fs.stat(path.join(home, 'backups'))).mode & 0o777).toBe(0o700)
     expect((await fs.stat(backup.archive)).mode & 0o777).toBe(0o600)
     expect(backup.manifest).toMatchObject({ version: 1, createdAt: '2026-01-02T03:04:05.000Z' })
     expect(backup.manifest.configHash).toMatch(/^[a-f0-9]{64}$/)
@@ -427,6 +574,46 @@ describe('banksia-home CLI', () => {
     expect(await fs.readFile(dataFile, 'utf8')).toBe('v3\n')
   })
 
+  it('keeps the original directory when restore rollback fails', async () => {
+    const root = await makeTemp()
+    const repo = await makeRepo(root)
+    const home = path.join(root, 'home')
+    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com' })
+    const backup = await backupHome({ dir: home, now: new Date('2026-01-02T03:04:05Z') })
+    const configPath = path.join(home, '.banksia-home.json')
+    const envPath = path.join(home, '.env')
+    const originalConfig = await fs.readFile(configPath, 'utf8')
+    await fs.writeFile(envPath, 'CHANGED=1\n')
+
+    const originalRename = fs.rename.bind(fs)
+    let installFailed = false
+    vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+      const source = String(from)
+      if (!installFailed && source.includes('.banksia-home-restore-') && !source.includes('.banksia-home-restore-old-') && path.basename(source) === '.env') {
+        installFailed = true
+        throw new Error('injected install failure')
+      }
+      if (installFailed && source.includes('.banksia-home-restore-old-')) {
+        throw new Error('injected rollback failure')
+      }
+      return originalRename(from, to)
+    })
+
+    let failure = null
+    try {
+      await restoreHome({ dir: home, file: backup.archive, force: true })
+    } catch (error) {
+      failure = error
+    }
+    expect(failure).toBeInstanceOf(Error)
+    expect(failure.message).toContain('Rollback incomplete; original files kept at')
+    const match = failure.message.match(/original files kept at (.*?): /)
+    expect(match).not.toBeNull()
+    const keptOldDir = match[1]
+    expect(await fs.readFile(path.join(keptOldDir, '.banksia-home.json'), 'utf8')).toBe(originalConfig)
+    expect(await fs.readFile(path.join(keptOldDir, '.env'), 'utf8')).toBe('CHANGED=1\n')
+  })
+
   it('rejects backup archives containing path traversal', async () => {
     const root = await makeTemp()
     const repo = await makeRepo(root)
@@ -448,7 +635,7 @@ describe('banksia-home CLI', () => {
     const root = await makeTemp()
     const repo = await makeRepo(root)
     const home = path.join(root, 'home')
-    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com', withAnalytics: true, withEntitlements: true })
+    await initHome({ cwd: root, dir: home, repoRoot: repo, domain: 'example.com', withAnalytics: true, withEntitlements: true, seller: 'alice-seller' })
     const envText = await fs.readFile(path.join(home, '.env'), 'utf8')
     const analyticsToken = envValue(envText, 'ANALYTICS_ADMIN_TOKEN')
     const entitlementsToken = envValue(envText, 'ENTITLEMENTS_ADMIN_TOKEN')
