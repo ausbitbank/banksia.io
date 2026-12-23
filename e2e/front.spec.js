@@ -31,6 +31,15 @@ test('a guest can follow a topic and keep it after a reload', async ({ page }) =
   await expect(page.locator('.front-following')).toContainText('Following 1 topic')
 })
 
+test('/discover redirects to the front page', async ({ page }) => {
+  test.setTimeout(30000)
+  await mockRankedPosts(page)
+  await page.goto('/discover')
+  await waitForApp(page)
+  await expect(page).toHaveURL(/\/front$/)
+  await expect(page.getByRole('heading', { name: "What's moving on Hive" })).toBeVisible()
+})
+
 test('the follow manager adds, removes and exports local follows', async ({ page }) => {
   test.setTimeout(30000)
   await mockRankedPosts(page)
