@@ -13,6 +13,9 @@ import {
   defaultSplit,
   deletePreset,
   formatBaseUnits,
+  hivePriceFromMedian,
+  indexAuthorRewards,
+  isAuthoredPost,
   isHiveAccount,
   normalizeAccount,
   normalizeAsset,
@@ -24,6 +27,7 @@ import {
   previewPayout,
   readPresets,
   readSavedPostRows,
+  resolvePostRewardBreakdown,
   savePostPayoutRows,
   savePreset,
   settlementRows,
@@ -34,11 +38,19 @@ import {
 } from '../../src/services/publishing/payoutStudio'
 
 vi.mock('../../src/services/chain/chainData', () => ({
-  fetchAccountPosts: vi.fn()
+  fetchAccountPosts: vi.fn(),
+  fetchAccountHistoryFiltered: vi.fn(),
+  fetchGlobalProps: vi.fn(),
+  fetchMedianHistoryPrice: vi.fn()
 }))
 
 import PayoutStudio from '../../src/pages/payoutStudio.vue'
-import { fetchAccountPosts } from '../../src/services/chain/chainData'
+import {
+  fetchAccountHistoryFiltered,
+  fetchAccountPosts,
+  fetchGlobalProps,
+  fetchMedianHistoryPrice
+} from '../../src/services/chain/chainData'
 
 function memoryStorage () {
   const map = new Map()
@@ -62,6 +74,7 @@ function payoutRow (id, overrides = {}) {
     permlink: 'post-' + id,
     createdAt: '2026-01-01T00:00:00',
     HIVE: '',
+    HP: '',
     HBD: '',
     USD: '',
     ...overrides
@@ -659,13 +672,13 @@ describe('Payout Studio post payout rows storage', () => {
   it('normalizes, saves and reads saved rows per account', () => {
     const storage = memoryStorage()
     const normalized = normalizePostPayoutRows([
-      { author: ' Alice ', permlink: ' post-1 ', createdAt: '2026-01-01', payout: { HBD: '1.000', HIVE: '', USD: '2.00' }, LEO: 'ignored' },
+      { author: ' Alice ', permlink: ' post-1 ', createdAt: '2026-01-01', payout: { HBD: '1.000', HIVE: '', HP: '2.500', USD: '2.00' }, LEO: 'ignored' },
       { author: '', permlink: '', createdAt: '', payout: {} },
       null,
       { author: 'bob', permlink: 'post-2', created: '2026-01-02', HIVE: 2 }
     ])
     expect(normalized).toEqual([
-      { author: 'alice', permlink: 'post-1', createdAt: '2026-01-01', payout: { HBD: '1.000', USD: '2.00' } },
+      { author: 'alice', permlink: 'post-1', createdAt: '2026-01-01', payout: { HBD: '1.000', HP: '2.500', USD: '2.00' } },
       { author: 'bob', permlink: 'post-2', createdAt: '2026-01-02', payout: { HIVE: '2' } }
     ])
 
@@ -678,6 +691,95 @@ describe('Payout Studio post payout rows storage', () => {
     expect(readSavedPostRows(storage, 'alice')).toEqual(normalized)
     expect(readSavedPostRows(storage, 'bob')).toEqual([])
     expect(readSavedPostRows(null, 'alice')).toEqual([])
+  })
+})
+
+describe('Payout Studio post reward breakdown', () => {
+  const globalProps = {
+    hbd_print_rate: 0,
+    total_vesting_shares: '1000.000000 VESTS',
+    total_vesting_fund_hive: '1000.000 HIVE'
+  }
+
+  it('keeps only top-level posts authored by the owner', () => {
+    expect(isAuthoredPost({ author: 'alice', permlink: 'p', depth: 0, parent_author: '' }, 'Alice')).toBe(true)
+    expect(isAuthoredPost({ author: 'bob', permlink: 'p', reblogged_by: ['alice'] }, 'alice')).toBe(false)
+    expect(isAuthoredPost({ author: 'alice', permlink: 'c', depth: 1, parent_author: 'bob' }, 'alice')).toBe(false)
+  })
+
+  it('uses exact author_reward operations for paid posts', () => {
+    const rewards = indexAuthorRewards([
+      [7, {
+        op: ['author_reward', {
+          author: 'alice',
+          permlink: 'paid',
+          hive_payout: '33.941 HIVE',
+          hbd_payout: '0.000 HBD',
+          vesting_payout: '2000.000000 VESTS'
+        }]
+      }]
+    ])
+    const breakdown = resolvePostRewardBreakdown({ author: 'alice', permlink: 'paid' }, {
+      authorReward: rewards.get('alice/paid'),
+      globalProps,
+      price: 0.5
+    })
+    expect(breakdown).toEqual({ HIVE: 33.941, HBD: 0, HP: 2000 })
+  })
+
+  it('estimates pending rewards from percent_hbd, hbd_print_rate and price', () => {
+    const price = 0.5
+    const pending = {
+      pending_payout_value: '10.000 HBD',
+      is_paidout: false,
+      beneficiaries: []
+    }
+    const fullLiquid = resolvePostRewardBreakdown({ ...pending, percent_hbd: 10000 }, { globalProps, price })
+    expect(fullLiquid.HBD).toBe(0)
+    expect(fullLiquid.HIVE).toBeCloseTo(5)
+    expect(fullLiquid.HP).toBeCloseTo(5)
+
+    const partialLiquid = resolvePostRewardBreakdown({ ...pending, percent_hbd: 5000 }, { globalProps, price })
+    expect(partialLiquid.HIVE).toBeCloseTo(2.5)
+    expect(partialLiquid.HP).toBeCloseTo(7.5)
+
+    const withHbd = resolvePostRewardBreakdown({ ...pending, percent_hbd: 10000 }, {
+      globalProps: { ...globalProps, hbd_print_rate: 10000 },
+      price
+    })
+    expect(withHbd.HBD).toBeCloseTo(2.5)
+    expect(withHbd.HIVE).toBeCloseTo(0)
+    expect(withHbd.HP).toBeCloseTo(5)
+
+    const withBeneficiary = resolvePostRewardBreakdown({
+      ...pending,
+      percent_hbd: 10000,
+      beneficiaries: [{ account: 'bob', weight: 1000 }]
+    }, { globalProps, price })
+    expect(withBeneficiary.HIVE).toBeCloseTo(4.5)
+    expect(withBeneficiary.HP).toBeCloseTo(4.5)
+  })
+
+  it('derives HBD per HIVE from median history and requires a valid price', () => {
+    expect(hivePriceFromMedian({ base: '0.032500 HBD', quote: '1.000 HIVE' })).toBeCloseTo(0.0325)
+    expect(hivePriceFromMedian({ base: '', quote: '1.000 HIVE' })).toBe(0)
+    expect(resolvePostRewardBreakdown({
+      pending_payout_value: '10.000 HBD',
+      percent_hbd: 10000,
+      is_paidout: false
+    }, { globalProps, price: 0 })).toBeNull()
+  })
+
+  it('deducts beneficiary shares from paid fallback estimates', () => {
+    const breakdown = resolvePostRewardBreakdown({
+      author_payout_value: '6.673 HBD',
+      is_paidout: true,
+      percent_hbd: 10000,
+      beneficiaries: [{ account: 'banksia-io', weight: 1000 }]
+    }, { globalProps, price: 0.5 })
+    expect(breakdown.HBD).toBe(0)
+    expect(breakdown.HIVE).toBeCloseTo(6.0057)
+    expect(breakdown.HP).toBeCloseTo(6.0057)
   })
 })
 
@@ -762,6 +864,13 @@ async function settlePage (wrapper, splits, rows) {
 beforeEach(() => {
   localStorage.clear()
   vi.clearAllMocks()
+  fetchGlobalProps.mockResolvedValue({
+    hbd_print_rate: 0,
+    total_vesting_shares: '1000000.000000 VESTS',
+    total_vesting_fund_hive: '1000.000 HIVE'
+  })
+  fetchMedianHistoryPrice.mockResolvedValue({ base: '1.000 HBD', quote: '1.000 HIVE' })
+  fetchAccountHistoryFiltered.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -968,7 +1077,7 @@ describe('Payout Studio page', () => {
     const { wrapper, notify } = await mountStudio()
     wrapper.vm.splits = SPLITS_60_40
     wrapper.vm.payoutRows = [
-      payoutRow(1, { author: 'alice', permlink: 'post-1', createdAt: '2026-01-01T00:00:00', HBD: '1.000' }),
+      payoutRow(1, { author: 'alice', permlink: 'post-1', createdAt: '2026-01-01T00:00:00', HBD: '1.000', HP: '2.500' }),
       payoutRow(2, { author: 'bob', permlink: 'post-2', HIVE: '0.500', USD: '2.00' })
     ]
     await wrapper.vm.$nextTick()
@@ -976,7 +1085,7 @@ describe('Payout Studio page', () => {
 
     const stored = JSON.parse(localStorage.getItem(postRowsStorageKey('alice')))
     expect(stored.rows).toHaveLength(2)
-    expect(stored.rows[0].payout).toEqual({ HBD: '1.000' })
+    expect(stored.rows[0].payout).toEqual({ HBD: '1.000', HP: '2.500' })
     expect(stored.rows[1].payout).toEqual({ HIVE: '0.500', USD: '2.00' })
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'positive' }))
 
@@ -985,17 +1094,30 @@ describe('Payout Studio page', () => {
     wrapper.vm.loadSavedRows()
     await wrapper.vm.$nextTick()
     expect(wrapper.vm.payoutRows).toHaveLength(2)
-    expect(wrapper.vm.payoutRows[0]).toMatchObject({ author: 'alice', permlink: 'post-1', HBD: '1.000' })
+    expect(wrapper.vm.payoutRows[0]).toMatchObject({ author: 'alice', permlink: 'post-1', HBD: '1.000', HP: '2.500' })
     expect(wrapper.vm.payoutRows[1]).toMatchObject({ author: 'bob', HIVE: '0.500', USD: '2.00' })
     expect(wrapper.vm.rowsSourceNote).toContain('loaded from this device')
     wrapper.unmount()
   })
 
-  it('fetches recent posts from Bridge as clearly labelled HBD estimates without fabricating rows', async () => {
+  it('fetches only authored posts and splits paid and pending rewards into HIVE, HP and HBD', async () => {
     fetchAccountPosts.mockResolvedValue([
-      { author: 'alice', permlink: 'new-post', created: '2026-02-01T00:00:00', payout: 12.5 },
+      { author: 'alice', permlink: 'new-post', created: '2026-02-01T00:00:00', author_payout_value: '6.000 HBD', payout: 12, is_paidout: true, percent_hbd: 10000 },
+      { author: 'alice', permlink: 'pending-post', created: '2026-01-31T00:00:00', pending_payout_value: '10.000 HBD', payout: 10, is_paidout: false, percent_hbd: 5000, beneficiaries: [{ account: 'sponsor', weight: 1000 }] },
+      { author: 'bob', permlink: 'reblog', created: '2026-01-25T00:00:00', reblogged_by: ['alice'], payout: 99 },
       { author: 'alice', permlink: 'zero-post', created: '2026-01-30T00:00:00', payout: 0 },
       { author: 'alice', permlink: 'duplicate', created: '2026-01-20T00:00:00', payout: 1 }
+    ])
+    fetchAccountHistoryFiltered.mockResolvedValue([
+      [7, {
+        op: ['author_reward', {
+          author: 'alice',
+          permlink: 'new-post',
+          hive_payout: '6.000 HIVE',
+          hbd_payout: '0.000 HBD',
+          vesting_payout: '6000.000000 VESTS'
+        }]
+      }]
     ])
     const { wrapper, notify } = await mountStudio()
     wrapper.vm.payoutRows = [payoutRow(1, { author: 'alice', permlink: 'duplicate', HBD: '1.000' })]
@@ -1008,20 +1130,59 @@ describe('Payout Studio page', () => {
       observer: 'alice',
       limit: 20
     })
-    expect(wrapper.vm.payoutRows).toHaveLength(3)
-    expect(wrapper.vm.payoutRows[1]).toMatchObject({ author: 'alice', permlink: 'new-post', HBD: '12.500' })
-    expect(wrapper.vm.payoutRows[2]).toMatchObject({ author: 'alice', permlink: 'zero-post', HBD: '0.000' })
-    expect(wrapper.vm.rowsSourceNote).toContain('Bridge get_account_posts payout estimates in HBD')
-    expect(wrapper.vm.rowsSourceNote).toContain('no price conversion')
+    expect(fetchAccountHistoryFiltered).toHaveBeenCalledWith('alice', {
+      from: -1,
+      limit: 1000,
+      low: '2251799813685248',
+      high: 0
+    })
+    expect(wrapper.vm.payoutRows).toHaveLength(4)
+    expect(wrapper.vm.payoutRows.map(row => row.author + '/' + row.permlink)).toEqual([
+      'alice/duplicate',
+      'alice/new-post',
+      'alice/pending-post',
+      'alice/zero-post'
+    ])
+    expect(wrapper.vm.payoutRows[1]).toMatchObject({
+      author: 'alice',
+      permlink: 'new-post',
+      HIVE: '6.000',
+      HP: '6.000',
+      HBD: '0.000'
+    })
+    expect(wrapper.vm.payoutRows[2]).toMatchObject({
+      author: 'alice',
+      permlink: 'pending-post',
+      HIVE: '1.125',
+      HP: '3.375',
+      HBD: '0.000'
+    })
+    expect(wrapper.vm.payoutRows[3]).toMatchObject({
+      author: 'alice',
+      permlink: 'zero-post',
+      HIVE: '0.000',
+      HP: '0.000',
+      HBD: '0.000'
+    })
+    expect(wrapper.text()).toContain('HP (staked)')
+    expect(wrapper.vm.rowsSourceNote).toContain('authored posts only')
+    expect(wrapper.vm.rowsSourceNote).toContain('beneficiary shares excluded')
+    expect(wrapper.vm.rowsSourceNote).toContain('no tax')
+    expect(wrapper.vm.rowsSourceNote).toContain('1 reblog/other-author row skipped')
     expect(wrapper.vm.rowsSourceNote).toContain('1 duplicate skipped')
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'positive' }))
 
     await settlePage(wrapper, SPLITS_60_40, wrapper.vm.payoutRows)
     expect(wrapper.vm.settlementResult.rows.map(row => row.asset + ':' + row.account + ':' + row.amountText)).toEqual([
-      'HBD:alice:8.100',
-      'HBD:bob:5.400'
+      'HBD:alice:0.600',
+      'HBD:bob:0.400',
+      'HIVE:alice:4.275',
+      'HIVE:bob:2.850'
     ])
-    expect(wrapper.vm.settlementResult.ignored.map(item => item.permlink)).toEqual(['zero-post'])
+    const hpIgnored = wrapper.vm.settlementResult.ignored.filter(item => item.asset === 'HP')
+    expect(hpIgnored.map(item => item.permlink)).toEqual(['new-post', 'pending-post'])
+    expect(hpIgnored[0].reason).toContain('HP is staked')
+    expect(wrapper.vm.settlementResult.ignored.map(item => item.permlink)).toContain('zero-post')
 
     fetchAccountPosts.mockRejectedValueOnce(new Error('bridge down'))
     await wrapper.vm.fetchRecentPosts()
